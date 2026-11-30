@@ -17,6 +17,7 @@ import { Presentation } from './presentation.js';
 import { KickAim } from './kickAim.js';
 
 // Lighting and sky by time of day (sky colors are linear RGB top / middle / horizon).
+const EXPOSURE_K = 1.0; // Neutral vs the ACES-tuned exposures below
 const TIME_LOOKS = {
   day: { hemi: [0xdfeaff, 0x3a4a2a, 0.5], key: [0xfff2dc, 3.9], rim: [0xffffff, 1.2], fog: [0xa9c4e0, 220, 640], sky: [[0.18, 0.38, 0.78], [0.42, 0.62, 0.9], [0.78, 0.84, 0.9]], lamps: 0x9a9a9a, exposure: 0.95, grey: 1, pool: 0.15, shadow: [1.0, 3.5, 0.8] },
   dusk: { hemi: [0xffc9a8, 0x2a2a20, 0.48], key: [0xffb070, 3.0], rim: [0x8899ff, 1.2], fog: [0x4a3a50, 170, 460], sky: [[0.08, 0.1, 0.28], [0.45, 0.28, 0.4], [0.98, 0.55, 0.3]], lamps: 0xfff6dd, exposure: 1.05, grey: 0.5, dim: 0.85, pool: 0.6, shadow: [0.62, 2.0, 0.9] },
@@ -34,7 +35,9 @@ export class GameRenderer {
     r.setPixelRatio(this.pixelRatio);
     r.setSize(container.clientWidth, container.clientHeight);
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
+    // AgX (Blender's default view transform): highlights roll off instead of clipping, so a white jersey under the key light
+    // keeps its folds and shading instead of going flat white plastic (ACES did that); it runs darker, hence EXPOSURE_K.
+    r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap; // (PCFSoft was removed from three; PCF + the 2048 map is soft enough)
@@ -150,9 +153,9 @@ export class GameRenderer {
     // through the haze; dusk is low and crisper; night floodlights from many banks give short, soft, lighter shadows.
     const [el, rad, sInt] = look.shadow || [0.72, 2, 1];
     this.lightRig.el = el; this.key.shadow.radius = rad; this.key.shadow.intensity = sInt * (wet ? 0.7 : 1);
-    this.renderer.toneMappingExposure = look.exposure;
+    this.renderer.toneMappingExposure = look.exposure * EXPOSURE_K;
     this.precip.set(c.type, c.wind, c.holiday || null);
-    this.baseExposure = look.exposure;
+    this.baseExposure = look.exposure * EXPOSURE_K;
     this.cond = c;
   }
 
@@ -179,7 +182,7 @@ export class GameRenderer {
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h);
-    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); }
+    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); this.dof?.uniforms.uTexel.value.set(1 / (w * this.pixelRatio), 1 / (h * this.pixelRatio)); }
     this.rig.resize(w / h);
   }
 
@@ -191,6 +194,7 @@ export class GameRenderer {
   setupPost() {
     const r = this.renderer, w = this.container.clientWidth, h = this.container.clientHeight;
     const rt = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
+    rt.depthTexture = new THREE.DepthTexture(w * this.pixelRatio, h * this.pixelRatio); // read by the depth of field (resolved from MSAA)
     const c = new EffectComposer(r, rt);
     c.setPixelRatio(this.pixelRatio);
     c.setSize(w, h);
@@ -198,18 +202,56 @@ export class GameRenderer {
     c.addPass(this.renderPass);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 1.6);
     c.addPass(this.bloom);
+    // Depth of field (high only): blur grows with the distance (from the scene's depth buffer) to the focus point, the
+    // camera's look-at: stands, sky and the near sideline go soft, the play stays sharp, the broadcast look.
+    this.dof = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null }, tDepth: { value: null }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+        uNear: { value: 0.5 }, uFar: { value: 1000 }, uFocus: { value: 30 }, uMax: { value: 5 }, uDead: { value: 0.3 },
+      },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uMax, uDead; varying vec2 vUv;
+        float coc(vec2 uv){
+          float z = texture2D(tDepth, uv).r;
+          float dist = (uNear * uFar) / ((uFar - uNear) * z - uFar) * -1.0; // perspective depth -> distance along the view
+          return clamp((abs(min(dist, 160.0) - uFocus) - uDead * uFocus) / (uFocus * 0.85), 0.0, 1.0);
+        }
+        void main(){
+          float c0 = coc(vUv);
+          vec3 acc = texture2D(tDiffuse, vUv).rgb; float wsum = 1.0;
+          if (c0 > 0.02) {
+            float R = c0 * uMax;
+            for (int i = 1; i <= 18; i++) {
+              float fi = float(i), a = fi * 2.39996, r = sqrt(fi / 18.0) * R;
+              vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uTexel;
+              float w = 0.15 + coc(uv); // sharp samples count less: a player in focus doesn't smear into the blur behind him
+              acc += texture2D(tDiffuse, uv).rgb * w; wsum += w;
+            }
+          }
+          gl_FragColor = vec4(acc / wsum, 1.0);
+        }`,
+    });
+    this.dof.uniforms.uTexel.value.set(1 / (w * this.pixelRatio), 1 / (h * this.pixelRatio));
+    c.addPass(this.dof);
     c.addPass(new OutputPass());
     this.grade = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.08 }, uCon: { value: 1.06 } },
+      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.1 }, uCon: { value: 1.1 }, uTime: { value: 0 }, uGrain: { value: 0.02 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon, uTime, uGrain; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(l), c, uSat);
           c = (c - 0.5) * uCon + 0.5;
+          // Filmic split tone: shadows lean cool teal, highlights warm, a soft S-curve so the picture has depth instead of one flat exposure.
+          float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          c += vec3(-0.012, 0.004, 0.02) * (1.0 - smoothstep(0.0, 0.45, lm));
+          c += vec3(0.02, 0.008, -0.016) * smoothstep(0.55, 1.0, lm);
+          c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
           vec2 d = vUv - 0.5;
           c *= 1.0 - uVig * smoothstep(0.35, 0.85, length(d * vec2(1.25, 1.0)));
+          c += (hash(vUv * vec2(1731.0, 977.0) + fract(uTime) * 61.0) - 0.5) * uGrain * (1.0 - lm * 0.6); // film grain, stronger in the shadows
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
     });
@@ -221,6 +263,7 @@ export class GameRenderer {
   setQuality(q) {
     this.quality = q;
     this.bloom.enabled = q === 'high';
+    if (this.dof) this.dof.enabled = q === 'high';
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
 
@@ -228,6 +271,15 @@ export class GameRenderer {
   draw(cam) {
     if (this.quality === 'low' || !this.composer) { this.renderer.render(this.scene, cam); return; }
     this.renderPass.camera = cam;
+    if (this.dof?.enabled) {
+      const u = this.dof.uniforms;
+      u.tDepth.value = this.composer.readBuffer.depthTexture; // the RenderPass draws into the read buffer each frame
+      u.uNear.value = cam.near; u.uFar.value = cam.far;
+      const f = cam.position.distanceTo(this.rig.look);
+      u.uFocus.value += (Math.max(4, Math.min(80, f)) - u.uFocus.value) * 0.25; // racks focus smoothly when the camera cuts
+      u.uMax.value = 5.2 * (this.container.clientHeight * this.pixelRatio) / 1080;
+    }
+    this.grade.uniforms.uTime.value = performance.now() / 1000;
     this.composer.render();
   }
 

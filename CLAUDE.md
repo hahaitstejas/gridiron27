@@ -473,6 +473,14 @@ menus or trade dress.
 - Kicks: `kick` pose (players.js, right foot = legs[1]): the sim launches the ball at animT 0, so the pose starts at contact and whips into the follow-through (punts higher), opposite arm flung out; `kick` is held 0.7 s in anim.js and cuts the gait legs off fast (`pose.noGait` fades g.w at 25/s). `kickWindup` (render only) carries the last strides before launch: kickoff by distance to the tee, field goal to the holder, punter holds the ball out then draws the leg back.
 - Falls: a tackled runner's legs buckle first (knees, a jolt at the hips), then he pitches onto knees and hip with the free arm reaching down and giving as he lands (no stiff plank); form tacklers drive with bent legs; diving tacklers / runners close their arms and bend their knees as they land; the limp springs' arm jolt is about half what it was (no ragdoll fling over the head).
 - Sacks: a passer who goes down with the ball (qb_pass, not thrown; falling / down / getup) clutches it in both hands at the chest (`carryArm = 2`, off the springs). Contested balls: in the last 0.55 s every active player within 2.2 yd of the target reaches too (`reachForBall(..., mode)`: the intended receiver's teammates with both hands, defenders with the arm on the ball's side). The held ball follows the hands exactly unless its target jumps (> 0.12 yd), which is blended.
+- Tackles (UPDATE 5.9, render only, the user's "a player just falls on another"): `PlayerRenderer.impactFor` reads each hit from
+  motion (relative speed over the last tick, side of the hit, the tackler's `tackleStyle`), so replays get it too, into `IMP`. A defender
+  closing inside 2.6 yd breaks down first (`brace`: hips down, arms open, eyes up). `HS(t)` holds the first 55 ms (impact freeze).
+  Form tackles are two beats (drive with churning legs `stepL`/`churn`, then roll onto the pile; the tackler lands at animT 0.55);
+  the runner's torso and head snap with the blow, a hard hit lifts him (`air`), side hits twist him, a low tackle trips him into a
+  forward dive with the legs trailing; landing on the turf gives a second spring jolt (`limp`: falling / tackle → down). Hard
+  tackles (power > 0.7) thump the camera (`rig.shake`). Test rig: a scratchpad script that pins two players' anims inside
+  `renderer.drawSim` with `session.tick` stubbed out (speed 0 freezes the pose blends).
 - `limp()`: tacklers keep their arms wrapped (no arm kick), the ball arm keeps its cradle, joint limits (elbows / knees bend one way, <= 2.6 rad), overshoot clamp 0.9.
 - Tools: `tools/shots/anim-metrics.mjs [secs]` (ball-to-hand distances in a live CPU game; don't edit files while it runs: Vite reloads the page) and `tools/shots/filmstrip.mjs <event> [frames] [pre] [step]` (slow-motion replay frames around a catch / interception / tackle / sack). Measured: carry ball-to-hand median 0.32 -> 0.17 yd (the ball center sits along the forearm, ~0.15 from the hand by design).
 
@@ -901,8 +909,11 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   QB throw: load / stride / whip / follow-through, timed to the sim's release at 0.2 s (whip 0.1-0.24 s: the arm is high and forward when the ball leaves).
 - Field: MeshStandardMaterial with a grass normal map (`normalFromHeight` from the blade tile), patchy macro color, natural
   turf palette; PCF soft shadows.
-- Post (`GameRenderer.setupPost` / `draw(cam)`): HDR MSAA target → UnrealBloom (threshold 1.6) → OutputPass → grade
-  (saturation, contrast, vignette). Settings → Graphics: high (bloom) / medium / low (no post: what headless checks use).
+- Post (`GameRenderer.setupPost` / `draw(cam)`): HDR MSAA target (with a `DepthTexture`) → UnrealBloom (threshold 1.6) → depth of field
+  (`this.dof`, high only: blur by view distance from the camera's look-at `rig.look`, 18-tap golden-angle disc, sharp samples weighted
+  down so in-focus players don't smear; focus racks at 0.25/frame) → OutputPass → grade (saturation, contrast, a filmic split tone,
+  soft S-curve, vignette, film grain `uGrain`). Tone mapping is Khronos PBR Neutral (UPDATE 5.9; ACES clipped white jerseys flat,
+  AgX washed the grass pastel), `EXPOSURE_K` scales the per-time exposures. Settings → Graphics: high (bloom) / medium / low (no post: what headless checks use).
 - Lighting for depth (UPDATE 5.x): the key light comes from the side of the camera (`renderer.lightRig = { ang: 1.25, el: 0.72 }`,
   was 0.6 / ~57 deg: front light looked flat / 2D), so shadows run across the turf and bodies get a lit and a shaded side; fill
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium

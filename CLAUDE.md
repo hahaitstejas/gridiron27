@@ -1187,5 +1187,8 @@ Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a part
 - Ball spotting: the dead-ball spot and the goal-line plane use the **ball's** position
   (`PlaySim.carrierBallPos`), which moves forward as a tackled runner falls (matching the animation). A QB
   slide is spotted where the slide began.
+- Runner steering (UPDATE 5.9, carrier.js): the lane pick (10 degree fan) keeps the current lane unless another beats it by 0.12, and
+  for 0.3 s after a cut by 0.6 (`t.laneT`): it used to flip lanes every tick in open field (returners wobbled, facing flips 2.0/s,
+  now ~1.0 like other runners). The render bank into turns (gait.js `g.roll`) is capped at 0.3 rad (was 0.55) and eases in slower.
 - Player speed: `maxSpeed = 3.5 + SPD * 0.0718` yd/s (SPD 56 lineman ~7.5, 90 CB ~10.0); `accel = 3 + ACC * 0.11`.
   Ball carriers run at 95% of top speed. Ratings must create visible differences.

@@ -86,9 +86,11 @@ export class Gait {
       const yawRate = dF / dt;
       const k = 1 - Math.exp(-dt * 9);
       g.lean += (Math.max(-0.22, Math.min(0.28, acc * 0.022)) - g.lean) * k;
-      // Lean into a cut like a real runner (lateral acceleration = speed x turn rate), harder than before, and sink the hips on
-      // a hard plant.
-      g.roll += (Math.max(-0.55, Math.min(0.55, -yawRate * sp * 0.028)) - g.roll) * k;
+      // Lean into a cut (lateral acceleration = speed x turn rate) and sink the hips on a hard plant. Capped near 17 degrees and
+      // eased in slower than the other terms: the whole body banks as one piece, and the old 31 degrees made returners on a long
+      // curve look like a motorcycle tipping over.
+      const kr = 1 - Math.exp(-dt * 5);
+      g.roll += (Math.max(-0.3, Math.min(0.3, -yawRate * sp * 0.017)) - g.roll) * kr;
       g.sp = sp; g.f = f; g.vx = vx; g.vz = vz;
     }
     const want = !pose.noGait && GAIT_ANIMS.has(p.anim) && Math.abs(pose.rootPitch) < 0.3 && p.state !== 'down' && p.state !== 'tackled' ? 1 : 0;

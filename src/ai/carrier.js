@@ -34,7 +34,7 @@ export function carrierAI(sim, p, dt) {
   let closest = 99;
   if (out) for (const d of opp) closest = Math.min(closest, Math.hypot(d.x - p.x, d.z - p.z));
   const outK = out ? (Math.abs(p.z) > 14 || closest < 4.5 ? 1.0 : 0.3) : 0;
-  let bestA = base, bestS = -1e9;
+  let bestA = base, bestS = -1e9, keepS = -1e9;
   for (const a0 of ANGLES) {
     const a = base + a0;
     const dx = Math.cos(a), dz = Math.sin(a);
@@ -55,8 +55,16 @@ export function carrierAI(sim, p, dt) {
     if (t.lastA !== undefined) s -= Math.abs(a - t.lastA) * 0.25;
     // A called return (left / right): early on, the returner heads for that side's lane.
     if (sim.returnSide && sim.kick && (p.slot === 'KR' || p.slot === 'PR') && Math.abs(p.z - (t.retZ ??= p.z)) < 12) s += dz * sim.returnSide * 0.35;
+    if (t.lastA !== undefined && Math.abs(a - t.lastA) < 1e-6) keepS = s;
     if (s > bestS) { bestS = s; bestA = a; }
   }
+  // Commit to a lane: in open field (returns especially) neighbouring lanes score within a hair of each other and the pick
+  // used to flip every tick, so the runner wobbled left-right. Keep the current lane unless another is clearly better.
+  // After a cut he commits to it for a beat (~0.3 s) unless the lane closes badly: a real runner plants and goes, he doesn't
+  // re-aim every frame (that read as dancing in place near tacklers).
+  const committed = t.laneT !== undefined && sim.t - t.laneT < 0.3;
+  if (keepS > -1e9 && keepS > bestS - (committed ? 0.6 : 0.12)) bestA = t.lastA;
+  else t.laneT = sim.t;
   t.lastA = bestA;
   moveDir(p, Math.cos(bestA), Math.sin(bestA), 1);
   aiMoves(sim, p);

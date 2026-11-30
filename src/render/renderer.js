@@ -30,7 +30,9 @@ const TIME_LOOKS = {
 export class GameRenderer {
   constructor(container, home, away) {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    // 1.5 at most: on a Retina screen 2x is 78% more pixels (and the post chain runs on all of them) for a barely visible gain
+    // with MSAA on; it was what made laptops run hot.
+    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
     this.pixelRatio = this.maxPixelRatio;
     r.setPixelRatio(this.pixelRatio);
     r.setSize(container.clientWidth, container.clientHeight);
@@ -221,8 +223,8 @@ export class GameRenderer {
           vec3 acc = texture2D(tDiffuse, vUv).rgb; float wsum = 1.0;
           if (c0 > 0.02) {
             float R = c0 * uMax;
-            for (int i = 1; i <= 18; i++) {
-              float fi = float(i), a = fi * 2.39996, r = sqrt(fi / 18.0) * R;
+            for (int i = 1; i <= 10; i++) {
+              float fi = float(i), a = fi * 2.39996, r = sqrt(fi / 10.0) * R;
               vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uTexel;
               float w = 0.15 + coc(uv); // sharp samples count less: a player in focus doesn't smear into the blur behind him
               acc += texture2D(tDiffuse, uv).rgb * w; wsum += w;

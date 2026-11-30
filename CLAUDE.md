@@ -1046,6 +1046,8 @@ tests/                 Vitest unit tests
 - Players: one skinned body InstancedMesh + ~8 gear InstancedMeshes; posing uses a preallocated matrix pool (no per-frame GC).
 - Crowd is one instanced mesh (~15k boxes) animated in the vertex shader; stands/walls/posts are merged.
 - One shadow-casting directional light (2048 map) that follows the ball.
+- Frame cap (UPDATE 5.9, main.js `frame` / `nextRun`): games run at 60 fps and menus / pause / post-game at 30 on any refresh rate
+  (a 120 Hz MacBook ran everything twice: a hot, slow laptop); pixel ratio max 1.5 (`maxPixelRatio`, was 2); depth of field 10 taps.
 - `GameRenderer.adapt()` lowers the pixel ratio if average frame time > 18.5 ms and raises it back when idle.
 - Measured: ~0.4 ms JS per frame (sim + pose), ~45 draw calls, ~240k triangles.
 

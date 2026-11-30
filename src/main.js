@@ -1151,7 +1151,15 @@ function reportCrash(err) {
 window.addEventListener('error', (e) => reportCrash(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => reportCrash(e.reason));
 
+// Frame cap: 120 Hz screens (MacBook Pro, iPad) ran the whole game twice as often as needed: twice the GPU work, a hot,
+// sluggish computer. Games run at 60 fps, menus / pause / post-game (a slow orbit behind panels) at 30.
+// Scheduled, not "skip if under N ms", so a 75 / 90 / 144 Hz screen still averages ~60 instead of halving.
+let nextRun = 0;
 function frame(now) {
+  const menuish = app === 'menu' || app === 'paused' || app === 'over' || app === 'title' || app === 'halftime';
+  const step = menuish ? 1000 / 30 : 1000 / 60;
+  if (now < nextRun - 2) { requestAnimationFrame(frame); return; }
+  nextRun = Math.max(nextRun + step, now - step); // never builds a backlog after a stall
   try {
     frameBody(now);
   } catch (err) {

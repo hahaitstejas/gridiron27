@@ -590,7 +590,7 @@ export class PlayerRenderer {
         else {
           const cx = c.px + (c.x - c.px) * alpha, cz = c.pz + (c.z - c.pz) * alpha;
           const k = w.k * w.k * (3 - 2 * w.k);
-          if (p.anim === 'down' || (p.anim === 'tackle' && (p.animT || 0) > 0.35)) {
+          if (p.anim === 'down' || (p.anim === 'tackle' && (p.animT || 0) > 0.55)) {
             // On the ground: over the runner's legs, lying the way he fell.
             const cf = c.facing + (this.fall[w.id] && this.fall[w.id].fwd < -0.25 ? Math.PI : 0);
             const ux = Math.cos(cf), uz = Math.sin(cf);
@@ -634,6 +634,7 @@ export class PlayerRenderer {
     } else if (!falling) this.fallAnim[i] = false;
     FALL = pileFall || (falling ? this.fall[i] : null);
     TSTYLE = p.anim === 'tackle' ? this.tackleStyle(i, p, sim) : null;
+    IMP = official ? null : this.impactFor(i, p, sim);
     KICKKIND = sim?.kick?.type || null;
     // Interceptions are high-pointed only when the ball was high: remember the ball's last height in the air.
     if (sim?.ball?.state === 'air') this.airY = sim.ball.y;
@@ -645,6 +646,7 @@ export class PlayerRenderer {
       if (gs.sim !== sim || gs.t > gs.delay + gs.dur) this.gestures.delete(p.id);
       else if (gs.t > gs.delay && !LIMP_ANIMS.has(p.anim) && p.state === 'active') applyGesture(pose, gs.kind, gs.t - gs.delay, gs.dur);
     }
+    if (!official) this.brace(i, p, sim, pose, x, z);
     (this.ballHand ||= [])[i] = pose.ballHand ?? -1; // a QB reaching the ball out (handoff / fake): it rides in that hand
     if (!official) kickWindup(p, sim, pose);
     if (!official) this.limp(i, p, pose, dt);
@@ -819,6 +821,60 @@ export class PlayerRenderer {
    * out so normal animations are untouched.
    */
   /**
+   * The hit on a player (render only, read from motion so replays get it too): when a runner starts to fall or a tackler
+   * starts his tackle, remember how hard the two closed (relative speed over the last tick), from which side the hit came
+   * and the tackler's style. The poses use it for the torso snap, the hop, the legs driving and the landing, so a big hit
+   * looks different from a drag-down. Cached until he is up again.
+   */
+  impactFor(i, p, sim) {
+    const a = p.anim;
+    const mine = a === 'falling' || a === 'tackle' || a === 'tackle_dive' || (a === 'down' && p.state === 'tackled');
+    const im = (this.imp ||= [])[i];
+    if (!mine && a !== 'down' && a !== 'getup') { if (im) this.imp[i] = null; return null; }
+    if (im && (a === 'down' || a === 'getup' || im.a === a)) return im;
+    if (!sim?.players) return null;
+    const runner = a === 'falling';
+    let src = null, bd = 2.6;
+    for (let k = 0; k < sim.players.length; k++) {
+      const o = sim.players[k];
+      if (o === p || o.team === p.team) continue;
+      const ok = runner ? (o.anim === 'tackle' || o.anim === 'tackle_dive' || o.anim === 'hitstick' || o.state === 'down' || (o.state === 'active' && !o.engagement)) : (o.anim === 'falling' || o.state === 'tackled');
+      if (!ok) continue;
+      const d = Math.hypot(o.x - p.x, o.z - p.z);
+      if (d < bd) { bd = d; src = o; }
+    }
+    if (!src) { this.imp[i] = { a, power: 0.25, front: 0, right: 0, style: 'form' }; return this.imp[i]; }
+    const inv = 1 / STEP_R;
+    const rvx = ((src.x - (src.px ?? src.x)) - (p.x - (p.px ?? p.x))) * inv, rvz = ((src.z - (src.pz ?? src.z)) - (p.z - (p.pz ?? p.z))) * inv;
+    const rel = Math.hypot(rvx, rvz);
+    const dx = src.x - p.x, dz = src.z - p.z, d = Math.hypot(dx, dz) || 1;
+    const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
+    const sk = sim.players.indexOf(src);
+    const style = runner ? (this.tst?.[sk]?.style || (src.anim === 'tackle_dive' ? 'low' : 'form')) : (this.tst?.[i]?.style || 'form');
+    this.imp[i] = { a, power: Math.max(0, Math.min(1, (rel - 2.5) / 8)), front: (fx * dx + fz * dz) / d, right: (-fz * dx + fx * dz) / d, style };
+    return this.imp[i];
+  }
+
+  /**
+   * Gathering for the tackle (render only): a defender closing on the runner inside ~2.6 yd squats, drops his hips, opens
+   * his arms and puts his eyes on the runner's belt, the way a real tackler breaks down before he hits instead of running
+   * upright into him. Blended by closeness; nothing for a defender who is blocked, tackling already or covering a receiver.
+   */
+  brace(i, p, sim, pose, x, z) {
+    const bs = sim?.ball;
+    if (!bs || bs.state !== 'held' || bs.carrier < 0) return;
+    const c = sim.players[bs.carrier];
+    if (!c || c.team === p.team || c.state !== 'active' || p.state !== 'active' || p.engagement || BRACE_NO.has(p.anim)) return;
+    const d = Math.hypot(c.x - x, c.z - z);
+    if (d > 2.6) return;
+    const closing = ((x - (p.px ?? x)) * (c.x - x) + (z - (p.pz ?? z)) * (c.z - z)) / (d || 1) / STEP_R;
+    if (closing < 1.5) return;
+    const k0 = Math.min(1, (2.6 - d) / 1.6), k = k0 * k0 * (3 - 2 * k0);
+    pose.crouch -= 0.11 * k; pose.lean += 0.38 * k; pose.head -= 0.35 * k;
+    for (const a of pose.arms) { a.pitch += (1.15 - a.pitch) * k * 0.85; a.elbow += (0.75 - a.elbow) * k * 0.85; a.out += (0.38 - a.out) * k; }
+  }
+
+  /**
    * How a tackler takes the runner down (render-only, picked when the tackle starts and kept through the fall): from
    * behind he drags him down by the shoulders, a fast head-on hit is a shoulder, some go low at the legs, the rest wrap up.
    */
@@ -866,6 +922,15 @@ export class PlayerRenderer {
       }
       v[HEAD_AT] += -2.0 * m;                    // head snaps back
     }
+    // Landing: the body hits the turf (falling / tackle -> down): a second, smaller jolt through legs, arms and head so he
+    // doesn't just stop; a hard hit lands harder. (A tackler's arms stay wrapped.)
+    if (on && p.anim === 'down' && st.prev && st.prev !== 'down' && st.prev !== 'getup') {
+      const m = 0.45 + 0.9 * (IMP ? IMP.power : 0.3), v = st.v, h1 = Math.sin((p.id || 0) * 4.37), wrapper = st.prev === 'tackle' || st.prev === 'tackle_dive';
+      for (let s2 = 0; s2 < 2 && !wrapper; s2++) { const base = LIMB_AT + s2 * ARM_KEYS.length; v[base] += (0.9 + h1 * 0.4) * m; v[base + 1] += 1.1 * m; }
+      for (let s2 = 0; s2 < 2; s2++) { const base = LIMB_AT + 2 * ARM_KEYS.length + s2 * LEG_KEYS.length; v[base] += (s2 ? 1.4 : -1.1) * m; v[base + 1] += 1.2 * m; }
+      v[HEAD_AT] += 1.4 * m;
+    }
+    st.prev = p.anim;
     st.on = on;
     st.w = on ? Math.min(1, st.w + dt * 10) : Math.max(0, st.w - dt * 5);
     const down = p.anim === 'down';
@@ -1046,9 +1111,13 @@ function unpackPose(a, p) {
 }
 
 // ---------- Procedural poses ----------
+const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-tick position changes
+const BRACE_NO = new Set(['block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)
 let TSTYLE = null;
+const HS = (t) => (t < 0.055 ? t * 0.2 : 0.011 + (t - 0.055)); // impact freeze: the hit lands, the first 55 ms barely move, then it goes
+let IMP = null; // the hit on the player being posed (PlayerRenderer.impactFor): { power 0..1, front, right, style }
 let KICKKIND = null; // the kick type for the kick pose (kickoff | punt | fg)
 // Cap fit on the MakeHuman skull (helmet space `hg`: the skull centre): crown radii, height, brim width / length / tilt.
 const CAP = { y: 0.006, z: 0.012, rx: 0.1, ry: 0.112, rz: 0.134, bz: 0.118, bw: 0.086, bl: 0.088, tilt: 0.16 }; // the tackler's style for this tackle (PlayerRenderer.tackleStyle): form | low | drag | shoulder
@@ -1418,8 +1487,9 @@ function computePose(p, time, sim) {
       // and hip and reaches down with the free arm to break the fall, the ball arm tucked; knees stay bent (no plank).
       // On his back after a big hit: knees come up, arms out.
       const f = FALL || { fwd: 1, side: 0 };
-      const k = Math.min(1, t / 0.55), e = k * k * (3 - 2 * k);
-      const buckle = Math.min(1, t / 0.18), bk = buckle * (2 - buckle);
+      const im = IMP || { power: 0.25, front: 0, right: 0, style: 'form' }, tt = HS(t);
+      const k = Math.min(1, tt / 0.55), e = k * k * (3 - 2 * k);
+      const buckle = Math.min(1, tt / 0.18), bk = buckle * (2 - buckle);
       const back = f.fwd < -0.25;
       pose.rootPitch = e * (back ? -1.3 : 1.35 * Math.max(0.35, f.fwd)) + (back ? 0 : 0.18 * bk * (1 - e));
       pose.rootRoll = -e * f.side * 1.1;
@@ -1439,11 +1509,27 @@ function computePose(p, time, sim) {
         pose.legs[1].hip = 0.15 * bk - 0.1 * e; pose.legs[1].knee = 0.6 * bk + 0.4 * e;
         pose.head = -0.25 + 0.35 * e; // chin up as he lands
       }
+      // The hit itself: the torso and head snap with the blow, a harder hit lifts him off his feet for a beat, his legs fly
+      // out, a hit from the side twists him, and a tackle at the ankles trips him into a forward dive with the legs trailing.
+      const snap = im.power * Math.exp(-tt * 8), air = Math.sin(Math.PI * Math.min(1, tt / 0.5));
+      pose.lean += (im.front > 0.2 ? -0.55 : -0.2) * snap; pose.head += 0.6 * snap;
+      pose.twist += -im.right * 0.7 * snap;
+      pose.legs[0].hip += 0.55 * snap; pose.legs[1].hip -= 0.45 * snap;
+      pose.rootY += (0.04 + 0.34 * im.power) * air * (im.style === 'low' ? 0.5 : 1);
+      if (im.style === 'low' && !back) {
+        const tr = Math.min(1, tt / 0.3);
+        pose.rootPitch += 0.35 * tr; pose.rootY += 0.14 * air;
+        pose.legs[0].hip -= 1.0 * tr; pose.legs[1].hip -= 0.8 * tr; pose.legs[0].knee += 0.4 * tr; pose.legs[1].knee += 0.7 * tr;
+        for (const ar of pose.arms) { ar.pitch += 0.9 * tr; ar.out += 0.1 * tr; }
+      }
       break;
     }
     case 'tackle': {
       const f = FALL || { fwd: 1, side: 0 };
       const style = TSTYLE || 'form';
+      const im = IMP || { power: 0.25 }, tt = HS(t), churn = Math.max(0, 1 - tt / 0.42) * (0.55 + 0.6 * im.power);
+      const ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const stepL = Math.sin(time * 21 + (p.id || 0));
       if (style === 'low') {
         // At the legs: dives low, arms around the knees, head up and to the side, legs trailing out behind.
         const k = Math.min(1, t / 0.32), e = k * k * (3 - 2 * k);
@@ -1468,16 +1554,18 @@ function computePose(p, time, sim) {
         pose.twist = sd * 0.45 * (1 - e * 0.5);
         pose.arms[0].pitch = 1.5; pose.arms[1].pitch = 1.1; pose.arms[0].elbow = 1.35; pose.arms[1].elbow = 1.7;
         pose.arms[0].out = -0.4; pose.arms[1].out = -0.1;
-        pose.legs[0].hip = -0.55; pose.legs[1].hip = 0.35; pose.legs[0].knee = 0.5; pose.legs[1].knee = 1.0;
+        pose.legs[0].hip = -0.55 + stepL * 0.45 * churn; pose.legs[1].hip = 0.35 - stepL * 0.45 * churn; pose.legs[0].knee = 0.5 + Math.max(0, -stepL) * 0.4 * churn; pose.legs[1].knee = 1.0 + Math.max(0, stepL) * 0.4 * churn;
         pose.head = -0.5;
       } else {
-        // Form tackle: drive in with arms wrapped, then go down with the runner.
-        const k = Math.min(1, t / 0.4), e = k * k * (3 - 2 * k);
-        pose.rootPitch = e * 1.35; pose.rootRoll = -e * f.side * 0.6; pose.rootY = -e * 0.15; pose.lean = 0.45;
-        pose.arms[0].pitch = pose.arms[1].pitch = 1.6; pose.arms[0].elbow = pose.arms[1].elbow = 1.3;
-        pose.arms[0].out = pose.arms[1].out = -0.35; // wrapped around the ball carrier
-        pose.legs[0].hip = -0.25 + 0.5 * e; pose.legs[1].hip = 0.35 + 0.35 * e; pose.legs[0].knee = 0.8 + 0.4 * e; pose.legs[1].knee = 1.0 + 0.4 * e; // driving, then knees down
-        pose.head = -0.4;
+        // Form tackle: head up, eyes on the target, drive the legs and squeeze with the arms (the runner is carried a
+        // step), then roll over onto the pile as the runner hits the turf: two beats, not an instant pitch onto his face.
+        const drive = ss(tt / 0.2), fall = ss((tt - 0.28) / 0.45);
+        pose.rootPitch = drive * 0.5 + fall * 0.85; pose.rootRoll = -fall * f.side * 0.6; pose.rootY = -drive * 0.1 - fall * 0.07; pose.lean = 0.35 + 0.15 * drive;
+        pose.arms[0].pitch = pose.arms[1].pitch = 1.5 + 0.2 * drive; pose.arms[0].elbow = pose.arms[1].elbow = 1.15 + 0.3 * fall;
+        pose.arms[0].out = pose.arms[1].out = -0.15 - 0.25 * drive; // wrapped around the ball carrier
+        pose.legs[0].hip = -0.3 + 0.55 * fall + stepL * 0.5 * churn; pose.legs[1].hip = 0.25 + 0.4 * fall - stepL * 0.5 * churn;
+        pose.legs[0].knee = 0.75 + 0.45 * fall + Math.max(0, -stepL) * 0.5 * churn; pose.legs[1].knee = 0.85 + 0.5 * fall + Math.max(0, stepL) * 0.5 * churn; // driving, then knees down
+        pose.head = -0.55 + 0.25 * fall;
       }
       break;
     }

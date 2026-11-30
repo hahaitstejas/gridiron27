@@ -910,7 +910,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Field: MeshStandardMaterial with a grass normal map (`normalFromHeight` from the blade tile), patchy macro color, natural
   turf palette; PCF soft shadows.
 - Post (`GameRenderer.setupPost` / `draw(cam)`): HDR MSAA target (with a `DepthTexture`) → UnrealBloom (threshold 1.6) → depth of field
-  (`this.dof`, high only: blur by view distance from the camera's look-at `rig.look`, 18-tap golden-angle disc, sharp samples weighted
+  (`this.dof`, high only: blur by view distance from the camera's look-at `rig.look`, but never on the field box (|x| < 63, |z| < 31,
+  y < 4 from the depth buffer → world: the user found blurred end zones weird), 10-tap golden-angle disc, sharp samples weighted
   down so in-focus players don't smear; focus racks at 0.25/frame) → OutputPass → grade (saturation, contrast, a filmic split tone,
   soft S-curve, vignette, film grain `uGrain`). Tone mapping is Khronos PBR Neutral (UPDATE 5.9; ACES clipped white jerseys flat,
   AgX washed the grass pastel), `EXPOSURE_K` scales the per-time exposures. Settings → Graphics: high (bloom) / medium / low (no post: what headless checks use).

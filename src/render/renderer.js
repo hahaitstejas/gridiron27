@@ -210,12 +210,18 @@ export class GameRenderer {
       uniforms: {
         tDiffuse: { value: null }, tDepth: { value: null }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
         uNear: { value: 0.5 }, uFar: { value: 1000 }, uFocus: { value: 30 }, uMax: { value: 5 }, uDead: { value: 0.3 },
+        uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
       },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uMax, uDead; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uMax, uDead; uniform mat4 uInvProj, uCamWorld; varying vec2 vUv;
         float coc(vec2 uv){
           float z = texture2D(tDepth, uv).r;
-          float dist = (uNear * uFar) / ((uFar - uNear) * z - uFar) * -1.0; // perspective depth -> distance along the view
+          vec4 v = uInvProj * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); v.xyz /= v.w;
+          vec3 w = (uCamWorld * vec4(v.xyz, 1.0)).xyz;
+          // The field itself (turf, end zones, anyone standing on it) is never blurred, only the stands, sky and what's
+          // outside the field: a far end zone going soft looked wrong.
+          if (abs(w.x) < 63.0 && abs(w.z) < 31.0 && w.y < 4.0) return 0.0;
+          float dist = length(v.xyz);
           return clamp((abs(min(dist, 160.0) - uFocus) - uDead * uFocus) / (uFocus * 0.85), 0.0, 1.0);
         }
         void main(){
@@ -277,6 +283,7 @@ export class GameRenderer {
       const u = this.dof.uniforms;
       u.tDepth.value = this.composer.readBuffer.depthTexture; // the RenderPass draws into the read buffer each frame
       u.uNear.value = cam.near; u.uFar.value = cam.far;
+      cam.updateMatrixWorld(); u.uCamWorld.value.copy(cam.matrixWorld); u.uInvProj.value.copy(cam.projectionMatrixInverse);
       const f = cam.position.distanceTo(this.rig.look);
       u.uFocus.value += (Math.max(4, Math.min(80, f)) - u.uFocus.value) * 0.25; // racks focus smoothly when the camera cuts
       u.uMax.value = 5.2 * (this.container.clientHeight * this.pixelRatio) / 1080;

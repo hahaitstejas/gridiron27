@@ -15,3 +15,5 @@ voice/.tmp/
 voice/lines.json
 voice/ref_*.wav
 __pycache__/
+itch-update/
+itch-update.zip

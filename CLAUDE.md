@@ -375,6 +375,10 @@ rounds}, history[], seed, offseason{step, …} }`.
   more than `PS_GAP` 7 under `posLevels` at the position = he wants a real deal); moving one up pays `promoteAsk` (the in-season
   ask) within the cap (`promoteFromPS(team, p, cap)`); releasing a player charges `deadMoney` (rest of this season's salary +
   25% of each later year) to `team.deadCap` (`team.deadNext` in the offseason, rolled over in `startNextSeason`), counted in `payroll`.
+- Roster upkeep (bug sweep, Dec 2026): injured reserve doesn't count against the 53 anywhere (`activeCount`; `signInSeason`, CPU
+  in-season signings and `ensureSpecialists` count non-IR players, `canActivate` needs a spot); CPU teams bring healed players back
+  from IR (`cpuInjuredReserve`) and release their lowest-rated healthy depth each week while over 53 active (`advance`); the offseason
+  heals everyone (`offseasonHeal` when the phase turns to offseason, before re-signing and cut-downs).
 - Opening cut-down (`trimRosters`, at `createFranchise` and once for older saves via `upgradeFranchise` / `f.trimmed`): CPU teams
   over 53 send the least valuable (`cutDown`) to the practice squad (youngest first, `addToPS`), the rest to free agency; your team
   gets `f.needsCut` and the hub opens `cutDownScreen` (A = practice squad / release, Y = auto-cut) until you're at 53. CPU depth

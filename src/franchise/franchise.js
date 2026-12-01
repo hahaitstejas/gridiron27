@@ -12,11 +12,12 @@ import { LEAGUE } from '../data/leagueInfo.js';
 import { setupMoney, cpuTrades } from './contracts.js';
 import { makeConditions } from '../game/weather.js';
 import { addNews, gameNews, checkGameRecords, checkSeasonRecords, giveAwards } from './extras.js';
-import { healWeek, weeklyHealth, cpuInjuredReserve, unavailableIds, injuryLine } from './health.js';
+import { healWeek, weeklyHealth, cpuInjuredReserve, unavailableIds, injuryLine, offseasonHeal } from './health.js';
 import { updateMorale, developmentTick } from './development.js';
 import { revertElevations, cpuElevations, release as releaseToWaivers, processWaivers, waiverOrder, resetPSSeason, addToPS } from './practiceSquad.js';
 import { cutDown } from './offseason.js';
 import { buildDepthChart } from '../data/depthChart.js';
+import { releasePlayer } from '../data/rosterOps.js';
 import { cpuSignFreeAgents, addFreeAgent, ensureSpecialists } from './freeAgents.js';
 import { fits, chargeRelease, rollDeadMoney } from './contracts.js';
 import { ensurePicks, weeklyOffers, cpuPickTrade } from './trades.js';
@@ -278,11 +279,24 @@ export function weekInBetween(f, teams) {
       if (w.to !== null) logTransaction(f, `${teams[w.to].abbr} claim ${w.p.pos} ${w.p.first} ${w.p.last} off waivers`);
     }
   }
+  // Over 53 active (players back off injured reserve after their replacements were signed, or healed at the turn of the
+  // season after the cut-down): CPU teams release their least valuable healthy depth until they're at 53 again.
+  teams.forEach((t, ti) => {
+    if (ti === f.userTeam) return;
+    const active = () => t.roster.filter((p) => !p.injury?.ir);
+    while (active().length > 53) {
+      const have = {};
+      for (const p of active()) have[p.pos] = (have[p.pos] || 0) + 1;
+      const cut = active().filter((p) => !p.career && have[p.pos] > 1 && !['QB', 'K', 'P', 'LS'].includes(p.pos)).sort((a, b) => a.ovr - b.ovr)[0];
+      if (!cut) break;
+      releasePlayer(t, cut.id); addFreeAgent(f, cut);
+    }
+  });
   // Nobody kicks without a kicker: CPU teams sign one (and a punter) when theirs is gone or hurt.
   for (const mv of ensureSpecialists(f, teams, rng)) logTransaction(f, `${teams[mv.team].abbr} sign ${mv.player.pos} ${mv.player.first} ${mv.player.last}${mv.released ? `; release ${mv.released.pos} ${mv.released.first} ${mv.released.last}` : ''}`);
   const ut = teams[f.userTeam];
   for (const pos of ['K', 'P', 'LS']) {
-    if (ut && !ut.roster.some((p) => p.pos === pos && !(p.injury?.weeks > 0))) addNews(f, `You have no healthy ${pos === 'K' ? 'kicker' : 'punter'}: sign one in Free Agents`, 'signing');
+    if (ut && !ut.roster.some((p) => p.pos === pos && !(p.injury?.weeks > 0))) addNews(f, `You have no healthy ${pos === 'K' ? 'kicker' : pos === 'P' ? 'punter' : 'long snapper'}: sign one in Free Agents`, 'signing');
   }
   for (const mv of cpuSignFreeAgents(f, teams, rng)) {
     const t = teams[mv.team], p = mv.player;
@@ -384,6 +398,7 @@ export function advance(f, teams) {
     // A single season ends here; a franchise goes on to the offseason.
     if (f.mode === 'season') { f.phase = 'done'; return true; }
     f.phase = 'offseason';
+    teams.forEach(offseasonHeal); // healed before re-signing / cut-downs, so those count everybody
     f.offseason = { step: 'summary' };
     rollDeadMoney(teams); // the offseason plans next season's cap: its dead money is what counts now
     return true;
@@ -411,6 +426,7 @@ export function startNextSeason(f, teams) {
   f.stats = {};
   f.playoffs = null;
   resetPSSeason(teams);
+  teams.forEach(offseasonHeal);
   poolAfterOffseason(f, f.offseason?.pool); // the unsigned are next season's free agents
   f.offseason = null;
 }

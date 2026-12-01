@@ -116,7 +116,8 @@ export function signInSeason(f, team, id, releaseId = null, cap = f.cap) {
   if (i < 0) return { ok: false, reason: 'He already signed somewhere else.' };
   const ask = inSeasonAsk(pool[i]);
   const out = releaseId !== null ? team.roster.find((p) => p.id === releaseId) : null;
-  if (team.roster.length >= ROSTER_MAX && !out) return { ok: false, reason: 'roster-full' };
+  // Injured reserve doesn't count against the 53 (it used to: a team with players on IR was 'full' and could never refill).
+  if (team.roster.filter((p) => !p.injury?.ir).length >= ROSTER_MAX && !out) return { ok: false, reason: 'roster-full' };
   if (out?.career) return { ok: false, reason: 'You can\'t release your own player.' };
   const dead = out ? deadSplit(f, out).now : 0;
   if (!fits(team, ask, (out?.salary || 0) - dead, cap)) return { ok: false, reason: `Not enough cap space ($${ask.toFixed(1)}M asked${dead ? `, $${dead.toFixed(1)}M dead money for the release` : ''}).` };
@@ -195,7 +196,15 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
   if (!pool.length) return [];
   const moves = [];
   teams.forEach((t, ti) => {
-    if (ti === f.userTeam || !rng.chance(0.5)) return;
+    if (ti === f.userTeam) return;
+    // Short-handed (injured reserve): fill the open spots now, up to three a week; otherwise about half the teams look.
+    const short = ROSTER_MAX - t.roster.filter((p) => !p.injury?.ir).length;
+    if (short <= 0 && !rng.chance(0.5)) return;
+    for (let k = 0; k < Math.max(1, Math.min(3, short)); k++) signOne(t, ti);
+  });
+  return moves;
+
+  function signOne(t, ti) {
     const active = t.roster.filter((p) => !p.injury?.ir);
     const byPos = (pos) => active.filter((p) => p.pos === pos && !(p.injury?.weeks > 0)).sort((a, b) => b.ovr - a.ovr);
     let target = null, cut = null;
@@ -220,8 +229,7 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
     if (!target) return;
     const r = signInSeason(f, t, target.id, cut?.id ?? null, cap);
     if (r.ok) moves.push({ team: ti, player: r.player, released: r.released });
-  });
-  return moves;
+  }
 }
 
 /**
@@ -253,7 +261,7 @@ export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
         f.freeAgents.push(p);
       }
       let cut = null;
-      if (t.roster.length >= ROSTER_MAX) {
+      if (t.roster.filter((q) => !q.injury?.ir).length >= ROSTER_MAX) {
         const starters = new Set(Object.values(t.depth || {}).flatMap((ids) => ids.slice(0, 1)));
         cut = t.roster.filter((q) => !q.career && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos)).sort((a, b) => a.ovr - b.ovr)[0] || null;
       }

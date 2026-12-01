@@ -99,7 +99,8 @@ export function placeOnIR(team, p) {
 /** Can he come back from IR now (healed, 4 games served, a designation left)? */
 export function canActivate(team, p) {
   const inj = p.injury;
-  return !!inj?.ir && inj.weeks <= 0 && (inj.irWeeks || 0) >= IR_MIN && (team.irReturns || 0) < IR_RETURNS;
+  // ...and a spot for him on the 53 (activating at 53 active would put the team over the limit).
+  return !!inj?.ir && inj.weeks <= 0 && (inj.irWeeks || 0) >= IR_MIN && (team.irReturns || 0) < IR_RETURNS && activeCount(team) < 53;
 }
 
 export function activateFromIR(team, p) {
@@ -121,6 +122,8 @@ export function unavailableIds(team, rng = null) {
 export function cpuInjuredReserve(team) {
   let n = 0;
   for (const p of team.roster) if (p.injury && !p.injury.ir && (p.injury.weeks >= IR_MIN || p.injury.severe) && !p.career) { if (placeOnIR(team, p)) n++; }
+  // Healed players come back while there's room on the 53 (they used to sit on IR for good).
+  for (const p of team.roster) if (canActivate(team, p)) activateFromIR(team, p);
   return n;
 }
 
@@ -134,3 +137,11 @@ export function injuryLine(inj) {
 }
 
 export { RNG };
+
+/** The offseason heals everyone: injuries and IR stints don't carry into a new season. */
+export function offseasonHeal(team) {
+  for (const p of team.roster) delete p.injury;
+  for (const p of team.ps || []) delete p.injury;
+  team.ir = 0;
+  team.irReturns = 0;
+}

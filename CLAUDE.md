@@ -1193,5 +1193,11 @@ Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a part
 - Runner steering (UPDATE 5.9, carrier.js): the lane pick (10 degree fan) keeps the current lane unless another beats it by 0.12, and
   for 0.3 s after a cut by 0.6 (`t.laneT`): it used to flip lanes every tick in open field (returners wobbled, facing flips 2.0/s,
   now ~1.0 like other runners). The render bank into turns (gait.js `g.roll`) is capped at 0.3 rad (was 0.55) and eases in slower.
+- Long snapper (UPDATE 5.7): position `LS` (positions.js: KAC = snap accuracy, KPW = snap speed, so no new CSV columns; one per
+  53-man roster, G down to 3), depth slot `LS` (fallback C / G), the punt / field goal / fake formations snap with `LS` d 0 (was the
+  backup C). kicking.js: snap quality q = KAC/100 for a real LS, 0.62 for a fill-in; slower snaps for low q and a bad snap
+  (0.1% + (1-q)²·12%: +0.35 s, kick noise ×1.6, `badSnap` event). K / P / LS slots strongly prefer their own position
+  (`buildDepthChart` step 40); franchise `ensureSpecialists` / offseason sign an LS like a K or P; CSV aliases SNAP / LONG SNAPPER.
+- Help (UPDATE 5.7): H in a game = pause + the controls screen (`helpFromKey` in main.js; H again goes back to the game).
 - Player speed: `maxSpeed = 3.5 + SPD * 0.0718` yd/s (SPD 56 lineman ~7.5, 90 CB ~10.0); `accel = 3 + ACC * 0.11`.
   Ball carriers run at 95% of top speed. Ratings must create visible differences.

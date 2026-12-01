@@ -94,7 +94,7 @@ export function evaluateDeal(f, teams, cpu, gets, other, gives, cap = f.cap) {
   // Its starting quarterback isn't for sale at a fair price (only a big overpay), nor its only kicker / punter.
   const qb1 = [...t.roster].filter((p) => p.pos === 'QB').sort((a, b) => b.ovr - a.ovr)[0];
   const guard = gives.players.some((p) => p === qb1 && p.ovr >= 75) ? 1.35 : 1;
-  const lastSpec = gives.players.some((p) => ['K', 'P'].includes(p.pos) && t.roster.filter((q) => q.pos === p.pos).length <= 1 && !gets.players.some((q) => q.pos === p.pos));
+  const lastSpec = gives.players.some((p) => ['K', 'P', 'LS'].includes(p.pos) && t.roster.filter((q) => q.pos === p.pos).length <= 1 && !gets.players.some((q) => q.pos === p.pos));
   // A contender is reluctant to sell a starter during the season; a rebuilder happily moves its veterans.
   const sellMul = mode === 'contend' && f.phase === 'regular' && gives.players.some((p) => (p.age ?? 26) >= 27 && p.ovr >= 78) ? 1.1 : 1;
   const want = 1.08 * motivated * guard * sellMul;

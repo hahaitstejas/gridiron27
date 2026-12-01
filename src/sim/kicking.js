@@ -237,7 +237,7 @@ export function launchKick(sim, kicker, params) {
   // Real kickers miss: ~2.4 deg spread for an 85-accuracy CPU kicker (NFL: ~82% from 40-49, ~65-70% from 50+). A human's meter press replaces
   // most of that randomness with skill.
   const human = sim.humanTeam === sim.offIdx;
-  const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
+  const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (sim.kick?.badSnap ? 1.6 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
   const errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise);
   yaw += (errDeg * Math.PI) / 180 * (sim.dir > 0 ? 1 : -1);
   const vh = v * Math.cos(theta);
@@ -323,7 +323,12 @@ export function setupSpecialSnap(sim) {
     if (to && c) {
       sim.ball.state = 'snap';
       sim.ball.t = 0;
-      sim.ball.T = type === 'punt' ? 0.75 : 0.42;
+      // The snapper matters (UPDATE 5.7): a real long snapper (KAC = snap accuracy) gets it back fast and on target; a
+      // center filling in is slower and botches more. A bad snap costs time (more blocks) and throws the kick off.
+      const q = c.pos === 'LS' ? clamp(sim.R(c, 'kickAccuracy') / 100, 0.4, 1) : 0.62;
+      const bad = sim.rng.next() < 0.001 + (1 - q) * (1 - q) * 0.12;
+      sim.ball.T = (type === 'punt' ? 0.75 : 0.42) * (1 + (1 - q) * 0.45) + (bad ? 0.35 : 0);
+      if (bad && sim.kick) { sim.kick.badSnap = true; sim.emit('badSnap', { player: c.id }); }
       sim.ball.from = { x: c.x, y: 0.4, z: c.z };
       sim.ball.carrier = to.id;
     }

@@ -45,7 +45,7 @@ const statusOf = (r, n) => (r <= Math.ceil(n * 0.19) ? 'Title Contender' : r <= 
 /** The five best players, at most one lineman per side so the QB / playmakers show. */
 function topFive(t) {
   const seen = new Map();
-  return [...t.roster].filter((p) => !['K', 'P'].includes(p.pos)).sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0))
+  return [...t.roster].filter((p) => !['K', 'P', 'LS'].includes(p.pos)).sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0))
     .filter((p) => { const g = ['T', 'G', 'C'].includes(p.pos) ? 'OL' : ['DE', 'DT'].includes(p.pos) ? 'DL' : p.pos; const n = seen.get(g) || 0; if (n >= 2) return false; seen.set(g, n + 1); return true; })
     .slice(0, 5);
 }

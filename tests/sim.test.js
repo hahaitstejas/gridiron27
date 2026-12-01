@@ -99,7 +99,7 @@ describe('ball spotting', () => {
       const r = sim.result;
       if (r.reason !== 'tackle') continue;
       // Forward progress: the spot is where his progress stopped, never behind the ball.
-      if (r.forwardProgress) { expect((r.spotX - r.ballSpotX) * sim.dir).toBeGreaterThan(0); continue; }
+      if (r.forwardProgress) { expect((r.spotX - r.ballSpotX) * sim.teamDir(sim.players[r.carrierId].team)).toBeGreaterThan(0); continue; } // the carrier's own direction (a fumble return runs the other way)
       const c = sim.players[r.carrierId];
       // Ball is spotted where he lands it: ahead of his feet when he falls forward, behind when he goes over backward
       // (the way the renderer draws the fall, c.fallDir).

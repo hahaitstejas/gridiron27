@@ -5,19 +5,21 @@ export const DEPTH_SLOTS = {
   QB: ['QB'], HB: ['HB', 'FB'], FB: ['FB', 'HB', 'TE'], WR: ['WR', 'TE', 'HB'], TE: ['TE', 'FB', 'T'],
   LT: ['T', 'G'], LG: ['G', 'C', 'T'], C: ['C', 'G'], RG: ['G', 'C', 'T'], RT: ['T', 'G'],
   LE: ['DE', 'OLB', 'DT'], RE: ['DE', 'OLB', 'DT'], DT: ['DT', 'DE'], LOLB: ['OLB', 'MLB', 'DE'], MLB: ['MLB', 'OLB'],
-  ROLB: ['OLB', 'MLB', 'DE'], CB: ['CB', 'FS', 'SS'], FS: ['FS', 'SS', 'CB'], SS: ['SS', 'FS', 'CB'], K: ['K', 'P'], P: ['P', 'K'],
+  ROLB: ['OLB', 'MLB', 'DE'], CB: ['CB', 'FS', 'SS'], FS: ['FS', 'SS', 'CB'], SS: ['SS', 'FS', 'CB'], K: ['K', 'P'], P: ['P', 'K'], LS: ['LS', 'C', 'G'],
   KR: ['WR', 'HB', 'CB'], PR: ['WR', 'CB', 'HB'],
 };
-const SLOT_DEPTH = { WR: 5, CB: 5, DT: 3 };
+const SLOT_DEPTH = { WR: 5, CB: 5, DT: 3, LS: 2 };
 
 /** Builds {slot: [playerId,...]} ordered best first. OL/edge pairs split so L and R starters differ. */
 export function buildDepthChart(roster) {
   const depth = {};
   const byPos = (positions) => {
     const list = [];
+    // Specialists (K / P / LS) stay at their own job: a real kicker, even a weak one, kicks ahead of the punter.
+    const step = ['K', 'P', 'LS'].includes(positions[0]) ? 40 : 6;
     positions.forEach((pos, pri) => {
       // Pinned (imported) players start ahead of everyone at their own position, in file order.
-      for (const p of roster) if (p.pos === pos) list.push({ p, score: overall({ ...p, pos: positions[0] }) - pri * 6 + (p.pinned && pri === 0 ? 1000 - p.pinned : 0) });
+      for (const p of roster) if (p.pos === pos) list.push({ p, score: overall({ ...p, pos: positions[0] }) - pri * step + (p.pinned && pri === 0 ? 1000 - p.pinned : 0) });
     });
     list.sort((a, b) => b.score - a.score);
     return list.map((x) => x.p.id);
@@ -65,7 +67,7 @@ const FALLBACK = {
   LT: ['T', 'G', 'C'], LG: ['G', 'C', 'T'], C: ['C', 'G', 'T'], RG: ['G', 'C', 'T'], RT: ['T', 'G', 'C'],
   LE: ['DE', 'OLB', 'DT'], RE: ['DE', 'OLB', 'DT'], DT: ['DT', 'DE', 'OLB'], LOLB: ['OLB', 'MLB', 'DE', 'SS'], MLB: ['MLB', 'OLB', 'SS'],
   ROLB: ['OLB', 'MLB', 'DE', 'SS'], CB: ['CB', 'FS', 'SS', 'WR'], FS: ['FS', 'SS', 'CB'], SS: ['SS', 'FS', 'CB', 'OLB'],
-  K: ['K', 'P'], P: ['P', 'K'], KR: ['WR', 'HB', 'CB', 'FS', 'SS', 'TE'], PR: ['WR', 'CB', 'HB', 'FS', 'SS'],
+  K: ['K', 'P'], P: ['P', 'K'], LS: ['LS', 'C', 'G', 'T', 'TE'], KR: ['WR', 'HB', 'CB', 'FS', 'SS', 'TE'], PR: ['WR', 'CB', 'HB', 'FS', 'SS'],
 };
 /** Fallback order for `slot` (or a plain position): similar players, best fit first; `skip` = ids to leave out. */
 export function fallbackOrder(team, slot, skip = new Set()) {

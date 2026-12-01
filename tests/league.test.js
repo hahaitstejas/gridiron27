@@ -61,7 +61,7 @@ describe('roster edits', () => {
     expect(a.depth.QB.length).toBeGreaterThan(0);
     const wr = a.depth.WR[0];
     const num = a.roster.find((p) => p.id === wr).number;
-    b.roster.find((p) => p.number !== num).number = num; // force a number clash on the new team
+    if (!b.roster.some((p) => p.number === num)) b.roster.find((p) => p.number !== num).number = num; // make sure the new team already wears his number
     tradePlayer(a, b, wr);
     expect(allDepthIds(a)).not.toContain(wr);
     expect(b.depth.WR).toContain(wr);

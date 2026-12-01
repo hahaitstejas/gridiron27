@@ -586,6 +586,7 @@ function leaveGame() {
 
 function pause() {
   app = 'paused';
+  helpFromKey = false;
   screens.pause({
     onResume: () => { screens.clear(); app = 'game'; },
     // Timeouts can be called between plays (play call or at the line before the snap), not in practice.
@@ -688,10 +689,16 @@ input.onConnect = (id) => {
   hud.ticker('Controller connected');
   if (app === 'title') toMenu();
 };
+let helpFromKey = false;
 window.addEventListener('keydown', (e) => {
   if (app === 'title' && !e.repeat && !['ShiftLeft', 'ShiftRight', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'Backquote'].includes(e.code)) { // press any button
     input.keyboard.tapped.delete(e.code); input.keyboard.keys.delete(e.code); toMenu(); return; }
-  if (e.code === 'KeyH' && app === 'game') hud.toggleHelp();
+  // H = help: pause the game and open the controls screen inside the pause menu (B goes back to the pause menu); H again
+  // while it's up goes straight back to the game. (The old in-game help panel is gone: the user found it messy.)
+  if (e.code === 'KeyH' && !e.repeat) {
+    if (app === 'game' && session) { pause(); screens.controls({ onBack: pause }); helpFromKey = true; }
+    else if (app === 'paused' && helpFromKey) { helpFromKey = false; screens.clear(); app = 'game'; }
+  }
   if (e.code === 'Backquote') hud.fpsShow = !hud.fpsShow;
 });
 

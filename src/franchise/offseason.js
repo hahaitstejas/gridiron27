@@ -281,7 +281,7 @@ export function cpuCutDowns(f, teams) {
 /** After cut-downs a CPU team without a kicker or punter signs the best one left in the pool (a minimum deal if need be). */
 export function specialistsFromPool(f, team) {
   const pool = f.offseason?.pool || [];
-  for (const pos of ['K', 'P']) {
+  for (const pos of ['K', 'P', 'LS']) {
     if (team.roster.some((p) => p.pos === pos)) continue;
     let p = pool.filter((q) => q.pos === pos).sort((a, b) => b.ovr - a.ovr)[0];
     if (!p) { p = generatePlayer(pos, new RNG(f.seed + team.roster.length), -8, { age: 28 }); p.ovr = overall(p); pool.push(p); }

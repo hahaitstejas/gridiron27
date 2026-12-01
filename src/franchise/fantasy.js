@@ -10,7 +10,7 @@ import { ensureSpecialists } from './freeAgents.js';
 
 export const FANTASY_ROUNDS = 53;
 // Roster shape each team drafts toward (sums to 53).
-export const TARGET = { QB: 3, HB: 4, FB: 1, WR: 5, TE: 3, T: 4, G: 4, C: 2, DE: 4, DT: 4, OLB: 4, MLB: 3, CB: 6, FS: 2, SS: 2, K: 1, P: 1 };
+export const TARGET = { QB: 3, HB: 4, FB: 1, WR: 5, TE: 3, T: 4, G: 4, C: 2, DE: 4, DT: 4, OLB: 4, MLB: 3, CB: 6, FS: 2, SS: 2, K: 1, P: 1, LS: 1 };
 // How much a team cares about its first one at a position (starters matter, a backup kicker doesn't).
 const STARTERS = { QB: 1, HB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, OLB: 2, MLB: 1, CB: 3, FS: 1, SS: 1, K: 1, P: 1, FB: 0 };
 
@@ -51,7 +51,7 @@ export function draftValue(team, p) {
   let v = p.ovr ?? overall(p);
   if (c >= target) v -= 25; // full at that spot
   else if (c < (STARTERS[p.pos] ?? 0)) v += p.pos === 'QB' ? 10 : 6; // still need a starter
-  if (p.pos === 'K' || p.pos === 'P') v -= c ? 30 : 8; // specialists go late
+  if (p.pos === 'K' || p.pos === 'P' || p.pos === 'LS') v -= c ? 30 : 8; // specialists go late
   v -= Math.max(0, (p.age ?? 26) - 29) * 1.2;
   return v;
 }

@@ -235,7 +235,7 @@ export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
   const which = teamsToCheck ?? teams.map((_, i) => i).filter((i) => i !== f.userTeam);
   for (const ti of which) {
     const t = teams[ti];
-    for (const pos of ['K', 'P']) {
+    for (const pos of ['K', 'P', 'LS']) {
       const healthy = t.roster.filter((p) => p.pos === pos && !p.injury?.ir && !(p.injury?.weeks > 0));
       if (healthy.length) {
         // Make sure the healthy one is on top of the depth chart (a hurt kicker would leave the spot to anyone).

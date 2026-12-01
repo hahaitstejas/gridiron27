@@ -8,7 +8,7 @@ export const SALARY_CAP = 230;
 export const MIN_SALARY = 0.75;
 
 // Premium positions get paid more for the same overall.
-const POS_PAY = { QB: 1.7, DE: 1.2, WR: 1.1, T: 1.05, CB: 1.05, DT: 1.0, OLB: 0.95, MLB: 0.85, FS: 0.8, SS: 0.8, G: 0.8, C: 0.75, TE: 0.8, HB: 0.65, FB: 0.25, K: 0.3, P: 0.25 };
+const POS_PAY = { QB: 1.7, DE: 1.2, WR: 1.1, T: 1.05, CB: 1.05, DT: 1.0, OLB: 0.95, MLB: 0.85, FS: 0.8, SS: 0.8, G: 0.8, C: 0.75, TE: 0.8, HB: 0.65, FB: 0.25, K: 0.3, P: 0.25, LS: 0.15 };
 
 const round05 = (v) => Math.round(v * 20) / 20;
 
@@ -109,8 +109,8 @@ export function fits(team, salary, freed = 0, cap = SALARY_CAP) {
 // so two good players never add up to one star.
 export function tradeValue(p) {
   const ovr = p.ovr ?? overall(p);
-  let v = 11 * Math.exp(0.15 * (ovr - 90)) * Math.min(1.5, Math.max(p.pos === 'K' || p.pos === 'P' || p.pos === 'FB' ? 0.12 : 0.45, POS_PAY[p.pos] ?? 0.8)); // backs cheap, specialists cheaper (late picks), QBs / edges dear
-  const age = (p.age || 26) - (p.pos === 'QB' ? 4 : p.pos === 'K' || p.pos === 'P' ? 6 : 0); // QBs and kickers age slower
+  let v = 11 * Math.exp(0.15 * (ovr - 90)) * Math.min(1.5, Math.max(p.pos === 'K' || p.pos === 'P' || p.pos === 'LS' || p.pos === 'FB' ? 0.12 : 0.45, POS_PAY[p.pos] ?? 0.8)); // backs cheap, specialists cheaper (late picks), QBs / edges dear
+  const age = (p.age || 26) - (p.pos === 'QB' ? 4 : p.pos === 'K' || p.pos === 'P' || p.pos === 'LS' ? 6 : 0); // QBs and kickers age slower
   v *= age <= 24 ? 1.25 : age <= 27 ? 1.1 : age <= 28 ? 1 : age <= 30 ? 0.85 : 0.85 * Math.pow(0.75, age - 30);
   v *= 1 + ((p.pot ?? 0.5) - 0.5) * (age <= 25 ? 0.5 : 0.1);
   v -= Math.max(0, (p.salary || 0) - marketValue(p)) * 0.25;

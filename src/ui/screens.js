@@ -196,7 +196,7 @@ function starCards(t) {
   const seen = new Set();
   // The faces of the team: the QB, then the best playmakers (no kickers / punters), at most one per position.
   const bonus = { QB: 12, WR: 4, HB: 4, TE: 2, DE: 3, OLB: 2, CB: 2, MLB: 1, FS: 1, SS: 1 };
-  const stars = [...t.roster].filter((p) => !['K', 'P'].includes(p.pos)).map((p) => ({ p, tr: traitsOf(p) }))
+  const stars = [...t.roster].filter((p) => !['K', 'P', 'LS'].includes(p.pos)).map((p) => ({ p, tr: traitsOf(p) }))
     .sort((a, b) => (b.p.ovr + b.tr.length * 3 + (bonus[b.p.pos] || 0)) - (a.p.ovr + a.tr.length * 3 + (bonus[a.p.pos] || 0)))
     .filter(({ p }) => { const g = ['T', 'G', 'C'].includes(p.pos) ? 'OL' : p.pos; if (seen.has(g)) return false; seen.add(g); return true; }).slice(0, 3);
   return el('div.ts-stars3', {}, ...stars.map(({ p, tr }) => {
@@ -813,7 +813,7 @@ export class Screens {
     ];
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
     const [name, rows] = TABS[ti];
-    const extraKeys = { 'Controls panel in a game': 'H', 'FPS overlay': '`' };
+    const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };
     const items = rows.map(([what, inp]) => {
       const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || key(inp) || '—' }));
       r.activate = () => {};

@@ -41,7 +41,7 @@ export function toCSV(objs, header) {
 }
 
 const ROSTER_HEADER = ['team', 'first', 'last', 'pos', 'number', 'age', 'height', 'weight', 'college', ...RATINGS.map((r) => r[1]), 'OVR', 'salary', 'years', 'exp', 'face', 'skin', 'captain'];
-const POS_ALIAS = { RB: 'HB', LB: 'OLB', ILB: 'MLB', NB: 'CB', S: 'FS', OT: 'T', OG: 'G', EDGE: 'DE', NT: 'DT', PK: 'K',
+const POS_ALIAS = { RB: 'HB', LB: 'OLB', ILB: 'MLB', NB: 'CB', S: 'FS', OT: 'T', OG: 'G', EDGE: 'DE', NT: 'DT', PK: 'K', SNAP: 'LS', 'LONG SNAPPER': 'LS',
   // Depth-chart slot names work as positions too.
   LT: 'T', RT: 'T', LG: 'G', RG: 'G', LE: 'DE', RE: 'DE', LOLB: 'OLB', ROLB: 'OLB', SAM: 'OLB', WILL: 'OLB', MIKE: 'MLB' };
 
@@ -139,7 +139,7 @@ export function importRosterRows(teams, rows, seed = 77) {
     // A requested number wins: bump any generated player wearing it.
     const clash = team.roster.find((q) => q.number === p.number);
     if (clash && !isFull) clash.number = firstFree(new Set([...used, p.number]));
-    const side = (pos) => (['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C'].includes(pos) ? 'O' : ['K', 'P'].includes(pos) ? 'S' : 'D');
+    const side = (pos) => (['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C'].includes(pos) ? 'O' : ['K', 'P', 'LS'].includes(pos) ? 'S' : 'D');
     if (clash && isFull && side(clash.pos) === side(p.pos)) summary.skipped.push(`row ${i + 2}: ${team.abbr} number ${p.number} is used twice (${clash.pos} ${clash.last} / ${p.pos} ${p.last})`);
     team.roster.push(p);
     summary.imported++;
@@ -221,7 +221,7 @@ export function importTeamsRows(teams, rows) {
 }
 
 // ---------- Depth charts ----------
-export const DEPTH_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'LE', 'RE', 'DT', 'LOLB', 'MLB', 'ROLB', 'CB', 'FS', 'SS', 'K', 'P', 'KR', 'PR'];
+export const DEPTH_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'LE', 'RE', 'DT', 'LOLB', 'MLB', 'ROLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS', 'KR', 'PR'];
 
 export function exportDepthCSV(teams) {
   const rows = [];

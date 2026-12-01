@@ -228,7 +228,7 @@ export class PlaySim {
       // The depth chart ran dry (injuries): the closest fit by archetype (a back → WR / TE, never a QB).
       if (!rp) { const id = fallbackOrder(team, fp.p, used)[0]; if (id !== undefined && (fp.p === 'QB' || id !== qb1)) rp = byId.get(id); }
       if (!rp) rp = team.roster.find((p) => !used.has(p.id) && !['QB', 'K', 'P'].includes(p.pos));
-      if (!rp) rp = team.roster.find((p) => !used.has(p.id) && p.id !== qb1 && !['K', 'P'].includes(p.pos));
+      if (!rp) rp = team.roster.find((p) => !used.has(p.id) && p.id !== qb1 && !['K', 'P', 'LS'].includes(p.pos));
       if (!rp) rp = team.roster.find((p) => !used.has(p.id));
       used.add(rp.id);
       const sp = makeSimPlayer(this.players.length, rp, teamIdx, side, fp.s);

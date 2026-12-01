@@ -108,14 +108,14 @@ export function depthChartScreen(screens, team, { energy = null, onDone, onChang
         if (!st.snap) st.snap = Object.fromEntries(SLOTS.map((sl) => [sl, [...(team.depth[sl] || [])]]));
         st.mode = Math.min(2, st.mode + 1);
         for (const sl of SLOTS) {
-          if (['K', 'P', 'KR', 'PR'].includes(sl)) continue;
+          if (['K', 'P', 'LS', 'KR', 'PR'].includes(sl)) continue;
           const base = st.snap[sl] || [];
           team.depth[sl] = st.mode === 1 ? [...base.slice(1), ...base.slice(0, 1)] : [...base].reverse();
         }
         BENCH.set(team, st);
       } else {
         for (const sl of SLOTS) {
-          if (['K', 'P', 'KR', 'PR'].includes(sl)) continue;
+          if (['K', 'P', 'LS', 'KR', 'PR'].includes(sl)) continue;
           team.depth[sl] = st.snap ? [...(st.snap[sl] || [])]
             : [...(team.depth[sl] || [])].filter((id) => byId.has(id)).sort((a, b) => slotRating(byId.get(b), sl) - slotRating(byId.get(a), sl));
         }

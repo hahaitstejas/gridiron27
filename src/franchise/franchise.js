@@ -281,7 +281,7 @@ export function weekInBetween(f, teams) {
   // Nobody kicks without a kicker: CPU teams sign one (and a punter) when theirs is gone or hurt.
   for (const mv of ensureSpecialists(f, teams, rng)) logTransaction(f, `${teams[mv.team].abbr} sign ${mv.player.pos} ${mv.player.first} ${mv.player.last}${mv.released ? `; release ${mv.released.pos} ${mv.released.first} ${mv.released.last}` : ''}`);
   const ut = teams[f.userTeam];
-  for (const pos of ['K', 'P']) {
+  for (const pos of ['K', 'P', 'LS']) {
     if (ut && !ut.roster.some((p) => p.pos === pos && !(p.injury?.weeks > 0))) addNews(f, `You have no healthy ${pos === 'K' ? 'kicker' : 'punter'}: sign one in Free Agents`, 'signing');
   }
   for (const mv of cpuSignFreeAgents(f, teams, rng)) {

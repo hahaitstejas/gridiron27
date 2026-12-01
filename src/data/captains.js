@@ -2,7 +2,7 @@
 // navy-style patch with a C). Only a few players per team are captains: by default the starting QB, the best defender and the
 // best other offensive player; the roster spreadsheet's `captain` column (Y / N) overrides it.
 const DEFENSE = new Set(['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS']);
-const SPECIAL = new Set(['K', 'P']);
+const SPECIAL = new Set(['K', 'P', 'LS']);
 export const MAX_CAPTAINS = 6;
 
 /** Pick the default captains of a team (clears any others). */

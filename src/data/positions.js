@@ -7,14 +7,14 @@ export const RATINGS = [
 ];
 export const RATING_KEYS = RATINGS.map((r) => r[0]);
 
-export const POSITIONS = ['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C', 'DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS', 'K', 'P'];
+export const POSITIONS = ['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C', 'DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS'];
 export const OFFENSE_POS = ['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C'];
 export const DEFENSE_POS = ['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS'];
 
 // Roster composition for a 53-man roster.
 export const ROSTER_COUNTS = {
-  QB: 3, HB: 4, FB: 1, WR: 6, TE: 3, T: 4, G: 4, C: 2,
-  DE: 4, DT: 4, OLB: 4, MLB: 3, CB: 5, FS: 2, SS: 2, K: 1, P: 1,
+  QB: 3, HB: 4, FB: 1, WR: 6, TE: 3, T: 4, G: 3, C: 2,
+  DE: 4, DT: 4, OLB: 4, MLB: 3, CB: 5, FS: 2, SS: 2, K: 1, P: 1, LS: 1, // every team carries a long snapper (UPDATE 5.7)
 };
 
 // Typical rating means for an average starter at each position. Unlisted keys default low.
@@ -37,6 +37,8 @@ export const POSITION_TEMPLATES = {
   SS: T({ speed: 85, acceleration: 85, agility: 78, strength: 64, awareness: 70, coverage: 68, tackling: 76, hitPower: 76, catching: 55, blockShed: 54 }),
   K: T({ speed: 55, acceleration: 55, agility: 55, strength: 45, awareness: 60, kickPower: 85, kickAccuracy: 80 }),
   P: T({ speed: 55, acceleration: 55, agility: 55, strength: 45, awareness: 60, kickPower: 84, kickAccuracy: 76 }),
+  // Long snapper: KAC is his snap accuracy, KPW his snap speed (no extra rating columns, so CSVs and saves stay the same).
+  LS: T({ speed: 55, acceleration: 58, agility: 52, strength: 70, awareness: 64, kickPower: 74, kickAccuracy: 80, passBlock: 55, runBlock: 50, tackling: 45 }),
 };
 
 // Overall rating weights per position (normalized at use).
@@ -58,6 +60,7 @@ export const OVERALL_WEIGHTS = {
   SS: { coverage: 1.8, tackling: 1.8, speed: 1.6, awareness: 1.4, hitPower: 1, blockShed: 0.5 },
   K: { kickPower: 3, kickAccuracy: 3 },
   P: { kickPower: 3, kickAccuracy: 2.4 },
+  LS: { kickAccuracy: 3, kickPower: 1.2, passBlock: 1, awareness: 0.8, strength: 0.5 },
 };
 
 export function overall(player) {
@@ -82,13 +85,13 @@ export const numberAllowed = (pos, n) => (NUMBER_RULES[pos] || [[0, 99]]).some((
 export const JERSEY_RANGES = {
   QB: [[1, 19]], HB: [[20, 49], [1, 9]], FB: [[30, 49]], WR: [[10, 19], [80, 89], [1, 9]], TE: [[80, 89], [40, 49]],
   T: [[60, 79]], G: [[60, 79]], C: [[50, 79]], DE: [[90, 99], [50, 59]], DT: [[90, 99], [60, 79]],
-  OLB: [[40, 59], [90, 99]], MLB: [[40, 59]], CB: [[20, 39], [1, 9]], FS: [[20, 49]], SS: [[20, 49]], K: [[1, 19]], P: [[1, 19]],
+  OLB: [[40, 59], [90, 99]], MLB: [[40, 59]], CB: [[20, 39], [1, 9]], FS: [[20, 49]], SS: [[20, 49]], K: [[1, 19]], P: [[1, 19]], LS: [[40, 49], [60, 69], [50, 59]],
 };
 
 // Physical profile by position: [height inches, weight lbs]
 export const BODY = {
   QB: [75, 220], HB: [70, 212], FB: [72, 245], WR: [73, 200], TE: [77, 252], T: [78, 315], G: [76, 315], C: [75, 305],
-  DE: [76, 270], DT: [75, 310], OLB: [74, 242], MLB: [73, 240], CB: [71, 192], FS: [72, 205], SS: [72, 210], K: [72, 195], P: [74, 210],
+  DE: [76, 270], DT: [75, 310], OLB: [74, 242], MLB: [73, 240], CB: [71, 192], FS: [72, 205], SS: [72, 210], K: [72, 195], P: [74, 210], LS: [74, 240],
 };
 
 /** Team overall ratings from starters (simple weighted averages of player overalls). */
@@ -98,6 +101,6 @@ export function teamRatings(team) {
   const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 50);
   const off = avg([...ovrAt('QB', 1), ...ovrAt('QB', 1), ...ovrAt('HB', 1), ...ovrAt('WR', 3), ...ovrAt('TE', 1), ...ovrAt('LT'), ...ovrAt('LG'), ...ovrAt('C'), ...ovrAt('RG'), ...ovrAt('RT')]);
   const def = avg([...ovrAt('LE'), ...ovrAt('RE'), ...ovrAt('DT', 2), ...ovrAt('LOLB'), ...ovrAt('MLB'), ...ovrAt('ROLB'), ...ovrAt('CB', 3), ...ovrAt('FS'), ...ovrAt('SS')]);
-  const st = avg([...ovrAt('K'), ...ovrAt('P')]);
+  const st = avg([...ovrAt('K'), ...ovrAt('P'), ...ovrAt('LS')]);
   return { ovr: Math.round(off * 0.46 + def * 0.46 + st * 0.08), off: Math.round(off), def: Math.round(def) };
 }

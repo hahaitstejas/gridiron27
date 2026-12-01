@@ -33,26 +33,26 @@ const state = (page) => page.evaluate(() => {
 let page = await open('');
 await page.keyboard.press('Enter'); await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/menu.png` });
-await page.keyboard.press('KeyJ'); await page.waitForTimeout(1800); // Play Now (Team Select is slow to build under software GL)
+await page.keyboard.press('KeyK'); await page.waitForTimeout(1800); // Play Now (Team Select is slow to build under software GL)
 await page.screenshot({ path: `${out}/setup.png` });
 // Team Select (side menu → READY) → Game Settings (Start Game). Software GL is slow: keep pressing A until the game starts.
-for (let i = 0; i < 8 && (await state(page)).app === 'menu'; i++) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(1100); }
+for (let i = 0; i < 8 && (await state(page)).app === 'menu'; i++) { await page.keyboard.press('KeyK'); await page.waitForTimeout(1100); }
 await page.screenshot({ path: `${out}/intro.png` });
-for (let i = 0; i < 10 && (await state(page)).app === 'intro'; i++) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(600); } // skip the pregame intro
+for (let i = 0; i < 10 && (await state(page)).app === 'intro'; i++) { await page.keyboard.press('KeyK'); await page.waitForTimeout(600); } // skip the pregame intro
 for (let i = 0; i < 40; i++) {
   const s = await state(page);
   if (s.app !== 'game') break;
-  if (s.needs) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(400); continue; }
+  if (s.needs) { await page.keyboard.press('KeyK'); await page.waitForTimeout(400); continue; }
   if (s.state === 'presnap' && s.side === 'offense') {
-    await page.keyboard.press('KeyJ'); // snap (or start the kick meter)
+    await page.keyboard.press('KeyK'); // snap (or start the kick meter)
     if (s.meter !== undefined) {
       await page.waitForFunction(() => window.__g27.session.sim?.meter?.value > 0.85 || window.__g27.session.state !== 'live', null, { timeout: 20000 }).catch(() => {});
-      await page.keyboard.press('KeyJ');
+      await page.keyboard.press('KeyK');
       await page.waitForTimeout(250);
-      await page.keyboard.press('KeyJ');
+      await page.keyboard.press('KeyK');
     } else {
       await page.waitForTimeout(1500);
-      await page.keyboard.down('KeyK'); await page.waitForTimeout(250); await page.keyboard.up('KeyK'); // throw to B on pass plays
+      await page.keyboard.down('KeyL'); await page.waitForTimeout(250); await page.keyboard.up('KeyL'); // throw to B (L) on pass plays
     }
   }
   await page.waitForTimeout(1200);
@@ -64,7 +64,7 @@ console.log('human game:', JSON.stringify(await state(page)));
 for (let i = 0; i < 4 && (await state(page)).app !== 'paused'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(500); }
 const paused = await state(page);
 await page.screenshot({ path: `${out}/pause.png` });
-await page.keyboard.press('KeyK');
+await page.keyboard.press('KeyL');
 await page.waitForFunction(() => window.__g27.app !== 'paused', null, { timeout: 5000 }).catch(() => {});
 const resumed = await state(page);
 console.log('pause:', paused.app, '-> resume:', resumed.app);

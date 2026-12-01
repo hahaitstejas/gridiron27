@@ -21,14 +21,17 @@ AI (ChatGPT, Claude, …) and ask it to *"fill this in with my custom league"* o
 
 | | Controller | Keyboard |
 |---|---|---|
-| Move · sprint | Left stick · RT | WASD · Shift |
-| Pick a play · snap | X / A / Y · A | U / J / I · J or Space |
-| Throw to a receiver | his button (tap = lob, hold = bullet) | J K U I O |
-| Juke · truck | Right stick ◀▶ · ▲ | Arrow keys |
-| Switch defender | B | K |
-| Timeout · pause | View / both triggers · Menu | T · Esc |
+| Move · sprint | Left stick · RT | Arrow keys · P |
+| Pick a play · snap | X / A / Y · A | J / K / I · K |
+| Throw to a receiver | his button (tap = lob, hold = bullet) | K L J I O (A B X Y RB) |
+| Juke · truck | Right stick ◀▶ · ▲ | W A S D |
+| Switch defender | B | L |
+| Timeout · pause | View / both triggers · Menu | G · Enter / Esc |
 
-Everything else (audibles, hot routes, coverage calls, rush moves, catch types) is on the in-game **H** panel and in
+Keyboard buttons: A = K, B = L, X = J, Y = I, LB = U, RB = O, LT = Y, RT = P, LS click = Shift, RS click = E,
+D-pad = 1 2 3 4, help = H. Rebind any of them in Settings → Button Mapping.
+
+Everything else (audibles, hot routes, coverage calls, rush moves, catch types) is on **H** (pauses the game and opens the controls) and in
 Settings → Controls (every control, by situation).
 
 ## Modes

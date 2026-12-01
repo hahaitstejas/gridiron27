@@ -751,7 +751,7 @@ export class Screens {
    * the controller input, the keyboard key(s) from the live key map (Settings → Button Mapping changes them).
    */
   controls({ onBack }, tab = 0) {
-    const STICK = { LS: 'W A S D', RSdir: 'Arrow keys' };
+    const STICK = { LS: 'Arrow keys', RSdir: 'W A S D' };
     const key = (inp) => inp.split(/\s*\+\s*|\s*\/\s*/).map((t) => {
       const b = t.replace(/^(tap|hold|click)\s+/i, '').trim();
       if (/^(Left stick|LS dir)/i.test(b)) return STICK.LS;
@@ -862,7 +862,7 @@ export class Screens {
     const kbRows = BUTTONS.map((b) => {
       const keys = Object.entries(keymap()).filter(([, x]) => x === b).map(([c]) => keyName(c));
       const r = el('div.opt-row', {}, ...label(`Key for ${b}`, keys.join(' / ') || '—'));
-      r.dataset.desc = `The keyboard key for ${b}. Press A (or J / Space), then any key. Esc cancels. The key stops doing anything else.`;
+      r.dataset.desc = `The keyboard key for ${b}. Press A (or K), then any key. Esc cancels. The key stops doing anything else.`;
       r.activate = () => {
         r.lastChild.textContent = 'press a key…';
         const onKey = (e) => {

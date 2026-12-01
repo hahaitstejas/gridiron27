@@ -34,7 +34,10 @@ calls, snaps, kicks), the pause menu and a full 1-minute-quarter CPU game; fails
 
 Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards) show the attribution CC BY / CMU assets require; add a row there for any new asset that asks for credit.
 
-In-game: `H` toggles the controls panel, `` ` `` toggles the FPS / draw-call overlay.
+In-game: `H` pauses and opens the controls screen, `` ` `` toggles the FPS / draw-call overlay.
+Keyboard (UPDATE 5.8, the user's layout, input/keyboard.js `DEFAULT_KEYMAP` / `LEFT` / `RIGHT`): arrows = left stick (move), WASD =
+right stick, K = A, L = B, J = X, I = Y, U = LB, O = RB, Y = LT, P = RT, G = View (timeout), Enter / Esc = Menu, Shift = LS click,
+E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → Button Mapping) still override; tools/smoke.mjs uses K / L.
 
 ## Architecture
 

@@ -310,12 +310,12 @@ export class Hud {
     const el = this.$('quickstart');
     if (on) el.innerHTML = `<b>QUICK START</b><table>
       <tr><th></th><th>Controller</th><th>Keyboard</th></tr>
-      <tr><td>Move</td><td>Left stick</td><td>W A S D</td></tr>
-      <tr><td>Sprint</td><td>RT</td><td>Shift</td></tr>
-      <tr><td>Pick play / snap</td><td>A</td><td>J or Space</td></tr>
-      <tr><td>Throw</td><td>receiver's button</td><td>J K U I O</td></tr>
-      <tr><td>Switch defender</td><td>B</td><td>K</td></tr>
-      <tr><td>Juke / truck</td><td>Right stick</td><td>Arrows</td></tr>
+      <tr><td>Move</td><td>Left stick</td><td>Arrow keys</td></tr>
+      <tr><td>Sprint</td><td>RT</td><td>P</td></tr>
+      <tr><td>Pick play / snap</td><td>A</td><td>K</td></tr>
+      <tr><td>Throw</td><td>receiver's button</td><td>K L J I O</td></tr>
+      <tr><td>Switch defender</td><td>B</td><td>L</td></tr>
+      <tr><td>Juke / truck</td><td>Right stick</td><td>W A S D</td></tr>
       <tr><td>Pause</td><td>Menu</td><td>Esc</td></tr></table>
       <small>All controls: H · this card hides after a few plays</small>`;
     el.classList.toggle('hidden', !on);

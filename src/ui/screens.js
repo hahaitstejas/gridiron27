@@ -39,6 +39,7 @@ export const GAME_DAYS = {
 };
 export const GAME_DAY_KEYS = Object.keys(GAME_DAYS);
 export const OPTION_HELP = {
+  'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
   'button mapping…': 'Swap the controller buttons used in games (menus keep A select / B back) and rebind any keyboard key. Reset puts the defaults back.',
   'credits…': 'Who made the art, motion capture and fonts this game is built on, and the licenses they come under.',
   'quarter length': 'Minutes in each quarter. Stats and the clock scale with it; 5-8 minutes with the accelerated clock plays like a full game.',

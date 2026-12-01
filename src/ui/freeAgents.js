@@ -4,6 +4,7 @@ import { POS_TABS } from './sortable.js';
 import { el } from './nav.js';
 import { numberPicker } from './rosterEditor.js';
 import { signInSeason, inSeasonAsk, setFreeAgents, ROSTER_MAX } from '../franchise/freeAgents.js';
+import { activeCount } from '../franchise/health.js';
 import { payroll } from '../franchise/contracts.js';
 import { logTransaction } from '../franchise/franchise.js';
 import { parseCSV, freeAgentsFromRows } from '../data/csv.js';
@@ -31,7 +32,7 @@ export function freeAgentsScreen(ui, filter = 0, note = '') {
   const empty = el('div.st-empty', { text: pool.length ? '' : 'No free agents here. X imports a CSV of free agents.' });
   screens.frame('hub-screen fd-screen',
     el('div.hub-top', {}, el('div.hub-logo', { html: 'FREE <span>AGENTS</span>' }),
-      el('div.fa-cap', { html: `Roster <b>${me.roster.length}/${ROSTER_MAX}</b> &nbsp; Cap space <b>${money(space)}</b>` })),
+      el('div.fa-cap', { html: `Roster <b>${activeCount(me)}/${ROSTER_MAX}</b> &nbsp; Cap space <b>${money(space)}</b>` })),
     note ? el('div.fa-note', { text: note }) : null,
     el('div.fd-board.fa-board', {}, el('div.pc-tabs', {}, FILTERS.map(([n], i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: n }))),
       el('div.fd-list', {}, rows.length ? rows : empty)),

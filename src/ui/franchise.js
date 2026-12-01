@@ -1,5 +1,6 @@
 // The offline file (opened from disk) and the public web build have no local league folder: skip those reads.
 const NO_LOCAL = typeof location !== 'undefined' && (location.protocol === 'file:' || import.meta.env?.MODE === 'web');
+import { activeCount } from '../franchise/health.js';
 import { addGeneratedFreeAgents, posLevels, topUpPool } from '../franchise/freeAgents.js';
 import { cpuFillPS } from '../franchise/practiceSquad.js';
 import { el } from './nav.js';
@@ -140,10 +141,11 @@ export class FranchiseUI {
       Object.assign(el('div.opt-row.action', {}, el('span.opt-label', { text: 'Your team' }), el('span.opt-val', { text: `${this.teams[opts.userTeam].city} ${this.teams[opts.userTeam].name} (change…)` })),
         { activate: () => this.newFranchise(mode, { ...opts, picked: false }) }),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
+      mode === 'season' && option('Season length', [6, 10, 17], 'weeks', (v) => `${v} games`),
       option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Rosters', ['current', 'fantasy'], 'rosters', (v) => (v === 'fantasy' ? 'Fantasy draft: every team drafts from scratch' : 'Keep the current rosters')),
       option('Extra free agents', [true, false], 'extraFA', (v) => (v ? 'Add 800 created players to the pool' : 'Only the pool / your CSV')),
-    ];
+    ].filter(Boolean);
     const start = el('div.start-btn', { text: mode === 'season' ? 'Start Season' : 'Start Franchise' });
     start.activate = async () => {
       const L = this.ctx.league;
@@ -246,7 +248,7 @@ export class FranchiseUI {
     ].filter(Boolean);
     const teamTiles = () => [
       cp ? tile('', 'user', 'My Player', `${cp.pos} · ${cp.ovr} OVR · ${f.career.points} pts`, () => careerScreen(this)) : null,
-      tile('', 'people', 'Roster', `${me.roster.filter((p) => !p.injury?.ir).length}/53 active`, () => this.ctx.rosterScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
+      tile('', 'people', 'Roster', `${activeCount(me)}/53 active`, () => this.ctx.rosterScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
       tile('', 'clipboard', 'Depth Chart', 'Starters, rotation', () => this.ctx.depthScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
       tile('', 'medkit', 'Injury Report', hurt ? `${hurt} out · ${ir} on IR` : 'All healthy', () => injuryReport(this)),
       tile('', 'people', 'Practice Squad', `${(me.ps || []).length}/16 · elevate, sign or release`, () => practiceSquadScreen(this)),
@@ -272,7 +274,7 @@ export class FranchiseUI {
     const season = [box('list', 'Season', `${stage} · ${recText(rec)}`, mini, seasonTiles)];
     const lines = (arr) => el('div.fr-boxlines', {}, ...arr.filter(Boolean).slice(0, 4).map(([a, b]) => el('div', {}, el('span', { text: a }), el('b', { text: b }))));
     const injured = me.roster.filter((p) => p.injury && (p.injury.weeks > 0 || p.injury.ir)).sort((a, b) => b.ovr - a.ovr);
-    const team = [box('people', 'Team', `Morale ${teamMorale(me)} · ${me.roster.filter((p) => !p.injury?.ir).length}/53 active`,
+    const team = [box('people', 'Team', `Morale ${teamMorale(me)} · ${activeCount(me)}/53 active`,
       lines(injured.length ? injured.slice(0, 4).map((p) => [`${p.pos} ${p.first[0]}. ${p.last}`, p.injury.ir ? 'IR' : p.injury.weeks >= 2 ? 'Out' : 'Doubtful']) : [['Injury report', 'All healthy']]), teamTiles)];
     const league = [
       box('swap', 'Front Office', capLine(f, me), lines([['Free agents', String((f.freeAgents || []).length)], ['On waivers', String((f.waivers || []).length)],
@@ -435,7 +437,7 @@ export class FranchiseUI {
       return t;
     };
     const tiles = [
-      tile('', 'calendar', 'Play Another Season', 'Same team and settings, a new schedule', () => this.newFranchise('season', { userTeam: f.userTeam, weeks: f.weeks, difficulty: f.settings.difficulty, quarterMinutes: f.settings.quarterMinutes })),
+      tile('', 'calendar', 'Play Another Season', 'Same team and settings, a new schedule', () => this.newFranchise('season', { userTeam: f.userTeam, weeks: f.games ?? 17, difficulty: f.settings.difficulty, quarterMinutes: f.settings.quarterMinutes })),
       tile('', 'list', 'Final Standings', 'Divisions and records', () => this.standingsScreen()),
       tile('', 'bracket', 'Playoff Bracket', 'How it played out', () => this.bracketScreen()),
       tile('', 'trophy', 'Leaders', 'Season stat leaders', () => this.leadersScreen()),

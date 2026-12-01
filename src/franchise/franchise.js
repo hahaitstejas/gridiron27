@@ -35,6 +35,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
     name: name || `${teams[userTeam].city} ${teams[userTeam].name} ${mode === 'season' ? 'season' : 'franchise'}`,
     userTeam, year, firstYear: year, weeks: 18, week: 0, phase: 'regular',
     settings: { difficulty, quarterMinutes },
+    games: mode === 'season' && weeks < 17 ? weeks : 17, // a single season may be short (6 / 10 games); franchises play 17
     schedule: null,
     stats: {}, // season stats by player id
     playoffs: null,
@@ -90,7 +91,8 @@ export function trimRosters(f, teams) {
  */
 export function seasonSchedule(f, teams, seed) {
   const idx = Math.max(0, f.year - (f.firstYear ?? f.year));
-  const sched = nflSchedule(teams, idx, seed, f.lastPlace || null) || makeSchedule(teams, 17, seed);
+  const short = f.games && f.games < 17;
+  const sched = (!short && nflSchedule(teams, idx, seed, f.lastPlace || null)) || makeSchedule(teams, short ? f.games : 17, seed);
   const strength = teams.map((t, i) => 0.55 * (f.lastPct?.[i] ?? 0.5) + 0.45 * Math.max(0, Math.min(1, (teamRatings(t).ovr - 65) / 25)));
   const intl = LEAGUE.sites?.international?.length ? LEAGUE.sites.international : undefined;
   assignSlots(sched, teams, { year: f.year, seed, strength, champion: f.history?.length ? f.history[f.history.length - 1].champion : null, venues: intl });
@@ -283,7 +285,7 @@ export function weekInBetween(f, teams) {
   // season after the cut-down): CPU teams release their least valuable healthy depth until they're at 53 again.
   teams.forEach((t, ti) => {
     if (ti === f.userTeam) return;
-    const active = () => t.roster.filter((p) => !p.injury?.ir);
+    const active = () => t.roster.filter((p) => !p.injury?.ir && !p.practiceSquad);
     while (active().length > 53) {
       const have = {};
       for (const p of active()) have[p.pos] = (have[p.pos] || 0) + 1;

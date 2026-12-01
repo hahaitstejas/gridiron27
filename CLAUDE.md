@@ -300,7 +300,8 @@ rounds}, history[], seed, offseason{step, …} }`.
   with your division's top four, schedule, bracket, team stats, leaders), Team (my player, roster, depth chart, injuries,
   contracts, trade) and League (news, awards & records, transactions, main menu) columns; `hub(key)` refocuses a tile by
   label. The Franchise menu (`open()`) is tiles too: Continue (your logo), other saved franchises, New Franchise / Career.
-- Single Season (Franchise menu → New Season): `createFranchise(..., { mode: 'season' })` (default 10 games); after the
+- Single Season (Franchise menu → New Season): `createFranchise(..., { mode: 'season' })` (Season length 6 / 10 / 17, default 10: `f.games`;
+  short seasons use `makeSchedule`, 17 the NFL formula; franchises always play 17); after the
   championship `advance` sets `f.phase = 'done'` instead of the offseason and the hub shows `seasonOver()` (champion
   banner, your finish, awards; Play Another Season with the same settings, standings, bracket, leaders, awards).
 - Tournament (Franchise menu → Tournament; `franchise/tournament.js` + `ui/tournament.js` `TournamentUI`): 4/8/16 teams
@@ -378,7 +379,8 @@ rounds}, history[], seed, offseason{step, …} }`.
 - Roster upkeep (bug sweep, Dec 2026): injured reserve doesn't count against the 53 anywhere (`activeCount`; `signInSeason`, CPU
   in-season signings and `ensureSpecialists` count non-IR players, `canActivate` needs a spot); CPU teams bring healed players back
   from IR (`cpuInjuredReserve`) and release their lowest-rated healthy depth each week while over 53 active (`advance`); the offseason
-  heals everyone (`offseasonHeal` when the phase turns to offseason, before re-signing and cut-downs).
+  heals everyone (`offseasonHeal` when the phase turns to offseason, before re-signing and cut-downs). Elevated practice-squad
+  players keep `p.practiceSquad`, so `activeCount` (the Free Agents / hub roster counts too) skips them.
 - Opening cut-down (`trimRosters`, at `createFranchise` and once for older saves via `upgradeFranchise` / `f.trimmed`): CPU teams
   over 53 send the least valuable (`cutDown`) to the practice squad (youngest first, `addToPS`), the rest to free agency; your team
   gets `f.needsCut` and the hub opens `cutDownScreen` (A = practice squad / release, Y = auto-cut) until you're at 53. CPU depth

@@ -413,6 +413,41 @@ describe('local 2-player', () => {
   });
 });
 
+describe('2-player play calling (UPDATE 5.8)', () => {
+  it('offense first, defense sees personnel, 15 s clock, no-huddle defense change', async () => {
+    const { GameSession, personnelOf, DEF_CALL_T } = await import('../src/game/session.js');
+    const { STEP } = await import('../src/core/constants.js');
+    const { getOffPlay, getDefPlay, listDefPlays } = await import('../src/data/playbook.js');
+    const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeams: [0, 1], seed: 4 });
+    s.match.newPossession(0, 30, 0);
+    s.enterPlaycall();
+    expect(s.waitingForOffense(1)).toBe(true);   // the defense waits...
+    expect(s.needsCallFrom(1)).toBe(false);
+    expect(s.needsCallFrom(0)).toBe(true);
+    const off = getOffPlay('gun_doubles_mesh');
+    s.humanChooseFor(0, off);
+    expect(s.needsCallFrom(1)).toBe(true);       // ...then calls, on a clock
+    expect(s.defClock).toBe(DEF_CALL_T);
+    expect(personnelOf(off).text).toMatch(/PERSONNEL/);
+    for (let i = 0; i < 60 * (DEF_CALL_T + 0.5) && s.state === 'playcall'; i++) s.tick(STEP, null);
+    expect(s.choice.def).toBeTruthy();           // out of time: the staff's call
+    expect(s.state).toBe('presnap');
+    // Next play: a no-huddle keeps the defense's personnel; it may change its play at the line.
+    const def = getDefPlay('43_cover3');
+    s.lastDef = { 1: def };
+    s.enterPlaycall();
+    s.lastOffPlay = off;
+    expect(s.noHuddle()).toBe(true);
+    expect(s.choice.def).toBe(def);
+    s.tick(STEP, null);
+    expect(s.state).toBe('presnap');
+    expect(s.needsCallFrom(1)).toBe(true);
+    const other = listDefPlays().find((p) => p.formation === def.formation && p !== def);
+    s.humanChooseFor(1, other);
+    expect(s.sim.defPlay.id).toBe(other.id);
+  });
+});
+
 describe('injuries', () => {
   it('injured players sit out the rest of the game', async () => {
     const { GameSession } = await import('../src/game/session.js');

@@ -107,8 +107,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   the needle up, A sets power, A sets accuracy on the way back down; that press, or the needle running out, snaps the ball and
   the kick follows). hud.js draws it as a "J" bar on the turf beside the holder's spot / tee / punter (`J` / `jPt`: a flat run
   bending up into a short vertical end with a red cap, blue to cyan, white needle, the A button where the next press belongs).
-  `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a tall thin neon-green beam at the
-  uprights where the kick is aimed (LS); kickoffs the landing zone (the user's landingzone.jpeg: a neon band with black "LANDING ZONE" block
+  `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube) from the
+  holder's spot over the crossbar where the kick is aimed (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors
+  stay <= 1 and untonemapped so bloom ignores it); kickoffs the landing zone (the user's landingzone.jpeg: a neon band with black "LANDING ZONE" block
   letters inside each end of the zone, at the goal line and the 20, thin neon sideline lines, no fill; shown on every kickoff in a
   game with a human, kicking or returning, until the ball comes down) plus, for the kicker, a target ring at the predicted landing
   spot; punts the ring. FG camera (camera.js
@@ -197,7 +198,14 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Split-screen play calling (UPDATE 5.5, replaces the UPDATE 5.0 blur / look-away cover, the user's call): two `PlayCallScreen`s,
   `#playcall` (player 1 = `p1Team`, bottom) and `#playcall2` (player 2, top), each bound to its team (`show(session, onPick, team)`,
   `.pc-split`, smaller cards) and its own pad; both call at once (`session.needsCallFrom(team)` / `humanChooseFor(team, play)`),
-  the snap waits for both. Pre-snap menus are not masked any more. Still no tells in play: receiver icons show on every snap
+  the snap waits for both. Pre-snap menus are not masked any more.
+  UPDATE 5.8: the offense calls first (`session.waitingForOffense(team)` → the defense's half shows WAITING FOR THE OFFENSE), then the
+  defense sees the offense's personnel only (`personnelOf(play)`: "11 PERSONNEL · 1 RB · 1 TE · 3 WR", `.pc-scout`) and has
+  `DEF_CALL_T` 15 s (`session.defClock`; out of time = `cpuDefenseFor`, `defAuto` event → DEFENSE OUT OF TIME note). No-huddle
+  in 2-player: the defense lines up in its last call (`session.lastDef`), `ndDef` keeps its half open at the line with only plays
+  from the same formation (no substitutions) until the snap (`humanChooseFor` → `rebuildPresnap`); the offense's pad still snaps
+  (main.js passes per-pad input, nulling only the team whose panel is open). Split halves run the full width, flatter diagrams
+  (`ch = cw·0.36`), no hint bar. Still no tells in play: receiver icons show on every snap
   (`sim.iconMap(true)`), the protection menu opens on runs too, the hint is the same for runs / passes / fakes.
 - Practice mode: `GameSession` with `settings.practice = { side, yardLine, down, toGo, after: 'reset'|'continue' }`
   — no clocks, no penalties, fresh legs every rep; `practiceReset()` puts the ball back after each play (or when

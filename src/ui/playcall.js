@@ -4,7 +4,7 @@ import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPla
 import { hurryUp, chooseOffense, chooseDefense } from '../ai/playcaller.js';
 import { downText, yardLineText, clockText } from '../game/match.js';
 import { fgDistance } from '../sim/kicking.js';
-import { bothTriggers } from '../game/session.js';
+import { bothTriggers, personnelOf, DEF_CALL_T } from '../game/session.js';
 import { RNG } from '../core/rng.js';
 
 // Console-style play call: tabs (LB/RB) -> formation -> play. X flips (offense), View = timeout.
@@ -25,9 +25,10 @@ export class PlayCallScreen {
   get team() { return this.fixedTeam ?? this.session.humanTeam; }
   sideFor(session) { const t = this.fixedTeam ?? session.humanTeam; return t === null || t === undefined ? null : t === session.offTeam ? 'offense' : 'defense'; }
 
-  show(session, onPick, team = null) {
+  show(session, onPick, team = null, opts = {}) {
     this.session = session;
     this.fixedTeam = team;
+    this.waiting = !!opts.waiting; // 2 players: the defense waits for the offense's call
     this.key = this.situationKey(session);
     this.onPick = onPick;
     this.side = this.sideFor(session);
@@ -98,6 +99,10 @@ export class PlayCallScreen {
         st.push(getOffPlay('st_kneel'), getOffPlay('st_spike'));
       }
       tabs.push({ name: m.phase === 'try' ? 'Extra Point' : 'Special Teams', special: true, plays: st });
+    } else if (this.session.ndDef && this.session.choice?.def) {
+      // No-huddle: no substitutions, so only calls from the same defensive formation (personnel).
+      const f = this.session.choice.def.formation;
+      tabs.push({ name: `${getDefFormation(f).name} (no huddle)`, plays: listDefPlays().filter((p) => p.formation === f) });
     } else {
       tabs.push({ name: 'Suggested', plays: this.suggestions() });
       const fams = new Map();
@@ -158,6 +163,23 @@ export class PlayCallScreen {
     const situation = m.phase === 'scrimmage' ? `${downText(m)} · ${yardLineText(m)}` : downText(m);
     const top = el('div.pc2-top', {}, el('div.pc2-side', { text: sideLabel }), el('div.pc2-sit', { text: situation }),
       el('div.pc-clock#pc-clock', { text: `${Math.ceil(m.playClock)}` }));
+    this.root.classList.toggle('pc-split', this.fixedTeam !== null);
+    if (this.waiting) {
+      // 2 players: the offense calls first; the defense then sees its personnel (not the play) and gets DEF_CALL_T seconds.
+      this.root.append(el('div.pc-wait', {},
+        el('div.pc-wait-t', { text: 'WAITING FOR THE OFFENSE' }),
+        el('div.pc-wait-s', { text: `${(m.teams[this.team]?.abbr || '')} DEFENSE · ${situation}`.toUpperCase() }),
+        el('div.pc-wait-h', { text: `Then you'll see their personnel and have ${DEF_CALL_T} seconds to call your play.` })));
+      this.nav.clear();
+      return;
+    }
+    // 2 players, defense: what the offense put on the field (never the play) and the call clock.
+    let scout = null;
+    if (this.side === 'defense' && s.twoPlayer && s.choice?.off) {
+      const per = personnelOf(s.choice.off);
+      scout = el('div.pc-scout', {}, el('span.pc-scout-k', { text: s.ndDef ? 'NO HUDDLE · SAME PERSONNEL' : 'OFFENSE' }),
+        el('span.pc-scout-v', { text: per?.text || '' }), el('span.pc-scout-c#pc-defclock', { text: s.defClock != null ? `:${String(Math.ceil(s.defClock)).padStart(2, '0')}` : '' }));
+    }
     // Formation strip (LB / RB), the selected one highlighted and kept in view.
     const pills = groups.map((g, i) => {
       const pill = el(`div.pc2-pill${i === this.g ? '.on' : ''}`, { text: g.name });
@@ -168,8 +190,11 @@ export class PlayCallScreen {
       el('div.pc2-count', { text: `${grp.plays.length} PLAYS` }));
     // Three play cards: X / A / Y pick them.
     const W = this.root.clientWidth || window.innerWidth;
-    const cw = Math.max(200, Math.min(this.fixedTeam !== null ? 330 : 560, Math.floor((W - 140) / 3)));
-    const ch = Math.round(cw * 0.46);
+    // Split screen (2 players): each half runs the full width, cards as big as the half's height allows.
+    const split = this.fixedTeam !== null;
+    const cw = split ? Math.max(200, Math.min(Math.floor((W - 120) / 3), Math.floor(((window.innerHeight || 720) * 0.5 - 200) / 0.36)))
+      : Math.max(200, Math.min(560, Math.floor((W - 140) / 3)));
+    const ch = Math.round(cw * (split ? 0.36 : 0.46)); // split halves: flatter diagrams so a whole half fits above the scorebug
     const cards = grp.plays.slice(this.page * 3, this.page * 3 + 3).map((p, i) => this.playCard(p, ['X', 'A', 'Y'][i], cw, ch));
     this.cards = cards;
     const crumb = el('div.pc2-crumb', { text: `${m.teams[this.team]?.abbr || sideLabel} / SELECT A PLAY`.toUpperCase() });
@@ -181,8 +206,7 @@ export class PlayCallScreen {
       ` &nbsp; <b class="btn view">View</b> / <b class="btn LB">LT</b>+<b class="btn RB">RT</b> timeout (${m.timeouts[this.team]})` });
     // 2 players: split screen (UPDATE 5.5, the user's call): each player's panel is always fully visible, away on top,
     // home at the bottom, both calling at once; no cover / look-away.
-    this.root.classList.toggle('pc-split', this.fixedTeam !== null);
-    this.root.append(top, strip, el('div.pc2-body', {}, crumb, el('div.pc2-cards', {}, cards)), pager, help);
+    this.root.append(top, ...(scout ? [scout] : []), strip, el('div.pc2-body', {}, crumb, el('div.pc2-cards', {}, cards)), pager, help);
     this.root.querySelector('.pc2-pill.on')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     this.nav.clear();
   }
@@ -209,6 +233,9 @@ export class PlayCallScreen {
   /** Per frame while open: formation strip, paging, X/A/Y calls, flip, no huddle, timeout, live play clock. */
   update(f, dt) {
     if (!this.open) return;
+    if (this.waiting) return; // nothing to pick yet (main.js reopens the panel once the offense has called)
+    const dc = this.root.querySelector('#pc-defclock');
+    if (dc) { const v = this.session.defClock; dc.textContent = v != null ? `:${String(Math.max(0, Math.ceil(v))).padStart(2, '0')}` : ''; dc.classList.toggle('low', v != null && v <= 5); }
     // The situation changed underneath us (e.g. a penalty or timeout re-opened the call): rebuild.
     if (this.situationKey(this.session) !== this.key) { this.show(this.session, this.onPick, this.fixedTeam); return; }
     const n = this.list.length;

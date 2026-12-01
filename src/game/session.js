@@ -19,7 +19,7 @@ import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
 import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce } from '../ai/playcaller.js';
 import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
-import { getOffPlay, getDefPlay } from '../data/playbook.js';
+import { getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
 
 /**
  * Drives a full game: play calling, pre-snap, the live play, results, clock, timeouts, penalties.
@@ -27,6 +27,18 @@ import { getOffPlay, getDefPlay } from '../data/playbook.js';
  *
  * States: 'playcall' (waiting for calls) -> 'presnap' (at the line) -> 'live' -> 'post' -> ...
  */
+/** 2 players: how long the defense gets to call its play once the offense has picked (UPDATE 5.8). */
+export const DEF_CALL_T = 15;
+/** The offense's personnel as the defense sees it: backs / tight ends / receivers on the field ("11" = 1 RB, 1 TE). */
+export function personnelOf(play) {
+  if (!play) return null;
+  if (/^st_/.test(play.id) && !play.fake) return { code: '', text: play.name.toUpperCase() };
+  const f = getOffFormation(play.formation);
+  let rb = 0, te = 0, wr = 0;
+  for (const p of f?.players || []) { if (p.p === 'HB' || p.p === 'FB') rb++; else if (p.p === 'TE') te++; else if (p.p === 'WR') wr++; }
+  return { code: `${rb}${te}`, text: `${rb}${te} PERSONNEL · ${rb} RB · ${te} TE · ${wr} WR` };
+}
+
 export class GameSession {
   constructor({ teams, settings = {}, humanTeam = null, humanTeams = null, seed = 1, fast = false }) {
     this.teams = teams;
@@ -56,6 +68,7 @@ export class GameSession {
     this.sim = null;
     this.events = [];
     this.choice = { off: null, def: null };
+    this.defClock = null; this.ndDef = false;
     this.wait = 0;
     this.pendingPenalty = null;
     this.plays = 0;
@@ -206,6 +219,8 @@ export class GameSession {
     this.state = m.over ? 'over' : 'playcall';
     if (m.over) { this.flushMessages(); this.emit('gameOver', { winner: m.winner }); return; }
     this.choice = { off: null, def: null };
+    this.defClock = null; // 2 players: the defense's call clock, from the offense's pick
+    this.ndDef = false; // 2 players, no-huddle: the defense may still change its play (same personnel) until the snap
     this.defAdj = null;
     this.cpuMotionAt = 0;
     if (this.lock !== null) { this.humanTeams = [...this.baseHumans]; this.watching = false; }
@@ -252,11 +267,26 @@ export class GameSession {
 
   /** True while `team` (a human) still has to call this play (2 players: both play-call panels are open at once). */
   needsCallFrom(team) {
+    // No-huddle (2 players): the defense keeps its last play and may switch to another from the same personnel until the snap.
+    if (this.ndDef && team === this.defTeam && this.state === 'presnap' && this.sim?.state === 'presnap') return true;
     if (this.state !== 'playcall' || !this.isHuman(team) || !this.calls(team)) return false;
-    return team === this.offTeam ? !this.choice.off : !this.choice.def;
+    if (team === this.offTeam) return !this.choice.off;
+    // 2 players: the offense calls first; the defense sees its personnel, then has DEF_CALL_T seconds.
+    if (this.waitingForOffense(team)) return false;
+    return !this.choice.def;
+  }
+
+  /** 2 players: the defense's panel waits until the offense has called its play. */
+  waitingForOffense(team) {
+    return this.twoPlayer && this.state === 'playcall' && team === this.defTeam && this.isHuman(this.offTeam) && !this.choice.off && !this.choice.def;
   }
 
   humanChooseFor(team, play) {
+    if (this.ndDef && team === this.defTeam && this.state === 'presnap' && this.sim?.state === 'presnap') {
+      // No-huddle change at the line: the new defense lines up without restarting the offense's count.
+      this.choice.def = play; (this.lastDef ||= {})[team] = play; this.rebuildPresnap();
+      return;
+    }
     if (this.state !== 'playcall') return;
     if (team === this.offTeam) {
       this.choice.off = play;
@@ -268,7 +298,8 @@ export class GameSession {
       }
       // 2-player: a special-teams call brings the other human's matching unit on automatically.
       if (this.isHuman(this.defTeam) && !this.choice.def && (this.match.phase === 'kickoff' || defenseForSpecial(play))) this.choice.def = this.cpuDefenseFor(play);
-    } else this.choice.def = play;
+      if (this.twoPlayer && this.isHuman(this.defTeam) && !this.choice.def) this.defClock = DEF_CALL_T;
+    } else { this.choice.def = play; this.defClock = null; (this.lastDef ||= {})[team] = play; }
     this.hurry = false;
   }
 
@@ -278,6 +309,12 @@ export class GameSession {
     if (this.match.justWarned) return false; // coming out of the two-minute warning everyone huddles
     this.choice.off = this.lastOffPlay;
     this.hurry = true;
+    // 2 players: the defense can't sub (same personnel); it lines up in its last call and may change the play at the line.
+    if (this.twoPlayer && this.isHuman(this.defTeam) && !this.choice.def) {
+      this.choice.def = this.lastDef?.[this.defTeam] || this.cpuDefenseFor(this.choice.off);
+      this.defClock = null;
+      this.ndDef = true;
+    }
     return true;
   }
 
@@ -390,6 +427,7 @@ export class GameSession {
   snap() {
     const m = this.match;
     const sim = this.sim;
+    this.ndDef = false; // the no-huddle defense's last chance to change has passed
     if (sim.offPlay.trick || sim.offPlay.fake) { const k = `${m.possession}:${sim.offPlay.id}`; this.tricksRun[k] = (this.tricksRun[k] || 0) + 1; }
     // Jet motion plays: the snap call starts the motion; the ball is snapped as he reaches the QB (see tick).
     const mo = sim.offPlay.motion;
@@ -611,6 +649,12 @@ export class GameSession {
     if (this.state === 'playcall') {
       // The play clock (and a running game clock) tick while the human picks a play.
       if (humanInvolved && !this.fast) this.realtimePresnap(dt);
+      // 2 players: out of time to call the defense = the staff's suggestion (so a slow pick can't burn the offense's clock).
+      if (this.defClock !== null && this.choice.off && !this.choice.def && (this.defClock -= dt) <= 0) {
+        this.choice.def = this.cpuDefenseFor(this.choice.off);
+        this.defClock = null;
+        this.emit('defAuto', { team: this.defTeam });
+      }
       if (this.choice.off && this.choice.def) this.startPresnap();
       return;
     }

@@ -2109,3 +2109,20 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .bug-stack.right { left: auto; right: 0; align-items: flex-end; }
 .bug-stack .bug-pass { position: static; margin: 0; }
 .sb3 .bug-stack { margin-bottom: 0; }
+
+/* UPDATE 5.8: 2-player split play call. Each half runs the full width (player 2 top, player 1 bottom over the scorebug); the
+   defense waits for the offense, then sees its personnel and a 15 s call clock. */
+#playcall.pc-split, #playcall2.pc-split { left: 0 !important; right: 0 !important; max-height: calc(50vh - 32px) !important; min-height: calc(50vh - 32px) !important; padding: 6px 30px 4px !important; }
+#playcall2.pc-split { top: 0 !important; bottom: auto !important; }
+#playcall.pc-split { bottom: 66px !important; max-height: calc(50vh - 66px) !important; min-height: calc(50vh - 66px) !important; }
+.pc-split .pc2-cards { justify-content: space-between; gap: 14px; }
+.pc-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.pc-wait-t { font: 700 42px/1 var(--fo); letter-spacing: 2px; color: #fff; }
+.pc-wait-s { font: 500 16px var(--fo); letter-spacing: 1px; color: rgba(255,255,255,0.75); }
+.pc-wait-h { font: 400 15px var(--fb, sans-serif); color: rgba(255,255,255,0.6); }
+.pc-scout { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; padding: 6px 14px; background: rgba(0,0,0,0.6); border-radius: 3px; font: 600 16px var(--fo); letter-spacing: 1px; }
+.pc-scout-k { color: rgba(255,255,255,0.6); font-size: 13px; }
+.pc-scout-v { color: #fff; flex: 1; }
+.pc-scout-c { font: 700 24px var(--fo); color: #fff; min-width: 48px; text-align: right; }
+.pc-scout-c.low { color: #ff5a4f; }
+.pc-split .pc-help { display: none !important; } /* 2 players: each half is full; the controls are on H */

@@ -831,6 +831,7 @@ function onSessionEvent(e) {
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
+  if (e.type === 'defAuto') hud.note('DEFENSE OUT OF TIME', e.team, 2.4); // 2 players: the 15 s call clock ran out
   if (e.type === 'audible' && session?.twoPlayer) hud.ticker(`${e.side === 'defense' ? 'Defense' : 'Offense'}: adjustment at the line`); // no names: the other player is watching
   else if (e.type === 'audible') hud.ticker(['Coverage', 'Protection', 'Front'].includes(e.play) ? `${e.play}: ${e.label}` : e.play === 'Hot route' ? `Hot route: ${e.label}` : `Audible: ${e.play}`);
   else if (e.type === 'review' && e.phase === 'review') hud.ticker(e.booth ? 'The booth is reviewing the play' : `${session.teams[e.by].abbr} challenges the ruling`);
@@ -941,10 +942,12 @@ function frameBody(now) {
     const p1 = session.p1Team ?? 0; // 2 players: the game team player 1 has (0 home, 1 away)
     if (two) {
       // Split screen: player 1's panel at the bottom, player 2's at the top, each on its own controller, at the same time.
+      // UPDATE 5.8: the offense calls first; the defense's half shows a waiting card, then the offense's personnel and a
+      // 15 s clock. On a no-huddle the defense's half stays up at the line (same personnel) until the snap.
       for (const [pc, team, fr] of [[playcall, p1, f], [playcall2, 1 - p1, input2.frame]]) {
-        const need = session.needsCallFrom(team);
-        if (need && !pc.open) pc.show(session, (play) => session.humanChooseFor(team, play), team);
-        if (pc.open && !need) pc.hide();
+        const need = session.needsCallFrom(team), wait = session.waitingForOffense(team);
+        if ((need || wait) && (!pc.open || pc.waiting !== wait)) pc.show(session, (play) => session.humanChooseFor(team, play), team, { waiting: wait });
+        if (pc.open && !need && !wait) pc.hide();
         if (pc.open) pc.update(fr, dt);
       }
     } else {
@@ -966,10 +969,14 @@ function frameBody(now) {
     // Events raised between ticks (a timeout from the play-call screen, audibles, the hard count) would otherwise be
     // wiped by the next tick before anyone saw them: handle them first. Each tick's own events are cleared once read.
     for (const e of session.events.splice(0)) onSessionEvent(e);
+    // 2 players: only the pad whose panel is open is held back (a no-huddle defense picking at the line mustn't freeze the
+    // offense's snap).
+    const tickInput = two ? { perTeam: true, [p1]: playcall.open ? null : f, [1 - p1]: playcall2.open ? null : input2.frame } : pcOpen ? null : gameInput;
     while (acc >= STEP && steps < 6 * sp) {
-      session.tick(STEP, pcOpen ? null : gameInput);
+      session.tick(STEP, tickInput);
       for (const e of session.events.splice(0)) onSessionEvent(e);
-      if (!pcOpen) { input.consume(); input2.consume(); }
+      if (two) { if (!playcall.open) input.consume(); if (!playcall2.open) input2.consume(); }
+      else if (!pcOpen) { input.consume(); input2.consume(); }
       if (turnFreeze) { acc = 0; break; } // the change-of-possession freeze starts on this frame
       acc -= STEP;
       steps++;

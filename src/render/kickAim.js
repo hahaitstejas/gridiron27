@@ -3,7 +3,7 @@ import { GOAL_X, HALF_WIDTH } from '../core/constants.js';
 import { kickRange, LANDING_ZONE } from '../sim/kicking.js';
 
 // Kick aiming on the field (render only, the user's reference video / picture):
-// - field goals / PATs: a tall thin glowing green beam standing at the uprights where the kick is aimed (left stick moves it);
+// - field goals / PATs: a dashed green arc from the holder over the crossbar where the kick is aimed (left stick moves it);
 // - kickoffs: the landing zone as a neon green rectangle on the turf (the receiving goal line to the 20, sideline to sideline),
 //   plus a target ring where the kick will come down at the current power and aim;
 // - punts: just the target ring.
@@ -14,21 +14,22 @@ export class KickAim {
     this.group = new THREE.Group();
     this.group.visible = false;
     scene.add(this.group);
-    // Beam: two crossed planes with a soft vertical / edge fade (additive, unlit, no fog so it reads at 50+ yds).
-    const beamMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-      uniforms: { uColor: { value: new THREE.Color(NEON) } },
+    // Field goals: the flight as an arc from the holder's spot over the crossbar where the kick is aimed (UPDATE 5.8, the
+    // user's call: the old tall beam at the posts bloomed into a screen-wide green glare). A thin tube with dashes running
+    // toward the posts; colors stay at or under 1.0 (not tone mapped) so the bloom pass never picks it up.
+    this.arcMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false, toneMapped: false,
+      uniforms: { uColor: { value: new THREE.Color(NEON) }, uT: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 uColor; varying vec2 vUv; void main(){
-        float edge = 1.0 - abs(vUv.x - 0.5) * 2.0; float core = pow(edge, 6.0);
-        float fade = smoothstep(0.0, 0.04, vUv.y) * (1.0 - smoothstep(0.6, 1.0, vUv.y));
-        gl_FragColor = vec4(uColor * (0.35 * edge + 1.2 * core), fade * (0.25 * edge + 0.75 * core)); }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uT; varying vec2 vUv; void main(){
+        float dash = step(0.42, fract(vUv.x * 26.0 - uT * 1.6));
+        float ends = smoothstep(0.0, 0.05, vUv.x) * (1.0 - smoothstep(0.9, 1.0, vUv.x));
+        gl_FragColor = vec4(uColor * 0.85, ends * mix(0.35, 0.9, dash)); }`,
     });
-    const g = new THREE.PlaneGeometry(0.55, 40); g.translate(0, 20, 0);
-    const g2 = g.clone().rotateY(Math.PI / 2);
-    this.beam = new THREE.Group();
-    this.beam.add(new THREE.Mesh(g, beamMat), new THREE.Mesh(g2, beamMat));
-    this.group.add(this.beam);
+    this.arc = new THREE.Mesh(new THREE.BufferGeometry(), this.arcMat);
+    this.arc.renderOrder = 4;
+    this.arcKey = '';
+    this.group.add(this.arc);
     // Landing zone (the user's landingzone.jpeg): a neon band with "LANDING ZONE" in black block letters across each end of the zone
     // (at the goal line and at the 20), thin neon lines up the sidelines, no fill. The text reads from the receiving end zone.
     const neon = new THREE.MeshBasicMaterial({ color: NEON, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -72,10 +73,28 @@ export class KickAim {
     this.group.visible = aiming || zoneOn;
     if (!this.group.visible) return;
     const b = sim.ball, dir = sim.dir, aim = sim.kickAim || 0;
-    this.beam.visible = aiming && fgLook;
+    this.arc.visible = aiming && fgLook;
     this.zone.visible = zoneOn;
     this.ring.visible = aiming && !fgLook && sim.offPlay.kick !== 'onside';
-    if (this.beam.visible) { this.beam.position.set((GOAL_X + 10) * dir, 0, aim * 6); return; }
+    if (this.arc.visible) {
+      // From the holder's spot (7 yds behind the line) to the crossbar plane at the aimed point, peaking at ~22% of the
+      // distance; rebuilt only when the aim or the spot changes.
+      const sx = b.x - dir * 7, sz = b.z, ex = (GOAL_X + 10) * dir, ez = aim * 6;
+      const key = `${sx.toFixed(2)},${sz.toFixed(2)},${ez.toFixed(2)}`;
+      if (key !== this.arcKey) {
+        this.arcKey = key;
+        const d = Math.abs(ex - sx), h = Math.max(4.5, d * 0.22), endY = 4.2;
+        const pts = [];
+        for (let k = 0; k <= 40; k++) {
+          const u = k / 40;
+          pts.push(new THREE.Vector3(sx + (ex - sx) * u, 0.4 + (endY - 0.4) * u + 4 * h * u * (1 - u) * 0.8, sz + (ez - sz) * u));
+        }
+        this.arc.geometry.dispose();
+        this.arc.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.07, 6, false);
+      }
+      this.arcMat.uniforms.uT.value = t;
+      return;
+    }
     if (zoneOn) {
       // Receiving goal line to the receiving 20 (LANDING_ZONE): a band inside each end, sideline lines between them.
       const x0 = GOAL_X * dir, x1 = (GOAL_X - LANDING_ZONE) * dir, cx = (x0 + x1) / 2, w = Math.abs(x1 - x0), e = 0.45;

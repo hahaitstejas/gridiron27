@@ -39,7 +39,7 @@ import { cutDownScreen, injuryReport, practiceSquadScreen, waiversScreen, player
 import { teamMorale, moraleOf } from '../franchise/development.js';
 import { money } from '../franchise/contracts.js';
 import { localBook } from '../data/localLeague.js';
-import { notice } from './dialog.js';
+import { notice, confirmBox } from './dialog.js';
 
 async function loadLocalFreeAgents(f) {
   if (localBook.freeAgents?.length) { setFreeAgents(f, localBook.freeAgents.map((p) => ({ ...p, ratings: { ...p.ratings } }))); return; }
@@ -269,7 +269,7 @@ export class FranchiseUI {
       tile('', 'news', 'News', latestHeadline(f), () => newsScreen(this)),
       tile('', 'star', 'Awards & Records', 'MVP, All-Pro, records, champions', () => awardsScreen(this)),
       tile('', 'trophy', 'Hall of Fame', `${(f.hof || []).length} inducted · your history`, () => hallScreen(this)),
-      tile('', 'exit', 'Main Menu', 'Autosaved', this.ctx.onExit),
+      tile('', 'exit', 'Main Menu', 'Autosaved', async () => { if (await confirmBox('Leave the franchise for the main menu? Everything is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Franchise' })) this.ctx.onExit(); }),
     ];
     this._boxes = { Season: seasonTiles, Team: teamTiles, 'Front Office': officeTiles, League: leagueTiles };
     const season = [box('list', 'Season', `${stage} · ${recText(rec)}`, mini, seasonTiles)];
@@ -444,7 +444,7 @@ export class FranchiseUI {
       tile('', 'trophy', 'Leaders', 'Season stat leaders', () => this.leadersScreen()),
       tile('', 'star', 'Awards', 'MVP and more', () => awardsScreen(this)),
       tile('', 'trophy', 'Hall of Fame', 'Career history', () => hallScreen(this)),
-      tile('', 'exit', 'Main Menu', 'The season is saved', this.ctx.onExit),
+      tile('', 'exit', 'Main Menu', 'The season is saved', async () => { if (await confirmBox('Leave the season for the main menu? It is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Season' })) this.ctx.onExit(); }),
     ];
     screens.frame('hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: `${f.year} <span>SEASON</span>` })),
       el('div.so-banner', { style: { '--tc': champ.colors.primary } }, logoCanvas(champ.logo, 140),

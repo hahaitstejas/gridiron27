@@ -21,6 +21,7 @@ function clean(v, key = '') {
 
 const SORTS = [['new', 'Newest'], ['downloads', 'Most Downloaded'], ['likes', 'Most Liked'], ['mine', 'My Uploads']];
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const dateOf = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
 const ago = (iso) => {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (!(s >= 0)) return '';
@@ -185,7 +186,7 @@ export class OnlineUI {
         el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
     };
     const items = files.map((f) => {
-      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, f.username, f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
+      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
       it.onfocusitem = () => show(f);
       it.activate = () => this.fileActions(f, files.indexOf(f));
       return it;
@@ -195,7 +196,7 @@ export class OnlineUI {
         SORTS.map(([, n], i) => el(`div.rt-chip${i === this.sort ? '.on' : ''}`, { text: n })),
         this.q ? el('div.rt-chip.on', { text: `"${this.q}"` }) : null,
         el('div.rt-count', { text: `${files.length} file${files.length === 1 ? '' : 's'}` })),
-      el('div.rt-table', {}, el('div.rt-row.rt-head', {}, ['File', 'By', 'Downloads', 'Likes', 'Size'].map((h, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: h }))),
+      el('div.rt-table', {}, el('div.rt-row.rt-head', {}, ['File', 'By', 'Date', 'Downloads', 'Likes', 'Size'].map((h, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: h }))),
         el('div.rt-body', {}, items.length ? items : el('div.rt-empty', { text: 'No files.' }))),
       el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> ${sortName.toUpperCase()}</span><span><b class="btn X">X</b> SHARE YOUR LEAGUE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
     S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: () => { S.extraButtons = null; this.hub(0); },

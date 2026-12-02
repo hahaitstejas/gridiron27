@@ -152,6 +152,7 @@ Z_NECK = jpos('neck_01').z
 Z_KNEE = jpos('calf_l').z
 Z_ANKLE = jpos('foot_l').z
 SH_X = abs(jpos('upperarm_l').x)
+Z_SH = jpos('upperarm_l').z  # shoulder joint height: the pads sit around it (spine_03 is the lower chest)
 
 def weights_of(o):
     """vertex index -> {group: weight}"""
@@ -180,6 +181,9 @@ def piece(name, keep_face, push, color, smooth=0, rough=0.7, solid=0.0):
         v.co = v.co + v.normal * push(v, v.co, v.normal)
     m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free()
     o = bpy.data.objects.new(name, m); scene.collection.objects.link(o)
+    # The copy brought the body's shape keys along; with keys, later vertex edits are ignored. (TODO: a Heavy key for the
+    # clothes, transferred from the body, once the shapes are signed off.)
+    if m.shape_keys: o.shape_key_clear()
     for pl in m.polygons: pl.use_smooth = True
     if smooth:
         sm = o.modifiers.new('Smooth', 'CORRECTIVE_SMOOTH'); sm.iterations = smooth; sm.use_only_smooth = True; sm.factor = 0.6
@@ -224,7 +228,7 @@ def jersey_face(f):
     return fw(f, ('lowerarm', 'hand')) < 0.05
 def jersey_push(v, co, n):
     # cloth ~1 cm, shoulder pads: up to 7 cm over the chest / back / shoulder caps, flat on top, nothing below the ribs
-    padz = smooth01(Z_CHEST - 0.16, Z_CHEST + 0.02, co.z)
+    padz = smooth01(Z_SH - 0.30, Z_SH - 0.12, co.z)
     cap = smooth01(SH_X * 0.35, SH_X * 1.05, abs(co.x)) * (1 - smooth01(SH_X * 1.15, SH_X * 1.6, abs(co.x)))
     top = max(0.0, n.z)  # less push straight up: the pads' crest is flat and low
     return 0.012 + 0.065 * padz * (1 - 0.55 * top) + 0.035 * cap * padz
@@ -235,14 +239,14 @@ def shape_jersey(o):
     the shoulder caps stand out square past the deltoids, the sides drop straight to the hem."""
     me = o.data
     pts = [v.co for v in me.vertices]
-    chest = [p for p in pts if Z_CHEST - 0.18 < p.z < Z_CHEST + 0.06 and abs(p.x) < SH_X * 0.6]
+    chest = [p for p in pts if Z_SH - 0.25 < p.z < Z_SH + 0.02 and abs(p.x) < SH_X * 0.6]
     front = min(p.y for p in chest); back = max(p.y for p in chest)
     for v in me.vertices:
         c = v.co
-        k = smooth01(Z_CHEST - 0.26, Z_CHEST + 0.02, c.z)        # how much of the plate look (none at the belly / hem)
+        k = smooth01(Z_SH - 0.42, Z_SH - 0.20, c.z)              # how much of the plate look (none at the belly / hem)
         top = 1 - smooth01(Z_NECK - 0.08, Z_NECK, c.z)
-        w = 1 - smooth01(SH_X * 0.6, SH_X * 0.95, abs(c.x))        # the middle of the torso, not the sides
-        curve = 0.10 * (c.x / max(SH_X, 1e-3)) ** 2                # plates curve gently around the body
+        w = 1 - smooth01(SH_X * 1.0, SH_X * 1.35, abs(c.x))        # the chest and back panels, not the sides
+        curve = 0.05 * (c.x / max(SH_X, 1e-3)) ** 2                # plates curve gently around the body
         if c.y < 0:  # front plate
             tgt = front - 0.012 + curve
             c.y = c.y + (min(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y > tgt)
@@ -250,7 +254,7 @@ def shape_jersey(o):
             tgt = back + 0.012 - curve
             c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)
         # square shoulder caps: push out sideways over the deltoid at pad height
-        cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_CHEST - 0.02, Z_CHEST + 0.08, c.z)
+        cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_SH - 0.12, Z_SH - 0.02, c.z)
         c.x += (1 if c.x > 0 else -1) * 0.03 * cap
     me.update()
     # Plain (Laplacian) smoothing: the corrective kind keeps the body's detail, which is exactly the chest we want gone.
@@ -283,6 +287,45 @@ gloves = piece('Gloves', lambda f: fw(f, ('hand', 'thumb', 'index', 'middle', 'r
 # Cleats: the feet below the ankle, thicker, with a flat sole.
 def cleat_push(v, co, n): return 0.012 + 0.01 * max(0.0, -n.z)
 cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=3, rough=0.35)
+
+# Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
+HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')
+def add_helmet():
+    import zipfile, tempfile
+    tmp = tempfile.mkdtemp()
+    with zipfile.ZipFile(HELMET_BLEND) as z:
+        name = [n for n in z.namelist() if n.endswith('.blend')][0]; z.extract(name, tmp)
+    path = os.path.join(tmp, name)
+    want = ['Helmet', 'Helmet Grill', 'Helmet Strap', 'Helmet Padding', 'Helmet Fixings']
+    with bpy.data.libraries.load(path) as (src, dst): dst.objects = [n for n in src.objects if n in want]
+    parts = [o for o in dst.objects if o]
+    for o in parts: scene.collection.objects.link(o)
+    # Bake every part's modifiers (mirror / subsurf refer to the original placement) into plain meshes first.
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in parts:
+        o.data = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        o.modifiers.clear()
+    # Fit: the head's skin (vertices mostly on the head bone) sets the size and center; the shell is ~1.32x the skull's width.
+    hv = [body.data.vertices[i].co for i in range(len(body.data.vertices)) if wsum(i, ('head',)) > 0.6]
+    lo = Vector([min(v[k] for v in hv) for k in range(3)]); hi = Vector([max(v[k] for v in hv) for k in range(3)])
+    shell = next(o for o in parts if o.name == 'Helmet')
+    bb = [shell.matrix_world @ Vector(c) for c in shell.bound_box]
+    slo = Vector([min(v[k] for v in bb) for k in range(3)]); shi = Vector([max(v[k] for v in bb) for k in range(3)])
+    k = (hi.x - lo.x) * 1.32 / (shi.x - slo.x)
+    head_top = hi.z
+    for o in parts:
+        o.matrix_world = Matrix.Translation(Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2 + 0.012, head_top + 0.035))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(((slo.x + shi.x) / 2, (slo.y + shi.y) / 2, shi.z))) @ o.matrix_world
+        mw = o.matrix_world.copy(); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_world = mw
+    mt = bpy.data.materials.new('HelmetShell'); mt.use_nodes = True
+    b = mt.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.07, 0.12, 0.32, 1); b.inputs['Roughness'].default_value = 0.18
+    b.inputs['Coat Weight'].default_value = 1.0
+    shell.data.materials.clear(); shell.data.materials.append(mt)
+    return parts
+try:
+    helmet = add_helmet()
+except Exception as e:
+    print('helmet skipped:', e); helmet = []
 
 # Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
 # hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.

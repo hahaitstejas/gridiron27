@@ -19,7 +19,9 @@ Blender 5.2 LTS (free) on a Mac opens `art/model/player_base.blend` to look arou
    linemen), 1.88 m, on a standard 60-bone game skeleton: pelvis, spine_01-03, neck_01, head, clavicles, upper / lower arms
    with twist bones, hands with 15 finger bones, thighs / calves with twist bones, feet, balls. Weights folded from MakeHuman's
    163-bone rig (4 per vertex). Out: `player_base.glb` + previews (`preview_*.png`, `pose_*.png` = a joint-bending check).
-2. **Uniform pieces (next):** jersey over real shoulder pads (cut at the hem and sleeves, room for the number areas), pants
+2. **Uniform pieces (first pass Dec 2: jersey over pads with flat chest / back plates and square caps, pants with thigh / knee
+   pads, socks, gloves, cleats, the CC0 helmet fitted to the head; skin under the clothes deleted; still to do: the crease at
+   the jersey's sides, a Heavy key for the clothes, sleeve / collar trim, the pants' belt):** jersey over real shoulder pads (cut at the hem and sleeves, room for the number areas), pants
    with thigh / knee pads, socks, gloves, cleats, all modeled on this body and weighted to the same skeleton (Blender's
    weight transfer + fixes at shoulders, elbows, knees). The helmet: the CC0 shell we already have, re-fit to the new head.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.

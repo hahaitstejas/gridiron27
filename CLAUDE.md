@@ -363,8 +363,11 @@ go out as commands), the sim input of a team that still has to call is null by s
 freeze frames / camera-driven stick changes online, Menu = leave (confirm), the other side leaving or 25 s of silence ends it.
 The HUD hides the opponent's pre-snap menus (`hud.onlineTeam`). tests/netplay.test.js: two sessions through two Lockstep queues
 with random delay stay identical for 6000 ticks. Checked live: two browsers, challenge pop-up, both games start, WebRTC opens.
-Not yet: pausing (the other side just waits), reconnecting, halftime / injury / penalty screens that wait for one player (the
-other waits), spectators, picking sides in the waiting room.
+UPDATE 6.1: Menu pauses the game for both (no input goes out; `netStatus` tells the other side paused / halftime / over, shown in
+`#netwait`, repeated every 5 s so a long pause never looks like a lost connection; only 25 s of real silence ends the game); the
+final screen's Restart is Rematch (`OnlineGameFlow.requestRematch` / `checkRematch`: both ask over the same room, then both start
+the same teams with home / away swapped and a new seed; lockstep messages carry the round `r`, early ones wait in `link.early`);
+head-to-head record per friend (localStorage `g27.h2h`, Friends screen). Not yet: reconnecting after a drop, spectators.
 
 ### Franchise mode (Phase 5, `src/franchise/` + `ui/franchise.js`, `ui/offseason.js`)
 The franchise state is plain JSON stored in the league save (`league.franchise`, `serializeLeague({ franchise })`),

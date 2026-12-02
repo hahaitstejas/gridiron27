@@ -102,7 +102,13 @@ export class OnlineGameFlow {
       host,
       onPeer: (n) => { if (!host && n > 0) conn.send({ t: 'ready' }); },
       onMessage: (m) => {
-        if (m.t === 'f' || m.t === 'h') { link.ls.receive(m); return; }
+        if (m.t === 'f' || m.t === 'h') {
+          // Each game (round) has its own lockstep: a rematch's first frames can beat our own start of it.
+          if ((m.r || 0) === link.round) link.ls.receive(m);
+          else if ((m.r || 0) > link.round) (link.early ||= []).push(m);
+          return;
+        }
+        if (m.t === 'rematch') { link.peerRematch = (m.r || 0); this.checkRematch(); if (link.wantRematch !== link.round + 1) link.onRematchAsk?.(); return; }
         if (m.t === 'ready' && host) { conn.send({ t: 'start' }); begin(); return; }
         if (m.t === 'start' && !host) { begin(); return; }
         if (m.t === 'st') { link.peer = m.s; link.ls.lastHeard = performance.now(); return; }
@@ -110,9 +116,40 @@ export class OnlineGameFlow {
         if (m.t === 'declined' && host && !started) { notice(`${otherName} said no this time.`).then(cancel); }
       },
     });
-    link = { conn, me, other: otherName, challenge: c, ls: new Lockstep({ me, send: (m) => conn.send(m) }) };
+    link = { conn, me, other: otherName, challenge: c, setup, round: 0, ls: null };
+    link.ls = this.lockstep(link, me);
     // The joiner keeps saying ready until the challenger starts (the first message can beat the challenger into the room).
     if (!host) { conn.send({ t: 'ready' }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready' }); }, 1000); }
+  }
+
+  lockstep(link, me) { return new Lockstep({ me, send: (m) => link.conn.send({ ...m, r: link.round }) }); }
+
+  /**
+   * Rematch (UPDATE 6.1): the final screen's Rematch asks the other side over the same room; when both have asked, both
+   * start the next game: the same teams with home and away swapped and a new seed (worked out the same way on both).
+   */
+  requestRematch() {
+    const l = this.link;
+    if (!l) return false;
+    l.wantRematch = l.round + 1;
+    l.conn.send({ t: 'rematch', r: l.round + 1 });
+    this.checkRematch();
+    return true;
+  }
+  checkRematch() {
+    const l = this.link;
+    if (!l || l.wantRematch !== l.round + 1 || l.peerRematch !== l.round + 1) return;
+    l.round++;
+    const s = l.setup;
+    const next = { ...s, p: { ...s.p, home: s.p.away, away: s.p.home, uniforms: s.p.uniforms ? [...s.p.uniforms].reverse() : s.p.uniforms },
+      teams: [s.teams[1], s.teams[0]], seed: (s.seed + 7919 * l.round) % 1e9, hostTeam: 1 - s.hostTeam };
+    l.setup = next;
+    l.me = 1 - l.me;
+    l.ls = this.lockstep(l, l.me);
+    for (const m of (l.early || []).filter((x) => x.r === l.round)) l.ls.receive(m);
+    l.early = (l.early || []).filter((x) => x.r > l.round);
+    l.wantRematch = l.peerRematch = null;
+    this.ctx.start(next, l.me, l, true);
   }
 
   /** End of an online game (either way): tell the other side and close the room. */

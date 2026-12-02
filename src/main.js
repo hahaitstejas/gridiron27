@@ -632,10 +632,17 @@ function showFinal() {
     : tg ? () => { const m = session.match; leaveGame(); tournamentUI.recordPlayed(tg, m); } : toMenu;
   const hl = session.highlights || [];
   screens.gameOver(session, {
-    onDone: done, doneLabel: g ? 'Finish Game' : tg ? 'Finish Game' : 'Finish Game',
+    onDone: done, doneLabel: 'Finish Game', restartLabel: session.online ? 'Rematch' : 'Restart',
     onStats: () => statsScreen(screens, session.match, { onBack: showFinal }),
     onHighlights: hl.length ? () => { app = 'replay'; startReplay(true, { items: hl, i: 0, onEnd: () => { app = 'over'; showFinal(); } }); } : null,
-    onRestart: !g && !tg && lastStart && !session.drill ? () => { const [p, o] = lastStart; leaveGame(); startGame(p, o); } : null,
+    onRestart: session.online ? () => {
+      // Online: ask for a rematch over the same connection; it starts when both have asked.
+      if (!onlineFlow.link || onlineFlow.link.bye) { notice(`${session.online.other} has left.`); return; }
+      onlineFlow.requestRematch();
+      screens.frame('mono-screen rx-screen', el('h1', { text: 'Rematch' }), el('div.rx-status', { text: `Asked ${session.online.other} for a rematch. Waiting for them…` }),
+        el('div.mm2-bar', { html: '<span><b class="btn B">B</b> BACK</span>' }));
+      screens.nav.set([], { onBack: showFinal });
+    } : !g && !tg && lastStart && !session.drill ? () => { const [p, o] = lastStart; leaveGame(); startGame(p, o); } : null,
   });
 }
 
@@ -648,8 +655,9 @@ function restoreDepth() {
   resetBench();
 }
 
+let keepLink = false; // a rematch starts the next online game on the same connection
 function leaveGame() {
-  if (session?.online) { onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
+  if (session?.online) { if (!keepLink) onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
   restoreDepth();
   firstHelp = 0; hud.quickstart(false);
   app = 'menu';
@@ -978,13 +986,19 @@ const onlineFlow = new OnlineGameFlow({
   screens, teams, prefs, mirrorTeam,
   playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false }); },
   back: () => onlineUI.friends(0, toMenu),
-  start: (setup, me, link) => {
+  start: (setup, me, link, rematch = false) => {
+    if (rematch && session?.online) { keepLink = true; leaveGame(); keepLink = false; }
     link.onBye = () => {
       if (!session?.online || app === 'over') return;
       notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
     };
     startGame({ ...setup.p }, { online: { me, other: link.other, teams: teamsFromWire(setup.teams) }, seed: setup.seed, noIntro: true });
-    hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team`);
+    hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team${rematch ? ' (rematch: sides swapped)' : ''}`);
+    link.onRematchAsk = () => {
+      if (app !== 'over') return;
+      confirmBox(`${link.other} wants a rematch (same teams, sides swapped).`, { yes: 'Rematch', no: 'Not Now', title: 'Rematch?' })
+        .then((yes) => { if (yes) { onlineFlow.requestRematch(); screens.frame('mono-screen rx-screen', el('h1', { text: 'Rematch' }), el('div.rx-status', { text: 'Starting…' })); } });
+    };
   },
 });
 // A play call on the wire: its id (flipped or not), or the whole play for a custom one the other computer doesn't have.

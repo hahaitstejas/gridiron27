@@ -1120,7 +1120,7 @@ export class Screens {
    * completion ring, the top rusher / receiver / defender for each side, and the score by quarter. The right-hand
    * panel switches between the quarter chart, team stats and the scoring summary.
    */
-  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, doneLabel = 'Finish Game', halftime = false }, panel = 'quarters', focus = 0) {
+  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = 'quarters', focus = 0) {
     const m = session.match;
     const [h, a] = m.teams;
     const S = m.stats.team;
@@ -1198,13 +1198,13 @@ export class Screens {
     const right = el('div.pg-side', {},
       el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([k, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label })), el('b.btn.RB', { text: 'RB' })),
       PANELS[pi][2]());
-    const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, doneLabel, halftime }, p, at);
+    const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, doneLabel, halftime, restartLabel }, p, at);
     const item = (label, act) => { const it = el(`div.pz-item${act ? '' : '.disabled'}`, {}, el('span', { text: label })); it.activate = act || (() => {}); return it; };
     const items = [
       item(halftime ? 'Start 2nd Half' : doneLabel.toUpperCase(), onDone),
       halftime ? null : item('View Highlights', onHighlights),
       item('Player Stats', onStats),
-      halftime ? null : item('Restart', onRestart),
+      halftime ? null : item(restartLabel, onRestart),
     ].filter(Boolean);
     const teamHead = (t, right) => el(`div.pg-team${right ? '.right' : ''}`, {}, el('div.pg-logo', {}, logoCanvas(t.logo, 96)),
       el('div.pg-tname', {}, el('small', { text: t.city.toUpperCase() }), el('b', { text: t.name.toUpperCase() })));

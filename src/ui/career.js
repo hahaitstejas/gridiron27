@@ -52,7 +52,7 @@ export function newCareer(ui) {
     const baseSlot = L.franchise ? L.franchise.baseSlot ?? null : L.slot ?? null;
     const seed = (Date.now() % 100000) + 1;
     const p = createCareerPlayer(ui.teams[o.team], o, new RNG(seed));
-    L.franchise = createFranchise(ui.teams, { userTeam: o.team, weeks: o.weeks, difficulty: o.difficulty, quarterMinutes: o.quarterMinutes, seed, name: `${o.first} ${o.last} career` });
+    L.franchise = createFranchise(ui.teams, { userTeam: o.team, weeks: o.weeks, short: true, difficulty: o.difficulty, quarterMinutes: o.quarterMinutes, seed, name: `${o.first} ${o.last} career` });
     startCareer(L.franchise, p);
     L.franchise.baseSlot = baseSlot;
     L.name = L.franchise.name;

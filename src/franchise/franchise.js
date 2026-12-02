@@ -28,14 +28,14 @@ import { awardCareerGame } from './career.js';
 
 export const FRANCHISE_VERSION = 1;
 
-export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise' }) {
+export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false }) {
   const f = {
     version: FRANCHISE_VERSION,
     mode, // 'franchise' (seasons go on) | 'season' (one season: ends after the championship)
     name: name || `${teams[userTeam].city} ${teams[userTeam].name} ${mode === 'season' ? 'season' : 'franchise'}`,
     userTeam, year, firstYear: year, weeks: 18, week: 0, phase: 'regular',
     settings: { difficulty, quarterMinutes },
-    games: mode === 'season' && weeks < 17 ? weeks : 17, // a single season may be short (6 / 10 games); franchises play 17
+    games: (mode === 'season' || short) && weeks < 17 ? weeks : 17, // a short season (New Season, New Career: 6 / 10 games) uses a simple schedule; 17 = the NFL formula
     schedule: null,
     stats: {}, // season stats by player id
     playoffs: null,

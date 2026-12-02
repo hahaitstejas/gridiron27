@@ -301,7 +301,7 @@ rounds}, history[], seed, offseason{step, …} }`.
   contracts, trade) and League (news, awards & records, transactions, main menu) columns; `hub(key)` refocuses a tile by
   label. The Franchise menu (`open()`) is tiles too: Continue (your logo), other saved franchises, New Franchise / Career.
 - Single Season (Franchise menu → New Season): `createFranchise(..., { mode: 'season' })` (Season length 6 / 10 / 17, default 10: `f.games`;
-  short seasons use `makeSchedule`, 17 the NFL formula; franchises always play 17); after the
+  short seasons use `makeSchedule`, 17 the NFL formula; New Career's Season length too (`short: true`); franchises always play 17); after the
   championship `advance` sets `f.phase = 'done'` instead of the offseason and the hub shows `seasonOver()` (champion
   banner, your finish, awards; Play Another Season with the same settings, standings, bracket, leaders, awards).
 - Tournament (Franchise menu → Tournament; `franchise/tournament.js` + `ui/tournament.js` `TournamentUI`): 4/8/16 teams

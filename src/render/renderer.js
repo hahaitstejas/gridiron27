@@ -8,6 +8,8 @@ import { PlayArtOverlay } from './playArt.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import envUrl from '../assets/env/hochsal_field_1k.hdr?url'; // CC0, Poly Haven (see src/assets/CREDITS.md)
+import envDayUrl from '../assets/env/orlando_stadium_1k.hdr?url'; // CC0, Poly Haven: midday inside a stadium (stands in the reflections)
+import envDuskUrl from '../assets/env/stadium_01_1k.hdr?url'; // CC0, Poly Haven: a stadium at sunset
 import { buildStadium } from './stadium.js';
 import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
@@ -82,13 +84,11 @@ export class GameRenderer {
     this.players.fwCount = FW_COUNT;
     // Image-based light for the players: a real outdoor sky / grass / sun environment (CC0 HDRI) replaces the studio room once
     // it loads, so uniforms, skin and helmets pick up believable sky fill, green bounce from the turf and sun reflections.
-    new HDRLoader().load(envUrl, (tex) => {
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      const pm = new THREE.PMREMGenerator(r);
-      const env = pm.fromEquirectangular(tex).texture;
-      pm.dispose(); tex.dispose();
-      this.players.setEnvMap(env);
-    }, undefined, () => { /* keep the studio room if the file is missing */ });
+    // UPDATE 6.1 (the 2016-era look: mirror-glossy helmets with the stadium in them): one environment per time of day:
+    // midday = a real stadium HDRI, dusk = a stadium at sunset, night = our own lit stadium captured into a cube map.
+    this.envs = {};
+    this.envKey = null;
+    this.loadEnv('field', envUrl);
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
@@ -132,8 +132,50 @@ export class GameRenderer {
   }
 
   /** Time of day and weather for this game ({ type, wind, time } from game/weather.js). */
+  /** Load an HDRI once (cached); when it's the one the current time of day wants, hand it to the players. */
+  loadEnv(key, url) {
+    if (this.envs[key]) return;
+    this.envs[key] = 'loading';
+    new HDRLoader().load(url, (tex) => {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this.envs[key] = pm.fromEquirectangular(tex).texture;
+      pm.dispose(); tex.dispose();
+      if (this.envKey === key || (key === 'field' && !this.envKey)) this.players.setEnvMap(this.envs[key]);
+    }, undefined, () => { this.envs[key] = null; /* keep what we have */ });
+  }
+
+  /** Night: render the stadium as it is (lights on, crowd, video boards) from midfield, chest high, into the environment. */
+  captureNightEnv() {
+    if (this.envs.night) { this.players.setEnvMap(this.envs.night); return; }
+    try {
+      const P = this.players;
+      const hide = [...Object.values(P.parts), P.contact, P.ring, P.ring2, P.pulse, P.landMark, this.precip?.rain, this.precip?.snow, this.precip?.leaves].filter((o) => o && 'visible' in o);
+      const was = hide.map((o) => o.visible);
+      hide.forEach((o) => { o.visible = false; });
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      const exp = this.renderer.toneMappingExposure;
+      const rt = pm.fromScene(this.scene, 0.02, 0.5, 900, { position: new THREE.Vector3(0, 1.6, 0) });
+      this.renderer.toneMappingExposure = exp;
+      pm.dispose();
+      hide.forEach((o, i) => { o.visible = was[i]; });
+      this.envs.night = rt.texture;
+      if (this.envKey === 'night') this.players.setEnvMap(rt.texture);
+    } catch (e) { console.warn('night environment:', e?.message || e); }
+  }
+
+  useEnvFor(time) {
+    const key = time === 'day' ? 'day' : time === 'dusk' ? 'dusk' : 'night';
+    this.envKey = key;
+    if (key === 'night') { requestAnimationFrame(() => requestAnimationFrame(() => { if (this.envKey === 'night') this.captureNightEnv(); })); return; }
+    const env = this.envs[key];
+    if (env && env !== 'loading') this.players.setEnvMap(env);
+    else this.loadEnv(key, key === 'day' ? envDayUrl : envDuskUrl);
+  }
+
   setConditions(c = {}) {
     const look = TIME_LOOKS[c.time] || TIME_LOOKS.night;
+    this.useEnvFor(c.time);
     const wet = c.type === 'rain' || c.type === 'snow';
     const grey = new THREE.Color().setRGB(0.36, 0.38, 0.42).multiplyScalar(look.grey);
     this.hemi.color.set(look.hemi[0]); this.hemi.groundColor.set(look.hemi[1]); this.hemi.intensity = look.hemi[2] * (wet ? 0.9 : 1);

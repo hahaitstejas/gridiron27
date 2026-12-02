@@ -1018,6 +1018,11 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   down so in-focus players don't smear; focus racks at 0.25/frame) → OutputPass → grade (saturation, contrast, a filmic split tone,
   soft S-curve, vignette, film grain `uGrain`). Tone mapping is Khronos PBR Neutral (UPDATE 5.9; ACES clipped white jerseys flat,
   AgX washed the grass pastel), `EXPOSURE_K` scales the per-time exposures. Settings → Graphics: high (bloom) / medium / low (no post: what headless checks use).
+- Image-based light per time of day (UPDATE 6.1, research plan step 1): renderer.js `useEnvFor(time)` from `setConditions`: day = Poly
+  Haven "Orlando Stadium" HDRI (stands in the helmet reflections), dusk = "Stadium 01" (sunset), night = our own lit stadium captured
+  from midfield into a cube map (`captureNightEnv`: PMREM `fromScene` with the players / rings / weather hidden); cached in `envs`,
+  the outdoor "Hochsal Field" HDRI until the right one loads. Screen-space AO (GTAOPass) was tried on paper and left out: it
+  re-renders the scene (~2.6M tris) and its normal pass doesn't run our GPU skinning.
 - Lighting for depth (UPDATE 5.x): the key light comes from the side of the camera (`renderer.lightRig = { ang: 1.25, el: 0.72 }`,
   was 0.6 / ~57 deg: front light looked flat / 2D), so shadows run across the turf and bodies get a lit and a shaded side; fill
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium

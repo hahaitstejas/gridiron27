@@ -47,3 +47,9 @@ Delete a player under **Authentication** → **Users**.
 
 Add `?mockOnline` to the game's URL (or run `localStorage.setItem('g27.mockOnline', '1')` in the browser console):
 the same screens run against a fake server kept in that browser's storage.
+
+## Team looks on Community Files (UPDATE 6.1)
+
+Run `supabase/extras2.sql` once (SQL Editor → New query → paste → Run). It lets Community Files hold team looks (one team's
+colors, logo, uniforms and stadium) next to leagues and playbooks. Until then, sharing a team look says it needs this step;
+leagues and playbooks work without it.

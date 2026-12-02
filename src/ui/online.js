@@ -11,6 +11,7 @@ import {
 } from '../online/backend.js';
 import { DRILLS, DRILL_IDS } from '../game/drills.js';
 import { starredData, mergeStarred, onStarred } from '../data/starred.js';
+import { playbookPack, packCount, applyPlaybookPack, teamLookPack, applyTeamLook } from './sharePacks.js';
 import { onUserChange } from '../online/backend.js';
 import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
@@ -245,7 +246,7 @@ export class OnlineUI {
         el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
     };
     const items = files.map((f) => {
-      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
+      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [`${f.kind === 'playbook' ? '[Playbook] ' : f.kind === 'look' ? '[Team look] ' : ''}${f.title}`, f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
       it.onfocusitem = () => show(f);
       it.activate = () => this.fileActions(f, files.indexOf(f));
       return it;
@@ -387,13 +388,66 @@ export class OnlineUI {
     ], back);
   }
 
+  /** Share a playbook pack (custom plays / routes / defenses / stars) or one team's look (colors, logo, uniforms, stadium). */
+  async sharePack(kind) {
+    const L = this.ctx.league;
+    let data, label;
+    if (kind === 'playbook') {
+      data = playbookPack();
+      if (!packCount(data)) { await notice('Your playbook has no custom plays, routes or defenses yet. Make some in Edit League → Playbook first.', { title: 'Nothing to share' }); this.community(0); return; }
+      label = `${data.plays.length} plays, ${data.routes.length} routes, ${data.defs.length} defenses`;
+    } else {
+      const t = L.teams[L.prefs.home] || L.teams[0];
+      data = teamLookPack(t);
+      label = `the ${t.city} ${t.name}'s colors, logo, uniforms and stadium (your team: change it in Teams & League)`;
+    }
+    const title = await ask('File name (what players see in the list)', kind === 'playbook' ? `${currentUser().username}'s playbook` : `${data.look.city} ${data.look.name} look`, { max: 60 });
+    if (title === null || !title.trim()) { this.community(0); return; }
+    const desc = await ask('Description (optional)', '', { max: 300 });
+    if (desc === null) { this.community(0); return; }
+    if (!await confirmBox(`Share ${label} as "${title.trim()}"?`, { yes: 'Share' })) { this.community(0); return; }
+    busy(this.screens, 'Uploading…');
+    try {
+      await uploadCommunity({ title, description: desc, kind, data: JSON.stringify(data) });
+      await notice('Shared! It\'s at the top of Newest.', { title: 'Uploaded' });
+      this.sort = 0;
+    } catch (e) {
+      const old = /check constraint|kind/i.test(e.message) && kind === 'look';
+      await notice(old ? 'Team looks need a small database update first: run supabase/extras2.sql in the Supabase SQL editor (see supabase/README.md).' : e.message, { title: "Couldn't upload" });
+    }
+    this.community(0);
+  }
+
+  /** Download a playbook / team look and use it. */
+  async usePack(f) {
+    const L = this.ctx.league;
+    const t = L.teams[L.prefs.home] || L.teams[0];
+    const ask1 = f.kind === 'playbook' ? `Add the plays in "${f.title}" by ${f.username} to your playbook? Plays you already have stay as they are.`
+      : `Put "${f.title}" by ${f.username} on the ${t.city} ${t.name} (your team)? Their colors, logo, uniforms and stadium change; the name and roster stay.`;
+    if (!await confirmBox(ask1, { yes: f.kind === 'playbook' ? 'Add Plays' : 'Apply Look' })) return;
+    busy(this.screens, 'Downloading…');
+    try {
+      const raw = clean(JSON.parse(await downloadCommunity(f)));
+      if (f.kind === 'playbook') {
+        const n = applyPlaybookPack(raw);
+        await notice(n ? `Added ${n} new plays / routes / defenses. Find them in the "My Plays" tab when you call a play.` : 'You already had everything in it.', { title: 'Playbook added' });
+      } else {
+        applyTeamLook(t, raw, { names: false }); // two teams with one abbreviation would confuse the spreadsheets
+        L.changed?.();
+        await notice(`The ${t.city} ${t.name} have their new look. Undo it from Teams & League (or load an older save).`, { title: 'Look applied' });
+      }
+    } catch (e) { await notice(e.message, { title: "Couldn't use that file" }); }
+  }
+
   /** A on a file: download & play, like, report / delete. */
   fileActions(f, index) {
     const S = this.screens;
     const back = () => this.community(index);
     const u = currentUser();
+    const pack = f.kind === 'playbook' || f.kind === 'look';
     const items = [
-      ['Download & Play', async () => {
+      pack && [f.kind === 'playbook' ? 'Add to My Playbook' : 'Use on My Team', async () => { await this.usePack(f); back(); }],
+      !pack && ['Download & Play', async () => {
         if (!await confirmBox(`Download "${f.title}" by ${f.username} and load it? It becomes a new save; your current league stays in its own save.`, { yes: 'Download' })) return;
         busy(S, 'Downloading…');
         try {
@@ -435,6 +489,9 @@ export class OnlineUI {
   async share() {
     if (!currentUser()) { await notice('Sign in to share files (it shows your username on them).', { title: 'Sign in first' }); this.account(() => this.community(0)); return; }
     const L = this.ctx.league;
+    const what = await choose('What do you want to share?', [['This League', 'league'], ['My Playbook', 'playbook'], ['A Team Look', 'look']], { title: 'Share' });
+    if (!what) { this.community(0); return; }
+    if (what !== 'league') { await this.sharePack(what); return; }
     const title = await ask('File name (what players see in the list)', L.name, { max: 60 });
     if (title === null || !title.trim()) { this.community(0); return; }
     const desc = await ask('Description (optional): what makes it special?', '', { max: 300 });

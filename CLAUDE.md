@@ -338,7 +338,11 @@ uncaught errors / unhandled rejections from BUILT games only (`import.meta.env.P
 once per session, max 10, browser noise skipped) with `GAME_VERSION`, the build mode and a small snapshot (screen, session state, mode,
 quarter, clock, down, yard line, score, play id); `feedbackFlow(context)` in ui/online.js (pause menu Send Feedback, home → Settings card)
 = `choose` (Bug / Idea / Other, ui/dialog.js) + `ask` → `feedback`. Both tables are insert-only for players; read them in the Supabase
-dashboard (Table Editor). Leaderboards (UPDATE 6.0, `public.scores` + `submit_score` in extras.sql): `BOARDS` in ui/online.js = every drill + scenario;
+dashboard (Table Editor). Sharing more than leagues (UPDATE 6.1, `ui/sharePacks.js`): Menu on Community Files asks League / My
+Playbook / A Team Look; a playbook pack = your custom plays, routes, defenses and starred plays (`applyPlaybookPack` adds the ids you
+don't have and re-registers them), a team look = one team's colors, logo, uniforms and stadium (`applyTeamLook(t, p, { names: false })`
+on your play-as team; names stay so abbreviations never clash); the list tags them [Playbook] / [Team look] and A offers Add to My
+Playbook / Use on My Team. Team looks need `supabase/extras2.sql` (adds 'look' to the kind check). Leaderboards (UPDATE 6.0, `public.scores` + `submit_score` in extras.sql): `BOARDS` in ui/online.js = every drill + scenario;
 the drill / scenario result screens post the score when signed in (`postScoreLine` → `.dr-online`: "your best N · #rank"; scenarios
 only on a win, `scenarioPoints` = 1000 + 10·margin + seconds left) and get a Leaderboard button; `OnlineUI.leaderboards(i, back)`
 (home → Online → Leaderboards, LB / RB = board, top 25 + your own rank row). Backend: `submitScore` / `topScores`. Friends (UPDATE 6.0, supabase/friends.sql, `OnlineUI.friends`): challenges for you, friend requests, friends (green ONLINE NOW from

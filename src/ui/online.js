@@ -20,6 +20,18 @@ function clean(v, key = '') {
   return v;
 }
 
+/** Community Files hold only complete leagues: every team with a real roster and a depth chart. Returns why not, or ''. */
+export function notFull(data) {
+  const teams = data?.teams;
+  if (!Array.isArray(teams) || teams.length < 2) return 'it has no teams';
+  for (const t of teams) {
+    const name = t?.abbr || t?.name || 'a team';
+    if (!Array.isArray(t?.roster) || t.roster.length < 40) return `${name} has only ${t?.roster?.length || 0} players`;
+    if (!t.depth || Object.keys(t.depth).length < 10) return `${name} has no depth chart`;
+  }
+  return '';
+}
+
 const SORTS = [['new', 'Newest'], ['downloads', 'Most Downloaded'], ['likes', 'Most Liked'], ['mine', 'My Uploads']];
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const dateOf = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
@@ -232,7 +244,10 @@ export class OnlineUI {
         busy(S, 'Downloading…');
         try {
           const text = await downloadCommunity(f);
-          const L = deserializeLeague(clean(JSON.parse(text)));
+          const raw = clean(JSON.parse(text));
+          const bad = notFull(raw);
+          if (bad) throw new Error(`This isn't a full league file (${bad}).`);
+          const L = deserializeLeague(raw);
           L.franchise = null; // a shared league starts clean
           await this.ctx.league.adoptLeague(L, `${f.title}`);
           await notice(`"${f.title}" is your league now. Play Now, Franchise and the editors all use it; your old league is still under Saves.`, { title: 'Downloaded' });
@@ -271,6 +286,8 @@ export class OnlineUI {
     const desc = await ask('Description (optional): what makes it special?', '', { max: 300 });
     if (desc === null) { this.community(0); return; }
     const data = serializeLeague(L.teams, { name: title.trim(), playAs: L.prefs.home }); // the league only: no franchise
+    const bad = notFull(data);
+    if (bad) { await notice(`Only full leagues can be shared: ${bad}. Fill out every team's roster and depth chart first.`, { title: "Can't share this" }); this.community(0); return; }
     const text = JSON.stringify(data);
     if (!await confirmBox(`Share "${title.trim()}" (${size(text.length)}, ${L.teams.length} teams) with everyone as ${currentUser().username}?`, { yes: 'Share' })) { this.community(0); return; }
     busy(this.screens, 'Uploading…');

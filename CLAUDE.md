@@ -293,7 +293,7 @@ keys exist; never in the offline file) and a localStorage mock (`?mockOnline` or
 trying the screens). Accounts are username + password (optional, only online features need one): Supabase logins are email based,
 so a username maps to `<name>@players.gridiron27.app` (the project has "Confirm email" off); a trigger makes the `profiles` row.
 Home menu → Online (`MODES` in screens.js, rail icon `globe`): Community Files (`OnlineUI.community`: columns File / By / Date / Downloads / Likes / Size, ◀▶ + X sort them via sortable.js on the fetched list; Newest / Most Downloaded /
-Most Liked / My Uploads on LB/RB, Y search, Menu shares the current league = `serializeLeague` without the franchise, A = Download
+Most Liked / My Uploads on LB/RB, Y search, Menu shares the current league (only full leagues: `notFull` = 2+ teams, 40+ players and a depth chart each, checked on upload and download) = `serializeLeague` without the franchise, A = Download
 & Play (→ `LeagueUI.adoptLeague`: a new save slot; downloaded text is `clean`ed of `<` `>` first: some screens build HTML from names)
 / Like / Report (5 hide a file) / Delete your own), Cloud Saves (`OnlineUI.cloud`: back up the current league, A downloads a save
 into its slot and loads it = `LeagueUI.loadSlot`; while signed in every league save backs up by itself 20 s later:

@@ -189,7 +189,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues): LT + X / A / Y on the
   play-call screen stars / unstars that card (★ on the card), the "★ Starred" strip sits right after Suggested (offense and
   defense); signed in, `starSync` (ui/online.js) keeps them in the hidden cloud save `_starred` (merged on sign-in; Cloud Saves
-  hides `_` slots).
+  hides `_` slots). Browse All Plays (UPDATE 6.1, Edit League → Playbook, `browsePlays` in playbookEditor.js): every play's diagram by
+  formation (LB / RB, a ★ Starred group first), Y offense / defense, A stars / unstars outside a game.
 - Play art (one player): hold RT at the line → `game/playArt.js` `playArt(sim, team)` returns world-space shapes for the
   human's side (offense: routes via `sim.makeRoute` colored by receiver button, run path, block T's; defense: zones, man
   matchups via `matchMan`, rush/blitz/spy arrows) and `render/playArt.js` `PlayArtOverlay` paints them on the turf (one

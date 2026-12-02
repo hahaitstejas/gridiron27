@@ -1,4 +1,5 @@
 import { notice, confirmBox, ask } from './dialog.js';
+import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { el } from './nav.js';
 import { offenseArt } from './playart.js';
 import { getOffFormation, getDefFormation, listOffPlays, listDefPlays } from '../data/playbook.js';
@@ -42,13 +43,14 @@ export function playbookScreen(ctx, focus = 0) {
     const id = `my_${Date.now().toString(36)}`;
     editor(ctx, newSpec(id), -1);
   });
+  const browse = screens.menuItem('Browse All Plays', 'Every offensive and defensive play with its diagram; star your favourites (they lead the play-call screen)', () => browsePlays(ctx));
   const aud = screens.menuItem('Audibles', 'Pick the four audibles (A / B / X / Y) for each formation, offense and defense', () => audibleScreen(ctx));
   const routes = screens.menuItem('Route Drawer', `Draw your own routes on a grid (${loadRoutes().length} saved); every play can use them`, () => routeList(ctx));
   const defs = screens.menuItem('Defensive Plays', `Build your own defenses (${loadDefSpecs().length} saved): formation + a job for every player`, () => defList(ctx));
   const mods = screens.menuItem('Mod Packs', `Add formations, plays and routes from a .json pack (${loadMods().filter((m) => m.enabled).length} on)`, () => modScreen(ctx));
   const imp = screens.menuItem('Import a share code…', 'Paste a code from someone else (a play, a defense or a route)', () => importCode(ctx));
   for (const [i, r] of rows.entries()) r.share = () => showCode(shareCode('off', specs[i], loadRoutes()));
-  const items = [aud, routes, defs, mods, imp, ...rows, add];
+  const items = [browse, aud, routes, defs, mods, imp, ...rows, add];
   screens.frame('menu-screen', el('div.logo-small', { html: 'MY PLAYS' }),
     el('div.league-status', { text: specs.length ? `${specs.length} custom play${specs.length > 1 ? 's' : ''} · they show up in the "My Plays" tab when you call a play` : 'Design your own plays: they show up in the "My Plays" tab when you call a play' }),
     el('div.menu-list', {}, items),
@@ -385,4 +387,46 @@ function modScreen(ctx, focus = 0, report = null) {
     el('div.setup-help', { html: '<b class="btn A">A</b> on / off &nbsp; <b class="btn X">X</b> remove &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(items, { onBack: () => playbookScreen(ctx), index: Math.min(focus, items.length - 1) });
   screens.extraButtons = (fr) => { if (fr.pressed.X) screens.nav.items[screens.nav.index]?.del?.(); };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/**
+ * Browse All Plays (UPDATE 6.1): the whole playbook outside a game. LB / RB = formation, Y = offense / defense, the stick
+ * moves over the diagrams, A stars / unstars (the same list as LT + X / A / Y on the play-call screen), B back.
+ */
+const BROWSE = { side: 'offense', g: 0, focus: 0 };
+function browsePlays(ctx) {
+  const { screens } = ctx;
+  const off = BROWSE.side === 'offense';
+  const all = (off ? listOffPlays() : listDefPlays()).filter((p) => !/^st_/.test(p.id));
+  const groups = [];
+  const starredList = starredIds(BROWSE.side).map((id) => all.find((p) => p.id === id)).filter(Boolean);
+  if (starredList.length) groups.push({ name: '★ Starred', plays: starredList });
+  const byForm = new Map();
+  for (const p of all) { if (!byForm.has(p.formation)) byForm.set(p.formation, []); byForm.get(p.formation).push(p); }
+  for (const [fid, plays] of byForm) groups.push({ name: (off ? getOffFormation(fid) : getDefFormation(fid))?.name || fid, plays });
+  // Stay on the same formation when the Starred group appears / disappears in front of it.
+  const named = groups.findIndex((g) => g.name === BROWSE.gName);
+  BROWSE.g = named >= 0 ? named : Math.max(0, Math.min(groups.length - 1, BROWSE.g));
+  const grp = groups[BROWSE.g];
+  BROWSE.gName = grp.name;
+  const cards = grp.plays.map((p) => {
+    const on = isStarred(BROWSE.side, p.id);
+    const kind = off ? (p.type === 'run' ? 'RUN' : 'PASS') : p.coverage === 'man' ? 'MAN' : 'ZONE';
+    const c = el('div.pb-card', {}, (off ? offenseArt : defenseArt)(p, 300, 150, true),
+      el('div.pb-cap', {}, el('b', { text: p.name }), el('small', { text: `${kind}${p.concept ? ` · ${p.concept}` : ''}` }), el(`span.pb-star${on ? '.on' : ''}`, { text: on ? '★' : '☆' })));
+    c.activate = () => { toggleStar(BROWSE.side, p.id); BROWSE.focus = screens.nav.index; browsePlays(ctx); };
+    return c;
+  });
+  const total = all.length, stars = starredIds(BROWSE.side).length;
+  screens.frame('mono-screen pb-screen',
+    el('div.dx-top', {}, el('h1', { text: off ? 'Offensive Plays' : 'Defensive Plays' }), el('div.dx-note', { text: `${total} plays · ${stars} starred` })),
+    el('div.pb-strip', {}, el('b.btn.LB', { text: 'LB' }), el('span', { text: `${grp.name}  (${BROWSE.g + 1}/${groups.length})` }), el('b.btn.RB', { text: 'RB' })),
+    el('div.pb-grid', {}, cards),
+    el('div.mm2-bar', { html: `<span><b class="btn A">A</b> STAR / UNSTAR</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> FORMATION</span><span><b class="btn Y">Y</b> ${off ? 'DEFENSE' : 'OFFENSE'}</span><span><b class="btn B">B</b> BACK</span>` }));
+  screens.nav.set(cards.length ? cards : [el('div')], { spatial: true, index: Math.min(BROWSE.focus, Math.max(0, cards.length - 1)),
+    onBack: () => { screens.extraButtons = null; BROWSE.focus = 0; playbookScreen(ctx); },
+    onTab: (d) => { BROWSE.g = (BROWSE.g + d + groups.length) % groups.length; BROWSE.gName = groups[BROWSE.g].name; BROWSE.focus = 0; browsePlays(ctx); } });
+  BROWSE.focus = 0;
+  screens.extraButtons = (f) => { if (f.pressed.Y) { BROWSE.side = off ? 'defense' : 'offense'; BROWSE.g = 0; BROWSE.gName = null; browsePlays(ctx); } };
 }

@@ -3,11 +3,12 @@
 // name, username, downloads, likes; download one to play it, like, report, upload your own). Data: src/online/backend.js.
 import { el } from './nav.js';
 import { ICONS } from './screens.js';
-import { ask, confirmBox, notice } from './dialog.js';
+import { ask, confirmBox, notice, choose } from './dialog.js';
 import {
   onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
-  listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB,
+  listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB, sendFeedback,
 } from '../online/backend.js';
+import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
 import { listSaves, writeSave } from '../data/storage.js';
@@ -310,3 +311,18 @@ export function cloudAutoBackup(league) {
   };
 }
 
+/**
+ * Send feedback (pause menu, home → Settings): kind, then the message with the on-screen keyboard. Goes to the Supabase
+ * `feedback` table (read in the dashboard). `context` = a small snapshot (screen, game situation). Resolves when done.
+ */
+export async function feedbackFlow(context = {}) {
+  if (!onlineReady()) { await notice("Feedback needs the online features, which aren't on in this copy of the game."); return; }
+  const kind = await choose('What kind of feedback?', [['Bug', 'bug'], ['Idea', 'idea'], ['Other', 'other']], { title: 'Send Feedback' });
+  if (!kind) return;
+  const msg = await ask(kind === 'bug' ? 'What went wrong? (what you did, what happened)' : kind === 'idea' ? 'Your idea' : 'Your message', '', { max: 2000 });
+  if (msg === null || !msg.trim()) return;
+  try {
+    await sendFeedback({ kind, message: msg, version: GAME_VERSION, build: import.meta.env?.MODE || 'web', context });
+    await notice('Thanks! It went straight to the developer.', { title: 'Feedback sent' });
+  } catch (e) { await notice(e.message, { title: "Couldn't send it" }); }
+}

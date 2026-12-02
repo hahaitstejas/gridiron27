@@ -52,6 +52,16 @@ export function confirmBox(text, { yes = 'Confirm', no = 'Cancel', title = '', d
   });
 }
 
+/** Pick one of several options (buttons in a row). Resolves the chosen value, or null on B. */
+export function choose(text, options, { title = '' } = {}) {
+  return open((box, d, close) => {
+    const btns = buttons(options.map(([label, value]) => [label, () => close(value)]));
+    box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-text', { text }), btns,
+      el('div.dlg-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> cancel' }));
+    d.start = () => d.nav.set([...btns.children], { columns: options.length, onBack: () => close(null) });
+  });
+}
+
 /** A message with OK. `code` shows a block of selectable text (share codes). */
 export function notice(text, { title = '', code = null } = {}) {
   return open((box, d, close) => {

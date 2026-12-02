@@ -317,7 +317,7 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount } = acts;
+    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
@@ -336,7 +336,7 @@ export class Screens {
         cards: [['Community Files', 'people', onCommunity], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
-        cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits]] },
+        cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },
     ];
     let cur = -1, cards = [];
     const body = el('div.mm2-body');
@@ -981,7 +981,7 @@ export class Screens {
    * Pause (the user's layout): the menu down the left, the two starting quarterbacks' game so far on the right, and
    * the scorebug left visible along the bottom. Items that don't apply right now are dimmed.
    */
-  pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onReplay, onStats, onHistory, onDepth, onSettings, onControls, onController, onRestart, onQuit, game = null }) {
+  pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onReplay, onStats, onHistory, onDepth, onSettings, onControls, onController, onRestart, onQuit, onFeedback, game = null }) {
     const items = [];
     const add = (label, action, note = '') => {
       const it = el(`div.pz-item${action ? '' : '.disabled'}`, {}, el('span', { text: label }), note ? el('small', { text: note }) : null);
@@ -998,6 +998,7 @@ export class Screens {
     add('Settings', onSettings);
     add('Controls', onControls);
     add('Controller Select', onController);
+    add('Send Feedback', onFeedback);
     add('Restart', onRestart);
     add(game?.practice ? 'Quit Practice' : 'Quit', onQuit);
     const qb = (q, t, right) => el(`div.pz-qb${right ? '.right' : ''}`, {},

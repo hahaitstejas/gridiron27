@@ -70,6 +70,13 @@ export const toggleLike = (file) => needUser().toggleLike(state.user, file);
 export const reportFile = (file) => needUser().reportFile(state.user, file);
 export const deleteCommunity = (file) => needUser().deleteFile(state.user, file);
 
+// ---- bug reports + feedback (anyone, signed in or not; write-only: only the project owner reads them) ----
+export const sendErrorReport = (row) => (state.backend ? state.backend.insertRow('error_reports', row) : Promise.resolve());
+export async function sendFeedback({ kind = 'idea', message, version, build, context }) {
+  if (!message?.trim()) throw new Error('Write something first.');
+  return need().insertRow('feedback', { kind, message: message.trim().slice(0, 2000), version, build, context, username: state.user?.username ?? null });
+}
+
 // ===================================================================================================================
 // Supabase
 async function supabaseBackend() {
@@ -144,6 +151,7 @@ async function supabaseBackend() {
       return !file.liked;
     },
     async reportFile(u, file) { ok(await sb.rpc('report_file', { fid: file.id })); },
+    async insertRow(table, row) { ok(await sb.from(table).insert(row)); },
     async deleteFile(u, file) {
       await sb.storage.from('community').remove([file.path]);
       ok(await sb.from('community_files').delete().eq('id', file.id).eq('user_id', u.id));
@@ -213,5 +221,6 @@ function mockBackend() {
       save();
     },
     async deleteFile(u, file) { db.files = db.files.filter((f) => !(f.id === file.id && f.user_id === u.id)); save(); },
+    async insertRow(table, row) { ((db.rows ||= {})[table] ||= []).push({ ...row, created_at: new Date().toISOString() }); save(); },
   };
 }

@@ -27,7 +27,8 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
-import { OnlineUI, cloudAutoBackup } from './ui/online.js';
+import { OnlineUI, cloudAutoBackup, feedbackFlow } from './ui/online.js';
+import { installBugReports } from './online/bugReports.js';
 import { initOnline, currentUser } from './online/backend.js';
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
@@ -199,6 +200,14 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); } });
 cloudAutoBackup(league);
 initOnline(); // restores a signed-in session in the background; no keys = online stays off
+// Built games report uncaught errors to Supabase (online/bugReports.js), with a small snapshot of where it happened.
+installBugReports(() => gameContext());
+function gameContext() {
+  const m = session?.match;
+  return { screen: app, state: session?.state ?? null, mode: session ? (session.franchiseGame ? 'franchise' : session.practice ? 'practice' : session.twoPlayer ? '2p' : 'quick') : null,
+    q: m?.quarter ?? null, clock: m ? Math.round(m.clock) : null, down: m?.down ?? null, yl: m ? Math.round(m.yardLine) : null, score: m?.score ?? null,
+    play: session?.sim?.offPlay?.id ?? null };
+}
 
 const tournamentUI = new TournamentUI({
   teams, prefs, screens, onExit: () => toMenu(),
@@ -290,6 +299,7 @@ function toMenu() {
     onCommunity: () => onlineUI.community(),
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
+    onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
     user: currentUser()?.username,
     focus: menuFocus, home: teams[prefs.home], away: teams[prefs.away], mine: teams[prefs.home], leagueName: league.slot ? league.name : null, teams, leagueLogo: LEAGUE.logo,
@@ -616,6 +626,7 @@ function pause() {
     onChallenge: session?.state === 'review' && session.review?.phase === 'call' && session.isHuman(session.review.hurt)
       ? () => { session.challenge(); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
     onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); applyCamera(); pause(); }, onBack: pause }),
+    onFeedback: () => feedbackFlow(gameContext()),
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
       ? () => controllerSelect() : null,

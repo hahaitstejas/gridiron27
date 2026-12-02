@@ -33,6 +33,11 @@ without it: until the keys below are in `src/online/config.js`, the Online menu 
 Free plan limits (late 2026): 500 MB database, 1 GB file storage, 5 GB downloads a month, 50,000 monthly users. A
 league file is ~0.5-1 MB, so about 1,000 shared leagues fit before storage needs a look.
 
+## Bug reports and feedback
+
+Supabase → **Table Editor** → `error_reports`: crashes from players' games (newest last; `count`, `screen`, `context` say where).
+`feedback`: what players sent with Send Feedback (pause menu or home → Settings). Delete rows once read.
+
 ## Moderation
 
 Supabase dashboard → **Table Editor** → `community_files`: set `hidden` to true to hide a file, or delete the row.

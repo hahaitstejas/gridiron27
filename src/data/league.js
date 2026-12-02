@@ -11,7 +11,7 @@ import { altLogoJSON } from './altLogos.js';
 export const SAVE_VERSION = 1;
 
 /** Plain-JSON snapshot of the league. Logo images travel as data URLs (logo.dataUrl). */
-export function serializeLeague(teams, { name = 'My League', playAs = null, franchise = null } = {}) {
+export function serializeLeague(teams, { name = 'My League', playAs = null, franchise = null, book = undefined } = {}) {
   return {
     version: SAVE_VERSION,
     name,
@@ -19,6 +19,7 @@ export function serializeLeague(teams, { name = 'My League', playAs = null, fran
     savedAt: new Date().toISOString(),
     playAs,
     info: leagueInfoJSON(), // league name, conference names, league logo
+    book, // the league file's free agents / schedule (leagueBook.js bookJSON()), when the caller passes them
     teams: teams.map((t) => {
       const { _img, ...logo } = t.logo || {};
       return {
@@ -65,9 +66,10 @@ export function deserializeLeague(data) {
   });
   for (const t of teams) if (t.coaches) applyCoachTendencies(t);
   for (const t of teams) if (!hasCaptain(t)) assignCaptains(t); // older saves: the default captains
+  for (const p of data.book?.freeAgents || []) maxId = Math.max(maxId, p.id || 0); // their ids must stay unique too
   setNextPlayerId(maxId + 1);
   setLeagueInfo(data.info || null);
-  return { teams, playAs: data.playAs ?? null, name: data.name || 'My League', franchise: data.franchise || null };
+  return { teams, playAs: data.playAs ?? null, name: data.name || 'My League', franchise: data.franchise || null, book: data.book || null };
 }
 
 /** Next free jersey number on a team (keeps `prefer` if it's free). */

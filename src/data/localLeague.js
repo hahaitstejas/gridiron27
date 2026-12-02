@@ -4,10 +4,12 @@ import { viaRelay } from './storage.js';
 import { parseCSV, importRosterRows, importTeamsRows, importDepthRows } from './csv.js';
 import { importRetired, importCoaches, importUniforms, importStadiums } from './extraCSV.js';
 import { LEAGUE } from './leagueInfo.js';
-import { isLeagueBook, importLeagueBook } from './leagueBook.js';
+import { isLeagueBook, importLeagueBook, splitLeagueBook, BOOK, setBook } from './leagueBook.js';
+import { freeAgentsFromRows } from './csv.js';
+import { scheduleFromRows } from './extraCSV.js';
 
-/** Franchise-only sections of public/local/league.csv (free agents, schedule), read when a franchise starts. */
-export const localBook = { freeAgents: null, schedule: null, loaded: false };
+/** The league file's free agents / schedule (the shared store in leagueBook.js; the old name is kept). */
+export const localBook = BOOK;
 
 // Browser-only: loads the optional, git-ignored league files from public/local/ at startup.
 //   teams.csv  -> names, colors, logos, which team you play as
@@ -48,6 +50,7 @@ async function fetchText(path) {
 }
 
 export async function loadLocalLeague(teams) {
+  setBook(null); // a fresh league: only what this folder's league.csv has
   const summary = { loaded: [], playAs: null, rosterTeams: [], problems: [] };
   // One file for everything (league.csv, see leagueBook.js): used instead of the separate files when it's there.
   const book = await fetchText('/local/league.csv');
@@ -65,7 +68,7 @@ export async function loadLocalLeague(teams) {
       if (!img) { summary.problems.push(`league logo image not found: ${file}`); return; }
       if (target === 'league') LEAGUE.logo._img = img; else if (LEAGUE.confLogos?.[target]) LEAGUE.confLogos[target]._img = img;
     }));
-    Object.assign(localBook, { freeAgents: r.freeAgents, schedule: r.schedule, loaded: true });
+    setBook({ freeAgents: r.freeAgents, schedule: r.schedule });
     console.info('[Gridiron 27] Local league book:', summary.loaded.join(', '), summary.problems);
     return summary;
   }
@@ -101,4 +104,18 @@ export async function loadLocalLeague(teams) {
   if (!summary.loaded.length) return null;
   console.info('[Gridiron 27] Local league files:', summary.loaded.join(', '), summary.problems);
   return summary;
+}
+
+/**
+ * A saved league from before the league file's free agents / schedule were saved with it: read just those two sections from
+ * public/local/league.csv (the teams come from the save). Nothing there = the store stays empty.
+ */
+export async function loadBookExtras(teams) {
+  const text = await fetchText('/local/league.csv');
+  if (!text || !isLeagueBook(text)) return false;
+  const secs = splitLeagueBook(text);
+  const fa = secs.FREE_AGENTS ? freeAgentsFromRows(parseCSV(secs.FREE_AGENTS)).players : null;
+  const sc = secs.SCHEDULE ? scheduleFromRows(teams, parseCSV(secs.SCHEDULE)).weeks : null;
+  setBook({ freeAgents: fa, schedule: sc });
+  return !!(fa?.length || sc?.length);
 }

@@ -304,8 +304,16 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
 - **Teams & Logos** (`ui/teamEditor.js`): city, name, abbreviation, conference/division, colors, your team, logo
   builder (shape, letters, colors, or an uploaded image downscaled to 256 px) with a live logo + score-bug preview.
 - **Depth Charts**: the depth editor for any team.
-- **Spreadsheets** (`ui/spreadsheets.js`): download teams/roster/depth CSVs (same formats as below), import one
-  (type detected by its columns, with a summary of problems), or re-apply the files in `public/local/`.
+- **Spreadsheets** (`ui/spreadsheets.js`, redone Dec 2026, the user's call: "one league csv file that has everything"): the whole
+  league is ONE file, `league.csv` (data/leagueBook.js, every sheet as a [SECTION] incl. FREE_AGENTS and SCHEDULE). Tiles Export
+  league.csv / Import league.csv / Reload league folder (not on the web / offline builds) next to a "What's in league.csv" panel
+  (`bookContents(teams)`: a count per section). No separate-sheet exports any more; importing an older single sheet still works.
+  The file's free agents / schedule live in one store, `BOOK` in leagueBook.js (`setBook`, `bookJSON`; localLeague.js re-exports
+  it as `localBook`), saved WITH the league (`serializeLeague({ book: bookJSON() })` in LeagueUI saves / file export, cloud saves and
+  Community Files; `deserializeLeague` returns `book`, applied by `LeagueUI.useBook` / `adoptLeague` and at boot). Before this a
+  league save loaded at startup skipped league.csv entirely, so This Week's Games, new franchises and exports had no schedule /
+  free agents; saves from before it read just those two sections from league.csv (`loadBookExtras`). Importing a book makes it
+  the truth (an empty section empties the store).
 Text fields and confirmations use in-game dialogs (UPDATE 6.0, `ui/dialog.js`, couch-friendly, no browser popups): `ask(label,
 value, { type: 'text'|'number', max })` = a text box plus an on-screen keyboard / number pad driven by the controller (A types,
 X deletes, Y space, Menu done, B cancel; a physical keyboard just types into the focused box, Enter / Esc), `confirmBox(text,
@@ -1236,9 +1244,10 @@ at that position and is **pinned** to the top of the depth chart in file order (
 CB1, CB2, nickel, CB4). Implemented in `src/data/csv.js` (`parseCSV`, `importRosterRows`, `exportRosterCSV`).
 
 ### Local league spreadsheets (git-ignored, personal use)
-`npm run export-league` writes `public/local/teams.csv`, `roster.csv`, `depth.csv` (keeping any edits already
-there and backing up the old files to `public/local/backup-*/`); League → Spreadsheets does the same from inside
-the game (as downloads). Without a league save, the game loads whichever exist at startup,
+`npm run export-league [-- folder]` writes ONE file, `public/local/league.csv` (or the folder given, e.g. the Mac app's
+~/Documents/Gridiron27), keeping everything already there: older separate sheets (teams, roster, depth, coaches, uniforms,
+stadiums, retired_numbers, free_agents, schedule) are folded in and moved into `backup-*/` with copies of every old file;
+League → Spreadsheets → Export league.csv does the same from inside the game (as a download). Without a league save, the game loads whichever exist at startup,
 in the order teams → roster → depth (`src/data/localLeague.js`). **`public/local/` is git-ignored: personal
 content (e.g. real player names, logo images) must stay there and never be committed — this repo is public;
 see the IP rule at the top.**

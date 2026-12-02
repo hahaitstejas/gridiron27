@@ -17,7 +17,8 @@ import '@fontsource/oswald/700.css';
 import { STEP } from './core/constants.js';
 import { defaultTeams } from './data/teams.js';
 import { generateLeagueRosters } from './data/generator.js';
-import { loadLocalLeague } from './data/localLeague.js';
+import { loadLocalLeague, loadBookExtras } from './data/localLeague.js';
+import { setBook } from './data/leagueBook.js';
 import { deserializeLeague } from './data/league.js';
 import { activeSlot, readSave, setActiveSlot } from './data/storage.js';
 import { LeagueUI, attachLogos, baseLeagueSlot } from './ui/league.js';
@@ -102,6 +103,7 @@ let local = null;
 if (saved) {
   teams.splice(0, teams.length, ...saved.teams);
   await attachLogos(teams);
+  if (saved.book) setBook(saved.book); else await loadBookExtras(teams); // the league file's free agents / schedule
   if (saved.playAs !== null) prefs.home = saved.playAs;
 } else local = await loadLocalLeague(teams);
 if (local?.playAs !== null && local?.playAs !== undefined) prefs.home = local.playAs;

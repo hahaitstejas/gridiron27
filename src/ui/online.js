@@ -16,6 +16,7 @@ import { onUserChange } from '../online/backend.js';
 import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
+import { bookJSON } from '../data/leagueBook.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
 import { listSaves, writeSave } from '../data/storage.js';
 
@@ -188,7 +189,7 @@ export class OnlineUI {
       busy(S, 'Uploading…');
       try {
         if (!L.slot) await L.saveNow();
-        await pushCloudSave(L.slot, L.name, serializeLeague(L.teams, { name: L.name, playAs: L.prefs.home, franchise: L.franchise }));
+        await pushCloudSave(L.slot, L.name, serializeLeague(L.teams, { name: L.name, playAs: L.prefs.home, franchise: L.franchise, book: bookJSON() }));
         await notice(`"${L.name}" is saved online. Sign in on another computer and open Cloud Saves to play it there.`, { title: 'Backed up' });
       } catch (e) { await notice(e.message, { title: "Couldn't upload" }); }
       this.cloud(0);
@@ -497,7 +498,7 @@ export class OnlineUI {
     if (title === null || !title.trim()) { this.community(0); return; }
     const desc = await ask('Description (optional): what makes it special?', '', { max: 300 });
     if (desc === null) { this.community(0); return; }
-    const data = serializeLeague(L.teams, { name: title.trim(), playAs: L.prefs.home }); // the league only: no franchise
+    const data = serializeLeague(L.teams, { name: title.trim(), playAs: L.prefs.home, book: bookJSON() }); // the league only: no franchise
     const bad = notFull(data);
     if (bad) { await notice(`Only full leagues can be shared: ${bad}. Fill out every team's roster and depth chart first.`, { title: "Can't share this" }); this.community(0); return; }
     const text = JSON.stringify(data);

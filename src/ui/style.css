@@ -2258,3 +2258,17 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 .pb-star.on { color: #ffd34d; }
 .screen .pb-card.nav-item.focused { outline: 3px solid #f2f2f2; background: #f2f2f2; }
 .screen .pb-card.focused .pb-cap b { color: #111; }
+
+/* Spreadsheets (one league.csv): action tiles on the left, what the file holds on the right */
+.ss-screen .ss-layout { display: grid; grid-template-columns: 290px minmax(420px, 620px); gap: 18px; align-items: start; }
+.ss-tiles { display: flex; flex-direction: column; gap: 12px; }
+.ss-screen .rx-tile.ss-tile { height: 128px; }
+.ss-screen .rx-tile.ss-tile .rx-ico svg { width: 56px; height: 56px; }
+.ss-screen .rx-tile.ss-tile .rx-sub { max-width: 72%; }
+.ss-contents { background: rgba(18, 18, 20, 0.86); border-radius: 14px; padding: 16px 20px; }
+.ss-head { font: 600 20px var(--fo); text-transform: uppercase; letter-spacing: 0.5px; color: #fff; margin-bottom: 8px; }
+.ss-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font: 400 15px var(--fb); color: #bdbdbd; }
+.ss-row b { font: 600 15px var(--fo); text-transform: uppercase; color: #fff; letter-spacing: 0.3px; }
+.ss-help { margin-top: 14px; max-width: 928px; font: 400 14px var(--fb); color: #8a8a8a; }
+.ss-screen .ss-report { width: min(928px, 92vw); background: rgba(18, 18, 20, 0.86); border: none; border-radius: 10px; margin-bottom: 14px; }
+.ss-screen .ss-report div:first-child { color: #fff; }

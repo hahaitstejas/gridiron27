@@ -73,7 +73,7 @@ export function rosterHub(ctx, focus = 0) {
     tile('Create Player', 'Add a new player to any team', 'user', () => ctx.pickTeam('Create player: pick a team', (ti) => newPlayer(hubCtx, ti), back)),
     tile('Order Depth Chart', 'Starters and rotation for any team', 'list', () => ctx.onDepth?.(back)),
     tile('Trade Players', 'Move players between teams', 'swap', () => rosterScreen({ ...hubCtx, trading: true }, ctx.view?.ti ?? -1)),
-    tile('Spreadsheets', 'Export or import rosters, teams and depth charts', 'chart', () => ctx.onSpreadsheets?.(back)),
+    tile('Spreadsheets', 'The whole league in one league.csv: export, import, reload', 'chart', () => ctx.onSpreadsheets?.(back)),
   ];
   screens.frame('mono-screen rx-screen', el('h1', { text: 'Edit Rosters' }), el('div.rx-grid', {}, tiles),
     el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));

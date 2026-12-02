@@ -7,6 +7,8 @@ import { generateLeagueRosters } from '../data/generator.js';
 import { writeSave, readSave, deleteSave, listSaves, activeSlot, setActiveSlot, downloadFile, pickFile, loadImage } from '../data/storage.js';
 import { notice, confirmBox, ask } from './dialog.js';
 import { ALT_LOGOS } from '../data/altLogos.js';
+import { bookJSON, setBook } from '../data/leagueBook.js';
+import { loadBookExtras } from '../data/localLeague.js';
 
 /** Where a patch image comes from: a web link / data URL as it is, or a file name in /local/logos/. */
 export const patchSrc = (img) => (/^(https?:|data:)/i.test(img) ? img : `/local/logos/${img}`);
@@ -62,7 +64,7 @@ export class LeagueUI {
 
   async saveNow(slot = this.slot) {
     if (!slot) { slot = await this.newSlotName(); this.slot = slot; setActiveSlot(slot); }
-    const data = serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise });
+    const data = serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise, book: bookJSON() });
     await writeSave(slot, data);
     this.status = `Saved "${this.name}" ${new Date().toLocaleTimeString()}`;
     this.onSaved?.(slot, this.name, data); // signed in: the cloud backup (ui/online.js cloudAutoBackup)
@@ -75,6 +77,7 @@ export class LeagueUI {
     if (L.playAs !== null) this.prefs.home = L.playAs;
     this.franchise = L.franchise;
     await this.replaceLeague(L.teams, L.name);
+    await this.useBook(L);
     this.status = `Loaded "${L.name}"`;
     return L;
   }
@@ -84,6 +87,7 @@ export class LeagueUI {
     if (L.playAs !== null) this.prefs.home = L.playAs;
     this.franchise = L.franchise || null;
     await this.replaceLeague(L.teams, name || L.name);
+    setBook(L.book); // a league from outside brings its own free agents / schedule (or none)
     this.slot = await this.newSlotName(); setActiveSlot(this.slot);
     await this.saveNow();
     this.status = `Now playing "${this.name}"`;
@@ -112,8 +116,14 @@ export class LeagueUI {
     if (!L || L.franchise) L = null;
     this.slot = L ? slot : null;
     setActiveSlot(this.slot);
-    if (L) await this.replaceLeague(L.teams, L.name);
+    if (L) { await this.replaceLeague(L.teams, L.name); await this.useBook(L); }
     else { const d = await this.loadDefault(); await this.replaceLeague(d.teams, d.name); }
+  }
+
+  /** The league file's free agents / schedule for a save: its own copy, or (a save from before they were saved) league.csv's. */
+  async useBook(L) {
+    if (L.book) setBook(L.book);
+    else await loadBookExtras(this.teams);
   }
 
   /** Replace the whole league in place (keeps every reference to `teams` valid). */
@@ -140,7 +150,7 @@ export class LeagueUI {
       item('Teams & Logos', 'Names, colors, conference, logo builder', 'shield', () => this.onTeams?.()),
       item('Depth Charts', 'Starters and rotation for any team', 'list', () => this.onDepth?.()),
       item('Playbook', 'Design your own plays (My Plays)', 'clipboard', () => this.onPlaybook?.()),
-      item('Spreadsheets', 'Export or import teams, rosters and depth charts', 'chart', () => this.onSpreadsheets?.()),
+      item('Spreadsheets', 'The whole league in one league.csv: export, import, reload', 'chart', () => this.onSpreadsheets?.()),
       item('Saves & Files', 'Save slots, back up to a file, start over', 'disk', () => this.saves()),
     ];
     S.frame('mono-screen rx-screen', el('h1', { text: 'Edit League' }),
@@ -189,7 +199,7 @@ export class LeagueUI {
       };
     }
     add('Export league file', 'Download the whole league as a .json backup', () => {
-      const data = serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise });
+      const data = serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise, book: bookJSON() });
       downloadFile(`${this.name.replace(/[^\w-]+/g, '_')}.g27.json`, JSON.stringify(data));
     });
     add('Import league file…', 'Load a .json league backup (becomes a new save)', async () => {

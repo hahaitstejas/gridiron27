@@ -20,6 +20,21 @@ import { CONFERENCES } from './teams.js';
 import { PLAYOFF_ROUND_NAMES } from '../franchise/season.js';
 import { guideLines } from './design.js';
 
+/**
+ * The league file's two sections that aren't part of the teams: FREE_AGENTS (players) and SCHEDULE (weeks of team-index games).
+ * They belong to the league: saved with it (`serializeLeague({ book })`), exported with it, used by This Week's Games and when a
+ * franchise starts. One shared store (localLeague.js re-exports it as `localBook`).
+ */
+export const BOOK = { freeAgents: null, schedule: null, loaded: false };
+const copyBook = (b) => ({
+  freeAgents: b?.freeAgents?.length ? b.freeAgents.map((p) => ({ ...p, ratings: { ...p.ratings } })) : null,
+  schedule: b?.schedule?.length ? b.schedule.map((wk) => (wk || []).map((g) => ({ ...g, score: null }))) : null,
+});
+/** Replace the store (null = empty). */
+export function setBook(b) { Object.assign(BOOK, copyBook(b), { loaded: !!b }); }
+/** A plain copy for a save file, or undefined when there's nothing in it. */
+export function bookJSON() { const b = copyBook(BOOK); return b.freeAgents || b.schedule ? b : undefined; }
+
 export const BOOK_SECTIONS = ['README', 'LEAGUE', 'TEAMS', 'ROSTER', 'DEPTH', 'COACHES', 'UNIFORMS', 'STADIUMS', 'RETIRED_NUMBERS', 'FREE_AGENTS', 'SCHEDULE'];
 const MARK = /^\s*"?\[([A-Za-z_ ]+)\]"?\s*(,.*)?$/;
 const norm = (s) => s.trim().toUpperCase().replace(/\s+/g, '_').replace(/^RETIRED$/, 'RETIRED_NUMBERS').replace(/^FREEAGENTS$/, 'FREE_AGENTS');

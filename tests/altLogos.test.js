@@ -79,3 +79,23 @@ describe('adding the new columns to an older sheet', async () => {
     expect(upgradeTeamsCSV('team,first\n').added).toBe(false); // not a teams sheet
   });
 });
+
+describe('the league file free agents / schedule travel with the league save', async () => {
+  const { BOOK, setBook, bookJSON } = await import('../src/data/leagueBook.js');
+  it('serialize -> deserialize keeps them, and an empty store saves nothing', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 31);
+    setBook(null);
+    expect(serializeLeague(teams, { book: bookJSON() }).book).toBeUndefined();
+    const fa = { ...teams[0].roster[0], id: 999999, ratings: { ...teams[0].roster[0].ratings } };
+    setBook({ freeAgents: [fa], schedule: [[{ home: 0, away: 1, date: '2026-09-10', score: 3 }]] });
+    const data = JSON.parse(JSON.stringify(serializeLeague(teams, { book: bookJSON() })));
+    expect(data.book.schedule[0][0]).toMatchObject({ home: 0, away: 1, date: '2026-09-10', score: null });
+    setBook(null);
+    expect(BOOK.schedule).toBeNull();
+    const L = deserializeLeague(data);
+    setBook(L.book);
+    expect(BOOK.freeAgents[0].id).toBe(999999);
+    expect(BOOK.schedule.length).toBe(1);
+    setBook(null);
+  });
+});

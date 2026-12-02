@@ -437,6 +437,76 @@ mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
 mx.inputs['A'].default_value = JERSEY_C; mx.inputs['B'].default_value = TRIM_C
 nt.links.new(at.outputs['Fac'], mx.inputs['Factor'])
 nt.links.new(mx.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+# Numbers (front, back, both shoulders; madden04.*): drawn with the game's jersey font (Oswald 700, OFL) into a 4-cell atlas
+# and projected straight onto the jersey (planar UVs per region). In the game each player's number swaps the atlas cell.
+NUMBER = '27'
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+FONT = os.environ.get('G27_NUMBER_FONT') or os.path.join(OUT, 'oswald700.ttf')
+if not os.path.exists(FONT):
+    try:  # the game's own Oswald (OFL, @fontsource) -> a TTF Pillow can read (pip install fonttools brotli)
+        from fontTools.ttLib import TTFont
+        f = TTFont(os.path.join(ROOT, 'node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff2')); f.flavor = None; f.save(FONT)
+    except Exception as e: print('number font:', e)
+def number_image(text, w=256, h=256, outline=10):
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new('L', (w, h), 0); dr = ImageDraw.Draw(im)
+    try: font = ImageFont.truetype(FONT, int(h * 0.92))
+    except OSError: font = ImageFont.load_default()
+    bb = dr.textbbox((0, 0), text, font=font)
+    x = (w - (bb[2] - bb[0])) / 2 - bb[0]; y = (h - (bb[3] - bb[1])) / 2 - bb[1]
+    dr.text((x, y), text, fill=255, font=font, stroke_width=outline, stroke_fill=128)  # 255 = number, 128 = outline
+    return np.asarray(im, np.float32) / 255.0
+num = number_image(NUMBER)
+nuv = jersey.data.uv_layers.new(name='NumberUV')
+jme = jersey.data
+# Regions: (center x, center z, half width, half height, facing y sign) in meters; u/v in 0..1 of the image.
+FRONT_C = Vector((0, 0, Z_SH - 0.20)); BACK_C = Vector((0, 0, Z_SH - 0.17))
+regions = [('front', FRONT_C, 0.125, 0.13, -1), ('back', BACK_C, 0.15, 0.16, 1)]
+for poly in jme.polygons:
+    for li in poly.loop_indices:
+        co = jme.vertices[jme.loops[li].vertex_index].co
+        uvv = (-1.0, -1.0)
+        for name, c, hw, hh, sy in regions:
+            # only faces that look the number's way (a projection smears where the cloth turns to the side)
+            if poly.normal.y * sy > 0.55 and abs(co.x) < SH_X * 0.9:
+                u = 0.5 + (co.x * (-sy)) / (2 * hw) * (1 if sy < 0 else 1)
+                u = 0.5 + (co.x / (2 * hw)) * (1 if sy < 0 else -1)
+                v = 0.5 + (co.z - c.z) / (2 * hh)
+                uvv = (u, v)
+        # TV numbers on the outside of each sleeve, above the stripes (projected sideways onto the sleeve)
+        if abs(co.x) > SH_X * 1.18 and co.z < Z_SH - 0.03 and abs(poly.normal.x) > 0.6:
+            sx = 1 if co.x > 0 else -1
+            u = 0.5 + (co.y * sx) / 0.10
+            v = 0.5 + (co.z - (Z_SH - 0.07)) / 0.075
+            uvv = (u, v)
+        elif abs(co.x) > SH_X * 0.9:
+            uvv = (-1.0, -1.0)  # nothing on the pad caps
+        nuv.data[li].uv = uvv
+    # all-or-nothing per face: a face with some loops parked at (-1, -1) would interpolate across the whole image (streaks)
+    if any(nuv.data[li].uv[0] < 0 for li in poly.loop_indices):
+        for li in poly.loop_indices: nuv.data[li].uv = (-1.0, -1.0)
+nimg = bpy.data.images.new('NumberAtlas', num.shape[1], num.shape[0], alpha=True)
+px = np.zeros((num.shape[0], num.shape[1], 4), np.float32)
+fill = (num > 0.75).astype(np.float32); edge = ((num > 0.35) & (num <= 0.75)).astype(np.float32)
+px[..., 0] = px[..., 1] = px[..., 2] = fill  # white number
+px[..., 3] = np.clip(fill + edge, 0, 1)      # outline shows as the trim's dark edge
+nimg.pixels.foreach_set(np.flipud(px).ravel()); nimg.pack()
+nt = jme.materials[0].node_tree
+uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'NumberUV'
+tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = nimg; tx.extension = 'CLIP'; tx.interpolation = 'Closest' if False else 'Linear'
+nt.links.new(uvn.outputs['UV'], tx.inputs['Vector'])
+bsdf = nt.nodes['Principled BSDF']
+prev = bsdf.inputs['Base Color'].links[0].from_socket
+mxn = nt.nodes.new('ShaderNodeMix'); mxn.data_type = 'RGBA'
+nt.links.new(prev, mxn.inputs['A'])
+# number color = the trim color; outline = a darker shade of the jersey
+num_col = nt.nodes.new('ShaderNodeMix'); num_col.data_type = 'RGBA'
+num_col.inputs['A'].default_value = (0.02, 0.03, 0.08, 1); num_col.inputs['B'].default_value = TRIM_C
+nt.links.new(tx.outputs['Color'], num_col.inputs['Factor'])
+nt.links.new(num_col.outputs['Result'], mxn.inputs['B'])
+nt.links.new(tx.outputs['Alpha'], mxn.inputs['Factor'])
+nt.links.new(mxn.outputs['Result'], bsdf.inputs['Base Color'])
+
 # Pants: axis down each thigh, u = 0 at the front, the stripe at the outside (u = 0.25).
 def pants_axis(co):
     s = 'l' if co.x > 0 else 'r'

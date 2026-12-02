@@ -11,11 +11,16 @@ Everything is a script, so any change is a re-run, not hand edits that get lost:
 blender -b -P tools/blender/build_player.py -- <makehuman/data> art/model
 ```
 
-(The same script runs with Python's `bpy` package, which is how it's built in the cloud: `pip install bpy==5.2.5`.)
+(The same script runs with Python's `bpy` package, which is how it's built in the cloud: `pip install bpy==5.2.5 pillow fonttools brotli`.)
 Blender 5.2 LTS (free) on a Mac opens `art/model/player_base.blend` to look around or tweak.
 
 One model for now (the user, Dec 2): no lineman / heavy variant until this one is signed off.
 More references: `madden04.1-10` (2003-era: big clean shapes, striped sleeves / pants, white wristbands, bright helmets).
+
+Done so far (Dec 2): jersey hangs straight from square pads (no belly / pinch: a rounded-box section below the pads), tucked
+into the pants at a straight waistband; sleeve stripes and collar trim (per-vertex mask, exact lines), pants side stripe, white
+wristbands; numbers front / back / sleeves in Oswald 700 (projected, only on faces facing that way); cleats shaped as shoes;
+helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, skin and face (stage 3 textures).
 
 ## Stages
 1. **Body + rig (done Dec 2):** CC0 MakeHuman body, football build (muscle between average and max, a "Heavy" shape key for

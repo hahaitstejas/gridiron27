@@ -105,6 +105,7 @@ export class OnlineGameFlow {
         if (m.t === 'f' || m.t === 'h') { link.ls.receive(m); return; }
         if (m.t === 'ready' && host) { conn.send({ t: 'start' }); begin(); return; }
         if (m.t === 'start' && !host) { begin(); return; }
+        if (m.t === 'st') { link.peer = m.s; link.ls.lastHeard = performance.now(); return; }
         if (m.t === 'bye') { link.bye = true; link.onBye?.(); }
         if (m.t === 'declined' && host && !started) { notice(`${otherName} said no this time.`).then(cancel); }
       },

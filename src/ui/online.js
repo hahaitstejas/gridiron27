@@ -329,7 +329,10 @@ export class OnlineUI {
     if (reqs.length) { sect('FRIEND REQUESTS'); for (const f of reqs) rows.push(row([f.user.username, 'wants to be friends', ''], '.fr-hot', () => this.friendActions(f))); }
     const mates = fr.filter((f) => f.status === 'accepted').sort((a, b) => (online.has(b.user.id) - online.has(a.user.id)) || a.user.username.localeCompare(b.user.username));
     sect(`FRIENDS (${mates.length})`);
-    for (const f of mates) rows.push(row([f.user.username, status(f), myCh.some((c) => c.to_user === f.user.id) ? 'challenge sent' : ''], online.has(f.user.id) ? '.fr-on' : '', () => this.friendActions(f, myCh.find((c) => c.to_user === f.user.id))));
+    let h2h = {};
+    try { h2h = JSON.parse(localStorage.getItem('g27.h2h') || '{}'); } catch { /* none */ }
+    const rec = (name) => { const r = h2h[name]; return r ? `you ${r.w}-${r.l}${r.t ? `-${r.t}` : ''} vs them` : ''; };
+    for (const f of mates) rows.push(row([f.user.username, status(f), myCh.some((c) => c.to_user === f.user.id) ? 'challenge sent' : rec(f.user.username)], online.has(f.user.id) ? '.fr-on' : '', () => this.friendActions(f, myCh.find((c) => c.to_user === f.user.id))));
     const sent = fr.filter((f) => f.status === 'pending' && !f.incoming);
     if (sent.length) { sect('REQUESTS YOU SENT'); for (const f of sent) rows.push(row([f.user.username, 'waiting for them', ''], '.fr-dim', () => this.friendActions(f))); }
     const items = rows.filter((r) => !r.skip);

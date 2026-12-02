@@ -26,7 +26,7 @@ import { teamEditor, leagueEditor } from './ui/teamEditor.js';
 import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
-import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
+import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire } from './ui/onlineGame.js';
@@ -922,6 +922,7 @@ function onSessionEvent(e) {
   else if (e.type === 'juked' && session.isHuman?.(session.sim?.players[e.by]?.team)) hud.ticker('Juked him!');
   else if (e.type === 'kickBlocked') hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
   else if (e.type === 'gameOver') {
+    if (session?.online) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     app = 'over';
     hideCalls();
     setTimeout(() => { if (app === 'over' && session) { hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : 2500);
@@ -983,6 +984,28 @@ function applyNetCmd(c) {
   else if (c.c === 'timeout') session.callTimeout(c.team);
   else if (c.c === 'nohuddle' && c.team === session.offTeam) session.noHuddle();
 }
+// What this side is doing (play / paused / halftime / over), told to the other side when it changes, and every 5 s so a
+// long pause never looks like a lost connection.
+let netSt = null, netStT = 0;
+function netStatus(st) {
+  const link = onlineFlow.link;
+  if (!link) return;
+  const now = performance.now();
+  if (st === netSt && now - netStT < 5000) return;
+  netSt = st; netStT = now;
+  link.conn.send({ t: 'st', s: st });
+}
+// Head-to-head against each friend from online games (this browser), shown on the Friends screen.
+function recordHeadToHead(other, score, me) {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem('g27.h2h') || '{}'); } catch { /* fresh */ }
+  const r = all[other] ||= { w: 0, l: 0, t: 0, games: [] };
+  const mine = score[me], theirs = score[1 - me];
+  if (mine > theirs) r.w++; else if (mine < theirs) r.l++; else r.t++;
+  r.games.unshift({ at: new Date().toISOString(), mine, theirs });
+  r.games.length = Math.min(r.games.length, 10);
+  try { localStorage.setItem('g27.h2h', JSON.stringify(all)); } catch { /* no storage */ }
+}
 function netNote(on, text = 'WAITING FOR YOUR OPPONENT…') {
   let n = document.getElementById('netwait');
   if (!n) { n = el('div#netwait.hidden'); document.body.append(n); }
@@ -994,14 +1017,20 @@ function netGame(f, dt) {
   if (!link) { leaveGame(); toMenu(); return; }
   const ls = link.ls, me = link.me;
   turnFreeze = null; // no freeze frames online (the game time must stay in step)
-  // A dialog (leave the game?) keeps sending idle input, so the other side isn't held up.
-  if (modalOpen()) { modalUpdate(f, dt); ls.pump(emptyFrame()); }
+  // Paused (Menu): the game stops for both of us (no input goes out, so the other side waits and is told why).
+  if (modalOpen()) { modalUpdate(f, dt); netStatus('paused'); netNote(true, 'PAUSED'); return; }
   else if (f.pressed.Menu) {
     input.consume();
-    confirmBox(`Leave the online game against ${link.other}? It ends for both of you.`, { yes: 'Leave Game', no: 'Keep Playing', danger: true })
-      .then((yes) => { if (yes && session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
+    netStatus('paused');
+    choose(`Paused. The game is stopped for ${link.other} too.`, [['Resume', 'resume'], ['Leave Game', 'leave']], { title: 'Online game' })
+      .then(async (v) => {
+        if (v === 'leave' && await confirmBox(`Leave the online game against ${link.other}? It ends for both of you.`, { yes: 'Leave Game', no: 'Keep Playing', danger: true })) {
+          if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); }
+        }
+      });
     return;
   } else {
+    netStatus('play');
     // My play-call panel (full screen, my team only). Its picks, timeouts and no-huddles go out as commands that both
     // computers carry out on the same tick.
     const need = session.needsCallFrom(me), wait = session.waitingForOffense(me);
@@ -1032,9 +1061,11 @@ function netGame(f, dt) {
   }
   // Stalled on the other side's input: say so after a moment; give up after a long silence.
   netWaitT = steps ? 0 : netWaitT + dt;
-  netNote(netWaitT > 0.6 && app === 'game', ls.desync != null ? 'OUT OF SYNC: RESTART THE GAME' : 'WAITING FOR YOUR OPPONENT…');
+  const why = { paused: `${link.other.toUpperCase()} PAUSED THE GAME`, halftime: `${link.other.toUpperCase()} IS AT HALFTIME`, over: 'GAME OVER', replay: `${link.other.toUpperCase()} IS WATCHING A REPLAY` }[link.peer] || 'WAITING FOR YOUR OPPONENT…';
+  netNote(netWaitT > 0.6 && app === 'game', ls.desync != null ? 'OUT OF SYNC: RESTART THE GAME' : why);
   if (ls.desync != null && !link.toldDesync) { link.toldDesync = true; console.warn('online game out of sync at tick', ls.desync); }
-  if (netWaitT > 25 && !link.lost) {
+  // A pause or halftime on the other side can be long; only silence (no messages at all) ends the game.
+  if (ls.silence() > 25 && netWaitT > 25 && !link.lost) {
     link.lost = true;
     notice(`Lost the connection to ${link.other}.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
   }
@@ -1042,6 +1073,7 @@ function netGame(f, dt) {
 
 function frameBody(now) {
   crowdLevel = null;
+  if (session?.online && app !== 'game') { netStatus(app === 'halftime' ? 'halftime' : app === 'over' ? 'over' : 'paused'); netNote(false); }
   if (app !== 'game' && (boothAudio.playing || boothAudio.queue.length)) boothAudio.stop(); // the booth goes quiet in menus, pauses and replays
   const frameMs = now - last;
   const dt = Math.min(0.1, frameMs / 1000);

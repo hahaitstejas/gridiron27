@@ -27,10 +27,14 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
-import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync } from './ui/online.js';
+import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
+import { OnlineGameFlow, teamsFromWire } from './ui/onlineGame.js';
+import { stateHash } from './online/netplay.js';
+import { emptyFrame } from './input/actions.js';
+import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
-import { initOnline, currentUser, onlineReady } from './online/backend.js';
+import { initOnline, currentUser, onlineReady, listChallenges } from './online/backend.js';
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
@@ -198,9 +202,17 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
     onPick: () => leagueEditor({ ...teamCtx, onBack: () => league.onTeams(-1) }) },
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
-const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); } });
+const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
+  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c) });
 cloudAutoBackup(league);
 starSync();
+// A friend challenges you: a pop-up in the menus (Friends shows it too), a ticker line in a game.
+startSocial(async (row) => {
+  let name = 'A friend';
+  try { name = (await listChallenges()).find((c) => c.id === row.id)?.other || name; } catch { /* keep the generic name */ }
+  if (app === 'menu' && !modalOpen()) { if (await confirmBox(`${name} challenges you to an online game!`, { yes: 'See Challenge', no: 'Later', title: 'Challenge' })) onlineUI.friends(0, toMenu); }
+  else hud.ticker(`${name} challenges you to an online game (Online → Friends)`);
+});
 initOnline(); // restores a signed-in session in the background; no keys = online stays off
 // Built games report uncaught errors to Supabase (online/bugReports.js), with a small snapshot of where it happened.
 installBugReports(() => gameContext());
@@ -308,6 +320,7 @@ function toMenu() {
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
     onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
+    onFriends: () => onlineUI.friends(0, toMenu),
     onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
     user: currentUser()?.username,
@@ -328,14 +341,16 @@ function mirrorTeam(t) {
 function startGame(p, opts = {}) {
   autoReplayPending = false;
   // Franchise games don't touch the Play Now preferences.
-  const cfg = opts.franchise ? { ...prefs, ...p } : Object.assign(prefs, p);
-  if (!opts.franchise) savePrefs(prefs);
-  const home = teams[cfg.home];
+  // Franchise and online games don't touch the Play Now preferences (an online game's settings come from the invite).
+  const cfg = opts.franchise || opts.online ? { ...prefs, ...p } : Object.assign(prefs, p);
+  if (!opts.franchise && !opts.online) savePrefs(prefs);
+  if (opts.online) cfg.side = '2p';
+  const home = opts.online ? opts.online.teams[0] : teams[cfg.home];
   // The same team on both sides (UPDATE 5.7): the away side plays a copy of it (its own player ids, so injuries, stats and
   // depth edits stay with one side), in the other uniform (Team Select's fixClash).
-  const away = cfg.home === cfg.away ? mirrorTeam(teams[cfg.away]) : teams[cfg.away];
+  const away = opts.online ? opts.online.teams[1] : cfg.home === cfg.away ? mirrorTeam(teams[cfg.away]) : teams[cfg.away];
   // Local 2-player needs a second controller: ask player 2 to press A first.
-  if ((cfg.side === '2p' || cfg.side === 'coop') && !input2.connected) {
+  if ((cfg.side === '2p' || cfg.side === 'coop') && !input2.connected && !opts.online) {
     input2.claiming = true;
     screens.frame('mono-screen', el('h1', { text: '2 Players' }),
       el('div.league-status', { text: 'Player 2: press A on the second controller' }));
@@ -358,14 +373,17 @@ function startGame(p, opts = {}) {
   if (roof === 'dome' || (roof === 'retractable' && conditions.type !== 'clear')) conditions = { ...conditions, type: 'clear', wind: { x: 0, z: 0 } };
   session = new GameSession({
     teams: [home, away],
-    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock, difficulty: cfg.difficulty, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, coop, gameDay: opts.gameDay || null, playerCam: prefs.careerCam !== 'broadcast',
+    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock, difficulty: cfg.difficulty, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
     seed,
   });
   session.franchiseGame = opts.franchise || null;
-  session.p1Team = cfg.side === '2p' ? (cfg.p1Team ?? 0) : 0;
+  session.p1Team = opts.online ? opts.online.me : cfg.side === '2p' ? (cfg.p1Team ?? 0) : 0;
+  session.online = opts.online ? { me: opts.online.me, other: opts.online.other } : null;
+  hud.onlineTeam = opts.online ? opts.online.me : null;
+  netAcc = 0; netWaitT = 0;
   // Uniforms for this game (Team Select → side menu; franchise games: home / away).
   renderer.players.wear = !opts.franchise && !opts.tournament && cfg.uniforms ? [...cfg.uniforms] : ['home', 'away'];
   session.drillPrefs = opts.drillPrefs || null;
@@ -614,6 +632,7 @@ function restoreDepth() {
 }
 
 function leaveGame() {
+  if (session?.online) { onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
   restoreDepth();
   firstHelp = 0; hud.quickstart(false);
   app = 'menu';
@@ -748,7 +767,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debug hooks for automated testing.
-window.__g27 = { screens, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
+window.__g27 = { screens, get onlineFlow() { return onlineFlow; }, onlineUI, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
  get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..
@@ -931,6 +950,96 @@ const TURN_FREEZE = 1.8;
 let attract = 0;
 const setCalled = new WeakSet(); // plays whose QB already called "Set!" (render-side bookkeeping, the sim stays untouched)
 let crowdLevel = null; // the stadium crowd this frame (audio): null = no crowd (menus, practice)
+// ---------------------------------------------------------------------------------------------------------------
+// Online games (UPDATE 6.0, ui/onlineGame.js + online/netplay.js): the same GameSession on both computers in lockstep.
+let netAcc = 0, netWaitT = 0;
+const onlineFlow = new OnlineGameFlow({
+  screens, teams, prefs, mirrorTeam,
+  playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false }); },
+  back: () => onlineUI.friends(0, toMenu),
+  start: (setup, me, link) => {
+    link.onBye = () => {
+      if (!session?.online || app === 'over') return;
+      notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
+    };
+    startGame({ ...setup.p }, { online: { me, other: link.other, teams: teamsFromWire(setup.teams) }, seed: setup.seed, noIntro: true });
+    hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team`);
+  },
+});
+// A play call on the wire: its id (flipped or not), or the whole play for a custom one the other computer doesn't have.
+const wirePlay = (play, side) => {
+  const flip = !!play.flipped, id = play.id.replace(/__flip$/, '');
+  const base = side === 'offense' ? getOffPlay(id) : getDefPlay(id);
+  return { id, flip, side, json: base && !base.custom ? null : JSON.parse(JSON.stringify(flip ? { ...play, id, flipped: false } : play)) };
+};
+const playFromWire = (w) => {
+  let base = w.json || (w.side === 'offense' ? getOffPlay(w.id) : getDefPlay(w.id));
+  if (!base) return null;
+  if (w.json && w.flip) base = { ...base, formation: base.formation.replace(/__flip$/, '') };
+  return w.flip ? mirrorOffPlay(base) : base;
+};
+function applyNetCmd(c) {
+  if (c.c === 'call') { const play = playFromWire(c.play); if (play) session.humanChooseFor(c.team, play); }
+  else if (c.c === 'timeout') session.callTimeout(c.team);
+  else if (c.c === 'nohuddle' && c.team === session.offTeam) session.noHuddle();
+}
+function netNote(on, text = 'WAITING FOR YOUR OPPONENT…') {
+  let n = document.getElementById('netwait');
+  if (!n) { n = el('div#netwait.hidden'); document.body.append(n); }
+  n.textContent = text;
+  n.classList.toggle('hidden', !on);
+}
+function netGame(f, dt) {
+  const link = onlineFlow.link;
+  if (!link) { leaveGame(); toMenu(); return; }
+  const ls = link.ls, me = link.me;
+  turnFreeze = null; // no freeze frames online (the game time must stay in step)
+  // A dialog (leave the game?) keeps sending idle input, so the other side isn't held up.
+  if (modalOpen()) { modalUpdate(f, dt); ls.pump(emptyFrame()); }
+  else if (f.pressed.Menu) {
+    input.consume();
+    confirmBox(`Leave the online game against ${link.other}? It ends for both of you.`, { yes: 'Leave Game', no: 'Keep Playing', danger: true })
+      .then((yes) => { if (yes && session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
+    return;
+  } else {
+    // My play-call panel (full screen, my team only). Its picks, timeouts and no-huddles go out as commands that both
+    // computers carry out on the same tick.
+    const need = session.needsCallFrom(me), wait = session.waitingForOffense(me);
+    if ((need || wait) && (!playcall.open || playcall.waiting !== wait)) {
+      playcall.show(session, (play) => ls.command({ c: 'call', play: wirePlay(play, playcall.side) }), me, { waiting: wait, full: true });
+      playcall.onTimeout = () => ls.command({ c: 'timeout' });
+      playcall.onNoHuddle = () => ls.command({ c: 'nohuddle' });
+    }
+    if (playcall.open && !need && !wait) playcall.hide();
+    if (playcall.open) { playcall.update(f, dt); input.consume(); ls.pump(emptyFrame()); }
+    else ls.pump(f, () => input.consume());
+  }
+  for (const e of session.events.splice(0)) onSessionEvent(e);
+  netAcc = Math.min(netAcc + dt, STEP * 8);
+  let steps = 0;
+  const blocked = (t) => session.needsCallFrom(t) || session.waitingForOffense(t);
+  while (netAcc >= STEP && steps < 8) {
+    if (!ls.ready()) break;
+    const { tick, frames, cmds } = ls.take();
+    for (const c of cmds) applyNetCmd(c);
+    for (const e of session.events.splice(0)) onSessionEvent(e);
+    session.tick(STEP, { perTeam: true, 0: blocked(0) ? null : frames[0], 1: blocked(1) ? null : frames[1] });
+    for (const e of session.events.splice(0)) onSessionEvent(e);
+    ls.check(tick, stateHash(session));
+    netAcc -= STEP; steps++;
+    ls.pump(playcall.open || modalOpen() ? emptyFrame() : input.frame, () => input.consume());
+    if (app !== 'game') break;
+  }
+  // Stalled on the other side's input: say so after a moment; give up after a long silence.
+  netWaitT = steps ? 0 : netWaitT + dt;
+  netNote(netWaitT > 0.6 && app === 'game', ls.desync != null ? 'OUT OF SYNC: RESTART THE GAME' : 'WAITING FOR YOUR OPPONENT…');
+  if (ls.desync != null && !link.toldDesync) { link.toldDesync = true; console.warn('online game out of sync at tick', ls.desync); }
+  if (netWaitT > 25 && !link.lost) {
+    link.lost = true;
+    notice(`Lost the connection to ${link.other}.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
+  }
+}
+
 function frameBody(now) {
   crowdLevel = null;
   if (app !== 'game' && (boothAudio.playing || boothAudio.queue.length)) boothAudio.stop(); // the booth goes quiet in menus, pauses and replays
@@ -966,6 +1075,9 @@ function frameBody(now) {
     consumed = true;
   } else if (app === 'replay' && replay) {
     updateReplay(f, dt);
+    consumed = true;
+  } else if (app === 'game' && session && session.online) {
+    netGame(f, dt);
     consumed = true;
   } else if (app === 'game' && session) {
     const two = session.twoPlayer;
@@ -1131,7 +1243,7 @@ function frameBody(now) {
     renderer.rig.mode = artView ? 'art' : playerCam ? 'follow' : camMode();
     // A human returner sees the field from behind himself, facing the coverage coming at him.
     // From the line on (not once the return starts), and the stick follows the camera (sim.camDir) so up = upfield.
-    const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && session.humanSide === 'defense' && !session.watching;
+    const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && session.humanSide === 'defense' && !session.watching && !session.online;
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
     const flipped = sim && sim.turnCam && sim.state === 'live';
     const camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);

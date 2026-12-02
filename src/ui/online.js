@@ -7,7 +7,7 @@ import { ask, confirmBox, notice, choose } from './dialog.js';
 import {
   onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
   listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB, sendFeedback,
-  submitScore, topScores,
+  submitScore, topScores, listFriends, addFriend, acceptFriend, removeFriend, listChallenges, sendChallenge, answerChallenge, watchSocial, touchSeen,
 } from '../online/backend.js';
 import { DRILLS, DRILL_IDS } from '../game/drills.js';
 import { starredData, mergeStarred, onStarred } from '../data/starred.js';
@@ -73,6 +73,14 @@ const ago = (iso) => {
   return `${Math.round(s / 86400)} d ago`;
 };
 // A loading / working line while a request is out.
+// The actions panel (same look as the roster editor's), without importing the editors.
+function actionsPanelLite(screens, title, list, back) {
+  screens.root.querySelector('.rx-actions')?.remove();
+  const items = list.filter(Boolean).map(([label, fn, note]) => { const it = el('div.rx-act', {}, el('span', { text: label }), note ? el('small', { text: note }) : null); it.activate = fn; return it; });
+  screens.root.append(el('div.rx-actions', {}, el('div.rx-acth', { text: title }), el('div.rx-actlist', {}, items)));
+  screens.extraButtons = null;
+  screens.nav.set(items, { columns: 1, onBack: back });
+}
 const busy = (screens, text) => { screens.frame('mono-screen rx-screen', el('h1', { text: 'Online' }), el('div.rx-status', { text })); screens.nav.set([], {}); };
 
 export class OnlineUI {
@@ -104,6 +112,7 @@ export class OnlineUI {
       this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
+      this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends()))),
       this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
     ];
     S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),
@@ -118,14 +127,14 @@ export class OnlineUI {
     const S = this.screens;
     S.extraButtons = null;
     const u = currentUser();
-    const back = () => this.hub(3);
+    const back = () => this.hub(4);
     if (u) {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
         this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = 3; this.community(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
-          await signOut(); this.hub(3);
+          await signOut(); this.hub(4);
         }),
       ];
       S.frame('mono-screen rx-screen', el('h1', { text: u.username }), el('div.rx-status', { text: 'Your Gridiron 27 account' }), el('div.rx-grid', {}, tiles),
@@ -149,7 +158,7 @@ export class OnlineUI {
       try {
         await (create ? signUp : signIn)(form.username, form.password);
         if (create) await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' });
-        if (then) then(); else this.hub(3);
+        if (then) then(); else this.hub(4);
       } catch (e) { await notice(e.message, { title: create ? "Couldn't create the account" : "Couldn't sign in" }); this.account(then); }
     };
     const rows = [
@@ -291,6 +300,90 @@ export class OnlineUI {
     S.nav.set(rows.length ? rows : [el('div')], { columns: 1, onBack: () => { const f = this.boardBack; this.boardBack = null; f(); }, onTab: (d) => this.leaderboards(bi + d) });
   }
 
+  /**
+   * Friends (UPDATE 6.0): requests waiting for you, your friends (online now from Realtime presence, else "seen 5 min ago"),
+   * requests you sent, and challenges. A = actions (accept / challenge / remove), Menu = add a friend by username.
+   */
+  async friends(focus = 0, back = null) {
+    const S = this.screens;
+    S.extraButtons = null;
+    if (back) this.friendsBack = back;
+    const out = () => { this.stopSocial?.(); this.stopSocial = null; const f = this.friendsBack || (() => this.hub(3)); this.friendsBack = null; f(); };
+    if (!currentUser()) { this.account(() => this.friends()); return; }
+    busy(S, 'Loading your friends…');
+    let fr, ch;
+    try { [fr, ch] = await Promise.all([listFriends(), listChallenges()]); } catch (e) { await notice(e.message, { title: "Couldn't load friends" }); out(); return; }
+    touchSeen();
+    const online = social.online;
+    // Live: someone comes online / a request or challenge arrives → redraw (only while this screen is up).
+    this.stopSocial?.();
+    this.stopSocial = onSocial(() => { if (S.root.querySelector('.fr-screen') && !S.root.querySelector('.rx-actions')) this.friends(S.nav.index); });
+    const status = (f) => (online.has(f.user.id) ? 'ONLINE NOW' : f.user.last_seen ? `seen ${ago(f.user.last_seen)}` : 'offline');
+    const row = (cells, cls, act) => { const r = el(`div.rt-row${cls}`, {}, cells.map((c, k) => el(`span.rt-c${k === 0 ? '.name' : ''}`, { text: String(c) }))); r.activate = act; return r; };
+    const rows = [];
+    const sect = (title) => rows.push(Object.assign(el('div.fr-sect', { text: title }), { skip: true }));
+    const incomingCh = ch.filter((c) => c.incoming && c.status === 'pending');
+    const myCh = ch.filter((c) => !c.incoming && c.status === 'pending');
+    if (incomingCh.length) { sect('CHALLENGES FOR YOU'); for (const c of incomingCh) rows.push(row([c.other, 'wants to play', ago(c.created_at)], '.fr-hot', () => this.challengeActions(c))); }
+    const reqs = fr.filter((f) => f.status === 'pending' && f.incoming);
+    if (reqs.length) { sect('FRIEND REQUESTS'); for (const f of reqs) rows.push(row([f.user.username, 'wants to be friends', ''], '.fr-hot', () => this.friendActions(f))); }
+    const mates = fr.filter((f) => f.status === 'accepted').sort((a, b) => (online.has(b.user.id) - online.has(a.user.id)) || a.user.username.localeCompare(b.user.username));
+    sect(`FRIENDS (${mates.length})`);
+    for (const f of mates) rows.push(row([f.user.username, status(f), myCh.some((c) => c.to_user === f.user.id) ? 'challenge sent' : ''], online.has(f.user.id) ? '.fr-on' : '', () => this.friendActions(f, myCh.find((c) => c.to_user === f.user.id))));
+    const sent = fr.filter((f) => f.status === 'pending' && !f.incoming);
+    if (sent.length) { sect('REQUESTS YOU SENT'); for (const f of sent) rows.push(row([f.user.username, 'waiting for them', ''], '.fr-dim', () => this.friendActions(f))); }
+    const items = rows.filter((r) => !r.skip);
+    S.frame('mono-screen rt-screen fr-screen',
+      el('div.cf-head', {}, el('div.cf-title', { text: 'Friends' }), el('div.cf-by', { text: `Signed in as ${currentUser().username}` }),
+        el('div.cf-desc', { text: mates.length ? 'Challenge a friend to an online game: they get it right away if they are in the game.' : 'Add a friend by their username (Menu). Once they accept, you can see when they are online and challenge them.' })),
+      el('div.rt-table', {}, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'No friends yet.' }))),
+      el('div.mm2-bar', { html: '<span><b class="btn A">A</b> OPTIONS</span><span><b class="btn Menu">☰</b> ADD FRIEND</span><span><b class="btn Y">Y</b> REFRESH</span><span><b class="btn B">B</b> BACK</span>' }));
+    S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: out });
+    S.extraButtons = async (f) => {
+      if (f.pressed.Y) { S.extraButtons = null; this.friends(S.nav.index); }
+      else if (f.pressed.Menu) {
+        S.extraButtons = null;
+        const name = await ask("Your friend's username", '', { max: 20 });
+        if (name) {
+          try { const o = await addFriend(name); await notice(`Friend request sent to ${o.username}. They see it next time they open Friends.`, { title: 'Request sent' }); }
+          catch (e) { await notice(e.message, { title: "Couldn't add them" }); }
+        }
+        this.friends(S.nav.index);
+      }
+    };
+  }
+
+  friendActions(f, sentCh = null) {
+    const S = this.screens;
+    const back = () => this.friends(S.nav.index);
+    const name = f.user.username;
+    const list = [];
+    if (f.status === 'pending' && f.incoming) {
+      list.push(['Accept', async () => { try { await acceptFriend(f); } catch (e) { await notice(e.message); } back(); }, `${name} becomes your friend`]);
+      list.push(['Decline', async () => { try { await removeFriend(f); } catch (e) { await notice(e.message); } back(); }]);
+    } else if (f.status === 'accepted') {
+      if (sentCh) list.push(['Cancel Challenge', async () => { try { await answerChallenge(sentCh, 'cancelled'); } catch (e) { await notice(e.message); } back(); }]);
+      else list.push(['Challenge', () => this.ctx.onChallenge?.(f.user), 'Pick the teams and send an online game invite']);
+      list.push(['Remove Friend', async () => {
+        if (!await confirmBox(`Remove ${name} from your friends?`, { yes: 'Remove', danger: true })) { back(); return; }
+        try { await removeFriend(f); } catch (e) { await notice(e.message); }
+        back();
+      }]);
+    } else list.push(['Cancel Request', async () => { try { await removeFriend(f); } catch (e) { await notice(e.message); } back(); }]);
+    list.push(['Back', back]);
+    actionsPanelLite(S, name, list, back);
+  }
+
+  challengeActions(c) {
+    const S = this.screens;
+    const back = () => this.friends(S.nav.index);
+    actionsPanelLite(S, `${c.other} challenges you`, [
+      ['Accept and Play', async () => { try { await answerChallenge(c, 'accepted'); } catch (e) { await notice(e.message); back(); return; } this.stopSocial?.(); this.stopSocial = null; this.ctx.onJoinGame?.(c); }, c.settings?.summary || 'An online game'],
+      ['Decline', async () => { try { await answerChallenge(c, 'declined'); } catch (e) { await notice(e.message); } back(); }],
+      ['Back', back],
+    ], back);
+  }
+
   /** A on a file: download & play, like, report / delete. */
   fileActions(f, index) {
     const S = this.screens;
@@ -359,6 +452,24 @@ export class OnlineUI {
 }
 
 /** League autosaves back up to the cloud while signed in (at most once every 20 s per save). */
+// The social hub (one Realtime channel per signed-in player): who is online now, and changes to friendships / challenges.
+const social = { online: new Set(), fns: new Set(), stop: null };
+const emitSocial = (kind, row) => { for (const fn of social.fns) { try { fn(kind, row); } catch { /* a screen gone */ } } };
+export function onSocial(fn) { social.fns.add(fn); return () => social.fns.delete(fn); }
+/** Start at boot: follows sign-in / sign-out; `onChallenge(row)` fires when a friend challenges you. Heartbeat = last_seen. */
+export function startSocial(onChallenge) {
+  onUserChange((u) => {
+    social.stop?.(); social.stop = null; social.online = new Set();
+    if (!u) return;
+    touchSeen();
+    social.stop = watchSocial({
+      onOnline: (ids) => { const was = [...social.online].sort().join(); social.online = ids; if (was !== [...ids].sort().join()) emitSocial('online'); },
+      onChange: (kind, row) => { emitSocial(kind, row); if (kind === 'challenges' && row?.to_user === u.id && row.status === 'pending') onChallenge?.(row); },
+    });
+  });
+  setInterval(() => touchSeen(), 60000);
+}
+
 /** Starred plays follow the account: pulled and merged on sign-in, pushed (hidden save "_starred") a few seconds after a change. */
 export function starSync() {
   let due = null;

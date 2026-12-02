@@ -356,7 +356,7 @@ function mockBackend() {
       const fns = new Set(); let n = 0;
       if (bc) bc.onmessage = (e) => { if (e.data?.t === 'hello') { if (!n) { n = 1; bc.postMessage({ t: 'hello' }); } for (const fn of fns) fn({ t: 'peers', n: 1 }); return; } for (const fn of fns) fn(e.data); };
       bc?.postMessage({ t: 'hello' });
-      return { ready: Promise.resolve(), peers: () => n, send: (m) => bc?.postMessage(m), on: (fn) => { fns.add(fn); return () => fns.delete(fn); }, close: () => bc?.close() };
+      return { local: true, ready: Promise.resolve(), peers: () => n, send: (m) => bc?.postMessage(m), on: (fn) => { fns.add(fn); return () => fns.delete(fn); }, close: () => bc?.close() };
     },
 
   };

@@ -30,6 +30,8 @@ export class PlayCallScreen {
     this.session = session;
     this.fixedTeam = team;
     this.waiting = !!opts.waiting; // 2 players: the defense waits for the offense's call
+    this.full = !!opts.full; // online: one player's panel on the whole screen (no split)
+    if (!opts.full) { this.onTimeout = null; this.onNoHuddle = null; }
     this.key = this.situationKey(session);
     this.onPick = onPick;
     this.side = this.sideFor(session);
@@ -173,7 +175,7 @@ export class PlayCallScreen {
     const situation = m.phase === 'scrimmage' ? `${downText(m)} · ${yardLineText(m)}` : downText(m);
     const top = el('div.pc2-top', {}, el('div.pc2-side', { text: sideLabel }), el('div.pc2-sit', { text: situation }),
       el('div.pc-clock#pc-clock', { text: `${Math.ceil(m.playClock)}` }));
-    this.root.classList.toggle('pc-split', this.fixedTeam !== null);
+    this.root.classList.toggle('pc-split', this.fixedTeam !== null && !this.full);
     if (this.waiting) {
       // 2 players: the offense calls first; the defense then sees its personnel (not the play) and gets DEF_CALL_T seconds.
       this.root.append(el('div.pc-wait', {},
@@ -201,7 +203,7 @@ export class PlayCallScreen {
     // Three play cards: X / A / Y pick them.
     const W = this.root.clientWidth || window.innerWidth;
     // Split screen (2 players): each half runs the full width, cards as big as the half's height allows.
-    const split = this.fixedTeam !== null;
+    const split = this.fixedTeam !== null && !this.full;
     const cw = split ? Math.max(200, Math.min(Math.floor((W - 120) / 3), Math.floor(((window.innerHeight || 720) * 0.5 - 200) / 0.36)))
       : Math.max(200, Math.min(560, Math.floor((W - 140) / 3)));
     const ch = Math.round(cw * (split ? 0.36 : 0.46)); // split halves: flatter diagrams so a whole half fits above the scorebug
@@ -277,10 +279,16 @@ export class PlayCallScreen {
       }
       this.cards[i].activate(); return;
     }
-    if (f.pressed.View || bothTriggers(f)) { this.rtHeld = true; this.session.callTimeout(this.team); this.render(); return; }
+    if (f.pressed.View || bothTriggers(f)) { this.rtHeld = true; if (this.onTimeout) this.onTimeout(this.team); else this.session.callTimeout(this.team); this.render(); return; }
     const rt = f.rt > 0.6;
     if (rt && !this.rtHeld && this.side === 'offense' && !f.down?.LT) { this.flipped = !this.flipped; this.render(); } // LT held: that's the timeout combo
     this.rtHeld = rt;
+    if (f.pressed.LS && this.side === 'offense' && this.onNoHuddle) {
+      // Online: the no-huddle goes out as a command (both computers run it on the same tick).
+      const s = this.session;
+      if (s.lastOffPlay && s.match.phase === 'scrimmage' && !s.match.justWarned) { this.onNoHuddle(); this.hide(); }
+      return;
+    }
     if (f.pressed.LS && this.side === 'offense' && this.session.noHuddle()) { this.hud?.note?.('NO HUDDLE', this.session.match.possession); this.hide(); return; }
     const c = this.root.querySelector('#pc-clock');
     if (c) {

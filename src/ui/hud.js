@@ -710,7 +710,8 @@ export class Hud {
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');
-    const a = pre ? session.audible : null;
+    // Online: only your own pre-snap menus (the other player's audible would give their play away).
+    const a = pre && (this.onlineTeam == null || session.audible?.team === this.onlineTeam) ? session.audible : null;
     au.classList.toggle('hidden', !a);
     // 2 players: the menu's choices are covered unless the player holds D-pad ▲ (the other player looks away).
     au.classList.remove('secret'); // 2 players: menus are visible (UPDATE 5.5: no look-away, the user's call)

@@ -6,7 +6,7 @@ logos and branding are original or procedurally generated.
 Outside art / animation data is allowed only if it is public domain or free for any use (CC0, the CMU motion-capture
 database), and every such asset is listed with its source and license in `src/assets/CREDITS.md`.
 
-Visual target (the user's call, Dec 2026): the user's reference pictures are now from around Madden 17 (the 2016 era) instead
+Visual target (the user's call, Dec 2026; asset / download plan in docs/research-2016-look.md): the user's reference pictures are now from around Madden 17 (the 2016 era) instead
 of Madden 27: a reachable next step, since the game looks about late-1990s today. Aim graphics / animation / presentation work
 at that era's look and work up from there; still copy nothing (no names, logos, menus or trade dress).
 
@@ -323,7 +323,7 @@ so). `online/backend.js` is one interface with two implementations: Supabase (`@
 keys exist; never in the offline file) and a localStorage mock (`?mockOnline` or localStorage `g27.mockOnline` = '1'; tests and
 trying the screens). Accounts are username + password (optional, only online features need one): Supabase logins are email based,
 so a username maps to `<name>@players.gridiron27.app` (the project has "Confirm email" off); a trigger makes the `profiles` row.
-Home menu → Online (`MODES` in screens.js, rail icon `globe`): Community Files (`OnlineUI.community`: columns File / By / Date / Downloads / Likes / Size, ◀▶ + X sort them via sortable.js on the fetched list; Newest / Most Downloaded /
+Home menu → Online (`MODES` in screens.js, rail icon `globe`; cards Community Files / Leaderboards / Friends / Cloud Saves / Account): Community Files (`OnlineUI.community`: columns File / By / Date / Downloads / Likes / Size, ◀▶ + X sort them via sortable.js on the fetched list; Newest / Most Downloaded /
 Most Liked / My Uploads on LB/RB, Y search, Menu shares the current league (only full leagues: `notFull` = 2+ teams, 40+ players and a depth chart each, checked on upload and download) = `serializeLeague` without the franchise, A = Download
 & Play (→ `LeagueUI.adoptLeague`: a new save slot; downloaded text is `clean`ed of `<` `>` first: some screens build HTML from names)
 / Like / Report (5 hide a file) / Delete your own), Cloud Saves (`OnlineUI.cloud`: back up the current league, A downloads a save
@@ -336,8 +336,25 @@ quarter, clock, down, yard line, score, play id); `feedbackFlow(context)` in ui/
 dashboard (Table Editor). Leaderboards (UPDATE 6.0, `public.scores` + `submit_score` in extras.sql): `BOARDS` in ui/online.js = every drill + scenario;
 the drill / scenario result screens post the score when signed in (`postScoreLine` → `.dr-online`: "your best N · #rank"; scenarios
 only on a win, `scenarioPoints` = 1000 + 10·margin + seconds left) and get a Leaderboard button; `OnlineUI.leaderboards(i, back)`
-(home → Online → Leaderboards, LB / RB = board, top 25 + your own rank row). Backend: `submitScore` / `topScores`. Next (planned): friends + online status + challenges,
-then online games (the sim is deterministic, so lockstep inputs over a WebRTC data channel with Supabase Realtime for signaling).
+(home → Online → Leaderboards, LB / RB = board, top 25 + your own rank row). Backend: `submitScore` / `topScores`. Friends (UPDATE 6.0, supabase/friends.sql, `OnlineUI.friends`): challenges for you, friend requests, friends (green ONLINE NOW from
+Realtime presence, else "seen N min ago" from `profiles.last_seen`, a 60 s heartbeat), requests you sent; A = accept / decline /
+challenge / remove (confirm), Menu = add by username. `startSocial` (ui/online.js, at boot) keeps one Realtime channel per signed-in
+player (`watchSocial`: presence + postgres_changes on friendships / challenges) and pops up "X challenges you" in the menus.
+Test accounts made Dec 2 2026: TestFriendA27 / TestFriendB27 (delete in the Supabase dashboard when done).
+Online games (UPDATE 6.0, first playable version): `ui/onlineGame.js` `OnlineGameFlow` = Friends → Challenge → Team Select → an
+invite (`challenges.settings`: both teams' data via `teamsToWire` (embedded photos stripped), the game settings, seed, host team)
+→ the waiting room (`openRoom(challenge.room)`: Realtime broadcast; the joiner says ready, the host says start) → `startGame(p,
+{ online: { me, other, teams } })` on both computers. `online/netplay.js`: `Lockstep` (one encoded frame per 60 Hz tick per team,
+scheduled `DELAY` 8 ticks ahead, batched; a tick runs only when both teams' frames are in, else WAITING FOR YOUR OPPONENT) +
+commands stamped on a tick (`call` = play id / flip, or the whole play for a custom one; `timeout`; `nohuddle`) + a state hash every
+120 ticks (`stateHash`, mismatch = out of sync); `connect()` upgrades the room to a WebRTC data channel (STUN only) and falls back
+to the relay. main.js `netGame()`: your play-call panel only (`playcall.show(..., { full: true })`, its picks / timeouts / no-huddles
+go out as commands), the sim input of a team that still has to call is null by session state (never by the UI), no replays /
+freeze frames / camera-driven stick changes online, Menu = leave (confirm), the other side leaving or 25 s of silence ends it.
+The HUD hides the opponent's pre-snap menus (`hud.onlineTeam`). tests/netplay.test.js: two sessions through two Lockstep queues
+with random delay stay identical for 6000 ticks. Checked live: two browsers, challenge pop-up, both games start, WebRTC opens.
+Not yet: pausing (the other side just waits), reconnecting, halftime / injury / penalty screens that wait for one player (the
+other waits), spectators, picking sides in the waiting room.
 
 ### Franchise mode (Phase 5, `src/franchise/` + `ui/franchise.js`, `ui/offseason.js`)
 The franchise state is plain JSON stored in the league save (`league.franchise`, `serializeLeague({ franchise })`),

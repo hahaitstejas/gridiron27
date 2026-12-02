@@ -283,6 +283,9 @@ let artSim = null, artReleased = false; // RT play art needs a fresh press at th
 let autoReplayPending = false; // a big play just happened: show it once the play is over
 let session = null;
 let speed = 1;
+// Online game state (declared up here: a game can start during boot, e.g. ?auto, before the code further down runs).
+let netAcc = 0, netWaitT = 0, netSt = null, netStT = 0;
+let keepLink = false; // a rematch starts the next online game on the same connection
 let snapCam = true;
 let lastSim = null;
 let padName = '';
@@ -655,7 +658,6 @@ function restoreDepth() {
   resetBench();
 }
 
-let keepLink = false; // a rematch starts the next online game on the same connection
 function leaveGame() {
   if (session?.online) { if (!keepLink) onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
   restoreDepth();
@@ -981,7 +983,6 @@ const setCalled = new WeakSet(); // plays whose QB already called "Set!" (render
 let crowdLevel = null; // the stadium crowd this frame (audio): null = no crowd (menus, practice)
 // ---------------------------------------------------------------------------------------------------------------
 // Online games (UPDATE 6.0, ui/onlineGame.js + online/netplay.js): the same GameSession on both computers in lockstep.
-let netAcc = 0, netWaitT = 0;
 const onlineFlow = new OnlineGameFlow({
   screens, teams, prefs, mirrorTeam,
   playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false }); },
@@ -1020,7 +1021,6 @@ function applyNetCmd(c) {
 }
 // What this side is doing (play / paused / halftime / over), told to the other side when it changes, and every 5 s so a
 // long pause never looks like a lost connection.
-let netSt = null, netStT = 0;
 function netStatus(st) {
   const link = onlineFlow.link;
   if (!link) return;

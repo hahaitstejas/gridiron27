@@ -152,6 +152,7 @@ Z_NECK = jpos('neck_01').z
 Z_KNEE = jpos('calf_l').z
 Z_ANKLE = jpos('foot_l').z
 SH_X = abs(jpos('upperarm_l').x)
+HIP_X = abs(jpos('thigh_l').x) + 0.075  # half-width of the hips at the jersey hem
 Z_SH = jpos('upperarm_l').z  # shoulder joint height: the pads sit around it (spine_03 is the lower chest)
 
 def weights_of(o):
@@ -245,7 +246,7 @@ def shape_jersey(o):
         c = v.co
         k = smooth01(Z_SH - 0.42, Z_SH - 0.20, c.z)              # how much of the plate look (none at the belly / hem)
         top = 1 - smooth01(Z_NECK - 0.08, Z_NECK, c.z)
-        w = 1 - smooth01(SH_X * 1.0, SH_X * 1.35, abs(c.x))        # the chest and back panels, not the sides
+        w = 1 - smooth01(SH_X * 0.85, SH_X * 1.6, abs(c.x))        # the chest and back panels, easing into the sides
         curve = 0.05 * (c.x / max(SH_X, 1e-3)) ** 2                # plates curve gently around the body
         if c.y < 0:  # front plate
             tgt = front - 0.012 + curve
@@ -285,8 +286,18 @@ socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw
 # Gloves: hands and fingers.
 gloves = piece('Gloves', lambda f: fw(f, ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) > 0.5, lambda v, co, n: 0.004, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
 # Cleats: the feet below the ankle, thicker, with a flat sole.
-def cleat_push(v, co, n): return 0.012 + 0.01 * max(0.0, -n.z)
-cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=3, rough=0.35)
+def cleat_push(v, co, n): return 0.016 + 0.008 * max(0.0, -n.z)
+cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=0, rough=0.35)
+def shape_cleats(o):
+    """A shoe, not a sock over toes: melt the toes into one toe box (Laplacian smoothing), then a flat sole."""
+    sm = o.modifiers.new('Melt', 'SMOOTH'); sm.iterations = 25; sm.factor = 0.8
+    bpy.context.view_layer.objects.active = o; o.modifiers.move(len(o.modifiers) - 1, 0)
+    bpy.ops.object.modifier_apply(modifier=sm.name)
+    lo = min(v.co.z for v in o.data.vertices)
+    for v in o.data.vertices:
+        if v.co.z < lo + 0.012: v.co.z = lo  # flat sole
+    o.data.update()
+shape_cleats(cleats)
 
 # Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
 HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')

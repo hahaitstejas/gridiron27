@@ -27,10 +27,10 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
-import { OnlineUI, cloudAutoBackup, feedbackFlow } from './ui/online.js';
+import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { installBugReports } from './online/bugReports.js';
-import { initOnline, currentUser } from './online/backend.js';
+import { initOnline, currentUser, onlineReady } from './online/backend.js';
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
@@ -306,6 +306,7 @@ function toMenu() {
     onCommunity: () => onlineUI.community(),
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
+    onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
     onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
     user: currentUser()?.username,
@@ -561,7 +562,11 @@ function showDrillResult() {
   bests[drill.id] = best;
   try { localStorage.setItem('g27.drills', JSON.stringify(bests)); } catch { /* private mode: no bests */ }
   leaveGame();
-  screens.drillResult(drill, prev ?? drill.score, { onRetry: () => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id: drill.id, pick: !!drill.pick }, drillPrefs: p }), onDone: () => showDrills(p) });
+  const board = BOARDS.findIndex((b) => b.kind === 'drill' && b.item === drill.id);
+  const show = () => screens.drillResult(drill, prev ?? drill.score, { onRetry: () => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id: drill.id, pick: !!drill.pick }, drillPrefs: p }), onDone: () => showDrills(p),
+    onBoard: onlineReady() ? () => onlineUI.leaderboards(board, () => showDrills(p)) : null });
+  show();
+  postScoreLine(document.querySelector('.dr-online'), 'drill', drill.id, drill.score, { reps: drill.log?.length || 0, pick: !!drill.pick });
 }
 
 // Scenarios: beaten ones per browser (localStorage g27.scenarios).
@@ -576,8 +581,12 @@ function showScenarioResult() {
   const sc = scenarioById(session.scenario.id), p = session.scenarioPrefs;
   const verdict = session.scenario.result || scenarioFinal(session.match);
   if (verdict.success) { const d = scenariosDone(); d[sc.id] = true; try { localStorage.setItem('g27.scenarios', JSON.stringify(d)); } catch { /* no storage */ } }
+  const pts = scenarioPoints(session.match), final = [...session.match.score];
   leaveGame();
-  screens.scenarioResult(sc, verdict, { onRetry: () => startGame({ ...p, side: 'home', quarterMinutes: 15 }, { scenario: { id: sc.id }, scenarioPrefs: p, noIntro: true }), onDone: () => showScenarios(p) });
+  const board = BOARDS.findIndex((b) => b.kind === 'scenario' && b.item === sc.id);
+  screens.scenarioResult(sc, verdict, { onRetry: () => startGame({ ...p, side: 'home', quarterMinutes: 15 }, { scenario: { id: sc.id }, scenarioPrefs: p, noIntro: true }), onDone: () => showScenarios(p),
+    onBoard: onlineReady() ? () => onlineUI.leaderboards(board, () => showScenarios(p)) : null });
+  if (verdict.success) postScoreLine(document.querySelector('.dr-online'), 'scenario', sc.id, pts, { score: final });
 }
 
 function showFinal() {

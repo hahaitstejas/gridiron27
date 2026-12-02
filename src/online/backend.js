@@ -77,6 +77,32 @@ export async function sendFeedback({ kind = 'idea', message, version, build, con
   return need().insertRow('feedback', { kind, message: message.trim().slice(0, 2000), version, build, context, username: state.user?.username ?? null });
 }
 
+// Leaderboards (UPDATE 6.0, supabase/extras.sql): each player's best per skills drill / scenario.
+export const submitScore = (kind, item, score, detail = null) => needUser().submitScore(state.user, kind, String(item).slice(0, 40), Number(score), detail);
+export const topScores = (kind, item, limit = 25) => need().topScores(state.user, kind, String(item), limit);
+
+// Friends, online status and challenges (UPDATE 6.0, supabase/friends.sql).
+export const listFriends = () => needUser().listFriends(state.user);
+export async function addFriend(username) {
+  const name = String(username || '').trim();
+  if (!USERNAME_RE.test(name)) throw new Error('Usernames are 3-20 letters, numbers or _.');
+  if (name.toLowerCase() === state.user?.username?.toLowerCase()) throw new Error("That's you.");
+  return needUser().addFriend(state.user, name);
+}
+export const acceptFriend = (f) => needUser().acceptFriend(state.user, f);
+export const removeFriend = (f) => needUser().removeFriend(state.user, f);
+export const touchSeen = () => (state.user && state.backend ? state.backend.touchSeen(state.user).catch(() => {}) : Promise.resolve());
+export const listChallenges = () => needUser().listChallenges(state.user);
+export const sendChallenge = (toId, settings = {}) => needUser().sendChallenge(state.user, toId, settings);
+export const answerChallenge = (c, status) => needUser().answerChallenge(state.user, c, status);
+/** Live: who is online now (Set of user ids) and changes to friendships / challenges. Returns a stop function. */
+export function watchSocial({ onOnline = null, onChange = null } = {}) {
+  if (!state.backend || !state.user) return () => {};
+  return state.backend.watchSocial(state.user, { onOnline, onChange });
+}
+/** A room for one online game: `send(msg)` to the other player, `on(fn)` to hear them. Realtime broadcast (WebRTC signaling + fallback). */
+export const openRoom = (room) => needUser().openRoom(state.user, room);
+
 // ===================================================================================================================
 // Supabase
 async function supabaseBackend() {
@@ -152,6 +178,66 @@ async function supabaseBackend() {
     },
     async reportFile(u, file) { ok(await sb.rpc('report_file', { fid: file.id })); },
     async insertRow(table, row) { ok(await sb.from(table).insert(row)); },
+    async submitScore(u, kind, item, score, detail) { return ok(await sb.rpc('submit_score', { p_kind: kind, p_item: item, p_score: score, p_detail: detail })); },
+    async topScores(u, kind, item, limit) {
+      const rows = ok(await sb.from('scores').select('user_id, username, score, detail, updated_at').eq('kind', kind).eq('item', item).order('score', { ascending: false }).order('updated_at').limit(limit));
+      let mine = u ? rows.find((r) => r.user_id === u.id) || null : null;
+      if (u && !mine) mine = ok(await sb.from('scores').select('user_id, username, score, detail, updated_at').eq('kind', kind).eq('item', item).eq('user_id', u.id).maybeSingle());
+      if (mine && !rows.includes(mine)) {
+        const { count } = await sb.from('scores').select('user_id', { count: 'exact', head: true }).eq('kind', kind).eq('item', item).gt('score', mine.score);
+        mine.rank = (count ?? 0) + 1;
+      }
+      return { rows, mine };
+    },
+    async listFriends(u) {
+      const rows = ok(await sb.from('friendships').select('id, requester, addressee, status, created_at').or(`requester.eq.${u.id},addressee.eq.${u.id}`));
+      const ids = rows.map((r) => (r.requester === u.id ? r.addressee : r.requester));
+      const profs = ids.length ? ok(await sb.from('profiles').select('id, username, last_seen').in('id', ids)) : [];
+      const by = new Map(profs.map((x) => [x.id, x]));
+      return rows.map((r) => { const other = r.requester === u.id ? r.addressee : r.requester; return { id: r.id, status: r.status, incoming: r.addressee === u.id, user: by.get(other) || { id: other, username: '?' } }; });
+    },
+    async addFriend(u, name) {
+      const found = ok(await sb.from('profiles').select('id, username').ilike('username', name.replace(/[%_]/g, (c) => `\\${c}`)).limit(1));
+      if (!found.length) throw new Error(`No player called ${name}.`);
+      const r = await sb.from('friendships').insert({ requester: u.id, addressee: found[0].id });
+      if (r.error) throw new Error(/duplicate|unique/i.test(r.error.message) ? `You and ${found[0].username} are already friends (or a request is waiting).` : r.error.message);
+      return found[0];
+    },
+    async acceptFriend(u, f) { ok(await sb.from('friendships').update({ status: 'accepted' }).eq('id', f.id)); },
+    async removeFriend(u, f) { ok(await sb.from('friendships').delete().eq('id', f.id)); },
+    async touchSeen(u) { ok(await sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', u.id)); },
+    async listChallenges(u) {
+      const rows = ok(await sb.from('challenges').select('*').or(`from_user.eq.${u.id},to_user.eq.${u.id}`).in('status', ['pending', 'accepted']).order('created_at', { ascending: false }).limit(30));
+      const ids = [...new Set(rows.map((c) => (c.from_user === u.id ? c.to_user : c.from_user)))];
+      const profs = ids.length ? ok(await sb.from('profiles').select('id, username').in('id', ids)) : [];
+      const by = new Map(profs.map((x) => [x.id, x.username]));
+      return rows.map((c) => ({ ...c, incoming: c.to_user === u.id, other: by.get(c.from_user === u.id ? c.to_user : c.from_user) || '?' }));
+    },
+    async sendChallenge(u, toId, settings) {
+      const r = await sb.from('challenges').insert({ from_user: u.id, to_user: toId, settings }).select().single();
+      if (r.error) throw new Error(/row-level|policy/i.test(r.error.message) ? 'You can only challenge friends.' : r.error.message);
+      return r.data;
+    },
+    async answerChallenge(u, c, status) { ok(await sb.from('challenges').update({ status }).eq('id', c.id)); },
+    watchSocial(u, { onOnline, onChange }) {
+      const ch = sb.channel('g27-online', { config: { presence: { key: u.id } } });
+      ch.on('presence', { event: 'sync' }, () => onOnline?.(new Set(Object.keys(ch.presenceState()))));
+      if (onChange) {
+        ch.on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => onChange('friends'));
+        ch.on('postgres_changes', { event: '*', schema: 'public', table: 'challenges' }, (e) => onChange('challenges', e.new || e.old));
+      }
+      ch.subscribe((st) => { if (st === 'SUBSCRIBED') ch.track({ username: u.username, at: Date.now() }); });
+      return () => { sb.removeChannel(ch); };
+    },
+    openRoom(u, room) {
+      const ch = sb.channel(`g27-room-${room}`, { config: { broadcast: { self: false, ack: false }, presence: { key: u.id } } });
+      const fns = new Set(), peers = new Set();
+      ch.on('broadcast', { event: 'm' }, ({ payload }) => { for (const fn of fns) fn(payload); });
+      ch.on('presence', { event: 'sync' }, () => { peers.clear(); for (const k of Object.keys(ch.presenceState())) if (k !== u.id) peers.add(k); for (const fn of fns) fn({ t: 'peers', n: peers.size }); });
+      const ready = new Promise((res, rej) => ch.subscribe((st) => { if (st === 'SUBSCRIBED') { ch.track({ at: Date.now() }); res(); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') rej(new Error('Could not reach the game room.')); }));
+      return { ready, peers: () => peers.size, send: (msg) => ch.send({ type: 'broadcast', event: 'm', payload: msg }), on: (fn) => { fns.add(fn); return () => fns.delete(fn); }, close: () => sb.removeChannel(ch) };
+    },
+
     async deleteFile(u, file) {
       await sb.storage.from('community').remove([file.path]);
       ok(await sb.from('community_files').delete().eq('id', file.id).eq('user_id', u.id));
@@ -222,5 +308,56 @@ function mockBackend() {
     },
     async deleteFile(u, file) { db.files = db.files.filter((f) => !(f.id === file.id && f.user_id === u.id)); save(); },
     async insertRow(table, row) { ((db.rows ||= {})[table] ||= []).push({ ...row, created_at: new Date().toISOString() }); save(); },
+    async submitScore(u, kind, item, score, detail) {
+      const rows = (db.scores ||= []);
+      let r = rows.find((x) => x.user_id === u.id && x.kind === kind && x.item === item);
+      if (!r) { r = { user_id: u.id, username: u.username, kind, item, score, detail, updated_at: new Date().toISOString() }; rows.push(r); }
+      else if (score > r.score) Object.assign(r, { score, detail, updated_at: new Date().toISOString() });
+      save();
+      return r.score;
+    },
+    async topScores(u, kind, item, limit) {
+      const all = (db.scores || []).filter((x) => x.kind === kind && x.item === item).sort((a, b) => b.score - a.score || (a.updated_at < b.updated_at ? -1 : 1));
+      const rows = all.slice(0, limit);
+      const i = u ? all.findIndex((x) => x.user_id === u.id) : -1;
+      return { rows, mine: i >= 0 ? { ...all[i], rank: i + 1 } : null };
+    },
+    async listFriends(u) {
+      return (db.friends || []).filter((f) => f.requester === u.id || f.addressee === u.id).map((f) => {
+        const other = db.users.find((x) => x.id === (f.requester === u.id ? f.addressee : f.requester));
+        return { id: f.id, status: f.status, incoming: f.addressee === u.id, user: { id: other?.id, username: other?.username || '?', last_seen: other?.last_seen || null } };
+      });
+    },
+    async addFriend(u, name) {
+      const o = db.users.find((x) => x.username.toLowerCase() === name.toLowerCase());
+      if (!o) fail(`No player called ${name}.`);
+      if ((db.friends ||= []).some((f) => [f.requester, f.addressee].includes(u.id) && [f.requester, f.addressee].includes(o.id))) fail(`You and ${o.username} are already friends (or a request is waiting).`);
+      db.friends.push({ id: db.nextId++, requester: u.id, addressee: o.id, status: 'pending' }); save();
+      return pub(o);
+    },
+    async acceptFriend(u, f) { const x = (db.friends || []).find((y) => y.id === f.id && y.addressee === u.id); if (x) x.status = 'accepted'; save(); },
+    async removeFriend(u, f) { db.friends = (db.friends || []).filter((y) => y.id !== f.id); save(); },
+    async touchSeen(u) { const x = db.users.find((y) => y.id === u.id); if (x) x.last_seen = new Date().toISOString(); save(); },
+    async listChallenges(u) {
+      return (db.challenges || []).filter((c) => [c.from_user, c.to_user].includes(u.id) && ['pending', 'accepted'].includes(c.status))
+        .map((c) => ({ ...c, incoming: c.to_user === u.id, other: db.users.find((x) => x.id === (c.from_user === u.id ? c.to_user : c.from_user))?.username || '?' }));
+    },
+    async sendChallenge(u, toId, settings) {
+      if (!(db.friends || []).some((f) => f.status === 'accepted' && [f.requester, f.addressee].includes(u.id) && [f.requester, f.addressee].includes(toId))) fail('You can only challenge friends.');
+      const c = { id: db.nextId++, from_user: u.id, to_user: toId, status: 'pending', settings, room: `r${Date.now().toString(36)}`, created_at: new Date().toISOString() };
+      (db.challenges ||= []).push(c); save();
+      return c;
+    },
+    async answerChallenge(u, c, status) { const x = (db.challenges || []).find((y) => y.id === c.id); if (x) x.status = status; save(); },
+    watchSocial(u, { onOnline }) { onOnline?.(new Set([u.id])); return () => {}; },
+    openRoom(u, room) {
+      // Two tabs of the same browser talk through a BroadcastChannel (enough to try an online game locally).
+      const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`g27-room-${room}`) : null;
+      const fns = new Set(); let n = 0;
+      if (bc) bc.onmessage = (e) => { if (e.data?.t === 'hello') { if (!n) { n = 1; bc.postMessage({ t: 'hello' }); } for (const fn of fns) fn({ t: 'peers', n: 1 }); return; } for (const fn of fns) fn(e.data); };
+      bc?.postMessage({ t: 'hello' });
+      return { ready: Promise.resolve(), peers: () => n, send: (m) => bc?.postMessage(m), on: (fn) => { fns.add(fn); return () => fns.delete(fn); }, close: () => bc?.close() };
+    },
+
   };
 }

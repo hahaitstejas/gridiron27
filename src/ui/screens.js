@@ -317,7 +317,7 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback } = acts;
+    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
@@ -330,10 +330,10 @@ export class Screens {
       { label: 'Edit League', icon: 'board', crumbs: ['Rosters', 'Teams', 'Depth Charts', 'Playbook'],
         blurb: 'Your league, your way: rosters and ratings, teams, logos and uniforms, depth charts, spreadsheets and saves, and your own plays.',
         cards: [['Rosters', 'people', onRosters], ['Teams & League', 'shield', onLeague], ['Playbook', 'clipboard', onPlaybook], ['Saves', 'disk', onSaves]] },
-      { label: 'Online', icon: 'globe', crumbs: ['Community Files', 'Cloud Saves', 'Account'],
+      { label: 'Online', icon: 'globe', crumbs: ['Community Files', 'Leaderboards', 'Friends'],
         blurb: info.user ? `Signed in as ${info.user}. Download leagues other players made, share yours, and keep your saves on any computer.`
           : 'Download leagues other players made and share yours. Sign in (optional) to keep your saves and franchises on any computer.',
-        cards: [['Community Files', 'people', onCommunity], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
+        cards: [['Community Files', 'people', onCommunity], ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends]] : []), ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },
@@ -673,31 +673,33 @@ export class Screens {
   }
 
   /** Scenario verdict: beaten or not, the final situation; A tries again. */
-  scenarioResult(sc, verdict, { onRetry, onDone }) {
+  scenarioResult(sc, verdict, { onRetry, onDone, onBoard = null }) {
     const retry = el('div.start-btn', { text: 'Try Again' }); retry.activate = onRetry;
     const done = el('div.start-btn', { text: 'Scenarios' }); done.activate = onDone;
+    const board = onBoard ? Object.assign(el('div.start-btn', { text: 'Leaderboard' }), { activate: onBoard }) : null;
     this.frame('drill-result setup-screen', el('h1', { text: sc.name }),
       el('div.dr-score', {}, el(`div.dr-medal.big.${verdict.success ? 'm2' : 'm-1'}`, { text: verdict.success ? 'Challenge complete' : 'Challenge failed' })),
-      el('div.dr-sub', { text: verdict.text }), el('div.dr-sub', { text: sc.desc }),
-      el('div.dr-btns', {}, retry, done),
+      el('div.dr-sub', { text: verdict.text }), el('div.dr-sub', { text: sc.desc }), el('div.dr-online'),
+      el('div.dr-btns', {}, retry, done, board),
       el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> scenarios' }));
-    this.nav.set([retry, done], { columns: 2, onBack: onDone, index: verdict.success ? 1 : 0 });
+    this.nav.set([retry, done, board].filter(Boolean), { columns: board ? 3 : 2, onBack: onDone, index: verdict.success ? 1 : 0 });
   }
 
   /** Drill results: score, medal, the rep log; A tries again, B back to the drills. */
-  drillResult(drill, best, { onRetry, onDone }) {
+  drillResult(drill, best, { onRetry, onDone, onBoard = null }) {
     const d = DRILLS[drill.id];
     const medal = medalFor(drill.id, drill.score);
     const next = medal < 2 ? d.medals[medal + 1] : null;
     const log = el('div.dr-log', {}, ...drill.log.map((l) => el('div.dr-rep', {}, el('span', { text: `Rep ${l.rep}` }), el('span', { text: l.text }), el('b', { text: `${l.pts > 0 ? '+' : ''}${l.pts}` }))));
     const retry = el('div.start-btn', { text: 'Try Again' }); retry.activate = onRetry;
     const done = el('div.start-btn', { text: 'Drills Menu' }); done.activate = onDone;
+    const board = onBoard ? Object.assign(el('div.start-btn', { text: 'Leaderboard' }), { activate: onBoard }) : null;
     this.frame('drill-result setup-screen', el('h1', { text: d.name }),
       el('div.dr-score', {}, el('div', { text: String(drill.score) }), el(`div.dr-medal.big.m${medal}`, { text: medal >= 0 ? MEDALS[medal] : 'No medal' })),
       el('div.dr-sub', { text: `${drill.score >= best ? 'New best!' : `Best ${best}`}${next ? ` · ${MEDALS[medal + 1]} at ${next}` : ''}` }),
-      log, el('div.dr-btns', {}, retry, done),
+      el('div.dr-online'), log, el('div.dr-btns', {}, retry, done, board),
       el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> drills menu' }));
-    this.nav.set([retry, done], { columns: 2, onBack: onDone });
+    this.nav.set([retry, done, board].filter(Boolean), { columns: board ? 3 : 2, onBack: onDone });
   }
 
   /** Gameplay sliders: LB/RB switch User / CPU / League; ◀▶ change by 5. */

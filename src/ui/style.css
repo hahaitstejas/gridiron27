@@ -2212,3 +2212,9 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 .screen .wg-card.nav-item.focused { background: #f2f2f2; }
 .screen .wg-card.focused .wg-name b, .screen .wg-card.focused .wg-at { color: #111; }
 .screen .wg-card.focused .wg-name small, .screen .wg-card.focused .wg-ovr, .screen .wg-card.focused .wg-when { color: #444; }
+
+/* Leaderboards (UPDATE 6.0) */
+.lb-screen .rt-row { grid-template-columns: 70px minmax(0, 2fr) 1fr 1fr; grid-auto-flow: row; }
+.lb-screen .rt-row.mine { background: rgba(111, 208, 140, 0.16); }
+.lb-screen .rt-row.mine .rt-c.name::after { content: '  · YOU'; font-size: 12px; opacity: 0.7; }
+.dr-online { font-size: 16px; opacity: 0.8; margin-bottom: 12px; min-height: 20px; }

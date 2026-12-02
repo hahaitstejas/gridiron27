@@ -323,7 +323,10 @@ uncaught errors / unhandled rejections from BUILT games only (`import.meta.env.P
 once per session, max 10, browser noise skipped) with `GAME_VERSION`, the build mode and a small snapshot (screen, session state, mode,
 quarter, clock, down, yard line, score, play id); `feedbackFlow(context)` in ui/online.js (pause menu Send Feedback, home → Settings card)
 = `choose` (Bug / Idea / Other, ui/dialog.js) + `ask` → `feedback`. Both tables are insert-only for players; read them in the Supabase
-dashboard (Table Editor). Next (planned): friends + online status + challenges,
+dashboard (Table Editor). Leaderboards (UPDATE 6.0, `public.scores` + `submit_score` in extras.sql): `BOARDS` in ui/online.js = every drill + scenario;
+the drill / scenario result screens post the score when signed in (`postScoreLine` → `.dr-online`: "your best N · #rank"; scenarios
+only on a win, `scenarioPoints` = 1000 + 10·margin + seconds left) and get a Leaderboard button; `OnlineUI.leaderboards(i, back)`
+(home → Online → Leaderboards, LB / RB = board, top 25 + your own rank row). Backend: `submitScore` / `topScores`. Next (planned): friends + online status + challenges,
 then online games (the sim is deterministic, so lockstep inputs over a WebRTC data channel with Supabase Realtime for signaling).
 
 ### Franchise mode (Phase 5, `src/franchise/` + `ui/franchise.js`, `ui/offseason.js`)

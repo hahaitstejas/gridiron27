@@ -7,7 +7,10 @@ import { ask, confirmBox, notice, choose } from './dialog.js';
 import {
   onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
   listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB, sendFeedback,
+  submitScore, topScores,
 } from '../online/backend.js';
+import { DRILLS, DRILL_IDS } from '../game/drills.js';
+import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
@@ -31,6 +34,30 @@ export function notFull(data) {
     if (!t.depth || Object.keys(t.depth).length < 10) return `${name} has no depth chart`;
   }
   return '';
+}
+
+// Leaderboards (UPDATE 6.0): every skills drill (its score) and scenario (only wins count: 1000 + 10 x the margin + time left).
+export const BOARDS = [...DRILL_IDS.map((id) => ({ kind: 'drill', item: id, name: DRILLS[id].name })), ...SCENARIOS.map((sc) => ({ kind: 'scenario', item: sc.id, name: sc.name }))];
+export const scenarioPoints = (m) => 1000 + 10 * (m.score[0] - m.score[1]) + Math.round(Math.max(0, m.clock || 0));
+
+/** Post a score when signed in. Resolves { best, rank, total } or null (offline / signed out / failed). */
+export async function postScore(kind, item, score, detail = null) {
+  if (!onlineReady() || !currentUser()) return null;
+  try {
+    const best = await submitScore(kind, item, score, detail);
+    const { mine } = await topScores(kind, item, 100);
+    return { best, rank: mine?.rank ?? null };
+  } catch (e) { console.warn('score not posted:', e?.message || e); return null; }
+}
+/** The result screens' online line: posts the score and says where it landed. */
+export function postScoreLine(node, kind, item, score, detail) {
+  if (!node) return;
+  if (!onlineReady()) return;
+  if (!currentUser()) { node.textContent = 'Sign in (Online → Account) to post your scores to the online leaderboard.'; return; }
+  node.textContent = 'Posting to the online leaderboard…';
+  postScore(kind, item, score, detail).then((r) => {
+    node.textContent = r ? `Online leaderboard: your best ${Math.round(r.best)}${r.rank ? ` · #${r.rank} of everyone` : ''}` : "Couldn't reach the leaderboard (your score is still saved here).";
+  });
 }
 
 const SORTS = [['new', 'Newest'], ['downloads', 'Most Downloaded'], ['likes', 'Most Liked'], ['mine', 'My Uploads']];
@@ -74,6 +101,7 @@ export class OnlineUI {
     const tiles = [
       this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
+      this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
       this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
     ];
     S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),
@@ -88,14 +116,14 @@ export class OnlineUI {
     const S = this.screens;
     S.extraButtons = null;
     const u = currentUser();
-    const back = () => this.hub(2);
+    const back = () => this.hub(3);
     if (u) {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
         this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = 3; this.community(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
-          await signOut(); this.hub(2);
+          await signOut(); this.hub(3);
         }),
       ];
       S.frame('mono-screen rx-screen', el('h1', { text: u.username }), el('div.rx-status', { text: 'Your Gridiron 27 account' }), el('div.rx-grid', {}, tiles),
@@ -119,7 +147,7 @@ export class OnlineUI {
       try {
         await (create ? signUp : signIn)(form.username, form.password);
         if (create) await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' });
-        if (then) then(); else this.hub(2);
+        if (then) then(); else this.hub(3);
       } catch (e) { await notice(e.message, { title: create ? "Couldn't create the account" : "Couldn't sign in" }); this.account(then); }
     };
     const rows = [
@@ -232,6 +260,33 @@ export class OnlineUI {
         this.community(0);
       }
     };
+  }
+
+  /** Leaderboards: LB / RB pick the drill or scenario; your row is marked, and your rank shows even when you're not in the top 25. */
+  async leaderboards(bi = 0, back = null) {
+    const S = this.screens;
+    S.extraButtons = null;
+    this.boardBack = back || this.boardBack || (() => this.hub(2));
+    if (!onlineReady()) { this.hub(); return; }
+    const b = BOARDS[(bi + BOARDS.length) % BOARDS.length];
+    busy(S, `Loading the ${b.name} leaderboard…`);
+    let data;
+    try { data = await topScores(b.kind, b.item, 25); } catch (e) { await notice(e.message, { title: "Couldn't load the leaderboard" }); this.boardBack(); return; }
+    const me = currentUser();
+    const rows = data.rows.map((r, i) => el(`div.rt-row${me && r.user_id === me.id ? '.mine' : ''}`, {},
+      [`${i + 1}`, r.username, Math.round(r.score), dateOf(r.updated_at)].map((c, k) => el(`span.rt-c${k === 1 ? '.name' : ''}`, { text: String(c) }))));
+    const mine = data.mine && !data.rows.some((r) => r.user_id === data.mine.user_id)
+      ? el('div.rt-row.mine', {}, [`${data.mine.rank}`, data.mine.username, Math.round(data.mine.score), dateOf(data.mine.updated_at)].map((c, k) => el(`span.rt-c${k === 1 ? '.name' : ''}`, { text: String(c) }))) : null;
+    S.frame('mono-screen rt-screen lb-screen',
+      el('div.cf-head', {}, el('div.cf-title', { text: b.name }),
+        el('div.cf-by', { text: `${b.kind === 'drill' ? 'Skills drill · your best score' : 'Scenario · wins only: 1000 + 10 × the final margin + seconds left'}` }),
+        el('div.cf-desc', { text: me ? (data.mine ? `You: #${data.mine.rank ?? data.rows.findIndex((r) => r.user_id === me.id) + 1} with ${Math.round(data.mine.score)}` : 'You have no score here yet: play it from Practice.') : 'Sign in to post your scores (they post when you finish a drill or win a scenario).' })),
+      el('div.rt-filters', {}, el('div.rt-title', { text: 'Leaderboards' }), el('div.rt-chip.on', { text: `${(bi % BOARDS.length + BOARDS.length) % BOARDS.length + 1} / ${BOARDS.length}` }),
+        el('div.rt-count', { text: `${data.rows.length} player${data.rows.length === 1 ? '' : 's'}` })),
+      el('div.rt-table', {}, el('div.rt-row.rt-head', {}, ['#', 'Player', 'Score', 'Date'].map((h, k) => el(`span.rt-c${k === 1 ? '.name' : ''}`, { text: h }))),
+        el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'No scores yet. Be the first!' }), mine ? el('div.rt-empty', { text: '···' }) : null, mine)),
+      el('div.mm2-bar', { html: '<span><b class="btn LB">LB</b><b class="btn RB">RB</b> DRILL / SCENARIO</span><span><b class="btn B">B</b> BACK</span>' }));
+    S.nav.set(rows.length ? rows : [el('div')], { columns: 1, onBack: () => { const f = this.boardBack; this.boardBack = null; f(); }, onTab: (d) => this.leaderboards(bi + d) });
   }
 
   /** A on a file: download & play, like, report / delete. */

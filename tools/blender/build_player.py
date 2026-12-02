@@ -139,6 +139,133 @@ mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.5
 mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.55
 me.materials.append(mat)
 
+# ---------------------------------------------------------------- stage 2: the uniform (first pass)
+# Each piece is a copy of the body's faces in its zone, pushed out along the normals (cloth thickness; the jersey also over
+# shoulder pads), smoothed into a clean shell and weighted from the body (Data Transfer), so it rides the same 60 bones.
+import bmesh
+from mathutils import kdtree
+
+def jpos(name): return rig.data.bones[name].head_local.copy()
+Z_HIP = jpos('thigh_l').z
+Z_CHEST = jpos('spine_03').z
+Z_NECK = jpos('neck_01').z
+Z_KNEE = jpos('calf_l').z
+Z_ANKLE = jpos('foot_l').z
+SH_X = abs(jpos('upperarm_l').x)
+
+def weights_of(o):
+    """vertex index -> {group: weight}"""
+    names = {g.index: g.name for g in o.vertex_groups}
+    return [{names[g.group]: g.weight for g in v.groups} for v in o.data.vertices]
+BW = weights_of(body)
+def wsum(i, pre): return sum(w for n, w in BW[i].items() if any(n.startswith(p) for p in pre))
+
+def piece(name, keep_face, push, color, smooth=0, rough=0.7, solid=0.0):
+    """A new mesh object from the body faces where keep_face(face) is true, each vertex moved out by push(v, co, n)."""
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    gone = [f for f in bm.faces if not keep_face(f)]
+    COVERED.update(f.index for f in bm.faces if keep_face(f))
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)  # a few source faces are wound the other way: they'd be pushed inward
+    bm.normal_update()
+    src = {}
+    for v in bm.verts:
+        src[v.index] = v
+    # remember the original index for weights
+    lay = bm.verts.layers.int.get('orig')
+    for v in bm.verts:
+        v.co = v.co + v.normal * push(v, v.co, v.normal)
+    m = bpy.data.meshes.new(name); bm.to_mesh(m); bm.free()
+    o = bpy.data.objects.new(name, m); scene.collection.objects.link(o)
+    for pl in m.polygons: pl.use_smooth = True
+    if smooth:
+        sm = o.modifiers.new('Smooth', 'CORRECTIVE_SMOOTH'); sm.iterations = smooth; sm.use_only_smooth = True; sm.factor = 0.6
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=sm.name)
+    if solid:
+        so = o.modifiers.new('Thick', 'SOLIDIFY'); so.thickness = solid; so.offset = -1
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=so.name)
+    # weights from the body (nearest face, interpolated)
+    for g in body.vertex_groups: o.vertex_groups.new(name=g.name)
+    dt = o.modifiers.new('Weights', 'DATA_TRANSFER'); dt.object = body; dt.use_vert_data = True
+    dt.data_types_verts = {'VGROUP_WEIGHTS'}; dt.vert_mapping = 'POLYINTERP_NEAREST'
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.datalayout_transfer(modifier=dt.name)
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    am = o.modifiers.new('Armature', 'ARMATURE'); am.object = rig; o.parent = rig
+    mt = bpy.data.materials.new(name + 'Mat'); mt.use_nodes = True
+    bs = mt.node_tree.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value = color; bs.inputs['Roughness'].default_value = rough
+    m.materials.append(mt)
+    return o
+
+COVERED = set()  # body faces under some piece of the uniform
+def fz(f): return sum(body.data.vertices[v.index].co.z for v in f.verts) / len(f.verts)
+def fw(f, pre): return sum(wsum(v.index, pre) for v in f.verts) / len(f.verts)
+smooth01 = lambda a, b, x: 0 if x <= a else 1 if x >= b else ((x - a) / (b - a)) ** 2 * (3 - 2 * (x - a) / (b - a))
+
+TORSO = ('pelvis', 'spine', 'clavicle', 'neck')
+ARM_UP = ('upperarm',)
+# Jersey: torso from just above the hips to the neck line, plus the upper arm to ~40% down (short sleeves over the pads).
+def jersey_face(f):
+    z = fz(f)
+    if z < Z_HIP + 0.02 or z > Z_NECK + 0.01: return False
+    if fw(f, ('head', 'neck')) > 0.5: return False
+    up = fw(f, ARM_UP); fore = fw(f, ('lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky'))
+    if fore > 0.05: return False
+    if up > 0.5:
+        # keep the top part of the upper arm only (the sleeve)
+        c = sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts)
+        sx = 1 if c.x > 0 else -1
+        a = jpos('upperarm_l' if sx > 0 else 'upperarm_r'); e = jpos('lowerarm_l' if sx > 0 else 'lowerarm_r')
+        t = (c - a).dot(e - a) / (e - a).length_squared
+        return t < 0.42
+    return fw(f, ('lowerarm', 'hand')) < 0.05
+def jersey_push(v, co, n):
+    # cloth ~1 cm, shoulder pads: up to 7 cm over the chest / back / shoulder caps, flat on top, nothing below the ribs
+    padz = smooth01(Z_CHEST - 0.16, Z_CHEST + 0.02, co.z)
+    cap = smooth01(SH_X * 0.35, SH_X * 1.05, abs(co.x)) * (1 - smooth01(SH_X * 1.15, SH_X * 1.6, abs(co.x)))
+    top = max(0.0, n.z)  # less push straight up: the pads' crest is flat and low
+    return 0.012 + 0.065 * padz * (1 - 0.55 * top) + 0.035 * cap * padz
+jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
+
+# Pants: from the hips (a bit above, under the jersey hem) to just below the knee; thigh pad and knee pad bumps.
+ARMS = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
+def pants_face(f):
+    # a height band (the hands hang beside the hips in the A pose: leave the arms out)
+    z = fz(f)
+    return Z_KNEE - 0.08 <= z <= Z_HIP + 0.17 and fw(f, ARMS) < 0.2
+def pants_push(v, co, n):
+    side = 'l' if co.x > 0 else 'r'
+    hip, knee = jpos('thigh_' + side), jpos('calf_' + side)
+    t = (co - hip).dot(knee - hip) / (knee - hip).length_squared
+    front = max(0.0, -n.y)  # facing forward (-Y)
+    thigh_pad = 0.018 * front * smooth01(0.25, 0.4, t) * (1 - smooth01(0.7, 0.8, t))
+    knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
+    return 0.022 + thigh_pad + knee_pad  # smoothing pulls a shell in: start it well clear of the skin
+pants = piece('Pants', pants_face, pants_push, (0.92, 0.92, 0.9, 1), smooth=3, rough=0.7)
+
+# Socks: below the pants to the ankle.
+socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.012, (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)
+# Gloves: hands and fingers.
+gloves = piece('Gloves', lambda f: fw(f, ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) > 0.5, lambda v, co, n: 0.004, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
+# Cleats: the feet below the ankle, thicker, with a flat sole.
+def cleat_push(v, co, n): return 0.012 + 0.01 * max(0.0, -n.z)
+cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=3, rough=0.35)
+
+# Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
+# hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.
+bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
+edge_of = set()
+for f in bm.faces:
+    if f.index in COVERED and any(any(g.index not in COVERED for g in e.link_faces) for e in f.edges):
+        edge_of.update(v.index for v in f.verts)
+hidden = [f for f in bm.faces if f.index in COVERED and not any(v.index in edge_of for v in f.verts)]
+bmesh.ops.delete(bm, geom=hidden, context='FACES_ONLY')
+bm.to_mesh(body.data); bm.free()
+print(f'hidden skin removed: {len(hidden)} faces')
+
 # ---------------------------------------------------------------- report + save
 heights = [v.co.z for v in me.vertices]
 print(f'body: {len(me.vertices)} verts, {len(me.polygons)} faces, height {max(heights):.3f} m; bones {len(arm_data.bones)}')

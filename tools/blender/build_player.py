@@ -235,6 +235,42 @@ def jersey_push(v, co, n):
     return 0.012 + 0.065 * padz * (1 - 0.55 * top) + 0.035 * cap * padz
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
 
+def box_torso(o):
+    """Below the pads the jersey stops following the body (no belly, no hollows under the arms): every height gets a clean
+    rounded-box section (superellipse) that narrows from the chest to the waist, like a jersey hanging off shoulder pads."""
+    me = o.data
+    gi = {g.name: g.index for g in o.vertex_groups}
+    arm_ids = [gi[n] for n in gi if n.startswith(('upperarm', 'lowerarm', 'hand'))]
+    def arm_w(v): return sum(g.weight for g in v.groups if g.group in arm_ids)
+    torso = [v for v in me.vertices if arm_w(v) < 0.15]
+    z_top, z_bot = Z_SH - 0.07, Z_HIP + 0.03
+    def extent(z0, band=0.03):
+        ring = [v.co for v in torso if abs(v.co.z - z0) < band]
+        return (max(abs(p.x) for p in ring), min(p.y for p in ring), max(p.y for p in ring))
+    W_t, F_t, B_t = extent(z_top)
+    W_t = max(W_t, SH_X * 1.16)  # the cloth hangs from the pads' edge, not from the armpit
+    W_b, F_b, B_b = extent(z_bot)
+    # The waist tucks into the pants: no wider than the hips, and a little slimmer front to back than the body there.
+    W_b = HIP_X - 0.015
+    yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.92; B_b = yc_b + (B_b - yc_b) * 0.92
+    N = 3.2  # superellipse exponent: 2 = ellipse, higher = boxier
+    for v in torso:
+        c = v.co
+        if not (z_bot - 0.02 < c.z < z_top + 0.05): continue
+        t = min(1.0, max(0.0, (c.z - z_bot) / (z_top - z_bot)))
+        e = t ** 0.6  # stays broad down the chest, narrows near the waist
+        W = W_b + (W_t - W_b) * e
+        F = F_b + (F_t - F_b) * e; B = B_b + (B_t - B_b) * e
+        yc = (F + B) / 2; D = (B - F) / 2
+        dx, dy = c.x, c.y - yc
+        r = math.hypot(dx, dy)
+        if r < 1e-6: continue
+        ux, uy = dx / r, dy / r
+        rad = 1.0 / ((abs(ux) / W) ** N + (abs(uy) / D) ** N) ** (1.0 / N)
+        k = smooth01(z_bot - 0.02, z_bot + 0.04, c.z) * (1 - smooth01(z_top - 0.02, z_top + 0.05, c.z))
+        c.x += (ux * rad - dx) * k
+        c.y += (yc + uy * rad - c.y) * k
+
 def shape_jersey(o):
     """Pads under a jersey: the front and back hang as flat-ish plates from the pads (no chest muscles through the cloth),
     the shoulder caps stand out square past the deltoids, the sides drop straight to the hem."""
@@ -263,6 +299,12 @@ def shape_jersey(o):
     bpy.context.view_layer.objects.active = o
     o.modifiers.move(len(o.modifiers) - 1, 0)
     bpy.ops.object.modifier_apply(modifier=sm.name)
+    # The box section goes on after the heavy smoothing (Laplacian smoothing shrinks a tube), then a light blend.
+    box_torso(o)
+    me.update()
+    sm = o.modifiers.new('Blend', 'SMOOTH'); sm.iterations = 3; sm.factor = 0.4
+    o.modifiers.move(len(o.modifiers) - 1, 0)
+    bpy.ops.object.modifier_apply(modifier=sm.name)
 shape_jersey(jersey)
 
 # Pants: from the hips (a bit above, under the jersey hem) to just below the knee; thigh pad and knee pad bumps.
@@ -270,7 +312,7 @@ ARMS = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pin
 def pants_face(f):
     # a height band (the hands hang beside the hips in the A pose: leave the arms out)
     z = fz(f)
-    return Z_KNEE - 0.08 <= z <= Z_HIP + 0.17 and fw(f, ARMS) < 0.2
+    return Z_KNEE - 0.08 <= z <= Z_HIP + 0.20 and fw(f, ARMS) < 0.2
 def pants_push(v, co, n):
     side = 'l' if co.x > 0 else 'r'
     hip, knee = jpos('thigh_' + side), jpos('calf_' + side)
@@ -278,7 +320,8 @@ def pants_push(v, co, n):
     front = max(0.0, -n.y)  # facing forward (-Y)
     thigh_pad = 0.018 * front * smooth01(0.25, 0.4, t) * (1 - smooth01(0.7, 0.8, t))
     knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
-    return 0.022 + thigh_pad + knee_pad  # smoothing pulls a shell in: start it well clear of the skin
+    waist = smooth01(Z_HIP + 0.02, Z_HIP + 0.12, co.z)  # the waistband sits over the tucked jersey
+    return 0.022 + thigh_pad + knee_pad + 0.012 * waist  # smoothing pulls a shell in: start it well clear of the skin
 pants = piece('Pants', pants_face, pants_push, (0.92, 0.92, 0.9, 1), smooth=3, rough=0.7)
 
 # Socks: below the pants to the ankle.
@@ -298,6 +341,29 @@ def shape_cleats(o):
         if v.co.z < lo + 0.012: v.co.z = lo  # flat sole
     o.data.update()
 shape_cleats(cleats)
+
+# Clean hems: cut each piece with a flat plane (the body's faces don't line up horizontally, so face-picked edges were ragged).
+from mathutils.bvhtree import BVHTree
+def cut(o, co, no):
+    """Keep the side of the plane (co, no) that `no` points away from (clear the side it points to)."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no, clear_outer=True)
+    bm.to_mesh(o.data); bm.free(); o.data.update()
+WAIST = Z_HIP + 0.16
+cut(pants, Vector((0, 0, WAIST)), Vector((0, 0, 1)))                # waistband: a straight line
+cut(pants, Vector((0, 0, Z_KNEE - 0.06)), Vector((0, 0, -1)))       # pants bottom, just below the knee
+cut(socks, Vector((0, 0, Z_KNEE - 0.01)), Vector((0, 0, 1)))        # sock top, under the pants
+cut(jersey, Vector((0, 0, Z_HIP + 0.05)), Vector((0, 0, -1)))       # jersey hem, tucked inside the pants
+# Tuck: inside the waistband the jersey stays just under the pants (no cloth poking through at the belt line).
+bvh = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
+for v in jersey.data.vertices:
+    if v.co.z < WAIST + 0.03:
+        hit = bvh.find_nearest(v.co)
+        if hit[0] is None: continue
+        p, n = hit[0], hit[1]
+        if (v.co - p).dot(n) > -0.006: v.co = p - n * 0.008
+jersey.data.update()
 
 # Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
 HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')

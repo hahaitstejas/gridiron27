@@ -41,6 +41,8 @@ Settings → Controls (every control, by situation).
   season, a tournament and **Career** (one player, earn your way up).
 - **Practice**: any play from any spot, skills drills with medals, late-game scenarios.
 - **Edit League**: rosters, ratings, teams, logos, uniforms, depth charts, your own plays.
+- **Online**: Community Files (download leagues other players made, like them, share yours) and Cloud Saves (your leagues
+  and franchises on any computer). An account is optional: only these need one.
 
 ## Run it yourself
 

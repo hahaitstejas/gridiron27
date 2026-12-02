@@ -27,6 +27,8 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
+import { OnlineUI, cloudAutoBackup } from './ui/online.js';
+import { initOnline, currentUser } from './online/backend.js';
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
@@ -193,6 +195,11 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
   extra: { label: 'League & Conferences', sub: `${LEAGUE.name} · logo, names`, logo: LEAGUE.logo,
     onPick: () => leagueEditor({ ...teamCtx, onBack: () => league.onTeams(-1) }) },
 });
+// Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
+const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); } });
+cloudAutoBackup(league);
+initOnline(); // restores a signed-in session in the background; no keys = online stays off
+
 const tournamentUI = new TournamentUI({
   teams, prefs, screens, onExit: () => toMenu(),
   playGame: (t, g) => startGame({ home: g.home, away: g.away, side: g.home === t.userTeam ? 'home' : 'away', difficulty: t.difficulty, quarterMinutes: t.quarterMinutes },
@@ -280,7 +287,11 @@ function toMenu() {
     onSettings: () => screens.settings(prefs, { onSave: (p) => { Object.assign(prefs, p); savePrefs(prefs); setKeymap(prefs.keys); applyCamera(); toMenu(); }, onBack: () => { setKeymap(prefs.keys); toMenu(); } }), // unsaved key changes are dropped
     onPlaybook: () => playbookScreen({ screens, teams, onBack: toMenu }),
     onSaves: () => league.saves(0, toMenu),
+    onCommunity: () => onlineUI.community(),
+    onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
+    onAccount: () => onlineUI.account(),
   }, {
+    user: currentUser()?.username,
     focus: menuFocus, home: teams[prefs.home], away: teams[prefs.away], mine: teams[prefs.home], leagueName: league.slot ? league.name : null, teams, leagueLogo: LEAGUE.logo,
     franchise: league.franchise ? { team: teams[league.franchise.userTeam]?.name, year: league.franchise.year } : null,
   });

@@ -49,6 +49,7 @@
     "@fontsource/staatliches": "^5.3.0",
     "@fontsource/teko": "^5.3.0",
     "@mediapipe/tasks-vision": "^0.10.21",
+    "@supabase/supabase-js": "^2.120.0",
     "three": "^0.186.1"
   },
   "devDependencies": {

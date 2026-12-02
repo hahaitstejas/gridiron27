@@ -2154,3 +2154,14 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .dlg-key.on { box-shadow: inset 0 -3px 0 #50c878; }
 .dlg-keys.num { max-width: 360px; margin: 0 auto; }
 .dlg-keys.num .dlg-key.wide { font-size: 17px; }
+
+/* UPDATE 6.0: Community Files (ui/online.js) — the focused file's card over the table, sort chips, your own uploads marked. */
+.cf-head { min-height: 150px; padding: 18px 26px; margin-bottom: 10px; background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); border-radius: 4px; }
+.cf-title { font: 700 34px/1.05 var(--fo); letter-spacing: 1px; text-transform: uppercase; color: #fff; }
+.cf-by { margin-top: 4px; font: 500 16px var(--fo); letter-spacing: 1px; color: rgba(255,255,255,0.65); }
+.cf-desc { margin-top: 10px; font: 400 17px/1.35 var(--fb, sans-serif); color: rgba(255,255,255,0.85); max-width: 900px; }
+.cf-stats { margin-top: 10px; display: flex; gap: 22px; font: 500 15px var(--fo); letter-spacing: 1px; color: rgba(255,255,255,0.7); text-transform: uppercase; }
+.cf-stats b { font-size: 22px; color: #fff; margin-right: 4px; }
+.cf-screen .rt-chip { opacity: 0.55; }
+.cf-screen .rt-chip.on { opacity: 1; background: #fff; color: #0b0d12; }
+.cf-screen .rt-row.mine .rt-c.name::after { content: '  · YOURS'; font-size: 12px; opacity: 0.6; }

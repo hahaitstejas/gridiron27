@@ -121,6 +121,7 @@ export const ICONS = {
   play: svg('<path d="M7 4l13 8-13 8z"/>'),
   clock: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'),
   chart: svg('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"/>'),
   people: svg('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M14 15c1-1 2-1.5 3-1.5 2.5 0 5 1.5 5 5"/>'),
   replay: svg('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 3v4h4"/><path d="M10 9l5 3-5 3z"/>'),
   exit: svg('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>'),
@@ -316,7 +317,7 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits } = acts;
+    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
@@ -329,6 +330,10 @@ export class Screens {
       { label: 'Edit League', icon: 'board', crumbs: ['Rosters', 'Teams', 'Depth Charts', 'Playbook'],
         blurb: 'Your league, your way: rosters and ratings, teams, logos and uniforms, depth charts, spreadsheets and saves, and your own plays.',
         cards: [['Rosters', 'people', onRosters], ['Teams & League', 'shield', onLeague], ['Playbook', 'clipboard', onPlaybook], ['Saves', 'disk', onSaves]] },
+      { label: 'Online', icon: 'globe', crumbs: ['Community Files', 'Cloud Saves', 'Account'],
+        blurb: info.user ? `Signed in as ${info.user}. Download leagues other players made, share yours, and keep your saves on any computer.`
+          : 'Download leagues other players made and share yours. Sign in (optional) to keep your saves and franchises on any computer.',
+        cards: [['Community Files', 'people', onCommunity], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits]] },

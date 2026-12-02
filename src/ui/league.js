@@ -59,8 +59,31 @@ export class LeagueUI {
 
   async saveNow(slot = this.slot) {
     if (!slot) { slot = await this.newSlotName(); this.slot = slot; setActiveSlot(slot); }
-    await writeSave(slot, serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise }));
+    const data = serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise });
+    await writeSave(slot, data);
     this.status = `Saved "${this.name}" ${new Date().toLocaleTimeString()}`;
+    this.onSaved?.(slot, this.name, data); // signed in: the cloud backup (ui/online.js cloudAutoBackup)
+  }
+
+  /** Make the save in `slot` the current league. */
+  async loadSlot(slot) {
+    const L = deserializeLeague(await readSave(slot));
+    this.slot = slot; setActiveSlot(slot);
+    if (L.playAs !== null) this.prefs.home = L.playAs;
+    this.franchise = L.franchise;
+    await this.replaceLeague(L.teams, L.name);
+    this.status = `Loaded "${L.name}"`;
+    return L;
+  }
+
+  /** A league from outside (an imported file, a community download) becomes the current league in a new save slot. */
+  async adoptLeague(L, name = L.name) {
+    if (L.playAs !== null) this.prefs.home = L.playAs;
+    this.franchise = L.franchise || null;
+    await this.replaceLeague(L.teams, name || L.name);
+    this.slot = await this.newSlotName(); setActiveSlot(this.slot);
+    await this.saveNow();
+    this.status = `Now playing "${this.name}"`;
   }
 
   async newSlotName() {
@@ -152,15 +175,7 @@ export class LeagueUI {
       const it = add(`${active ? '● ' : ''}${s.name}`, `${active ? 'Current league · ' : 'A to load · '}X to delete · saved ${s.savedAt ? new Date(s.savedAt).toLocaleString() : '?'}`, async () => {
         if (active) return;
         if (!await confirmBox(`Load "${s.name}"? Unsaved changes to the current league are already autosaved.`)) return;
-        const data = await readSave(s.slot);
-        try {
-          const L = deserializeLeague(data);
-          this.slot = s.slot; setActiveSlot(s.slot);
-          if (L.playAs !== null) this.prefs.home = L.playAs;
-          this.franchise = L.franchise;
-          await this.replaceLeague(L.teams, L.name);
-          this.status = `Loaded "${L.name}"`;
-        } catch (e) { notice(`Couldn't load that save: ${e.message}`); }
+        try { await this.loadSlot(s.slot); } catch (e) { notice(`Couldn't load that save: ${e.message}`); }
         this.saves(0);
       });
       it.deleteSave = async () => {
@@ -178,13 +193,8 @@ export class LeagueUI {
       const f = await pickFile('.json,application/json');
       if (!f) return;
       try {
-        const L = deserializeLeague(JSON.parse(f.data));
-        if (L.playAs !== null) this.prefs.home = L.playAs;
-        this.franchise = L.franchise;
-        await this.replaceLeague(L.teams, L.name);
-        this.slot = await this.newSlotName(); setActiveSlot(this.slot);
-        await this.saveNow();
-        this.status = `Imported "${L.name}"`;
+        await this.adoptLeague(deserializeLeague(JSON.parse(f.data)));
+        this.status = `Imported "${this.name}"`;
       } catch (e) { notice(`That file couldn't be imported: ${e.message}`); }
       this.saves(0);
     });

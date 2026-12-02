@@ -1,0 +1,286 @@
+// Online (UPDATE 6.0): the home screen's Online mode: Account (sign up / in / out, optional: only online features need
+// it), Cloud Saves (your leagues and franchises on any computer) and Community Files (league files other players made:
+// name, username, downloads, likes; download one to play it, like, report, upload your own). Data: src/online/backend.js.
+import { el } from './nav.js';
+import { ICONS } from './screens.js';
+import { ask, confirmBox, notice } from './dialog.js';
+import {
+  onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
+  listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB,
+} from '../online/backend.js';
+import { serializeLeague, deserializeLeague } from '../data/league.js';
+import { listSaves, writeSave } from '../data/storage.js';
+
+// A file from a stranger: no markup in any text (some screens build HTML from names). Image data URLs stay as they are.
+function clean(v, key = '') {
+  if (typeof v === 'string') return key === 'dataUrl' || v.startsWith('data:image/') ? v : v.replace(/[<>]/g, '');
+  if (Array.isArray(v)) return v.map((x) => clean(x));
+  if (v && typeof v === 'object') { for (const k of Object.keys(v)) v[k] = clean(v[k], k); return v; }
+  return v;
+}
+
+const SORTS = [['new', 'Newest'], ['downloads', 'Most Downloaded'], ['likes', 'Most Liked'], ['mine', 'My Uploads']];
+const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const ago = (iso) => {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (!(s >= 0)) return '';
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+};
+// A loading / working line while a request is out.
+const busy = (screens, text) => { screens.frame('mono-screen rx-screen', el('h1', { text: 'Online' }), el('div.rx-status', { text })); screens.nav.set([], {}); };
+
+export class OnlineUI {
+  /** ctx: { screens, league (LeagueUI), onExit } */
+  constructor(ctx) { this.ctx = ctx; this.sort = 0; this.q = ''; }
+
+  get screens() { return this.ctx.screens; }
+
+  tile(label, sub, icon, fn) {
+    const t = el('div.rx-tile', {}, el('div.rx-title', { text: label }), el('div.rx-sub', { text: sub }), el('div.rx-ico', { html: ICONS[icon] || '' }));
+    t.activate = fn;
+    return t;
+  }
+
+  /** Online hub: Account, Cloud Saves, Community Files. */
+  hub(focus = 0) {
+    const S = this.screens;
+    S.extraButtons = null;
+    if (!onlineReady()) {
+      S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),
+        el('div.rx-status', { text: "Online isn't switched on in this copy of the game yet. Everything else works offline as usual." }),
+        el('div.rx-grid', {}),
+        el('div.mm2-bar', { html: '<span><b class="btn B">B</b> BACK</span>' }));
+      S.nav.set([], { onBack: this.ctx.onExit });
+      return;
+    }
+    const u = currentUser();
+    const tiles = [
+      this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
+      this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
+      this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
+    ];
+    S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),
+      el('div.rx-status', { text: u ? `Signed in as ${u.username}` : 'Not signed in: you can still browse and download community files' }),
+      el('div.rx-grid', {}, tiles),
+      el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));
+    S.nav.set(tiles, { spatial: true, index: focus, onBack: this.ctx.onExit });
+  }
+
+  /** Sign in / create an account (username + password), or the signed-in player's page. `then` runs after a sign-in. */
+  account(then = null) {
+    const S = this.screens;
+    S.extraButtons = null;
+    const u = currentUser();
+    const back = () => this.hub(2);
+    if (u) {
+      const tiles = [
+        this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
+        this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = 3; this.community(); }),
+        this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
+          if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
+          await signOut(); this.hub(2);
+        }),
+      ];
+      S.frame('mono-screen rx-screen', el('h1', { text: u.username }), el('div.rx-status', { text: 'Your Gridiron 27 account' }), el('div.rx-grid', {}, tiles),
+        el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));
+      S.nav.set(tiles, { spatial: true, onBack: back });
+      return;
+    }
+    const form = { username: this.lastName || '', password: '' };
+    const row = (label, get, fn) => {
+      const val = el('span.opt-val');
+      const r = el('div.opt-row', {}, el('span.opt-label', { text: label }), val);
+      r.draw = () => { val.textContent = get(); };
+      r.activate = async () => { await fn(); r.draw(); };
+      r.draw();
+      return r;
+    };
+    const go = async (create) => {
+      if (!form.username || !form.password) { notice('Enter a username and a password first.'); return; }
+      this.lastName = form.username;
+      busy(S, create ? 'Creating your account…' : 'Signing in…');
+      try {
+        await (create ? signUp : signIn)(form.username, form.password);
+        if (create) await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' });
+        if (then) then(); else this.hub(2);
+      } catch (e) { await notice(e.message, { title: create ? "Couldn't create the account" : "Couldn't sign in" }); this.account(then); }
+    };
+    const rows = [
+      row('Username', () => form.username || '—', async () => { const v = await ask('Username (3-20 letters, numbers or _)', form.username, { max: 20 }); if (v !== null) form.username = v.trim(); }),
+      row('Password', () => (form.password ? '•'.repeat(form.password.length) : '—'), async () => { const v = await ask('Password (6+ characters)', '', { secret: true, max: 64 }); if (v !== null) form.password = v; }),
+    ];
+    const signInBtn = Object.assign(el('div.start-btn', { text: 'Sign In' }), { activate: () => go(false) });
+    const createBtn = Object.assign(el('div.start-btn', { text: 'Create Account' }), { activate: () => go(true) });
+    S.frame('setup-screen', el('h1', { text: 'Account' }),
+      el('div.league-status', { text: 'Optional. An account keeps your saves in the cloud and lets you share files with the community. Playing offline never needs one.' }),
+      el('div.setup-opts', {}, ...rows, signInBtn, createBtn),
+      el('div.setup-help', { html: '<b class="btn A">A</b> edit / select &nbsp; <b class="btn B">B</b> back' }));
+    S.nav.set([...rows, signInBtn, createBtn], { columns: 1, onBack: back });
+  }
+
+  // ---------- cloud saves ----------
+  async cloud(focus = 0) {
+    const S = this.screens;
+    const L = this.ctx.league;
+    busy(S, 'Loading your cloud saves…');
+    let list;
+    try { list = await listCloudSaves(); } catch (e) { await notice(e.message); this.hub(1); return; }
+    const local = new Map((await listSaves()).map((s) => [s.slot, s]));
+    const tiles = [];
+    tiles.push(this.tile('Back Up This League', `"${L.name}"${L.franchise ? ' (franchise)' : ''} → the cloud`, 'disk', async () => {
+      busy(S, 'Uploading…');
+      try {
+        if (!L.slot) await L.saveNow();
+        await pushCloudSave(L.slot, L.name, serializeLeague(L.teams, { name: L.name, playAs: L.prefs.home, franchise: L.franchise }));
+        await notice(`"${L.name}" is saved online. Sign in on another computer and open Cloud Saves to play it there.`, { title: 'Backed up' });
+      } catch (e) { await notice(e.message, { title: "Couldn't upload" }); }
+      this.cloud(0);
+    }));
+    for (const c of list) {
+      const t = this.tile(c.name || c.slot, `${size(c.size)} · saved ${ago(c.updated_at)}${local.has(c.slot) ? ' · also on this computer' : ''}`, 'disk', async () => {
+        const here = local.get(c.slot);
+        if (!await confirmBox(here ? `Download "${c.name}" and load it? It replaces this computer's copy of that save.` : `Download "${c.name}" and load it?`, { yes: 'Download & Load' })) return;
+        busy(S, 'Downloading…');
+        try {
+          const data = await pullCloudSave(c.slot);
+          await writeSave(c.slot, data);
+          await L.loadSlot(c.slot);
+          await notice(`Loaded "${c.name}".${data.franchise ? ' Its franchise is under Franchise → Create / Load.' : ''}`);
+        } catch (e) { await notice(e.message, { title: "Couldn't download" }); }
+        this.cloud(tiles.indexOf(t));
+      });
+      t.del = async () => {
+        if (!await confirmBox(`Delete the cloud copy of "${c.name}"? Copies on your computers stay.`, { yes: 'Delete', danger: true })) return;
+        try { await deleteCloudSave(c.slot); } catch (e) { await notice(e.message); }
+        this.cloud(0);
+      };
+      tiles.push(t);
+    }
+    S.frame('mono-screen rx-screen', el('h1', { text: 'Cloud Saves' }),
+      el('div.rx-status', { text: list.length ? `${list.length} save${list.length > 1 ? 's' : ''} online · leagues you save while signed in back up by themselves` : 'Nothing online yet: back up a league, or just keep playing (saves back up while you\'re signed in)' }),
+      el('div.rx-grid', {}, tiles),
+      el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> DELETE</span><span><b class="btn B">B</b> BACK</span>' }));
+    S.nav.set(tiles, { spatial: true, index: Math.min(focus, tiles.length - 1), onBack: () => this.hub(1) });
+    S.extraButtons = (f) => { if (f.pressed.X) S.nav.current?.del?.(); };
+  }
+
+  // ---------- community files ----------
+  async community(focus = 0) {
+    const S = this.screens;
+    busy(S, 'Loading community files…');
+    const [sortKey, sortName] = SORTS[this.sort];
+    let files;
+    try {
+      if (sortKey === 'mine' && !currentUser()) files = [];
+      else files = await listCommunity({ sort: sortKey, q: this.q });
+    } catch (e) { await notice(e.message, { title: "Couldn't load community files" }); this.hub(0); return; }
+    const head = el('div.cf-head');
+    const show = (f) => {
+      head.innerHTML = '';
+      if (!f) { head.append(el('div.cf-title', { text: sortKey === 'mine' && !currentUser() ? 'Sign in to see your uploads' : 'No files here yet' }), el('div.cf-desc', { text: 'Press X to share your league with everyone.' })); return; }
+      head.append(el('div.cf-title', { text: f.title }), el('div.cf-by', { text: `by ${f.username} · ${ago(f.created_at)} · ${size(f.size)}` }),
+        el('div.cf-desc', { text: f.description || 'No description.' }),
+        el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
+    };
+    const items = files.map((f) => {
+      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, f.username, f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
+      it.onfocusitem = () => show(f);
+      it.activate = () => this.fileActions(f, files.indexOf(f));
+      return it;
+    });
+    S.frame('mono-screen rt-screen cf-screen', head,
+      el('div.rt-filters', {}, el('div.rt-title', { text: 'Community Files' }),
+        SORTS.map(([, n], i) => el(`div.rt-chip${i === this.sort ? '.on' : ''}`, { text: n })),
+        this.q ? el('div.rt-chip.on', { text: `"${this.q}"` }) : null,
+        el('div.rt-count', { text: `${files.length} file${files.length === 1 ? '' : 's'}` })),
+      el('div.rt-table', {}, el('div.rt-row.rt-head', {}, ['File', 'By', 'Downloads', 'Likes', 'Size'].map((h, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: h }))),
+        el('div.rt-body', {}, items.length ? items : el('div.rt-empty', { text: 'No files.' }))),
+      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> ${sortName.toUpperCase()}</span><span><b class="btn X">X</b> SHARE YOUR LEAGUE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
+    S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: () => { S.extraButtons = null; this.hub(0); },
+      onTab: (d) => { this.sort = (this.sort + d + SORTS.length) % SORTS.length; this.community(0); } });
+    if (!items.length) show(null);
+    S.extraButtons = async (f) => {
+      if (f.pressed.X) { S.extraButtons = null; await this.share(); }
+      else if (f.pressed.Y) {
+        S.extraButtons = null;
+        const v = await ask('Search files (title or username)', this.q, { max: 40 });
+        if (v !== null) this.q = v.trim();
+        this.community(0);
+      }
+    };
+  }
+
+  /** A on a file: download & play, like, report / delete. */
+  fileActions(f, index) {
+    const S = this.screens;
+    const back = () => this.community(index);
+    const u = currentUser();
+    const items = [
+      ['Download & Play', async () => {
+        if (!await confirmBox(`Download "${f.title}" by ${f.username} and load it? It becomes a new save; your current league stays in its own save.`, { yes: 'Download' })) return;
+        busy(S, 'Downloading…');
+        try {
+          const text = await downloadCommunity(f);
+          const L = deserializeLeague(clean(JSON.parse(text)));
+          L.franchise = null; // a shared league starts clean
+          await this.ctx.league.adoptLeague(L, `${f.title}`);
+          await notice(`"${f.title}" is your league now. Play Now, Franchise and the editors all use it; your old league is still under Saves.`, { title: 'Downloaded' });
+        } catch (e) { await notice(e.message, { title: "Couldn't use that file" }); }
+        back();
+      }],
+      u && ['Like', async () => {
+        try { f.liked = await toggleLike(f); } catch (e) { await notice(e.message); }
+        back();
+      }, f.liked ? 'You like it: A to unlike' : 'Show the maker some love'],
+      u && !f.mine && ['Report', async () => {
+        if (!await confirmBox(`Report "${f.title}"? Use this for files that are broken, offensive or not a league. Five reports hide a file.`, { yes: 'Report', danger: true })) return;
+        try { await reportFile(f); await notice('Thanks, it\'s reported.'); } catch (e) { await notice(e.message); }
+        back();
+      }],
+      f.mine && ['Delete', async () => {
+        if (!await confirmBox(`Delete "${f.title}" from the community? It can't be undone.`, { yes: 'Delete', danger: true })) return;
+        try { await deleteCommunity(f); } catch (e) { await notice(e.message); }
+        this.community(0);
+      }],
+      !u && ['Sign in to like or report', () => this.account(() => this.community(index))],
+    ].filter(Boolean);
+    S.root.querySelector('.rx-actions')?.remove();
+    const els = items.map(([label, fn, note]) => { const it = el('div.rx-act', {}, el('span', { text: label }), note ? el('small', { text: note }) : null); it.activate = fn; return it; });
+    S.root.append(el('div.rx-actions', {}, el('div.rx-acth', { text: f.title }), el('div.rx-actlist', {}, els)));
+    S.extraButtons = null;
+    S.nav.set(els, { columns: 1, onBack: back });
+  }
+
+  /** X on Community Files: share the current league (title + description). */
+  async share() {
+    if (!currentUser()) { await notice('Sign in to share files (it shows your username on them).', { title: 'Sign in first' }); this.account(() => this.community(0)); return; }
+    const L = this.ctx.league;
+    const title = await ask('File name (what players see in the list)', L.name, { max: 60 });
+    if (title === null || !title.trim()) { this.community(0); return; }
+    const desc = await ask('Description (optional): what makes it special?', '', { max: 300 });
+    if (desc === null) { this.community(0); return; }
+    const data = serializeLeague(L.teams, { name: title.trim(), playAs: L.prefs.home }); // the league only: no franchise
+    const text = JSON.stringify(data);
+    if (!await confirmBox(`Share "${title.trim()}" (${size(text.length)}, ${L.teams.length} teams) with everyone as ${currentUser().username}?`, { yes: 'Share' })) { this.community(0); return; }
+    busy(this.screens, 'Uploading…');
+    try {
+      await uploadCommunity({ title, description: desc, kind: 'league', data: text });
+      await notice('Shared! It\'s at the top of Newest.', { title: 'Uploaded' });
+      this.sort = 0;
+    } catch (e) { await notice(`${e.message}${/limit|large|size/i.test(e.message) ? ` (max ${MAX_FILE_MB} MB)` : ''}`, { title: "Couldn't upload" }); }
+    this.community(0);
+  }
+}
+
+/** League autosaves back up to the cloud while signed in (at most once every 20 s per save). */
+export function cloudAutoBackup(league) {
+  const due = new Map();
+  league.onSaved = (slot, name, data) => {
+    if (!currentUser() || !slot) return;
+    clearTimeout(due.get(slot));
+    due.set(slot, setTimeout(() => { due.delete(slot); pushCloudSave(slot, name, data).catch((e) => console.warn('cloud backup:', e.message)); }, 20000));
+  };
+}
+

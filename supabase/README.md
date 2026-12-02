@@ -1,0 +1,44 @@
+# Gridiron 27 online setup (Supabase)
+
+The online features (accounts, cloud saves, Community Files) run on a free Supabase project. The game works
+without it: until the keys below are in `src/online/config.js`, the Online menu just says it isn't switched on.
+
+## One-time setup (about 10 minutes)
+
+1. Go to https://supabase.com and click **Start your project**. Sign in with GitHub.
+2. Click **New project**. Name: `gridiron27`. Make up a database password and keep it somewhere safe.
+   Pick the region closest to you. Free plan. Click **Create new project** and wait about 2 minutes.
+3. Left sidebar → **SQL Editor** → **New query**. Paste everything in `supabase/schema.sql`, then click **Run**.
+   It should say "Success. No rows returned".
+4. Left sidebar → **Authentication** → **Sign In / Providers** → **Email**. Turn **Confirm email** OFF and save.
+   (Players sign up with a username, not an email, so nobody could click a confirmation link.)
+5. Left sidebar → **Project Settings** → **API Keys** (or **Data API**). Copy:
+   - the **Project URL** (looks like `https://abcd1234.supabase.co`)
+   - the **anon / public** key (a long string starting with `eyJ` or `sb_publishable_`)
+
+   Both are safe to share and to ship in the game: the database rules in `schema.sql` decide what each player can
+   read or change. **Never** share the `service_role` / secret key.
+6. Put them in `src/online/config.js` (or send them to Claude to do it), commit, and every build (web, itch, Mac
+   app) has online features.
+
+## What's stored
+
+| Table / bucket | What | Who can see it |
+|---|---|---|
+| `profiles` | username per account | everyone |
+| `cloud_saves` + `saves` bucket | your league / franchise saves | only you |
+| `community_files` + `community` bucket | shared league files: name, username, downloads, likes | everyone; only the uploader can delete |
+| `community_likes`, `community_reports` | one like / report per player per file; 5 reports hide a file | likes: everyone; reports: nobody |
+
+Free plan limits (late 2026): 500 MB database, 1 GB file storage, 5 GB downloads a month, 50,000 monthly users. A
+league file is ~0.5-1 MB, so about 1,000 shared leagues fit before storage needs a look.
+
+## Moderation
+
+Supabase dashboard → **Table Editor** → `community_files`: set `hidden` to true to hide a file, or delete the row.
+Delete a player under **Authentication** → **Users**.
+
+## Testing without a project
+
+Add `?mockOnline` to the game's URL (or run `localStorage.setItem('g27.mockOnline', '1')` in the browser console):
+the same screens run against a fake server kept in that browser's storage.

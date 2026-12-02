@@ -72,10 +72,10 @@ const DIGITS = ['789', '456', '123', '-0.'];
  * Text (or number) entry. Type on a physical keyboard into the box, or use the on-screen keys with the controller:
  * A types the focused key, X deletes, Y space, Menu / Done accepts, B cancels. Resolves the text, or null on cancel.
  */
-export function ask(label, value = '', { type = 'text', max = 60, title = '' } = {}) {
+export function ask(label, value = '', { type = 'text', max = 60, title = '', secret = false } = {}) {
   return open((box, d, close) => {
     const num = type === 'number';
-    const input = el('input.dlg-input', { type: 'text', spellcheck: 'false', autocomplete: 'off' });
+    const input = el('input.dlg-input', { type: secret ? 'password' : 'text', spellcheck: 'false', autocomplete: secret ? 'current-password' : 'off' });
     input.value = value == null ? '' : String(value);
     input.maxLength = max;
     let caps = !num && !input.value; // first letter capitalised

@@ -253,7 +253,8 @@ def jersey_push(v, co, n):
     padz = smooth01(Z_SH - 0.30, Z_SH - 0.12, co.z)
     cap = smooth01(SH_X * 0.35, SH_X * 1.05, abs(co.x)) * (1 - smooth01(SH_X * 1.15, SH_X * 1.6, abs(co.x)))
     top = max(0.0, n.z)  # less push straight up: the pads' crest is flat and low
-    return 0.012 + 0.065 * padz * (1 - 0.55 * top) + 0.035 * cap * padz
+    front = max(0.0, -n.y)  # the chest plate sits closer than the back plate (it bulged forward: the user, Dec 2)
+    return 0.012 + 0.065 * padz * (1 - 0.55 * top) * (1 - 0.55 * front) + 0.035 * cap * padz
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
 
 def box_torso(o):
@@ -306,7 +307,7 @@ def shape_jersey(o):
         w = 1 - smooth01(SH_X * 0.85, SH_X * 1.6, abs(c.x))        # the chest and back panels, easing into the sides
         curve = 0.05 * (c.x / max(SH_X, 1e-3)) ** 2                # plates curve gently around the body
         if c.y < 0:  # front plate
-            tgt = front - 0.012 + curve
+            tgt = front + 0.004 + curve
             c.y = c.y + (min(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y > tgt)
         else:        # back plate
             tgt = back + 0.012 - curve

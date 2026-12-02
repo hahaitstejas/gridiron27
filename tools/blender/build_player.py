@@ -135,7 +135,28 @@ for k, d in enumerate(acc):
 mod = body.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
 body.parent = rig
 mat = bpy.data.materials.new('Skin'); mat.use_nodes = True
-mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.55, 0.38, 0.28, 1)
+mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.36, 0.22, 0.14, 1)  # medium brown (per player in the game)
+
+# Football arms (madden04.*: big forearms, thick upper arms): push the arm skin out along its normals, most in the middle of
+# each segment (biceps / triceps belly, forearm muscle near the elbow), tapering to the joints so elbows / wrists stay slim.
+def beef_arms():
+    names = {g.index: g.name for g in body.vertex_groups}
+    for v in me.vertices:
+        w_up = sum(g.weight for g in v.groups if names[g.group].startswith('upperarm'))
+        w_lo = sum(g.weight for g in v.groups if names[g.group].startswith('lowerarm'))
+        if w_up + w_lo < 0.3: continue
+        sd = 'l' if v.co.x > 0 else 'r'
+        a, e, h = (rig.data.bones[n].head_local for n in (f'upperarm_{sd}', f'lowerarm_{sd}', f'hand_{sd}'))
+        if w_up >= w_lo:
+            t = (v.co - a).dot(e - a) / (e - a).length_squared
+            k = 0.010 * math.sin(math.pi * min(1, max(0, t)))            # up to 1 cm at mid upper arm
+        else:
+            t = (v.co - e).dot(h - e) / (h - e).length_squared
+            k = 0.009 * max(0.0, 1 - abs(t - 0.28) / 0.6) ** 1.5        # forearm muscle, high on the forearm
+        d = v.normal * k * min(1.0, w_up + w_lo)
+        v.co += d
+        for kb in me.shape_keys.key_blocks: kb.data[v.index].co += d  # shape keys hold the real positions
+beef_arms()
 mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.55
 me.materials.append(mat)
 

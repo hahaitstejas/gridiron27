@@ -29,11 +29,25 @@ export function carrierAI(sim, p, dt) {
   }
   // Clock management: when his team needs the clock stopped he works to the sideline and steps out (CPU carriers; not on
   // kicks or returns after a turnover).
-  const out = sim.cfg.clockOut && p.team === sim.offIdx && !sim.isKick;
+  // It's never worth stepping out short of the sticks on 3rd / 4th down (4th = turnover on downs), or with open field ahead
+  // (a free touchdown / big gain beats a stopped clock); he heads out only once a tackler is closing.
+  const ours = p.team === sim.offIdx && !sim.isKick;
+  let closest = 99, ahead = 99;
+  if (ours && (sim.cfg.clockOut || sim.cfg.clockIn)) {
+    for (const d of opp) {
+      const dd = Math.hypot(d.x - p.x, d.z - p.z);
+      closest = Math.min(closest, dd);
+      if ((d.x - p.x) * td > -1.5) ahead = Math.min(ahead, dd);
+    }
+  }
+  const fx = sim.cfg.firstDownX;
+  const pastSticks = fx === null || fx === undefined || (p.x - fx) * td >= 0.3;
+  const needSticks = (sim.down || 0) >= 3 && !pastSticks;
+  const out = sim.cfg.clockOut && ours && !needSticks && ahead < 7;
   const side = Math.sign(p.z) || 1;
-  let closest = 99;
-  if (out) for (const d of opp) closest = Math.min(closest, Math.hypot(d.x - p.x, d.z - p.z));
-  const outK = out ? (Math.abs(p.z) > 14 || closest < 4.5 ? 1.0 : 0.3) : 0;
+  const outK = out ? (closest < 4.5 ? 1.0 : Math.abs(p.z) > 18 ? 0.35 : 0) : 0;
+  // Protecting a lead late: stay in bounds so the clock keeps running.
+  const stayIn = sim.cfg.clockIn && ours;
   let bestA = base, bestS = -1e9, keepS = -1e9;
   for (const a0 of ANGLES) {
     const a = base + a0;
@@ -50,6 +64,7 @@ export function carrierAI(sim, p, dt) {
       }
       s -= Math.max(0, 3.2 - md) * (r < 2 ? 0.9 : r < 4 ? 0.6 : 0.3);
       if (Math.abs(pz) > HALF_WIDTH - 1) s += out && Math.sign(pz) === side ? 0.4 : -(1.5 + (Math.abs(pz) - HALF_WIDTH + 1));
+      else if (stayIn && Math.abs(pz) > HALF_WIDTH - 3.5) s -= 0.5;
     }
     if (outK) s += dz * side * outK;
     if (t.lastA !== undefined) s -= Math.abs(a - t.lastA) * 0.25;

@@ -250,7 +250,18 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   defense's timeouts), so a 4th-down kneel only happens when it ends the game / half, and `cpuTempo` lets the play clock run
   to 39.5 s in victory formation; trailing in Q4 inside 0:40 (or driving at the end of the half, or no timeouts in the drill)
   the CPU never runs (deep shots in its own end); `cfg.clockOut` (session: trailing / tied in Q4 inside 2:30, or Q2 inside
-  1:10 past its own 30) makes ball carriers work to the sideline and step out (carrier.js; ~17% of plays end out of bounds vs ~3%). `ai/difficulty.js`: Rookie / Pro / All-Pro / Legend — rating boosts per side
+  1:10 past its own 30) makes ball carriers work to the sideline and step out (carrier.js; ~17% of plays end out of bounds vs ~3%).
+  UPDATE 6.0 (the user: "won so many games because of this"): carriers never step out short of the sticks on 3rd / 4th down
+  (`cfg.firstDownX` / `sim.down`) or with open field ahead (no defender within 7 yds in front), and head out only once a tackler is
+  inside 4.5 yds; `cfg.clockIn` (leading in Q4 inside 5:00) keeps carriers off the sideline. `cfg.sidelinePass` (no timeouts and
+  the clock against the offense) makes the CPU QB favor throws near the sideline and avoid short middle completions (qb.js
+  `evaluateTarget`); no-timeout hurry-ups never run and weight sideline plays x6 (`sidelineHard`); a stopped clock inside 0:20 with
+  a comfortable tying / winning kick (0:12 before the half) kicks at once. `cpuTimeout` rewritten: never before the two-minute
+  warning, never when ahead, offense tied deep in its own end plays for OT, before the half only past its own 40 (or 25 with
+  30+ s). `node tools/clockbot.js [--reps 25]` sets up late-game situations headless (session.enterPlaycall after editing the
+  Match) and counts the mistakes: out-of-bounds short of the sticks 17 -> 6 per ~1,700 plays, timeouts before 2:00 9 -> 0,
+  runs with no timeouts 1 -> 0; trailing by 2 from its 30 with 1:40 and no timeouts scores ~40%. Penalty accept / decline was
+  audited on 13 situations (all sound: e.g. 3rd & 4 no gain + holding -> decline for 4th & 4). `ai/difficulty.js`: Rookie / Pro / All-Pro / Legend — rating boosts per side
   plus CPU reaction, accuracy, tackling, fumbles, blitz rate and play-call smarts.
 
 ### League management (Phase 4)

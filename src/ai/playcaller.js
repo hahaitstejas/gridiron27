@@ -99,6 +99,10 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   const lastShot = kickerMaxFG(m.teams[team], m, team, true) + (m.quarter === 2 ? 2 : 0);
   if ((m.quarter === 2 || q4) && m.clock < 8 && !m.clockRunning && fgDist <= lastShot && (m.quarter === 2 || (lead >= -3 && lead <= 0))) return getOffPlay('st_fg');
   if ((m.quarter === 2 || q4) && m.clock < 4 && m.clockRunning && fgDist <= lastShot) return getOffPlay('st_fg');
+  // The clock stopped, a makeable kick that ties / wins (or ends the half with points), little time: kick it now rather
+  // than risk one more play running the clock out.
+  const comfy = fgDistance(m.yardLine) <= kickerMaxFG(m.teams[team], m, team, false);
+  if (!m.clockRunning && comfy && m.down >= 2 && ((q4 && lead >= -3 && lead <= 0 && m.clock <= 20) || (m.quarter === 2 && m.clock <= 12))) return getOffPlay('st_fg');
 
   // Last play, too far for a kick, needing a touchdown: Hail Mary.
   const needTD = m.quarter === 2 ? fgDist > lastShot : q4 && lead < 0 && lead >= -8;
@@ -130,13 +134,14 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   if (style === 'power') run += 0.12; else if (style === 'spread') run -= 0.08; else if (style === 'airraid') run -= 0.14; else if (style === 'westcoast') run -= 0.04;
   run = clamp01(run);
   const desperate = (q4 && lead < 0 && m.clock <= 40) || (m.quarter === 2 && m.clock <= 20 && m.yardLine >= 40);
-  if (desperate || (drill && m.timeouts[team] === 0 && m.clockRunning)) run = 0;
+  // No timeouts in a hurry-up: a run in bounds burns 30+ seconds whether the clock is stopped now or not.
+  if (desperate || (drill && m.timeouts[team] === 0)) run = 0;
   const wantRun = rng.chance(run);
   return pickPlay(m, rng, {
     run: wantRun,
     deep: !wantRun && ((q4 && lead < -3 && m.clock <= 40 && m.yardLine < 70) || toGo >= 12 || style === 'airraid' || (m.inTwoMinutes && lead < 0 && m.yardLine < 60)) && rng.chance(style === 'airraid' ? 0.45 : 0.55),
     quick: !wantRun && (toGo <= 5 || (m.down === 3 && toGo <= 7) || style === 'westcoast' || style === 'spread') && rng.chance(style === 'westcoast' ? 0.75 : 0.6),
-    sideline: !wantRun && drill && m.timeouts[team] <= 1,
+    sideline: !wantRun && drill && m.timeouts[team] <= 1, sidelineHard: !wantRun && drill && m.timeouts[team] === 0,
     goalLine: m.yardLine >= 97,
     shortYardage: toGo <= 1,
   });
@@ -159,7 +164,7 @@ function pickPlay(m, rng, want) {
     else if (t.deep) w *= 0.4; // deep shots are a change-up, not the base offense
     if (t.pass && p.pa && !want.run && m.down >= 3) w *= 0.3; // nobody bites on play action on 3rd and long
     if (want.quick && t.quick) w *= 3;
-    if (want.sideline) w *= t.sideline ? 3 : 0.5;
+    if (want.sideline) w *= t.sideline ? (want.sidelineHard ? 6 : 3) : (want.sidelineHard ? 0.25 : 0.5);
     if (want.deep && t.quick) w *= 0.4;
     if (want.goalLine) w *= t.goalLine ? 3 : t.deep ? 0.2 : 1;
     if (want.shortYardage && t.sneak) w *= 3;
@@ -305,14 +310,29 @@ export function wantsIce(m, defTeam, kickTeam) {
   return clutch;
 }
 
-/** Should this team call a timeout right now (between plays)? */
+/**
+ * Should this team call a timeout right now (between plays, the clock running)? Only when stopping the clock buys something:
+ *  - never early, never with the clock already stopped, never right before the two-minute warning (a free stop),
+ *  - offense: trailing / tied late in the 4th (tied: only past its own 30, deep in its own end it plays for overtime), or
+ *    driving before the half (past its own 40, or past its 25 with 30+ s left); never when ahead,
+ *  - defense: only while trailing / tied in the 4th (to get the ball back), or before the half when the other team is backed
+ *    up in its own end (a punt could give us a shot); never when ahead.
+ */
 export function cpuTimeout(m, team) {
-  if (m.timeouts[team] <= 0 || !m.clockRunning || m.over) return false;
-  const late = (m.quarter === 2 && m.clock < 120) || (m.quarter >= 4 && m.clock < 150);
-  if (!late) return false;
+  if (m.timeouts[team] <= 0 || !m.clockRunning || m.over || m.phase !== 'scrimmage') return false;
+  const q4 = m.quarter >= 4, q2 = m.quarter === 2;
+  if (!(q2 && m.clock < 120) && !(q4 && m.clock < 150)) return false;
+  // The two-minute warning stops the clock for free: don't spend a timeout just before it.
+  if ((q2 || m.quarter === 4) && m.clock > 120 && !m.twoMinWarned?.[m.quarter]) return false;
   const lead = m.score[team] - m.score[1 - team];
-  const onOffense = m.possession === team;
-  if (onOffense) return lead <= 0 || m.quarter === 2 ? m.clock < 60 || (m.quarter === 2 && m.yardLine > 45) : false;
-  // Defense trailing (or tied/close) stops the clock to get the ball back.
-  return m.quarter >= 4 ? lead <= 8 && lead <= 0 || lead < 0 : m.clock < 60 && m.yardLine < 35;
+  if (m.possession === team) {
+    if (q4) {
+      if (lead > 0) return false;
+      if (lead === 0 && m.yardLine < 30) return false;
+      return m.clock < 75;
+    }
+    return m.yardLine >= 40 || (m.yardLine >= 25 && m.clock >= 30);
+  }
+  if (q4) return lead <= 0;
+  return lead <= 7 && m.yardLine < 30 && m.clock < 60;
 }

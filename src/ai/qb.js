@@ -49,6 +49,12 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
     else if (money && past < -1.5) score -= Math.min(1.2, (-past - 1.5) * 0.25);
   }
   if (Math.abs(pred.z) > 25.5) score -= 2;
+  // The clock is the enemy (trailing late with no timeouts, or the end of the half): throws near the sideline let the
+  // catcher step out; a catch in the middle keeps the clock running (unless it gets a big chunk / a first down's worth).
+  if (sim.cfg.sidelinePass && qb.team === sim.offIdx) {
+    const wide = Math.abs(pred.z);
+    if (wide > 17) score += 0.9; else if (wide < 11 && gain < 15) score -= 0.9;
+  }
   return { score, pred, T, dist, gain };
 }
 

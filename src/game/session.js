@@ -382,6 +382,11 @@ export class GameSession {
       // the 4th, or driving before the half).
       clockOut: m.phase === 'scrimmage' && ((m.quarter >= 4 && m.score[m.possession] <= m.score[1 - m.possession] && m.clock <= 150)
         || (m.quarter === 2 && m.clock <= 70 && m.yardLine >= 30)),
+      // With the clock against it and no timeouts to stop it, the CPU QB looks to the sideline (qb.js evaluateTarget).
+      sidelinePass: m.phase === 'scrimmage' && m.timeouts[m.possession] === 0 && ((m.quarter >= 4 && m.score[m.possession] <= m.score[1 - m.possession] && m.clock <= 150)
+        || (m.quarter === 2 && m.clock <= 70 && m.yardLine >= 30)),
+      // ...and the team protecting a lead late stays in bounds (keep the clock running).
+      clockIn: m.phase === 'scrimmage' && m.quarter >= 4 && m.score[m.possession] > m.score[1 - m.possession] && m.clock <= 300,
       lastGasp: m.phase === 'scrimmage' && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession] && m.score[1 - m.possession] - m.score[m.possession] <= 8)) && m.clock <= 6,
     });
     if (this.lock !== null) this.lockOn(this.sim);

@@ -306,6 +306,10 @@ def shape_jersey(o):
     o.modifiers.move(len(o.modifiers) - 1, 0)
     bpy.ops.object.modifier_apply(modifier=sm.name)
 shape_jersey(jersey)
+# One level of subdivision: rounder pads, and room for crisp trim lines (weights interpolate along).
+sd = jersey.modifiers.new('Sub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
+bpy.context.view_layer.objects.active = jersey; jersey.modifiers.move(len(jersey.modifiers) - 1, 0)
+bpy.ops.object.modifier_apply(modifier=sd.name)
 
 # Pants: from the hips (a bit above, under the jersey hem) to just below the knee; thigh pad and knee pad bumps.
 ARMS = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
@@ -354,53 +358,105 @@ WAIST = Z_HIP + 0.16
 cut(pants, Vector((0, 0, WAIST)), Vector((0, 0, 1)))                # waistband: a straight line
 cut(pants, Vector((0, 0, Z_KNEE - 0.06)), Vector((0, 0, -1)))       # pants bottom, just below the knee
 cut(socks, Vector((0, 0, Z_KNEE - 0.01)), Vector((0, 0, 1)))        # sock top, under the pants
-cut(jersey, Vector((0, 0, Z_HIP + 0.05)), Vector((0, 0, -1)))       # jersey hem, tucked inside the pants
+cut(jersey, Vector((0, 0, WAIST - 0.06)), Vector((0, 0, -1)))       # jersey hem, tucked inside the pants
 # Tuck: inside the waistband the jersey stays just under the pants (no cloth poking through at the belt line).
 bvh = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
 for v in jersey.data.vertices:
-    if v.co.z < WAIST + 0.03:
+    if v.co.z < WAIST + 0.015:
         hit = bvh.find_nearest(v.co)
         if hit[0] is None: continue
         p, n = hit[0], hit[1]
-        if (v.co - p).dot(n) > -0.006: v.co = p - n * 0.008
+        if (v.co - p).dot(n) > -0.012: v.co = p - n * 0.014
 jersey.data.update()
 
-# Trim (the 2003-era look in madden04.*: striped sleeve ends, a collar band, a side stripe on the pants, white wristbands).
-# Faces get a second material slot ("Trim" / "Stripe"): in the game every slot is just a uniform color, so teams recolor them.
-def add_mat(o, name, color, rough=0.6):
-    mt = bpy.data.materials.new(name); mt.use_nodes = True
-    b = mt.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = color; b.inputs['Roughness'].default_value = rough
-    o.data.materials.append(mt)
-    return len(o.data.materials) - 1
+# Trim (the 2003-era look in madden04.*: striped sleeve ends, a collar band, a side stripe down the pants). Painted per pixel
+# from a cylindrical UV map (u = angle around the body / the limb, v = height / distance along it), so stripes are exact lines
+# on any mesh. The game reads the same UVs: the colors are uniform parameters, the stripe layout is the texture's mask.
+import numpy as np
+TEX = 512
+def cyl_uv(o, axis_of):
+    """UV per loop: u = angle around the local axis (0..1), v = position along it (meters, raw)."""
+    me = o.data
+    uv = me.uv_layers.new(name='UVMap')
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            a, d = axis_of(co)
+            r = co - a
+            r = r - d * r.dot(d)
+            ang = math.atan2(r.x * (1 if co.x >= 0 else -1), -r.y)  # 0 = front, ±pi = back, mirrored per side
+            uv.data[li].uv = ((ang / (2 * math.pi)) % 1.0, (co - a).dot(d))
+    return uv
+def textured(o, name, paint, base_color):
+    """paint(px) -> mask image (TEX x TEX, 1 = trim); material mixes base / trim colors by it."""
+    img = bpy.data.images.new(name + 'Mask', TEX, TEX, alpha=False)
+    m = paint()
+    rgba = np.zeros((TEX, TEX, 4), np.float32); rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = m; rgba[..., 3] = 1
+    img.pixels.foreach_set(rgba.ravel())
+    img.filepath_raw = os.path.join(OUT, name + '_mask.png'); img.file_format = 'PNG'; img.save()
+    img.pack()  # inside the .blend / .glb too (the preview renders reload the saved file)
+    mt = o.data.materials[0]
+    nt = mt.node_tree
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; tx.interpolation = 'Linear'
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+    mix.inputs['A'].default_value = base_color; mix.inputs['B'].default_value = TRIM_C
+    nt.links.new(tx.outputs['Color'], mix.inputs['Factor'])
+    nt.links.new(mix.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
 TRIM_C = (0.95, 0.95, 0.95, 1)
-# Sleeves: two bands near the cuff (distance along the upper arm from the shoulder joint).
-ti = add_mat(jersey, 'JerseyTrim', TRIM_C)
-# Sleeve end: how far down the arm the cuff reaches (max t of the sleeve's vertices on the upper-arm axis).
-def arm_t(c, side):
-    a, e = jpos('upperarm_' + side), jpos('lowerarm_' + side)
-    return (c - a).dot(e - a) / (e - a).length_squared
-gi = {g.name: g.index for g in jersey.vertex_groups}
-def armw(f, side):
-    ids = [gi[n] for n in gi if n.startswith('upperarm') and n.endswith('_' + side)]
-    return sum(g.weight for vi in f.vertices for g in jersey.data.vertices[vi].groups if g.group in ids) / len(f.vertices)
-def on_sleeve(c): return abs(c.x) > SH_X * 1.05 and c.z < Z_SH + 0.02
-cuff = {s: max(arm_t(f.center, s) for f in jersey.data.polygons if (f.center.x > 0) == (s == 'l') and on_sleeve(f.center)) for s in ('l', 'r')}
-top = max(v.co.z for v in jersey.data.vertices)
-for f in jersey.data.polygons:
-    c = f.center
-    side = 'l' if c.x > 0 else 'r'
-    # (sleeve stripes: painted in the jersey texture in stage 3; the sleeve's faces are too coarse for clean bands)
-    if on_sleeve(c): continue
-    # collar band: the top 3 cm of the jersey around the neck opening
-    elif c.z > top - 0.035 and abs(c.x) < SH_X * 0.85: f.material_index = ti
-# Pants: a side stripe down the outside of each leg.
-si = add_mat(pants, 'PantsStripe', (0.07, 0.12, 0.32, 1))
-for f in pants.data.polygons:
-    c = f.center
-    side = 'l' if c.x > 0 else 'r'
-    hip = jpos('thigh_' + side)
-    ang = math.atan2(c.y - hip.y, abs(c.x) - abs(hip.x))  # 0 = straight out to the side
-    if abs(ang) < 0.16 and c.z < WAIST - 0.03: f.material_index = si
+JERSEY_C = (0.07, 0.12, 0.32, 1)
+# Jersey trim: a mask per vertex from 3D distances (exact lines, no UV seams): distance from the sleeve's cuff edge along
+# the arm (two stripes) and from the collar edge (a band). Stored as vertex colors "Trim" (the game reads it as an attribute).
+import bmesh as _bm
+bmj = _bm.new(); bmj.from_mesh(jersey.data)
+edge_v = {v.index for e in bmj.edges if e.is_boundary for v in e.verts}
+bmj.free()
+jv = jersey.data.vertices
+def on_sleeve_v(co): return abs(co.x) > SH_X * 1.0 and co.z < Z_SH + 0.04
+cuff_pts = [jv[i].co.copy() for i in edge_v if on_sleeve_v(jv[i].co) and abs(jv[i].co.x) > SH_X * 1.25]
+top_z = max(v.co.z for v in jv)
+collar_pts = [jv[i].co.copy() for i in edge_v if jv[i].co.z > Z_SH - 0.06 and abs(jv[i].co.x) < SH_X * 0.8]
+kc = kdtree.KDTree(len(cuff_pts)); [kc.insert(p, i) for i, p in enumerate(cuff_pts)]; kc.balance()
+kn = kdtree.KDTree(len(collar_pts)); [kn.insert(p, i) for i, p in enumerate(collar_pts)]; kn.balance()
+def band(d, a, b, soft=0.004): return smooth01(a - soft, a + soft, d) * (1 - smooth01(b - soft, b + soft, d))
+trim = []
+for v in jv:
+    t = 0.0
+    if on_sleeve_v(v.co) and cuff_pts:
+        d = kc.find(v.co)[2]
+        t = max(band(d, 0.018, 0.035), band(d, 0.05, 0.067))
+    if collar_pts:
+        d = kn.find(v.co)[2]
+        t = max(t, band(d, -1, 0.022))
+    trim.append(t)
+# Denser mesh where the lines are drawn would be ideal; the jersey is subdivided once so the bands stay crisp.
+ca = jersey.data.color_attributes.new('Trim', 'FLOAT_COLOR', 'POINT')
+for i, t in enumerate(trim): ca.data[i].color = (t, t, t, 1)
+nt = jersey.data.materials[0].node_tree
+at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'Trim'
+mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+mx.inputs['A'].default_value = JERSEY_C; mx.inputs['B'].default_value = TRIM_C
+nt.links.new(at.outputs['Fac'], mx.inputs['Factor'])
+nt.links.new(mx.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+# Pants: axis down each thigh, u = 0 at the front, the stripe at the outside (u = 0.25).
+def pants_axis(co):
+    s = 'l' if co.x > 0 else 'r'
+    a, e = jpos('thigh_' + s), jpos('calf_' + s)
+    return a, (e - a).normalized()
+puv = cyl_uv(pants, pants_axis)
+pme = pants.data
+for p_ in pme.polygons:
+    for li in p_.loop_indices:
+        u, v = puv.data[li].uv
+        puv.data[li].uv = (u, 0.5 + 0.45 * v / 0.6)
+def pants_mask():
+    m = np.zeros((TEX, TEX), np.float32)
+    c = int(0.25 * TEX); w = int(0.022 * TEX)
+    m[:, c - w:c + w] = 1
+    return m
+TRIM_SAVE = TRIM_C; TRIM_C = JERSEY_C
+textured(pants, 'Pants', pants_mask, (0.92, 0.92, 0.9, 1))
+TRIM_C = TRIM_SAVE
+
 # Wristbands: a band of the forearm just above the glove.
 wb = piece('Wristbands', lambda f: (lambda c, s: 0.70 < (c - jpos('lowerarm_' + s)).dot(jpos('hand_' + s) - jpos('lowerarm_' + s)) / (jpos('hand_' + s) - jpos('lowerarm_' + s)).length_squared < 0.97)(
     sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts), 'l' if f.calc_center_median().x > 0 else 'r') and fw(f, ('lowerarm',)) > 0.5,

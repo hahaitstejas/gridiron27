@@ -2177,3 +2177,12 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .cr-v { font: 400 16px/1.4 var(--fb, var(--fd)); color: rgba(255,255,255,0.82); }
 .cr-row.focused { background: #fff; color: #000; }
 .cr-row.focused .cr-v { color: #222; }
+
+/* UPDATE 6.0 overlap fix: the field goal chip / panel sits just above whichever scorebug layout is up (and the league ticker),
+   and the previous play's stat strips step aside while it's showing (both stack on the left end). */
+.with-ticker #kickchip { bottom: 110px; }
+body:has(#scorebug.pkg-bug .pk-box) #kickchip, body:has(#scorebug.pkg-bug .pk-shield) #kickchip { bottom: calc(5.938vw + 22px); }
+body:has(#scorebug.pkg-bug .pk-slim) #kickchip { bottom: calc(3.203vw + 22px); }
+.with-ticker:has(#scorebug.pkg-bug .pk-box) #kickchip, .with-ticker:has(#scorebug.pkg-bug .pk-shield) #kickchip { bottom: calc(5.938vw + 50px); }
+.with-ticker:has(#scorebug.pkg-bug .pk-slim) #kickchip { bottom: calc(3.203vw + 50px); }
+body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }

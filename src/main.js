@@ -838,13 +838,14 @@ function onSessionEvent(e) {
   }
   else if (e.type === 'result') {
     hud.statCard(e.statLines, session.teams);
-    // Big plays get a spotlight (gameplay 8 reference): camera close on the player, a lower third with his photo and line.
+    // Big plays get a spotlight (gameplay 8 reference): the camera close on the player. (UPDATE 6.0: the photo lower third
+    // that came with it is gone, the user's call; his line shows in the scorebug's stat strips like every play.)
     const r = e.result, sim = session.sim;
     if (r && sim && !session.fast && !session.practice && !session.watching && speed <= 1.5 && !r.touchdown && !r.kickType && !r.penalty) {
       const idx = r.interception ? r.intBy : r.sack ? r.tackler : (r.yards || 0) >= 20 && !r.turnover ? r.carrierId : null;
       const p = idx != null ? sim.players[idx] : null;
       const line = p && (e.statLines || []).find((l) => l.rid === p.rid);
-      if (p && line) { renderer.presentation.spotlight(idx, 2.6, renderer.rig.camera.position.clone()); hud.spotlight(line, session.teams); }
+      if (p && line) renderer.presentation.spotlight(idx, 2.6, renderer.rig.camera.position.clone());
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);

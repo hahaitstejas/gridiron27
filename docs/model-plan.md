@@ -1,0 +1,28 @@
+# Player model restart (Option A: Blender scripts)
+
+The user's call (Dec 2 2026): finish the player model first, then do animation once on top of it. No animation work until the
+model is signed off. Reference pictures for the look: `madden16.5` (jersey fit, sleeves, gloves), `madden16.7` (QB vs. lineman
+builds side by side), `madden16.9` (helmets, visors, arm gear close up) in the Drive folder. Look only: nothing copied.
+
+## How it's built
+Everything is a script, so any change is a re-run, not hand edits that get lost:
+
+```
+blender -b -P tools/blender/build_player.py -- <makehuman/data> art/model
+```
+
+(The same script runs with Python's `bpy` package, which is how it's built in the cloud: `pip install bpy==5.2.5`.)
+Blender 5.2 LTS (free) on a Mac opens `art/model/player_base.blend` to look around or tweak.
+
+## Stages
+1. **Body + rig (done Dec 2):** CC0 MakeHuman body, football build (muscle between average and max, a "Heavy" shape key for
+   linemen), 1.88 m, on a standard 60-bone game skeleton: pelvis, spine_01-03, neck_01, head, clavicles, upper / lower arms
+   with twist bones, hands with 15 finger bones, thighs / calves with twist bones, feet, balls. Weights folded from MakeHuman's
+   163-bone rig (4 per vertex). Out: `player_base.glb` + previews (`preview_*.png`, `pose_*.png` = a joint-bending check).
+2. **Uniform pieces (next):** jersey over real shoulder pads (cut at the hem and sleeves, room for the number areas), pants
+   with thigh / knee pads, socks, gloves, cleats, all modeled on this body and weighted to the same skeleton (Blender's
+   weight transfer + fixes at shoulders, elbows, knees). The helmet: the CC0 shell we already have, re-fit to the new head.
+3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.
+4. **Into the game:** the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
+   60 bones), and drops the old `buildhuman.mjs` / `body.js` patch-work. Faces (photo fitting) re-aimed at the new head.
+5. **Sign-off** by the user from renders and in-game screenshots → then animation (motion capture onto the 60 bones).

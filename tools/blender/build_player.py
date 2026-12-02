@@ -1,0 +1,181 @@
+# Gridiron 27 player model, stage 1 (the model restart, Dec 2026): an athletic body on a standard game skeleton.
+#
+#   blender -b -P tools/blender/build_player.py -- [makehuman/data dir] [out dir]
+#   (or, without Blender installed: pip install bpy==5.2.5, then python tools/blender/build_player.py -- ...)
+#
+# Source: the CC0 MakeHuman base mesh (hm08), its macro shape targets and its default 163-bone rig + weights
+# (github.com/makehumancommunity/makehuman). MakeHuman's bones are folded into a standard 60-bone humanoid (pelvis, 3 spine,
+# neck, head, clavicles, upper / lower arms with twist bones, hands with 15 finger bones, thighs / calves with twist bones,
+# feet, balls), so motion capture (CMU BVH, your own FreeMoCap recordings) maps onto it directly. The body is the athletic
+# male shape; a "Heavy" shape key holds the lineman build. Units: meters, Z up, facing -Y (Blender's front view).
+# Out: art/model/player_base.blend, player_base.glb, and preview renders (front / side / back) for review.
+# Stage 2 (next): the uniform pieces (jersey over shoulder pads, pants with thigh / knee pads, socks, gloves, cleats,
+# helmet) modeled on this body and weighted to the same skeleton.
+import bpy, bmesh, json, math, os, sys
+from mathutils import Vector, Matrix
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+DATA = argv[0] if len(argv) > 0 else '/home/user/makehumancommunity/makehuman/makehuman/data'
+OUT = argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'model')
+os.makedirs(OUT, exist_ok=True)
+HEIGHT = 1.88  # meters (6 ft 2 in); per-player height is a scale in the game
+
+# ---------------------------------------------------------------- load MakeHuman
+V, faces, group = [], [], ''
+with open(os.path.join(DATA, '3dobjs/base.obj')) as f:
+    for l in f:
+        if l.startswith('v '):
+            _, x, y, z = l.split()[:4]; V.append([float(x), float(y), float(z)])
+        elif l.startswith('g '):
+            group = l[2:].strip()
+        elif l.startswith('f ') and group == 'body':
+            faces.append([int(t.split('/')[0]) - 1 for t in l.split()[1:]])
+
+def target(name):
+    d = {}
+    with open(os.path.join(DATA, 'targets/macrodetails', name)) as f:
+        for l in f:
+            if not l.strip() or l[0] == '#': continue
+            i, x, y, z = l.split()[:4]; d[int(i)] = (float(x), float(y), float(z))
+    return d
+
+def mix(parts):
+    """The base mesh plus a weighted sum of target deltas."""
+    P = [v[:] for v in V]
+    for name, k in parts:
+        for i, d in target(name).items(): P[i] = [P[i][0] + d[0] * k, P[i][1] + d[1] * k, P[i][2] + d[2] * k]
+    return P
+
+# Football build, not a bodybuilder: muscle between average and max, a little extra height for longer limbs (the whole
+# figure is scaled to HEIGHT after, so this reads as leaner proportions). Heavy = the lineman: max weight at the same muscle.
+MUSCLE = 0.55
+ATH = mix([('universal-male-young-maxmuscle-averageweight.target', MUSCLE), ('universal-male-young-averagemuscle-averageweight.target', 1 - MUSCLE),
+           ('height/male-young-averagemuscle-averageweight-maxheight.target', 0.5)])
+HEAVY = mix([('universal-male-young-maxmuscle-maxweight.target', MUSCLE), ('universal-male-young-averagemuscle-maxweight.target', 1 - MUSCLE),
+             ('height/male-young-averagemuscle-averageweight-maxheight.target', 0.5)])
+skel = json.load(open(os.path.join(DATA, 'rigs/default.mhskel')))
+W = json.load(open(os.path.join(DATA, 'rigs/default_weights.mhw')))['weights']
+
+def joint(P, name):
+    ids = skel['joints'][name]
+    return [sum(P[i][k] for i in ids) / len(ids) for k in range(3)]
+
+# MakeHuman: decimeters, Y up, facing +Z  ->  Blender: meters, Z up, facing -Y.
+ys = [ATH[i][1] for f in faces for i in f]
+SCALE = HEIGHT / ((max(ys) - min(ys)) * 0.1)
+FLOOR = min(ys)
+def conv(p): return Vector((p[0] * 0.1 * SCALE, -p[2] * 0.1 * SCALE, (p[1] - FLOOR) * 0.1 * SCALE))
+
+# ---------------------------------------------------------------- the skeleton
+KEEP = {'root': 'pelvis', 'spine04': 'spine_01', 'spine03': 'spine_02', 'spine02': 'spine_03', 'neck01': 'neck_01', 'head': 'head'}
+FING = {1: 'thumb', 2: 'index', 3: 'middle', 4: 'ring', 5: 'pinky'}
+for mh, s in (('L', 'l'), ('R', 'r')):
+    KEEP.update({f'clavicle.{mh}': f'clavicle_{s}', f'upperarm01.{mh}': f'upperarm_{s}', f'upperarm02.{mh}': f'upperarm_twist_{s}',
+                 f'lowerarm01.{mh}': f'lowerarm_{s}', f'lowerarm02.{mh}': f'lowerarm_twist_{s}', f'wrist.{mh}': f'hand_{s}',
+                 f'upperleg01.{mh}': f'thigh_{s}', f'upperleg02.{mh}': f'thigh_twist_{s}', f'lowerleg01.{mh}': f'calf_{s}',
+                 f'lowerleg02.{mh}': f'calf_twist_{s}', f'foot.{mh}': f'foot_{s}', f'toe1-1.{mh}': f'ball_{s}'})
+    for k in range(1, 6):
+        for j in range(1, 4): KEEP[f'finger{k}-{j}.{mh}'] = f'{FING[k]}_0{j}_{s}'
+# MakeHuman's ".L" is the character's left (at +x in its frame = our left when he faces -Y? MakeHuman faces +Z, x+ = his left).
+bones = skel['bones']
+def kept_for(b):
+    """The kept bone a MakeHuman bone's weights fold into (toes into the ball, everything else into its nearest kept ancestor)."""
+    if b.startswith('toe') and b[-2:] in ('.L', '.R'): return KEEP['toe1-1' + b[-2:]]
+    while b and b not in KEEP: b = bones[b]['parent']
+    return KEEP.get(b, 'pelvis')
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+arm_data = bpy.data.armatures.new('PlayerRig')
+rig = bpy.data.objects.new('PlayerRig', arm_data)
+scene.collection.objects.link(rig)
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode='EDIT')
+eb = {}
+for mh, name in KEEP.items():
+    b = arm_data.edit_bones.new(name)
+    b.head = conv(joint(ATH, bones[mh]['head']))
+    b.tail = conv(joint(ATH, bones[mh]['tail']))
+    if (b.tail - b.head).length < 1e-4: b.tail = b.head + Vector((0, 0, 0.02))
+    eb[mh] = b
+for mh, b in eb.items():
+    p = bones[mh]['parent']
+    while p and p not in KEEP: p = bones[p]['parent']
+    if p: b.parent = eb[p]; b.use_connect = False
+# Rolls: a consistent convention so retargeted rotations behave (Z up along the body, the hands' palms down).
+bpy.ops.armature.select_all(action='SELECT')
+bpy.ops.armature.calculate_roll(type='GLOBAL_POS_Z')
+bpy.ops.object.mode_set(mode='OBJECT')
+
+# ---------------------------------------------------------------- the body mesh
+used = sorted({i for f in faces for i in f})
+remap = {v: k for k, v in enumerate(used)}
+me = bpy.data.meshes.new('PlayerBody')
+me.from_pydata([conv(ATH[i]) for i in used], [], [[remap[i] for i in f] for f in faces])
+me.update()
+body = bpy.data.objects.new('PlayerBody', me)
+scene.collection.objects.link(body)
+for p in me.polygons: p.use_smooth = True
+# Shape keys: Basis = athletic, Heavy = the lineman build.
+body.shape_key_add(name='Basis')
+hk = body.shape_key_add(name='Heavy', from_mix=False)
+for k, i in enumerate(used): hk.data[k].co = conv(HEAVY[i])
+# Weights: MakeHuman bone -> kept bone (summed), normalized per vertex, the 4 largest kept (glTF / GPU skinning).
+acc = [dict() for _ in used]
+for b, lst in W.items():
+    kb = kept_for(b) if b in bones else 'pelvis'
+    for vi, w in lst:
+        if vi in remap: d = acc[remap[vi]]; d[kb] = d.get(kb, 0) + w
+groups = {name: body.vertex_groups.new(name=name) for name in KEEP.values()}
+for k, d in enumerate(acc):
+    top = sorted(d.items(), key=lambda x: -x[1])[:4]
+    s = sum(w for _, w in top) or 1
+    if not top: top, s = [('pelvis', 1)], 1
+    for name, w in top: groups[name].add([k], w / s, 'REPLACE')
+mod = body.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
+body.parent = rig
+mat = bpy.data.materials.new('Skin'); mat.use_nodes = True
+mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.55, 0.38, 0.28, 1)
+mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.55
+me.materials.append(mat)
+
+# ---------------------------------------------------------------- report + save
+heights = [v.co.z for v in me.vertices]
+print(f'body: {len(me.vertices)} verts, {len(me.polygons)} faces, height {max(heights):.3f} m; bones {len(arm_data.bones)}')
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'player_base.blend'))
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player_base.glb'), export_format='GLB', use_selection=True, export_skins=True, export_morph=True, export_animations=False)
+
+# ---------------------------------------------------------------- preview renders (front / side / back, neutral studio)
+if '--no-render' not in sys.argv:
+    scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 24
+    scene.render.resolution_x, scene.render.resolution_y = 520, 760
+    world = bpy.data.worlds.new('W'); scene.world = world; world.use_nodes = True
+    world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.08, 0.09, 0.11, 1)
+    for name, loc, e in (('Key', (2.5, -3.0, 3.2), 800), ('Fill', (-3.0, -2.0, 1.8), 300), ('Rim', (0.5, 3.0, 2.6), 500)):
+        L = bpy.data.lights.new(name, 'AREA'); L.energy = e; L.size = 2.5
+        o = bpy.data.objects.new(name, L); o.location = loc; scene.collection.objects.link(o)
+        o.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scene.collection.objects.link(cam); scene.camera = cam
+    cam.data.lens = 70
+    for view, ang in (('front', 0), ('side', 90), ('back', 180), ('three_quarter', 35)):
+        a = math.radians(ang); d = 6.2
+        cam.location = (d * math.sin(a), -d * math.cos(a), 1.0)
+        cam.rotation_euler = (Vector((0, 0, 0.95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(OUT, f'preview_{view}.png')
+        bpy.ops.render.render(write_still=True)
+    # Rig check: a pose that bends every major joint (arm raised, elbow bent, a knee up, head turned, fingers curled).
+    pb = rig.pose.bones
+    def turn(name, axis, deg):
+        b = pb[name]; b.rotation_mode = 'XYZ'; r = list(b.rotation_euler); r['XYZ'.index(axis)] = math.radians(deg); b.rotation_euler = r
+    turn('upperarm_l', 'X', -70); turn('lowerarm_l', 'X', -60); turn('upperarm_r', 'Z', 40); turn('thigh_r', 'X', 70); turn('calf_r', 'X', -90)
+    turn('spine_02', 'X', 12); turn('head', 'Y', 25)
+    for f in ('index', 'middle', 'ring', 'pinky'):
+        for j in (1, 2, 3): turn(f'{f}_0{j}_r', 'X', 50)
+    for view, ang in (('pose_front', 20), ('pose_side', 80)):
+        a = math.radians(ang); d = 6.2
+        cam.location = (d * math.sin(a), -d * math.cos(a), 1.0)
+        cam.rotation_euler = (Vector((0, 0, 0.95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(OUT, f'{view}.png')
+        bpy.ops.render.render(write_still=True)
+print('done:', OUT)

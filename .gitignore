@@ -17,3 +17,4 @@ voice/ref_*.wav
 __pycache__/
 itch-update/
 itch-update.zip
+*.blend1

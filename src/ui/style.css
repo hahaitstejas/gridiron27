@@ -2186,3 +2186,10 @@ body:has(#scorebug.pkg-bug .pk-slim) #kickchip { bottom: calc(3.203vw + 22px); }
 .with-ticker:has(#scorebug.pkg-bug .pk-box) #kickchip, .with-ticker:has(#scorebug.pkg-bug .pk-shield) #kickchip { bottom: calc(5.938vw + 50px); }
 .with-ticker:has(#scorebug.pkg-bug .pk-slim) #kickchip { bottom: calc(3.203vw + 50px); }
 body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
+
+/* Cut-down screen (UPDATE 6.0, depth-chart style) */
+.cd-row { grid-template-columns: 50px 1fr 70px 70px 80px 90px !important; }
+.cd-count { font: 700 30px var(--fo); letter-spacing: 1px; }
+.cd-count.over { color: #e0605a; } .cd-count.ok { color: #6fd08c; }
+.dx-pos.cd-over span { color: #f0c060 !important; }
+.cd-hero { flex: none; }

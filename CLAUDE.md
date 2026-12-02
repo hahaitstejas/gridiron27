@@ -425,7 +425,10 @@ rounds}, history[], seed, offseason{step, …} }`.
   players keep `p.practiceSquad`, so `activeCount` (the Free Agents / hub roster counts too) skips them.
 - Opening cut-down (`trimRosters`, at `createFranchise` and once for older saves via `upgradeFranchise` / `f.trimmed`): CPU teams
   over 53 send the least valuable (`cutDown`) to the practice squad (youngest first, `addToPS`), the rest to free agency; your team
-  gets `f.needsCut` and the hub opens `cutDownScreen` (A = practice squad / release, Y = auto-cut) until you're at 53. CPU depth
+  gets `f.needsCut` and the hub opens `cutDownScreen` until you're at 53 (UPDATE 6.0, depth-chart style, `.cd-*` on the `dx-` look:
+  positions on the left with have / typical `ROSTER_COUNTS` and "N extra" / "short", the position's players best first under the
+  focused player's header, a running N / 53 count; A = practice squad / release / keep, going under a position's minimum asks first
+  (starts on Keep Him), Y = auto-cut, X = continue at 53; the offseason cut-down uses it too). CPU depth
   charts are rebuilt every week (`advance`).
 - `offseason.js`: steps summary → progression (`progressPlayers`: age +1, growth/decline by age and hidden `pot`,
   retirements, contract `years`--) → resign (`expiring`, `resign`, `finishResigning` → free-agent pool) →

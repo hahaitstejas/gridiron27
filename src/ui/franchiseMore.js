@@ -1,7 +1,8 @@
 // More franchise screens (Update 1.0): injury report with injured reserve, practice squad, waiver wire, league-wide
 // player search and the pre-game preview from your coordinators. `ui` = FranchiseUI (ctx.screens, f, teams, save(), hub()).
 import { el } from './nav.js';
-import { playerTable, actionsPanel, playerCard } from './rosterEditor.js';
+import { playerTable, actionsPanel, playerCard, playerHero } from './rosterEditor.js';
+import { POSITIONS, ROSTER_COUNTS } from '../data/positions.js';
 import { logoCanvas } from '../render/logo.js';
 import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
 import { gameStatus, reinjuryRisk, injuryLine, placeOnIR, canActivate, activateFromIR, activeCount, IR_MIN, IR_RETURNS } from '../franchise/health.js';
@@ -21,7 +22,7 @@ import { ensureDraftClass, scoutInSeason, importDraftClass } from '../franchise/
 import { scoutView } from '../franchise/extras.js';
 import { pickFile } from '../data/storage.js';
 import { parseCSV, freeAgentsFromRows } from '../data/csv.js';
-import { notice } from './dialog.js';
+import { notice, confirmBox } from './dialog.js';
 
 const POS_FILTERS = POS_TABS;
 
@@ -117,37 +118,83 @@ export function practiceSquadScreen(ui, mode = 'squad', filter = 0, focus = 0) {
  * move him to the practice squad (if he's eligible and there's room) or release him. Y = let the coaches auto-cut
  * the rest. `onDone` runs once the roster is at 53 or fewer (a Continue row appears).
  */
-export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = 'Cut Down to 53', focus = 0 } = {}) {
+export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = 'Cut Down to 53', pos = null, side = 'left', focus = 0 } = {}) {
+  // Depth-chart style (UPDATE 6.0, the user's ask): positions on the left with how many you have against a typical
+  // roster, the picked position's players on the right (best first) under the focused player's header; A on a player =
+  // practice squad / release / keep. Cutting below a position's minimum asks first (the box starts on No).
   const { screens } = ui.ctx;
   const f = ui.f, me = ui.teams[f.userTeam];
   const over = me.roster.length - limit;
-  const again = (i = 0) => cutDownScreen(ui, { onDone, onAuto, limit, title, focus: i });
-  const list = [...me.roster].sort((a, b) => a.ovr - b.ovr || (b.age ?? 25) - (a.age ?? 25));
   const levels = posLevels(ui.teams);
-  const items = playerTable(screens, {
-    title, head: ['PLAYER', 'POS', 'OVR', 'AGE', '$M', 'PS'],
-    rows: list.map((p, i) => ({ p, team: me, cells: [`${p.first[0]}. ${p.last}`, p.pos, p.ovr, p.age, (p.salary ?? 0).toFixed(2), psEligible(me, p, levels) ? 'YES' : '—'],
-      act: () => actionsPanel(screens, `${p.first} ${p.last}`, [
-        psEligible(me, p, levels) ? ['Move to Practice Squad', () => { addToPS(me, p, levels); logTransaction(f, `${me.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`); ui.save(); again(i); }, `${(me.ps || []).length}/${PS_MAX} on the squad`] : null,
-        ['Release', () => { if (f.phase === 'offseason') chargeRelease(f, me, p); releasePlayer(me, p.id); addFreeAgent(f, p); logTransaction(f, `${me.abbr} cut-down: released ${p.pos} ${p.first} ${p.last}`); ui.save(); again(i); }, 'he becomes a free agent'],
-        ['Keep', () => again(i)],
-      ], () => again(i)) })),
-    count: over > 0 ? `${me.roster.length} players · ${over} more to go (practice squad ${(me.ps || []).length}/${PS_MAX})` : `${me.roster.length} players: you're set`,
-    bar: `<span><b class="btn A">A</b> PRACTICE SQUAD / RELEASE</span>${over > 0 ? '<span><b class="btn Y">Y</b> AUTO-CUT THE REST</span>' : '<span><b class="btn X">X</b> CONTINUE</span>'}<span><b class="btn B">B</b> MAIN MENU</span>`,
-    focus, onBack: () => ui.ctx.onExit(),
-    extra: (fr) => {
-      if (fr.pressed.X && over <= 0) { screens.extraButtons = null; onDone(); }
-      else if (fr.pressed.Y && over > 0) {
-        screens.extraButtons = null;
-        if (onAuto) { onAuto(); return; }
-        for (const p of cutDown(me, limit).sort((a, b) => (a.age ?? 25) - (b.age ?? 25))) {
-          if (addToPS(me, p, levels)) logTransaction(f, `${me.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`);
-          else { addFreeAgent(f, p); logTransaction(f, `${me.abbr} cut-down: released ${p.pos} ${p.first} ${p.last}`); }
-        }
-        ui.save(); onDone();
-      }
-    },
+  const have = {};
+  for (const p of me.roster) have[p.pos] = (have[p.pos] || 0) + 1;
+  const minOf = (ps) => Math.max(1, (ROSTER_COUNTS[ps] || 1) - 1);
+  // Start on the position with the most extra bodies.
+  const cur = pos || [...POSITIONS].sort((x, y) => ((have[y] || 0) - ROSTER_COUNTS[y]) - ((have[x] || 0) - ROSTER_COUNTS[x]))[0];
+  const again = (o = {}) => cutDownScreen(ui, { onDone, onAuto, limit, title, pos: cur, side: 'right', focus: 0, ...o });
+  const left = POSITIONS.map((ps) => {
+    const n = have[ps] || 0, typ = ROSTER_COUNTS[ps];
+    const r = el(`div.dx-pos${ps === cur ? '.on' : ''}${n > typ ? '.cd-over' : n < minOf(ps) ? '.hurt' : ''}`, {},
+      el('b', { text: ps }), el('span', { text: n > typ ? `${n - typ} extra` : n < minOf(ps) ? 'short' : '' }), el('em', { text: `${n}/${typ}` }));
+    r.activate = () => cutDownScreen(ui, { onDone, onAuto, limit, title, pos: ps, side: 'right' });
+    r.onfocusitem = () => { if (ps !== cur && side === 'left') queueMicrotask(() => cutDownScreen(ui, { onDone, onAuto, limit, title, pos: ps, side: 'left' })); };
+    return r;
   });
+  const list = me.roster.filter((p) => p.pos === cur).sort((x, y) => y.ovr - x.ovr);
+  const heroBox = el('div.cd-hero');
+  const showHero = (p) => { heroBox.replaceChildren(p ? playerHero(p, me) : el('div.dx-empty', { text: cur })); };
+  const cutOne = async (p, how) => {
+    if ((have[p.pos] || 0) - 1 < minOf(p.pos)
+      && !(await confirmBox(`That leaves you with ${(have[p.pos] || 0) - 1} at ${p.pos} (a team usually keeps at least ${minOf(p.pos)}). Cut him anyway?`, { yes: 'Cut Him', no: 'Keep Him', title: 'Short at ' + p.pos, danger: true }))) { again({ focus: list.indexOf(p) }); return; }
+    if (how === 'ps') { addToPS(me, p, levels); logTransaction(f, `${me.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`); }
+    else { if (f.phase === 'offseason') chargeRelease(f, me, p); releasePlayer(me, p.id); addFreeAgent(f, p); logTransaction(f, `${me.abbr} cut-down: released ${p.pos} ${p.first} ${p.last}`); }
+    ui.save(); again({ focus: Math.max(0, list.indexOf(p) - 1) });
+  };
+  const right = list.map((p, i) => {
+    const ps = psEligible(me, p, levels);
+    const r = el(`div.dx-row.cd-row${p.career ? '.avail' : ''}`, {}, el('span.dx-rank', { text: String(i + 1) }), el('span.dx-name', { text: `${p.first} ${p.last}${p.career ? ' (you)' : ''}` }),
+      el('span.dx-c', { text: String(p.age ?? '') }), el('span.dx-c.ovr', { text: String(p.ovr) }), el('span.dx-c', { text: (p.salary ?? 0).toFixed(2) }), el('span.dx-c', { text: ps ? 'PS OK' : '' }));
+    r.onfocusitem = () => showHero(p);
+    r.activate = () => {
+      if (p.career) return;
+      actionsPanel(screens, `${p.first} ${p.last}`, [
+        ps ? ['Move to Practice Squad', () => cutOne(p, 'ps'), `${(me.ps || []).length}/${PS_MAX} on the squad`] : null,
+        ['Release', () => cutOne(p, 'cut'), 'he becomes a free agent'],
+        ['Keep', () => again({ focus: i })],
+      ], () => again({ focus: i }));
+    };
+    r.navTo = { left: left[POSITIONS.indexOf(cur)] };
+    return r;
+  });
+  if (right.length) left[POSITIONS.indexOf(cur)].navTo = { right: right[0] };
+  showHero(list[Math.min(focus, list.length - 1)]);
+  const head = el('div.dx-row.dx-head.cd-row', {}, el('span.dx-rank', { text: '#' }), el('span.dx-name', { text: 'PLAYER' }), el('span.dx-c', { text: 'AGE' }),
+    el('span.dx-c.ovr', { text: 'OVR' }), el('span.dx-c', { text: '$M' }), el('span.dx-c', { text: 'SQUAD' }));
+  screens.frame('mono-screen dx-screen',
+    el('div.dx-top', {}, el('h1', { text: title }),
+      el('div.cd-count' + (over > 0 ? '.over' : '.ok'), { text: `${me.roster.length} / ${limit}` }),
+      el('div.dx-note', { text: over > 0 ? `${over} more to cut · practice squad ${(me.ps || []).length}/${PS_MAX}` : `You're at ${limit}: press X to continue` })),
+    el('div.dx-main', {},
+      el('div.dx-left', {}, left),
+      el('div.dx-right', {}, heroBox, el('div.dx-title', { text: `${cur} · ${list.length} on the roster (typical ${ROSTER_COUNTS[cur]})` }),
+        el('div.dx-table', {}, head, right.length ? right : el('div.st-empty', { text: `Nobody at ${cur}.` })))),
+    el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${side === 'left' ? 'PICK POSITION' : 'PRACTICE SQUAD / RELEASE'}</span>${over > 0 ? '<span><b class="btn Y">Y</b> AUTO-CUT THE REST</span>' : '<span><b class="btn X">X</b> CONTINUE</span>'}<span><b class="btn B">B</b> ${side === 'left' ? 'MAIN MENU' : 'POSITIONS'}</span>` }));
+  const items = [...left, ...right];
+  const index = side === 'left' || !right.length ? POSITIONS.indexOf(cur) : left.length + Math.min(focus, right.length - 1);
+  screens.nav.set(items, { spatial: true, index,
+    onBack: () => (screens.nav.index >= left.length ? cutDownScreen(ui, { onDone, onAuto, limit, title, pos: cur, side: 'left' }) : (screens.extraButtons = null, ui.ctx.onExit())) });
+  screens.extraButtons = (fr) => {
+    if (fr.pressed.X && over <= 0) { screens.extraButtons = null; onDone(); }
+    else if (fr.pressed.Y && over > 0) {
+      screens.extraButtons = null;
+      if (onAuto) { onAuto(); return; }
+      for (const p of cutDown(me, limit).sort((a, b) => (a.age ?? 25) - (b.age ?? 25))) {
+        if (addToPS(me, p, levels)) logTransaction(f, `${me.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`);
+        else { addFreeAgent(f, p); logTransaction(f, `${me.abbr} cut-down: released ${p.pos} ${p.first} ${p.last}`); }
+      }
+      ui.save(); onDone();
+    }
+  };
   return items;
 }
 

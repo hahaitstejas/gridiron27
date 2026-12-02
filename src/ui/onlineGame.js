@@ -18,6 +18,7 @@ export function teamsToWire(home, away) {
   for (const t of data.teams) {
     for (const p of [...(t.roster || []), ...(t.ps || [])]) if (typeof p.photo === 'string' && p.photo.startsWith('data:')) delete p.photo;
     if (t.logo?.dataUrl && t.logo.dataUrl.length > 150000) delete t.logo.dataUrl;
+    for (const k of ['helmetLogo', 'fieldLogo']) if (t[k]?.dataUrl && t[k].dataUrl.length > 150000) delete t[k];
   }
   return data.teams;
 }

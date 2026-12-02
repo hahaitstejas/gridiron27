@@ -56,9 +56,9 @@ export async function loadLocalLeague(teams) {
     summary.loaded.push(`league.csv (${r.lines.join(', ')})`);
     summary.playAs = r.playAs;
     summary.problems.push(...r.problems);
-    await Promise.all(r.logoImages.map(async ({ team, file }) => {
+    await Promise.all(r.logoImages.map(async ({ team, file, slot }) => {
       const img = await loadImage(/^(https?:|data:)/i.test(file) ? file : `/local/logos/${file}`);
-      if (img) team.logo._img = img; else summary.problems.push(`logo image not found: logos/${file}`);
+      if (img) (slot ? team[slot] : team.logo)._img = img; else summary.problems.push(`${slot ? 'helmet / midfield ' : ''}logo image not found: logos/${file}`);
     }));
     await Promise.all(r.leagueImages.map(async ({ target, file }) => {
       const img = await loadImage(/^(https?:|data:)/i.test(file) ? file : `/local/logos/${file}`);
@@ -75,9 +75,9 @@ export async function loadLocalLeague(teams) {
     summary.loaded.push('teams');
     summary.playAs = r.playAs;
     summary.problems.push(...r.skipped);
-    await Promise.all(r.logoImages.map(async ({ team, file }) => {
+    await Promise.all(r.logoImages.map(async ({ team, file, slot }) => {
       const img = await loadImage(/^(https?:|data:)/i.test(file) ? file : `/local/logos/${file}`);
-      if (img) team.logo._img = img; else summary.problems.push(`logo image not found: logos/${file}`);
+      if (img) (slot ? team[slot] : team.logo)._img = img; else summary.problems.push(`${slot ? 'helmet / midfield ' : ''}logo image not found: logos/${file}`);
     }));
   }
   const rosterRows = await fetchCSV('/local/roster.csv', 'team');

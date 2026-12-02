@@ -6,6 +6,7 @@ import { setNextPlayerId } from './generator.js';
 import { numberAllowed, NUMBER_RULES, overall } from './positions.js';
 import { buildDepthChart } from './depthChart.js';
 import { setLeagueInfo, leagueInfoJSON } from './leagueInfo.js';
+import { altLogoJSON } from './altLogos.js';
 
 export const SAVE_VERSION = 1;
 
@@ -23,6 +24,7 @@ export function serializeLeague(teams, { name = 'My League', playAs = null, fran
       return {
         id: t.id, city: t.city, name: t.name, abbr: t.abbr, conference: t.conference, division: t.division,
         colors: { ...t.colors }, uniform: t.uniform ? { ...t.uniform } : undefined, logo,
+        helmetLogo: altLogoJSON(t.helmetLogo), fieldLogo: altLogoJSON(t.fieldLogo), // alternate logos (images only)
         roster: t.roster.map((p) => { const { _tmp, ...q } = p; return { ...q, ratings: { ...p.ratings } }; }),
         ps: (t.ps || []).map((p) => ({ ...p, ratings: { ...p.ratings } })), // practice squad
         uniforms: t.uniforms ? JSON.parse(JSON.stringify(t.uniforms)) : undefined,
@@ -59,7 +61,7 @@ export function deserializeLeague(data) {
       depth[slot] = saved.length ? saved : auto[slot];
     }
     const ps = (t.ps || []).map((p) => { const q = { ...p, ratings: { ...p.ratings } }; q.ovr = overall(q); maxId = Math.max(maxId, q.id || 0); return q; });
-    return { ...t, id: t.id ?? i, colors: { ...t.colors }, logo: { ...t.logo }, roster, depth, ps };
+    return { ...t, id: t.id ?? i, colors: { ...t.colors }, logo: { ...t.logo }, helmetLogo: altLogoJSON(t.helmetLogo), fieldLogo: altLogoJSON(t.fieldLogo), roster, depth, ps };
   });
   for (const t of teams) if (t.coaches) applyCoachTendencies(t);
   for (const t of teams) if (!hasCaptain(t)) assignCaptains(t); // older saves: the default captains

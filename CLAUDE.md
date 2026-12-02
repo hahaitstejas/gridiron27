@@ -1242,8 +1242,14 @@ the game (as downloads). Without a league save, the game loads whichever exist a
 in the order teams → roster → depth (`src/data/localLeague.js`). **`public/local/` is git-ignored: personal
 content (e.g. real player names, logo images) must stay there and never be committed — this repo is public;
 see the IP rule at the top.**
-- `teams.csv`: `id,city,name,abbr,primary,secondary,accent,conference,division,logo_shape,logo_text,logo_image,play_as`.
-  Rows are matched by `id` (0–31). Colors are hex. `conference` = Liberty|Frontier, `division` = East|North|
+- `teams.csv`: `id,city,name,abbr,primary,secondary,accent,conference,division,logo_shape,logo_text,logo_image,helmet_logo,field_logo,play_as`.
+  Rows are matched by `id` (0–31). Colors are hex.
+  Alternate logos (UPDATE 6.1, `data/altLogos.js`): `helmet_logo` (the helmets' side logo) and `field_logo` (also `midfield_logo`:
+  the logo at the 50) are optional images (a link or a file in logos/), saved as `team.helmetLogo` / `team.fieldLogo` = `{ image }`
+  or `{ dataUrl }` (team editor upload / remove rows, a small preview under the scorebug chip); blank = the team logo; the
+  scorebug and menus always use the team logo. `logoFor(t, which)` picks what to draw (players.js helmet atlas, fieldTexture.js
+  midfield); `attachLogos` / localLeague load their `_img` (never saved); team-look share packs carry them. The helmet atlas key
+  (`setColors`) now includes the logos, so a changed logo repaints the helmets even when the lineup is the same. `conference` = Liberty|Frontier, `division` = East|North|
   South|West. `logo_shape` = circle|shield|diamond|hex|star|triangle. `logo_image` = optional file name in
   `public/local/logos/` (PNG/JPG/SVG) that replaces the generated logo. `play_as = Y` picks your team.
   If you change an `abbr`, change the `team` column in roster.csv/depth.csv to match.

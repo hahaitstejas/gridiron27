@@ -139,6 +139,8 @@ export function guideLines() {
   L.push('COLORS: always a 6-digit hex like #1f3a93 (with or without the #).');
   L.push('TEAM: the 2-4 letter abbreviation from the [TEAMS] section (column abbr).');
   L.push('');
+  L.push('=== [TEAMS]: one row per team. Optional alternate logos: helmet_logo = the picture on the helmets, field_logo = the picture at midfield (an image link, or a file name in the logos folder). Leave them blank to use logo_image / the built team logo there; the scorebug and menus always use the team logo. ===');
+  L.push('');
   L.push('=== [ROSTER]: one row per player (see the header row). Captain badges: the column captain = Y marks a team captain, who wears the captain badge on the jersey. Only a few players per team should be captains (usually 3 to 5: the starting QB, a defensive leader, one more offensive leader); leave the cell blank for everyone else. If a team lists no captain, the game picks the QB, the best defender and the best other offensive player. ===');
   L.push('');
   L.push('=== [UNIFORMS]: one row per team per kind. kind = ' + list(['home', 'away', 'alt', 'throwback', 'color_rush']) + ' ===');

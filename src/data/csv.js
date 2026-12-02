@@ -1,3 +1,4 @@
+import { ALT_LOGOS, altLogoCell } from './altLogos.js';
 import { RATINGS, POSITION_TEMPLATES, ROSTER_COUNTS, overall } from './positions.js';
 import { generatePlayer } from './generator.js';
 import { buildDepthChart } from './depthChart.js';
@@ -176,7 +177,7 @@ export function exportRosterCSV(teams) {
 }
 
 // ---------- Teams ----------
-const TEAM_HEADER = ['id', 'city', 'name', 'abbr', 'primary', 'secondary', 'accent', 'conference', 'division', 'logo_shape', 'logo_text', 'logo_image', 'play_as'];
+const TEAM_HEADER = ['id', 'city', 'name', 'abbr', 'primary', 'secondary', 'accent', 'conference', 'division', 'logo_shape', 'logo_text', 'logo_image', 'helmet_logo', 'field_logo', 'play_as'];
 const CONFS = ['Liberty', 'Frontier'];
 const DIVS = ['East', 'North', 'South', 'West'];
 const HEX = /^#?[0-9a-f]{6}$/i;
@@ -186,11 +187,11 @@ export function exportTeamsCSV(teams, playAsId = null) {
     id: t.id, city: t.city, name: t.name, abbr: t.abbr,
     primary: t.colors.primary, secondary: t.colors.secondary, accent: t.colors.accent,
     conference: CONFERENCES[t.conference] || CONFS[t.conference], division: DIVS[t.division],
-    logo_shape: t.logo.shape, logo_text: t.logo.text, logo_image: t.logo.image || '', play_as: t.id === playAsId ? 'Y' : '',
+    logo_shape: t.logo.shape, logo_text: t.logo.text, logo_image: t.logo.image || '', helmet_logo: t.helmetLogo?.image || '', field_logo: t.fieldLogo?.image || '', play_as: t.id === playAsId ? 'Y' : '',
   })), TEAM_HEADER);
 }
 
-/** Update teams by id. Returns { playAs: teamId | null, logoImages: [{team, file}] }. */
+/** Update teams by id. Returns { playAs: teamId | null, logoImages: [{team, file, slot?}] } (slot: 'helmetLogo' | 'fieldLogo', none = the team logo). */
 export function importTeamsRows(teams, rows) {
   const out = { playAs: null, logoImages: [], skipped: [] };
   // Conference names: the league's current ones (or the defaults) match directly; any other two names in the file
@@ -215,6 +216,14 @@ export function importTeamsRows(teams, rows) {
     if (r.logo_shape) t.logo.shape = r.logo_shape.toLowerCase();
     t.logo.text = r.logo_text !== undefined && r.logo_text !== '' ? r.logo_text : t.abbr;
     if (r.logo_image) { t.logo.image = r.logo_image; out.logoImages.push({ team: t, file: r.logo_image }); }
+    // Alternate helmet / midfield logos (an image link or a file in logos/); a blank cell = the team logo there.
+    for (const which of Object.keys(ALT_LOGOS)) {
+      const v = altLogoCell(r, which);
+      if (v === undefined) continue;
+      if (!v || /^(none|team|team_logo)$/i.test(v)) { delete t[which]; continue; }
+      t[which] = { image: v };
+      out.logoImages.push({ team: t, file: v, slot: which });
+    }
     if (/^(y|yes|x|1|true)$/i.test(r.play_as || '')) out.playAs = t.id;
   });
   return out;

@@ -3,6 +3,7 @@
 import { loadSpecs, saveSpecs, registerCustomPlays } from '../data/customPlays.js';
 import { loadRoutes, saveRoutes, registerCustomRoutes, loadDefSpecs, saveDefSpecs, registerCustomDefPlays } from '../data/customDesign.js';
 import { starredData, mergeStarred } from '../data/starred.js';
+import { ALT_LOGOS, altLogoJSON } from '../data/altLogos.js';
 
 const copy = (o) => JSON.parse(JSON.stringify(o));
 
@@ -23,10 +24,10 @@ export function applyPlaybookPack(p) {
   return n;
 }
 
-const LOOK_KEYS = ['city', 'name', 'abbr', 'colors', 'logo', 'uniform', 'uniforms', 'stadium'];
+const LOOK_KEYS = ['city', 'name', 'abbr', 'colors', 'logo', 'helmetLogo', 'fieldLogo', 'uniform', 'uniforms', 'stadium'];
 export function teamLookPack(t) {
   const look = {};
-  for (const k of LOOK_KEYS) if (t[k] !== undefined) look[k] = k === 'logo' ? (({ _img, ...l }) => copy(l))(t.logo) : copy(t[k]);
+  for (const k of LOOK_KEYS) if (t[k] !== undefined) look[k] = k === 'logo' ? (({ _img, ...l }) => copy(l))(t.logo) : ALT_LOGOS[k] ? altLogoJSON(t[k]) : copy(t[k]);
   return { pack: 'look', version: 1, look };
 }
 /** Put a team look on `t` (names too, if `names`): colors, logo, uniforms, stadium. */
@@ -34,6 +35,7 @@ export function applyTeamLook(t, p, { names = true } = {}) {
   if (p?.pack !== 'look' || !p.look) throw new Error("That isn't a team look file.");
   for (const k of LOOK_KEYS) {
     if (!names && (k === 'city' || k === 'name' || k === 'abbr')) continue;
+    if (ALT_LOGOS[k]) { if (p.look[k]) t[k] = copy(p.look[k]); else delete t[k]; continue; } // a look without one = the team logo
     if (p.look[k] !== undefined) t[k] = copy(p.look[k]);
   }
   if (typeof t.abbr === 'string') t.abbr = t.abbr.slice(0, 4).toUpperCase();

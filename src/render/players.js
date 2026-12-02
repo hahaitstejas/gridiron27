@@ -2,6 +2,7 @@ import { uniformFor } from '../data/uniforms.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drawLogo } from './logo.js';
+import { logoFor } from '../data/altLogos.js';
 import { fontOf, cssFont, resolvePatches, resolveCaptainPatch, PATCH_SLOTS, NUMBER_FONT, DEFAULT_FONT } from '../data/design.js';
 import { ensureFonts } from './fonts.js';
 import { LEAGUE } from '../data/leagueInfo.js';
@@ -328,7 +329,10 @@ export class PlayerRenderer {
   setColors(sim, teams) {
     const wear = this.wear || ['home', 'away'];
     const unis = teams.map((t, k) => uniformFor(t, wear[k]));
-    const key = sim.players.map((p) => `${p.team}:${p.number}:${p.captain ? 'C' : ''}:${p.skin}:${p.skinColor || ''}:${p.photo ? p.photo.length + p.photo.slice(-24) : ''}:${p.look?.sleeves || ''}`).join(',') + ':f' + this.faceRev + JSON.stringify(unis) + ':' + (this.extra?.length || 0) + ':' + Math.round((this.dirt || 0) * 10);
+    const helm = teams.map((t) => logoFor(t, 'helmetLogo')); // the helmet's own logo when the team has one
+    const logoSig = (l) => [l.shape, l.text, l.bg, l.fg, l.border, l._img ? (l._img.src || '').length + (l._img.src || '').slice(-24) : ''].join('/');
+    const logoKey = helm.map(logoSig).join('|'); // a new logo repaints even when nothing else about the lineup changed
+    const key = logoKey + sim.players.map((p) => `${p.team}:${p.number}:${p.captain ? 'C' : ''}:${p.skin}:${p.skinColor || ''}:${p.photo ? p.photo.length + p.photo.slice(-24) : ''}:${p.look?.sleeves || ''}`).join(',') + ':f' + this.faceRev + JSON.stringify(unis) + ':' + (this.extra?.length || 0) + ':' + Math.round((this.dirt || 0) * 10);
     if (key === this.colorsKey) return;
     this.colorsKey = key;
     const P = this.parts;
@@ -336,12 +340,11 @@ export class PlayerRenderer {
     // Logo atlas: home in the left half, away in the right.
     // Texture uploads hitch the frame: repaint / re-upload an atlas only when what's in it changed (logos per matchup,
     // a name row or a face cell per player), not on every play's new lineup.
-    const logoKey = teams.map((t) => JSON.stringify(t.logo) + (t.logo._img ? 'img' : '')).join('|');
     if (logoKey !== this._logoKey) {
       this._logoKey = logoKey;
       const lg = this.logoCanvas.getContext('2d');
       lg.clearRect(0, 0, 512, 256);
-      teams.forEach((t, k) => drawLogo(lg, t.logo, 128 + k * 256, 128, 118));
+      helm.forEach((l, k) => drawLogo(lg, l, 128 + k * 256, 128, 118));
       this.logoTex.needsUpdate = true;
     }
     // Fonts per team (uniform: number_font / name_font / patch_font). Load the ones in use; until they are ready the

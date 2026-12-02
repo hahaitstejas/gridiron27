@@ -6,7 +6,19 @@ import { pickFile, loadImage } from '../data/storage.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { notice, ask } from './dialog.js';
 import { snapOnce, guardedBack, dropSnap } from './undoGuard.js';
-const TEAM_KEYS = ['city', 'name', 'abbr', 'conference', 'division', 'colors', 'logo', 'uniforms', 'stadium'];
+import { ALT_LOGOS, ALT_LOGO_NAMES } from '../data/altLogos.js';
+
+/** After an undo the snapshot's pictures are plain objects: drop them and load the logos' images again. */
+async function reloadTeamImages(t) {
+  const src = (l) => l?.dataUrl || (l?.image ? (/^(https?:|data:)/i.test(l.image) ? l.image : `/local/logos/${l.image}`) : null);
+  for (const l of [t.logo, ...Object.keys(ALT_LOGOS).map((k) => t[k])]) {
+    if (!l) continue;
+    delete l._img;
+    const s = src(l);
+    if (s) l._img = await loadImage(s);
+  }
+}
+const TEAM_KEYS = ['city', 'name', 'abbr', 'conference', 'division', 'colors', 'logo', 'helmetLogo', 'fieldLogo', 'uniforms', 'stadium'];
 
 // Colors to cycle through with left/right (A types any hex color).
 const PALETTE = ['#0b162a', '#1d2f5c', '#002244', '#003594', '#0076b6', '#4b92db', '#008e97', '#006778', '#125740', '#203731',
@@ -29,11 +41,12 @@ export function teamEditor(ctx, ti, focus = 0) {
   const t = teams[ti];
   screens.extraButtons = null;
   snapOnce(`team:${ti}`, t, TEAM_KEYS);
-  const leave = () => guardedBack(`team:${ti}`, t, TEAM_KEYS, `the ${t.city} ${t.name}`, ctx.onBack, () => ctx.onChange());
+  const leave = () => guardedBack(`team:${ti}`, t, TEAM_KEYS, `the ${t.city} ${t.name}`, ctx.onBack, () => { ctx.onChange(); reloadTeamImages(t).then(() => ctx.onChange()); });
   const preview = document.createElement('canvas');
   preview.width = preview.height = 150;
   const title = el('h1');
   const bugPreview = el('div.te-bug');
+  const altPreview = el('div.te-alts');
   const redraw = () => {
     const g = preview.getContext('2d');
     g.clearRect(0, 0, 150, 150);
@@ -43,6 +56,9 @@ export function teamEditor(ctx, ti, focus = 0) {
     bugPreview.style.background = t.colors.primary;
     bugPreview.style.borderColor = t.colors.accent;
     bugPreview.append(logoCanvas(t.logo, 28), el('b', { text: t.abbr, style: { color: t.colors.secondary } }));
+    // Alternate logos (helmet / midfield), shown only when the team has one.
+    altPreview.innerHTML = '';
+    for (const k of Object.keys(ALT_LOGOS)) if (t[k]?._img) altPreview.append(el('div.te-alt', {}, logoCanvas({ ...t.logo, _img: t[k]._img }, 48, false), el('small', { text: ALT_LOGO_NAMES[k].replace(' logo', '').toUpperCase() })));
   };
   const changed = () => { redraw(); ctx.onChange(); };
 
@@ -123,13 +139,28 @@ export function teamEditor(ctx, ti, focus = 0) {
     changed();
     teamEditor(ctx, ti, rows.length);
   }));
+  // Alternate logos (UPDATE 6.1): a different picture on the helmet or at midfield than the team logo (scorebug, menus).
+  for (const k of Object.keys(ALT_LOGOS)) {
+    const what = ALT_LOGO_NAMES[k].toLowerCase(), at = rows.length;
+    rows.push(action(t[k] ? `Replace ${what} image…` : `Upload a ${what} image (else the team logo)…`, async () => {
+      const f = await pickFile('image/*', true);
+      if (!f) return;
+      const img = await loadImage(f.data);
+      if (!img) { notice("That file couldn't be read as an image."); return; }
+      const dataUrl = await shrinkImage(img, 256);
+      t[k] = { dataUrl, _img: await loadImage(dataUrl) };
+      changed();
+      teamEditor(ctx, ti, at);
+    }));
+    if (t[k]) rows.push(action(`Remove ${what} (use the team logo)`, () => { delete t[k]; changed(); teamEditor(ctx, ti, at); }));
+  }
   rows.push(action(prefs.home === ti ? '★ This is your team' : 'Make this my team', () => { prefs.home = ti; if (prefs.away === ti) prefs.away = (ti + 1) % teams.length; ctx.onChange(); teamEditor(ctx, ti, focus); }));
   const done = el('div.start-btn', { text: 'Done' });
   done.activate = leave;
   const items = [...rows.filter((r) => r.activate), done];
   redraw();
   screens.frame('depth-screen', title,
-    el('div.te-layout', {}, el('div.te-preview', {}, preview, bugPreview), el('div.setup-opts.card-opts', {}, rows, done)),
+    el('div.te-layout', {}, el('div.te-preview', {}, preview, bugPreview, altPreview), el('div.setup-opts.card-opts', {}, rows, done)),
     el('div.setup-help', { html: '◀▶ change &nbsp; <b class="btn A">A</b> type / choose &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> team &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(items, { columns: 1, index: Math.min(focus, items.length - 1), onBack: leave, onTab: (d) => { dropSnap(`team:${ti}`); teamEditor(ctx, (ti + d + teams.length) % teams.length); } });
 }

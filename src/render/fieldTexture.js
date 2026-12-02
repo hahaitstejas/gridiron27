@@ -1,6 +1,7 @@
 import { CONFERENCES } from '../data/teams.js';
 import { HASH_Z, HALF_WIDTH } from '../core/constants.js';
 import { drawLogo } from './logo.js';
+import { logoFor } from '../data/altLogos.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { cssFont } from '../data/design.js';
 
@@ -188,8 +189,8 @@ export function makeFieldCanvas(home, away, opts = {}) {
       g.restore();
     }
   }
-  // Midfield: the home team's logo (the league's in the championship game).
-  if (opts.championship || sd.midLogo !== false) drawLogo(g, opts.championship ? LEAGUE.logo : home.logo, px(0), pz(0), 6 * S); // ~12 yds across, like a real midfield logo
+  // Midfield: the home team's logo, or its own midfield logo (the league's in the championship game).
+  if (opts.championship || sd.midLogo !== false) drawLogo(g, opts.championship ? LEAGUE.logo : logoFor(home, 'fieldLogo'), px(0), pz(0), 6 * S); // ~12 yds across, like a real midfield logo
   // League logo at both 25-yard lines.
   for (const x of [-25, 25]) {
     g.save();

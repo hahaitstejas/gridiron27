@@ -6,6 +6,7 @@ import { defaultTeams } from '../data/teams.js';
 import { generateLeagueRosters } from '../data/generator.js';
 import { writeSave, readSave, deleteSave, listSaves, activeSlot, setActiveSlot, downloadFile, pickFile, loadImage } from '../data/storage.js';
 import { notice, confirmBox, ask } from './dialog.js';
+import { ALT_LOGOS } from '../data/altLogos.js';
 
 /** Where a patch image comes from: a web link / data URL as it is, or a file name in /local/logos/. */
 export const patchSrc = (img) => (/^(https?:|data:)/i.test(img) ? img : `/local/logos/${img}`);
@@ -21,7 +22,9 @@ export async function attachLogos(teams) {
   await Promise.all([...patchLoads, ...teams.map(async (t) => {
     const src = t.logo?.dataUrl || (t.logo?.image ? (/^(https?:|data:)/i.test(t.logo.image) ? t.logo.image : `/local/logos/${t.logo.image}`) : null);
     t.logo._img = src ? await loadImage(src) : null;
-  }), (async () => { const s = logoSrc(LEAGUE.logo); LEAGUE.logo._img = s ? await loadImage(s) : null; })(),
+  }), ...teams.flatMap((t) => Object.keys(ALT_LOGOS).map(async (k) => { // alternate helmet / midfield logos
+    const s = logoSrc(t[k]); if (s) t[k]._img = await loadImage(s);
+  })), (async () => { const s = logoSrc(LEAGUE.logo); LEAGUE.logo._img = s ? await loadImage(s) : null; })(),
     ...(LEAGUE.confLogos || []).map(async (c) => { const s = logoSrc(c); if (s) c._img = await loadImage(s); })]);
 }
 

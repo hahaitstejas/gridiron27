@@ -433,6 +433,7 @@ export class OnlineUI {
         await notice(n ? `Added ${n} new plays / routes / defenses. Find them in the "My Plays" tab when you call a play.` : 'You already had everything in it.', { title: 'Playbook added' });
       } else {
         applyTeamLook(t, raw, { names: false }); // two teams with one abbreviation would confuse the spreadsheets
+        await (await import('./league.js')).attachLogos([t]); // its uploaded logo pictures show right away
         L.changed?.();
         await notice(`The ${t.city} ${t.name} have their new look. Undo it from Teams & League (or load an older save).`, { title: 'Look applied' });
       }

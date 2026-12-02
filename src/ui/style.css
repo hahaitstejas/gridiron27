@@ -2165,3 +2165,15 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .cf-screen .rt-chip { opacity: 0.55; }
 .cf-screen .rt-chip.on { opacity: 1; background: #fff; color: #0b0d12; }
 .cf-screen .rt-row.mine .rt-c.name::after { content: '  · YOURS'; font-size: 12px; opacity: 0.6; }
+
+/* UPDATE 6.0: Credits in the Controls screen's look (grouped rows, focused row white, stick scrolls). */
+.screen.cr-screen { display: flex; flex-direction: column; align-items: center; padding: 4vh 4vw 70px; gap: 1.2vh; }
+.cr-title { font: 700 44px/1 var(--fo); letter-spacing: 2px; text-transform: uppercase; margin: 0; }
+.cr-sub { font: 400 17px var(--fb, sans-serif); color: rgba(255,255,255,0.65); margin-bottom: 1vh; }
+.cr-list { display: flex; flex-direction: column; gap: 4px; width: min(1100px, 92vw); overflow-y: auto; max-height: 70vh; padding-right: 4px; }
+.cr-group { font: 600 12px var(--fb, var(--fd)); letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255,255,255,0.5); padding: 14px 18px 4px; }
+.cr-row { display: grid; grid-template-columns: 240px 1fr; gap: 20px; padding: 12px 18px; background: rgba(255,255,255,0.06); color: #fff; align-items: baseline; }
+.cr-k { font: 600 17px var(--fo, var(--fd)); letter-spacing: 0.04em; text-transform: uppercase; }
+.cr-v { font: 400 16px/1.4 var(--fb, var(--fd)); color: rgba(255,255,255,0.82); }
+.cr-row.focused { background: #fff; color: #000; }
+.cr-row.focused .cr-v { color: #222; }

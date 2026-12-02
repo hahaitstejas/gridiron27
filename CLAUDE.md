@@ -36,7 +36,7 @@ Optional browser smoke test (needs Playwright: `npm i -D playwright && npx playw
 `node tools/smoke.mjs http://localhost:5173/ test-output` — drives the menus, a stretch of a human game (play
 calls, snaps, kicks), the pause menu and a full 1-minute-quarter CPU game; fails on console errors.
 
-Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards) show the attribution CC BY / CMU assets require; add a row there for any new asset that asks for credit.
+Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards; UPDATE 6.0: the Controls screen look, `.cr-*`, rows grouped by `GROUP`) show the attribution CC BY / CMU assets require; add a row there for any new asset that asks for credit.
 
 In-game: `H` pauses and opens the controls screen, `` ` `` toggles the FPS / draw-call overlay.
 Keyboard (UPDATE 5.8, the user's layout, input/keyboard.js `DEFAULT_KEYMAP` / `LEFT` / `RIGHT`): arrows = left stick (move), WASD =

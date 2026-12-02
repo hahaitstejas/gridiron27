@@ -910,12 +910,27 @@ export class Screens {
       ['Face fitting', 'Google MediaPipe Face Landmarker (model and @mediapipe/tasks-vision), Apache License 2.0.'],
       ['Engine', 'three.js (MIT), Vite (MIT).'],
     ];
-    const back = el('div.start-btn', { text: 'Back' });
-    back.activate = onBack;
-    this.frame('controls-screen', el('h1', { text: 'Credits' }),
-      el('table.ctl.credits', { html: rows.map(([a, b]) => `<tr><td class="k">${a}</td><td>${b}</td></tr>`).join('') }),
-      back);
-    this.nav.set([back], { onBack });
+    // UPDATE 6.0: the Controls screen's look (Oswald title, grouped full-width rows, the focused row white, stick scrolls,
+    // B back). The wording of every row stays as the CC BY / CMU / OFL licenses ask.
+    const GROUP = { Game: 'The game', Engine: 'Engine and tools', Fonts: 'Engine and tools', 'Face fitting': 'Engine and tools', 'Motion capture': 'Motion' };
+    const items = [];
+    const groups = [];
+    for (const [a, b] of rows) {
+      const g = GROUP[a] || 'Art and models';
+      let grp = groups.find((x) => x.name === g);
+      if (!grp) { grp = { name: g, rows: [] }; groups.push(grp); }
+      const r = el('div.cr-row', {}, el('div.cr-k', { text: a }), el('div.cr-v', { text: b }));
+      grp.rows.push(r);
+    }
+    const order = ['The game', 'Art and models', 'Motion', 'Engine and tools'];
+    groups.sort((x, y) => order.indexOf(x.name) - order.indexOf(y.name));
+    const list = el('div.cr-list');
+    for (const g of groups) { list.append(el('div.cr-group', { text: g.name }), ...g.rows); items.push(...g.rows); }
+    this.frame('mono-screen cr-screen', el('h1.cr-title', { text: 'Credits' }),
+      el('div.cr-sub', { text: 'Gridiron 27 is built on free, openly licensed work. Thank you to everyone below.' }),
+      list,
+      el('div.mm2-bar', { html: '<span>▲▼ SCROLL</span><span><b class="btn B">B</b> BACK</span>' }));
+    this.nav.set(items, { onBack });
   }
 
   settings(prefs, { onSave, onBack }) {

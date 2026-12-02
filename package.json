@@ -6,6 +6,7 @@
   "description": "Gridiron 27 - an original browser 3D American football game",
   "type": "module",
   "scripts": {
+    "predev": "node tools/upgrade-sheets.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:web": "vite build --mode web",

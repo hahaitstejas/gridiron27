@@ -1249,7 +1249,11 @@ see the IP rule at the top.**
   or `{ dataUrl }` (team editor upload / remove rows, a small preview under the scorebug chip); blank = the team logo; the
   scorebug and menus always use the team logo. `logoFor(t, which)` picks what to draw (players.js helmet atlas, fieldTexture.js
   midfield); `attachLogos` / localLeague load their `_img` (never saved); team-look share packs carry them. The helmet atlas key
-  (`setColors`) now includes the logos, so a changed logo repaints the helmets even when the lineup is the same. `conference` = Liberty|Frontier, `division` = East|North|
+  (`setColors`) now includes the logos, so a changed logo repaints the helmets even when the lineup is the same.
+  Old sheets get the columns by themselves: `npm run dev` runs `predev` = `tools/upgrade-sheets.mjs [folder]` (pure logic in
+  `data/sheetUpgrade.js`), which appends any missing team columns to the header row of public/local/league.csv [TEAMS] and
+  teams.csv (rows untouched, the old file kept as `*.before-upgrade.csv`, quiet when nothing is missing). `npm run export-league`
+  now keeps the book's FREE_AGENTS, SCHEDULE and stadium sites (it used to write them empty). `conference` = Liberty|Frontier, `division` = East|North|
   South|West. `logo_shape` = circle|shield|diamond|hex|star|triangle. `logo_image` = optional file name in
   `public/local/logos/` (PNG/JPG/SVG) that replaces the generated logo. `play_as = Y` picks your team.
   If you change an `abbr`, change the `team` column in roster.csv/depth.csv to match.

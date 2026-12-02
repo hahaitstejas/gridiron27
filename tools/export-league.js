@@ -9,6 +9,7 @@ import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { exportLeagueBook, importLeagueBook } from '../src/data/leagueBook.js';
 import { ensureCoaches } from '../src/data/extraCSV.js';
+import { LEAGUE } from '../src/data/leagueInfo.js';
 import { parseCSV, importRosterRows, importTeamsRows, importDepthRows, exportRosterCSV, exportTeamsCSV, exportDepthCSV } from '../src/data/csv.js';
 
 const dir = path.resolve('public/local');
@@ -26,10 +27,13 @@ if (r) {
 }
 const d = read('depth.csv');
 if (d) importDepthRows(teams, d);
+let book = null;
 // league.csv edits win over the separate files (it's the newer, all-in-one format).
 if (fs.existsSync(path.join(dir, 'league.csv'))) {
-  const b = importLeagueBook(teams, fs.readFileSync(path.join(dir, 'league.csv'), 'utf8'));
-  if (b.playAs !== null) playAs = b.playAs;
+  // { league: LEAGUE } keeps the stadium sites; the free agents / schedule sections are written back below (they used to be
+  // dropped: the export wrote them empty).
+  book = importLeagueBook(teams, fs.readFileSync(path.join(dir, 'league.csv'), 'utf8'), { league: LEAGUE });
+  if (book.playAs !== null) playAs = book.playAs;
 }
 ensureCoaches(teams, 1);
 
@@ -43,7 +47,7 @@ if (existing.length) {
 fs.writeFileSync(path.join(dir, 'teams.csv'), exportTeamsCSV(teams, playAs));
 fs.writeFileSync(path.join(dir, 'roster.csv'), exportRosterCSV(teams));
 fs.writeFileSync(path.join(dir, 'depth.csv'), exportDepthCSV(teams));
-fs.writeFileSync(path.join(dir, 'league.csv'), exportLeagueBook(teams, { playAs }));
+fs.writeFileSync(path.join(dir, 'league.csv'), exportLeagueBook(teams, { playAs, sites: LEAGUE.sites || null, schedule: book?.schedule || null, freeAgents: book?.freeAgents || null }));
 console.log('Wrote public/local/league.csv (every sheet in one file; it is loaded instead of the separate files when present)');
 console.log(`Wrote public/local/teams.csv (32 teams), roster.csv (${teams.reduce((a, x) => a + x.roster.length, 0)} players), depth.csv`);
 console.log(playAs !== null ? `You play as: ${teams[playAs].city} ${teams[playAs].name} (play_as column in teams.csv)` : 'Set play_as = Y on a row in teams.csv to choose your team.');

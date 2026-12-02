@@ -57,3 +57,25 @@ describe('alternate helmet / midfield logos', () => {
     expect(other.helmetLogo).toBeUndefined();
   });
 });
+
+describe('adding the new columns to an older sheet', async () => {
+  const { upgradeLeagueBook, upgradeTeamsCSV } = await import('../src/data/sheetUpgrade.js');
+  const { importLeagueBook } = await import('../src/data/leagueBook.js');
+  it('adds helmet_logo / field_logo to the TEAMS header only, once', () => {
+    const old = '[README]\n"hi"\n\n[TEAMS],,\n# a note\nid,city,name,abbr,play_as,,\n3,"Port, City",Pirates,POR,Y\n[ROSTER]\nteam,first\n';
+    const a = upgradeLeagueBook(old);
+    expect(a.added).toBe(true);
+    expect(a.text.split('\n')[5]).toBe('id,city,name,abbr,play_as,helmet_logo,field_logo');
+    expect(a.text.replace('id,city,name,abbr,play_as,helmet_logo,field_logo', 'id,city,name,abbr,play_as,,')).toBe(old);
+    expect(upgradeLeagueBook(a.text).added).toBe(false);
+    const teams = defaultTeams();
+    importLeagueBook(teams, a.text);
+    expect(teams[3].city).toBe('Port, City');
+    expect(teams[3].helmetLogo).toBeUndefined();
+  });
+  it('teams.csv and sheets that already have them', () => {
+    expect(upgradeTeamsCSV('id,city\r\n0,A\r\n').text).toBe('id,city,helmet_logo,field_logo\r\n0,A\r\n');
+    expect(upgradeTeamsCSV('id,city,helmet_logo,midfield_logo\n').added).toBe(false);
+    expect(upgradeTeamsCSV('team,first\n').added).toBe(false); // not a teams sheet
+  });
+});

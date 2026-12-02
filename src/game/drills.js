@@ -46,25 +46,66 @@ export const DRILLS = {
 };
 
 export const DRILL_IDS = Object.keys(DRILLS);
+
+// How to Play (UPDATE 6.1, the user's tutorial): four short lessons on the same machinery. Each one repeats (up to `reps`
+// tries) until its goal is done once; `tips` show in the drill bar while you play (keyboard keys in brackets).
+const firstOf = (ids, all) => ids.map((id) => all.find((p) => p.id === id)).find(Boolean) || all[0];
+export const LESSONS = {
+  t_run: {
+    name: 'Run the Ball', lesson: 1, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
+    desc: 'Snap the ball, take the handoff and run behind your blockers.',
+    tips: ['A (K) at the line snaps the ball', 'Steer the runner with the left stick (arrows), hold RT (P) to sprint', 'Goal: gain 4 yards on a carry'],
+    plays: () => ({ off: firstOf(['ace_inside_zone', 'gun_doubles_iz'], runPlays()), def: firstOf(['43_cover2'], baseDefs()) }),
+    goal: (r) => (r.yards || 0) >= 4 && !r.fumbleLost,
+    miss: (r) => (r.fumbleLost ? 'Fumble: keep the ball tucked' : `${Math.round(r.yards || 0)} yds: follow your blockers, then cut up the field`),
+  },
+  t_pass: {
+    name: 'Throw a Pass', lesson: 2, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
+    desc: 'Drop back, find an open receiver and hit him.',
+    tips: ['Snap with A (K). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    plays: () => ({ off: firstOf(['ace_curl_flat', 'gun_doubles_curls'], passPlays()), def: firstOf(['43_cover3'], zoneDefs()) }),
+    goal: (r) => !!r.complete && !r.interception,
+    miss: (r) => (r.interception ? 'Intercepted: throw to the man with space around him' : r.sack ? 'Sacked: throw sooner' : 'Incomplete: try the short receiver first'),
+  },
+  t_tackle: {
+    name: 'Make a Tackle', lesson: 3, side: 'defense', reps: 5, yardLine: 35, tutorial: true, control: ['MLB'], medals: [1, 1, 1],
+    desc: 'Play middle linebacker: read the run and bring the ball carrier down.',
+    tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (P) to sprint at the ball carrier', 'Run through him to tackle; A (K) dives. Goal: stop the run under 4 yards'],
+    plays: () => ({ off: firstOf(['ace_inside_zone', 'gun_doubles_iz'], runPlays()), def: firstOf(['43_cover2'], baseDefs()) }),
+    goal: (r, drill) => r.tackler === drill.me || ((r.yards || 0) < 4 && (r.touchdown === null || r.touchdown === undefined)),
+    miss: (r) => `${Math.round(r.yards || 0)} yds: sprint to where the runner is going, not where he is`,
+  },
+  t_kick: {
+    name: 'Kick a Field Goal', lesson: 4, side: 'offense', reps: 5, tutorial: true, distances: [30, 30, 30, 30, 30], medals: [1, 1, 1],
+    desc: 'The three-press kick meter, from 30 yards.',
+    tips: ['A (K) starts the meter, A again at the top sets the power', 'A once more as the needle comes back down to the line: that is accuracy', 'Left stick aims. Goal: make the kick'],
+    plays: () => ({ off: getOffPlay('st_fg'), def: getDefPlay('st_fg_block') }),
+    goal: (r) => !!r.fgGood,
+    miss: () => 'No good: stop the needle right on the line on the way back',
+  },
+};
+export const LESSON_IDS = Object.keys(LESSONS);
+/** A drill or a lesson by id. */
+export const drillDef = (id) => DRILLS[id] || LESSONS[id];
 export const MEDALS = ['Bronze', 'Silver', 'Gold'];
 
 export function newDrill(id, pick = false) {
-  if (!DRILLS[id]) throw new Error(`Unknown drill ${id}`);
-  return { id, rep: 0, score: 0, log: [], done: false, pick: pick && !!DRILLS[id].pickable };
+  if (!drillDef(id)) throw new Error(`Unknown drill ${id}`);
+  return { id, rep: 0, score: 0, log: [], done: false, pick: pick && !!drillDef(id).pickable };
 }
 
 /** The practice situation for the next rep (kicking moves back each rep). */
 export function drillSpot(drill) {
-  const d = DRILLS[drill.id];
+  const d = drillDef(drill.id);
   if (d.distances) return { yardLine: 117 - d.distances[Math.min(drill.rep, d.distances.length - 1)], down: 4, toGo: 10 };
   return { yardLine: d.yardLine, down: d.side === 'defense' ? 3 : 1, toGo: d.side === 'defense' ? 7 : 10 };
 }
 
-export function drillPlays(drill) { return DRILLS[drill.id].plays(drill.rep); }
+export function drillPlays(drill) { return drillDef(drill.id).plays(drill.rep); }
 
 /** Give the human the drill's player (the edge rusher, the corner). */
 export function drillControl(sim, drill) {
-  const want = DRILLS[drill.id].control;
+  const want = drillDef(drill.id).control;
   drill.me = -1;
   if (!want) return;
   for (const slot of want) {
@@ -89,6 +130,17 @@ export function drillScore(drill, r, sim) {
   const yds = Math.round(r.yards || 0);
   const td = r.touchdown !== null && r.touchdown !== undefined && r.touchdown === r.offTeam;
   let pts = 0, text = '';
+  const L = LESSONS[drill.id];
+  if (L) {
+    const ok = !!L.goal(r, drill, w);
+    pts = ok ? 1 : 0; text = ok ? 'Done!' : L.miss(r);
+    drill.score += pts;
+    drill.log.push({ rep: drill.rep + 1, pts, text });
+    drill.rep++;
+    drill.passed = ok;
+    drill.done = ok || drill.rep >= L.reps;
+    return { pts, text };
+  }
   switch (drill.id) {
     case 'passing':
       if (r.interception) { pts = -150; text = 'Intercepted'; }

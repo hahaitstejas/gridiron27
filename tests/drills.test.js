@@ -4,6 +4,7 @@ import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { GameSession } from '../src/game/session.js';
 import { DRILLS, DRILL_IDS, medalFor } from '../src/game/drills.js';
+import { LESSONS, LESSON_IDS } from '../src/game/drills.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 44);
 
@@ -43,4 +44,22 @@ describe('skills drills', () => {
     expect(s.playFilter({ type: 'pass', id: 'x' })).toBe(false);
     expect(s.playFilter({ type: 'run', id: 'x' })).toBe(true);
   });
+
+  it('every How to Play lesson runs until its goal is done (or the tries run out)', () => {
+    let passed = 0;
+    for (const id of LESSON_IDS) {
+      const s = new GameSession({ teams: [teams[1], teams[2]], settings: { quarterMinutes: 5, drill: { id }, drillAuto: true, penalties: false }, humanTeam: 0, seed: 7 });
+      let over = false;
+      for (let k = 0; k < 60 * 60 * 20 && !over; k++) {
+        s.tick(STEP, null);
+        for (const e of s.events) if (e.type === 'gameOver') over = true;
+      }
+      expect(over, id).toBe(true);
+      expect(s.drill.log.length).toBeLessThanOrEqual(LESSONS[id].reps);
+      expect(s.drill.passed || s.drill.log.length === LESSONS[id].reps).toBe(true);
+      if (s.drill.passed) passed++;
+      expect(s.match.possession).toBe(LESSONS[id].side === 'offense' ? 0 : 1);
+    }
+    expect(passed).toBeGreaterThanOrEqual(3); // the CPU passes nearly all of them: the goals are fair
+  }, 120000);
 });

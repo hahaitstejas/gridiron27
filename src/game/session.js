@@ -11,7 +11,7 @@ import { PlaySim } from '../sim/play.js';
 import { Match, playStatLines, yardLineText } from './match.js';
 import { newEnergy, applyPlayFatigue, restAll } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
-import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, DRILLS } from './drills.js';
+import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
 import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHALLENGE_T, REVIEW_T } from './review.js';
 import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS } from './audibles.js';
 import { ReplayRecorder } from '../replay/replay.js';
@@ -78,8 +78,8 @@ export class GameSession {
     // Skills drill (drills.js): practice with fixed reps, the drill's plays and a score.
     this.drill = settings.drill ? newDrill(settings.drill.id, settings.drill.pick) : null;
     // Drills where you call your own plays: only that kind of play (runs in the rushing drill, passes in the passing one).
-    this.playFilter = this.drill?.pick ? ((k) => (p) => p.type === k && !/^st_/.test(p.id))(DRILLS[this.drill.id].pickable) : null;
-    if (this.drill) this.practice = { side: DRILLS[this.drill.id].side, after: 'reset', ...drillSpot(this.drill) };
+    this.playFilter = this.drill?.pick ? ((k) => (p) => p.type === k && !/^st_/.test(p.id))(drillDef(this.drill.id).pickable) : null;
+    if (this.drill) this.practice = { side: drillDef(this.drill.id).side, after: 'reset', ...drillSpot(this.drill) };
     // The drill's human team (settings.drillAuto: the CPU runs the drill, for tools/tests).
     this.drillHuman = this.humanTeams[0] ?? 0;
     if (this.drill && settings.drillAuto) this.humanTeams = [];
@@ -1001,7 +1001,7 @@ export class GameSession {
       if (v) { this.scenario.result = v; m.over = true; this.emit('scenarioDone', v); }
     }
     if (drillRep) {
-      this.emit('drillRep', { ...drillRep, rep: this.drill.rep, reps: DRILLS[this.drill.id].reps, score: this.drill.score });
+      this.emit('drillRep', { ...drillRep, rep: this.drill.rep, reps: drillDef(this.drill.id).reps, score: this.drill.score });
       if (this.drill.done) m.over = true; // enterPlaycall ends it (gameOver); main.js shows the drill results
     }
     if (outcome && !outcome.accepted) m.say(outcome.text, 'penalty');

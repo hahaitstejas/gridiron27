@@ -1,6 +1,6 @@
 import { faceImg } from './faces.js';
 import { fgDistance } from '../sim/kicking.js';
-import { DRILLS } from '../game/drills.js';
+import { DRILLS, drillDef } from '../game/drills.js';
 import { crowdNoise } from '../game/penalties.js';
 import { KEY_HELP } from '../input/keyboard.js';
 import { logoDataURL } from '../render/logo.js';
@@ -805,9 +805,16 @@ export class Hud {
       const key = `${dr.rep}:${dr.score}`;
       if (db.dataset.key !== key) {
         db.dataset.key = key;
-        const D = DRILLS[dr.id];
+        const D = drillDef(dr.id);
         const last = dr.log[dr.log.length - 1];
-        db.innerHTML = `<span>${D.name}</span><small>Rep ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small><b>${dr.score}</b>${last ? `<small>${last.text} (${last.pts > 0 ? '+' : ''}${last.pts})</small>` : ''}`;
+        if (D.tutorial) {
+          db.classList.add('lesson');
+          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
+            `<ol>${D.tips.map((t) => `<li>${t}</li>`).join('')}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}`;
+        } else {
+          db.classList.remove('lesson');
+          db.innerHTML = `<span>${D.name}</span><small>Rep ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small><b>${dr.score}</b>${last ? `<small>${last.text} (${last.pts > 0 ? '+' : ''}${last.pts})</small>` : ''}`;
+        }
       }
     }
 

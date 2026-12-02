@@ -2235,3 +2235,9 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 #netwait { position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%); z-index: 60; padding: 14px 26px; border-radius: 8px;
   background: rgba(8, 10, 16, 0.86); font: 600 22px var(--fo); letter-spacing: 2px; color: #fff; pointer-events: none; }
 .og-sub { opacity: 0.7; font-size: 16px; }
+
+/* How to Play lessons (UPDATE 6.1): the drill bar becomes a tips card */
+#drillbar.lesson { left: 18px; right: auto; top: 140px; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 430px; font-size: 16px; }
+#drillbar.lesson ol { margin: 2px 0 0; padding-left: 20px; font: 500 15px var(--fb); letter-spacing: 0; text-transform: none; }
+#drillbar.lesson li { margin: 2px 0; }
+#drillbar.lesson em { font: 600 14px var(--fb); color: #ffb86b; font-style: normal; }

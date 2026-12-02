@@ -234,6 +234,11 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   (localStorage `g27.drillPick`) for the passing / rushing drills (`pickable`): `settings.drill.pick` → the session leaves
   `choice.off` empty and the play-call screen offers only that kind of play (`session.playFilter`); audibles / hot routes are
   off in every drill (`openAudible` returns).
+- How to Play (UPDATE 6.1, `LESSONS` in drills.js, home → Quick Play → How to Play, `Screens.lessons` / `lessonResult`): four lessons
+  (Run the Ball, Throw a Pass, Make a Tackle as the MLB, Kick a Field Goal) on the drill machinery (`drillDef(id)` = a drill or a
+  lesson); each repeats up to 5 tries until its `goal(r, drill)` is met once (`drill.passed`), the drill bar becomes a tips card
+  (`#drillbar.lesson`, keyboard keys in brackets), misses say why (`miss(r)`); passed lessons in localStorage `g27.tutorial`; Next
+  Lesson chains them. The quick-start card stays off in lessons. tests/drills.test.js: the CPU passes nearly all of them.
 - Scenarios (`game/scenarios.js`, Practice → Scenarios, `Screens.scenarios` / `scenarioResult`): `SCENARIOS` (two-minute drill,
   last gasp, goal-line stand, protect the lead, fourth and long, seventeen down, sudden pressure) with a goal (`win` | `td`
   | `stop`). `settings.scenario = { id }` → `applyScenario(match, sc)` sets quarter, clock, score, timeouts, possession and

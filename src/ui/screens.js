@@ -11,7 +11,7 @@ import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
 import { keymap, setKeymap, DEFAULT_KEYMAP, keysFor } from '../input/keyboard.js';
 import { REMAPPABLE, BUTTONS } from '../input/actions.js';
 import { gameXP, lineText } from '../franchise/career.js';
-import { DRILLS, DRILL_IDS, MEDALS, medalFor } from '../game/drills.js';
+import { DRILLS, DRILL_IDS, MEDALS, medalFor, LESSONS, LESSON_IDS } from '../game/drills.js';
 import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
@@ -317,13 +317,13 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends } = acts;
+    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', 'Two Players'],
         blurb: 'Pick any two teams and kick it off: alone, against a friend or side by side. Sharpen up first in practice, skills drills and late-game scenarios.',
-        cards: [['Play Now', 'play', onPlayNow], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
+        cards: [['Play Now', 'play', onPlayNow], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
       { label: 'Franchise', icon: 'star', crumbs: ['Franchise', 'Season', 'Career', 'Tournament'],
         blurb: 'Run a team year after year: the schedule, trades, free agency, the draft and the playoffs. Or one season, a career as one player, or a tournament.',
         cards: [[fr ? `Continue · ${fr.team}` : 'Create / Load', 'trophy', onFranchise]] },
@@ -652,6 +652,41 @@ export class Screens {
       footEl.innerHTML = foot();
       this.nav.items[this.nav.index]?.onfocusitem?.();
     };
+  }
+
+  /** How to Play (UPDATE 6.1): the four lessons as tiles, ✓ on the ones you've passed. */
+  lessons(done, { onStart, onBack }, focus = null) {
+    const icons = { t_run: 'cone', t_pass: 'ball', t_tackle: 'shield', t_kick: 'trophy' };
+    const help = el('div.dr-help', {});
+    const tiles = LESSON_IDS.map((id, i) => {
+      const L = LESSONS[id];
+      const t = el(`div.hub-tile${i === 0 ? '.feature' : ''}`, {}, el('div.ht-icon', { html: ICONS[icons[id]] || '' }),
+        el('div.ht-text', {}, el('div.ht-label', { text: `${L.lesson}. ${L.name}` }), el('div.ht-sub', { text: done[id] ? 'Passed ✓' : `Up to ${L.reps} tries` }), i === 0 ? el('div.ht-sub.dr-desc', { text: L.desc }) : null),
+        done[id] ? el('div.dr-medal.m2', { text: '✓' }) : null);
+      t.activate = () => onStart(id);
+      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${L.tips.join(' · ')}</small>`; };
+      return t;
+    });
+    const all = LESSON_IDS.every((id) => done[id]);
+    this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'Four short lessons, about a minute each' })),
+      el('div.hub-grid.drill-grid', {}, tiles), help,
+      el('div.hub-foot', { html: '<b class="btn A">A</b> Start lesson &nbsp;&nbsp; <b class="btn B">B</b> Back &nbsp;&nbsp; In a game: H shows every control' }));
+    const first = focus ? LESSON_IDS.indexOf(focus) : Math.max(0, LESSON_IDS.findIndex((id) => !done[id]));
+    this.nav.set(tiles, { spatial: true, index: first < 0 ? 0 : first, onBack });
+  }
+
+  /** A lesson's result: passed → Next Lesson; not yet → Try Again. */
+  lessonResult(drill, { next, onNext, onRetry, onDone }) {
+    const L = LESSONS[drill.id];
+    const btn = (t, fn) => Object.assign(el('div.start-btn', { text: t }), { activate: fn });
+    const items = drill.passed ? [onNext ? btn('Next Lesson', onNext) : btn('Lessons', onDone), btn('Again', onRetry)] : [btn('Try Again', onRetry), btn('Lessons', onDone)];
+    const last = drill.log[drill.log.length - 1];
+    this.frame('drill-result setup-screen', el('h1', { text: `Lesson ${L.lesson}: ${L.name}` }),
+      el('div.dr-score', {}, el(`div.dr-medal.big.${drill.passed ? 'm2' : 'm-1'}`, { text: drill.passed ? 'Lesson passed' : 'Not yet' })),
+      el('div.dr-sub', { text: drill.passed ? (next ? `Next up: ${LESSONS[next].name}.` : 'That was the last lesson. You know the basics: try Play Now, or the Skills Drills for medals.') : `${last?.text || ''}. ${L.tips[L.tips.length - 1]}.` }),
+      el('div.dr-btns', {}, items),
+      el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> lessons' }));
+    this.nav.set(items, { columns: items.length, onBack: onDone });
   }
 
   /** Scenarios: late-game challenges; done = { id: true } for the ones you've beaten. */

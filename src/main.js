@@ -68,6 +68,7 @@ import { statsScreen } from './ui/statsScreen.js';
 import { energyOf } from './game/fatigue.js';
 import { playArt } from './game/playArt.js';
 import { scenarioById, scenarioFinal } from './game/scenarios.js';
+import { LESSONS, LESSON_IDS } from './game/drills.js';
 import { crowdNoise } from './game/penalties.js';
 import * as SFX from './audio/audio.js';
 import { BoothAudio } from './audio/boothAudio.js';
@@ -307,6 +308,7 @@ function toMenu() {
     },
     onPractice: showPractice,
     onDrills: showDrills,
+    onLessons: () => showLessons(),
     onScenarios: showScenarios,
     onLeague: () => league.menu(),
     onRosters: () => league.onRosters(() => { menuFocus = 2; toMenu(); }),
@@ -404,7 +406,7 @@ function startGame(p, opts = {}) {
   hud.toggleHelp(false);
   // First game in this browser: a quick-start card with the essentials for the first three snaps (H = all controls).
   firstHelp = 0; hud.quickstart(false);
-  try { if (session.humanTeam !== null && !session.twoPlayer && !localStorage.getItem('g27.seenHelp')) { localStorage.setItem('g27.seenHelp', '1'); firstHelp = session.plays + 3; hud.quickstart(true); } } catch { /* storage blocked */ }
+  try { if (session.humanTeam !== null && !session.twoPlayer && !session.drill && !localStorage.getItem('g27.seenHelp')) { localStorage.setItem('g27.seenHelp', '1'); firstHelp = session.plays + 3; hud.quickstart(true); } } catch { /* storage blocked */ }
   app = 'game';
   snapCam = true;
   lastSim = null;
@@ -573,7 +575,22 @@ function showDrills(p) {
   const t = teams[p.home];
   screens.drills(drillBests(), `${t.city} ${t.name}`, { onStart: (id, o = {}) => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id, pick: !!o.pick }, drillPrefs: p }), onBack: showPractice });
 }
+// How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
+const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };
+function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true }); }
+function showLessons(focus = null) {
+  app = 'menu';
+  screens.lessons(lessonsDone(), { onStart: (id) => startLesson(id), onBack: toMenu }, focus);
+}
+function showLessonResult() {
+  const drill = session.drill, p = session.drillPrefs;
+  if (drill.passed) { const d = lessonsDone(); d[drill.id] = true; try { localStorage.setItem('g27.tutorial', JSON.stringify(d)); } catch { /* no storage */ } }
+  leaveGame();
+  const next = LESSON_IDS[LESSON_IDS.indexOf(drill.id) + 1] || null;
+  screens.lessonResult(drill, { next, onNext: next ? () => startLesson(next, p) : null, onRetry: () => startLesson(drill.id, p), onDone: () => showLessons(drill.id) });
+}
 function showDrillResult() {
+  if (LESSONS[session.drill.id]) { showLessonResult(); return; }
   const drill = session.drill, p = session.drillPrefs;
   const bests = drillBests();
   const best = Math.max(bests[drill.id] ?? -Infinity, drill.score);
@@ -908,7 +925,10 @@ function onSessionEvent(e) {
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.banner('TIMEOUT', `${session.teams[e.team].name} ice the kicker`, 2, 'miss');
-  else if (e.type === 'drillRep') hud.banner(`${e.pts > 0 ? '+' : ''}${e.pts}`, e.text, 1.6, e.pts > 0 ? 'score' : 'miss');
+  else if (e.type === 'drillRep') {
+    if (LESSONS[session?.drill?.id]) hud.banner(e.pts ? 'NICE!' : 'TRY AGAIN', e.text, e.pts ? 1.6 : 2.6, e.pts ? 'score' : 'miss');
+    else hud.banner(`${e.pts > 0 ? '+' : ''}${e.pts}`, e.text, 1.6, e.pts > 0 ? 'score' : 'miss');
+  }
   else if (e.type === 'batted' && session?.humanTeam !== null) hud.banner('BATTED DOWN', 'Got a hand on it at the line', 1.4, 'miss');
   else if (e.type === 'toeTap' && session?.humanTeam !== null) hud.ticker('Toe tap! Both feet in');
   else if (e.type === 'divingCatch' && session?.humanTeam !== null) hud.ticker('Diving catch!');

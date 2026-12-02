@@ -9,6 +9,7 @@ import { createFranchise } from '../franchise/franchise.js';
 import { SEASON_LENGTHS } from '../franchise/season.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
 import { CAREER_POSITIONS, createCareerPlayer, startCareer, careerPlayer, careerKeys, upgradeCost, trainRating, lineText, XP_PER_POINT } from '../franchise/career.js';
+import { ask } from './dialog.js';
 
 const POS_NAMES = { QB: 'Quarterback (calls the offense)', HB: 'Running back', WR: 'Wide receiver', TE: 'Tight end', DE: 'Defensive end', OLB: 'Outside linebacker',
   MLB: 'Middle linebacker (calls the defense)', CB: 'Cornerback', SS: 'Strong safety' };
@@ -31,7 +32,7 @@ export function newCareer(ui) {
   const text = (lab, key) => {
     const row = el('div.opt-row');
     const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: lab }), el('span.opt-val', { text: o[key] })); };
-    row.activate = () => { const v = window.prompt(lab, o[key]); if (v && v.trim()) { o[key] = v.trim().slice(0, 18); draw(); } };
+    row.activate = async () => { const v = await ask(lab, o[key]); if (v && v.trim()) { o[key] = v.trim().slice(0, 18); draw(); } };
     draw();
     rows.push(row);
     return row;

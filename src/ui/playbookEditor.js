@@ -1,3 +1,4 @@
+import { notice, confirmBox, ask } from './dialog.js';
 import { el } from './nav.js';
 import { offenseArt } from './playart.js';
 import { getOffFormation, getDefFormation, listOffPlays, listDefPlays } from '../data/playbook.js';
@@ -28,8 +29,8 @@ export function playbookScreen(ctx, focus = 0) {
   const rows = specs.map((sp, i) => {
     const f = getOffFormation(sp.formation);
     const r = screens.menuItem(sp.name, `${f?.name || sp.formation} · ${sp.type === 'run' ? `run ${sp.run.side > 0 ? 'right' : 'left'}, ${sp.run.gap}` : 'pass'}`, () => editor(ctx, { ...sp }, i));
-    r.del = () => {
-      if (!window.confirm(`Delete "${sp.name}"?`)) return;
+    r.del = async () => {
+      if (!await confirmBox(`Delete "${sp.name}"?`)) return;
       specs.splice(i, 1);
       saveSpecs(specs);
       registerCustomPlays(specs);
@@ -72,7 +73,7 @@ function editor(ctx, spec, index, focus = 0) {
     return row;
   };
   const nameRow = el('div.opt-row', {}, el('span.opt-label', { text: 'Name' }), el('span.opt-val', { text: spec.name }));
-  nameRow.activate = () => { const v = window.prompt('Play name', spec.name); if (v && v.trim()) { spec.name = v.trim().slice(0, 28); redraw(0); } };
+  nameRow.activate = async () => { const v = await ask('Play name', spec.name); if (v && v.trim()) { spec.name = v.trim().slice(0, 28); redraw(0); } };
   rows.push(nameRow);
   const forms = customFormations();
   option('Formation', forms, () => spec.formation, (v) => Object.assign(spec, changeFormation(spec, v)), (v) => getOffFormation(v)?.name || v);
@@ -102,7 +103,7 @@ function editor(ctx, spec, index, focus = 0) {
   const save = el('div.start-btn', { text: 'Save play' });
   save.activate = () => {
     const r = testPlay(play, ctx.teams, 2);
-    if (!r.ok) { window.alert(`This play doesn't work: ${r.error}`); return; }
+    if (!r.ok) { notice(`This play doesn't work: ${r.error}`); return; }
     const specs = loadSpecs();
     if (index >= 0) specs[index] = spec; else specs.push(spec);
     saveSpecs(specs);
@@ -168,14 +169,14 @@ function audibleScreen(ctx, side = 'off', fi = 0, focus = 0) {
 // Share codes: one line of text for a play / defense / route (and the custom routes a play uses).
 function showCode(code) {
   try { navigator.clipboard?.writeText(code); } catch { /* no clipboard: the prompt shows it to copy */ }
-  window.prompt('Share code (copied to the clipboard if allowed):', code);
+  notice('Copied to the clipboard if your browser allowed it. Send it to a friend: Playbook → Import a share code.', { title: 'Share code', code });
 }
 
-function importCode(ctx) {
-  const code = window.prompt('Paste a share code:');
+async function importCode(ctx) {
+  const code = await ask('Paste a share code:');
   if (!code) return;
   let o;
-  try { o = readShareCode(code); } catch (e) { window.alert(e.message); return; }
+  try { o = readShareCode(code); } catch (e) { notice(e.message); return; }
   // Custom routes first (a play may use them), under fresh ids if they clash with yours.
   const routes = loadRoutes();
   for (const r of o.routes || []) if (!routes.some((x) => x.id === r.id)) routes.push(r);
@@ -186,13 +187,13 @@ function importCode(ctx) {
     const specs = loadSpecs();
     specs.push({ ...o.spec, id: id('my') });
     saveSpecs(specs); registerCustomPlays(specs);
-    window.alert(`Added "${o.spec.name}" to My Plays.`);
+    notice(`Added "${o.spec.name}" to My Plays.`);
   } else if (o.kind === 'def') {
     const specs = loadDefSpecs();
     specs.push({ ...o.spec, id: id('mydef') });
     saveDefSpecs(specs); registerCustomDefPlays(specs);
-    window.alert(`Added "${o.spec.name}" to your defensive plays.`);
-  } else window.alert(`Added the route "${o.spec.name}".`);
+    notice(`Added "${o.spec.name}" to your defensive plays.`);
+  } else notice(`Added the route "${o.spec.name}".`);
   playbookScreen(ctx);
 }
 
@@ -206,7 +207,7 @@ function routeList(ctx, focus = 0) {
   const list = loadRoutes();
   const rows = list.map((r, i) => {
     const it = screens.menuItem(r.name, `${r.pts.length} point${r.pts.length === 1 ? '' : 's'} · ${r.end === 'settle' ? 'settles' : 'keeps running'}`, () => routeDrawer(ctx, { ...r, pts: r.pts.map((p) => [...p]) }, i));
-    it.del = () => { if (!window.confirm(`Delete the route "${r.name}"? Plays using it go back to blocking.`)) return; list.splice(i, 1); saveRoutes(list); registerCustomRoutes(list); routeList(ctx, Math.max(0, i - 1)); };
+    it.del = async () => { if (!await confirmBox(`Delete the route "${r.name}"? Plays using it go back to blocking.`)) return; list.splice(i, 1); saveRoutes(list); registerCustomRoutes(list); routeList(ctx, Math.max(0, i - 1)); };
     it.share = () => showCode(shareCode('route', r));
     return it;
   });
@@ -257,16 +258,16 @@ function routeDrawer(ctx, route, index) {
     draw();
   };
   const save = el('div.start-btn', { text: 'Save route' });
-  save.activate = () => {
-    if (!route.pts.length) { window.alert('Drop at least one point (A).'); return; }
-    if (index < 0) { const v = window.prompt('Route name:', route.name); if (v && v.trim()) route.name = v.trim().slice(0, 20); }
+  save.activate = async () => {
+    if (!route.pts.length) { notice('Drop at least one point (A).'); return; }
+    if (index < 0) { const v = await ask('Route name:', route.name); if (v && v.trim()) route.name = v.trim().slice(0, 20); }
     const list = loadRoutes();
     if (index >= 0) list[index] = route; else list.push(route);
     saveRoutes(list); registerCustomRoutes(list);
     routeList(ctx, index >= 0 ? index : list.length - 1);
   };
   const rename = el('div.start-btn.secondary', { text: 'Rename' });
-  rename.activate = () => { const v = window.prompt('Route name:', route.name); if (v && v.trim()) { route.name = v.trim().slice(0, 20); draw(); } };
+  rename.activate = async () => { const v = await ask('Route name:', route.name); if (v && v.trim()) { route.name = v.trim().slice(0, 20); draw(); } };
   const cancel = el('div.start-btn.secondary', { text: 'Cancel' });
   cancel.activate = () => routeList(ctx);
   screens.frame('setup-screen', el('h1', { text: index >= 0 ? 'Edit Route' : 'Draw a Route' }), info, el('div.rd-wrap', {}, cv),
@@ -293,7 +294,7 @@ function defList(ctx, focus = 0) {
   const specs = loadDefSpecs();
   const rows = specs.map((sp, i) => {
     const it = screens.menuItem(sp.name, `${getDefFormation(sp.formation)?.name || sp.formation} · ${buildDefPlay(sp).coverage}`, () => defEditor(ctx, JSON.parse(JSON.stringify(sp)), i));
-    it.del = () => { if (!window.confirm(`Delete "${sp.name}"?`)) return; specs.splice(i, 1); saveDefSpecs(specs); registerCustomDefPlays(specs); defList(ctx, Math.max(0, i - 1)); };
+    it.del = async () => { if (!await confirmBox(`Delete "${sp.name}"?`)) return; specs.splice(i, 1); saveDefSpecs(specs); registerCustomDefPlays(specs); defList(ctx, Math.max(0, i - 1)); };
     it.share = () => showCode(shareCode('def', sp));
     return it;
   });
@@ -323,7 +324,7 @@ function defEditor(ctx, spec, index, focus = 0) {
     rows.push(row);
   };
   const nameRow = el('div.opt-row', {}, el('span.opt-label', { text: 'Name' }), el('span.opt-val', { text: spec.name }));
-  nameRow.activate = () => { const v = window.prompt('Defense name', spec.name); if (v && v.trim()) { spec.name = v.trim().slice(0, 28); redraw(0); } };
+  nameRow.activate = async () => { const v = await ask('Defense name', spec.name); if (v && v.trim()) { spec.name = v.trim().slice(0, 28); redraw(0); } };
   rows.push(nameRow);
   option('Formation', defFormations(), () => spec.formation, (v) => Object.assign(spec, changeDefFormation(spec, v)), (v) => getDefFormation(v)?.name || v);
   const jobs = DEF_ASSIGN_CHOICES();
@@ -361,7 +362,7 @@ function modScreen(ctx, focus = 0, report = null) {
       if (m.enabled && v.ok) applyMod(v.pack); else if (v.pack) removeMod(v.pack.id);
       saveMods(list); modScreen(ctx, i);
     });
-    it.del = () => { if (!window.confirm(`Remove "${m.json.name}"?`)) return; if (v.pack) removeMod(v.pack.id); list.splice(i, 1); saveMods(list); modScreen(ctx, Math.max(0, i - 1)); };
+    it.del = async () => { if (!await confirmBox(`Remove "${m.json.name}"?`)) return; if (v.pack) removeMod(v.pack.id); list.splice(i, 1); saveMods(list); modScreen(ctx, Math.max(0, i - 1)); };
     return it;
   });
   const imp = screens.menuItem('Import a mod pack…', 'A .json file (see the example for the format)', async () => {

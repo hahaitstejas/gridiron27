@@ -21,6 +21,7 @@ import { ensureDraftClass, scoutInSeason, importDraftClass } from '../franchise/
 import { scoutView } from '../franchise/extras.js';
 import { pickFile } from '../data/storage.js';
 import { parseCSV, freeAgentsFromRows } from '../data/csv.js';
+import { notice } from './dialog.js';
 
 const POS_FILTERS = POS_TABS;
 
@@ -361,8 +362,8 @@ export function scoutingScreen(ui, filter = 0, focus = 0) {
       if (file) {
         const rowsCSV = parseCSV(file.data);
         const { players } = freeAgentsFromRows(rowsCSV);
-        if (players.length) { importDraftClass(f, players, rowsCSV); ui.save(); window.alert(`Imported ${players.length} prospects for the ${f.year + 1} draft.`); }
-        else window.alert('No prospects found (roster.csv format: first, last, pos, ratings...; optional POT column).');
+        if (players.length) { importDraftClass(f, players, rowsCSV); ui.save(); notice(`Imported ${players.length} prospects for the ${f.year + 1} draft.`); }
+        else notice('No prospects found (roster.csv format: first, last, pos, ratings...; optional POT column).');
       }
       scoutingScreen(ui, filter);
     }

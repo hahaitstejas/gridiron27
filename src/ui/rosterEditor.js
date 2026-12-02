@@ -10,6 +10,7 @@ import { sortRows } from './sortable.js';
 import { generatePlayer } from '../data/generator.js';
 import { addPlayer, releasePlayer, tradePlayer, changePosition } from '../data/rosterOps.js';
 import { RNG } from '../core/rng.js';
+import { notice, confirmBox, ask } from './dialog.js';
 
 const RATING_NAMES = {
   speed: 'Speed', acceleration: 'Acceleration', agility: 'Agility', strength: 'Strength', awareness: 'Awareness',
@@ -230,9 +231,9 @@ function actions(ctx, x) {
   const items = [
     item('Edit Player', () => playerCard(ctx, ti, p.id)),
     item('Trade Player', () => tradeTo(ctx, x)),
-    item('Release Player', () => {
+    item('Release Player', async () => {
       const dead = ctx.deadMoney?.(p) || 0; // franchise: cutting him leaves dead money on the cap
-      if (!window.confirm(`Release ${p.first} ${p.last}?${dead ? ` $${dead.toFixed(1)}M of dead money stays on your cap.` : ''}`)) return;
+      if (!await confirmBox(`Release ${p.first} ${p.last}?${dead ? ` $${dead.toFixed(1)}M of dead money stays on your cap.` : ''}`)) return;
       releasePlayer(ctx.teams[ti], p.id);
       ctx.onRelease?.(p);
       ctx.onChange();
@@ -298,8 +299,8 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
     const r = el('div.pcd-row', {}, el('span.pcd-label', { text: label }), val);
     const draw = () => { val.innerHTML = `<i>‹</i><b>${get()}</b><i>›</i>`; };
     r.spin = (d) => { spin(d); draw(); changed(); };
-    r.activate = () => {
-      const v = window.prompt(`${label}:`, String(type === 'num' ? get().replace(/[^\d-]/g, '') : get()));
+    r.activate = async () => {
+      const v = await ask(`${label}:`, String(type === 'num' ? get().replace(/[^\d-]/g, '') : get()), { type: type === 'num' ? 'number' : 'text' });
       if (v === null) return;
       spin(0, v);
       draw(); changed();
@@ -330,7 +331,7 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
         let n = v !== undefined ? clampInt(parseInt(v, 10) || p.number, 0, 99) : p.number;
         if (v === undefined) { let k = 0; do { n = (n + d + 100) % 100; } while (bad(n) && ++k < 100); }
         if (!bad(n)) p.number = n;
-        else if (v !== undefined) window.alert(`#${n} isn't available for a ${p.pos} (taken, retired, or outside the position's numbers).`);
+        else if (v !== undefined) notice(`#${n} isn't available for a ${p.pos} (taken, retired, or outside the position's numbers).`);
       }, 'num'),
       num('Age', 'age', 20, 45),
       row('Height', () => feet(p.height), (d, v) => {
@@ -350,8 +351,8 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
         t.append(el('b', { text: String(v) }), el('span', { text: RATING_NAMES[key] }), el('i', { style: { '--w': `${v}%` } }), el('small', { text: code }));
       };
       t.spin = (d) => { p.ratings[key] = clampInt(p.ratings[key] + d, 0, 99); draw(); changed(); };
-      t.activate = () => {
-        const v = window.prompt(`${RATING_NAMES[key]}:`, String(p.ratings[key]));
+      t.activate = async () => {
+        const v = await ask(`${RATING_NAMES[key]}:`, String(p.ratings[key]), { type: 'number', max: 2 });
         if (v === null) return;
         p.ratings[key] = clampInt(parseInt(v, 10) || p.ratings[key], 0, 99); draw(); changed();
       };
@@ -373,7 +374,7 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
         const f = await pickFile('image/*', true);
         if (!f) return;
         const img = await loadImage(f.data);
-        if (!img) { window.alert("That file couldn't be read as an image."); return; }
+        if (!img) { notice("That file couldn't be read as an image."); return; }
         p.face = shrinkFace(img);
         // Skin tone from the photo, for the 3D player (the Skin Tone row follows it; spinning it overrides).
         const tone = skinToneFromImage(img);

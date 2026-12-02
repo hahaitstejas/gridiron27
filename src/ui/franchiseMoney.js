@@ -5,6 +5,7 @@ import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
 import { logTransaction, tradeDeadlinePassed } from '../franchise/franchise.js';
 import { canExtend, extStore, talksWith, offerExtension, PATIENCE } from '../franchise/negotiation.js';
 import { actionsPanel } from './rosterEditor.js';
+import { notice, confirmBox } from './dialog.js';
 
 // Franchise money screens: contracts & cap, trades with CPU teams, the transaction log.
 // `ui` is the FranchiseUI (ui.f, ui.teams, ui.ctx, ui.hub(), ui.save()).
@@ -68,7 +69,7 @@ function extensionPanel(ui, p, back, msg = null) {
 /** Trades: pick a team, then players and draft picks from both sides. The CPU accepts a fair-or-better deal that fits the cap. */
 export function tradeScreen(ui, preset = null) {
   const f = ui.f;
-  if (tradeDeadlinePassed(f) && f.phase === 'regular') { window.alert('The trade deadline has passed. Trades open again after the season.'); return; }
+  if (tradeDeadlinePassed(f) && f.phase === 'regular') { notice('The trade deadline has passed. Trades open again after the season.'); return; }
   ensurePicks(f, ui.teams);
   if (preset?.team !== undefined && preset.team !== f.userTeam) { tradeBuilder(ui, preset.team, newDeal(preset)); return; }
   if (!preset) { tradeFinder(ui); return; }
@@ -177,11 +178,11 @@ export function tradeBuilder(ui, ti, st, focus = 0, backTo = null) {
   const propose = el('div.start-btn', { text: 'Propose trade' });
   propose.activate = () => {
     // Nothing for nothing: a deal needs something going each way.
-    if (!evaluateDeal(f, teams, ti, give, f.userTeam, get).accept) { window.alert(`${them.city} ${them.name} turned it down.`); return; }
+    if (!evaluateDeal(f, teams, ti, give, f.userTeam, get).accept) { notice(`${them.city} ${them.name} turned it down.`); return; }
     executeDeal(f, teams, f.userTeam, give, ti, get);
     logTransaction(f, `${me.abbr} trade ${dealText(teams, give)} to ${them.abbr} for ${dealText(teams, get)}`);
     ui.save();
-    window.alert('Trade accepted! Check your depth chart.');
+    notice('Trade accepted! Check your depth chart.');
     ui.hub('Front Office');
   };
   const buttons = [propose, back(leave, 'Cancel')];
@@ -222,8 +223,8 @@ export function offersScreen(ui) {
     const p = me.roster.find((q) => q.id === o.player);
     const give = { players: o.give.players.map((x) => teams[o.from].roster.find((q) => q.id === x.id)).filter(Boolean), picks: o.give.picks.filter((pk) => f.picks?.[pk.year]?.[pk.round]?.[pk.orig] === o.from) };
     const r = el('div.st-row', {}, el('span.st-team', { text: teams[o.from].abbr }), el('span.st-name', {}, el('b', { text: `${p.pos} ${who(p)} (${p.ovr})` }), el('small', { text: `  for ${dealText(teams, give)}${o.unsolicited ? ' · unsolicited' : ''}` })));
-    r.activate = () => {
-      if (!window.confirm(`Trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}?`)) return;
+    r.activate = async () => {
+      if (!await confirmBox(`Trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}?`)) return;
       executeDeal(f, teams, f.userTeam, { players: [p], picks: [] }, o.from, give);
       logTransaction(f, `${me.abbr} trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}`);
       f.offers = f.offers.filter((x) => x.player !== o.player);

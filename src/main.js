@@ -26,6 +26,7 @@ import { teamEditor, leagueEditor } from './ui/teamEditor.js';
 import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
+import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
@@ -704,7 +705,7 @@ window.addEventListener('keydown', (e) => {
 
 // Debug hooks for automated testing.
 window.__g27 = { screens, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
- get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios };
+ get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..
 const teamArg = (v) => (/^\d+$/.test(v) ? +v : teams.findIndex((t) => t.abbr.toUpperCase() === v.toUpperCase()));
@@ -905,8 +906,10 @@ function frameBody(now) {
     if (Object.values(f.pressed).some(Boolean)) toMenu(); // press any button
     consumed = true;
   } else if (app === 'menu' || app === 'paused' || app === 'halftime' || (app === 'over' && !screens.root.classList.contains('hidden'))) {
+    // An in-game dialog (ui/dialog.js: confirm / notice / on-screen keyboard) takes the input first.
     // Team Select reads every controller itself; elsewhere in 2-player games either controller drives the menus.
-    if (screens.custom) screens.custom([f, input2.connected ? input2.frame : null], dt);
+    if (modalOpen()) modalUpdate(session?.twoPlayer && input2.connected ? mergeFrames(f, input2.frame) : f, dt);
+    else if (screens.custom) screens.custom([f, input2.connected ? input2.frame : null], dt);
     else {
       const mf = session?.twoPlayer && input2.connected ? mergeFrames(f, input2.frame) : f;
       screens.extraButtons?.(mf);

@@ -2126,3 +2126,31 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .pc-scout-c { font: 700 24px var(--fo); color: #fff; min-width: 48px; text-align: right; }
 .pc-scout-c.low { color: #ff5a4f; }
 .pc-split .pc-help { display: none !important; } /* 2 players: each half is full; the controls are on H */
+
+/* UPDATE 6.0: in-game dialogs (ui/dialog.js) — confirm / notice / text entry with an on-screen keyboard, controller-driven
+   (no browser popups: playable from the couch). Same dark panels, white focus, Oswald type as the menus. */
+.dlg-back { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.72); }
+.dlg { min-width: 440px; max-width: min(720px, 92vw); padding: 26px 30px 18px; background: linear-gradient(180deg, #141a26, #0b0e15); border-radius: 4px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); color: #fff; }
+.dlg.dlg-wide { max-width: min(860px, 96vw); }
+.dlg-title { font: 700 26px/1.1 var(--fo); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px; }
+.dlg-text { font: 400 19px/1.4 var(--fb, var(--fc, sans-serif)); color: rgba(255,255,255,0.9); margin-bottom: 20px; white-space: pre-wrap; }
+.dlg-label { font: 600 18px var(--fo); letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.7); margin-bottom: 8px; }
+.dlg-code { width: 100%; min-height: 70px; margin: -8px 0 18px; padding: 8px; box-sizing: border-box; background: #05070b; color: #fff; border: 0; border-radius: 3px; font: 13px/1.3 ui-monospace, monospace; resize: none; }
+.dlg-btns { display: flex; gap: 12px; }
+.dlg-btn { flex: 1; padding: 12px 18px; text-align: center; background: rgba(255,255,255,0.08); border-radius: 3px; font: 600 20px var(--fo); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.dlg-btn.focused { background: #fff; color: #0b0d12; }
+.dlg-btn.danger.focused { background: #ff5a4f; color: #fff; }
+.dlg-help { margin-top: 14px; font: 400 14px var(--fb, sans-serif); color: rgba(255,255,255,0.55); }
+.dlg-input { width: 100%; box-sizing: border-box; padding: 10px 14px; margin-bottom: 14px; background: #05070b; color: #fff; border: 0; border-radius: 3px; font: 600 28px var(--fo); letter-spacing: 1px; outline: none; }
+.dlg-input:focus { box-shadow: inset 0 -3px 0 #fff; }
+.dlg-keys { display: grid; grid-template-columns: repeat(var(--cols, 10), 1fr); gap: 6px; }
+.dlg-key { padding: 10px 0; text-align: center; background: rgba(255,255,255,0.08); border-radius: 3px; font: 600 21px var(--fo); cursor: pointer; user-select: none; }
+.dlg-key.focused { background: #fff; color: #0b0d12; }
+.dlg-key.wide { grid-column: span 1; }
+.dlg-key.wide2 { grid-column: span 2; font-size: 17px; }
+.dlg-key.wide4 { grid-column: span 4; font-size: 17px; }
+.dlg-key.go { background: rgba(80, 200, 120, 0.35); }
+.dlg-key.go.focused { background: #50c878; color: #fff; }
+.dlg-key.on { box-shadow: inset 0 -3px 0 #50c878; }
+.dlg-keys.num { max-width: 360px; margin: 0 auto; }
+.dlg-keys.num .dlg-key.wide { font-size: 17px; }

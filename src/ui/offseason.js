@@ -21,6 +21,7 @@ import { logTransaction } from '../franchise/franchise.js';
 import { capLine } from './franchiseMoney.js';
 import { scoutView, scoutProspect } from '../franchise/extras.js';
 import { releasePlayer } from '../data/rosterOps.js';
+import { notice, confirmBox } from './dialog.js';
 
 /**
  * Offseason screens for the franchise hub (FranchiseUI calls this when f.phase === 'offseason').
@@ -74,7 +75,7 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
   const keepIds = () => new Set(list.filter((p) => keep[p.id]).map((p) => p.id));
   const proj = projectedPayroll(team, keepIds(), terms);
   const finish = () => {
-    if (projectedPayroll(team, keepIds(), terms) > f.cap) { window.alert(`That's over the ${money(f.cap)} salary cap: let someone go.`); return; }
+    if (projectedPayroll(team, keepIds(), terms) > f.cap) { notice(`That's over the ${money(f.cap)} salary cap: let someone go.`); return; }
     ctx.screens.extraButtons = null;
     for (const p of list) if (keep[p.id]) resign(team, p.id, terms(p));
     delete f.offseason.keep; delete f.offseason.talks;
@@ -96,15 +97,15 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
     chips: [(() => { const sh = rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])); return sh.length ? `NEEDS ${sh.map(([pos, h, n]) => `${pos} ${h}/${n}`).join(' · ')}` : 'ROSTER SHAPE OK'; })()],
     bar: '<span><b class="btn A">A</b> NEGOTIATE</span><span><b class="btn Y">Y</b> FRANCHISE TAG</span><span><b class="btn X">X</b> DONE: FREE AGENCY</span><span><b class="btn B">B</b> MAIN MENU</span>',
     empty: 'No expiring contracts. X goes on to free agency.', focus, onBack: ctx.onExit,
-    extra: (fr) => {
+    extra: async (fr) => {
       if (fr.pressed.X) { finish(); return; }
       if (!fr.pressed.Y) return;
       const p = ctx.screens.nav.current?.player;
       if (!p) return;
       const price = tagSalary(ctx.teams, p);
-      if (!window.confirm(`Franchise tag ${who(p)} for one year at ${money(price)}?`)) return;
+      if (!await confirmBox(`Franchise tag ${who(p)} for one year at ${money(price)}?`)) return;
       const r = applyTag(f, ctx.teams, team, p);
-      if (!r.ok) { window.alert(r.reason); return; }
+      if (!r.ok) { notice(r.reason); return; }
       logTransaction(f, `${team.abbr} use the franchise tag on ${p.pos} ${who(p)} (${money(r.salary)})`);
       save(ctx); resignStep(ctx, ui, f);
     },
@@ -147,8 +148,8 @@ function freeagency(ctx, ui, f, filter = 0) {
     const r = row([el('span.dc-pos', { text: p.pos }), el('span.st-name', { text: who(p) }), el('span.st-num', { text: `age ${p.age}` }), el('span.st-num', { text: String(p.ovr) }),
       el(`span.st-num${payroll(team) + ask > f.cap ? '.down' : ''}`, { text: money(ask) })]);
     r.activate = () => {
-      if (team.roster.length >= ROSTER_LIMIT + 8) { window.alert('Your roster is full: release someone in the Roster screen first.'); return; }
-      if (!signFreeAgent(f, team, p.id)) { window.alert(`Not enough cap space: he wants ${money(ask)}.`); return; }
+      if (team.roster.length >= ROSTER_LIMIT + 8) { notice('Your roster is full: release someone in the Roster screen first.'); return; }
+      if (!signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}.`); return; }
       if (p.ovr >= 72) logTransaction(f, `${team.abbr} signs free agent ${p.pos} ${who(p)} (${money(ask)})`);
       save(ctx);
       const after = () => { save(ctx); freeagency(ctx, ui, f, filter); };

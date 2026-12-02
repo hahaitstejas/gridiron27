@@ -267,7 +267,12 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
 - **Depth Charts**: the depth editor for any team.
 - **Spreadsheets** (`ui/spreadsheets.js`): download teams/roster/depth CSVs (same formats as below), import one
   (type detected by its columns, with a summary of problems), or re-apply the files in `public/local/`.
-Text fields use the browser's prompt dialog (needs a keyboard).
+Text fields and confirmations use in-game dialogs (UPDATE 6.0, `ui/dialog.js`, couch-friendly, no browser popups): `ask(label,
+value, { type: 'text'|'number', max })` = a text box plus an on-screen keyboard / number pad driven by the controller (A types,
+X deletes, Y space, Menu done, B cancel; a physical keyboard just types into the focused box, Enter / Esc), `confirmBox(text,
+{ yes, no, title, danger })` (danger starts on Cancel), `notice(text, { title, code })`. All return Promises, so handlers that
+use them are `async`; main.js gives the input frame to `modalUpdate` before the screen's Nav / `extraButtons` while one is open.
+Never call `window.prompt` / `confirm` / `alert` (the Electron preload's prompt stand-in is now unused). Dev: `__g27.dialog`.
 
 - **Playbook** (`ui/playbookEditor.js`, logic in `data/customPlays.js`): "My Plays" — a small spec (formation, per-slot
   routes or block, primary read, drop, play action, bootleg; or a run: carrier incl. QB keeper, side, hole, zone/gap)

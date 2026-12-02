@@ -5,6 +5,7 @@ import { LEAGUE, setLeagueInfo } from '../data/leagueInfo.js';
 import { defaultTeams } from '../data/teams.js';
 import { generateLeagueRosters } from '../data/generator.js';
 import { writeSave, readSave, deleteSave, listSaves, activeSlot, setActiveSlot, downloadFile, pickFile, loadImage } from '../data/storage.js';
+import { notice, confirmBox, ask } from './dialog.js';
 
 /** Where a patch image comes from: a web link / data URL as it is, or a file name in /local/logos/. */
 export const patchSrc = (img) => (/^(https?:|data:)/i.test(img) ? img : `/local/logos/${img}`);
@@ -131,7 +132,7 @@ export class LeagueUI {
     const add = (label, sub, fn) => { const it = S.menuItem(label, sub, fn); rows.push(it); return it; };
     add('Save now', this.slot ? `Overwrite "${this.name}"` : 'Create a save for this league', async () => { await this.saveNow(); this.saves(0); });
     add('Save as new…', 'Copy this league into a new slot', async () => {
-      const name = window.prompt('Name for the new save:', `${this.name} copy`);
+      const name = await ask('Name for the new save:', `${this.name} copy`);
       if (!name) return;
       this.name = name.slice(0, 40);
       this.slot = await this.newSlotName();
@@ -140,7 +141,7 @@ export class LeagueUI {
       this.saves(1);
     });
     add('Rename league…', `Currently "${this.name}"`, async () => {
-      const name = window.prompt('League name:', this.name);
+      const name = await ask('League name:', this.name);
       if (!name) return;
       this.name = name.slice(0, 40);
       await this.saveNow();
@@ -150,7 +151,7 @@ export class LeagueUI {
       const active = s.slot === this.slot;
       const it = add(`${active ? '● ' : ''}${s.name}`, `${active ? 'Current league · ' : 'A to load · '}X to delete · saved ${s.savedAt ? new Date(s.savedAt).toLocaleString() : '?'}`, async () => {
         if (active) return;
-        if (!window.confirm(`Load "${s.name}"? Unsaved changes to the current league are already autosaved.`)) return;
+        if (!await confirmBox(`Load "${s.name}"? Unsaved changes to the current league are already autosaved.`)) return;
         const data = await readSave(s.slot);
         try {
           const L = deserializeLeague(data);
@@ -159,11 +160,11 @@ export class LeagueUI {
           this.franchise = L.franchise;
           await this.replaceLeague(L.teams, L.name);
           this.status = `Loaded "${L.name}"`;
-        } catch (e) { window.alert(`Couldn't load that save: ${e.message}`); }
+        } catch (e) { notice(`Couldn't load that save: ${e.message}`); }
         this.saves(0);
       });
       it.deleteSave = async () => {
-        if (!window.confirm(`Delete the save "${s.name}"? This can't be undone.`)) return;
+        if (!await confirmBox(`Delete the save "${s.name}"? This can't be undone.`)) return;
         await deleteSave(s.slot);
         if (active) this.slot = null;
         this.saves(0);
@@ -184,11 +185,11 @@ export class LeagueUI {
         this.slot = await this.newSlotName(); setActiveSlot(this.slot);
         await this.saveNow();
         this.status = `Imported "${L.name}"`;
-      } catch (e) { window.alert(`That file couldn't be imported: ${e.message}`); }
+      } catch (e) { notice(`That file couldn't be imported: ${e.message}`); }
       this.saves(0);
     });
     add('Start over with the default league', 'Fresh generated teams (your saves stay in the list)', async () => {
-      if (!window.confirm('Switch to a fresh default league? Your current league stays in its save slot.')) return;
+      if (!await confirmBox('Switch to a fresh default league? Your current league stays in its save slot.')) return;
       this.slot = null; setActiveSlot(null);
       this.franchise = null;
       setLeagueInfo(null);

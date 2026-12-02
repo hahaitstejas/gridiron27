@@ -1,0 +1,137 @@
+// In-game dialogs (UPDATE 6.0): confirm boxes, notices and text entry with an on-screen keyboard, all driven by the
+// controller like every other menu. They replace the browser's prompt / confirm / alert, which need a mouse and a
+// keyboard (no good on a TV across the room). Each call returns a Promise; main.js feeds input to `modalUpdate`
+// before the screen's own Nav while one is open.
+import { Nav, el } from './nav.js';
+import { uiTick } from '../audio/audio.js';
+
+const stack = []; // open dialogs, newest last: { nav, root, extra(f) }
+
+/** main.js: give the input frame to the open dialog. True = a dialog is open (the screen underneath gets nothing). */
+export function modalUpdate(f, dt) {
+  const top = stack[stack.length - 1];
+  if (!top) return false;
+  if (top.extra?.(f)) return true;
+  top.nav.update(f, dt);
+  return true;
+}
+export const modalOpen = () => stack.length > 0;
+
+function open(build) {
+  return new Promise((resolve) => {
+    const nav = new Nav();
+    const root = el('div.dlg-back', {}, el('div.dlg'));
+    const box = root.firstChild;
+    const d = { nav, root, extra: null };
+    const close = (v) => {
+      const i = stack.indexOf(d);
+      if (i >= 0) stack.splice(i, 1);
+      root.remove();
+      resolve(v);
+    };
+    build(box, d, close);
+    document.body.append(root);
+    stack.push(d);
+    d.start?.();
+  });
+}
+
+const buttons = (opts) => el('div.dlg-btns', {}, opts.map(([label, fn, cls]) => {
+  const b = el(`div.dlg-btn${cls ? '.' + cls : ''}`, { text: label });
+  b.activate = fn;
+  return b;
+}));
+
+/** Yes / no. `danger` starts on Cancel (delete, release…). Resolves true / false. */
+export function confirmBox(text, { yes = 'Confirm', no = 'Cancel', title = '', danger = false } = {}) {
+  return open((box, d, close) => {
+    const btns = buttons([[yes, () => close(true), danger ? 'danger' : ''], [no, () => close(false)]]);
+    box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-text', { text }), btns,
+      el('div.dlg-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> cancel' }));
+    d.start = () => d.nav.set([...btns.children], { columns: 2, index: danger ? 1 : 0, onBack: () => close(false) });
+  });
+}
+
+/** A message with OK. `code` shows a block of selectable text (share codes). */
+export function notice(text, { title = '', code = null } = {}) {
+  return open((box, d, close) => {
+    const btns = buttons([['OK', () => close()]]);
+    const kids = [];
+    if (title) kids.push(el('div.dlg-title', { text: title }));
+    kids.push(el('div.dlg-text', { text }));
+    if (code) kids.push(el('textarea.dlg-code', { readonly: 'readonly', spellcheck: 'false', text: code }));
+    box.append(...kids, btns, el('div.dlg-help', { html: '<b class="btn A">A</b> OK' }));
+    d.start = () => d.nav.set([...btns.children], { onBack: () => close() });
+  });
+}
+
+const LETTERS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm-.#', '&/()!?,:@_'];
+const DIGITS = ['789', '456', '123', '-0.'];
+
+/**
+ * Text (or number) entry. Type on a physical keyboard into the box, or use the on-screen keys with the controller:
+ * A types the focused key, X deletes, Y space, Menu / Done accepts, B cancels. Resolves the text, or null on cancel.
+ */
+export function ask(label, value = '', { type = 'text', max = 60, title = '' } = {}) {
+  return open((box, d, close) => {
+    const num = type === 'number';
+    const input = el('input.dlg-input', { type: 'text', spellcheck: 'false', autocomplete: 'off' });
+    input.value = value == null ? '' : String(value);
+    input.maxLength = max;
+    let caps = !num && !input.value; // first letter capitalised
+    const keys = [];
+    const grid = el('div.dlg-keys' + (num ? '.num' : ''));
+    let fresh = !!input.value; // the first key replaces the old value (like a selected field)
+    const put = (s) => {
+      if (fresh) { input.value = ''; fresh = false; }
+      if (input.value.length >= max) return;
+      input.value += caps && /[a-z]/.test(s) ? s.toUpperCase() : s;
+      if (caps && s !== ' ') { caps = false; paint(); }
+    };
+    const del = () => { fresh = false; input.value = input.value.slice(0, -1); };
+    const done = () => close(input.value);
+    const paint = () => { for (const k of keys) if (k.ch && /[a-z]/.test(k.ch)) k.textContent = caps ? k.ch.toUpperCase() : k.ch; shiftKey?.classList.toggle('on', caps); };
+    const key = (label2, fn, cls = '') => { const k = el(`div.dlg-key${cls ? '.' + cls.split(' ').join('.') : ''}`, { text: label2 }); k.activate = fn; keys.push(k); grid.append(k); return k; };
+    const rows = num ? DIGITS : LETTERS;
+    const cols = rows[0].length;
+    for (const r of rows) for (const ch of r) { const k = key(ch, () => put(ch)); k.ch = ch; }
+    let shiftKey = null;
+    if (num) { key('⌫', del, 'wide'); key('Clear', () => { input.value = ''; }, 'wide'); key('Done', done, 'go wide'); }
+    else {
+      shiftKey = key('⇧ Shift', () => { caps = !caps; paint(); }, 'wide2');
+      key('Space', () => put(' '), 'wide4');
+      key('⌫', del, 'wide2');
+      key('Done', done, 'go wide2');
+    }
+    grid.style.setProperty('--cols', cols);
+    paint();
+    input.addEventListener('input', () => { fresh = false; });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); done(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(null); }
+    });
+    box.classList.add('dlg-wide');
+    box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-label', { text: label }), input, grid,
+      el('div.dlg-help', { html: `<b class="btn A">A</b> type &nbsp; <b class="btn X">X</b> delete &nbsp;${num ? '' : ' <b class="btn Y">Y</b> space &nbsp;'} <b class="btn Menu">☰</b> done &nbsp; <b class="btn B">B</b> cancel &nbsp; · keyboard: just type, Enter` }));
+    d.extra = (f) => {
+      if (f.pressed.X) { uiTick('back'); del(); return true; }
+      if (f.pressed.Y && !num) { uiTick('select'); put(' '); return true; }
+      if (f.pressed.Menu) { uiTick('select'); done(); return true; }
+      return false;
+    };
+    d.start = () => {
+      // Custom grid nav: rows of `cols` keys, then the wide keys along the bottom.
+      d.nav.set(keys, { spatial: true, onBack: () => close(null) });
+      // A keyboard user can type straight away; the game's key controls ignore a focused text box.
+      setTimeout(() => { if (matchMedia?.('(pointer: fine)').matches) { input.focus({ preventScroll: true }); input.select(); } }, 0);
+    };
+  });
+}
+
+/** Number entry: resolves a number, or null (cancel / not a number). */
+export async function askNumber(label, value, opts = {}) {
+  const v = await ask(label, value, { ...opts, type: 'number', max: opts.max || 8 });
+  if (v === null || v.trim() === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}

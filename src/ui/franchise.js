@@ -39,6 +39,7 @@ import { cutDownScreen, injuryReport, practiceSquadScreen, waiversScreen, player
 import { teamMorale, moraleOf } from '../franchise/development.js';
 import { money } from '../franchise/contracts.js';
 import { localBook } from '../data/localLeague.js';
+import { notice } from './dialog.js';
 
 async function loadLocalFreeAgents(f) {
   if (localBook.freeAgents?.length) { setFreeAgents(f, localBook.freeAgents.map((p) => ({ ...p, ratings: { ...p.ratings } }))); return; }
@@ -551,8 +552,8 @@ export class FranchiseUI {
         const file = await pickFile('.csv,text/csv');
         if (file) {
           const { weeks, skipped } = scheduleFromRows(teams, parseCSV(file.data));
-          if (weeks && setSchedule(f, teams, weeks)) { this.save(); window.alert(`Schedule imported: ${weeks.length} weeks${skipped.length ? ` (${skipped.length} rows skipped: ${skipped[0]})` : ''}.`); }
-          else window.alert(`Couldn't use that schedule${skipped.length ? `: ${skipped[0]}` : ''}. Columns: week, away, home (team abbreviations).`);
+          if (weeks && setSchedule(f, teams, weeks)) { this.save(); notice(`Schedule imported: ${weeks.length} weeks${skipped.length ? ` (${skipped.length} rows skipped: ${skipped[0]})` : ''}.`); }
+          else notice(`Couldn't use that schedule${skipped.length ? `: ${skipped[0]}` : ''}. Columns: week, away, home (team abbreviations).`);
         }
         this.scheduleScreen(0);
       }

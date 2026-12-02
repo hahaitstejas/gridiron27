@@ -4,6 +4,7 @@ import { logoCanvas, drawLogo, LOGO_SHAPES } from '../render/logo.js';
 import { CONFERENCES, DIVISIONS } from '../data/teams.js';
 import { pickFile, loadImage } from '../data/storage.js';
 import { LEAGUE } from '../data/leagueInfo.js';
+import { notice, ask } from './dialog.js';
 
 // Colors to cycle through with left/right (A types any hex color).
 const PALETTE = ['#0b162a', '#1d2f5c', '#002244', '#003594', '#0076b6', '#4b92db', '#008e97', '#006778', '#125740', '#203731',
@@ -46,11 +47,11 @@ export function teamEditor(ctx, ti, focus = 0) {
   const rows = [
     textRow('City', t, 'city', 24),
     textRow('Team name', t, 'name', 24),
-    row('Abbreviation', () => t.abbr, () => {}, () => {
-      const v = window.prompt('Abbreviation (2–4 letters):', t.abbr);
+    row('Abbreviation', () => t.abbr, () => {}, async () => {
+      const v = await ask('Abbreviation (2–4 letters):', t.abbr);
       if (!v || !/^[a-z0-9]{2,4}$/i.test(v.trim())) return false;
       const abbr = v.trim().toUpperCase();
-      if (teams.some((o) => o !== t && o.abbr === abbr)) { window.alert(`${abbr} is already used by another team.`); return false; }
+      if (teams.some((o) => o !== t && o.abbr === abbr)) { notice(`${abbr} is already used by another team.`); return false; }
       if (t.logo.text === t.abbr) t.logo.text = abbr; // the default logo letters follow the abbreviation
       t.abbr = abbr;
       return true;
@@ -87,8 +88,8 @@ export function teamEditor(ctx, ti, focus = 0) {
   const EZ = { color: 'Team color', stripes: 'Team color + stripes', plain: 'Plain turf' };
   rows.push(el('div.dc-head', { text: 'Stadium' }),
     textRow('Stadium name', sd, 'name', 32), textRow('Stadium city', sd, 'city', 24),
-    row('Capacity', () => (sd.capacity ? sd.capacity.toLocaleString('en-US') : '—'), (d) => { sd.capacity = Math.max(20000, Math.min(110000, (sd.capacity || 65000) + d * 1000)); }, () => {
-      const v = parseInt(window.prompt('Capacity:', sd.capacity || 65000), 10); if (!(v > 0)) return false; sd.capacity = v; return true; }),
+    row('Capacity', () => (sd.capacity ? sd.capacity.toLocaleString('en-US') : '—'), (d) => { sd.capacity = Math.max(20000, Math.min(110000, (sd.capacity || 65000) + d * 1000)); }, async () => {
+      const v = parseInt(await ask('Capacity:', sd.capacity || 65000, { type: 'number', max: 6 }), 10); if (!(v > 0)) return false; sd.capacity = v; return true; }),
     choice('Roof', ['open', 'retractable', 'dome'], () => sd.roof || 'open', (v) => { sd.roof = v; }),
     choice('Surface', ['grass', 'turf'], () => (/turf|artificial/i.test(sd.surface || '') ? 'turf' : 'grass'), (v) => { sd.surface = v; }),
     choice('Turf color', Object.values(TURFS), () => TURFS[sd.turf || 'classic'], (v) => { sd.turf = Object.keys(TURFS).find((k) => TURFS[k] === v); }),
@@ -106,7 +107,7 @@ export function teamEditor(ctx, ti, focus = 0) {
       const f = await pickFile('image/*', true);
       if (!f) return;
       const img = await loadImage(f.data);
-      if (!img) { window.alert("That file couldn't be read as an image."); return; }
+      if (!img) { notice("That file couldn't be read as an image."); return; }
       t.logo.dataUrl = await shrinkImage(img, 256);
       t.logo._img = await loadImage(t.logo.dataUrl);
       changed();
@@ -158,8 +159,8 @@ export function leagueEditor(ctx, focus = 0) {
   const confPrev = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 70; return c; });
   const changed = () => { redraw(); ctx.onChange(); };
   const { row, textRow, colorRow, choice } = rowKit(changed);
-  const confRow = (i) => row(`Conference ${i + 1} name`, () => CONFERENCES[i], () => {}, () => {
-    const v = window.prompt(`Conference ${i + 1} name:`, CONFERENCES[i]);
+  const confRow = (i) => row(`Conference ${i + 1} name`, () => CONFERENCES[i], () => {}, async () => {
+    const v = await ask(`Conference ${i + 1} name:`, CONFERENCES[i]);
     if (!v || !v.trim()) return false;
     CONFERENCES[i] = v.trim().slice(0, 20);
     return true;
@@ -179,7 +180,7 @@ export function leagueEditor(ctx, focus = 0) {
       const f = await pickFile('image/*', true);
       if (!f) return;
       const img = await loadImage(f.data);
-      if (!img) { window.alert("That file couldn't be read as an image."); return; }
+      if (!img) { notice("That file couldn't be read as an image."); return; }
       LEAGUE.logo.dataUrl = await shrinkImage(img, 256); delete LEAGUE.logo.image;
       LEAGUE.logo._img = await loadImage(LEAGUE.logo.dataUrl);
       changed();
@@ -200,7 +201,7 @@ export function leagueEditor(ctx, focus = 0) {
       const f = await pickFile('image/*', true);
       if (!f) return;
       const img = await loadImage(f.data);
-      if (!img) { window.alert("That file couldn't be read as an image."); return; }
+      if (!img) { notice("That file couldn't be read as an image."); return; }
       const dataUrl = await shrinkImage(img, 256);
       LEAGUE.confLogos[i] = { dataUrl, _img: await loadImage(dataUrl) };
       changed();
@@ -229,16 +230,16 @@ function rowKit(changed) {
     draw();
     return r;
   };
-  const textRow = (label, obj, key, max) => row(label, () => obj[key] || '—', () => {}, () => {
-    const v = window.prompt(`${label}:`, obj[key] || '');
+  const textRow = (label, obj, key, max) => row(label, () => obj[key] || '—', () => {}, async () => {
+    const v = await ask(`${label}:`, obj[key] || '');
     if (v === null || !v.trim()) return false;
     obj[key] = v.trim().slice(0, max);
     return true;
   });
   const pick = (list, cur, d) => list[(Math.max(0, list.indexOf(cur)) + d + list.length) % list.length];
   const swatch = (c) => `<i class="te-swatch" style="background:${c}"></i>${c}`;
-  const colorRow = (label, obj, key, after = () => {}) => row(label, () => swatch(obj[key]), (d) => { obj[key] = pick(PALETTE, obj[key], d); after(); }, () => {
-    const v = window.prompt(`${label} (hex color like #c83803):`, obj[key]);
+  const colorRow = (label, obj, key, after = () => {}) => row(label, () => swatch(obj[key]), (d) => { obj[key] = pick(PALETTE, obj[key], d); after(); }, async () => {
+    const v = await ask(`${label} (hex color like #c83803):`, obj[key]);
     if (!v || !HEX.test(v.trim())) return false;
     obj[key] = (v.trim().startsWith('#') ? '' : '#') + v.trim().toLowerCase();
     after();

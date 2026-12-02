@@ -264,6 +264,14 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   audited on 13 situations (all sound: e.g. 3rd & 4 no gain + holding -> decline for 4th & 4). `ai/difficulty.js`: Rookie / Pro / All-Pro / Legend — rating boosts per side
   plus CPU reaction, accuracy, tackling, fumbles, blitz rate and play-call smarts.
 
+### Play Now: Custom Game / This Week's Games (UPDATE 6.0, `ui/weekGames.js`)
+Quick Play → Play Now opens a two-tile chooser (`playNowChooser`): Custom Game = the team select; This Week's Games
+(`weekGamesScreen`) = the league schedule (`localBook.schedule` from the league book's [SCHEDULE], else `public/local/schedule.csv`
+via `scheduleFromRows`; none = a how-to message). `currentWeek(weeks)`: the first week whose last game date isn't past today;
+no dates = the last week viewed (localStorage `g27.weekGames`). Matchup cards (both logos in team color, OVR, date / time); LB / RB
+change the week, Y back to this week; A = team select with home / away and the game day (`gameDayOf`: Thursday / Monday / Sunday
+night, Saturday, opener, Thanksgiving, Christmas) filled in.
+
 ### League management (Phase 4)
 Main menu → League (`ui/league.js` → `LeagueUI`):
 - **Saves** (`data/league.js` + `data/storage.js`): `serializeLeague()` turns the league (teams, colors, logos incl.

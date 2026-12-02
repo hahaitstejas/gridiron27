@@ -2193,3 +2193,22 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 .cd-count.over { color: #e0605a; } .cd-count.ok { color: #6fd08c; }
 .dx-pos.cd-over span { color: #f0c060 !important; }
 .cd-hero { flex: none; }
+
+/* This Week's Games (UPDATE 6.0) */
+.wg-week { display: flex; align-items: baseline; gap: 14px; margin: 4px 0 14px; }
+.wg-week b { font: 600 30px var(--fo); letter-spacing: 2px; color: #fff; }
+.wg-week span { font: 400 18px var(--fb); color: #8d8d8d; }
+.wg-week small { font: 400 15px var(--fb); color: #9a9a9a; margin-left: 10px; }
+.wg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; overflow-y: auto; min-height: 0; flex: 1; align-content: start; scrollbar-width: thin; width: 100%; }
+.wg-card { position: relative; display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center; gap: 6px; padding: 12px 12px 30px; border-radius: 8px; background: rgba(20,24,34,0.82); cursor: pointer; }
+.wg-team { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 6px; background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 45%, transparent), transparent); }
+.wg-logo canvas { width: 64px; height: 64px; }
+.wg-name { text-align: center; line-height: 1.05; }
+.wg-name small { display: block; font: 400 12px var(--fb); color: #c8c8c8; letter-spacing: 1px; }
+.wg-name b { font: 600 18px var(--fo); color: #fff; letter-spacing: 1px; }
+.wg-ovr { font: 400 12px var(--fb); color: #a8a8a8; }
+.wg-at { text-align: center; font: 600 20px var(--fo); color: #8d8d8d; }
+.wg-when { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 400 14px var(--fb); color: #bdbdbd; }
+.screen .wg-card.nav-item.focused { background: #f2f2f2; }
+.screen .wg-card.focused .wg-name b, .screen .wg-card.focused .wg-at { color: #111; }
+.screen .wg-card.focused .wg-name small, .screen .wg-card.focused .wg-ovr, .screen .wg-card.focused .wg-when { color: #444; }

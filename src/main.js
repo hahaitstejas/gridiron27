@@ -28,6 +28,7 @@ import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow } from './ui/online.js';
+import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { installBugReports } from './online/bugReports.js';
 import { initOnline, currentUser } from './online/backend.js';
 import { addFreeAgent } from './franchise/freeAgents.js';
@@ -284,7 +285,13 @@ function toMenu() {
   hud.hideAll();
   hideCalls();
   screens.mainMenu({
-    onPlayNow: () => { screens._ts = null; screens.playNow(teams, prefs, { onStart: startGame, onBack: toMenu, p2: () => input2.connected }); },
+    onPlayNow: () => {
+      // UPDATE 6.0: Custom Game (team select) or This Week's Games (the league schedule).
+      const custom = (p) => { screens._ts = null; screens.playNow(teams, prefs, { onStart: startGame, onBack: chooser, p2: () => input2.connected }, p); };
+      const chooser = () => playNowChooser(screens, { onCustom: () => custom(), onBack: toMenu,
+        onWeek: () => weekGamesScreen(screens, teams, { onBack: chooser, onPick: (g) => custom({ ...prefs, ...g }) }) });
+      chooser();
+    },
     onPractice: showPractice,
     onDrills: showDrills,
     onScenarios: showScenarios,

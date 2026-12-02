@@ -254,7 +254,9 @@ def jersey_push(v, co, n):
     cap = smooth01(SH_X * 0.35, SH_X * 1.05, abs(co.x)) * (1 - smooth01(SH_X * 1.15, SH_X * 1.6, abs(co.x)))
     top = max(0.0, n.z)  # less push straight up: the pads' crest is flat and low
     front = max(0.0, -n.y)  # the chest plate sits closer than the back plate (it bulged forward: the user, Dec 2)
-    return 0.012 + 0.065 * padz * (1 - 0.55 * top) * (1 - 0.55 * front) + 0.035 * cap * padz
+    sleeve = smooth01(SH_X * 1.05, SH_X * 1.35, abs(co.x)) * (1 - smooth01(Z_SH - 0.10, Z_SH - 0.02, co.z))
+    pad = 0.065 * padz * (1 - 0.55 * top) * (1 - 0.85 * front) + 0.035 * cap * padz
+    return 0.012 + pad * (1 - 0.8 * sleeve)  # sleeves hug the arm (the armhole gap was too big: the user, Dec 2)
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
 
 def box_torso(o):
@@ -300,15 +302,18 @@ def shape_jersey(o):
     pts = [v.co for v in me.vertices]
     chest = [p for p in pts if Z_SH - 0.25 < p.z < Z_SH + 0.02 and abs(p.x) < SH_X * 0.6]
     front = min(p.y for p in chest); back = max(p.y for p in chest)
+    # where the chest plate should sit: the front of the lower torso (the user's red line), a hair forward for the cloth
+    low = [p for p in pts if Z_SH - 0.45 < p.z < Z_SH - 0.36 and abs(p.x) < SH_X * 0.4]
+    front_ref = min(p.y for p in low) - 0.008 if low else front
     for v in me.vertices:
         c = v.co
         k = smooth01(Z_SH - 0.42, Z_SH - 0.20, c.z)              # how much of the plate look (none at the belly / hem)
         top = 1 - smooth01(Z_NECK - 0.08, Z_NECK, c.z)
         w = 1 - smooth01(SH_X * 0.85, SH_X * 1.6, abs(c.x))        # the chest and back panels, easing into the sides
         curve = 0.05 * (c.x / max(SH_X, 1e-3)) ** 2                # plates curve gently around the body
-        if c.y < 0:  # front plate
-            tgt = front + 0.004 + curve
-            c.y = c.y + (min(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y > tgt)
+        if c.y < 0:  # front plate: flat, in line with the lower torso
+            tgt = front_ref + curve
+            c.y = c.y + (tgt - c.y) * k * w * top * (1.0 if c.y < tgt else 0.6)
         else:        # back plate
             tgt = back + 0.012 - curve
             c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)

@@ -9,6 +9,7 @@ import {
   listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB,
 } from '../online/backend.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
+import { sortHead, sortKeys, sortRows } from './sortable.js';
 import { listSaves, writeSave } from '../data/storage.js';
 
 // A file from a stranger: no markup in any text (some screens build HTML from names). Image data URLs stay as they are.
@@ -168,19 +169,25 @@ export class OnlineUI {
   }
 
   // ---------- community files ----------
-  async community(focus = 0) {
+  async community(focus = 0, cached = null) {
     const S = this.screens;
-    busy(S, 'Loading community files…');
     const [sortKey, sortName] = SORTS[this.sort];
-    let files;
-    try {
-      if (sortKey === 'mine' && !currentUser()) files = [];
-      else files = await listCommunity({ sort: sortKey, q: this.q });
-    } catch (e) { await notice(e.message, { title: "Couldn't load community files" }); this.hub(0); return; }
+    let files = cached;
+    if (!files) {
+      busy(S, 'Loading community files…');
+      try {
+        if (sortKey === 'mine' && !currentUser()) files = [];
+        else files = await listCommunity({ sort: sortKey, q: this.q });
+      } catch (e) { await notice(e.message, { title: "Couldn't load community files" }); this.hub(0); return; }
+      this.colSort = { col: null, asc: false, cur: this.colSort?.cur ?? 0 }; // a fresh list starts in the tab's own order
+    }
+    const COLS = ['File', 'By', 'Date', 'Downloads', 'Likes', 'Size'];
+    const all = files;
+    files = sortRows(files, this.colSort, [(f) => f.title.toLowerCase(), (f) => f.username.toLowerCase(), (f) => +new Date(f.created_at), (f) => f.downloads, (f) => f.likes, (f) => f.size]);
     const head = el('div.cf-head');
     const show = (f) => {
       head.innerHTML = '';
-      if (!f) { head.append(el('div.cf-title', { text: sortKey === 'mine' && !currentUser() ? 'Sign in to see your uploads' : 'No files here yet' }), el('div.cf-desc', { text: 'Press X to share your league with everyone.' })); return; }
+      if (!f) { head.append(el('div.cf-title', { text: sortKey === 'mine' && !currentUser() ? 'Sign in to see your uploads' : 'No files here yet' }), el('div.cf-desc', { text: 'Press Menu (☰ / Enter) to share your league with everyone.' })); return; }
       head.append(el('div.cf-title', { text: f.title }), el('div.cf-by', { text: `by ${f.username} · ${ago(f.created_at)} · ${size(f.size)}` }),
         el('div.cf-desc', { text: f.description || 'No description.' }),
         el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
@@ -196,14 +203,15 @@ export class OnlineUI {
         SORTS.map(([, n], i) => el(`div.rt-chip${i === this.sort ? '.on' : ''}`, { text: n })),
         this.q ? el('div.rt-chip.on', { text: `"${this.q}"` }) : null,
         el('div.rt-count', { text: `${files.length} file${files.length === 1 ? '' : 's'}` })),
-      el('div.rt-table', {}, el('div.rt-row.rt-head', {}, ['File', 'By', 'Date', 'Downloads', 'Likes', 'Size'].map((h, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: h }))),
+      el('div.rt-table', {}, el('div.rt-row.rt-head', {}, sortHead(COLS, this.colSort, 'span.rt-c').map((h, i) => { if (i === 0) h.classList.add('name'); return h; })),
         el('div.rt-body', {}, items.length ? items : el('div.rt-empty', { text: 'No files.' }))),
-      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> ${sortName.toUpperCase()}</span><span><b class="btn X">X</b> SHARE YOUR LEAGUE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
+      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> ${sortName.toUpperCase()}</span><span>◀▶ <b class="btn X">X</b> SORT</span><span><b class="btn Menu">☰</b> SHARE YOUR LEAGUE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
     S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: () => { S.extraButtons = null; this.hub(0); },
       onTab: (d) => { this.sort = (this.sort + d + SORTS.length) % SORTS.length; this.community(0); } });
     if (!items.length) show(null);
     S.extraButtons = async (f) => {
-      if (f.pressed.X) { S.extraButtons = null; await this.share(); }
+      if (sortKeys(f, this.colSort, COLS.length, () => this.community(S.nav.index, all))) return;
+      if (f.pressed.Menu) { S.extraButtons = null; await this.share(); }
       else if (f.pressed.Y) {
         S.extraButtons = null;
         const v = await ask('Search files (title or username)', this.q, { max: 40 });

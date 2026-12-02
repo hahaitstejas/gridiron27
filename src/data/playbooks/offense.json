@@ -522,7 +522,7 @@
     "carrier": "RB",
     "aim": [
      0.5,
-     5.0
+     5
     ],
     "mesh": [
      -4.5,
@@ -901,7 +901,7 @@
     "carrier": "RB",
     "aim": [
      1,
-     3.0
+     3
     ],
     "mesh": [
      -4.8,
@@ -1069,7 +1069,7 @@
     "carrier": "RB",
     "aim": [
      0.5,
-     -5.0
+     -5
     ],
     "mesh": [
      -4.8,
@@ -1344,7 +1344,7 @@
     "carrier": "RB",
     "aim": [
      0.5,
-     5.0
+     5
     ],
     "mesh": [
      -4.5,
@@ -1650,10 +1650,10 @@
     "carrier": "RB",
     "aim": [
      1,
-     3.0
+     3
     ],
     "mesh": [
-     -4.0,
+     -4,
      0.6
     ],
     "scheme": "gap",
@@ -2114,7 +2114,7 @@
     "carrier": "RB",
     "aim": [
      1,
-     -3.0
+     -3
     ],
     "mesh": [
      -4.8,
@@ -2228,7 +2228,7 @@
     "carrier": "RB",
     "aim": [
      0.5,
-     -5.0
+     -5
     ],
     "mesh": [
      -4.8,
@@ -2397,7 +2397,7 @@
     "carrier": "RB",
     "aim": [
      0.5,
-     5.0
+     5
     ],
     "mesh": [
      -4.5,
@@ -2584,7 +2584,7 @@
     "carrier": "RB",
     "aim": [
      1,
-     -3.0
+     -3
     ],
     "mesh": [
      -4.4,
@@ -2699,7 +2699,7 @@
     "carrier": "RB",
     "aim": [
      1,
-     -3.0
+     -3
     ],
     "mesh": [
      -4.5,
@@ -2846,7 +2846,7 @@
     "carrier": "RB",
     "aim": [
      1,
-     3.0
+     3
     ],
     "mesh": [
      -4.5,
@@ -2901,7 +2901,7 @@
     "carrier": "RB",
     "aim": [
      0.5,
-     5.0
+     5
     ],
     "mesh": [
      -4.5,
@@ -2996,7 +2996,7 @@
     "carrier": "RB",
     "aim": [
      1,
-     3.0
+     3
     ],
     "mesh": [
      -5.2,
@@ -3686,7 +3686,7 @@
    "run": {
     "carrier": "RB",
     "aim": [
-     1.0,
+     1,
      1.2
     ],
     "mesh": [
@@ -4347,6 +4347,2780 @@
     "X",
     "H"
    ]
+  },
+  {
+   "id": "g_gun_trips_te_curl_flat",
+   "name": "Curl Flat",
+   "formation": "gun_trips_te",
+   "type": "pass",
+   "concept": "Curl Flat",
+   "dropback": 5,
+   "routes": {
+    "X": "curl",
+    "Z": "flat",
+    "H": "sit",
+    "Y": "curl",
+    "RB": "swing"
+   },
+   "read": [
+    "X",
+    "Z",
+    "H",
+    "RB",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_doubles_hank",
+   "name": "Hank",
+   "formation": "gun_doubles",
+   "type": "pass",
+   "concept": "Hank",
+   "dropback": 5,
+   "routes": {
+    "Z": "curl",
+    "Y": "curl",
+    "X": "curl",
+    "H": "drag",
+    "RB": "flat"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_ace_seam_bender",
+   "name": "Seam Bender",
+   "formation": "singleback_ace",
+   "type": "pass",
+   "concept": "Seam Bender",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "Y": "seam",
+    "X": "hitch",
+    "H": "drag",
+    "RB": "flat"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_pro_zig",
+   "name": "Zig",
+   "formation": "iform_pro",
+   "type": "pass",
+   "concept": "Zig",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "zig",
+    "X": "go",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_empty_bench",
+   "name": "Bench",
+   "formation": "gun_empty",
+   "type": "pass",
+   "concept": "Bench",
+   "dropback": 5,
+   "routes": {
+    "X": "comeback",
+    "H": "out",
+    "Y": "flat",
+    "Z": "hitch",
+    "RB": "block"
+   },
+   "read": [
+    "H",
+    "X",
+    "Y",
+    "Z"
+   ]
+  },
+  {
+   "id": "g_pistol_ace_double_move",
+   "name": "Out and Up",
+   "formation": "pistol_ace",
+   "type": "pass",
+   "concept": "Out and Up",
+   "dropback": 7,
+   "routes": {
+    "Z": "out_up",
+    "Y": "whip",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_bunch_zig",
+   "name": "Zig",
+   "formation": "gun_bunch",
+   "type": "pass",
+   "concept": "Zig",
+   "dropback": 5,
+   "routes": {
+    "H": "go",
+    "Z": "zig",
+    "Y": "flat",
+    "X": "go",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "H",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_spread_shallow",
+   "name": "Shallow Cross",
+   "formation": "gun_spread",
+   "type": "pass",
+   "concept": "Shallow Cross",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "dig",
+    "X": "go",
+    "H": "drag",
+    "RB": "swing"
+   },
+   "read": [
+    "Y",
+    "RB",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_trips_wr_slant_flat",
+   "name": "Slant Flat",
+   "formation": "gun_trips_wr",
+   "type": "pass",
+   "concept": "Slant Flat",
+   "dropback": 3,
+   "routes": {
+    "Z": "slant",
+    "H": "flat",
+    "Y": "slant",
+    "X": "slant",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "H",
+    "Y",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_ace_pa_shot",
+   "name": "PA Deep Shot",
+   "formation": "gun_ace",
+   "type": "pass",
+   "concept": "PA Deep Shot",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "Y": "go",
+    "X": "dig",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ],
+   "pa": true
+  },
+  {
+   "id": "g_gun_split_levels",
+   "name": "Levels",
+   "formation": "gun_split",
+   "type": "pass",
+   "concept": "Levels",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "H": "dig",
+    "X": "go",
+    "RB": "angle",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "RB",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_singleback_doubles_dbl_post",
+   "name": "Double Post",
+   "formation": "singleback_doubles",
+   "type": "pass",
+   "concept": "Double Post",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "Y": "skinny_post",
+    "X": "dig",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_trips_pa_boot",
+   "name": "PA Boot",
+   "formation": "singleback_trips",
+   "type": "pass",
+   "concept": "PA Boot",
+   "dropback": 5,
+   "routes": {
+    "X": "go",
+    "Z": "corner",
+    "H": "drag",
+    "Y": "go",
+    "RB": "block"
+   },
+   "read": [
+    "H",
+    "Z",
+    "X",
+    "Y"
+   ],
+   "pa": true,
+   "boot": 1
+  },
+  {
+   "id": "g_iform_twins_spot",
+   "name": "Spot",
+   "formation": "iform_twins",
+   "type": "pass",
+   "concept": "Spot",
+   "dropback": 3,
+   "routes": {
+    "Z": "corner",
+    "X": "sit",
+    "Y": "post",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "X",
+    "Z",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_strong_i_sail",
+   "name": "Sail",
+   "formation": "strong_i",
+   "type": "pass",
+   "concept": "Sail",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "deep_out",
+    "X": "go",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_pistol_strong_corner_strike",
+   "name": "Corner Strike",
+   "formation": "pistol_strong",
+   "type": "pass",
+   "concept": "Corner Strike",
+   "dropback": 5,
+   "routes": {
+    "Z": "skinny_post",
+    "H": "corner",
+    "Y": "sit",
+    "X": "go",
+    "RB": "block"
+   },
+   "read": [
+    "H",
+    "Z",
+    "Y",
+    "X"
+   ]
+  },
+  {
+   "id": "g_singleback_tight_curl_flat",
+   "name": "Curl Flat",
+   "formation": "singleback_tight",
+   "type": "pass",
+   "concept": "Curl Flat",
+   "dropback": 5,
+   "routes": {
+    "U": "curl",
+    "Y": "flat",
+    "X": "curl",
+    "H": "drag",
+    "RB": "swing"
+   },
+   "read": [
+    "U",
+    "Y",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_heavy_hank",
+   "name": "Hank",
+   "formation": "gun_heavy",
+   "type": "pass",
+   "concept": "Hank",
+   "dropback": 5,
+   "routes": {
+    "U": "curl",
+    "Y": "curl",
+    "X": "curl",
+    "H": "drag",
+    "RB": "flat"
+   },
+   "read": [
+    "Y",
+    "U",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_heavy_seam_bender",
+   "name": "Seam Bender",
+   "formation": "iform_heavy",
+   "type": "pass",
+   "concept": "Seam Bender",
+   "dropback": 5,
+   "routes": {
+    "X": "comeback",
+    "H": "seam",
+    "Y": "hitch",
+    "RB": "flat",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "X",
+    "RB",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_trips_te_spot",
+   "name": "Spot",
+   "formation": "gun_trips_te",
+   "type": "pass",
+   "concept": "Spot",
+   "dropback": 3,
+   "routes": {
+    "X": "corner",
+    "Z": "sit",
+    "H": "flat",
+    "Y": "post",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "H",
+    "X",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_doubles_sail",
+   "name": "Sail",
+   "formation": "gun_doubles",
+   "type": "pass",
+   "concept": "Sail",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "deep_out",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_ace_corner_strike",
+   "name": "Corner Strike",
+   "formation": "singleback_ace",
+   "type": "pass",
+   "concept": "Corner Strike",
+   "dropback": 5,
+   "routes": {
+    "Z": "skinny_post",
+    "Y": "corner",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_pro_curl_flat",
+   "name": "Curl Flat",
+   "formation": "iform_pro",
+   "type": "pass",
+   "concept": "Curl Flat",
+   "dropback": 5,
+   "routes": {
+    "Z": "curl",
+    "Y": "flat",
+    "X": "curl",
+    "RB": "swing",
+    "F": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "RB",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_empty_hank",
+   "name": "Hank",
+   "formation": "gun_empty",
+   "type": "pass",
+   "concept": "Hank",
+   "dropback": 5,
+   "routes": {
+    "X": "curl",
+    "H": "curl",
+    "Y": "sit",
+    "Z": "curl",
+    "RB": "flat"
+   },
+   "read": [
+    "H",
+    "X",
+    "Y",
+    "RB",
+    "Z"
+   ]
+  },
+  {
+   "id": "g_pistol_ace_seam_bender",
+   "name": "Seam Bender",
+   "formation": "pistol_ace",
+   "type": "pass",
+   "concept": "Seam Bender",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "Y": "seam",
+    "X": "hitch",
+    "H": "drag",
+    "RB": "flat"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_bunch_curl_flat",
+   "name": "Curl Flat",
+   "formation": "gun_bunch",
+   "type": "pass",
+   "concept": "Curl Flat",
+   "dropback": 5,
+   "routes": {
+    "H": "curl",
+    "Z": "flat",
+    "Y": "sit",
+    "X": "curl",
+    "RB": "swing"
+   },
+   "read": [
+    "H",
+    "Z",
+    "Y",
+    "RB",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_spread_bench",
+   "name": "Bench",
+   "formation": "gun_spread",
+   "type": "pass",
+   "concept": "Bench",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "Y": "out",
+    "X": "hitch",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_trips_wr_double_move",
+   "name": "Out and Up",
+   "formation": "gun_trips_wr",
+   "type": "pass",
+   "concept": "Out and Up",
+   "dropback": 7,
+   "routes": {
+    "Z": "out_up",
+    "H": "whip",
+    "Y": "seam",
+    "X": "go",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "H",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_ace_drive_hook",
+   "name": "Drive",
+   "formation": "gun_ace",
+   "type": "pass",
+   "concept": "Drive",
+   "dropback": 5,
+   "routes": {
+    "Z": "dig",
+    "Y": "shallow",
+    "X": "post",
+    "H": "drag",
+    "RB": "swing"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_split_shallow",
+   "name": "Shallow Cross",
+   "formation": "gun_split",
+   "type": "pass",
+   "concept": "Shallow Cross",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "H": "dig",
+    "X": "go",
+    "RB": "swing",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "RB",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_singleback_doubles_slant_flat",
+   "name": "Slant Flat",
+   "formation": "singleback_doubles",
+   "type": "pass",
+   "concept": "Slant Flat",
+   "dropback": 3,
+   "routes": {
+    "Z": "slant",
+    "Y": "flat",
+    "X": "slant",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_trips_pa_shot",
+   "name": "PA Deep Shot",
+   "formation": "singleback_trips",
+   "type": "pass",
+   "concept": "PA Deep Shot",
+   "dropback": 7,
+   "routes": {
+    "X": "post",
+    "Z": "go",
+    "H": "dig",
+    "Y": "dig",
+    "RB": "block"
+   },
+   "read": [
+    "X",
+    "H",
+    "Z",
+    "Y"
+   ],
+   "pa": true
+  },
+  {
+   "id": "g_iform_twins_levels",
+   "name": "Levels",
+   "formation": "iform_twins",
+   "type": "pass",
+   "concept": "Levels",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "X": "dig",
+    "Y": "go",
+    "RB": "angle",
+    "F": "block"
+   },
+   "read": [
+    "X",
+    "RB",
+    "Z",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_strong_i_dbl_post",
+   "name": "Double Post",
+   "formation": "strong_i",
+   "type": "pass",
+   "concept": "Double Post",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "Y": "skinny_post",
+    "X": "dig",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_pistol_strong_pa_boot",
+   "name": "PA Boot",
+   "formation": "pistol_strong",
+   "type": "pass",
+   "concept": "PA Boot",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "H": "corner",
+    "Y": "drag",
+    "X": "go",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "H",
+    "Z",
+    "X"
+   ],
+   "pa": true,
+   "boot": 1
+  },
+  {
+   "id": "g_singleback_tight_spot",
+   "name": "Spot",
+   "formation": "singleback_tight",
+   "type": "pass",
+   "concept": "Spot",
+   "dropback": 3,
+   "routes": {
+    "U": "corner",
+    "Y": "sit",
+    "X": "post",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "U",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_heavy_sail",
+   "name": "Sail",
+   "formation": "gun_heavy",
+   "type": "pass",
+   "concept": "Sail",
+   "dropback": 5,
+   "routes": {
+    "U": "go",
+    "Y": "deep_out",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "U",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_heavy_corner_strike",
+   "name": "Corner Strike",
+   "formation": "iform_heavy",
+   "type": "pass",
+   "concept": "Corner Strike",
+   "dropback": 5,
+   "routes": {
+    "X": "skinny_post",
+    "H": "corner",
+    "Y": "go",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "X",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_trips_te_iz_l",
+   "name": "Inside Zone Left",
+   "formation": "gun_trips_te",
+   "type": "run",
+   "concept": "Inside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -1.2
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_doubles_oz_r",
+   "name": "Outside Zone Right",
+   "formation": "gun_doubles",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     0.5,
+     5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Y": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_singleback_ace_power_r",
+   "name": "Power Right",
+   "formation": "singleback_ace",
+   "type": "run",
+   "concept": "Power",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     0.6
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     3.2
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_iform_pro_counter_r",
+   "name": "Counter Right",
+   "formation": "iform_pro",
+   "type": "run",
+   "concept": "Counter",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -3.6,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     2.6
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_gun_empty_dive_r",
+   "name": "Dive Right",
+   "formation": "gun_empty",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Y": "block",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_pistol_ace_toss_r",
+   "name": "Toss Right",
+   "formation": "pistol_ace",
+   "type": "run",
+   "concept": "Toss",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -6,
+     4
+    ],
+    "side": 1,
+    "aim": [
+     0,
+     10
+    ],
+    "scheme": "zone",
+    "style": "pitch"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_bunch_iz_l",
+   "name": "Inside Zone Left",
+   "formation": "gun_bunch",
+   "type": "run",
+   "concept": "Inside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -1.2
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk",
+    "Y": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_spread_oz_r",
+   "name": "Outside Zone Right",
+   "formation": "gun_spread",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     0.5,
+     5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Y": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_trips_wr_power_r",
+   "name": "Power Right",
+   "formation": "gun_trips_wr",
+   "type": "run",
+   "concept": "Power",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     3.2
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk",
+    "Y": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_ace_counter_r",
+   "name": "Counter Right",
+   "formation": "gun_ace",
+   "type": "run",
+   "concept": "Counter",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     2.6
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_split_dive_r",
+   "name": "Dive Right",
+   "formation": "gun_split",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_singleback_doubles_toss_r",
+   "name": "Toss Right",
+   "formation": "singleback_doubles",
+   "type": "run",
+   "concept": "Toss",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -6,
+     4
+    ],
+    "side": 1,
+    "aim": [
+     0,
+     10
+    ],
+    "scheme": "zone",
+    "style": "pitch"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "H": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_singleback_trips_iz_r",
+   "name": "Inside Zone Right",
+   "formation": "singleback_trips",
+   "type": "run",
+   "concept": "Inside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     0.6
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     1.2
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk"
+   }
+  },
+  {
+   "id": "g_iform_twins_oz_r",
+   "name": "Outside Zone Right",
+   "formation": "iform_twins",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.5,
+     0.6
+    ],
+    "side": 1,
+    "aim": [
+     0.5,
+     5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_strong_i_power_l",
+   "name": "Power Left",
+   "formation": "strong_i",
+   "type": "run",
+   "concept": "Power",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.5,
+     -0.6
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -3.2
+    ],
+    "scheme": "gap",
+    "pull": [
+     "RG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_pistol_strong_counter_r",
+   "name": "Counter Right",
+   "formation": "pistol_strong",
+   "type": "run",
+   "concept": "Counter",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -5.2,
+     0.5
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     2.6
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_singleback_tight_dive_r",
+   "name": "Dive Right",
+   "formation": "singleback_tight",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     0.6
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "U": "block",
+    "X": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_heavy_toss_r",
+   "name": "Toss Right",
+   "formation": "gun_heavy",
+   "type": "run",
+   "concept": "Toss",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -6,
+     4
+    ],
+    "side": 1,
+    "aim": [
+     0,
+     10
+    ],
+    "scheme": "zone",
+    "style": "pitch"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "U": "stalk",
+    "X": "stalk"
+   }
+  },
+  {
+   "id": "g_iform_heavy_iz_r",
+   "name": "Inside Zone Right",
+   "formation": "iform_heavy",
+   "type": "run",
+   "concept": "Inside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     0.3
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     1.2
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_gun_trips_te_levels",
+   "name": "Levels",
+   "formation": "gun_trips_te",
+   "type": "pass",
+   "concept": "Levels",
+   "dropback": 5,
+   "routes": {
+    "X": "go",
+    "Z": "dig",
+    "H": "drag",
+    "Y": "go",
+    "RB": "angle"
+   },
+   "read": [
+    "Z",
+    "H",
+    "RB",
+    "X",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_doubles_dbl_post",
+   "name": "Double Post",
+   "formation": "gun_doubles",
+   "type": "pass",
+   "concept": "Double Post",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "Y": "skinny_post",
+    "X": "dig",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_ace_pa_boot",
+   "name": "PA Boot",
+   "formation": "singleback_ace",
+   "type": "pass",
+   "concept": "PA Boot",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "corner",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ],
+   "pa": true,
+   "boot": 1
+  },
+  {
+   "id": "g_iform_pro_spot",
+   "name": "Spot",
+   "formation": "iform_pro",
+   "type": "pass",
+   "concept": "Spot",
+   "dropback": 3,
+   "routes": {
+    "Z": "corner",
+    "Y": "sit",
+    "X": "post",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_empty_sail",
+   "name": "Sail",
+   "formation": "gun_empty",
+   "type": "pass",
+   "concept": "Sail",
+   "dropback": 5,
+   "routes": {
+    "X": "go",
+    "H": "deep_out",
+    "Y": "flat",
+    "Z": "go",
+    "RB": "block"
+   },
+   "read": [
+    "H",
+    "Y",
+    "X",
+    "Z"
+   ]
+  },
+  {
+   "id": "g_pistol_ace_corner_strike",
+   "name": "Corner Strike",
+   "formation": "pistol_ace",
+   "type": "pass",
+   "concept": "Corner Strike",
+   "dropback": 5,
+   "routes": {
+    "Z": "skinny_post",
+    "Y": "corner",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_bunch_spot",
+   "name": "Spot",
+   "formation": "gun_bunch",
+   "type": "pass",
+   "concept": "Spot",
+   "dropback": 3,
+   "routes": {
+    "H": "corner",
+    "Z": "sit",
+    "Y": "flat",
+    "X": "post",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "H",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_spread_hank",
+   "name": "Hank",
+   "formation": "gun_spread",
+   "type": "pass",
+   "concept": "Hank",
+   "dropback": 5,
+   "routes": {
+    "Z": "curl",
+    "Y": "curl",
+    "X": "curl",
+    "H": "drag",
+    "RB": "flat"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_trips_wr_seam_bender",
+   "name": "Seam Bender",
+   "formation": "gun_trips_wr",
+   "type": "pass",
+   "concept": "Seam Bender",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "H": "seam",
+    "Y": "drag",
+    "X": "hitch",
+    "RB": "flat"
+   },
+   "read": [
+    "H",
+    "Z",
+    "Y",
+    "RB",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_ace_zig",
+   "name": "Zig",
+   "formation": "gun_ace",
+   "type": "pass",
+   "concept": "Zig",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "zig",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_split_bench",
+   "name": "Bench",
+   "formation": "gun_split",
+   "type": "pass",
+   "concept": "Bench",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "H": "out",
+    "X": "hitch",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_singleback_doubles_double_move",
+   "name": "Out and Up",
+   "formation": "singleback_doubles",
+   "type": "pass",
+   "concept": "Out and Up",
+   "dropback": 7,
+   "routes": {
+    "Z": "out_up",
+    "Y": "whip",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_trips_drive_hook",
+   "name": "Drive",
+   "formation": "singleback_trips",
+   "type": "pass",
+   "concept": "Drive",
+   "dropback": 5,
+   "routes": {
+    "X": "dig",
+    "Z": "shallow",
+    "H": "sit",
+    "Y": "post",
+    "RB": "swing"
+   },
+   "read": [
+    "Z",
+    "X",
+    "H",
+    "RB",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_iform_twins_shallow",
+   "name": "Shallow Cross",
+   "formation": "iform_twins",
+   "type": "pass",
+   "concept": "Shallow Cross",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "X": "dig",
+    "Y": "go",
+    "RB": "swing",
+    "F": "block"
+   },
+   "read": [
+    "X",
+    "RB",
+    "Z",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_strong_i_slant_flat",
+   "name": "Slant Flat",
+   "formation": "strong_i",
+   "type": "pass",
+   "concept": "Slant Flat",
+   "dropback": 3,
+   "routes": {
+    "Z": "slant",
+    "Y": "flat",
+    "X": "slant",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X"
+   ]
+  },
+  {
+   "id": "g_pistol_strong_pa_shot",
+   "name": "PA Deep Shot",
+   "formation": "pistol_strong",
+   "type": "pass",
+   "concept": "PA Deep Shot",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "H": "go",
+    "Y": "dig",
+    "X": "dig",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "H",
+    "X"
+   ],
+   "pa": true
+  },
+  {
+   "id": "g_singleback_tight_levels",
+   "name": "Levels",
+   "formation": "singleback_tight",
+   "type": "pass",
+   "concept": "Levels",
+   "dropback": 5,
+   "routes": {
+    "U": "go",
+    "Y": "dig",
+    "X": "go",
+    "H": "drag",
+    "RB": "angle"
+   },
+   "read": [
+    "Y",
+    "RB",
+    "U",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_heavy_dbl_post",
+   "name": "Double Post",
+   "formation": "gun_heavy",
+   "type": "pass",
+   "concept": "Double Post",
+   "dropback": 7,
+   "routes": {
+    "U": "post",
+    "Y": "skinny_post",
+    "X": "dig",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "U",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_heavy_pa_boot",
+   "name": "PA Boot",
+   "formation": "iform_heavy",
+   "type": "pass",
+   "concept": "PA Boot",
+   "dropback": 5,
+   "routes": {
+    "X": "go",
+    "H": "corner",
+    "Y": "go",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "X",
+    "Y"
+   ],
+   "pa": true,
+   "boot": -1
+  },
+  {
+   "id": "g_gun_trips_te_shallow",
+   "name": "Shallow Cross",
+   "formation": "gun_trips_te",
+   "type": "pass",
+   "concept": "Shallow Cross",
+   "dropback": 5,
+   "routes": {
+    "X": "go",
+    "Z": "dig",
+    "H": "shallow",
+    "Y": "go",
+    "RB": "swing"
+   },
+   "read": [
+    "H",
+    "Z",
+    "RB",
+    "X",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_doubles_slant_flat",
+   "name": "Slant Flat",
+   "formation": "gun_doubles",
+   "type": "pass",
+   "concept": "Slant Flat",
+   "dropback": 3,
+   "routes": {
+    "Z": "slant",
+    "Y": "flat",
+    "X": "slant",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_ace_pa_shot",
+   "name": "PA Deep Shot",
+   "formation": "singleback_ace",
+   "type": "pass",
+   "concept": "PA Deep Shot",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "Y": "go",
+    "X": "dig",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ],
+   "pa": true
+  },
+  {
+   "id": "g_iform_pro_levels",
+   "name": "Levels",
+   "formation": "iform_pro",
+   "type": "pass",
+   "concept": "Levels",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "dig",
+    "X": "go",
+    "RB": "angle",
+    "F": "block"
+   },
+   "read": [
+    "Y",
+    "RB",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_empty_dbl_post",
+   "name": "Double Post",
+   "formation": "gun_empty",
+   "type": "pass",
+   "concept": "Double Post",
+   "dropback": 7,
+   "routes": {
+    "X": "post",
+    "H": "skinny_post",
+    "Y": "drag",
+    "Z": "dig",
+    "RB": "block"
+   },
+   "read": [
+    "H",
+    "X",
+    "Y",
+    "Z"
+   ]
+  },
+  {
+   "id": "g_pistol_ace_pa_boot",
+   "name": "PA Boot",
+   "formation": "pistol_ace",
+   "type": "pass",
+   "concept": "PA Boot",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "corner",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ],
+   "pa": true,
+   "boot": 1
+  },
+  {
+   "id": "g_gun_bunch_levels",
+   "name": "Levels",
+   "formation": "gun_bunch",
+   "type": "pass",
+   "concept": "Levels",
+   "dropback": 5,
+   "routes": {
+    "H": "go",
+    "Z": "dig",
+    "Y": "drag",
+    "X": "go",
+    "RB": "angle"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "RB",
+    "H",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_spread_sail",
+   "name": "Sail",
+   "formation": "gun_spread",
+   "type": "pass",
+   "concept": "Sail",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "deep_out",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_trips_wr_corner_strike",
+   "name": "Corner Strike",
+   "formation": "gun_trips_wr",
+   "type": "pass",
+   "concept": "Corner Strike",
+   "dropback": 5,
+   "routes": {
+    "Z": "skinny_post",
+    "H": "corner",
+    "Y": "sit",
+    "X": "go",
+    "RB": "block"
+   },
+   "read": [
+    "H",
+    "Z",
+    "Y",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_ace_curl_flat",
+   "name": "Curl Flat",
+   "formation": "gun_ace",
+   "type": "pass",
+   "concept": "Curl Flat",
+   "dropback": 5,
+   "routes": {
+    "Z": "curl",
+    "Y": "flat",
+    "X": "curl",
+    "H": "drag",
+    "RB": "swing"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_split_hank",
+   "name": "Hank",
+   "formation": "gun_split",
+   "type": "pass",
+   "concept": "Hank",
+   "dropback": 5,
+   "routes": {
+    "Z": "curl",
+    "H": "curl",
+    "X": "curl",
+    "RB": "flat",
+    "F": "block"
+   },
+   "read": [
+    "H",
+    "Z",
+    "RB",
+    "X"
+   ]
+  },
+  {
+   "id": "g_singleback_doubles_seam_bender",
+   "name": "Seam Bender",
+   "formation": "singleback_doubles",
+   "type": "pass",
+   "concept": "Seam Bender",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "Y": "seam",
+    "X": "hitch",
+    "H": "drag",
+    "RB": "flat"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "RB",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_trips_zig",
+   "name": "Zig",
+   "formation": "singleback_trips",
+   "type": "pass",
+   "concept": "Zig",
+   "dropback": 5,
+   "routes": {
+    "X": "go",
+    "Z": "zig",
+    "H": "flat",
+    "Y": "go",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "H",
+    "X",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_iform_twins_bench",
+   "name": "Bench",
+   "formation": "iform_twins",
+   "type": "pass",
+   "concept": "Bench",
+   "dropback": 5,
+   "routes": {
+    "Z": "comeback",
+    "X": "out",
+    "Y": "hitch",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "X",
+    "Z",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_strong_i_double_move",
+   "name": "Out and Up",
+   "formation": "strong_i",
+   "type": "pass",
+   "concept": "Out and Up",
+   "dropback": 7,
+   "routes": {
+    "Z": "out_up",
+    "Y": "whip",
+    "X": "go",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X"
+   ]
+  },
+  {
+   "id": "g_pistol_strong_drive_hook",
+   "name": "Drive",
+   "formation": "pistol_strong",
+   "type": "pass",
+   "concept": "Drive",
+   "dropback": 5,
+   "routes": {
+    "Z": "dig",
+    "H": "shallow",
+    "Y": "sit",
+    "X": "post",
+    "RB": "swing"
+   },
+   "read": [
+    "H",
+    "Z",
+    "Y",
+    "RB",
+    "X"
+   ]
+  },
+  {
+   "id": "g_singleback_tight_shallow",
+   "name": "Shallow Cross",
+   "formation": "singleback_tight",
+   "type": "pass",
+   "concept": "Shallow Cross",
+   "dropback": 5,
+   "routes": {
+    "U": "go",
+    "Y": "dig",
+    "X": "go",
+    "H": "drag",
+    "RB": "swing"
+   },
+   "read": [
+    "Y",
+    "RB",
+    "U",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_gun_heavy_slant_flat",
+   "name": "Slant Flat",
+   "formation": "gun_heavy",
+   "type": "pass",
+   "concept": "Slant Flat",
+   "dropback": 3,
+   "routes": {
+    "U": "slant",
+    "Y": "flat",
+    "X": "slant",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "U",
+    "Y",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_heavy_pa_shot",
+   "name": "PA Deep Shot",
+   "formation": "iform_heavy",
+   "type": "pass",
+   "concept": "PA Deep Shot",
+   "dropback": 7,
+   "routes": {
+    "X": "post",
+    "H": "go",
+    "Y": "dig",
+    "RB": "block",
+    "F": "block"
+   },
+   "read": [
+    "X",
+    "H",
+    "Y"
+   ],
+   "pa": true
+  },
+  {
+   "id": "g_gun_trips_te_oz_r",
+   "name": "Outside Zone Right",
+   "formation": "gun_trips_te",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     0.5,
+     5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_doubles_power_r",
+   "name": "Power Right",
+   "formation": "gun_doubles",
+   "type": "run",
+   "concept": "Power",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     3.2
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Y": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_singleback_ace_counter_l",
+   "name": "Counter Left",
+   "formation": "singleback_ace",
+   "type": "run",
+   "concept": "Counter",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     -0.6
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -2.6
+    ],
+    "scheme": "gap",
+    "pull": [
+     "RG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_iform_pro_dive_l",
+   "name": "Dive Left",
+   "formation": "iform_pro",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -3.6,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_gun_empty_dive_l",
+   "name": "Dive Left",
+   "formation": "gun_empty",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Y": "block",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_pistol_ace_toss_l",
+   "name": "Toss Left",
+   "formation": "pistol_ace",
+   "type": "run",
+   "concept": "Toss",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -6,
+     -4
+    ],
+    "side": -1,
+    "aim": [
+     0,
+     -10
+    ],
+    "scheme": "zone",
+    "style": "pitch"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_bunch_oz_r",
+   "name": "Outside Zone Right",
+   "formation": "gun_bunch",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     0.4
+    ],
+    "side": 1,
+    "aim": [
+     0.5,
+     5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk",
+    "Y": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_spread_oz_l",
+   "name": "Outside Zone Left",
+   "formation": "gun_spread",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     0.5,
+     -5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Y": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_trips_wr_power_l",
+   "name": "Power Left",
+   "formation": "gun_trips_wr",
+   "type": "run",
+   "concept": "Power",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -3.2
+    ],
+    "scheme": "gap",
+    "pull": [
+     "RG"
+    ]
+   },
+   "routes": {
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk",
+    "Y": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_ace_counter_l",
+   "name": "Counter Left",
+   "formation": "gun_ace",
+   "type": "run",
+   "concept": "Counter",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -2.6
+    ],
+    "scheme": "gap",
+    "pull": [
+     "RG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_split_dive_l",
+   "name": "Dive Left",
+   "formation": "gun_split",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.8,
+     -0.4
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "X": "stalk",
+    "H": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_singleback_doubles_toss_l",
+   "name": "Toss Left",
+   "formation": "singleback_doubles",
+   "type": "run",
+   "concept": "Toss",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -6,
+     -4
+    ],
+    "side": -1,
+    "aim": [
+     0,
+     -10
+    ],
+    "scheme": "zone",
+    "style": "pitch"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "H": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_singleback_trips_oz_r",
+   "name": "Outside Zone Right",
+   "formation": "singleback_trips",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     0.6
+    ],
+    "side": 1,
+    "aim": [
+     0.5,
+     5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "H": "stalk"
+   }
+  },
+  {
+   "id": "g_iform_twins_oz_l",
+   "name": "Outside Zone Left",
+   "formation": "iform_twins",
+   "type": "run",
+   "concept": "Outside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.5,
+     -0.6
+    ],
+    "side": -1,
+    "aim": [
+     0.5,
+     -5
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_strong_i_counter_r",
+   "name": "Counter Right",
+   "formation": "strong_i",
+   "type": "run",
+   "concept": "Counter",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.5,
+     0.6
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     2.6
+    ],
+    "scheme": "gap",
+    "pull": [
+     "LG"
+    ]
+   },
+   "routes": {
+    "Y": "block",
+    "X": "stalk",
+    "Z": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_pistol_strong_dive_r",
+   "name": "Dive Right",
+   "formation": "pistol_strong",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -5.2,
+     0.5
+    ],
+    "side": 1,
+    "aim": [
+     1,
+     0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "Z": "stalk"
+   }
+  },
+  {
+   "id": "g_singleback_tight_dive_l",
+   "name": "Dive Left",
+   "formation": "singleback_tight",
+   "type": "run",
+   "concept": "Dive",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     -0.6
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -0.8
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "U": "block",
+    "X": "stalk"
+   }
+  },
+  {
+   "id": "g_gun_heavy_toss_l",
+   "name": "Toss Left",
+   "formation": "gun_heavy",
+   "type": "run",
+   "concept": "Toss",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -6,
+     -4
+    ],
+    "side": -1,
+    "aim": [
+     0,
+     -10
+    ],
+    "scheme": "zone",
+    "style": "pitch"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "U": "stalk",
+    "X": "stalk"
+   }
+  },
+  {
+   "id": "g_iform_heavy_iz_l",
+   "name": "Inside Zone Left",
+   "formation": "iform_heavy",
+   "type": "run",
+   "concept": "Inside Zone",
+   "run": {
+    "carrier": "RB",
+    "mesh": [
+     -4.2,
+     -0.3
+    ],
+    "side": -1,
+    "aim": [
+     1,
+     -1.2
+    ],
+    "scheme": "zone"
+   },
+   "routes": {
+    "Y": "block",
+    "H": "block",
+    "X": "stalk",
+    "F": "block"
+   }
+  },
+  {
+   "id": "g_gun_trips_te_bench",
+   "name": "Bench",
+   "formation": "gun_trips_te",
+   "type": "pass",
+   "concept": "Bench",
+   "dropback": 5,
+   "routes": {
+    "X": "comeback",
+    "Z": "out",
+    "H": "flat",
+    "Y": "hitch",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "X",
+    "H",
+    "Y"
+   ]
+  },
+  {
+   "id": "g_gun_doubles_double_move",
+   "name": "Out and Up",
+   "formation": "gun_doubles",
+   "type": "pass",
+   "concept": "Out and Up",
+   "dropback": 7,
+   "routes": {
+    "Z": "out_up",
+    "Y": "whip",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_singleback_ace_zig",
+   "name": "Zig",
+   "formation": "singleback_ace",
+   "type": "pass",
+   "concept": "Zig",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "zig",
+    "X": "go",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Y",
+    "Z",
+    "X",
+    "H"
+   ]
+  },
+  {
+   "id": "g_iform_pro_shallow",
+   "name": "Shallow Cross",
+   "formation": "iform_pro",
+   "type": "pass",
+   "concept": "Shallow Cross",
+   "dropback": 5,
+   "routes": {
+    "Z": "go",
+    "Y": "dig",
+    "X": "go",
+    "RB": "swing",
+    "F": "block"
+   },
+   "read": [
+    "Y",
+    "RB",
+    "Z",
+    "X"
+   ]
+  },
+  {
+   "id": "g_gun_empty_slant_flat",
+   "name": "Slant Flat",
+   "formation": "gun_empty",
+   "type": "pass",
+   "concept": "Slant Flat",
+   "dropback": 3,
+   "routes": {
+    "X": "slant",
+    "H": "flat",
+    "Y": "slant",
+    "Z": "slant",
+    "RB": "block"
+   },
+   "read": [
+    "X",
+    "H",
+    "Y",
+    "Z"
+   ]
+  },
+  {
+   "id": "g_pistol_ace_pa_shot",
+   "name": "PA Deep Shot",
+   "formation": "pistol_ace",
+   "type": "pass",
+   "concept": "PA Deep Shot",
+   "dropback": 7,
+   "routes": {
+    "Z": "post",
+    "Y": "go",
+    "X": "dig",
+    "H": "drag",
+    "RB": "block"
+   },
+   "read": [
+    "Z",
+    "Y",
+    "X",
+    "H"
+   ],
+   "pa": true
   }
  ]
 }

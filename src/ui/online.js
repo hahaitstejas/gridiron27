@@ -10,6 +10,8 @@ import {
   submitScore, topScores,
 } from '../online/backend.js';
 import { DRILLS, DRILL_IDS } from '../game/drills.js';
+import { starredData, mergeStarred, onStarred } from '../data/starred.js';
+import { onUserChange } from '../online/backend.js';
 import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
@@ -169,7 +171,7 @@ export class OnlineUI {
     const L = this.ctx.league;
     busy(S, 'Loading your cloud saves…');
     let list;
-    try { list = await listCloudSaves(); } catch (e) { await notice(e.message); this.hub(1); return; }
+    try { list = (await listCloudSaves()).filter((c) => !String(c.slot).startsWith('_')); } catch (e) { await notice(e.message); this.hub(1); return; }
     const local = new Map((await listSaves()).map((s) => [s.slot, s]));
     const tiles = [];
     tiles.push(this.tile('Back Up This League', `"${L.name}"${L.franchise ? ' (franchise)' : ''} → the cloud`, 'disk', async () => {
@@ -357,6 +359,18 @@ export class OnlineUI {
 }
 
 /** League autosaves back up to the cloud while signed in (at most once every 20 s per save). */
+/** Starred plays follow the account: pulled and merged on sign-in, pushed (hidden save "_starred") a few seconds after a change. */
+export function starSync() {
+  let due = null;
+  const push = () => { if (!currentUser()) return; clearTimeout(due); due = setTimeout(() => pushCloudSave('_starred', 'Starred plays', starredData()).catch(() => {}), 4000); };
+  onStarred(push);
+  onUserChange(async (u) => {
+    if (!u) return;
+    try { mergeStarred(await pullCloudSave('_starred')); } catch { /* none yet */ }
+    push();
+  });
+}
+
 export function cloudAutoBackup(league) {
   const due = new Map();
   league.onSaved = (slot, name, data) => {

@@ -1007,6 +1007,4826 @@
     "FS": "zone:deep_half_l",
     "SS": "zone:deep_half_r"
    }
+  },
+  {
+   "id": "g_43_base_c1_base",
+   "name": "Cover 1 Alt",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "man:L2"
+   }
+  },
+  {
+   "id": "g_nickel_43_c1_base",
+   "name": "Cover 1",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_34_base_c1_base",
+   "name": "Cover 1",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:L2",
+    "ROLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_dime_c1_base",
+   "name": "Cover 1",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "SS": "man:TE",
+    "MLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_goal_line_d_c3_base",
+   "name": "Cover 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c1_base",
+   "name": "Cover 1",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_big_44_c1_base",
+   "name": "Cover 1",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:R2",
+    "ROLB": "man:L2"
+   }
+  },
+  {
+   "id": "g_quarter_c1_base",
+   "name": "Cover 1",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "DC": "man:TE",
+    "SS": "man:RB",
+    "MLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_43_base_c3_base",
+   "name": "Cover 3 Alt",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle",
+    "SS": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_nickel_43_c2_base",
+   "name": "Cover 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_34_base_c2_base",
+   "name": "Cover 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_dime_c2_base",
+   "name": "Cover 2",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_goal_line_d_c4_base",
+   "name": "Quarters",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2_base",
+   "name": "Cover 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "ROLB": "zone:hook_r",
+    "NB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_big_44_c3_base",
+   "name": "Cover 3",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_quarter_c2_base",
+   "name": "Cover 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c4_base",
+   "name": "Quarters",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_nickel_43_c3_base",
+   "name": "Cover 3",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_34_base_c2m_base",
+   "name": "2 Man",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:R2",
+    "ROLB": "man:L2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_dime_c2m_base",
+   "name": "2 Man",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_goal_line_d_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2m_base",
+   "name": "2 Man",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "man:L2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_big_44_c4_base",
+   "name": "Quarters",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_quarter_c2m_base",
+   "name": "2 Man",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_43_base_c6_base",
+   "name": "Cover 6 Alt",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_nickel_43_c4_base",
+   "name": "Quarters",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_34_base_c3_base",
+   "name": "Cover 3",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle",
+    "SS": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_dime_c3_base",
+   "name": "Cover 3",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_goal_line_d_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c3_base",
+   "name": "Cover 3",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle",
+    "SS": "zone:hook_r",
+    "NB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_big_44_c6_base",
+   "name": "Cover 6",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_quarter_c3_base",
+   "name": "Cover 3",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "DC": "zone:hook_middle",
+    "SS": "zone:hook_r",
+    "NB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_43_base_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "ROLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c6_base",
+   "name": "Cover 6",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_34_base_c4_base",
+   "name": "Quarters",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_dime_c4_base",
+   "name": "Quarters",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_goal_line_d_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "goal_line_d",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "ROLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c4_base",
+   "name": "Quarters",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r",
+    "NB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_big_44_t2_base",
+   "name": "Tampa 2",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_quarter_c4_base",
+   "name": "Quarters",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_quarter_rm",
+    "SS": "zone:deep_quarter_rm",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c2_mike",
+   "name": "Mike Blitz 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c6_base",
+   "name": "Cover 6",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_dime_c6_base",
+   "name": "Cover 6",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_goal_line_d_c3_will",
+   "name": "Will Blitz 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c6_base",
+   "name": "Cover 6",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r",
+    "NB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_big_44_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "man:R2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c6_base",
+   "name": "Cover 6",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c2m_mike",
+   "name": "Mike Blitz 2 Man",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "ROLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2_mike",
+   "name": "Mike Blitz 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_t2_base",
+   "name": "Tampa 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "RILB": "zone:hook_r",
+    "ROLB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_dime_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "SS": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c4_will",
+   "name": "Will Blitz Quarters",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_t2_base",
+   "name": "Tampa 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "ROLB": "zone:hook_r",
+    "NB": "zone:curl_flat_r"
+   }
+  },
+  {
+   "id": "g_big_44_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_t2_base",
+   "name": "Tampa 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "SS": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2m_mike",
+   "name": "Mike Blitz 2 Man",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "LOLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "man:L2"
+   }
+  },
+  {
+   "id": "g_dime_c2_mike",
+   "name": "Mike Blitz 2",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c0_will",
+   "name": "Will Blitz 0",
+   "formation": "goal_line_d",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "MLB": "man:TE",
+    "ROLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "ROLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_big_44_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c1_mike",
+   "name": "Mike Blitz 1",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "DC": "man:TE",
+    "SS": "man:RB"
+   }
+  },
+  {
+   "id": "g_43_base_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "SS": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2_mike",
+   "name": "Mike Blitz 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c2m_mike",
+   "name": "Mike Blitz 2 Man",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c3_sam",
+   "name": "Sam Blitz 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2_mike",
+   "name": "Mike Blitz 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c2_mike",
+   "name": "Mike Blitz 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_43_base_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2m_mike",
+   "name": "Mike Blitz 2 Man",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "man:R2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_dime_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "SS": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c4_sam",
+   "name": "Sam Blitz Quarters",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2m_mike",
+   "name": "Mike Blitz 2 Man",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "LOLB": "man:TE",
+    "ROLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_big_44_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c2m_mike",
+   "name": "Mike Blitz 2 Man",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_43_base_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "ROLB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "DB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c0_sam",
+   "name": "Sam Blitz 0",
+   "formation": "goal_line_d",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "man:L2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c3_mike",
+   "name": "Mike Blitz 3",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "DC": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "ROLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "NB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c3_corner",
+   "name": "Corner Blitz 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "LCB": "blitz",
+    "RCB": "zone:deep_third_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c1_will",
+   "name": "Will Blitz 1",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "MLB": "man:TE",
+    "RILB": "man:RB",
+    "ROLB": "man:R2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c4_mike",
+   "name": "Mike Blitz Quarters",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_quarter_rm",
+    "SS": "zone:deep_quarter_rm",
+    "DB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   }
+  },
+  {
+   "id": "g_43_base_c1_will",
+   "name": "Will Blitz 1",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "MLB": "man:TE",
+    "ROLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE",
+    "LOLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "NB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c3_fire",
+   "name": "Fire Zone 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "zone:flat_r",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "ROLB": "zone:curl_flat_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c3_will",
+   "name": "Will Blitz 3",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l",
+    "ROLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c6_mike",
+   "name": "Mike Blitz 6",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   }
+  },
+  {
+   "id": "g_43_base_c2_will",
+   "name": "Will Blitz 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c1_will",
+   "name": "Will Blitz 1",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "MLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "man:TE",
+    "SS": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c4_fire",
+   "name": "Fire Zone Quarters",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "zone:flat_r",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "ROLB": "zone:curl_flat_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "ROLB": "zone:deep_hole",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c4_will",
+   "name": "Will Blitz Quarters",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_t2_mike",
+   "name": "Mike Blitz Tampa 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "NB": "zone:deep_hole"
+   }
+  },
+  {
+   "id": "g_43_base_c2m_will",
+   "name": "Will Blitz 2 Man",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "MLB": "man:TE",
+    "ROLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2_will",
+   "name": "Will Blitz 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "RILB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_dime_c1_nickel",
+   "name": "Nickel Blitz 1",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "MLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c0_fire",
+   "name": "Fire Zone 0",
+   "formation": "goal_line_d",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "zone:flat_r",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "ROLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE",
+    "LOLB": "man:RB",
+    "ROLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_big_44_c6_will",
+   "name": "Will Blitz 6",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c0_mike",
+   "name": "Mike Blitz 0",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "man:TE",
+    "DC": "man:RB",
+    "SS": "man:RB"
+   }
+  },
+  {
+   "id": "g_43_base_c3_will",
+   "name": "Will Blitz 3",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "SS": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2m_will",
+   "name": "Will Blitz 2 Man",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c1_will",
+   "name": "Will Blitz 1",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "MLB": "man:TE",
+    "RILB": "man:RB",
+    "ROLB": "man:L2"
+   }
+  },
+  {
+   "id": "g_dime_c2_nickel",
+   "name": "Nickel Blitz 2",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c3_sim",
+   "name": "Sim Pressure 3",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "zone:flat_l",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c1_will",
+   "name": "Will Blitz 1",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "MLB": "man:TE",
+    "ROLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_big_44_t2_will",
+   "name": "Will Blitz Tampa 2",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:deep_hole",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c1_nickel",
+   "name": "Nickel Blitz 1",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "DC": "man:L2",
+    "SS": "man:TE",
+    "MLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_43_base_c4_will",
+   "name": "Will Blitz Quarters",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c3_will",
+   "name": "Will Blitz 3",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "SS": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2_will",
+   "name": "Will Blitz 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c2m_nickel",
+   "name": "Nickel Blitz 2 Man",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c4_sim",
+   "name": "Sim Pressure Quarters",
+   "formation": "goal_line_d",
+   "coverage": "zone",
+   "assign": {
+    "LE": "zone:flat_l",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2_will",
+   "name": "Will Blitz 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c0_will",
+   "name": "Will Blitz 0",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "MLB": "man:TE",
+    "RILB": "man:RB",
+    "ROLB": "man:L2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c2_nickel",
+   "name": "Nickel Blitz 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_43_base_c6_will",
+   "name": "Will Blitz 6",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c4_will",
+   "name": "Will Blitz Quarters",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2m_will",
+   "name": "Will Blitz 2 Man",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "MLB": "man:TE",
+    "RILB": "man:RB",
+    "ROLB": "man:R2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_dime_c3_nickel",
+   "name": "Nickel Blitz 3",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "SS": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_goal_line_d_c0_sim",
+   "name": "Sim Pressure 0",
+   "formation": "goal_line_d",
+   "coverage": "man",
+   "assign": {
+    "LE": "zone:flat_l",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LT2": "rush",
+    "RT2": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2m_will",
+   "name": "Will Blitz 2 Man",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "MLB": "man:TE",
+    "ROLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_big_44_c1_sam",
+   "name": "Sam Blitz 1",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:R2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c2m_nickel",
+   "name": "Nickel Blitz 2 Man",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_43_base_t2_will",
+   "name": "Will Blitz Tampa 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c6_will",
+   "name": "Will Blitz 6",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c3_will",
+   "name": "Will Blitz 3",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c4_nickel",
+   "name": "Nickel Blitz Quarters",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c3_will",
+   "name": "Will Blitz 3",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c3_sam",
+   "name": "Sam Blitz 3",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c3_nickel",
+   "name": "Nickel Blitz 3",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "DC": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c0_will",
+   "name": "Will Blitz 0",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "SS": "man:L2",
+    "MLB": "man:TE",
+    "ROLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_t2_will",
+   "name": "Will Blitz Tampa 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c4_will",
+   "name": "Will Blitz Quarters",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c6_nickel",
+   "name": "Nickel Blitz 6",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c4_will",
+   "name": "Will Blitz Quarters",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c4_sam",
+   "name": "Sam Blitz Quarters",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c4_nickel",
+   "name": "Nickel Blitz Quarters",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_quarter_rm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   }
+  },
+  {
+   "id": "g_43_base_c1_sam",
+   "name": "Sam Blitz 1",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c0_will",
+   "name": "Will Blitz 0",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c6_will",
+   "name": "Will Blitz 6",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_t2_nickel",
+   "name": "Nickel Blitz Tampa 2",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c6_will",
+   "name": "Will Blitz 6",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:curl_flat_l",
+    "ROLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c6_sam",
+   "name": "Sam Blitz 6",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c6_nickel",
+   "name": "Nickel Blitz 6",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   }
+  },
+  {
+   "id": "g_43_base_c2_sam",
+   "name": "Sam Blitz 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c1_dbl_a",
+   "name": "Double A 1",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_t2_will",
+   "name": "Will Blitz Tampa 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:deep_hole",
+    "ROLB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c0_nickel",
+   "name": "Nickel Blitz 0",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_t2_will",
+   "name": "Will Blitz Tampa 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "ROLB": "zone:deep_hole",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_t2_sam",
+   "name": "Sam Blitz Tampa 2",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "RILB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_t2_nickel",
+   "name": "Nickel Blitz Tampa 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:deep_hole"
+   }
+  },
+  {
+   "id": "g_43_base_c2m_sam",
+   "name": "Sam Blitz 2 Man",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2_dbl_a",
+   "name": "Double A 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c0_will",
+   "name": "Will Blitz 0",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "SS": "man:L2",
+    "MLB": "man:TE",
+    "RILB": "man:RB",
+    "ROLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_dime_c1_safety",
+   "name": "Safety Blitz 1",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "MLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c0_will",
+   "name": "Will Blitz 0",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE",
+    "MLB": "man:RB",
+    "ROLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_big_44_c0_sam",
+   "name": "Sam Blitz 0",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:L2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c0_nickel",
+   "name": "Nickel Blitz 0",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "DB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "DC": "man:TE",
+    "SS": "man:RB",
+    "MLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_43_base_c3_sam",
+   "name": "Sam Blitz 3",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "SS": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2m_dbl_a",
+   "name": "Double A 2 Man",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c1_sam",
+   "name": "Sam Blitz 1",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:L2"
+   }
+  },
+  {
+   "id": "g_dime_c3_safety",
+   "name": "Safety Blitz 3",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c1_sam",
+   "name": "Sam Blitz 1",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_big_44_c1_dbl_a",
+   "name": "Double A 1",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "MLB": "man:TE",
+    "RILB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c1_safety",
+   "name": "Safety Blitz 1",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "DC": "man:TE",
+    "MLB": "man:RB"
+   }
+  },
+  {
+   "id": "g_43_base_c4_sam",
+   "name": "Sam Blitz Quarters",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c3_dbl_a",
+   "name": "Double A 3",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "SS": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2_sam",
+   "name": "Sam Blitz 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "RILB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c0_safety",
+   "name": "Safety Blitz 0",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2_sam",
+   "name": "Sam Blitz 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c3_dbl_a",
+   "name": "Double A 3",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c2_safety",
+   "name": "Safety Blitz 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "MLB": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c6_sam",
+   "name": "Sam Blitz 6",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c4_dbl_a",
+   "name": "Double A Quarters",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "NB": "zone:curl_flat_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2m_sam",
+   "name": "Sam Blitz 2 Man",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:R2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_dime_c1_corner",
+   "name": "Corner Blitz 1",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "FS": "zone:deep_middle",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "SS": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c2m_sam",
+   "name": "Sam Blitz 2 Man",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_big_44_c4_dbl_a",
+   "name": "Double A Quarters",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c2m_safety",
+   "name": "Safety Blitz 2 Man",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_43_base_t2_sam",
+   "name": "Sam Blitz Tampa 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c6_dbl_a",
+   "name": "Double A 6",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "NB": "zone:curl_flat_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c3_sam",
+   "name": "Sam Blitz 3",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle",
+    "SS": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c3_corner",
+   "name": "Corner Blitz 3",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_l",
+    "SS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_335_c3_sam",
+   "name": "Sam Blitz 3",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "SS": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c6_dbl_a",
+   "name": "Double A 6",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "MLB": "zone:curl_flat_l",
+    "RILB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c3_safety",
+   "name": "Safety Blitz 3",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "DC": "zone:hook_middle",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c0_sam",
+   "name": "Sam Blitz 0",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c0_dbl_a",
+   "name": "Double A 0",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c4_sam",
+   "name": "Sam Blitz Quarters",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c1_fire",
+   "name": "Fire Zone 1",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "zone:flat_r",
+    "MLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "SS": "man:TE"
+   }
+  },
+  {
+   "id": "g_nickel_335_c4_sam",
+   "name": "Sam Blitz Quarters",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_t2_dbl_a",
+   "name": "Double A Tampa 2",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:deep_hole"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c4_safety",
+   "name": "Safety Blitz Quarters",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_quarter_rm",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c1_dbl_a",
+   "name": "Double A 1",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "MLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c1_nickel",
+   "name": "Nickel Blitz 1 Alt",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "NB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c6_sam",
+   "name": "Sam Blitz 6",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c2_fire",
+   "name": "Fire Zone 2",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "zone:flat_r",
+    "MLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_nickel_335_c6_sam",
+   "name": "Sam Blitz 6",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c0_dbl_a",
+   "name": "Double A 0",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "MLB": "man:TE",
+    "RILB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c6_safety",
+   "name": "Safety Blitz 6",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "DC": "zone:deep_half_r",
+    "DB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c2_dbl_a",
+   "name": "Double A 2",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2_nickel",
+   "name": "Nickel Blitz 2",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "NB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_t2_sam",
+   "name": "Sam Blitz Tampa 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "RILB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_dime_c2m_fire",
+   "name": "Fire Zone 2 Man",
+   "formation": "dime",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "zone:flat_r",
+    "MLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   }
+  },
+  {
+   "id": "g_nickel_335_t2_sam",
+   "name": "Sam Blitz Tampa 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "LOLB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_big_44_c0_safety",
+   "name": "Safety Blitz 0",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "FS": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:R2",
+    "ROLB": "man:L2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_t2_safety",
+   "name": "Safety Blitz Tampa 2",
+   "formation": "quarter",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "DC": "zone:deep_half_r",
+    "DB": "zone:hook_l",
+    "MLB": "zone:deep_hole",
+    "NB": "zone:hook_r"
+   }
+  },
+  {
+   "id": "g_43_base_c2m_dbl_a",
+   "name": "Double A 2 Man",
+   "formation": "43_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "MLB": "man:TE",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c2m_nickel",
+   "name": "Nickel Blitz 2 Man",
+   "formation": "nickel_43",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "NB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c0_sam",
+   "name": "Sam Blitz 0",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "FS": "man:R2",
+    "SS": "man:L2",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_dime_c3_fire",
+   "name": "Fire Zone 3",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "zone:flat_r",
+    "MLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "DB": "zone:curl_flat_l",
+    "SS": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_nickel_335_c0_sam",
+   "name": "Sam Blitz 0",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "ROLB": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "FS": "man:L2",
+    "SS": "man:TE",
+    "LOLB": "man:RB",
+    "MLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_big_44_c1_corner",
+   "name": "Corner Blitz 1",
+   "formation": "big_44",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "FS": "zone:deep_middle",
+    "RCB": "man:R1",
+    "LOLB": "man:TE",
+    "MLB": "man:RB",
+    "RILB": "man:R2",
+    "ROLB": "man:L2"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c0_safety",
+   "name": "Safety Blitz 0",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "SS": "blitz",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "FS": "man:TE",
+    "DC": "man:RB",
+    "MLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_43_base_c3_dbl_a",
+   "name": "Double A 3",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "MLB": "zone:curl_flat_l",
+    "SS": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c3_nickel",
+   "name": "Nickel Blitz 3",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "NB": "blitz",
+    "LCB": "zone:deep_third_l",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_m",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "SS": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c1_dbl_a",
+   "name": "Double A 1",
+   "formation": "34_base",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "SS": "man:R2",
+    "MLB": "man:TE",
+    "RILB": "man:RB"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_dime_c4_fire",
+   "name": "Fire Zone Quarters",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "zone:flat_r",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "DB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   }
+  },
+  {
+   "id": "g_nickel_335_c1_dbl_a",
+   "name": "Double A 1",
+   "formation": "nickel_335",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "FS": "zone:deep_middle",
+    "LCB": "man:L1",
+    "RCB": "man:R1",
+    "NB": "man:R2",
+    "SS": "man:L2",
+    "MLB": "man:TE"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_big_44_c3_corner",
+   "name": "Corner Blitz 3",
+   "formation": "big_44",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "RCB": "zone:deep_third_r",
+    "FS": "zone:deep_third_l",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle",
+    "ROLB": "zone:hook_r"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_quarter_c1_corner",
+   "name": "Corner Blitz 1",
+   "formation": "quarter",
+   "coverage": "man",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "FS": "zone:deep_middle",
+    "RCB": "man:R1",
+    "DB": "man:R2",
+    "NB": "man:L2",
+    "DC": "man:TE",
+    "SS": "man:RB",
+    "MLB": "zone:hook_middle"
+   }
+  },
+  {
+   "id": "g_43_base_c4_dbl_a",
+   "name": "Double A Quarters",
+   "formation": "43_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "MLB": "zone:curl_flat_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_nickel_43_c4_nickel",
+   "name": "Nickel Blitz Quarters",
+   "formation": "nickel_43",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "NB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:deep_quarter_rr",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_quarter_rm",
+    "LOLB": "zone:curl_flat_l",
+    "MLB": "zone:hook_l"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_34_base_c2_dbl_a",
+   "name": "Double A 2",
+   "formation": "34_base",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "RILB": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "g_dime_c6_fire",
+   "name": "Fire Zone 6",
+   "formation": "dime",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "LDT": "rush",
+    "RDT": "rush",
+    "RE": "zone:flat_r",
+    "MLB": "blitz",
+    "LCB": "zone:deep_quarter_ll",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_quarter_lm",
+    "SS": "zone:deep_half_r",
+    "DB": "zone:curl_flat_l",
+    "NB": "zone:hook_l"
+   }
+  },
+  {
+   "id": "g_nickel_335_c2_dbl_a",
+   "name": "Double A 2",
+   "formation": "nickel_335",
+   "coverage": "zone",
+   "assign": {
+    "LE": "rush",
+    "NT": "rush",
+    "RE": "rush",
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "LCB": "zone:flat_l",
+    "RCB": "zone:flat_r",
+    "FS": "zone:deep_half_l",
+    "SS": "zone:deep_half_r",
+    "MLB": "zone:hook_l",
+    "NB": "zone:hook_middle"
+   },
+   "blitz": true
   }
  ]
 }

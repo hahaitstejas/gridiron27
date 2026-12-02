@@ -180,6 +180,16 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - Play-call screen (`ui/playcall.js`): a formation strip (LB/RB; Suggested, My Plays, every formation by family, Special
   Teams; ▲▼ jumps a family), three big dark diagrams per page (◀▶ pages) picked with X / A / Y, PASS/RUN (ZONE/MAN)
   badges and per-game `session.callStats` ("N CALLS | avg yds"); RT flips, View = timeout.
+- Playbook size (UPDATE 6.0): 300 offensive / 300 defensive plays. `node tools/genplays.mjs` builds the "g_" plays into
+  offense.json / defense.json from concept tables (16 pass concepts by alignment: o1 / o2 / o3 = outermost to inner receiver on the
+  strong side, a tag on the weak side; 6 runs both ways; 8 coverage shells x 10 pressures, man coverage puts nickel backs / spare
+  safeties on the slots and backers on the TE / back), round-robin over formations; rerunning replaces only g_ plays.
+  tests/sim.test.js runs generated plays against 2 opponents (hand-made: 6). Measured with them: 65% cmp, 2.9% INT, 7.8% sacks,
+  4.1 yds/carry; full games 26 pts / 386 yds per team.
+  Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues): LT + X / A / Y on the
+  play-call screen stars / unstars that card (★ on the card), the "★ Starred" strip sits right after Suggested (offense and
+  defense); signed in, `starSync` (ui/online.js) keeps them in the hidden cloud save `_starred` (merged on sign-in; Cloud Saves
+  hides `_` slots).
 - Play art (one player): hold RT at the line → `game/playArt.js` `playArt(sim, team)` returns world-space shapes for the
   human's side (offense: routes via `sim.makeRoute` colored by receiver button, run path, block T's; defense: zones, man
   matchups via `matchMan`, rush/blitz/spy arrows) and `render/playArt.js` `PlayArtOverlay` paints them on the turf (one
@@ -1228,7 +1238,7 @@ Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a part
   (downs, clock + accelerated clock, two-minute warning, halftime, OT, timeouts), kickoffs/punts/FGs/PATs/
   2-pt tries with a 3-press kick meter, returns and fair catches, fumbles, penalties with enforcement,
   play-call screen (formation → play, flip, suggestions), CPU play calling, 4 difficulty tiers, score bug.
-- [x] **Phase 3** — 17 offensive / 8 defensive formations, 131 offensive / 53 defensive plays (play action,
+- [x] **Phase 3** — 17 offensive / 8 defensive formations, 131 offensive / 53 defensive plays (300 / 300 since UPDATE 6.0) (play action,
   bootlegs, screens), audibles + hot routes, instant replay (manual + auto on big plays),
   Practice mode, settings (camera, name tags, stat card, auto replay); plus fatigue-based rotation.
 - [x] **Phase 4** — League menu: save slots with autosave and .json export/import, roster editor (all fields and

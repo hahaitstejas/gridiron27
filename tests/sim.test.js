@@ -59,8 +59,10 @@ describe('play simulation', () => {
     // (the full cross product is ~7000 plays, too slow for a unit test).
     const offs = listOffPlays(), defs = listDefPlays();
     const pairs = [];
-    offs.forEach((op, i) => { for (let k = 0; k < 6; k++) pairs.push([op, defs[(i * 7 + k * 9) % defs.length]]); });
-    defs.forEach((dp, i) => { for (let k = 0; k < 6; k++) pairs.push([offs[(i * 11 + k * 23) % offs.length], dp]); });
+    // Generated plays (ids g_*, tools/genplays.mjs: built from the same concept tables) get 2 opponents each.
+    const n = (p) => (p.id.startsWith('g_') ? 2 : 6);
+    offs.forEach((op, i) => { for (let k = 0; k < n(op); k++) pairs.push([op, defs[(i * 7 + k * 9) % defs.length]]); });
+    defs.forEach((dp, i) => { for (let k = 0; k < n(dp); k++) pairs.push([offs[(i * 11 + k * 23) % offs.length], dp]); });
     for (const [op, dp] of pairs) {
       const sim = runPlay(5, op, dp);
       expect(sim.result, `${op.id} vs ${dp.id}`).toBeTruthy();
@@ -68,7 +70,7 @@ describe('play simulation', () => {
       expect(Math.abs(sim.result.spotX)).toBeLessThanOrEqual(60);
       for (const p of sim.players) expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true);
     }
-  }, 60000);
+  }, 150000);
 
   it('is deterministic for a given seed', () => {
     const op = listOffPlays()[0], dp = listDefPlays()[0];

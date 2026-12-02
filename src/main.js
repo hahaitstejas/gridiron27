@@ -27,7 +27,7 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice } from './ui/dialog.js';
-import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints } from './ui/online.js';
+import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { installBugReports } from './online/bugReports.js';
 import { initOnline, currentUser, onlineReady } from './online/backend.js';
@@ -200,6 +200,7 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); } });
 cloudAutoBackup(league);
+starSync();
 initOnline(); // restores a signed-in session in the background; no keys = online stays off
 // Built games report uncaught errors to Supabase (online/bugReports.js), with a small snapshot of where it happened.
 installBugReports(() => gameContext());

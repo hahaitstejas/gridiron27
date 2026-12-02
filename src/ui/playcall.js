@@ -1,4 +1,5 @@
 import { el } from './nav.js';
+import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { offenseArt, defenseArt, specialArt } from './playart.js';
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPlay, mirrorOffPlay } from '../data/playbook.js';
 import { hurryUp, chooseOffense, chooseDefense } from '../ai/playcaller.js';
@@ -75,6 +76,7 @@ export class PlayCallScreen {
       if (m.phase === 'kickoff') return [{ name: 'Kickoff', special: true, plays: ['st_kickoff', 'st_squib', 'st_onside'].map(getOffPlay) }];
       const sugg = this.suggestions();
       tabs.push({ name: 'Suggested', plays: sugg });
+      tabs.push({ name: '★ Starred', plays: this.starred() });
       // Recent: the last plays you called this game (newest first).
       const recent = (this.session.recentOff?.[this.team] || []).filter((p) => p && !/^st_/.test(p.id));
       if (recent.length) tabs.push({ name: 'Recent', plays: recent.slice(0, 9) });
@@ -105,6 +107,7 @@ export class PlayCallScreen {
       tabs.push({ name: `${getDefFormation(f).name} (no huddle)`, plays: listDefPlays().filter((p) => p.formation === f) });
     } else {
       tabs.push({ name: 'Suggested', plays: this.suggestions() });
+      tabs.push({ name: '★ Starred', plays: this.starred() });
       const fams = new Map();
       if (listDefPlays().some((p) => p.custom)) fams.set('My Plays', new Map()); // the user's defenses first
       for (const p of listDefPlays()) {
@@ -118,6 +121,13 @@ export class PlayCallScreen {
       for (const [name, forms] of fams) tabs.push({ name, formations: forms });
     }
     return tabs;
+  }
+
+  /** Starred plays that exist in this playbook (a mod pack or a deleted custom play may be gone). */
+  starred() {
+    const all = this.side === 'offense' ? listOffPlays() : listDefPlays();
+    const by = new Map(all.map((p) => [p.id, p]));
+    return starredIds(this.side).map((id) => by.get(id)).filter(Boolean);
   }
 
   suggestions() {
@@ -200,7 +210,7 @@ export class PlayCallScreen {
     const crumb = el('div.pc2-crumb', { text: `${m.teams[this.team]?.abbr || sideLabel} / SELECT A PLAY`.toUpperCase() });
     const pager = el('div.pc2-pager', { html: pages > 1 ? `◀ ${this.page + 1} / ${pages} ▶` : '' });
     const help = el('div.pc-help', { html:
-      `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; ◀▶ more plays &nbsp; ▲▼ group &nbsp; <b class="btn X">X</b> <b class="btn A">A</b> <b class="btn Y">Y</b> call play` +
+      `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; ◀▶ more plays &nbsp; ▲▼ group &nbsp; <b class="btn X">X</b> <b class="btn A">A</b> <b class="btn Y">Y</b> call play &nbsp; <b class="btn LB">LT</b>+<b class="btn A">A</b> star` +
       (this.side === 'offense' ? ` &nbsp; <b class="btn RB">RT</b> flip${this.flipped ? ' (on)' : ''}` : '') +
       (this.side === 'offense' && this.session.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned ? ` &nbsp; <b class="btn LB">LS</b> no huddle${s.twoPlayer ? '' : ` (${this.session.lastOffPlay.name})`}` : '') +
       ` &nbsp; <b class="btn view">View</b> / <b class="btn LB">LT</b>+<b class="btn RB">RT</b> timeout (${m.timeouts[this.team]})` });
@@ -224,7 +234,9 @@ export class PlayCallScreen {
       : this.side === 'offense' ? getOffFormation(p.formation).name : getDefFormation(p.formation).name;
     const card = el('div.pc2-card', { style: { width: cw + 'px' } },
       el('div.pc2-art', {}, art, el('div.pc2-meta', {}, el(`span.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span.pc2-stats', { text: stats }))),
-      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div', {}, el('div.pc2-name', { text: p.name.toUpperCase() }), el('div.pc2-sub', { text: sub.toUpperCase() }))));
+      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div', {}, el('div.pc2-name', { text: p.name.toUpperCase() }), el('div.pc2-sub', { text: sub.toUpperCase() })),
+        /^st_/.test(p0.id) ? null : el(`span.pc2-star${isStarred(this.side, p0.id) ? '.on' : ''}`, { text: isStarred(this.side, p0.id) ? '★' : '☆' })));
+    card.play = p0;
     card.activate = () => { const cb = this.onPick; this.hide(); cb(p); };
     card.onclick = card.activate;
     return card;
@@ -246,7 +258,25 @@ export class PlayCallScreen {
     else if (f.down.Up || f.ly < -0.6) dir = 'u'; else if (f.down.Down || f.ly > 0.6) dir = 'd';
     if (dir !== this.held) { this.held = dir; this.repT = 0.38; if (dir) this.step(dir); }
     else if (dir && (this.repT -= dt) <= 0) { this.repT = 0.14; this.step(dir); }
-    for (const [i, b] of ['X', 'A', 'Y'].entries()) if (f.pressed[b] && this.cards?.[i]) { this.cards[i].activate(); return; }
+    for (const [i, b] of ['X', 'A', 'Y'].entries()) {
+      if (!f.pressed[b] || !this.cards?.[i]) continue;
+      // Hold LT + X / A / Y: star or unstar that play (the Starred tab keeps your favourites at the front).
+      if (f.down?.LT || f.lt > 0.6) {
+        const p = this.cards[i].play;
+        if (!p || /^st_/.test(p.id)) return;
+        const on = toggleStar(this.side, p.id);
+        this.hud?.note?.(on ? 'PLAY STARRED' : 'STAR REMOVED', this.team);
+        const keepG = this.list[this.g]?.name, keepPage = this.page;
+        const tab = this.tabs.find((t) => t.name === '★ Starred');
+        if (tab) tab.plays = this.starred();
+        this.list = this.groups();
+        const gi = this.list.findIndex((g) => g.name === keepG);
+        this.g = gi >= 0 ? gi : Math.min(this.g, this.list.length - 1); this.page = keepPage;
+        this.render();
+        return;
+      }
+      this.cards[i].activate(); return;
+    }
     if (f.pressed.View || bothTriggers(f)) { this.rtHeld = true; this.session.callTimeout(this.team); this.render(); return; }
     const rt = f.rt > 0.6;
     if (rt && !this.rtHeld && this.side === 'offense' && !f.down?.LT) { this.flipped = !this.flipped; this.render(); } // LT held: that's the timeout combo

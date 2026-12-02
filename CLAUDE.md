@@ -6,6 +6,10 @@ logos and branding are original or procedurally generated.
 Outside art / animation data is allowed only if it is public domain or free for any use (CC0, the CMU motion-capture
 database), and every such asset is listed with its source and license in `src/assets/CREDITS.md`.
 
+Visual target (the user's call, Dec 2026): the user's reference pictures are now from around Madden 17 (the 2016 era) instead
+of Madden 27: a reachable next step, since the game looks about late-1990s today. Aim graphics / animation / presentation work
+at that era's look and work up from there; still copy nothing (no names, logos, menus or trade dress).
+
 ## Run / test
 
 ```bash

@@ -282,7 +282,7 @@ Never call `window.prompt` / `confirm` / `alert` (the Electron preload's prompt 
   `game/playtest.js` `testPlay()` runs a play headless (editor's Test / save check).
 
 ### Online (UPDATE 6.0, `src/online/`, `ui/online.js`; UI side only: the sim never sees it)
-Supabase (`supabase/schema.sql` + `supabase/README.md` = the one-time project setup; `src/online/config.js` holds the project URL
+Supabase (`supabase/schema.sql` + `supabase/README.md` = the one-time project setup, done Dec 2026: project `clnugyyjwlbkccgesnsx`; `src/online/config.js` holds the project URL
 and the public anon key, overridable by `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; empty = online off, the Online screens say
 so). `online/backend.js` is one interface with two implementations: Supabase (`@supabase/supabase-js`, imported lazily only when
 keys exist; never in the offline file) and a localStorage mock (`?mockOnline` or localStorage `g27.mockOnline` = '1'; tests and
@@ -293,7 +293,7 @@ Most Liked / My Uploads on LB/RB, Y search, X shares the current league = `seria
 & Play (→ `LeagueUI.adoptLeague`: a new save slot; downloaded text is `clean`ed of `<` `>` first: some screens build HTML from names)
 / Like / Report (5 hide a file) / Delete your own), Cloud Saves (`OnlineUI.cloud`: back up the current league, A downloads a save
 into its slot and loads it = `LeagueUI.loadSlot`; while signed in every league save backs up by itself 20 s later:
-`cloudAutoBackup` → `league.onSaved`), Account (`OnlineUI.account`). Next (planned): friends + online status + challenges,
+`cloudAutoBackup` → `league.onSaved`), Account (`OnlineUI.account`). Saves upload with `cacheControl: '0'` (the storage CDN served the old copy after an overwrite). Checked live (Node, `NODE_USE_ENV_PROXY=1`): sign up / in / out, duplicate names, cloud save push / pull / overwrite / delete, share / search / download / like / report / delete, and the row-level security refusing direct anonymous writes. Next (planned): friends + online status + challenges,
 then online games (the sim is deterministic, so lockstep inputs over a WebRTC data channel with Supabase Realtime for signaling).
 
 ### Franchise mode (Phase 5, `src/franchise/` + `ui/franchise.js`, `ui/offseason.js`)

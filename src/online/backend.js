@@ -101,7 +101,7 @@ async function supabaseBackend() {
     },
     async pushSave(u, slot, name, data) {
       const text = JSON.stringify(data);
-      ok(await sb.storage.from('saves').upload(`${u.id}/${slot}.json`, new Blob([text], { type: 'application/json' }), { upsert: true, contentType: 'application/json' }));
+      ok(await sb.storage.from('saves').upload(`${u.id}/${slot}.json`, new Blob([text], { type: 'application/json' }), { upsert: true, contentType: 'application/json', cacheControl: '0' }));
       ok(await sb.from('cloud_saves').upsert({ user_id: u.id, slot, name, size: text.length, updated_at: new Date().toISOString() }));
     },
     async pullSave(u, slot) {

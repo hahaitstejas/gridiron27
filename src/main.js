@@ -619,9 +619,12 @@ function pause() {
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
       ? () => controllerSelect() : null,
-    onRestart: lastStart && session && !session.drill ? () => { const [lp, lo] = lastStart; leaveGame(); startGame(lp, { ...lo, noIntro: true }); } : null,
+    onRestart: lastStart && session && !session.drill ? sure('Restart this game from the opening kickoff? This game\'s score and stats are lost.', 'Restart',
+      () => { const [lp, lo] = lastStart; leaveGame(); startGame(lp, { ...lo, noIntro: true }); }) : null,
     // Quitting a franchise game goes back to the hub (the game isn't recorded: play or sim it again).
-    onQuit: session?.franchiseGame ? () => { leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : toMenu,
+    onQuit: sure(session?.practice ? 'Quit practice?' : session?.franchiseGame ? 'Quit this game? It won\'t count: you can play or sim it again from the hub.'
+      : 'Quit this game? The score and stats are lost.', 'Quit',
+      session?.franchiseGame ? () => { leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : toMenu),
     game: session ? pauseInfo(session) : null,
   });
 }
@@ -701,6 +704,8 @@ input.onConnect = (id) => {
   hud.ticker('Controller connected');
   if (app === 'title') toMenu();
 };
+// UPDATE 6.0: big, hard-to-undo actions ask first (in-game box, starts on No). `sure(text, yes, fn)` = a handler that confirms, then runs fn.
+const sure = (text, yes, fn) => async () => { if (await confirmBox(text, { yes, title: yes, danger: true })) fn(); };
 let helpFromKey = false;
 window.addEventListener('keydown', (e) => {
   if (app === 'title' && !e.repeat && !['ShiftLeft', 'ShiftRight', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'Backquote'].includes(e.code)) { // press any button

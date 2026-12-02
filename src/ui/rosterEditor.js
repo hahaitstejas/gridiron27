@@ -11,6 +11,7 @@ import { generatePlayer } from '../data/generator.js';
 import { addPlayer, releasePlayer, tradePlayer, changePosition } from '../data/rosterOps.js';
 import { RNG } from '../core/rng.js';
 import { notice, confirmBox, ask } from './dialog.js';
+import { snapOnce, guardedBack } from './undoGuard.js';
 
 const RATING_NAMES = {
   speed: 'Speed', acceleration: 'Acceleration', agility: 'Agility', strength: 'Strength', awareness: 'Awareness',
@@ -289,6 +290,7 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
   const p = team.roster.find((q) => q.id === id) || team.ps?.find((q) => q.id === id); // practice squad too
   const back = ctx.cardBack || (() => (ctx.view ? rosterScreen(ctx, ctx.view.ti) : rosterScreen(ctx, ti)));
   if (!p) { back(); return; }
+  snapOnce(`player:${p.id}`, p);
   const hero = el('div.rh-host');
   const refresh = () => { p.ovr = overall(p); hero.innerHTML = ''; hero.append(playerHero(p, team, { big: true })); };
   const changed = () => { refresh(); ctx.onChange(); };
@@ -397,6 +399,6 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
     body,
     el('div.mm2-bar', { html: '<span>◀▶ CHANGE</span><span><b class="btn A">A</b> TYPE A VALUE</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> TABS</span><span><b class="btn B">B</b> BACK</span>' }));
   refresh();
-  screens.nav.set(items, { columns: 1, index: Math.min(focus, items.length - 1), onBack: back,
+  screens.nav.set(items, { columns: 1, index: Math.min(focus, items.length - 1), onBack: () => guardedBack(`player:${p.id}`, p, null, `${p.first} ${p.last}`, back, () => { p.ovr = overall(p); ctx.onChange(); }),
     onTab: (d) => playerCard(ctx, ti, id, 0, (tab + d + CARD_TABS.length) % CARD_TABS.length) });
 }

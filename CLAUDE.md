@@ -287,6 +287,8 @@ value, { type: 'text'|'number', max })` = a text box plus an on-screen keyboard 
 X deletes, Y space, Menu done, B cancel; a physical keyboard just types into the focused box, Enter / Esc), `confirmBox(text,
 { yes, no, title, danger })` (always starts on No / Cancel: the user's rule; danger paints Yes red), `notice(text, { title, code })`. All return Promises, so handlers that
 use them are `async`; main.js gives the input frame to `modalUpdate` before the screen's Nav / `extraButtons` while one is open.
+Leaving the player card or the team editor after edits asks "Undo your changes to …?" (`ui/undoGuard.js`: `snapOnce` when the
+editor opens, `guardedBack` on B; Keep Changes preselected, since the editors autosave; LB / RB to another team drops the snapshot).
 Never call `window.prompt` / `confirm` / `alert` (the Electron preload's prompt stand-in is now unused). Dev: `__g27.dialog`.
 
 - **Playbook** (`ui/playbookEditor.js`, logic in `data/customPlays.js`): "My Plays" — a small spec (formation, per-slot

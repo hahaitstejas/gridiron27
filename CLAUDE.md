@@ -274,7 +274,7 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
 Text fields and confirmations use in-game dialogs (UPDATE 6.0, `ui/dialog.js`, couch-friendly, no browser popups): `ask(label,
 value, { type: 'text'|'number', max })` = a text box plus an on-screen keyboard / number pad driven by the controller (A types,
 X deletes, Y space, Menu done, B cancel; a physical keyboard just types into the focused box, Enter / Esc), `confirmBox(text,
-{ yes, no, title, danger })` (danger starts on Cancel), `notice(text, { title, code })`. All return Promises, so handlers that
+{ yes, no, title, danger })` (always starts on No / Cancel: the user's rule; danger paints Yes red), `notice(text, { title, code })`. All return Promises, so handlers that
 use them are `async`; main.js gives the input frame to `modalUpdate` before the screen's Nav / `extraButtons` while one is open.
 Never call `window.prompt` / `confirm` / `alert` (the Electron preload's prompt stand-in is now unused). Dev: `__g27.dialog`.
 

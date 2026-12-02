@@ -42,13 +42,13 @@ const buttons = (opts) => el('div.dlg-btns', {}, opts.map(([label, fn, cls]) => 
   return b;
 }));
 
-/** Yes / no. `danger` starts on Cancel (delete, release…). Resolves true / false. */
-export function confirmBox(text, { yes = 'Confirm', no = 'Cancel', title = '', danger = false } = {}) {
+/** Yes / no. Always starts on No (the user's rule: you move to Yes on purpose); `danger` paints Yes red. Resolves true / false. */
+export function confirmBox(text, { yes = 'Confirm', no = 'Cancel', title = '', danger = false, startYes = false } = {}) {
   return open((box, d, close) => {
     const btns = buttons([[yes, () => close(true), danger ? 'danger' : ''], [no, () => close(false)]]);
     box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-text', { text }), btns,
       el('div.dlg-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> cancel' }));
-    d.start = () => d.nav.set([...btns.children], { columns: 2, index: danger ? 1 : 0, onBack: () => close(false) });
+    d.start = () => d.nav.set([...btns.children], { columns: 2, index: startYes ? 0 : 1, onBack: () => close(false) });
   });
 }
 

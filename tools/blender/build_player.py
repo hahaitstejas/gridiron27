@@ -365,6 +365,47 @@ for v in jersey.data.vertices:
         if (v.co - p).dot(n) > -0.006: v.co = p - n * 0.008
 jersey.data.update()
 
+# Trim (the 2003-era look in madden04.*: striped sleeve ends, a collar band, a side stripe on the pants, white wristbands).
+# Faces get a second material slot ("Trim" / "Stripe"): in the game every slot is just a uniform color, so teams recolor them.
+def add_mat(o, name, color, rough=0.6):
+    mt = bpy.data.materials.new(name); mt.use_nodes = True
+    b = mt.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = color; b.inputs['Roughness'].default_value = rough
+    o.data.materials.append(mt)
+    return len(o.data.materials) - 1
+TRIM_C = (0.95, 0.95, 0.95, 1)
+# Sleeves: two bands near the cuff (distance along the upper arm from the shoulder joint).
+ti = add_mat(jersey, 'JerseyTrim', TRIM_C)
+# Sleeve end: how far down the arm the cuff reaches (max t of the sleeve's vertices on the upper-arm axis).
+def arm_t(c, side):
+    a, e = jpos('upperarm_' + side), jpos('lowerarm_' + side)
+    return (c - a).dot(e - a) / (e - a).length_squared
+gi = {g.name: g.index for g in jersey.vertex_groups}
+def armw(f, side):
+    ids = [gi[n] for n in gi if n.startswith('upperarm') and n.endswith('_' + side)]
+    return sum(g.weight for vi in f.vertices for g in jersey.data.vertices[vi].groups if g.group in ids) / len(f.vertices)
+def on_sleeve(c): return abs(c.x) > SH_X * 1.05 and c.z < Z_SH + 0.02
+cuff = {s: max(arm_t(f.center, s) for f in jersey.data.polygons if (f.center.x > 0) == (s == 'l') and on_sleeve(f.center)) for s in ('l', 'r')}
+top = max(v.co.z for v in jersey.data.vertices)
+for f in jersey.data.polygons:
+    c = f.center
+    side = 'l' if c.x > 0 else 'r'
+    # (sleeve stripes: painted in the jersey texture in stage 3; the sleeve's faces are too coarse for clean bands)
+    if on_sleeve(c): continue
+    # collar band: the top 3 cm of the jersey around the neck opening
+    elif c.z > top - 0.035 and abs(c.x) < SH_X * 0.85: f.material_index = ti
+# Pants: a side stripe down the outside of each leg.
+si = add_mat(pants, 'PantsStripe', (0.07, 0.12, 0.32, 1))
+for f in pants.data.polygons:
+    c = f.center
+    side = 'l' if c.x > 0 else 'r'
+    hip = jpos('thigh_' + side)
+    ang = math.atan2(c.y - hip.y, abs(c.x) - abs(hip.x))  # 0 = straight out to the side
+    if abs(ang) < 0.16 and c.z < WAIST - 0.03: f.material_index = si
+# Wristbands: a band of the forearm just above the glove.
+wb = piece('Wristbands', lambda f: (lambda c, s: 0.70 < (c - jpos('lowerarm_' + s)).dot(jpos('hand_' + s) - jpos('lowerarm_' + s)) / (jpos('hand_' + s) - jpos('lowerarm_' + s)).length_squared < 0.97)(
+    sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts), 'l' if f.calc_center_median().x > 0 else 'r') and fw(f, ('lowerarm',)) > 0.5,
+    lambda v, co, n: 0.006, (0.96, 0.96, 0.96, 1), smooth=0, rough=0.8)
+
 # Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
 HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')
 def add_helmet():

@@ -230,6 +230,36 @@ def jersey_push(v, co, n):
     return 0.012 + 0.065 * padz * (1 - 0.55 * top) + 0.035 * cap * padz
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
 
+def shape_jersey(o):
+    """Pads under a jersey: the front and back hang as flat-ish plates from the pads (no chest muscles through the cloth),
+    the shoulder caps stand out square past the deltoids, the sides drop straight to the hem."""
+    me = o.data
+    pts = [v.co for v in me.vertices]
+    chest = [p for p in pts if Z_CHEST - 0.18 < p.z < Z_CHEST + 0.06 and abs(p.x) < SH_X * 0.6]
+    front = min(p.y for p in chest); back = max(p.y for p in chest)
+    for v in me.vertices:
+        c = v.co
+        k = smooth01(Z_CHEST - 0.26, Z_CHEST + 0.02, c.z)        # how much of the plate look (none at the belly / hem)
+        top = 1 - smooth01(Z_NECK - 0.08, Z_NECK, c.z)
+        w = 1 - smooth01(SH_X * 0.6, SH_X * 0.95, abs(c.x))        # the middle of the torso, not the sides
+        curve = 0.10 * (c.x / max(SH_X, 1e-3)) ** 2                # plates curve gently around the body
+        if c.y < 0:  # front plate
+            tgt = front - 0.012 + curve
+            c.y = c.y + (min(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y > tgt)
+        else:        # back plate
+            tgt = back + 0.012 - curve
+            c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)
+        # square shoulder caps: push out sideways over the deltoid at pad height
+        cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_CHEST - 0.02, Z_CHEST + 0.08, c.z)
+        c.x += (1 if c.x > 0 else -1) * 0.03 * cap
+    me.update()
+    # Plain (Laplacian) smoothing: the corrective kind keeps the body's detail, which is exactly the chest we want gone.
+    sm = o.modifiers.new('Smooth2', 'SMOOTH'); sm.iterations = 14; sm.factor = 0.5
+    bpy.context.view_layer.objects.active = o
+    o.modifiers.move(len(o.modifiers) - 1, 0)
+    bpy.ops.object.modifier_apply(modifier=sm.name)
+shape_jersey(jersey)
+
 # Pants: from the hips (a bit above, under the jersey hem) to just below the knee; thigh pad and knee pad bumps.
 ARMS = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
 def pants_face(f):

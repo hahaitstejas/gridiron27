@@ -362,7 +362,7 @@ def pants_push(v, co, n):
 pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=3, rough=0.42)  # satin sheen (Madden 04 pants shine)
 
 # Socks: below the pants to the ankle.
-socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.012, (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)
+socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.006 + 0.006 * smooth01(Z_ANKLE + 0.06, Z_ANKLE + 0.16, co.z), (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)  # tight at the ankle (into the cleat)
 # Gloves: hands and fingers.
 def along_forearm(co, side):
     a, e = jpos('lowerarm_' + side), jpos('hand_' + side)
@@ -444,7 +444,16 @@ def game_cleats():
     zs = [p[2] for p in P]; length_yd = max(zs) - min(zs); sole_y = min(p[1] for p in P)
     floor = min(v.co.z for v in cleats.data.vertices)
     mat = bpy.data.materials.new('Cleat'); mat.use_nodes = True
-    b = mat.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.05, 0.05, 0.06, 1); b.inputs['Roughness'].default_value = 0.35
+    b = mat.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.05, 0.05, 0.06, 1); b.inputs['Roughness'].default_value = 0.5
+    # two-tone (madden16.*): a black upper on a light sole plate
+    cnt = mat.node_tree; ctc = cnt.nodes.new('ShaderNodeTexCoord'); csz = cnt.nodes.new('ShaderNodeSeparateXYZ')
+    cnt.links.new(ctc.outputs['Object'], csz.inputs['Vector'])
+    cmr = cnt.nodes.new('ShaderNodeMapRange'); cmr.interpolation_type = 'SMOOTHSTEP'
+    cmr.inputs['From Min'].default_value = floor + 0.016; cmr.inputs['From Max'].default_value = floor + 0.020
+    cnt.links.new(csz.outputs['Z'], cmr.inputs['Value'])
+    cmx = cnt.nodes.new('ShaderNodeMix'); cmx.data_type = 'RGBA'
+    cmx.inputs['A'].default_value = (0.82, 0.82, 0.82, 1); cmx.inputs['B'].default_value = (0.03, 0.03, 0.035, 1)
+    cnt.links.new(cmr.outputs['Result'], cmx.inputs['Factor']); cnt.links.new(cmx.outputs['Result'], b.inputs['Base Color'])
     out = []
     for side, sx in (('l', 1), ('r', -1)):
         A, Bl = jpos('foot_' + side), jpos('ball_' + side)
@@ -478,8 +487,15 @@ def game_cleats():
         verts = [v + shift for v in verts]
         print(f'cleat {side}: moved {shift.length * 100:.1f} cm to sit under the sock')
         m = bpy.data.meshes.new('Cleat_' + side); m.from_pydata([tuple(v) for v in verts], [], faces); m.update()
+        bm2 = bmesh.new(); bm2.from_mesh(m); bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces)
+        # the decimated upper is lumpy (blotchy reflections on black): relax it, leaving the sole and studs as they are
+        up_v = [v for v in bm2.verts if v.co.z > floor + 0.026]
+        for _ in range(8): bmesh.ops.smooth_vert(bm2, verts=up_v, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm2.to_mesh(m); bm2.free()
+        # smooth by angle (Dec 3): plain smooth shading over the decimated triangles came out crumpled and chrome-like
         for pl in m.polygons: pl.use_smooth = True
-        bm2 = bmesh.new(); bm2.from_mesh(m); bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces); bm2.to_mesh(m); bm2.free()
+        try: m.set_sharp_from_angle(angle=math.radians(60))
+        except Exception as e_: print('cleat sharp edges:', e_)
         m.materials.append(mat)
         o = bpy.data.objects.new('Cleat_' + side, m); scene.collection.objects.link(o)
         mw = o.matrix_world.copy(); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'foot_' + side; o.matrix_world = mw
@@ -1065,6 +1081,22 @@ gmx = gnt.nodes.new('ShaderNodeMix'); gmx.data_type = 'RGBA'
 gmx.inputs['A'].default_value = (0.92, 0.92, 0.92, 1); gmx.inputs['B'].default_value = JERSEY_C
 gnt.links.new(gmr.outputs['Result'], gmx.inputs['Factor']); gnt.links.new(gmx.outputs['Result'], gbs.inputs['Base Color'])
 gbs.inputs['Roughness'].default_value = 0.4
+
+# Socks: a ribbed knit (vertical ribs, a soft sheen), madden16.13.
+snt_ = socks.data.materials[0].node_tree; sbs_ = snt_.nodes['Principled BSDF']
+stc = snt_.nodes.new('ShaderNodeTexCoord'); sw = snt_.nodes.new('ShaderNodeTexWave')
+sw.wave_type = 'BANDS'; sw.bands_direction = 'X'; sw.inputs['Scale'].default_value = 160; sw.inputs['Distortion'].default_value = 0.0
+# ribs run along the leg: bands across x and y (object space), so each leg gets vertical ribs from the front and the side
+sxz = snt_.nodes.new('ShaderNodeVectorMath'); sxz.operation = 'MULTIPLY'; sxz.inputs[1].default_value = (1.0, 1.0, 0.0)
+snt_.links.new(stc.outputs['Object'], sxz.inputs[0]); snt_.links.new(sxz.outputs['Vector'], sw.inputs['Vector'])
+sw2 = snt_.nodes.new('ShaderNodeTexWave'); sw2.wave_type = 'BANDS'; sw2.bands_direction = 'Y'; sw2.inputs['Scale'].default_value = 160
+snt_.links.new(sxz.outputs['Vector'], sw2.inputs['Vector'])
+sad = snt_.nodes.new('ShaderNodeMath'); sad.operation = 'ADD'
+snt_.links.new(sw.outputs['Fac'], sad.inputs[0]); snt_.links.new(sw2.outputs['Fac'], sad.inputs[1])
+sbp = snt_.nodes.new('ShaderNodeBump'); sbp.inputs['Strength'].default_value = 0.25; sbp.inputs['Distance'].default_value = 0.001
+snt_.links.new(sad.outputs['Value'], sbp.inputs['Height']); snt_.links.new(sbp.outputs['Normal'], sbs_.inputs['Normal'])
+sbs_.inputs['Roughness'].default_value = 0.7
+s_ = node_input(sbs_, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.4)
 
 # Wristbands: black, a little thicker (madden16.13).
 wmt = wb.data.materials[0].node_tree.nodes['Principled BSDF']

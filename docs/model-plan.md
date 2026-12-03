@@ -32,6 +32,13 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    the jersey's sides, a Heavy key for the clothes, sleeve / collar trim, the pants' belt):** jersey over real shoulder pads (cut at the hem and sleeves, room for the number areas), pants
    with thigh / knee pads, socks, gloves, cleats, all modeled on this body and weighted to the same skeleton (Blender's
    weight transfer + fixes at shoulders, elbows, knees). The helmet: the CC0 shell we already have, re-fit to the new head.
+   Dec 3 (the user's list, overnight): a dark undershirt neck that fills the collar (the thin skin neck stood in a wide collar
+   with a dark gap), the glove's cuff runs under the wristband (skin showed between them), knuckle pads and a strap across
+   the back of the hand in the jersey color (a band cut with two planes: per-face colors on the coarse hand came out
+   ragged, so the grip palm waits for the stage 3 glove texture), soft creases behind the knees / at the hips and socks
+   bunching above the ankle (real geometry after one subdivision), rounder pad tops (a dome across each shoulder instead
+   of a flat crest), harder toe melting on the cleats (toes still show: needs a real toe box). New close-up renders:
+   `detail_neck_side / neck_34 / pads_top / glove / palm / legs / legs_back.png`; before / after in docs/renders/.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.
 4. **Into the game:** the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
    60 bones), and drops the old `buildhuman.mjs` / `body.js` patch-work. Faces (photo fitting) re-aimed at the new head.

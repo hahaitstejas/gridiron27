@@ -255,7 +255,10 @@ def jersey_push(v, co, n):
     top = max(0.0, n.z)  # less push straight up: the pads' crest is flat and low
     front = max(0.0, -n.y)  # the chest plate sits closer than the back plate (it bulged forward: the user, Dec 2)
     sleeve = smooth01(SH_X * 1.05, SH_X * 1.35, abs(co.x)) * (1 - smooth01(Z_SH - 0.10, Z_SH - 0.02, co.z))
-    pad = 0.065 * padz * (1 - 0.55 * top) * (1 - 0.85 * front) + 0.035 * cap * padz
+    # Rounder tops (the user, Dec 3): the crest is no longer pressed flat, and the push swells toward the middle of each
+    # shoulder (a dome from the collar to the cap edge) instead of a flat shelf.
+    dome = math.sin(math.pi * min(1.0, max(0.0, (abs(co.x) - SH_X * 0.25) / (SH_X * 1.05))))
+    pad = 0.065 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.035 * cap * padz
     return 0.012 + pad * (1 - 0.8 * sleeve)  # sleeves hug the arm (the armhole gap was too big: the user, Dec 2)
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
 
@@ -358,13 +361,28 @@ pants = piece('Pants', pants_face, pants_push, (0.92, 0.92, 0.9, 1), smooth=3, r
 # Socks: below the pants to the ankle.
 socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.012, (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)
 # Gloves: hands and fingers.
-gloves = piece('Gloves', lambda f: fw(f, ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) > 0.5, lambda v, co, n: 0.004, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
+def along_forearm(co, side):
+    a, e = jpos('lowerarm_' + side), jpos('hand_' + side)
+    return (co - a).dot(e - a) / (e - a).length_squared
+def glove_face(f):
+    if fw(f, ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')) > 0.5: return True
+    # the cuff: the last bit of the forearm, under the wristband (the skin used to show between them)
+    c = sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts)
+    return fw(f, ('lowerarm',)) > 0.5 and along_forearm(c, 'l' if c.x > 0 else 'r') > 0.86
+KNUCKLES = [jpos(f'{f}_01_{s}') for f in ('index', 'middle', 'ring', 'pinky') for s in ('l', 'r')]
+def glove_push(v, co, n):
+    side = 'l' if co.x > 0 else 'r'
+    out = n.x * (1 if co.x > 0 else -1)  # the back of the hand faces out in the A pose
+    knuckle = max(0.0, 1 - min((co - k).length for k in KNUCKLES) / 0.022) * max(0.0, out)
+    cuff = smooth01(0.80, 0.95, 1.0 - min(1.0, max(0.0, along_forearm(co, side) - 0.86) / 0.14)) if along_forearm(co, side) < 1.0 else 0
+    return 0.004 + 0.004 * knuckle + 0.002 * cuff
+gloves = piece('Gloves', glove_face, glove_push, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
 # Cleats: the feet below the ankle, thicker, with a flat sole.
 def cleat_push(v, co, n): return 0.016 + 0.008 * max(0.0, -n.z)
 cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=0, rough=0.35)
 def shape_cleats(o):
     """A shoe, not a sock over toes: melt the toes into one toe box (Laplacian smoothing), then a flat sole."""
-    sm = o.modifiers.new('Melt', 'SMOOTH'); sm.iterations = 25; sm.factor = 0.8
+    sm = o.modifiers.new('Melt', 'SMOOTH'); sm.iterations = 70; sm.factor = 0.9  # 25 left the toes showing (Dec 3)
     bpy.context.view_layer.objects.active = o; o.modifiers.move(len(o.modifiers) - 1, 0)
     bpy.ops.object.modifier_apply(modifier=sm.name)
     lo = min(v.co.z for v in o.data.vertices)
@@ -557,7 +575,7 @@ TRIM_C = TRIM_SAVE
 # Wristbands: a band of the forearm just above the glove.
 wb = piece('Wristbands', lambda f: (lambda c, s: 0.70 < (c - jpos('lowerarm_' + s)).dot(jpos('hand_' + s) - jpos('lowerarm_' + s)) / (jpos('hand_' + s) - jpos('lowerarm_' + s)).length_squared < 0.97)(
     sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts), 'l' if f.calc_center_median().x > 0 else 'r') and fw(f, ('lowerarm',)) > 0.5,
-    lambda v, co, n: 0.006, (0.96, 0.96, 0.96, 1), smooth=0, rough=0.8)
+    lambda v, co, n: 0.009, (0.96, 0.96, 0.96, 1), smooth=0, rough=0.8)  # over the glove's cuff
 
 # Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
 HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')
@@ -598,6 +616,65 @@ try:
 except Exception as e:
     print('helmet skipped:', e); helmet = []
 
+# Neck (the user's list, Dec 3): a thin skin neck stood in a wide collar with a dark gap around it. An undershirt neck
+# (dark, like a compression shirt) now fills it: from the collar up to just under the helmet, a bit thicker than the neck,
+# flaring out at the base to meet the collar (pulling the collar in instead made the trim jagged).
+UNDER_C = (0.02, 0.03, 0.07, 1)
+NECK_TOP = Z_NECK + 0.075
+def neck_face(f):
+    z = fz(f)
+    return Z_NECK - 0.05 <= z <= NECK_TOP and fw(f, ('neck', 'spine_03', 'clavicle')) > 0.45 and fw(f, ('head',)) < 0.6
+def neck_push(v, co, n):
+    return 0.010 + 0.016 * (1 - smooth01(Z_NECK - 0.03, NECK_TOP - 0.02, co.z))  # flares out to meet the collar (no gap)
+neckwear = piece('Undershirt', neck_face, neck_push, UNDER_C, smooth=4, rough=0.75)
+cut(neckwear, Vector((0, 0, NECK_TOP)), Vector((0, 0, 1)))
+
+# Glove straps (the user's list: glove details): a band around the hand just past the wristband, in the jersey color, cut
+# with two planes across the forearm so its edges are straight (painting colors onto the coarse hand faces left ragged
+# patches; a painted glove texture, with a grip palm, comes with the stage 3 textures).
+def strap_for(side):
+    a, e = jpos('lowerarm_' + side), jpos('hand_' + side)
+    d = (e - a).normalized()
+    def keep(f):
+        c = sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts)
+        return (c.x > 0) == (side == 'l') and fw(f, ('hand', 'lowerarm', 'thumb')) > 0.5 and 0.96 < along_forearm(c, side) < 1.2
+    o = piece('GloveStrap_' + side, keep, lambda v, co, n: 0.0085, JERSEY_C, smooth=0, rough=0.55)
+    L = (e - a).length
+    cut(o, a + d * L * 1.0, -d)   # the wristband side
+    cut(o, a + d * L * 1.12, d)   # toward the knuckles
+    return o
+glove_straps = [strap_for('l'), strap_for('r')]
+
+# Folds (the user's list): soft horizontal creases behind each knee and where the pants gather at the hips, and the socks
+# bunch above the ankle. Real geometry (the game has no cloth sim): one subdivision for room, then a displacement along
+# the normals by height, with a little variation around the leg so no two creases line up.
+def fold_pass(o, fn):
+    sd = o.modifiers.new('FoldSub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
+    bpy.context.view_layer.objects.active = o; o.modifiers.move(len(o.modifiers) - 1, 0)
+    bpy.ops.object.modifier_apply(modifier=sd.name)
+    me_ = o.data; me_.update()
+    for v in me_.vertices:
+        d = fn(v.co, v.normal)
+        if d: v.co = v.co + v.normal * d
+    me_.update()
+def pants_folds(co, n):
+    side = 1 if co.x > 0 else -1
+    ang = math.atan2(co.y, (co.x - side * abs(jpos('thigh_l').x)))
+    back = max(0.0, n.y)                     # the back of the leg faces +Y
+    kz = co.z - (Z_KNEE + 0.03)
+    knee = back * math.exp(-(kz / 0.07) ** 2) * math.sin(kz / 0.018 * math.pi + 0.8 * math.sin(ang * 2.0))
+    hz = co.z - (Z_HIP - 0.02)
+    hip = max(0.0, -n.y) * math.exp(-(hz / 0.05) ** 2) * math.sin(hz / 0.016 * math.pi + ang * 1.5) * 0.5
+    return 0.009 * knee + 0.005 * hip  # big enough to read at game distance
+def sock_folds(co, n):
+    side = 1 if co.x > 0 else -1
+    ang = math.atan2(co.y, co.x - side * abs(jpos('calf_l').x))
+    az = co.z - (Z_ANKLE + 0.06)
+    w = math.exp(-(az / 0.045) ** 2)
+    return 0.0055 * w * (0.6 + 0.4 * math.sin(ang * 3.0)) * math.sin(az / 0.016 * math.pi + 0.9 * math.sin(ang * 2.0))
+fold_pass(pants, pants_folds)
+fold_pass(socks, sock_folds)
+
 # Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
 # hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.
 bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
@@ -635,6 +712,32 @@ if '--no-render' not in sys.argv:
         cam.rotation_euler = (Vector((0, 0, 0.95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(OUT, f'preview_{view}.png')
         bpy.ops.render.render(write_still=True)
+    # Close-ups of the details the user reviews (neck / collar / helmet gap, gloves, pants and sock folds, pad tops).
+    scene.render.resolution_x, scene.render.resolution_y = 520, 520
+    hand = jpos('hand_l') * 0.5 + jpos('middle_01_l') * 0.5
+    for view, tgt, ang, d, up, lens in (
+        ('detail_neck_side', Vector((0, 0.02, Z_NECK + 0.06)), 80, 1.6, 0.05, 85),
+        ('detail_neck_34', Vector((0, 0, Z_NECK + 0.04)), 30, 1.6, 0.10, 85),
+        ('detail_pads_top', Vector((0, 0.02, Z_SH - 0.02)), 25, 1.8, 0.95, 70),
+        ('detail_glove', hand, -20, 0.9, 0.15, 85),
+        ('detail_legs', Vector((0, 0, Z_KNEE - 0.05)), 35, 2.6, 0.0, 70),
+        ('detail_legs_back', Vector((0, 0, Z_KNEE - 0.05)), 160, 2.2, 0.0, 70),
+
+    ):
+        a = math.radians(ang)
+        cam.data.lens = lens
+        cam.location = tgt + Vector((d * math.sin(a), -d * math.cos(a), up * d))
+        cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(OUT, f'{view}.png')
+        bpy.ops.render.render(write_still=True)
+    # The palm (grip side) faces the thigh in the A pose: look at it from in front of the body, a little inside the hand.
+    cam.data.lens = 85
+    cam.location = hand + Vector((-0.30 if hand.x > 0 else 0.30, -0.60, -0.04))
+    cam.rotation_euler = (hand - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    scene.render.filepath = os.path.join(OUT, 'detail_palm.png')
+    bpy.ops.render.render(write_still=True)
+    scene.render.resolution_x, scene.render.resolution_y = 520, 760
+    cam.data.lens = 70
     # Rig check: a pose that bends every major joint (arm raised, elbow bent, a knee up, head turned, fingers curled).
     pb = rig.pose.bones
     def turn(name, axis, deg):

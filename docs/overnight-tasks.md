@@ -25,12 +25,12 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] Tests: engine (2 seasons) + browser end-to-end with the mock. Live two-computer game: after `leagues.sql` is run.
 
 ## 4. Player model (art/model, Blender script) — renders for the user to review
-- [ ] Set up Blender (pip `bpy`) + the MakeHuman data in the container.
-- [ ] Neck and the gap between collar and helmet.
-- [ ] Glove details (seams, palm, knuckle pads) instead of plain hands.
-- [ ] Folds / creases in pants and socks.
-- [ ] Rounder tops on the shoulder pads.
-- [ ] Send before / after renders. (No animation work until the user signs off the model.)
+- [x] Set up Blender (pip `bpy`) + the MakeHuman data in the container (a build takes ~40 s).
+- [x] Neck and the gap between collar and helmet: a dark undershirt neck fills the collar.
+- [x] Glove details: cuff under the wristband (no skin gap), knuckle pads, a strap band. Grip palm → stage 3 texture.
+- [x] Folds: creases behind the knees and at the hips, socks bunch above the ankle.
+- [x] Rounder tops on the shoulder pads (subtle: a dome across each shoulder).
+- [x] Before / after renders: docs/renders/model-2026-12-03-*.png. (No animation until the user signs off the model.)
 
 ## Waiting on the user
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.

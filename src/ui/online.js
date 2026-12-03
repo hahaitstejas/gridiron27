@@ -115,6 +115,7 @@ export class OnlineUI {
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
       this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends()))),
+      this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.()))),
       this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
     ];
     S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),
@@ -129,14 +130,14 @@ export class OnlineUI {
     const S = this.screens;
     S.extraButtons = null;
     const u = currentUser();
-    const back = () => this.hub(4);
+    const back = () => this.hub(5);
     if (u) {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
         this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = 3; this.community(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
-          await signOut(); this.hub(4);
+          await signOut(); this.hub(5);
         }),
       ];
       S.frame('mono-screen rx-screen', el('h1', { text: u.username }), el('div.rx-status', { text: 'Your Gridiron 27 account' }), el('div.rx-grid', {}, tiles),
@@ -160,7 +161,7 @@ export class OnlineUI {
       try {
         await (create ? signUp : signIn)(form.username, form.password);
         if (create) await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' });
-        if (then) then(); else this.hub(4);
+        if (then) then(); else this.hub(5);
       } catch (e) { await notice(e.message, { title: create ? "Couldn't create the account" : "Couldn't sign in" }); this.account(then); }
     };
     const rows = [

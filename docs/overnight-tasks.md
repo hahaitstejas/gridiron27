@@ -16,15 +16,12 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [ ] Spectators: a friend can watch an online game (read-only; receives the inputs, runs the same sim).
 
 ## 3. UPDATE 7.0: online franchise with friends (the big one)
-- [ ] Design: one shared league in the cloud (owner + invited friends, each runs a team), stored in Supabase; written up in
-      `docs/online-franchise.md`.
-- [ ] Backend: `supabase/franchise.sql` (tables + row-level security; the user runs it once), plus the localStorage mock so
-      it works with `?mockOnline` and in tests.
-- [ ] Screens: create a league / invite friends / join, the shared hub (standings, schedule, whose turn), roster moves for
-      your own team only.
-- [ ] Games: friend vs friend = an online game (existing lockstep), everything else simmed; results posted to the league.
-- [ ] The owner advances the week (once every friend game is played or marked to sim).
-- [ ] Tests (mock backend) + a live check with the two test accounts.
+- [x] Design: `docs/online-franchise.md`.
+- [x] Backend: `supabase/leagues.sql` (the user runs it once) + backend functions (Supabase and the mock).
+- [x] Screens: Online → Leagues: create / invite / join, the league page (this week, standings, members, my depth chart).
+- [x] Games: friend vs friend = an online game with the league's teams; result posted at game over; the rest simmed.
+- [x] The owner advances the week (posted results + depth charts in, the rest simmed, offseason automatic).
+- [x] Tests: engine (2 seasons) + browser end-to-end with the mock. Live two-computer game: after `leagues.sql` is run.
 
 ## 4. Player model (art/model, Blender script) — renders for the user to review
 - [ ] Set up Blender (pip `bpy`) + the MakeHuman data in the container.

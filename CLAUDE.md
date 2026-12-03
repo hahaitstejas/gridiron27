@@ -385,6 +385,20 @@ there in 60-tick chunks (`resend`). A long silence no longer ends the game: the 
 6000 ticks with 15% of messages lost plus a 3-second total dropout: stays in sync (without re-sends it stalls after 8 ticks).
 Not yet: rejoining after a page reload (would need the whole input history), spectators.
 
+### Online franchise with friends (UPDATE 7.0, docs/online-franchise.md)
+Online → Leagues (`ui/onlineLeague.js` `OnlineLeagueUI`): one shared league in the cloud, each friend runs a team. The league is a
+normal franchise with `userTeam = -1` and `f.online.humans` (`franchise/onlineLeague.js`, pure: `createOnlineLeague`, `weekStatus`,
+`gameKey`, `advanceOnline` = posted results in / sim the rest (friend games only when the owner says) / advance / `autoOffseason`,
+`applyMoves` = members' depth charts, `resultFrom`; tests/onlineLeague.test.js). The engine keeps human teams' charts in the weekly
+CPU rebuild and copes with no user team (`weeklyOffers`, season history). Cloud: `supabase/leagues.sql` (the user runs it once):
+`online_leagues` (version, status), `league_members` (invited / joined, team), `league_results`, `league_moves`, the `leagues` bucket
+(`<id>/league.json`: members read, the owner writes; `uploadLeague` refuses a stale `expect` version), `league_role()`, and league
+mates may challenge each other. Friend games: Play <name> → `OnlineGameFlow.challengeWith(user, setup)` with every sim setting
+spelled out in `setup.p` plus `setup.opts` (unavailable, conditions, noTies, neutral, gameDay) and `setup.league` { id, key, name };
+main.js passes `opts` to `startGame` and `postOnlineLeagueResult` posts `resultFrom(matchToResult(match), injuries)` at game over
+(both sides post; the first counts). League files carry their own league info: `withInfo` keeps the player's own LEAGUE untouched.
+Dev hooks: `__g27.onlineLeagues`, `__g27.online` (the backend module). Not yet: members' own front office, playing CPU games yourself.
+
 ### Franchise mode (Phase 5, `src/franchise/` + `ui/franchise.js`, `ui/offseason.js`)
 The franchise state is plain JSON stored in the league save (`league.franchise`, `serializeLeague({ franchise })`),
 so a franchise is a save slot: New Franchise copies the current league into a new slot (`franchise.baseSlot` = the league

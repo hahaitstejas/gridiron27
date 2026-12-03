@@ -58,11 +58,16 @@ export class OnlineGameFlow {
         teams: teamsToWire(home, away), seed: Date.now() % 1e9, hostTeam: me, host: currentUser()?.username,
         summary: `${away.city} ${away.name} at ${home.city} ${home.name} · ${p.quarterMinutes} min quarters · you'd be the ${me === 0 ? 'away' : 'home'} team`,
       };
-      screen(this.ctx.screens, 'Online Game', `Sending your challenge to ${user.username}…`, () => this.ctx.back());
-      let c;
-      try { c = await sendChallenge(user.id, setup); } catch (e) { await notice(e.message, { title: "Couldn't send the challenge" }); this.ctx.back(); return; }
-      this.room(c, setup, true, user.username);
+      this.challengeWith(user, setup);
     }, () => this.ctx.back());
+  }
+
+  /** Send a ready-made game (an online league's game: ui/onlineLeague.js) to `user` and wait for them in the room. */
+  async challengeWith(user, setup, back = () => this.ctx.back()) {
+    screen(this.ctx.screens, 'Online Game', `Sending your challenge to ${user.username}…`, back);
+    let c;
+    try { c = await sendChallenge(user.id, setup); } catch (e) { await notice(e.message, { title: "Couldn't send the challenge" }); back(); return; }
+    this.room(c, setup, true, user.username);
   }
 
   /** Friends → a challenge for you → Accept and Play. */

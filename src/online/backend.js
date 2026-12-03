@@ -103,6 +103,29 @@ export function watchSocial({ onOnline = null, onChange = null } = {}) {
 /** A room for one online game: `send(msg)` to the other player, `on(fn)` to hear them. Realtime broadcast (WebRTC signaling + fallback). */
 export const openRoom = (room) => needUser().openRoom(state.user, room);
 
+// Online leagues (UPDATE 7.0, supabase/leagues.sql): one shared franchise, each friend runs a team. The league file lives in
+// the cloud (only the owner writes it); members post friend-game results and their own depth charts.
+export const listLeagues = () => needUser().listLeagues(state.user);
+export async function createLeague({ name, data, team, status = '' }) {
+  const n = String(name || '').trim().slice(0, 40);
+  if (!n) throw new Error('Give the league a name.');
+  return needUser().createLeague(state.user, { name: n, data, team, status });
+}
+export const leagueMembers = (league) => needUser().leagueMembers(state.user, league);
+export const inviteToLeague = (league, user) => needUser().inviteToLeague(state.user, league, user);
+export const joinLeague = (league, team) => needUser().joinLeague(state.user, league, team);
+export const leaveLeague = (league) => needUser().leaveLeague(state.user, league);
+export const removeFromLeague = (league, userId) => needUser().removeFromLeague(state.user, league, userId);
+export const deleteLeague = (league) => needUser().deleteLeague(state.user, league);
+export const downloadLeague = (league) => needUser().downloadLeague(state.user, league);
+/** Owner only. `expect` = the version this upload was built on: if someone else moved the league since, it refuses. */
+export const uploadLeague = (league, data, { status, expect }) => needUser().uploadLeague(state.user, league, data, { status, expect });
+export const postLeagueResult = (league, key, result) => needUser().postLeagueResult(state.user, league, key, result);
+export const leagueResults = (league) => needUser().leagueResults(state.user, league);
+export const clearLeagueResults = (league, keys) => needUser().clearLeagueResults(state.user, league, keys);
+export const saveLeagueMove = (league, kind, data) => needUser().saveLeagueMove(state.user, league, kind, data);
+export const leagueMoves = (league) => needUser().leagueMoves(state.user, league);
+
 // ===================================================================================================================
 // Supabase
 async function supabaseBackend() {
@@ -238,6 +261,69 @@ async function supabaseBackend() {
       return { ready, peers: () => peers.size, send: (msg) => ch.send({ type: 'broadcast', event: 'm', payload: msg }), on: (fn) => { fns.add(fn); return () => fns.delete(fn); }, close: () => sb.removeChannel(ch) };
     },
 
+    // ---- online leagues (supabase/leagues.sql) ----
+    async listLeagues(u) {
+      const mine = ok(await sb.from('league_members').select('league_id, team, status').eq('user_id', u.id));
+      const owned = ok(await sb.from('online_leagues').select('id').eq('owner', u.id));
+      const ids = [...new Set([...mine.map((m) => m.league_id), ...owned.map((l) => l.id)])];
+      if (!ids.length) return [];
+      const rows = ok(await sb.from('online_leagues').select('*').in('id', ids).order('updated_at', { ascending: false }));
+      const owners = ok(await sb.from('profiles').select('id, username').in('id', [...new Set(rows.map((r) => r.owner))]));
+      const by = new Map(owners.map((x) => [x.id, x.username]));
+      return rows.map((l) => { const m = mine.find((x) => x.league_id === l.id); return { ...l, ownerName: by.get(l.owner) || '?', role: l.owner === u.id ? 'owner' : m?.status === 'joined' ? 'member' : 'invited', myTeam: m?.team ?? null }; });
+    },
+    async createLeague(u, { name, data, team, status }) {
+      const l = ok(await sb.from('online_leagues').insert({ owner: u.id, name, status, version: 1 }).select().single());
+      try {
+        ok(await sb.storage.from('leagues').upload(`${l.id}/league.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }), { upsert: true, contentType: 'application/json', cacheControl: '0' }));
+        ok(await sb.from('league_members').insert({ league_id: l.id, user_id: u.id, username: u.username, team, status: 'joined' }));
+      } catch (e) { await sb.from('online_leagues').delete().eq('id', l.id); throw e; }
+      return { ...l, role: 'owner', myTeam: team, ownerName: u.username };
+    },
+    async leagueMembers(u, league) {
+      return ok(await sb.from('league_members').select('user_id, username, team, status, created_at').eq('league_id', league.id).order('created_at'));
+    },
+    async inviteToLeague(u, league, user) {
+      const r = await sb.from('league_members').insert({ league_id: league.id, user_id: user.id, username: user.username, status: 'invited' });
+      if (r.error) throw new Error(/duplicate|unique/i.test(r.error.message) ? `${user.username} is already in this league (or invited).` : /row-level|policy/i.test(r.error.message) ? 'You can only invite friends.' : r.error.message);
+    },
+    async joinLeague(u, league, team) {
+      const r = await sb.from('league_members').update({ team, status: 'joined', username: u.username }).eq('league_id', league.id).eq('user_id', u.id);
+      if (r.error) throw new Error(/unique|duplicate/i.test(r.error.message) ? 'Someone already runs that team: pick another.' : r.error.message);
+    },
+    async leaveLeague(u, league) { ok(await sb.from('league_members').delete().eq('league_id', league.id).eq('user_id', u.id)); },
+    async removeFromLeague(u, league, userId) { ok(await sb.from('league_members').delete().eq('league_id', league.id).eq('user_id', userId)); },
+    async deleteLeague(u, league) {
+      await sb.storage.from('leagues').remove([`${league.id}/league.json`]);
+      ok(await sb.from('online_leagues').delete().eq('id', league.id).eq('owner', u.id));
+    },
+    async downloadLeague(u, league) {
+      const meta = ok(await sb.from('online_leagues').select('version, status').eq('id', league.id).single());
+      const blob = ok(await sb.storage.from('leagues').download(`${league.id}/league.json`));
+      return { data: JSON.parse(await blob.text()), version: meta.version, status: meta.status };
+    },
+    async uploadLeague(u, league, data, { status, expect }) {
+      const meta = ok(await sb.from('online_leagues').select('version').eq('id', league.id).single());
+      if (expect != null && meta.version !== expect) throw new Error('The league moved on while you were working: open it again.');
+      ok(await sb.storage.from('leagues').upload(`${league.id}/league.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }), { upsert: true, contentType: 'application/json', cacheControl: '0' }));
+      const v = meta.version + 1;
+      ok(await sb.from('online_leagues').update({ version: v, status: status ?? league.status, updated_at: new Date().toISOString() }).eq('id', league.id));
+      return v;
+    },
+    async postLeagueResult(u, league, key, result) {
+      const r = await sb.from('league_results').insert({ league_id: league.id, game_key: key, result, reported_by: u.id });
+      if (r.error && !/duplicate|unique/i.test(r.error.message)) throw new Error(r.error.message); // the other side posted it first: same result
+    },
+    async leagueResults(u, league) {
+      const rows = ok(await sb.from('league_results').select('game_key, result').eq('league_id', league.id));
+      return Object.fromEntries(rows.map((r) => [r.game_key, r.result]));
+    },
+    async clearLeagueResults(u, league, keys) { if (keys.length) ok(await sb.from('league_results').delete().eq('league_id', league.id).in('game_key', keys)); },
+    async saveLeagueMove(u, league, kind, data) {
+      ok(await sb.from('league_moves').upsert({ league_id: league.id, user_id: u.id, kind, data, updated_at: new Date().toISOString() }));
+    },
+    async leagueMoves(u, league) { return ok(await sb.from('league_moves').select('user_id, kind, data').eq('league_id', league.id)); },
+
     async deleteFile(u, file) {
       await sb.storage.from('community').remove([file.path]);
       ok(await sb.from('community_files').delete().eq('id', file.id).eq('user_id', u.id));
@@ -343,7 +429,8 @@ function mockBackend() {
         .map((c) => ({ ...c, incoming: c.to_user === u.id, other: db.users.find((x) => x.id === (c.from_user === u.id ? c.to_user : c.from_user))?.username || '?' }));
     },
     async sendChallenge(u, toId, settings) {
-      if (!(db.friends || []).some((f) => f.status === 'accepted' && [f.requester, f.addressee].includes(u.id) && [f.requester, f.addressee].includes(toId))) fail('You can only challenge friends.');
+      const mates = (db.leagueMembers || []).some((a) => a.user_id === u.id && a.status === 'joined' && (db.leagueMembers || []).some((b) => b.league_id === a.league_id && b.user_id === toId && b.status === 'joined'));
+      if (!mates && !(db.friends || []).some((f) => f.status === 'accepted' && [f.requester, f.addressee].includes(u.id) && [f.requester, f.addressee].includes(toId))) fail('You can only challenge friends.');
       const c = { id: db.nextId++, from_user: u.id, to_user: toId, status: 'pending', settings, room: `r${Date.now().toString(36)}`, created_at: new Date().toISOString() };
       (db.challenges ||= []).push(c); save();
       return c;
@@ -358,6 +445,67 @@ function mockBackend() {
       bc?.postMessage({ t: 'hello' });
       return { local: true, ready: Promise.resolve(), peers: () => n, send: (m) => bc?.postMessage(m), on: (fn) => { fns.add(fn); return () => fns.delete(fn); }, close: () => bc?.close() };
     },
+
+    // ---- online leagues (the same rules as supabase/leagues.sql) ----
+    async listLeagues(u) {
+      const L = (db.leagues ||= []);
+      return L.filter((l) => l.owner === u.id || (db.leagueMembers || []).some((m) => m.league_id === l.id && m.user_id === u.id))
+        .map(({ file, ...l }) => { const m = (db.leagueMembers || []).find((x) => x.league_id === l.id && x.user_id === u.id); return { ...l, ownerName: db.users.find((x) => x.id === l.owner)?.username || '?', role: l.owner === u.id ? 'owner' : m?.status === 'joined' ? 'member' : 'invited', myTeam: m?.team ?? null }; })
+        .sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+    },
+    async createLeague(u, { name, data, team, status }) {
+      const l = { id: `L${db.nextId++}`, owner: u.id, name, status, version: 1, updated_at: new Date().toISOString(), created_at: new Date().toISOString(), file: JSON.stringify(data) };
+      (db.leagues ||= []).push(l);
+      (db.leagueMembers ||= []).push({ league_id: l.id, user_id: u.id, username: u.username, team, status: 'joined', created_at: l.created_at });
+      save();
+      const { file, ...meta } = l;
+      return { ...meta, role: 'owner', myTeam: team, ownerName: u.username };
+    },
+    async leagueMembers(u, league) { return (db.leagueMembers || []).filter((m) => m.league_id === league.id).map((m) => ({ ...m })); },
+    async inviteToLeague(u, league, user) {
+      const l = (db.leagues || []).find((x) => x.id === league.id);
+      if (!l || l.owner !== u.id) fail('Only the league owner can invite.');
+      if (!(db.friends || []).some((f) => f.status === 'accepted' && [f.requester, f.addressee].includes(u.id) && [f.requester, f.addressee].includes(user.id))) fail('You can only invite friends.');
+      if ((db.leagueMembers ||= []).some((m) => m.league_id === league.id && m.user_id === user.id)) fail(`${user.username} is already in this league (or invited).`);
+      db.leagueMembers.push({ league_id: league.id, user_id: user.id, username: user.username, team: null, status: 'invited', created_at: new Date().toISOString() });
+      save();
+    },
+    async joinLeague(u, league, team) {
+      const ms = (db.leagueMembers || []).filter((m) => m.league_id === league.id);
+      if (ms.some((m) => m.team === team && m.user_id !== u.id)) fail('Someone already runs that team: pick another.');
+      const m = ms.find((x) => x.user_id === u.id);
+      if (!m) fail("You aren't invited to that league.");
+      Object.assign(m, { team, status: 'joined', username: u.username }); save();
+    },
+    async leaveLeague(u, league) { db.leagueMembers = (db.leagueMembers || []).filter((m) => !(m.league_id === league.id && m.user_id === u.id)); save(); },
+    async removeFromLeague(u, league, userId) { db.leagueMembers = (db.leagueMembers || []).filter((m) => !(m.league_id === league.id && m.user_id === userId)); save(); },
+    async deleteLeague(u, league) {
+      db.leagues = (db.leagues || []).filter((l) => !(l.id === league.id && l.owner === u.id));
+      db.leagueMembers = (db.leagueMembers || []).filter((m) => m.league_id !== league.id || db.leagues.some((l) => l.id === league.id));
+      save();
+    },
+    async downloadLeague(u, league) { const l = (db.leagues || []).find((x) => x.id === league.id); if (!l) fail('That league is gone.'); return { data: JSON.parse(l.file), version: l.version, status: l.status }; },
+    async uploadLeague(u, league, data, { status, expect }) {
+      const l = (db.leagues || []).find((x) => x.id === league.id);
+      if (!l || l.owner !== u.id) fail('Only the league owner can do that.');
+      if (expect != null && l.version !== expect) fail('The league moved on while you were working: open it again.');
+      Object.assign(l, { file: JSON.stringify(data), version: l.version + 1, status: status ?? l.status, updated_at: new Date().toISOString() });
+      save();
+      return l.version;
+    },
+    async postLeagueResult(u, league, key, result) {
+      const r = (db.leagueResults ||= []);
+      if (!r.some((x) => x.league_id === league.id && x.game_key === key)) { r.push({ league_id: league.id, game_key: key, result, reported_by: u.id }); save(); }
+    },
+    async leagueResults(u, league) { return Object.fromEntries((db.leagueResults || []).filter((x) => x.league_id === league.id).map((x) => [x.game_key, x.result])); },
+    async clearLeagueResults(u, league, keys) { db.leagueResults = (db.leagueResults || []).filter((x) => !(x.league_id === league.id && keys.includes(x.game_key))); save(); },
+    async saveLeagueMove(u, league, kind, data) {
+      const r = (db.leagueMoves ||= []);
+      const x = r.find((y) => y.league_id === league.id && y.user_id === u.id && y.kind === kind);
+      if (x) x.data = data; else r.push({ league_id: league.id, user_id: u.id, kind, data });
+      save();
+    },
+    async leagueMoves(u, league) { return (db.leagueMoves || []).filter((x) => x.league_id === league.id).map(({ user_id, kind, data }) => ({ user_id, kind, data })); },
 
   };
 }

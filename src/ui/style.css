@@ -2272,3 +2272,18 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 .ss-help { margin-top: 14px; max-width: 928px; font: 400 14px var(--fb); color: #8a8a8a; }
 .ss-screen .ss-report { width: min(928px, 92vw); background: rgba(18, 18, 20, 0.86); border: none; border-radius: 10px; margin-bottom: 14px; }
 .ss-screen .ss-report div:first-child { color: #fff; }
+
+/* Online leagues (UPDATE 7.0, ui/onlineLeague.js) */
+.ol-head { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; font: 400 16px var(--fb); color: #bdbdbd; }
+.ol-head b { display: block; font: 600 20px var(--fo); color: #fff; text-transform: uppercase; letter-spacing: 0.4px; }
+.ol-logo canvas { width: 64px; height: 64px; }
+.ol-list { width: min(960px, 94vw); max-height: 66vh; overflow-y: auto; background: rgba(18, 18, 20, 0.86); border-radius: 14px; padding: 10px 18px; }
+.ol-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font: 400 16px var(--fb); color: #cfcfcf; }
+.ol-row:first-child { border-top: none; }
+.ol-row b { font: 600 16px var(--fo); color: #fff; letter-spacing: 0.3px; }
+.ol-row.friend span { color: #fff; font-weight: 600; }
+.ol-row.nav-item.focused { background: #f2f2f2; color: #111; padding-left: 10px; padding-right: 10px; border-radius: 6px; }
+.ol-row.nav-item.focused b { color: #111; }
+.ol-divs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 22px; }
+.ol-divh { font: 600 14px var(--fo); text-transform: uppercase; color: #9a9a9a; margin: 6px 0 2px; }
+.ol-div .ol-row { font-size: 14px; padding: 5px 0; }

@@ -32,15 +32,18 @@ import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/di
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire } from './ui/onlineGame.js';
+import { OnlineLeagueUI } from './ui/onlineLeague.js';
 import { stateHash } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
 import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
-import { initOnline, currentUser, onlineReady, listChallenges } from './online/backend.js';
+import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult } from './online/backend.js';
+import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
-import { unavailableFor, gameConditions, recordOf, simOthers, currentGames } from './franchise/franchise.js';
+import { unavailableFor, gameConditions, recordOf, simOthers, currentGames, matchToResult } from './franchise/franchise.js';
+import { resultFrom } from './franchise/onlineLeague.js';
 import { PLAYOFF_ROUND_NAMES } from './franchise/season.js';
 import { makeConditions, conditionsText } from './game/weather.js';
 import { introShot, INTRO_T, SHOTS, shotAt } from './render/intro.js';
@@ -207,7 +210,10 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
-  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c) });
+  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list() });
+// Online franchise with friends (UPDATE 7.0): Online → Leagues.
+const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
+  challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
 cloudAutoBackup(league);
 starSync();
 // A friend challenges you: a pop-up in the menus (Friends shows it too), a ticker line in a game.
@@ -391,7 +397,7 @@ function startGame(p, opts = {}) {
   });
   session.franchiseGame = opts.franchise || null;
   session.p1Team = opts.online ? opts.online.me : cfg.side === '2p' ? (cfg.p1Team ?? 0) : 0;
-  session.online = opts.online ? { me: opts.online.me, other: opts.online.other } : null;
+  session.online = opts.online ? { me: opts.online.me, other: opts.online.other, league: opts.online.league || null } : null;
   hud.onlineTeam = opts.online ? opts.online.me : null;
   netAcc = 0; netWaitT = 0;
   // Uniforms for this game (Team Select → side menu; franchise games: home / away).
@@ -799,7 +805,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debug hooks for automated testing.
-window.__g27 = { screens, get onlineFlow() { return onlineFlow; }, onlineUI, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
+window.__g27 = { screens, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
  get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..
@@ -958,6 +964,7 @@ function onSessionEvent(e) {
   else if (e.type === 'kickBlocked') hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
   else if (e.type === 'gameOver') {
     if (session?.online) recordHeadToHead(session.online.other, session.match.score, session.online.me);
+    if (session?.online?.league) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     app = 'over';
     hideCalls();
     setTimeout(() => { if (app === 'over' && session) { hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : 2500);
@@ -998,7 +1005,9 @@ const onlineFlow = new OnlineGameFlow({
       if (!session?.online || app === 'over') return;
       notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
     };
-    startGame({ ...setup.p }, { online: { me, other: link.other, teams: teamsFromWire(setup.teams) }, seed: setup.seed, noIntro: true });
+    // An online league game (ui/onlineLeague.js) brings its own game options: injuries, weather, playoff rules.
+    const lg = setup.league ? { ...(setup.opts || {}) } : {};
+    startGame({ ...setup.p }, { ...lg, online: { me, other: link.other, teams: teamsFromWire(setup.teams), league: setup.league || null }, seed: setup.seed, noIntro: true });
     hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team${rematch ? ' (rematch: sides swapped)' : ''}`);
     link.onRematchAsk = () => {
       if (app !== 'over') return;
@@ -1033,6 +1042,14 @@ function netStatus(st) {
   if (st === netSt && now - netStT < 5000) return;
   netSt = st; netStT = now;
   link.conn.send({ t: 'st', s: st });
+}
+// An online league game is over: post its result (score, player lines, injuries) for the league owner to fold in.
+function postOnlineLeagueResult(s) {
+  const lg = s.online.league;
+  const r = resultFrom(matchToResult(s.match), s.injuries || []);
+  postLeagueResult({ id: lg.id }, lg.key, r)
+    .then(() => hud.ticker(`Result sent to ${lg.name}`))
+    .catch((e) => notice(`The result couldn't be sent to ${lg.name}: ${e.message}. Your opponent's copy may still get there.`, { title: 'Online league' }));
 }
 // Head-to-head against each friend from online games (this browser), shown on the Friends screen.
 function recordHeadToHead(other, score, me) {

@@ -792,7 +792,9 @@ game in a browser: a small quick-start card (`Hud.quickstart`, localStorage `g27
 
 ### Offline single file
 `npm run build:offline` (vite mode `offline`, `vite-plugin-singlefile`, then `tools/offline.mjs` renames it) inlines all JS,
-CSS and the Saira fonts into `dist-offline/Gridiron27.html` (git-ignored, ~1.5 MB). It never copies `public/` and skips the
+CSS, fonts and assets into `dist-offline/Gridiron27.html` (git-ignored, ~6.3 MB: it had grown to 11.9 MB; vite.config.js
+`halfEnvMaps` swaps in half-size stadium light maps (`src/assets/env/*_512.hdr`, made by `python3 tools/halfhdr.py src/assets/env/*_1k.hdr`)
+and drops @fontsource's .woff fallbacks, so each font is inlined once as woff2). It never copies `public/` and skips the
 `public/local/` spreadsheet fetches on `file:` (`localLeague.js`): a file opened from disk is its own browser origin, so
 bring a league over with League → Saves & Files → export / import `.g27.json`.
 

@@ -5,7 +5,7 @@ Workflow per item: test → commit → push → merge to main (pre-approved). Ti
 Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `public/local/`, confirm dialogs start on No.
 
 ## 1. Smaller fixes and polish
-- [ ] Offline single file is 11.9 MB (the guide says ~1.5 MB): find what got inlined and slim it, or document why.
+- [x] Offline single file 11.9 MB → 6.3 MB (half-size stadium light maps + no duplicate woff fonts); checked it runs from disk.
 - [ ] Starred plays per franchise (today one list per browser): a franchise keeps its own starred list.
 - [ ] Bug sweep: run `npm run sim`, `npm run games`, `npm run fuzz`, the smoke test; fix anything that breaks.
 

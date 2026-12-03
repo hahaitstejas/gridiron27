@@ -30,6 +30,25 @@ const voiceClips = (mode) => ({
   },
 });
 
+// The offline file inlines every asset as base64: the stadium light maps use half-size copies there (tools/halfhdr.py;
+// ~0.4 MB each instead of ~1.5 MB). The other builds keep the full 1k maps.
+const halfEnvMaps = () => ({
+  name: 'g27-half-env',
+  enforce: 'pre',
+  async resolveId(source, importer) {
+    const m = /^(.*\/assets\/env\/.*)_1k\.hdr(\?url)?$/.exec(source);
+    if (!m) return null;
+    const r = await this.resolve(`${m[1]}_512.hdr${m[2] || ''}`, importer, { skipSelf: true });
+    return r || null;
+  },
+  // @fontsource lists a .woff fallback after every .woff2; every browser we support reads woff2, so the offline file drops
+  // the fallbacks (each font was inlined twice: ~1 MB).
+  transform(code, id) {
+    if (!/@fontsource\/.*\.css($|\?)/.test(id)) return null;
+    return code.replace(/,\s*url\([^)]*\.woff\)\s*format\(["']woff["']\)/g, '');
+  },
+});
+
 // `npm run build:offline` (mode "offline") inlines everything (JS, CSS, fonts) into one HTML file that opens from disk.
 export default defineConfig(({ mode }) => ({
   // "web" (GitHub Pages, .github/workflows/pages.yml): served from https://<user>.github.io/gridiron27/, so a relative base.
@@ -44,6 +63,6 @@ export default defineConfig(({ mode }) => ({
     : mode === 'app' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-app', emptyOutDir: true }
     : mode === 'web' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-web', emptyOutDir: true }
     : { target: 'es2022', chunkSizeWarningLimit: 2000 },
-  plugins: mode === 'offline' ? [viteSingleFile()] : [relay(), voiceClips(mode)],
+  plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay(), voiceClips(mode)],
   test: { include: ['tests/**/*.test.js'], environment: 'node' },
 }));

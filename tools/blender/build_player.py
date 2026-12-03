@@ -775,6 +775,14 @@ nt.links.new(mxn.outputs['Result'], mxm.inputs['A']); nt.links.new(txm.outputs['
 nt.links.new(mxm.outputs['Result'], bsdf.inputs['Base Color'])
 tw = nt.nodes.new('ShaderNodeMath'); tw.operation = 'MAXIMUM'
 nt.links.new(tx.outputs['Alpha'], tw.inputs[0]); nt.links.new(txm.outputs['Alpha'], tw.inputs[1])
+# printing only on the outside of the cloth (the back name showed mirrored on the inside, through the collar)
+geo_ = nt.nodes.new('ShaderNodeNewGeometry')
+for mixn, alpha in ((mxn, tx.outputs['Alpha']), (mxm, txm.outputs['Alpha'])):
+    fr_ = nt.nodes.new('ShaderNodeMath'); fr_.operation = 'SUBTRACT'; fr_.inputs[0].default_value = 1.0
+    nt.links.new(geo_.outputs['Backfacing'], fr_.inputs[1])
+    am_ = nt.nodes.new('ShaderNodeMath'); am_.operation = 'MULTIPLY'
+    nt.links.new(alpha, am_.inputs[0]); nt.links.new(fr_.outputs['Value'], am_.inputs[1])
+    nt.links.new(am_.outputs['Value'], mixn.inputs['Factor'])
 TWILL_ALPHA = tw.outputs['Value']  # numbers + name: no mesh holes there
 
 # Pants: axis down each thigh, u = 0 at the front, the stripe at the outside (u = 0.25).
@@ -862,7 +870,7 @@ def neck_face(f):
     z = fz(f)
     return Z_NECK - 0.05 <= z <= NECK_TOP and fw(f, ('neck', 'spine_03', 'clavicle')) > 0.45 and fw(f, ('head',)) < 0.6
 def neck_push(v, co, n):
-    return 0.010 + 0.016 * (1 - smooth01(Z_NECK - 0.03, NECK_TOP - 0.02, co.z))  # flares out to meet the collar (no gap)
+    return 0.012 + 0.024 * (1 - smooth01(Z_NECK - 0.02, NECK_TOP - 0.015, co.z))  # flares out to meet the collar (no gap; wider since the Dec 3 face)
 neckwear = piece('Undershirt', neck_face, neck_push, UNDER_C, smooth=4, rough=0.75)
 cut(neckwear, Vector((0, 0, NECK_TOP)), Vector((0, 0, 1)))
 

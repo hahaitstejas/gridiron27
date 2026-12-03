@@ -1844,10 +1844,14 @@ function computePose(p, time, sim) {
       pose.arms[0].pitch = pose.arms[1].pitch = 1.5; pose.arms[0].out = pose.arms[1].out = 0.85 + Math.sin(t * 7) * 0.06; pose.arms[0].elbow = pose.arms[1].elbow = 1.75;
       break;
     case 'cel_leap': {
-      // Jump with arms up, every 1.1 s.
-      const c = (t % 1.1) / 1.1, air = c < 0.5 ? Math.sin(c / 0.5 * Math.PI) : 0;
-      pose.rootY = air * 0.7; pose.legs[0].hip = pose.legs[1].hip = air * 0.6; pose.legs[0].knee = pose.legs[1].knee = air * 1.1 + (c > 0.85 ? 0.4 : 0);
-      pose.arms[0].pitch = pose.arms[1].pitch = 2.6 + air * 0.4; pose.arms[0].out = pose.arms[1].out = 0.35;
+      // Jump with arms up, every 1.1 s: a squat, the jump (about a foot off the turf, it used to be two), a give at the landing.
+      const c = (t % 1.1) / 1.1;
+      const air = c >= 0.2 && c < 0.62 ? Math.sin(((c - 0.2) / 0.42) * Math.PI) : 0;
+      const squat = c < 0.2 ? Math.sin((c / 0.2) * Math.PI * 0.5) : c >= 0.62 && c < 0.8 ? Math.sin(((c - 0.62) / 0.18) * Math.PI) * 0.7 : c >= 0.8 ? 1 - (c - 0.8) / 0.2 : 0;
+      pose.rootY = air * 0.38; pose.crouch = -0.16 * squat;
+      pose.legs[0].hip = pose.legs[1].hip = 0.5 * squat + air * 0.35; pose.legs[0].knee = pose.legs[1].knee = 0.9 * squat + air * 0.6;
+      pose.lean = 0.2 * squat - 0.08 * air;
+      pose.arms[0].pitch = pose.arms[1].pitch = 2.6 + air * 0.4 - squat * 1.6; pose.arms[0].out = pose.arms[1].out = 0.35;
       break;
     }
     case 'cel_dance': {

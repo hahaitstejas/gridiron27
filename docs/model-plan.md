@@ -88,7 +88,9 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
 4b. **In the game (Dec 3, ~10 AM): the default body.** Next / known: in a frozen huddle test shot the new model's legs read straight
    where the old body's bend (same pose numbers). Skin weights are right (thigh → hip bone, shin → knee bone, blended at the
    knee) and direct leg poses bend fully (kneel, three-point stance), so it's specific to that shot / pose: look again in a
-   real huddle. The kneel pose's back leg reads awkward on the new body.
+   real huddle. Dec 3 PM: weights checked again (thigh 98-100% hip bone, shin knee bone) and the posed angles are right; small knee
+   bends (~30 deg: huddle, a squat) read nearly straight on the new padded legs where the old body showed them: a stronger bend in
+   those poses, or check the knee pivot height. The kneel is fixed (crouch from the skeleton).
    Animation pass 1 (the user's "hands don't move"): `node tools/shots/arm-motion.mjs [secs]` (STATE=live|presnap): median arm swing
    in live play 0.00 → ~0.3 rad (ready stance with working hands, pass-set punches, block hand fighting, backpedal / shuffle pumps),
    presnap fidgets, huddle hands. Only the 22 on the field (officials / bench keep a plain stand).

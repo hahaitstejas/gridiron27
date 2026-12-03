@@ -435,10 +435,14 @@ export class Presentation {
     return this.disp;
   }
 
-  /** Break the huddle: everyone runs from where he was shown to his spot in the formation. */
+  /**
+   * Break the huddle (Dec 3, the user: better cut-scenes): the clap, then each man leaves a beat apart and runs his own route to
+   * his spot at a pace that fits the distance (linemen trot a few steps, receivers run out wide; nobody slides there faster
+   * than a sprint), eases up, turns into the formation and settles into his stance. Everyone is set by LINEUP_T.
+   */
   lineup(sim, t, dt) {
     const count = [0, 0];
-    const k0 = Math.min(1, t / LINEUP_T);
+    const CLAP = 0.28, END = LINEUP_T - 0.12;
     sim.players.forEach((p, i) => {
       const k = count[p.team]++;
       const from = this.spots.get(`${p.team}:${k}`);
@@ -446,22 +450,32 @@ export class Presentation {
       Object.assign(d, { id: p.id, team: p.team, number: p.number, skin: p.skin, height: p.height, bulk: p.bulk, slot: p.slot, pos: p.pos });
       d.px = d.x; d.pz = d.z; d.pfacing = d.facing;
       if (!from) { d.x = p.x; d.z = p.z; d.facing = p.facing; d.anim = p.anim; return; }
-      if (k0 < 0.12) {
-        // Clap and break.
+      // a beat apart: the far men go first (they have the furthest to run), the rest with a small personal delay
+      const dist = Math.hypot(p.x - from.x, p.z - from.z);
+      const t0 = CLAP + Math.max(0, 0.22 - dist * 0.012) + ((p.id * 37) % 7) * 0.012;
+      if (t < t0) {
         d.x = from.x; d.z = from.z; d.facing = from.f; d.vx = d.vz = 0;
-        if (d.anim !== 'clap') { d.anim = 'clap'; d.animT = 0; }
+        if (t < CLAP) { if (d.anim !== 'clap') { d.anim = 'clap'; d.animT = 0; } }
+        else if (d.anim === 'clap') { d.anim = 'idle'; d.animT = 0; }
         d.animT += dt;
         return;
       }
-      const e = Math.min(1, (k0 - 0.12) / 0.8);
-      const ease = e * e * (3 - 2 * e);
+      // run time: a jog (6 yd/s) when it fits, quicker when it doesn't; a short trot never under 0.5 s
+      const T = Math.max(0.5, Math.min(dist / 6, END - t0));
+      const u = Math.min(1, (t - t0) / T);
+      // accelerate out of the huddle, decelerate into the spot (sine ease: peak speed ~1.6x the average)
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
       const nx = from.x + (p.x - from.x) * ease, nz = from.z + (p.z - from.z) * ease;
       d.vx = (nx - d.x) / Math.max(dt, 1e-3); d.vz = (nz - d.z) / Math.max(dt, 1e-3);
       d.x = nx; d.z = nz;
-      if (e < 1) {
+      if (u < 1) {
         const sp = Math.hypot(d.vx, d.vz);
-        if (sp > 0.3) d.facing = turn(d.facing, Math.atan2(d.vz, d.vx), dt * 10);
-        if (d.anim !== 'run') { d.anim = 'run'; d.animT = 0; }
+        // face the way he runs, and over the last stretch turn toward the formation's facing
+        const head = sp > 0.3 ? Math.atan2(d.vz, d.vx) : d.facing;
+        const want = u > 0.75 ? p.facing : head;
+        d.facing = turn(d.facing, want, dt * (u > 0.75 ? 7 : 10));
+        const a = sp < 0.8 ? 'idle' : 'run';
+        if (d.anim !== a) { d.anim = a; d.animT = 0; }
         d.cycle += dt * (2.2 + sp * 1.05);
       } else {
         // Set: settle into the stance the sim has him in.

@@ -404,7 +404,8 @@ describe('local 2-player', () => {
     s.tick(STEP, { perTeam: true, 0: emptyFrame(), 1: p2 });
     expect(s.state).toBe('presnap');
     // Players break the huddle and line up first (LINEUP_T), then the snap goes.
-    for (let i = 0; i < 90; i++) s.tick(STEP, { perTeam: true, 0: emptyFrame(), 1: emptyFrame() });
+    const { LINEUP_T } = await import('../src/game/session.js');
+    for (let i = 0; i < Math.ceil(LINEUP_T / STEP) + 6; i++) s.tick(STEP, { perTeam: true, 0: emptyFrame(), 1: emptyFrame() });
     const p1 = emptyFrame(); p1.pressed.A = true;
     s.tick(STEP, { perTeam: true, 0: p1, 1: emptyFrame() });
     expect(s.state).toBe('live');

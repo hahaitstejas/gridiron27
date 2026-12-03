@@ -2,7 +2,7 @@ import { meterPress, updateMeter } from '../sim/kicking.js';
 import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
-export const LINEUP_T = 1.3;
+export const LINEUP_T = 2.0; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
 /** Both triggers held (one of them just pressed): the timeout shortcut. Bumpers page the play-call screen, so not them. */
 export const bothTriggers = (f) => f.down?.LT && f.down?.RT && (f.pressed.LT || f.pressed.RT);
 import { addFoul } from '../sim/fouls.js';

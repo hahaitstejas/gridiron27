@@ -377,21 +377,40 @@ export class Presentation {
   }
 
   /** Where player k of a team stands in its huddle (a ring facing the middle). */
-  huddleSpot(off, k, dir, losX, ballZ) {
+  /**
+   * Where player k of a side stands in the huddle (Dec 3, a TV huddle instead of a ring): the caller (offense: the QB; defense:
+   * the middle linebacker) out front facing his teammates, the rest in two curved rows facing him, the front row bent over
+   * (hands on knees), the back row standing. role: 'call' | 'front' | 'back'; (lx, lz) = whom he faces.
+   */
+  huddleSpot(off, k, dir, losX, ballZ, caller = -1, n = 11) {
     const cx = losX - dir * (off ? 8 : -7), cz = ballZ;
-    const a = (k / 11) * Math.PI * 2 + (off ? 0 : 0.3);
-    const r = 1.75;
-    return { x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, cx, cz };
+    const toward = off ? dir : -dir; // the caller stands on the line-of-scrimmage side of the huddle (back to the line)
+    const callX = cx + toward * 1.25, callZ = cz;
+    if (k === caller) return { x: callX, z: callZ, cx, cz, lx: cx - toward * 2, lz: cz, role: 'call' };
+    const j = caller >= 0 && k > caller ? k - 1 : k, m = n - (caller >= 0 ? 1 : 0);
+    const front = j < Math.ceil(m / 2), row = front ? j : j - Math.ceil(m / 2), rowN = front ? Math.ceil(m / 2) : m - Math.ceil(m / 2);
+    const r = front ? 1.25 : 2.05, span = front ? 1.25 : 1.15;
+    const a = (rowN > 1 ? row / (rowN - 1) - 0.5 : 0) * span * 2; // spread across the arc
+    // the arc is centred on the caller, opening toward him
+    const x = callX - toward * Math.cos(a) * r - toward * 0.25, z = callZ + Math.sin(a) * r * 1.15;
+    return { x, z, cx, cz, lx: callX, lz: callZ, role: front ? 'front' : 'back' };
   }
 
   huddle(sim, m, dir, losX, ballZ, dt) {
     const count = [0, 0];
+    // who calls each side's huddle: the QB, the middle linebacker (else any backer / safety)
+    const callers = [0, 1].map((t) => {
+      const mine = sim.players.filter((q) => q.team === t);
+      const pick = t === m.possession ? mine.findIndex((q) => q.pos === 'QB')
+        : [mine.findIndex((q) => q.pos === 'MLB'), mine.findIndex((q) => q.pos === 'OLB'), mine.findIndex((q) => q.pos === 'SS')].find((x) => x >= 0);
+      return pick ?? -1;
+    });
     sim.players.forEach((p, i) => {
       const d = this.disp[i];
       d.px = d.x; d.pz = d.z; d.pfacing = d.facing;
       const k = count[p.team]++;
       const off = p.team === m.possession;
-      const s = this.huddleSpot(off, k, dir, losX, ballZ);
+      const s = this.huddleSpot(off, k, dir, losX, ballZ, callers[p.team], sim.players.filter((q) => q.team === p.team).length);
       d.animT += dt;
       if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < 0.6) && this.celebrate(sim, i, d, dt)) {
         // celebrating
@@ -426,8 +445,9 @@ export class Presentation {
           d.cycle += dt * (2.2 + v * 1.05);
         } else {
           d.vx = d.vz = 0;
-          d.facing = turn(d.facing, Math.atan2(s.cz - d.z, s.cx - d.x), dt * 6);
-          if (d.anim !== 'huddle') { d.anim = 'huddle'; d.animT = 0; }
+          d.facing = turn(d.facing, Math.atan2(s.lz - d.z, s.lx - d.x), dt * 6);
+          const ha = s.role === 'call' ? (off ? 'callplay' : 'callsignal') : s.role === 'back' ? 'huddle_stand' : 'huddle';
+          if (d.anim !== ha) { d.anim = ha; d.animT = 0; }
         }
       }
       this.spots.set(`${p.team}:${k}`, { x: d.x, z: d.z, f: d.facing });

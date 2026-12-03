@@ -1319,7 +1319,7 @@ function stance2(pose, p, sim, time) {
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
 const GROUND_SKIP = new Set(['falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'hold', 'juke', 'spin']);
-const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet']);
+const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
   const B = BIND, kz = B.kneeZ ?? 0, fz = (B.footZ ?? 0.06) - kz, ankH = B.hipH - B.thigh - B.shin - 0.01;
@@ -1976,6 +1976,38 @@ function computePose(p, time, sim) {
       pose.lean = 0; pose.arms[0].pitch = 0.9; pose.arms[0].elbow = 1.6;
       pose.arms[1].pitch = (t % 2) < 1 ? 2.9 : 0.4 + Math.sin(t * 7) * 0.9; pose.arms[1].elbow = (t % 2) < 1 ? 1.4 : 0.1; pose.arms[1].out = 0.25;
       break;
+    case 'callplay': {
+      // The quarterback calling the play to the huddle: upright, leaning in a little, one hand working with the call (a chop,
+      // a point to a receiver), the other at his side; a nod on the snap count.
+      const q = t * 2.6 + (p.id ?? 0);
+      pose.lean = 0.18 + Math.sin(q * 0.5) * 0.04; pose.head = 0.05 + Math.max(0, Math.sin(q * 1.3)) * 0.08;
+      const a = pose.arms[1], b = pose.arms[0];
+      const beat = (t % 2.4) / 2.4;
+      if (beat < 0.55) { a.pitch = 0.9 + Math.sin(q * 2) * 0.25; a.elbow = 1.35 + Math.sin(q * 2 + 1) * 0.3; a.out = 0.05; } // talking hand
+      else { const e = Math.sin(((beat - 0.55) / 0.45) * Math.PI); a.pitch = 0.9 + 0.6 * e; a.elbow = 1.35 - 1.1 * e; a.out = 0.05 + 0.4 * e; } // a point
+      b.pitch = 0.2 + Math.sin(q * 0.7) * 0.05; b.elbow = 0.6 + Math.sin(q) * 0.1; b.out = 0.24;
+      break;
+    }
+    case 'callsignal': {
+      // The defensive signal caller relaying the call: both hands up giving signs, changing every half second or so.
+      const q = t * 1.9 + (p.id ?? 0), sgn = Math.floor(q) % 4;
+      pose.lean = 0.12; pose.head = 0.05;
+      const shapes = [[1.6, 0.3, 0.3, 0.9, 1.6, 0.2], [0.9, 1.6, 0.15, 1.6, 0.3, 0.35], [1.25, 1.1, 0.25, 1.25, 1.1, 0.25], [2.2, 0.4, 0.5, 0.5, 1.2, 0.2]][sgn];
+      const f = q - Math.floor(q), blend = Math.min(1, f * 4); // snap into each sign
+      const prev = [[2.2, 0.4, 0.5, 0.5, 1.2, 0.2], [1.6, 0.3, 0.3, 0.9, 1.6, 0.2], [0.9, 1.6, 0.15, 1.6, 0.3, 0.35], [1.25, 1.1, 0.25, 1.25, 1.1, 0.25]][sgn];
+      const v = shapes.map((x, k) => prev[k] + (x - prev[k]) * blend);
+      pose.arms[1].pitch = v[0]; pose.arms[1].elbow = v[1]; pose.arms[1].out = v[2];
+      pose.arms[0].pitch = v[3]; pose.arms[0].elbow = v[4]; pose.arms[0].out = v[5];
+      break;
+    }
+    case 'huddle_stand': {
+      // The back row of the huddle: standing tall, hands on the hips, listening; shifting weight now and then.
+      const q = t * 1.2 + (p.id ?? 0) * 1.7;
+      pose.lean = 0.08 + Math.sin(q * 0.6) * 0.03; pose.head = -0.02 + Math.sin(q * 0.9) * 0.03;
+      pose.rootRoll = Math.sin(q * 0.4) * 0.03;
+      for (const [k, a] of pose.arms.entries()) { a.pitch = -0.15 + Math.sin(q + k) * 0.04; a.out = 0.62; a.elbow = 1.75 + Math.sin(q * 0.8 + k * 2) * 0.08; }
+      break;
+    }
     case 'walk_hips':
       // Walking back after the play, hands on the hips (presentation.js).
       runLegs(0.35);

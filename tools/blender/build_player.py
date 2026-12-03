@@ -261,7 +261,7 @@ def jersey_push(v, co, n):
     # Rounder tops (the user, Dec 3): the crest is no longer pressed flat, and the push swells toward the middle of each
     # shoulder (a dome from the collar to the cap edge) instead of a flat shelf.
     dome = math.sin(math.pi * min(1.0, max(0.0, (abs(co.x) - SH_X * 0.25) / (SH_X * 1.05))))
-    pad = 0.078 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.045 * cap * padz  # Dec 3: bigger pads (Madden 04)
+    pad = 0.070 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.038 * cap * padz  # Dec 3: bigger pads (Madden 04)
     return 0.012 + pad * (1 - 0.8 * sleeve)  # sleeves hug the arm (the armhole gap was too big: the user, Dec 2)
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.48)
 
@@ -839,13 +839,18 @@ def pants_folds(co, n):
     lx = abs(co.x) - abs(jpos('thigh_l').x)
     crotch = front * math.exp(-((co.z - (Z_HIP - 0.06)) / 0.07) ** 2) * math.sin((co.z * 1.0 + abs(co.x) * 1.4) / 0.045 * math.pi)  # few, broad
     thigh = front * smooth01(Z_KNEE + 0.10, Z_KNEE + 0.25, co.z) * (1 - smooth01(Z_HIP - 0.12, Z_HIP - 0.02, co.z)) * math.sin(lx / 0.03 * math.pi + co.z * 6.0)
-    return 0.009 * knee + 0.004 * hip + 0.004 * crotch + 0.003 * thigh  # big enough to read at game distance
+    return 0.009 * knee + 0.0025 * hip + 0.0018 * crotch + 0.003 * thigh  # big enough to read at game distance
 def sock_folds(co, n):
     side = 1 if co.x > 0 else -1
     ang = math.atan2(co.y, co.x - side * abs(jpos('calf_l').x))
     az = co.z - (Z_ANKLE + 0.06)
     w = math.exp(-(az / 0.045) ** 2)
     return 0.0055 * w * (0.6 + 0.4 * math.sin(ang * 3.0)) * math.sin(az / 0.016 * math.pi + 0.9 * math.sin(ang * 2.0))
+# relax the crotch / seat first (the body's topology there left lumps that read as noise, not folds: Dec 3)
+_bmp = bmesh.new(); _bmp.from_mesh(pants.data)
+_cv = [v for v in _bmp.verts if Z_HIP - 0.17 < v.co.z < Z_HIP + 0.03 and abs(v.co.x) < 0.11]
+for _ in range(10): bmesh.ops.smooth_vert(_bmp, verts=_cv, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+_bmp.to_mesh(pants.data); _bmp.free(); pants.data.update()
 fold_pass(pants, pants_folds)
 fold_pass(socks, sock_folds)
 # Jersey wrinkles (madden04.2 / .3: the cloth gathers at the belly where it tucks in, and pulls under the arms). The jersey
@@ -989,7 +994,7 @@ if EYE_C:
     sb.inputs['Subsurface Weight'].default_value = 0.15
     sb.inputs['Subsurface Radius'].default_value = (1.0, 0.4, 0.25)
     sb.inputs['Subsurface Scale'].default_value = 0.012
-    sb.inputs['Roughness'].default_value = 0.48
+    sb.inputs['Roughness'].default_value = 0.40  # a little sweat sheen (madden16.13)
     tc = snt.nodes.new('ShaderNodeTexCoord'); nz = snt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 2
     bp = snt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.06
     snt.links.new(tc.outputs['Object'], nz.inputs['Vector']); snt.links.new(nz.outputs['Fac'], bp.inputs['Height']); snt.links.new(bp.outputs['Normal'], sb.inputs['Normal'])
@@ -1040,7 +1045,11 @@ jnt.links.new(hole_out, dk.inputs['Factor']); jnt.links.new(col_in, dk.inputs['A
 jnt.links.new(dk.outputs['Result'], jbs.inputs['Base Color'])
 jb = jnt.nodes.new('ShaderNodeBump'); jb.inputs['Strength'].default_value = 0.15; jb.inputs['Distance'].default_value = 0.002
 jb.invert = True
-jnt.links.new(hole_out, jb.inputs['Height']); jnt.links.new(jb.outputs['Normal'], jbs.inputs['Normal'])
+jnt.links.new(hole_out, jb.inputs['Height'])
+# twill: the numbers and the name are sewn-on layers, a raised edge catches the light
+tb = jnt.nodes.new('ShaderNodeBump'); tb.inputs['Strength'].default_value = 0.5; tb.inputs['Distance'].default_value = 0.0015
+jnt.links.new(num_alpha, tb.inputs['Height']); jnt.links.new(jb.outputs['Normal'], tb.inputs['Normal'])
+jnt.links.new(tb.outputs['Normal'], jbs.inputs['Normal'])
 jbs.inputs['Roughness'].default_value = 0.62  # knit: duller than before, the sheen comes from the pants now
 s_ = node_input(jbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.12)  # more washed the color out
 

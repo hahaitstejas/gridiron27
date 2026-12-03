@@ -64,7 +64,7 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    http://localhost:5173/tools/modelview/ shows it in three.js with the game's tone mapping and stadium light (dev only, not in
    any build; `?angle=30&dist=3&y=1.2`, `?nosheen`, `?nonormal`). Screenshot: docs/renders/model-2026-12-03-realtime.png.
    Learned: three.js's sheen is much stronger than Blender's (it washed the jersey out), so the bake drops it. The helmet's
-   chin cup / strap (vertex colors) come out white in the glb: an export setting, the helmet itself is untouched. ~200k
+   chin cup / strap read paler in real time (same material colors; three.js's light washes the pale yellow out); untouched. ~200k
    triangles (the helmet alone ~140k): the in-game copy needs a decimated helmet and body.
 4. **Into the game** (plan written Dec 3, 4:30 AM; not started: it needs the user's sign-off on the renders first). Two ways:
    - **A. Reuse the game's pipeline (recommended first):** a `tools/blender/export_game.py` writes the Blender model in the

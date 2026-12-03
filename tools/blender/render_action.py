@@ -100,6 +100,32 @@ SHOTS = [  # name, pose, target height, angle (deg around), distance, height of 
     ('check_waist_rest', 'rest', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
     ('action_tall', 'tall', 1.15, 330, 3.2, -0.10, 60, (720, 900)),
 ]
+# --away: the same model in a road set (white jersey with navy numbers / trim, navy pants, a different helmet COLOR only:
+# the helmet's shape is final). Every color the build sets that matches the home set is swapped in the materials.
+NAVY, WHITE, PANTS = (0.07, 0.12, 0.32), (0.95, 0.95, 0.95), (0.70, 0.70, 0.69)
+AWAY = {NAVY: (0.93, 0.93, 0.92), WHITE: (0.10, 0.13, 0.26), PANTS: (0.11, 0.14, 0.28), (0.92, 0.92, 0.92): (0.93, 0.93, 0.92),
+        (0.02, 0.03, 0.08): (0.62, 0.66, 0.74)}
+def close(a, b): return all(abs(x - y) < 0.006 for x, y in zip(a, b))
+def recolor(table, helmet):
+    n = 0
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        for nd in m.node_tree.nodes:
+            for sk in nd.inputs:
+                if sk.type != 'RGBA' or sk.is_linked: continue
+                c = tuple(sk.default_value[:3])
+                if m.name == 'HelmetShell' and sk.name == 'Base Color':
+                    sk.default_value = (*helmet, 1); n += 1; continue
+                for k, v in table.items():
+                    if close(c, k): sk.default_value = (*v, 1); n += 1; break
+    for o in scene.objects:  # the per-vertex sleeve stripes / trim are mixed in the shader; socks are a plain color
+        pass
+    return n
+if '--away' in sys.argv:
+    print('away colors:', recolor(AWAY, (0.10, 0.13, 0.26)))
+    SUFFIX = '_away'
+else:
+    SUFFIX = ''
 only = [a for a in sys.argv if a.startswith('--only=')]
 for name, ps, tz, ang, d, up, lens, res in SHOTS:
     if only and name not in only[0][7:].split(','): continue
@@ -110,6 +136,6 @@ for name, ps, tz, ang, d, up, lens, res in SHOTS:
     cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
     cam.data.lens = lens; cam.data.dof.focus_distance = (tgt - cam.location).length
     scene.render.resolution_x, scene.render.resolution_y = res
-    scene.render.filepath = os.path.join(OUT, name + '.png')
+    scene.render.filepath = os.path.join(OUT, name + SUFFIX + '.png')
     bpy.ops.render.render(write_still=True)
 print('done')

@@ -33,6 +33,10 @@ POSES = {
     # standing tall, a little bend at the knees, hands relaxed, head turned
     'tall': dict(spine=(0, 0, 0), neck=0, head=0, thigh=-8, calf=14, foot=-6, spreadleg=0,
                  upper=-8, lower=-25, armin=30, fingers=15, look=20),
+    # running: left knee driving up, right leg pushing off behind, arms pumping opposite (per-side keys override)
+    'run': dict(spine=(10, 8, 4), neck=-8, head=-6, thigh=0, calf=0, foot=0, spreadleg=2, upper=0, lower=-85, armin=10,
+                fingers=35, thigh_l=-68, calf_l=100, foot_l=10, thigh_r=20, calf_r=18, foot_r=22,
+                upper_l=34, lower_l=-55, upper_r=-34, lower_r=-62, look=-6),
 }
 
 def pose(p):
@@ -42,12 +46,13 @@ def pose(p):
     wturn('neck_01', 'X', p['neck']); wturn('head', 'X', p['head'])
     if p.get('look'): wturn('head', 'Z', p['look'])
     for s, sx in (('l', 1), ('r', -1)):
-        wturn('thigh_' + s, 'X', p['thigh'])
+        g = lambda k: p.get(k + '_' + s, p[k])
+        wturn('thigh_' + s, 'X', g('thigh'))
         if p['spreadleg']: wturn('thigh_' + s, 'Y', -sx * p['spreadleg'])
-        wturn('calf_' + s, 'X', p['calf']); wturn('foot_' + s, 'X', p['foot'])
+        wturn('calf_' + s, 'X', g('calf')); wturn('foot_' + s, 'X', g('foot'))
         if p['armin']: wturn('upperarm_' + s, 'Y', sx * p['armin'])
-        wturn('upperarm_' + s, 'X', p['upper'])
-        wturn('lowerarm_' + s, 'X', p['lower'])
+        wturn('upperarm_' + s, 'X', g('upper'))
+        wturn('lowerarm_' + s, 'X', g('lower'))
         for f in ('index', 'middle', 'ring', 'pinky'):
             for j in (1, 2, 3): turn(f'{f}_0{j}_{s}', 'X', p['fingers'])
     bpy.context.view_layer.update()
@@ -105,6 +110,7 @@ cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 2.8
 SHOTS = [  # name, pose, target height, angle (deg around), distance, height of the camera over the target, lens, size
     ('action_ready', 'ready', 0.95, 30, 4.0, -0.10, 50, (960, 640)),
     ('action_ready_close', 'ready', 1.25, 20, 2.0, -0.05, 70, (800, 800)),
+    ('action_run', 'run', 0.88, 300, 4.8, -0.06, 55, (960, 640)),
     ('check_waist_side', 'ready', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
     ('check_waist_rest', 'rest', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
     ('action_tall', 'tall', 1.15, 330, 3.2, -0.10, 60, (720, 900)),

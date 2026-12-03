@@ -89,7 +89,16 @@ tn.links.new(mx2.outputs['Result'], tb.inputs['Base Color'])
 turf.data.materials.append(tm)
 
 scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 48
-scene.view_settings.view_transform = 'Standard'; scene.view_settings.exposure = -0.7
+scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'Medium High Contrast'; scene.view_settings.exposure = -0.5
+LOOK = [a[7:] for a in sys.argv if a.startswith('--look=')]
+if LOOK:
+    vt, lk, ex = (LOOK[0].split(':') + ['', ''])[:3]
+    scene.view_settings.view_transform = vt
+    if lk:
+        try: scene.view_settings.look = lk
+        except Exception as e: print('look:', e)
+    if ex: scene.view_settings.exposure = float(ex)
+    print('view:', scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure)
 cam = bpy.data.objects.new('ActionCam', bpy.data.cameras.new('ActionCam')); scene.collection.objects.link(cam); scene.camera = cam
 cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 2.8
 

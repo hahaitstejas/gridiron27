@@ -48,7 +48,7 @@ def mix(parts):
 
 # Football build, not a bodybuilder: muscle between average and max, a little extra height for longer limbs (the whole
 # figure is scaled to HEIGHT after, so this reads as leaner proportions). Heavy = the lineman: max weight at the same muscle.
-MUSCLE = 0.55
+MUSCLE = 0.75  # Dec 3: up from 0.55 toward the Madden 04 look (big, cut athletes)
 ATH = mix([('universal-male-young-maxmuscle-averageweight.target', MUSCLE), ('universal-male-young-averagemuscle-averageweight.target', 1 - MUSCLE),
            ('height/male-young-averagemuscle-averageweight-maxheight.target', 0.5)])
 HEAVY = mix([('universal-male-young-maxmuscle-maxweight.target', MUSCLE), ('universal-male-young-averagemuscle-maxweight.target', 1 - MUSCLE),
@@ -149,10 +149,10 @@ def beef_arms():
         a, e, h = (rig.data.bones[n].head_local for n in (f'upperarm_{sd}', f'lowerarm_{sd}', f'hand_{sd}'))
         if w_up >= w_lo:
             t = (v.co - a).dot(e - a) / (e - a).length_squared
-            k = 0.010 * math.sin(math.pi * min(1, max(0, t)))            # up to 1 cm at mid upper arm
+            k = 0.016 * math.sin(math.pi * min(1, max(0, t)))            # up to 1.6 cm at mid upper arm (Dec 3: was 1 cm)
         else:
             t = (v.co - e).dot(h - e) / (h - e).length_squared
-            k = 0.009 * max(0.0, 1 - abs(t - 0.28) / 0.6) ** 1.5        # forearm muscle, high on the forearm
+            k = 0.015 * max(0.0, 1 - abs(t - 0.28) / 0.6) ** 1.5        # forearm muscle, high on the forearm (Dec 3: was 0.9 cm)
         d = v.normal * k * min(1.0, w_up + w_lo)
         v.co += d
         for kb in me.shape_keys.key_blocks: kb.data[v.index].co += d  # shape keys hold the real positions
@@ -258,9 +258,9 @@ def jersey_push(v, co, n):
     # Rounder tops (the user, Dec 3): the crest is no longer pressed flat, and the push swells toward the middle of each
     # shoulder (a dome from the collar to the cap edge) instead of a flat shelf.
     dome = math.sin(math.pi * min(1.0, max(0.0, (abs(co.x) - SH_X * 0.25) / (SH_X * 1.05))))
-    pad = 0.065 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.035 * cap * padz
+    pad = 0.078 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.045 * cap * padz  # Dec 3: bigger pads (Madden 04)
     return 0.012 + pad * (1 - 0.8 * sleeve)  # sleeves hug the arm (the armhole gap was too big: the user, Dec 2)
-jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.62)
+jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.48)
 
 def box_torso(o):
     """Below the pads the jersey stops following the body (no belly, no hollows under the arms): every height gets a clean
@@ -278,8 +278,8 @@ def box_torso(o):
     W_t = max(W_t, SH_X * 1.16)  # the cloth hangs from the pads' edge, not from the armpit
     W_b, F_b, B_b = extent(z_bot)
     # The waist tucks into the pants: no wider than the hips, and a little slimmer front to back than the body there.
-    W_b = HIP_X - 0.015
-    yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.92; B_b = yc_b + (B_b - yc_b) * 0.92
+    W_b = HIP_X - 0.035  # Dec 3: tighter at the waist (the reference jerseys taper in; ours flared like a box)
+    yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.88; B_b = yc_b + (B_b - yc_b) * 0.88
     N = 3.2  # superellipse exponent: 2 = ellipse, higher = boxier
     for v in torso:
         c = v.co
@@ -322,7 +322,7 @@ def shape_jersey(o):
             c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)
         # square shoulder caps: push out sideways over the deltoid at pad height
         cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_SH - 0.12, Z_SH - 0.02, c.z)
-        c.x += (1 if c.x > 0 else -1) * 0.03 * cap
+        c.x += (1 if c.x > 0 else -1) * 0.04 * cap
     me.update()
     # Plain (Laplacian) smoothing: the corrective kind keeps the body's detail, which is exactly the chest we want gone.
     sm = o.modifiers.new('Smooth2', 'SMOOTH'); sm.iterations = 14; sm.factor = 0.5
@@ -356,7 +356,7 @@ def pants_push(v, co, n):
     knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
     waist = smooth01(Z_HIP + 0.02, Z_HIP + 0.12, co.z)  # the waistband sits over the tucked jersey
     return 0.022 + thigh_pad + knee_pad + 0.012 * waist  # smoothing pulls a shell in: start it well clear of the skin
-pants = piece('Pants', pants_face, pants_push, (0.92, 0.92, 0.9, 1), smooth=3, rough=0.7)
+pants = piece('Pants', pants_face, pants_push, (0.80, 0.80, 0.78, 1), smooth=3, rough=0.42)  # satin sheen (Madden 04 pants shine)
 
 # Socks: below the pants to the ankle.
 socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.012, (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)
@@ -667,7 +667,7 @@ def pants_mask():
     m[:, c - w:c + w] = 1
     return m
 TRIM_SAVE = TRIM_C; TRIM_C = JERSEY_C
-textured(pants, 'Pants', pants_mask, (0.92, 0.92, 0.9, 1))
+textured(pants, 'Pants', pants_mask, (0.80, 0.80, 0.78, 1))
 TRIM_C = TRIM_SAVE
 
 # Wristbands: a band of the forearm just above the glove.
@@ -763,7 +763,12 @@ def pants_folds(co, n):
     knee = back * math.exp(-(kz / 0.07) ** 2) * math.sin(kz / 0.018 * math.pi + 0.8 * math.sin(ang * 2.0))
     hz = co.z - (Z_HIP - 0.02)
     hip = max(0.0, -n.y) * math.exp(-(hz / 0.05) ** 2) * math.sin(hz / 0.016 * math.pi + ang * 1.5) * 0.5
-    return 0.009 * knee + 0.005 * hip  # big enough to read at game distance
+    # the front: diagonal creases from the crotch toward the hips, and soft vertical folds down the thigh (madden04.2 / .3)
+    front = max(0.0, -n.y)
+    lx = abs(co.x) - abs(jpos('thigh_l').x)
+    crotch = front * math.exp(-((co.z - (Z_HIP - 0.06)) / 0.07) ** 2) * math.sin((co.z * 1.0 + abs(co.x) * 1.4) / 0.045 * math.pi)  # few, broad
+    thigh = front * smooth01(Z_KNEE + 0.10, Z_KNEE + 0.25, co.z) * (1 - smooth01(Z_HIP - 0.12, Z_HIP - 0.02, co.z)) * math.sin(lx / 0.03 * math.pi + co.z * 6.0)
+    return 0.009 * knee + 0.004 * hip + 0.004 * crotch + 0.003 * thigh  # big enough to read at game distance
 def sock_folds(co, n):
     side = 1 if co.x > 0 else -1
     ang = math.atan2(co.y, co.x - side * abs(jpos('calf_l').x))
@@ -772,6 +777,20 @@ def sock_folds(co, n):
     return 0.0055 * w * (0.6 + 0.4 * math.sin(ang * 3.0)) * math.sin(az / 0.016 * math.pi + 0.9 * math.sin(ang * 2.0))
 fold_pass(pants, pants_folds)
 fold_pass(socks, sock_folds)
+# Jersey wrinkles (madden04.2 / .3: the cloth gathers at the belly where it tucks in, and pulls under the arms). The jersey
+# is already subdivided once: a displacement only, no more subdivision.
+def jersey_folds(co, n):
+    side = max(0.0, abs(n.x))
+    belly = smooth01(WAIST - 0.02, WAIST + 0.03, co.z) * (1 - smooth01(WAIST + 0.12, WAIST + 0.20, co.z))
+    gather = belly * math.sin((co.z - WAIST) / 0.028 * math.pi + math.sin(co.x * 18.0) * 0.9) * (0.5 + 0.5 * (1 - side))
+    arm = smooth01(SH_X * 0.6, SH_X * 0.95, abs(co.x)) * smooth01(Z_SH - 0.32, Z_SH - 0.22, co.z) * (1 - smooth01(Z_SH - 0.14, Z_SH - 0.06, co.z))
+    pull = arm * side * math.sin((co.z * 1.0 - co.y * 1.3) / 0.03 * math.pi)
+    return 0.0045 * gather + 0.004 * pull
+jme_ = jersey.data
+for v in jme_.vertices:
+    d = jersey_folds(v.co, v.normal)
+    if d: v.co = v.co + v.normal * d
+jme_.update()
 # Subdividing the pants pulled their surface in a little, and the nearest-point tuck can't see through thin spots (the
 # jersey poked out at the front centre, Dec 3). Tuck again, from the inside: a ray from the middle of the body out through
 # each low jersey point; wherever it meets the pants first, the jersey stays 1.2 cm inside that.
@@ -826,10 +845,13 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player_base.glb'), export_
 # ---------------------------------------------------------------- preview renders (front / side / back, neutral studio)
 if '--no-render' not in sys.argv:
     scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 24
+    # Standard view transform: the default (AgX) washed the navy jersey out to light blue; team colors should read strong.
+    scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'; scene.view_settings.exposure = -0.55
     scene.render.resolution_x, scene.render.resolution_y = 520, 760
     world = bpy.data.worlds.new('W'); scene.world = world; world.use_nodes = True
     world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.08, 0.09, 0.11, 1)
-    for name, loc, e in (('Key', (2.5, -3.0, 3.2), 800), ('Fill', (-3.0, -2.0, 1.8), 300), ('Rim', (0.5, 3.0, 2.6), 500)):
+    # Stadium-like: a strong key high to one side, a weak fill (folds and muscles need shadow to read), a rim from behind.
+    for name, loc, e in (('Key', (2.8, -2.6, 4.2), 900), ('Fill', (-3.2, -2.2, 1.6), 110), ('Rim', (-0.5, 3.2, 3.0), 600)):
         L = bpy.data.lights.new(name, 'AREA'); L.energy = e; L.size = 2.5
         o = bpy.data.objects.new(name, L); o.location = loc; scene.collection.objects.link(o)
         o.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
@@ -840,6 +862,15 @@ if '--no-render' not in sys.argv:
         cam.location = (d * math.sin(a), -d * math.cos(a), 1.0)
         cam.rotation_euler = (Vector((0, 0, 0.95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(OUT, f'preview_{view}.png')
+        bpy.ops.render.render(write_still=True)
+    # Hero shots, framed like the reference screenshots (madden04.*): waist up, three-quarter, and a low full-body angle.
+    for view, tgt, ang, d, up, lens, res in (('hero_upper', Vector((0, 0, Z_SH - 0.22)), 28, 3.0, 0.02, 70, (640, 640)),
+                                               ('hero_full', Vector((0, 0, 0.98)), 22, 5.2, -0.02, 60, (520, 760))):
+        scene.render.resolution_x, scene.render.resolution_y = res
+        a = math.radians(ang); cam.data.lens = lens
+        cam.location = tgt + Vector((d * math.sin(a), -d * math.cos(a), up * d))
+        cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = os.path.join(OUT, f'{view}.png')
         bpy.ops.render.render(write_still=True)
     # Close-ups of the details the user reviews (neck / collar / helmet gap, gloves, pants and sock folds, pad tops).
     scene.render.resolution_x, scene.render.resolution_y = 520, 520

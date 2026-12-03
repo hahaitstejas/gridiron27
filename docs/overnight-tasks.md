@@ -52,6 +52,15 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] The cleat's lacing recess (a dark slot up close): its floor raised to the rim (`fill_recess`), reads as a tongue now.
 - [ ] Into the game (stage 4): after the user signs off the model.
 
+## 6. Next (the user, Dec 3 11:20 AM)
+- [ ] Cleats sink into the turf in some frames. Measured: in the bind pose the new body's sole sits 2 cm above the ground and the
+      foot bone is at the ankle (0.107 yd), so standing is fine; suspects: the gait's heel-up / toe-down foot rotation (`flat`)
+      swinging the longer new cleat's toe below the turf, and poses that lower the hips (crouch) without the foot IK. Check with
+      a filmstrip close on the feet; fix by keeping the shoe's lowest point >= 0 (lift the foot or limit the toe-down angle).
+- [ ] Better cut-scenes: players breaking the huddle (the clap, jogging out to their spots), walking back, helping up,
+      celebrations (presentation.js); same approach as the arm pass: measure, then shoot close frames.
+- [ ] The kneel pose's back leg and the huddle legs on the new body (docs/model-plan.md).
+
 ## Waiting on the user
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.
 - Delete the test accounts TestFriendA27 / TestFriendB27 in Supabase when done testing.

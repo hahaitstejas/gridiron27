@@ -145,6 +145,7 @@ else:
 only = [a for a in sys.argv if a.startswith('--only=')]
 for name, ps, tz, ang, d, up, lens, res in SHOTS:
     if only and name not in only[0][7:].split(','): continue
+    if not only and name.startswith('check_'): continue  # checks only on request (--only=check_...)
     rig.location = (0, 0, 0); pose(POSES[ps])
     tgt = Vector((0, 0, tz + rig.location.z * 0.5))
     a = math.radians(ang)

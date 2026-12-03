@@ -20,7 +20,8 @@ private `leagues` storage bucket and the rules (row-level security). Until then 
 4. **Advance the Week** (owner): takes the posted results, every member's depth chart, sims everything else (and, if the
    owner says so, friend games nobody played), moves the week / round on and uploads the new league file. The offseason
    runs by itself (progression, contracts, free agency, the draft, cut-downs), then the next season starts.
-5. **My Depth Chart**: your starters, saved for your team (used when the owner sims and in your online games).
+5. **Live:** the league page redraws itself when the owner advances or a result comes in (`watchLeague`, Realtime).
+6. **My Depth Chart**: your starters, saved for your team (used when the owner sims and in your online games).
 
 ## How it's built
 - `src/franchise/onlineLeague.js` (pure, tested in `tests/onlineLeague.test.js`): the league is a normal franchise with
@@ -50,4 +51,3 @@ private `leagues` storage bucket and the rules (row-level security). Until then 
 ## Not yet (ideas for later)
 - Members' own front office (signings, trades, the draft) for their team; today friend teams are run like CPU teams there.
 - Playing your CPU games yourself instead of simming them.
-- Live refresh of the league page (it reloads when you open it).

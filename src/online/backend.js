@@ -127,6 +127,11 @@ export const leagueResults = (league) => needUser().leagueResults(state.user, le
 export const clearLeagueResults = (league, keys) => needUser().clearLeagueResults(state.user, league, keys);
 export const saveLeagueMove = (league, kind, data) => needUser().saveLeagueMove(state.user, league, kind, data);
 export const leagueMoves = (league) => needUser().leagueMoves(state.user, league);
+/** Live: the league moved on (a new week) or a result was posted. Returns a stop function. */
+export function watchLeague(league, onChange) {
+  if (!state.backend || !state.user || !state.backend.watchLeague) return () => {};
+  return state.backend.watchLeague(state.user, league, onChange);
+}
 
 // ===================================================================================================================
 // Supabase
@@ -333,6 +338,13 @@ async function supabaseBackend() {
       ok(await sb.from('league_moves').upsert({ league_id: league.id, user_id: u.id, kind, data, updated_at: new Date().toISOString() }));
     },
     async leagueMoves(u, league) { return ok(await sb.from('league_moves').select('user_id, kind, data').eq('league_id', league.id)); },
+    watchLeague(u, league, onChange) {
+      const ch = sb.channel(`g27-league-${league.id}`);
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'online_leagues', filter: `id=eq.${league.id}` }, () => onChange('league'));
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'league_results', filter: `league_id=eq.${league.id}` }, () => onChange('result'));
+      ch.subscribe();
+      return () => { sb.removeChannel(ch); };
+    },
 
     async deleteFile(u, file) {
       await sb.storage.from('community').remove([file.path]);

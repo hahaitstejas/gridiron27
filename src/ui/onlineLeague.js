@@ -17,7 +17,7 @@ import { teamsToWire } from './onlineGame.js';
 import { attachLogos } from './league.js';
 import {
   currentUser, listLeagues, createLeague, leagueMembers, inviteToLeague, joinLeague, leaveLeague, removeFromLeague, deleteLeague,
-  downloadLeague, uploadLeague, leagueResults, clearLeagueResults, saveLeagueMove, leagueMoves, listFriends, listChallenges,
+  downloadLeague, uploadLeague, leagueResults, clearLeagueResults, saveLeagueMove, leagueMoves, listFriends, listChallenges, watchLeague,
 } from '../online/backend.js';
 
 // The league file carries its own league name / conference names: read and write it without touching the player's own.
@@ -166,13 +166,23 @@ export class OnlineLeagueUI {
         el('div', {}, el('b', { text: st.label }), el('div', { text: banner }))),
       el('div.rx-grid', {}, tiles),
       el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));
-    S.nav.set(tiles, { spatial: true, index: Math.min(focus, tiles.length - 1), onBack: () => this.list() });
+    S.nav.set(tiles, { spatial: true, index: Math.min(focus, tiles.length - 1), onBack: () => { this.unwatch(); this.list(); } });
+    // Live: a new week or a posted result redraws this page (only while it's the screen up, never mid-dialog).
+    this.unwatch();
+    const page = S.root.querySelector('.ol-screen');
+    this.stopWatch = watchLeague(L, () => {
+      clearTimeout(this.redraw);
+      this.redraw = setTimeout(() => { if (page.isConnected && !document.querySelector('.dlg')) this.open(this.cur?.L || L, S.nav.index); }, 800);
+    });
   }
+
+  unwatch() { this.stopWatch?.(); this.stopWatch = null; clearTimeout(this.redraw); }
 
   back(focus = 0) { if (this.cur) this.open(this.cur.L, focus); else this.list(); }
 
   /** Play your friend game: the league's two teams (with both players' depth charts), injuries and weather. */
   async play(g, opp) {
+    this.unwatch();
     const { L, d, moves, members } = this.cur;
     const f = d.f;
     applyMoves(f, d.teams, movesByTeam(moves, members));

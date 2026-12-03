@@ -358,7 +358,7 @@ def pants_push(v, co, n):
     thigh_pad = 0.018 * front * smooth01(0.25, 0.4, t) * (1 - smooth01(0.7, 0.8, t))
     knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
     waist = smooth01(Z_HIP + 0.02, Z_HIP + 0.12, co.z)  # the waistband sits over the tucked jersey
-    return 0.022 + thigh_pad + knee_pad + 0.012 * waist  # smoothing pulls a shell in: start it well clear of the skin
+    return 0.022 + thigh_pad + knee_pad + 0.004 * waist  # smoothing pulls a shell in: start it well clear of the skin
 pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=3, rough=0.42)  # satin sheen (Madden 04 pants shine)
 
 # Socks: below the pants to the ankle.
@@ -930,6 +930,23 @@ def blouse():
     jersey.data.update()
     return moved
 print('jersey blouse:', blouse())
+# The tucked bottom of the jersey moves with the hips, not the chest (bent forward, the hem slid behind the belt): blend
+# its weights toward the pelvis, all the way at the waistband, none 9 cm up.
+def to_pelvis(o, lo, hi, up=False):
+    """Blend o's weights toward the pelvis: all of it below lo, none above hi (up: none below lo, all above hi)."""
+    pel = {g.name: g for g in o.vertex_groups}['pelvis']
+    n = 0
+    for v in o.data.vertices:
+        k = smooth01(lo, hi, v.co.z) if up else 1 - smooth01(lo, hi, v.co.z)
+        if k <= 0: continue
+        tot = 0.0
+        for g in list(v.groups):
+            if g.group != pel.index:
+                w = g.weight * (1 - k); o.vertex_groups[g.group].add([v.index], w, 'REPLACE'); tot += w
+        pel.add([v.index], max(0.0, 1 - tot), 'REPLACE'); n += 1
+    return n
+# the pants' waistband too (it followed the chest a little), so the belt, the pants and the tucked hem stay together
+print('waist on the pelvis: jersey', to_pelvis(jersey, WAIST, WAIST + 0.09), 'pants', to_pelvis(pants, WAIST - 0.10, WAIST - 0.03, up=True))
 
 # Eyes and a face (Dec 3, toward madden04.*: faces read through the facemask). MakeHuman's own eyeball meshes (CC0, the
 # helper-l/r-eye groups of base.obj) with a white, an iris and a pupil looking straight ahead, riding the head bone; on the
@@ -1086,8 +1103,8 @@ bb_ = bmat.node_tree.nodes['Principled BSDF']; bb_.inputs['Base Color'].default_
 belt.data.materials.clear(); belt.data.materials.append(bmat)
 # buckle: a small dark rounded block at the front centre
 fy = min(v.co.y for v in belt.data.vertices if abs(v.co.x) < 0.02)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, fy - 0.003, (BELT_TOP + BELT_BOT) / 2))
-buckle = bpy.context.active_object; buckle.name = 'Buckle'; buckle.scale = (0.045, 0.008, 0.026)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, fy + 0.0005, BELT_BOT + 0.012))  # mostly sunk in the belt: stays under the jersey's blouse
+buckle = bpy.context.active_object; buckle.name = 'Buckle'; buckle.scale = (0.042, 0.005, 0.017)
 bv_ = buckle.modifiers.new('Bevel', 'BEVEL'); bv_.width = 0.003; bv_.segments = 2
 bpy.ops.object.modifier_apply(modifier=bv_.name); bpy.ops.object.transform_apply(scale=True)
 kmat = bpy.data.materials.new('BuckleMat'); kmat.use_nodes = True

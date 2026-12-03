@@ -1,0 +1,115 @@
+# Action shots of the player model (Madden 16 pass, Dec 3): the saved art/model/player_base.blend posed in an athletic
+# stance on grass, lit by the stadium image the game uses, the stadium visible behind (framed like the reference screenshots).
+# Render only: nothing here changes the model.
+#   python tools/blender/render_action.py -- art/model            (bpy, or: blender -b -P tools/blender/render_action.py -- art/model)
+import bpy, math, os, sys
+from mathutils import Vector
+
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'art/model'
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, 'player_base.blend'))
+scene = bpy.context.scene
+rig = next(o for o in scene.objects if o.type == 'ARMATURE')
+pb = rig.pose.bones
+
+def turn(name, axis, deg):
+    b = pb[name]; b.rotation_mode = 'XYZ'; r = list(b.rotation_euler); r['XYZ'.index(axis)] = math.radians(deg); b.rotation_euler = r
+
+from mathutils import Matrix
+def wturn(name, axis, deg):
+    """Rotate a bone about a body axis ('X' = sideways: + leans the chest / head forward, flexes thighs and arms back;
+    'Z' = up; 'Y' = front-back) through its own joint, in armature space (the rig stands at the origin facing -Y)."""
+    b = pb[name]; bpy.context.view_layer.update()
+    M = b.matrix.copy(); h = M.to_translation()
+    ax = {'X': Vector((1, 0, 0)), 'Y': Vector((0, 1, 0)), 'Z': Vector((0, 0, 1))}[axis]
+    b.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(deg), 4, ax) @ Matrix.Translation(-h) @ M
+    bpy.context.view_layer.update()
+
+POSES = {
+    'rest': dict(spine=(0, 0, 0), neck=0, head=0, thigh=0, calf=0, foot=0, spreadleg=0, upper=0, lower=0, armin=0, fingers=0),
+    # a ready stance: knees bent, chest forward, hands up in front (a linebacker / receiver at the line)
+    'ready': dict(spine=(14, 10, 6), neck=-14, head=-10, thigh=-50, calf=74, foot=-24, spreadleg=6,
+                  upper=-34, lower=-44, armin=34, fingers=25),
+    # standing tall, a little bend at the knees, hands relaxed, head turned
+    'tall': dict(spine=(0, 0, 0), neck=0, head=0, thigh=-8, calf=14, foot=-6, spreadleg=0,
+                 upper=-8, lower=-25, armin=30, fingers=15, look=20),
+}
+
+def pose(p):
+    for b in pb: b.rotation_mode = 'XYZ'; b.rotation_euler = (0, 0, 0); b.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    for name, v in zip(('spine_01', 'spine_02', 'spine_03'), p['spine']): wturn(name, 'X', v)
+    wturn('neck_01', 'X', p['neck']); wturn('head', 'X', p['head'])
+    if p.get('look'): wturn('head', 'Z', p['look'])
+    for s, sx in (('l', 1), ('r', -1)):
+        wturn('thigh_' + s, 'X', p['thigh'])
+        if p['spreadleg']: wturn('thigh_' + s, 'Y', -sx * p['spreadleg'])
+        wturn('calf_' + s, 'X', p['calf']); wturn('foot_' + s, 'X', p['foot'])
+        if p['armin']: wturn('upperarm_' + s, 'Y', sx * p['armin'])
+        wturn('upperarm_' + s, 'X', p['upper'])
+        wturn('lowerarm_' + s, 'X', p['lower'])
+        for f in ('index', 'middle', 'ring', 'pinky'):
+            for j in (1, 2, 3): turn(f'{f}_0{j}_{s}', 'X', p['fingers'])
+    bpy.context.view_layer.update()
+    # feet back on the ground: the lowest cleat point at z = 0
+    dg = bpy.context.evaluated_depsgraph_get()
+    low = 1e9
+    for o in scene.objects:
+        if o.type == 'MESH' and o.name.startswith('Cleat'):
+            e = o.evaluated_get(dg); low = min(low, min((e.matrix_world @ v.co).z for v in e.data.vertices))
+    rig.location.z -= low
+    bpy.context.view_layer.update()
+
+# lights: the stadium image (visible behind, a little soft), a key from one side, a rim from behind
+world = bpy.data.worlds.new('Stadium'); scene.world = world; world.use_nodes = True
+wn, wl = world.node_tree.nodes, world.node_tree.links
+env = wn.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(ROOT, 'src/assets/env/orlando_stadium_1k.hdr'))
+wl.new(env.outputs['Color'], wn['Background'].inputs['Color']); wn['Background'].inputs['Strength'].default_value = 0.75
+for o in [o for o in scene.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o, do_unlink=True)
+for name, loc, e in (('Key', (3.2, -2.4, 5.0), 700), ('Rim', (-1.5, 3.5, 3.2), 500)):
+    L = bpy.data.lights.new(name, 'AREA'); L.energy = e; L.size = 3.0
+    o = bpy.data.objects.new(name, L); o.location = loc; scene.collection.objects.link(o)
+    o.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+# turf: a big plane, grass color with a mowing stripe and fine noise
+bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0))
+turf = bpy.context.active_object
+tm = bpy.data.materials.new('Turf'); tm.use_nodes = True; tn = tm.node_tree
+tb = tn.nodes['Principled BSDF']; tb.inputs['Roughness'].default_value = 0.85
+tc = tn.nodes.new('ShaderNodeTexCoord'); wave = tn.nodes.new('ShaderNodeTexWave'); wave.wave_type = 'BANDS'; wave.bands_direction = 'X'
+wave.wave_profile = 'SAW'; wave.inputs['Scale'].default_value = 0.6
+nz = tn.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 400
+tn.links.new(tc.outputs['Object'], wave.inputs['Vector']); tn.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+st = tn.nodes.new('ShaderNodeMath'); st.operation = 'GREATER_THAN'; st.inputs[1].default_value = 0.5; tn.links.new(wave.outputs['Fac'], st.inputs[0])
+mx = tn.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+mx.inputs['A'].default_value = (0.035, 0.09, 0.02, 1); mx.inputs['B'].default_value = (0.05, 0.12, 0.03, 1)
+tn.links.new(st.outputs['Value'], mx.inputs['Factor'])
+mx2 = tn.nodes.new('ShaderNodeMix'); mx2.data_type = 'RGBA'; mx2.blend_type = 'MULTIPLY'; mx2.inputs['Factor'].default_value = 0.35
+tn.links.new(mx.outputs['Result'], mx2.inputs['A']); tn.links.new(nz.outputs['Fac'], mx2.inputs['B'])
+tn.links.new(mx2.outputs['Result'], tb.inputs['Base Color'])
+turf.data.materials.append(tm)
+
+scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 48
+scene.view_settings.view_transform = 'Standard'; scene.view_settings.exposure = -0.7
+cam = bpy.data.objects.new('ActionCam', bpy.data.cameras.new('ActionCam')); scene.collection.objects.link(cam); scene.camera = cam
+cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 2.8
+
+SHOTS = [  # name, pose, target height, angle (deg around), distance, height of the camera over the target, lens, size
+    ('action_ready', 'ready', 0.95, 30, 4.0, -0.10, 50, (960, 640)),
+    ('action_ready_close', 'ready', 1.25, 20, 2.0, -0.05, 70, (800, 800)),
+    ('check_waist_side', 'ready', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
+    ('check_waist_rest', 'rest', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
+    ('action_tall', 'tall', 1.15, 330, 3.2, -0.10, 60, (720, 900)),
+]
+only = [a for a in sys.argv if a.startswith('--only=')]
+for name, ps, tz, ang, d, up, lens, res in SHOTS:
+    if only and name not in only[0][7:].split(','): continue
+    rig.location = (0, 0, 0); pose(POSES[ps])
+    tgt = Vector((0, 0, tz + rig.location.z * 0.5))
+    a = math.radians(ang)
+    cam.location = tgt + Vector((d * math.sin(a), -d * math.cos(a), up * d))
+    cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    cam.data.lens = lens; cam.data.dof.focus_distance = (tgt - cam.location).length
+    scene.render.resolution_x, scene.render.resolution_y = res
+    scene.render.filepath = os.path.join(OUT, name + '.png')
+    bpy.ops.render.render(write_still=True)
+print('done')

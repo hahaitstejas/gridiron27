@@ -36,6 +36,19 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] Rounder tops on the shoulder pads (subtle: a dome across each shoulder).
 - [x] Before / after renders: docs/renders/model-2026-12-03-*.png. (No animation until the user signs off the model.)
 
+## 5. Madden 16 pass on the player model (after "keep going until it's at Madden 16", Dec 3 2-6 AM)
+- [x] Materials: mesh-knit jersey (no holes in the twill), satin pants (anisotropic + coat, diagonal stretch wrinkles), stitched
+      seams on the stripe / inseam, ribbed socks, raised twill on the numbers, name bar on the back, printing only outside.
+- [x] Gear: belt + clip, black wristbands (cut straight), wrist tape, a black elbow sleeve, two-tone gloves (team-color backs).
+- [x] Fit: rounder / slimmer pads, tighter sleeves cut square to the arm, tapered waist, jersey blouses over the belt, padded
+      pant legs, the waistband / belt / hem ride the hips when bent over.
+- [x] Face / skin: grown-man face (ethnicity mix + ~30 years), eye black, stubble, skin tone variation and sheen.
+- [x] Bug: the lineman ("Heavy") shape was on in every render (bulky arms, skin through the arm gear). Off now.
+- [x] Action renders (`tools/blender/render_action.py`): ready stance, sprint, standing; home + road (`--away`); options
+      `--dark-gloves`, shoulder yoke (`G27_YOKE=1`).
+- [x] Real-time: `tools/blender/bake_player.py` → art/model/game/player.glb; `tools/modelview/` (dev) shows it in three.js.
+- [ ] Known: the cleat's lacing recess reads as a slot up close. Into the game (stage 4) after the user signs off.
+
 ## Waiting on the user
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.
 - Delete the test accounts TestFriendA27 / TestFriendB27 in Supabase when done testing.

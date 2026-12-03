@@ -56,6 +56,7 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    model has no tongue). Tried a tongue cut from the body's foot (it doesn't line up with the fitted shoe) and filling holes
    (the shoe has none). Fixed (6:30 AM): `fill_recess` raises the recess floor to the rim around it (G27_FILL=0
    turns it off); it reads as a tongue with lace ridges, thin slits at its edges. (`tongue_for` is kept, off: G27_TONGUE=1.) Invisible at game distance.
+   Dec 3 morning, the user: "honestly very good", but no satin: the pants are plain matte cloth in their base color now.
    Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
    signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.

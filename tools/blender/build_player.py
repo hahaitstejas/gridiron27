@@ -1281,13 +1281,12 @@ s_ = node_input(jbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.12) 
 
 # Pants: satin. Lower roughness, anisotropic highlights running along the leg, a soft sheen at grazing angles.
 pnt = pants.data.materials[0].node_tree; pbs = pnt.nodes['Principled BSDF']
-pbs.inputs['Roughness'].default_value = 0.17  # madden16.13: near-metallic satin
-pbs.inputs['Coat Weight'].default_value = 0.6; pbs.inputs['Coat Roughness'].default_value = 0.12
-a_ = node_input(pbs, 'Anisotropic'); a_ and setattr(a_, 'default_value', 0.65)
-s_ = node_input(pbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.5)
-s_ = node_input(pbs, 'Specular IOR Level'); s_ and setattr(s_, 'default_value', 0.8)
+# The user (Dec 3, morning): "remove the satin, just keep a base color": plain matte cloth (no coat, sheen or streaked
+# highlights). The folds, seams and the fine weave stay.
+pbs.inputs['Roughness'].default_value = 0.72
+pbs.inputs['Coat Weight'].default_value = 0.0
+s_ = node_input(pbs, 'Specular IOR Level'); s_ and setattr(s_, 'default_value', 0.35)
 tg = pnt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'UV_MAP'; tg.uv_map = 'UVMap'
-t_ = node_input(pbs, 'Tangent'); t_ and pnt.links.new(tg.outputs['Tangent'], t_)
 # fine twill weave on the satin (reads only up close, like madden16.13)
 pw = pnt.nodes.new('ShaderNodeTexWave'); pw.inputs['Scale'].default_value = 420; pw.wave_type = 'BANDS'; pw.bands_direction = 'DIAGONAL'
 ptc = pnt.nodes.new('ShaderNodeTexCoord'); pnt.links.new(ptc.outputs['Object'], pw.inputs['Vector'])
@@ -1329,7 +1328,7 @@ cut(belt, Vector((0, 0, BELT_BOT)), Vector((0, 0, -1)))
 so = belt.modifiers.new('Thick', 'SOLIDIFY'); so.thickness = 0.0025; so.offset = -1
 bpy.context.view_layer.objects.active = belt; belt.modifiers.move(len(belt.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier=so.name)
 bmat = bpy.data.materials.new('BeltMat'); bmat.use_nodes = True
-bb_ = bmat.node_tree.nodes['Principled BSDF']; bb_.inputs['Base Color'].default_value = (0.70, 0.70, 0.69, 1); bb_.inputs['Roughness'].default_value = 0.3  # the pants' own color (madden16.5)
+bb_ = bmat.node_tree.nodes['Principled BSDF']; bb_.inputs['Base Color'].default_value = (0.70, 0.70, 0.69, 1); bb_.inputs['Roughness'].default_value = 0.65  # the pants' own color (madden16.5)
 belt.data.materials.clear(); belt.data.materials.append(bmat)
 # buckle: a small dark rounded block at the front centre
 fy = min(v.co.y for v in belt.data.vertices if abs(v.co.x) < 0.02)

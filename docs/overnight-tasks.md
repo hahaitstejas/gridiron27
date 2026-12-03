@@ -59,9 +59,12 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
       studs at y = 0, `kneeZ` / `footZ` in the skeleton) and a ground-contact pass (players.js `groundFeet`: leg forward
       kinematics to the sole's heel / toe, the body moves up out of the turf, or down onto it in standing poses). Measured with
       `node tools/shots/feet.mjs`: 0% of frames under the turf for stances / standing (was 75-100%).
-- [ ] Better cut-scenes: players breaking the huddle (the clap, jogging out to their spots), walking back, helping up,
-      celebrations (presentation.js); same approach as the arm pass: measure, then shoot close frames.
-- [ ] The kneel pose's back leg and the huddle legs on the new body (docs/model-plan.md).
+- [x] Cut-scenes, part 1: a TV huddle (QB / signal caller out front, two rows), a real huddle break (clap, run out at real speeds,
+      set; LINEUP_T 2.0 s), brisker walk back, the kneel on the turf, a believable touchdown leap. Films: tools/shots/huddle.mjs,
+      huddle-break.mjs. Sheet: docs/renders/anim-2026-12-03-between-plays.png.
+- [ ] Cut-scenes, part 2: help-ups and high fives on the new body, the QB walking up to the line ("set"), officials spotting the
+      ball, celebrations by teammates (team pile-on).
+- [ ] Small knee bends (~30 deg) read nearly straight on the new padded legs (huddle, squats).
 
 ## Waiting on the user
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.

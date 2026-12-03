@@ -35,8 +35,8 @@ export function bindOrigin(b, w, out) {
     case BONE.shL: case BONE.shR: return out.set((b === BONE.shL ? -1 : 1) * B.shX * w, shY, B.shZ);
     case BONE.elL: case BONE.elR: return out.set((b === BONE.elL ? -1 : 1) * B.shX * w, shY - B.upper, B.shZ);
     case BONE.hipL: case BONE.hipR: return out.set((b === BONE.hipL ? -1 : 1) * B.hipX * w, B.hipH, 0);
-    case BONE.kneeL: case BONE.kneeR: return out.set((b === BONE.kneeL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh, 0);
-    default: return out.set((b === BONE.footL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh - B.shin - 0.01, 0.06);
+    case BONE.kneeL: case BONE.kneeR: return out.set((b === BONE.kneeL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh, B.kneeZ ?? 0);
+    default: return out.set((b === BONE.footL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh - B.shin - 0.01, B.footZ ?? 0.06);
   }
 }
 

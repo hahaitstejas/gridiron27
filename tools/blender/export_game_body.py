@@ -30,7 +30,9 @@ def point_down(name):
     b.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M
     bpy.context.view_layer.update()
 for s in ('l', 'r'):
-    for n in ('upperarm', 'lowerarm', 'hand', 'thigh', 'calf'): point_down(f'{n}_{s}')
+    # parent to child, the twist bones too (they carry the second half of each limb: left bent, the knee sat 13 cm back)
+    for n in ('upperarm', 'upperarm_twist', 'lowerarm', 'lowerarm_twist', 'hand', 'thigh', 'thigh_twist', 'calf', 'calf_twist'):
+        if f'{n}_{s}' in pb: point_down(f'{n}_{s}')
 bpy.context.view_layer.update()
 J = lambda n: rig.matrix_world @ pb[n].head      # posed joint (meters, Blender frame)
 def G(v): return Vector((v.x * YD, v.z * YD, -v.y * YD))  # Blender (x, front -y, up z) → game yards (x, up y, front +z)
@@ -41,10 +43,20 @@ knee = G(J('calf_l')); ank = G(J('foot_l'))
 sh = G(J('upperarm_l')); el = G(J('lowerarm_l')); wr = G(J('hand_l'))
 hd = G(J('head')); sp = G(J('spine_02'))
 hipH = (hipL.y + hipR.y) / 2
+# The game's legs swing about hip / knee / ankle joints at depth z = 0 (render/body.js bindOrigin). This model's hip joints sat
+# ~12 cm behind that, so every bend swung the feet through the wrong arc (cleats into the turf, the user). Move the whole
+# body so the hip joints are at z = 0.
+SHIFTZ = (hipL.z + hipR.z) / 2
+def G(v, _G=G): g = _G(v); return Vector((g.x, g.y, g.z - SHIFTZ))
+hipL, hipR = G(J('thigh_l')), G(J('thigh_r'))
+knee = G(J('calf_l')); ank = G(J('foot_l'))
+sh = G(J('upperarm_l')); el = G(J('lowerarm_l')); wr = G(J('hand_l'))
+hd = G(J('head')); sp = G(J('spine_02'))
+print(f'hips moved {SHIFTZ * 100:.1f} cm (yd) to z = 0; knee z {knee.z:.3f}, ankle z {ank.z:.3f}')
 Bk = {
     'hipH': hipH, 'hipX': (abs(hipL.x) + abs(hipR.x)) / 2, 'thigh': hipH - knee.y, 'shin': knee.y - ank.y - 0.01,
     'shX': abs(sh.x), 'shY': sh.y - hipH, 'shZ': sh.z, 'upper': sh.y - el.y, 'fore': el.y - wr.y,
-    'headY': hd.y - hipH, 'headZ': hd.z, 'spineY': sp.y - hipH,
+    'headY': hd.y - hipH, 'headZ': hd.z, 'spineY': sp.y - hipH, 'kneeZ': knee.z, 'footZ': ank.z,  # the ankle's real depth: the foot bone pivots there
 }
 print('skeleton:', {k: round(v, 4) for k, v in Bk.items()})
 
@@ -123,6 +135,13 @@ for o in pieces:
     for lt in me.loop_triangles: TRI.append(tuple(base + i for i in lt.vertices))
     e.to_mesh_clear()
 n = len(P)
+# Stand on the turf: the lowest cleat point at y = 0 (it was 2.4 cm up: players floated); the skeleton moves with it.
+LIFT = min(p.y for p, r in zip(P, R) if r == REGION['shoe'])
+for i in range(n): P[i] = Vector((P[i].x, P[i].y - LIFT, P[i].z))
+Bk['hipH'] -= LIFT
+for v_ in (knee, ank, sh, el, wr, hd): v_.y -= LIFT
+hipH = Bk['hipH']
+print(f'lowered {LIFT * 100:.1f} cm onto the turf')
 print('vertices', n, 'triangles', len(TRI))
 assert n < 65536, 'too many vertices for 16-bit indices: lower --tris'
 

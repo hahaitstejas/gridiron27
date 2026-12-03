@@ -308,6 +308,15 @@ export class PlayerRenderer {
       if (h.lodIndex) { const oldLod = this.bodyLod.geometry; this.bodyLod.geometry = buildHumanLodGeometry(this.body.geometry, h); oldLod.dispose(); this.lodReady = true; }
       if (h.shellIndex) { const oldS = this.shell.geometry; this.shell.geometry = buildHumanShellGeometry(this.body.geometry, h); oldS.dispose(); this.shell.visible = true; }
       this.human = true;
+      // The sole's heel / toe (relative to the foot bone, along +z) for groundFeet: from the shoe region's lowest points.
+      {
+        const bin = atob(h.position), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+        const P = new Float32Array(u.buffer), rb = atob(h.region);
+        let heel = 9, toe = -9;
+        for (let k = 0; k < h.count; k++) if (rb.charCodeAt(k) === 8 && P[k * 3 + 1] < 0.02) { heel = Math.min(heel, P[k * 3 + 2]); toe = Math.max(toe, P[k * 3 + 2]); }
+        const fz = h.skeleton.footZ ?? 0.06;
+        if (toe > heel) this.sole = { heel: heel - fz, toe: toe - fz };
+      }
       this.colorsKey = '';
       // Uniform edges from the body's own heights, and the printed numbers / name plate as their own patches.
       const sk = h.skeleton;
@@ -699,6 +708,7 @@ export class PlayerRenderer {
       }
       f += angDiff(Math.atan2(oz - z, ox - x), f) * 0.8;
     }
+    if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)
     if (this.onPose) this.onPose(i, p, pose); // dev / measurement hook (tools/shots/arm-motion.mjs)
     const yaw = Math.PI / 2 - f;
 
@@ -786,14 +796,16 @@ export class PlayerRenderer {
       const side = s === 0 ? -1 : 1;
       const l = pose.legs[s];
       const hip = cl(root).multiply(trans(side * B.hipX * w, B.hipH + pose.crouch, 0)).multiply(rotX(-l.hip)).multiply(rotZ(side * (l.out || 0)));
-      const knee = cl(hip).multiply(trans(0, -B.thigh, 0)).multiply(rotX(l.knee));
+      const kz = B.kneeZ ?? 0; // the new model's knee / ankle sit behind the hip joint: bend where its mesh bends
+      const knee = cl(hip).multiply(trans(0, -B.thigh, kz)).multiply(rotX(l.knee));
       // The ankle: the foot is kept near level with the ground, but only within a real ankle's range (about 30 deg up, 50 down
       // against the shin). Beyond that the shin / foot skinning collapsed and the rigid cleat sat beside the sock.
       const ankle = Math.max(-0.9, Math.min(0.5, -l.knee + l.hip * (l.flat ?? 0.6)));
-      const foot = cl(knee).multiply(trans(0, -B.shin - 0.01, 0.06)).multiply(rotX(ankle));
+      const foot = cl(knee).multiply(trans(0, -B.shin - 0.01, (B.footZ ?? 0.06) - kz)).multiply(rotX(ankle));
       this.bone(i, s ? BONE.hipR : BONE.hipL, hip, w);
       this.bone(i, s ? BONE.kneeR : BONE.kneeL, knee, w);
       this.bone(i, s ? BONE.footR : BONE.footL, foot, w);
+      if (this.onFoot) this.onFoot(i, s, foot, p, w); // dev / measurement hook (tools/shots/feet.mjs)
       (s ? P.shoe : P.shoeL).setMatrixAt(i, foot); // covers the MakeHuman foot (shoe region), which is a touch smaller
     }
   }
@@ -1303,6 +1315,29 @@ function stance2(pose, p, sim, time) {
 }
 
 /** Hands never freeze at the line (the user, Dec 3): small, out-of-step movements of each forearm while waiting for the snap. */
+// Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
+// chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
+// moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
+const GROUND_SKIP = new Set(['falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'hold', 'juke', 'spin']);
+const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet']);
+function groundFeet(pose, p, sole) {
+  if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
+  const B = BIND, kz = B.kneeZ ?? 0, fz = (B.footZ ?? 0.06) - kz, ankH = B.hipH - B.thigh - B.shin - 0.01;
+  let low = Infinity;
+  for (const l of pose.legs) {
+    const co = Math.cos(l.out || 0);
+    // hip frame angle a1 = -hip; knee at a1 of (0, -thigh, kz)
+    let a = -l.hip, y = -B.thigh * Math.cos(a) - kz * Math.sin(a);
+    a += l.knee; y += (-(B.shin + 0.01)) * Math.cos(a) - fz * Math.sin(a);
+    a += Math.max(-0.9, Math.min(0.5, -l.knee + l.hip * (l.flat ?? 0.6)));
+    for (const z of [sole.heel, sole.toe]) low = Math.min(low, (y + (-ankH) * Math.cos(a) - z * Math.sin(a)) * co + (1 - co) * 0);
+  }
+  const ground = B.hipH + pose.crouch + pose.rootY + low; // height of the lowest sole point
+  if (typeof window !== 'undefined' && window.__gfDbg) window.__gfDbg.push([p.anim, +ground.toFixed(3)]);
+  if (ground < 0) pose.rootY -= ground;
+  else if (GROUND_PULL.has(p.anim) && ground < 0.08) pose.rootY -= ground;
+}
+
 let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 function presnapHands(pose, p, sim, time) {
   if (sim?.state !== 'presnap' || !ONFIELD) return;

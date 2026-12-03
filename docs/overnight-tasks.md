@@ -53,10 +53,12 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [ ] Into the game (stage 4): after the user signs off the model.
 
 ## 6. Next (the user, Dec 3 11:20 AM)
-- [ ] Cleats sink into the turf in some frames. Measured: in the bind pose the new body's sole sits 2 cm above the ground and the
-      foot bone is at the ankle (0.107 yd), so standing is fine; suspects: the gait's heel-up / toe-down foot rotation (`flat`)
-      swinging the longer new cleat's toe below the turf, and poses that lower the hips (crouch) without the foot IK. Check with
-      a filmstrip close on the feet; fix by keeping the shoe's lowest point >= 0 (lift the foot or limit the toe-down angle).
+- [x] Cleats in the turf. Causes: the new body's lower legs slanted 13 cm back (its twist bones weren't straightened for the bind
+      pose), so knees / feet swung about the wrong points; its studs sat 2.4 cm up; and stances bend the legs without moving the
+      hips (the old body's two-point stance was 9 cm in the turf too). Fixed in export_game_body.py (all limb bones straight,
+      studs at y = 0, `kneeZ` / `footZ` in the skeleton) and a ground-contact pass (players.js `groundFeet`: leg forward
+      kinematics to the sole's heel / toe, the body moves up out of the turf, or down onto it in standing poses). Measured with
+      `node tools/shots/feet.mjs`: 0% of frames under the turf for stances / standing (was 75-100%).
 - [ ] Better cut-scenes: players breaking the huddle (the clap, jogging out to their spots), walking back, helping up,
       celebrations (presentation.js); same approach as the arm pass: measure, then shoot close frames.
 - [ ] The kneel pose's back leg and the huddle legs on the new body (docs/model-plan.md).

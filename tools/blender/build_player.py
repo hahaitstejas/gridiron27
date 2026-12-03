@@ -839,7 +839,11 @@ def pants_folds(co, n):
     lx = abs(co.x) - abs(jpos('thigh_l').x)
     crotch = front * math.exp(-((co.z - (Z_HIP - 0.06)) / 0.07) ** 2) * math.sin((co.z * 1.0 + abs(co.x) * 1.4) / 0.045 * math.pi)  # few, broad
     thigh = front * smooth01(Z_KNEE + 0.10, Z_KNEE + 0.25, co.z) * (1 - smooth01(Z_HIP - 0.12, Z_HIP - 0.02, co.z)) * math.sin(lx / 0.03 * math.pi + co.z * 6.0)
-    return 0.009 * knee + 0.0025 * hip + 0.0018 * crotch + 0.003 * thigh  # big enough to read at game distance
+    # satin wrinkles (madden16.13): long shallow diagonal creases across the upper leg, all the way around, varied per leg
+    up_leg = smooth01(Z_KNEE + 0.04, Z_KNEE + 0.14, co.z) * (1 - smooth01(Z_HIP - 0.10, Z_HIP - 0.02, co.z))
+    diag = up_leg * math.sin((co.z + side * 0.55 * co.y + 0.35 * lx) / 0.05 * math.pi + 1.7 * math.sin(ang * 1.3 + side))
+    diag *= 0.55 + 0.45 * math.sin(ang * 2.0 + co.z * 9.0)
+    return 0.009 * knee + 0.0025 * hip + 0.0018 * crotch + 0.003 * thigh + 0.0035 * diag  # big enough to read at game distance
 def sock_folds(co, n):
     side = 1 if co.x > 0 else -1
     ang = math.atan2(co.y, co.x - side * abs(jpos('calf_l').x))
@@ -1079,7 +1083,7 @@ jnt = jersey.data.materials[0].node_tree; jbs = jnt.nodes['Principled BSDF']
 col_in = jbs.inputs['Base Color'].links[0].from_socket
 num_alpha = TWILL_ALPHA
 tco = jnt.nodes.new('ShaderNodeTexCoord')
-vor = jnt.nodes.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 190; vor.inputs['Randomness'].default_value = 0.0
+vor = jnt.nodes.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 140; vor.inputs['Randomness'].default_value = 0.0
 jnt.links.new(tco.outputs['Object'], vor.inputs['Vector'])
 hole = jnt.nodes.new('ShaderNodeMapRange'); hole.inputs['From Min'].default_value = 0.20; hole.inputs['From Max'].default_value = 0.32
 hole.inputs['To Min'].default_value = 1.0; hole.inputs['To Max'].default_value = 0.0
@@ -1108,11 +1112,11 @@ s_ = node_input(jbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.12) 
 
 # Pants: satin. Lower roughness, anisotropic highlights running along the leg, a soft sheen at grazing angles.
 pnt = pants.data.materials[0].node_tree; pbs = pnt.nodes['Principled BSDF']
-pbs.inputs['Roughness'].default_value = 0.22
-pbs.inputs['Coat Weight'].default_value = 0.35; pbs.inputs['Coat Roughness'].default_value = 0.18
+pbs.inputs['Roughness'].default_value = 0.17  # madden16.13: near-metallic satin
+pbs.inputs['Coat Weight'].default_value = 0.6; pbs.inputs['Coat Roughness'].default_value = 0.12
 a_ = node_input(pbs, 'Anisotropic'); a_ and setattr(a_, 'default_value', 0.65)
 s_ = node_input(pbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.5)
-s_ = node_input(pbs, 'Specular IOR Level'); s_ and setattr(s_, 'default_value', 0.65)
+s_ = node_input(pbs, 'Specular IOR Level'); s_ and setattr(s_, 'default_value', 0.8)
 tg = pnt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'UV_MAP'; tg.uv_map = 'UVMap'
 t_ = node_input(pbs, 'Tangent'); t_ and pnt.links.new(tg.outputs['Tangent'], t_)
 # fine twill weave on the satin (reads only up close, like madden16.13)

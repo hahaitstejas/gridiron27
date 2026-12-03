@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -46,6 +47,19 @@ new GLTFLoader().load(new URL('../../art/model/game/' + (q.has('lod') ? 'player_
   });
   scene.add(g.scene);
   if (q.get('pose')) pose(g.scene, POSES[q.get('pose')] || POSES.ready);
+  // ?team=11: a lineup of copies (two rows like a formation) to see the look and cost at game distance
+  const n = +(q.get('team') || 0);
+  if (n > 1) {
+    turf.geometry = new THREE.PlaneGeometry(120, 60);
+    for (let i = 1; i < n; i++) {
+      const c = SkeletonUtils.clone(g.scene);
+      const row = i % 2, k = Math.ceil(i / 2) * (i % 4 < 2 ? 1 : -1);
+      c.position.set(k * 1.6, 0, row ? 2.4 : -0.2);
+      c.rotation.y = Math.PI;
+      scene.add(c);
+    }
+    g.scene.rotation.y = Math.PI;
+  }
   window.__ready = true;
   document.getElementById('info').textContent += ` · ${count(g.scene)} triangles`;
 }, undefined, (e) => { document.getElementById('info').textContent = 'load failed: ' + e.message; window.__ready = 'error'; });

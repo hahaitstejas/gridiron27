@@ -263,7 +263,7 @@ def jersey_push(v, co, n):
     # shoulder (a dome from the collar to the cap edge) instead of a flat shelf.
     dome = math.sin(math.pi * min(1.0, max(0.0, (abs(co.x) - SH_X * 0.25) / (SH_X * 1.05))))
     pad = 0.070 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.038 * cap * padz  # Dec 3: bigger pads (Madden 04)
-    return 0.012 + pad * (1 - 0.8 * sleeve)  # sleeves hug the arm (the armhole gap was too big: the user, Dec 2)
+    return 0.010 + pad * (1 - 0.95 * sleeve)  # sleeves hug the arm (Madden 16 pass: tighter, was 0.012 / 0.8) (the armhole gap was too big: the user, Dec 2)
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.48)
 
 def box_torso(o):

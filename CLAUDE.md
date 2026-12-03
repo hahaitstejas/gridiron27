@@ -616,6 +616,16 @@ Tiles use `Nav.set(items, { spatial: true })`: the stick moves to the nearest it
 rectangles (any layout). Original line-art icons (`ICONS` in screens.js). The design is our own; don't copy other games'
 menus or trade dress.
 
+### New player model in the game (Dec 3 2026, the default)
+`tools/blender/build_player.py` builds the model (art/model, Blender via pip `bpy`); `tools/blender/export_game_body.py -- art/model
+[--tris 20000]` writes it in the game's body format as `src/assets/human_b.json` (bind pose with limbs straight down, the 60 bones
+folded into the 13, a region per vertex from the piece it came from, `part` left out so the shader uses the region as is, jersey /
+pants-stripe / face coordinates in `body`, the lineman build in `bulk`). players.js `loadHuman` loads it by default (`?model=a` or
+localStorage `g27.model` = 'a' = the old buildhuman.mjs body) and then hides the rigid cleats (its own are in the mesh), turns off
+the undershirt layer / shell tuck (`m.userData.layer`) and the old body's hip / thigh take-in (`BODY_UNIFORMS.takeIn` = 0: it made
+the new legs sticks). Helmet = the game's own (same CC0 helmet). Arm-motion check: `node tools/shots/arm-motion.mjs [secs]`
+(`players.onPose` hook).
+
 ### Ball in the hands, catches, limp-limb fixes (animation pass 1)
 - Animation clock: main.js `animTime` advances at the game's speed (slow motion, career 4x, a slow / paused replay) and is what `drawSim` gets, so crossfades, springs and the gait stay in step with the sim.
 - `PlayerRenderer` keeps both hands (`hands[i][0|1]`), the cradle point of each arm (`cradle`, along the forearm, tucked to the chest) and the forearm rotation (`foreQ`). `carryPoint(sim, i, alpha, pos, quat)`: runners carry the ball in the ball arm's cradle (also while tackled / down), lying along the forearm; passers hold it in both hands at the chest, the throwing hand in the throw; catchers in both hands. renderer.js blends the ball's offset in the carrier's own frame (`_held`), so a catch tucks from the hands to the cradle and a handoff passes between players without lagging a runner.

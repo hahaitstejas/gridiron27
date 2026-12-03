@@ -290,9 +290,10 @@ export class PlayerRenderer {
    */
   async loadHuman() {
     try {
-      // The new player model (tools/blender/export_game_body.py → human_b.json): ?model=b, or localStorage g27.model = 'b'.
-      let useB = false;
-      try { useB = /[?&]model=b\b/.test(location.search) || localStorage.getItem('g27.model') === 'b'; } catch { /* no storage */ }
+      // The new player model (tools/blender/export_game_body.py → human_b.json) is the default since Dec 3; the old MakeHuman
+      // body (tools/buildhuman.mjs → human.json) with ?model=a or localStorage g27.model = 'a'.
+      let useB = true;
+      try { useB = !(/[?&]model=a\b/.test(location.search) || localStorage.getItem('g27.model') === 'a'); } catch { /* no storage */ }
       const h = (await (useB ? import('../assets/human_b.json') : import('../assets/human.json'))).default;
       this.modelB = useB;
       if (useB) {

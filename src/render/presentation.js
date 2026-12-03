@@ -435,8 +435,9 @@ export class Presentation {
         const dx = s.x - d.x, dz = s.z - d.z, dist = Math.hypot(dx, dz);
         if (dist > 0.25) {
           // About a third walk back with their hands on their hips when the huddle is close and there's time (not hurrying).
-          const walk = dist < 12 && ((p.id * 13 + p.number) % 3 === 0) && !this.hurry;
-          const v = Math.min(walk ? 1.6 : JOG * (dist > 12 ? 1.3 : 1), dist / dt);
+          // (walkers only from close by and a brisker walk: the huddle used to take ~7 s to form, longer than a real one)
+          const walk = dist < 8 && ((p.id * 13 + p.number) % 3 === 0) && !this.hurry;
+          const v = Math.min(walk ? 2.1 : JOG * (dist > 12 ? 1.3 : 1), dist / dt);
           d.vx = (dx / dist) * v; d.vz = (dz / dist) * v;
           d.x += d.vx * dt; d.z += d.vz * dt;
           d.facing = turn(d.facing, Math.atan2(dz, dx), dt * 8);

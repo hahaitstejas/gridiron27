@@ -1883,7 +1883,8 @@ function computePose(p, time, sim) {
       break;
     case 'kneel':
       // Victory formation: down on the right knee, left foot planted, ball tucked; hips drop straight down, no lunge.
-      pose.crouch = -0.5; pose.lean = 0.12; pose.head = -0.15;
+      // the back knee on the turf whatever the body's leg length (a fixed -0.5 left the new body's knee 9 cm up)
+      pose.crouch = 0.035 + BIND.thigh * Math.cos(0.08) - BIND.hipH; pose.lean = 0.12; pose.head = -0.15;
       pose.legs[0].hip = 1.45; pose.legs[0].knee = 1.5; pose.legs[0].out = 0.08;
       pose.legs[1].hip = -0.08; pose.legs[1].knee = 1.55; pose.legs[1].out = 0.05; pose.legs[1].flat = 0;
       pose.arms[1].pitch = 0.55; pose.arms[1].elbow = 1.9; pose.arms[1].out = -0.3;

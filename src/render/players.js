@@ -2034,16 +2034,18 @@ function computePose(p, time, sim) {
     }
     case 'helpup': {
       // Helping a teammate up (presentation.js): bend and reach the right hand down to him, then sit back and pull.
-      const pull = Math.min(1, Math.max(0, (t - 0.3) / 0.55));
-      pose.crouch = 0.16 * (1 - pull); pose.lean = 0.55 - pull * 0.5; pose.head = -0.35 + pull * 0.3;
-      pose.arms[1].pitch = 1.35 - pull * 0.45; pose.arms[1].elbow = 0.08 + pull * 0.7; pose.arms[1].out = 0.06;
-      pose.arms[0].pitch = 0.15; pose.arms[0].elbow = 0.5;
-      pose.legs[0].hip = pose.legs[1].hip = 0.25 * (1 - pull); pose.legs[0].knee = pose.legs[1].knee = 0.3 * (1 - pull) + 0.05;
+      // A staggered base, knees bent (not a stiff bow at the waist): reach, then sit the hips back and pull with the arm.
+      const pull = Math.min(1, Math.max(0, (t - 0.3) / 0.55)), up = Math.max(0, Math.min(1, (t - 0.85) / 0.4));
+      pose.crouch = -0.16 - 0.06 * pull + 0.18 * up; pose.lean = 0.5 - pull * 0.55 + up * 0.1; pose.head = -0.35 + pull * 0.3;
+      pose.arms[1].pitch = 1.3 - pull * 0.5; pose.arms[1].elbow = 0.1 + pull * 0.9; pose.arms[1].out = 0.06;
+      pose.arms[0].pitch = 0.3 - pull * 0.4; pose.arms[0].elbow = 0.7; pose.arms[0].out = 0.3; // the free arm out for balance
+      pose.legs[1].hip = 0.55 * (1 - up) + 0.1; pose.legs[1].knee = 0.75 * (1 - up) + 0.1; // front leg
+      pose.legs[0].hip = -0.1 + 0.4 * (1 - up) * (1 - pull); pose.legs[0].knee = 0.6 * (1 - up) + 0.1; // back leg
       break;
     }
     case 'tired':
       // Hands on knees, breathing hard.
-      pose.crouch = 0.22; pose.lean = 0.75 + Math.sin(t * 5) * 0.04; pose.head = -0.3;
+      pose.crouch = -0.12; pose.lean = 0.75 + Math.sin(t * 5) * 0.04; pose.head = -0.3; // (crouch was +0.22: a raised, stiff-legged bow)
       pose.arms[0].pitch = pose.arms[1].pitch = 1.05; pose.arms[0].elbow = pose.arms[1].elbow = 0.25;
       pose.arms[0].out = pose.arms[1].out = 0.12;
       break;

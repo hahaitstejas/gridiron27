@@ -45,6 +45,7 @@ new GLTFLoader().load(new URL('../../art/model/game/player.glb', import.meta.url
     if (q.has('mats')) console.log(o.name, o.material.type, 'sheen', o.material.sheen, 'rough', o.material.roughness, 'normal', !!o.material.normalMap);
   });
   scene.add(g.scene);
+  if (q.get('pose')) pose(g.scene, POSES[q.get('pose')] || POSES.ready);
   window.__ready = true;
   document.getElementById('info').textContent += ` · ${count(g.scene)} triangles`;
 }, undefined, (e) => { document.getElementById('info').textContent = 'load failed: ' + e.message; window.__ready = 'error'; });
@@ -52,3 +53,52 @@ function count(root) { let n = 0; root.traverse((o) => { if (o.isMesh) n += (o.g
 
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+// Poses (same numbers as tools/blender/render_action.py): each bone turned about a BODY axis through its own joint.
+// Blender X (sideways) = three X; Blender Y (front-back) = three -Z; Blender Z (up) = three Y.
+const POSES = {
+  ready: { spine: [14, 10, 6], neck: -14, head: -10, thigh: -50, calf: 74, foot: -24, spreadleg: 6, upper: -34, lower: -44, armin: 34, fingers: 25 },
+  tall: { spine: [0, 0, 0], neck: 0, head: 0, thigh: -8, calf: 14, foot: -6, spreadleg: 0, upper: -8, lower: -25, armin: 30, fingers: 15, look: 20 },
+  run: { spine: [10, 8, 4], neck: -8, head: -6, thigh: 0, calf: 0, foot: 0, spreadleg: 2, upper: 0, lower: -85, armin: 10, fingers: 35,
+    thigh_l: -68, calf_l: 100, foot_l: 10, thigh_r: 20, calf_r: 18, foot_r: 22, upper_l: 34, lower_l: -55, upper_r: -34, lower_r: -62, look: -6 },
+};
+const AX = { X: new THREE.Vector3(1, 0, 0), Y: new THREE.Vector3(0, 0, -1), Z: new THREE.Vector3(0, 1, 0) };
+function pose(root, p) {
+  const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const pq = new THREE.Quaternion(), r = new THREE.Quaternion();
+  const turn = (name, axis, deg) => {
+    const b = bones[name]; if (!b) return;
+    root.updateMatrixWorld(true);
+    b.parent.getWorldQuaternion(pq);
+    r.setFromAxisAngle(AX[axis], THREE.MathUtils.degToRad(deg));
+    // local' = pw^-1 · R · pw · local (a world-axis turn about the bone's own origin)
+    const m = pq.clone().invert().multiply(r).multiply(pq);
+    b.quaternion.premultiply(m);
+  };
+  // Blender's wturn: X positive = rotate about +X; the same sense here (three's X is Blender's X).
+  ['spine_01', 'spine_02', 'spine_03'].forEach((n, i) => turn(n, 'X', p.spine[i]));
+  turn('neck_01', 'X', p.neck); turn('head', 'X', p.head);
+  if (p.look) turn('head', 'Z', p.look);
+  for (const [s, sx] of [['l', 1], ['r', -1]]) {
+    const g = (k) => (p[k + '_' + s] ?? p[k]);
+    turn('thigh_' + s, 'X', g('thigh'));
+    if (p.spreadleg) turn('thigh_' + s, 'Y', -sx * p.spreadleg);
+    turn('calf_' + s, 'X', g('calf')); turn('foot_' + s, 'X', g('foot'));
+    if (p.armin) turn('upperarm_' + s, 'Y', sx * p.armin);
+    turn('upperarm_' + s, 'X', g('upper')); turn('lowerarm_' + s, 'X', g('lower'));
+    for (const f of ['index', 'middle', 'ring', 'pinky']) for (const j of [1, 2, 3]) turn(`${f}_0${j}_${s}`, 'X', p.fingers);
+  }
+  root.updateMatrixWorld(true);
+  // feet back on the turf
+  let low = Infinity; const v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!(o.isMesh && /Cleat/i.test(o.name))) return; // the cleats ride the foot bones (rigid), or are skinned
+    if (o.isSkinnedMesh) o.skeleton.update();
+    const n = o.geometry.attributes.position.count;
+    for (let i = 0; i < n; i += 7) {
+      if (o.isSkinnedMesh) o.getVertexPosition(i, v); else v.fromBufferAttribute(o.geometry.attributes.position, i);
+      v.applyMatrix4(o.matrixWorld); low = Math.min(low, v.y);
+    }
+  });
+  if (isFinite(low)) root.position.y -= low;
+}

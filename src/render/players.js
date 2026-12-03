@@ -1369,11 +1369,14 @@ function computePose(p, time, sim) {
         pose.crouch = -0.11 + Math.sin(ph * 3.1) * 0.012; pose.lean = 0.3; pose.head = -0.15;
         pose.legs[0].hip = pose.legs[1].hip = 0.32; pose.legs[0].knee = pose.legs[1].knee = 0.55;
         pose.legs[0].out = pose.legs[1].out = 0.14;
+        // Upper arms stay near the body and the elbows do the work (raising the upper arm read as a zombie reach, the user):
+        // defenders carry their hands at the chest, everyone else around the belt.
+        const hi = p.side === 'D' ? 1 : 0;
         for (const [k, a] of pose.arms.entries()) {
           const q = ph * (2.1 + 0.4 * k) + k * 1.9;
-          a.pitch = 0.62 + Math.sin(q) * 0.16 + Math.sin(q * 2.7) * 0.05;
-          a.elbow = 1.15 + Math.sin(q * 1.3 + 0.6) * 0.22;
-          a.out = 0.06 + Math.sin(q * 0.8) * 0.06;
+          a.pitch = 0.08 + 0.05 * hi + Math.sin(q) * 0.1 + Math.sin(q * 2.7) * 0.03;
+          a.elbow = 0.95 + 0.3 * hi + Math.sin(q * 1.3 + 0.6) * 0.2;
+          a.out = 0.16 + Math.sin(q * 0.8) * 0.05;
         }
         // now and then one hand comes up to point or signal (defenders call out routes, receivers ask for the ball)
         const cyc = (ph * 0.55) % 5;
@@ -1407,9 +1410,10 @@ function computePose(p, time, sim) {
       for (const [k, a] of pose.arms.entries()) {
         const q = time * (4.3 + k * 0.7) + p.id * 1.3 + k * 2.4;
         const punch = Math.max(0, Math.sin(q)) ** 2;
-        a.pitch = 0.5 + 0.38 * punch + Math.sin(q * 0.5) * 0.06;
-        a.elbow = 1.15 - 0.6 * punch;
-        a.out = -0.22 + Math.sin(q * 0.7) * 0.05;
+        // hands cocked at the chest (elbows in, forearms up), the punch extends them out and back
+        a.pitch = 0.12 + 0.55 * punch + Math.sin(q * 0.5) * 0.04;
+        a.elbow = 1.75 - 1.0 * punch;
+        a.out = 0.05 + Math.sin(q * 0.7) * 0.04;
       }
       break;
     case 'block': {
@@ -1452,8 +1456,8 @@ function computePose(p, time, sim) {
       pose.legs[0].out = 0.2 + Math.max(0, sw) * 0.35; pose.legs[1].out = 0.2 + Math.max(0, -sw) * 0.35;
       pose.legs[0].knee = pose.legs[1].knee = 0.9; pose.legs[0].hip = pose.legs[1].hip = 0.45;
       // hands ready in front, moving with the steps (they were frozen)
-      pose.arms[0].pitch = 0.75 + sw * 0.2; pose.arms[1].pitch = 0.75 - sw * 0.2;
-      pose.arms[0].elbow = 1.25 + Math.cos(cyc) * 0.15; pose.arms[1].elbow = 1.25 - Math.cos(cyc) * 0.15;
+      pose.arms[0].pitch = 0.2 + sw * 0.18; pose.arms[1].pitch = 0.2 - sw * 0.18;
+      pose.arms[0].elbow = 1.45 + Math.cos(cyc) * 0.15; pose.arms[1].elbow = 1.45 - Math.cos(cyc) * 0.15;
       pose.arms[0].out = pose.arms[1].out = 0.18;
       break;
     case 'kick': {

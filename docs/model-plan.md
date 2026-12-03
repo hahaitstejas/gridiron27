@@ -50,6 +50,8 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Bug found Dec 3 (~4 AM): the body's "Heavy" (lineman) shape key was ON at full strength in every saved file and render, so
    arms / neck / face showed the lineman build while the uniform was built on the athletic one; skin poked through the arm
    gear. Now off (`hk.value = 0`): slimmer, skill-position arms (closer to madden16.13); a one-line change if the bulk is wanted.
+   Option (off by default): `G27_YOKE=1` paints a shoulder yoke in a second color (madden16.1 style), per pixel; sample in
+   docs/renders/model-2026-12-03-yoke-option.png (road set). A uniform-design choice for the league, so not on by default.
    Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
    signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.

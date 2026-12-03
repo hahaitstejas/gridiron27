@@ -639,9 +639,26 @@ cuff = _op('MULTIPLY', _op('MAXIMUM', _band(sep.outputs['Red'], 0.018, 0.035), _
            _ramp(sep.outputs['Blue'], 0.4, 0.6))
 collar = _ramp(sep.outputs['Green'], 0.022 - SOFT, 0.022 + SOFT, up=False)
 trim_f = _op('MAXIMUM', cuff, collar)
+# Optional shoulder yoke (a uniform style, madden16.1: a second color over the shoulder caps, curving down to the armpit
+# front and back). Off unless G27_YOKE=1: a uniform design choice, the league decides (uniforms.csv could carry it later).
+YOKE = os.environ.get('G27_YOKE', '0') == '1'
+if YOKE:
+    # per pixel from the object-space position (per vertex, the edge was jagged on the coarse jersey mesh)
+    ytc = nt.nodes.new('ShaderNodeTexCoord'); ysp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(ytc.outputs['Object'], ysp.inputs['Vector'])
+    ax_ = _op('ABSOLUTE', ysp.outputs['X'], 0.0)
+    t_ = _ramp(ax_, SH_X * 0.55, SH_X * 1.15)
+    edge_ = _op('SUBTRACT', Z_SH - 0.02, _op('MULTIPLY', t_, 0.17))
+    yz = _ramp(_op('SUBTRACT', ysp.outputs['Z'], edge_), -0.002, 0.002)
+    yx = _ramp(ax_, SH_X * 0.44, SH_X * 0.47)
+    class _Y: pass
+    yat = _Y(); yat.outputs = {'Fac': _op('MULTIPLY', yz, yx)}
+    YOKE_C = (0.02, 0.03, 0.07, 1)
 mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
 mx.inputs['A'].default_value = JERSEY_C; mx.inputs['B'].default_value = TRIM_C
 nt.links.new(trim_f, mx.inputs['Factor'])
+if YOKE:
+    ymx = nt.nodes.new('ShaderNodeMix'); ymx.data_type = 'RGBA'; ymx.inputs['A'].default_value = JERSEY_C; ymx.inputs['B'].default_value = YOKE_C
+    nt.links.new(yat.outputs['Fac'], ymx.inputs['Factor']); nt.links.new(ymx.outputs['Result'], mx.inputs['A'])
 nt.links.new(mx.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
 # Numbers (front, back, both shoulders; madden04.*): drawn with the game's jersey font (Oswald 700, OFL) into a 4-cell atlas
 # and projected straight onto the jersey (planar UVs per region). In the game each player's number swaps the atlas cell.

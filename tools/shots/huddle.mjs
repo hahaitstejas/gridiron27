@@ -48,4 +48,22 @@ for (let f = 0; f < +frames; f++) {
   console.log(f, await pg.evaluate(() => __g27.session.state));
   await pg.waitForTimeout(+step * 1000);
 }
+// BREAK=n: then pick a play and film n frames of the huddle break / line-up in slow motion
+if (+process.env.BREAK) {
+  await pg.evaluate(async () => {
+    const { listOffPlays } = await import('/src/data/playbook.js');
+    __g27.session.humanChoose(listOffPlays().find((p) => p.type === 'pass')); __g27.speed = 0.12;
+  });
+  for (let f = 0; f < +process.env.BREAK; f++) {
+    await pg.evaluate(() => {
+      const s = __g27.session, m = s.match, r = __g27.renderer.rig;
+      const dir = m.dirOf(m.possession), los = m.xOf(m.possession, m.yardLine), z = m.ballZ || 0;
+      r.debug = { p: [los - dir * 17, 7, z + 6], l: [los - dir * 3, 0.6, z] };
+    });
+    await pg.waitForTimeout(300);
+    await pg.screenshot({ path: `${out}brk_${String(f).padStart(2, '0')}.png` });
+    console.log('break', f, await pg.evaluate(() => [__g27.session.state, (__g27.session.presnapT || 0).toFixed(2)].join(' ')));
+    await pg.waitForTimeout(2500);
+  }
+}
 await b.close();

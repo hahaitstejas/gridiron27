@@ -1,0 +1,221 @@
+# The new player model (tools/blender/build_player.py → art/model/player_base.blend) in the game's body format
+# (src/assets/human.json, read by render/players.js loadHuman / render/body.js buildHumanGeometry), so the game's instanced,
+# team-colored, 13-bone animated bodies can draw it. Writes src/assets/human_b.json; the game uses it with ?model=b (or the
+# `model` pref) until the user switches the default.
+#   python tools/blender/export_game_body.py -- art/model [--tris 20000]
+# Steps: pose the rig with arms / legs hanging straight down (the game's bind pose), read the game's skeleton numbers off the
+# posed joints, fold the 60 bones into the game's 13, tag each vertex with its uniform region (from the piece it came from),
+# thin the mesh to a game budget, convert to yards (y up, +z = front, the player's left at -x) and write.
+import bpy, bmesh, os, sys, math, json, base64, struct
+from mathutils import Vector, Matrix
+
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+SRC = ARGS[0] if ARGS and not ARGS[0].startswith('--') else 'art/model'
+TRIS = int(ARGS[ARGS.index('--tris') + 1]) if '--tris' in ARGS else 20000
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+OUT = os.path.join(ROOT, 'src/assets/human_b.json')
+YD = 1 / 0.9144
+
+bpy.ops.wm.open_mainfile(filepath=os.path.join(SRC, 'player_base.blend'))
+scene = bpy.context.scene
+rig = next(o for o in scene.objects if o.type == 'ARMATURE')
+pb = rig.pose.bones
+
+# ---------- pose: limbs straight down ----------
+def point_down(name):
+    b = pb[name]; bpy.context.view_layer.update()
+    M = b.matrix.copy(); h = M.to_translation()
+    d = (M.to_3x3() @ Vector((0, 1, 0))).normalized()  # a bone's own +y runs head → tail
+    q = d.rotation_difference(Vector((0, 0, -1)))
+    b.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ M
+    bpy.context.view_layer.update()
+for s in ('l', 'r'):
+    for n in ('upperarm', 'lowerarm', 'hand', 'thigh', 'calf'): point_down(f'{n}_{s}')
+bpy.context.view_layer.update()
+J = lambda n: rig.matrix_world @ pb[n].head      # posed joint (meters, Blender frame)
+def G(v): return Vector((v.x * YD, v.z * YD, -v.y * YD))  # Blender (x, front -y, up z) → game yards (x, up y, front +z)
+
+# ---------- skeleton (yards) ----------
+hipL, hipR = G(J('thigh_l')), G(J('thigh_r'))
+knee = G(J('calf_l')); ank = G(J('foot_l'))
+sh = G(J('upperarm_l')); el = G(J('lowerarm_l')); wr = G(J('hand_l'))
+hd = G(J('head')); sp = G(J('spine_02'))
+hipH = (hipL.y + hipR.y) / 2
+Bk = {
+    'hipH': hipH, 'hipX': (abs(hipL.x) + abs(hipR.x)) / 2, 'thigh': hipH - knee.y, 'shin': knee.y - ank.y - 0.01,
+    'shX': abs(sh.x), 'shY': sh.y - hipH, 'shZ': sh.z, 'upper': sh.y - el.y, 'fore': el.y - wr.y,
+    'headY': hd.y - hipH, 'headZ': hd.z, 'spineY': sp.y - hipH,
+}
+print('skeleton:', {k: round(v, 4) for k, v in Bk.items()})
+
+# ---------- bones: our 60 → the game's 13 (render/body.js BONE; the player's left = -x = Blender's _r side) ----------
+BONE = {'hips': 0, 'chest': 1, 'head': 2, 'shL': 3, 'shR': 4, 'elL': 5, 'elR': 6, 'hipL': 7, 'hipR': 8, 'kneeL': 9, 'kneeR': 10, 'footL': 11, 'footR': 12}
+def fold(name):
+    side = None
+    if name.endswith('_l'): side = 'R'   # Blender _l sits at +x = the game's R
+    elif name.endswith('_r'): side = 'L'
+    n = name[:-2] if side else name
+    if n in ('pelvis', 'spine_01'): return {'hips': 1}
+    if n == 'spine_02': return {'hips': 0.4, 'chest': 0.6}
+    if n in ('spine_03', 'clavicle'): return {'chest': 1}
+    if n == 'neck_01': return {'chest': 0.6, 'head': 0.4}
+    if n == 'head': return {'head': 1}
+    if n in ('upperarm', 'upperarm_twist'): return {'sh' + side: 1}
+    if n in ('lowerarm', 'lowerarm_twist', 'hand') or n.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky'): return {'el' + side: 1}
+    if n in ('thigh', 'thigh_twist'): return {'hip' + side: 1}
+    if n in ('calf', 'calf_twist'): return {'knee' + side: 1}
+    if n in ('foot', 'ball'): return {'foot' + side: 1}
+    return {'chest': 1}
+
+REGION = {'jersey': 0, 'sleeve': 1, 'pants': 2, 'stripe': 3, 'socks': 4, 'skin': 5, 'forearm': 6, 'gloves': 7, 'shoe': 8}
+PIECE = [  # object name prefix → region
+    ('PlayerBody', 'skin'), ('Jersey', 'jersey'), ('Undershirt', 'jersey'), ('Pants', 'pants'), ('Belt', 'pants'),
+    ('Socks', 'socks'), ('Gloves', 'gloves'), ('GloveStrap', 'gloves'), ('WristTape', 'gloves'), ('Wristbands', 'forearm'),
+    ('ElbowSleeve', 'forearm'), ('Cleat', 'shoe'), ('Tongue', 'shoe'), ('Buckle', 'shoe'),
+]
+def region_of(o):
+    for pre, r in PIECE:
+        if o.name.startswith(pre): return r
+    return None
+
+# ---------- thin each piece toward the budget (the full model is ~60k triangles without the helmet) ----------
+pieces = [o for o in scene.objects if o.type == 'MESH' and region_of(o)]
+tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+total = sum(tri(o) for o in pieces)
+# the cleats are 8k each in the source (detail for close renders): they go much further than the rest
+WEIGHT = {'Cleat': 0.25}
+want = {o.name: tri(o) * WEIGHT.get(o.name.split('_')[0], 1.0) for o in pieces}
+k = TRIS / sum(want.values())
+for o in pieces:
+    r = min(1.0, k * want[o.name] / max(1, tri(o)))
+    if r > 0.97 or tri(o) < 300: continue
+    bpy.context.view_layer.objects.active = o
+    if o.data.shape_keys: o.shape_key_clear()
+    d = o.modifiers.new('LOD', 'DECIMATE'); d.ratio = r; d.use_collapse_triangulate = True
+    o.modifiers.move(len(o.modifiers) - 1, 0)
+    bpy.ops.object.modifier_apply(modifier=d.name)
+print('triangles:', total, '->', sum(tri(o) for o in pieces))
+
+# ---------- gather posed vertices ----------
+dg = bpy.context.evaluated_depsgraph_get()
+P, W, R, PIECEOF, TRI = [], [], [], [], []
+for o in pieces:
+    reg = REGION[region_of(o)]
+    e = o.evaluated_get(dg); me = e.to_mesh()
+    mw = e.matrix_world
+    groups = {g.index: g.name for g in o.vertex_groups}
+    rigid = o.parent_type == 'BONE' and o.parent_bone
+    base = len(P)
+    for v in me.vertices:
+        P.append(G(mw @ v.co))
+        acc = {}
+        if rigid: acc = dict(fold(o.parent_bone))
+        else:
+            for g in o.data.vertices[v.index].groups if v.index < len(o.data.vertices) else []:
+                name = groups.get(g.group)
+                if not name or g.weight <= 0: continue
+                for b, w in fold(name).items(): acc[b] = acc.get(b, 0) + w * g.weight
+        if not acc: acc = {'hips': 1}
+        top = sorted(acc.items(), key=lambda x: -x[1])[:4]; t = sum(w for _, w in top)
+        W.append([(BONE[b], w / t) for b, w in top])
+        R.append(reg); PIECEOF.append(o.name)
+    me.calc_loop_triangles()
+    for lt in me.loop_triangles: TRI.append(tuple(base + i for i in lt.vertices))
+    e.to_mesh_clear()
+n = len(P)
+print('vertices', n, 'triangles', len(TRI))
+assert n < 65536, 'too many vertices for 16-bit indices: lower --tris'
+
+# ---------- per-vertex extras the shader reads ----------
+waistY = max(p.y for p, r in zip(P, R) if r == REGION['pants']) - 0.02
+collarY = max(p.y for p, r, nm in zip(P, R, PIECEOF) if nm == 'Jersey')
+BODY = [(-1.0, -1.0)] * n
+# jersey: angle around the torso (seam under the left arm, front = PI/2) and height between the waist and the collar
+for i, (p, r) in enumerate(zip(P, R)):
+    if r == REGION['jersey'] and PIECEOF[i] == 'Jersey':
+        a = math.atan2(p.x, p.z) + math.pi / 2
+        if a < 0: a += 2 * math.pi
+        BODY[i] = (a, (p.y - waistY) / (collarY - waistY))
+# pants: the stripe angle around each leg's own center (render/body.js: vBody.y -2 / -3 = player's left / right leg)
+slabs = {}
+for i, (p, r) in enumerate(zip(P, R)):
+    if PIECEOF[i] == 'Pants':
+        key = (p.x < 0, round(p.y / 0.03)); c = slabs.setdefault(key, [0, 0, 0]); c[0] += p.x; c[1] += p.z; c[2] += 1
+for i, (p, r) in enumerate(zip(P, R)):
+    if PIECEOF[i] == 'Pants':
+        c = slabs[(p.x < 0, round(p.y / 0.03))]; side = -1 if p.x < 0 else 1
+        if abs(p.x) < 0.05 and p.y > hipH - 0.05: continue  # the seat: no stripe
+        a = math.atan2((p.x - c[0] / c[2]) * side, p.z - c[1] / c[2]) - math.pi / 2
+        if a <= -math.pi: a += 2 * math.pi
+        BODY[i] = (math.cos(a), -2.0 if side < 0 else -3.0)
+# face: photo / painted-face coordinates on the front of the head (v + 10 marks them), chin at v = 0
+head = [i for i in range(n) if PIECEOF[i] == 'PlayerBody' and any(b == BONE['head'] and w > 0.5 for b, w in W[i])]
+nose = max((P[i] for i in head if abs(P[i].x) < 0.02), key=lambda p: p.z)
+chin = min((P[i] for i in head if abs(P[i].x) < 0.02 and P[i].z > nose.z - 0.07 and P[i].y > nose.y - 0.2), key=lambda p: p.y)
+fh = (nose.y - chin.y) / 0.375
+fcz = Bk['headZ'] + 0.05
+for i in head:
+    p = P[i]
+    if p.z > fcz - 0.02: BODY[i] = ((p.x) / 0.16 + 0.5, (p.y - chin.y) / fh + 10)
+print('face frame: chin', round(chin.y, 3), 'nose', round(nose.y, 3))
+
+# ---------- build: a lineman's mass per vertex (render: COL_FLAGS.y = the player's bulk, 0 slim .. 1 ~320 lb) ----------
+# The same radial profiles as tools/buildhuman.mjs `mass`: growth away from each part's own axis, one continuous profile down
+# the trunk, thighs and calves tapering from the hip, thick upper arms. (Exported as zeros at first: every lineman was a
+# receiver, and the legs read thin, the user.)
+def smooth(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
+def profile(tab, y):
+    if y <= tab[0][0]: return tab[0][1]
+    for k_ in range(1, len(tab)):
+        if y <= tab[k_][0]:
+            t = (y - tab[k_ - 1][0]) / (tab[k_][0] - tab[k_ - 1][0]); return tab[k_ - 1][1] + (tab[k_][1] - tab[k_ - 1][1]) * smooth(t)
+    return tab[-1][1]
+shY_ = hipH + Bk['shY']; kneeY, ankleY = knee.y, ank.y
+TRUNK = [[hipH - 0.3, 0.0], [hipH - 0.15, 0.03], [waistY, 0.05], [waistY + 0.2, 0.055], [shY_ - 0.3, 0.05], [shY_ - 0.1, 0.045], [shY_ + 0.05, 0.03], [collarY + 0.04, 0.034]]
+GUT = [[hipH - 0.1, 0], [waistY + 0.1, 1], [shY_ - 0.32, 0.8], [shY_ - 0.12, 0]]
+THIGH = [[ankleY, 0], [kneeY - 0.1, 0.012], [kneeY + 0.1, 0.024], [hipH - 0.25, 0.034], [hipH - 0.05, 0.03]]
+def wsum(i, names): return sum(w for b, w in W[i] if b in [BONE[n_] for n_ in names])
+BULK = []
+for i, p in enumerate(P):
+    y, side = p.y, (-1 if p.x < 0 else 1)
+    def radial(cx, amt, front=1.0):
+        dx, dz = p.x - cx, p.z; r = math.hypot(dx, dz) or 1e-6
+        fw = 1 + (front - 1) * dz / r if dz / r > 0 else 1
+        return (dx / r * amt * fw, 0.0, dz / r * amt * fw)
+    if wsum(i, ('footL', 'footR')) > 0.5 or R[i] == REGION['shoe']: BULK.append((0.0, 0.0, 0.0)); continue
+    if wsum(i, ('head',)) > 0.6: BULK.append((0.0, 0.0, 0.0)); continue
+    fore = wsum(i, ('elL', 'elR')); arm = wsum(i, ('shL', 'shR'))
+    if fore > 0.5: BULK.append(radial(side * Bk['shX'], 0.02 * smooth((y - (wr.y + 0.02)) / 0.12))); continue
+    if arm > 0.5 and y < shY_ - 0.04:
+        BULK.append(radial(side * Bk['shX'], 0.042 * smooth((shY_ - 0.04 - y) / 0.06) * (1 - 0.35 * smooth((shY_ - Bk['upper'] - y) / 0.15 + 1)))); continue
+    tr = radial(0, profile(TRUNK, y), 1 + 0.7 * profile(GUT, y)); lg = radial(side * Bk['hipX'], profile(THIGH, y))
+    k_ = smooth((hipH - 0.05 - y) / 0.14)
+    BULK.append((tr[0] + (lg[0] - tr[0]) * k_, 0.0, tr[2] + (lg[2] - tr[2]) * k_))
+# a little more thigh / calf for everyone (the pants were smoothed thin): 0.35 of the lineman's leg growth as the base
+for i, p in enumerate(P):
+    if R[i] in (REGION['pants'], REGION['socks']) and p.y < hipH - 0.04:
+        b_ = BULK[i]; P[i] = Vector((p.x + b_[0] * 0.35, p.y, p.z + b_[2] * 0.35))
+
+# ---------- write (the same layout as tools/buildhuman.mjs) ----------
+b64 = lambda fmt, vals: base64.b64encode(struct.pack('<%d%s' % (len(vals), fmt), *vals)).decode()
+idx4, wt4 = [], []
+for ws in W:
+    ws = ws + [(0, 0.0)] * (4 - len(ws))
+    idx4 += [b for b, _ in ws]; wt4 += [w for _, w in ws]
+flat_idx = [i for t in TRI for i in t]
+pos = [c for p in P for c in (p.x, p.y, p.z)]
+shoeY = max(p.y for p, r in zip(P, R) if r == REGION['shoe'] and p.y < knee.y)
+out = {
+    'source': 'Gridiron 27 player model (tools/blender/build_player.py: MakeHuman CC0 body, CC0 helmet, CC BY cleats; see src/assets/CREDITS.md)',
+    'skeleton': {**{k: round(v, 4) for k, v in Bk.items()}, 'waistY': round(waistY, 4), 'collarY': round(collarY, 4),
+                 'sleeveY': round(sh.y - 0.2, 4), 'wristY': round(wr.y + 0.01, 4), 'sockY': round(knee.y - 0.07, 4), 'shoeY': round(shoeY, 4)},
+    'count': n,
+    'position': b64('f', pos),
+    'bulk': b64('f', [c for b_ in BULK for c in b_]), 'pad': b64('f', [0.0] * (n * 3)),
+    'skinIndex': b64('B', idx4), 'skinWeight': b64('f', wt4),
+    'region': b64('B', R),  # no 'part': body.js then uses -1 (the region as given; this model's uniform edges are real geometry)
+    'body': b64('f', [c for b_ in BODY for c in b_]),
+    'index': b64('H', flat_idx), 'lodIndex': b64('H', flat_idx),
+}
+json.dump(out, open(OUT, 'w'))
+print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB')

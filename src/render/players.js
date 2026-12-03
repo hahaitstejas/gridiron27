@@ -290,7 +290,15 @@ export class PlayerRenderer {
    */
   async loadHuman() {
     try {
-      const h = (await import('../assets/human.json')).default;
+      // The new player model (tools/blender/export_game_body.py → human_b.json): ?model=b, or localStorage g27.model = 'b'.
+      let useB = false;
+      try { useB = /[?&]model=b\b/.test(location.search) || localStorage.getItem('g27.model') === 'b'; } catch { /* no storage */ }
+      const h = (await (useB ? import('../assets/human_b.json') : import('../assets/human.json'))).default;
+      this.modelB = useB;
+      if (useB) {
+        for (const k of ['shoe', 'shoeL']) if (this.parts[k]) this.parts[k].visible = false; // its cleats are in the mesh
+        for (const m of [this.body.material, this.bodyLod?.material]) if (m?.userData.layer) { m.userData.layer.uShell.value = 0; m.userData.layer.uUnder.value = 0; }
+      }
       applySkeleton({ ...h.skeleton, torso: h.skeleton.headY - 0.2, helmY: 0.072, helmZ: 0.028 });
       const old = this.body.geometry;
       this.body.geometry = buildHumanGeometry(h);

@@ -274,6 +274,7 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
   const uShell = { value: opts.under ? -1 : opts.shell || 0 }, uUnder = { value: opts.under ? 1 : 0 };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0, envMap, envMapIntensity: 0.36,
     sheen: 0.85, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.58, 0.58, 0.6), normalMap: fabric, normalScale: new THREE.Vector2(0.6, 0.6) });
+  m.userData.layer = { uShell, uUnder }; // the new player model (human_b) has a real jersey: no undershirt layer / tuck
   m.onBeforeCompile = (sh) => {
     patchVertex(sh, true, rowOff, uShell);
     sh.uniforms.uUnder = uUnder;

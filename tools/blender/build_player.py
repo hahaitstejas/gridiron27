@@ -381,8 +381,9 @@ def glove_push(v, co, n):
     cuff = smooth01(0.80, 0.95, 1.0 - min(1.0, max(0.0, along_forearm(co, side) - 0.86) / 0.14)) if along_forearm(co, side) < 1.0 else 0
     return 0.0022 + 0.0028 * knuckle + 0.004 * cuff  # thinner (Madden 16 pass: fingers looked puffy)
 gloves = piece('Gloves', glove_face, glove_push, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
-_gs = gloves.modifiers.new('Sub', 'SUBSURF'); _gs.levels = 1; _gs.render_levels = 1
-bpy.context.view_layer.objects.active = gloves; gloves.modifiers.move(len(gloves.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier=_gs.name)
+if os.environ.get('G27_GLOVE_SUB', '0') == '1':  # 4x the triangles (26k) for a slightly cleaner color edge; off by default
+    _gs = gloves.modifiers.new('Sub', 'SUBSURF'); _gs.levels = 1; _gs.render_levels = 1
+    bpy.context.view_layer.objects.active = gloves; gloves.modifiers.move(len(gloves.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier=_gs.name)
 # Cleats: the feet below the ankle, thicker, with a flat sole.
 def cleat_push(v, co, n): return 0.016 + 0.008 * max(0.0, -n.z)
 cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=0, rough=0.35)

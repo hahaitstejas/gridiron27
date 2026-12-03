@@ -499,10 +499,13 @@ export class Presentation {
         if (d.anim !== a) { d.anim = a; d.animT = 0; }
         d.cycle += dt * (2.2 + sp * 1.05);
       } else {
-        // Set: settle into the stance the sim has him in.
+        // Set: settle into the stance the sim has him in. Offensive linemen wait at the line hands on knees and all go down
+        // together on the quarterback's call, ~0.3 s before the line-up ends.
         d.facing = turn(d.facing, p.facing, dt * 10);
         d.vx = d.vz = 0;
-        if (d.anim !== p.anim) { d.anim = p.anim; d.animT = 0; }
+        const OL = p.pos === 'T' || p.pos === 'G' || p.pos === 'C';
+        const a = OL && p.anim === 'stance3' && t < END - 0.3 ? 'huddle' : p.anim;
+        if (d.anim !== a) { d.anim = a; d.animT = 0; }
       }
       d.animT += dt;
     });

@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { buildStadium } from '../../src/render/stadium.js';
+import { defaultTeams } from '../../src/data/teams.js';
 
 const q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -25,7 +27,7 @@ const controls = new OrbitControls(camera, renderer.domElement); controls.target
 // stadium light (the game's day HDRI), shown softly behind
 new RGBELoader().load(new URL('../../src/assets/env/orlando_stadium_1k.hdr', import.meta.url).href, (hdr) => {
   hdr.mapping = THREE.EquirectangularReflectionMapping;
-  scene.environment = hdr; scene.background = hdr; scene.backgroundBlurriness = 0.35; scene.backgroundIntensity = 0.6;
+  scene.environment = hdr; if (!q.has('stadium')) scene.background = hdr; scene.backgroundBlurriness = 0.35; scene.backgroundIntensity = 0.6;
   scene.environmentIntensity = +(q.get('env') || 0.9);
 });
 const sun = new THREE.DirectionalLight(0xffffff, +(q.get('sun') || 2.2));
@@ -36,6 +38,16 @@ const rim = new THREE.DirectionalLight(0xbfd4ff, 1.2); rim.position.set(-2, 3, -
 // turf
 const turf = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x2f5a22, roughness: 0.9 }));
 turf.rotation.x = -Math.PI / 2; turf.receiveShadow = true; scene.add(turf);
+// ?stadium: the game's own stadium and field around the model (world units there are yards: the model is scaled to match)
+const YD = 1 / 0.9144;
+if (q.has('stadium')) {
+  try {
+    const teams = defaultTeams();
+    const st = buildStadium(renderer, teams[+(q.get('home') || 0)], teams[+(q.get('away') || 1)]);
+    scene.add(st.group); turf.visible = false;
+    scene.background = null; scene.backgroundIntensity = 1;
+  } catch (e) { console.error('stadium:', e.message); }
+}
 
 new GLTFLoader().load(new URL('../../art/model/game/' + (q.has('lod') ? 'player_lod.glb' : 'player.glb'), import.meta.url).href, (g) => {
   g.scene.traverse((o) => {
@@ -45,6 +57,7 @@ new GLTFLoader().load(new URL('../../art/model/game/' + (q.has('lod') ? 'player_
     if (q.has('nonormal')) o.material.normalMap = null;
     if (q.has('mats')) console.log(o.name, o.material.type, 'sheen', o.material.sheen, 'rough', o.material.roughness, 'normal', !!o.material.normalMap);
   });
+  if (q.has('stadium')) g.scene.scale.setScalar(YD);
   scene.add(g.scene);
   if (q.get('pose')) pose(g.scene, POSES[q.get('pose')] || POSES.ready);
   // ?team=11: a lineup of copies (two rows like a formation) to see the look and cost at game distance
@@ -55,6 +68,7 @@ new GLTFLoader().load(new URL('../../art/model/game/' + (q.has('lod') ? 'player_
       const c = SkeletonUtils.clone(g.scene);
       const row = i % 2, k = Math.ceil(i / 2) * (i % 4 < 2 ? 1 : -1);
       c.position.set(k * 1.6, 0, row ? 2.4 : -0.2);
+      if (q.has('stadium')) c.position.multiplyScalar(YD);
       c.rotation.y = Math.PI;
       scene.add(c);
     }

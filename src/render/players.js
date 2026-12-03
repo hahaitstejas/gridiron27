@@ -322,7 +322,7 @@ export class PlayerRenderer {
       const sk = h.skeleton;
       if (sk.waistY) { BODY_UNIFORMS.regionY.value.set(sk.waistY, sk.sleeveY, sk.wristY, sk.sockY); BODY_UNIFORMS.shoeY.value = sk.shoeY; if (sk.collarY) BODY_UNIFORMS.collarY.value = sk.collarY; }
       if (h.decals?.count) {
-        const printed = part(buildDecalGeometry(h), decalMaterial(this.envMap, 1.25), MAX, false);
+        const printed = part(buildDecalGeometry(h), decalMaterial(this.envMap, useB ? 0 : 1.25), MAX, false); // the new body has no shell layer to ride on
         this.scene.add(printed);
         this.parts.printed = printed;
         BODY_UNIFORMS.decals.value = 1;

@@ -215,6 +215,62 @@ for i, p in enumerate(P):
     if R[i] in (REGION['pants'], REGION['socks']) and p.y < hipH - 0.04:
         b_ = BULK[i]; P[i] = Vector((p.x + b_[0] * 0.35, p.y, p.z + b_[2] * 0.35))
 
+# ---------- printed numbers and name: flat patches dropped onto the shirt (like tools/buildhuman.mjs decals) ----------
+# Without them the game prints the numbers in the body shader by the angle around the torso, which bends the back number and
+# the name plate around the rounded back and pads (the user, Dec 3: "the numbers and the name on the back look a bit warped").
+# Each grid point is dropped straight onto the jersey along z (front: from +z, back: from -z) and takes that spot's exact
+# skinning and build delta, so the print moves with the shirt.
+JT = [t for t in TRI if all(PIECEOF[v] == 'Jersey' for v in t)]
+DEC = {'pos': [], 'bulk': [], 'pad': [], 'si': [], 'sw': [], 'uv': [], 'kind': [], 'idx': []}
+def decal_patch(kind, side, yc, hw, hh, nx, ny, xc=0.0):
+    base = len(DEC['pos']) // 3
+    tris = []
+    for t in JT:
+        a_, b_, c_ = (P[v] for v in t)
+        if min(a_.y, b_.y, c_.y) > yc + hh + 0.05 or max(a_.y, b_.y, c_.y) < yc - hh - 0.05: continue
+        if min(a_.x, b_.x, c_.x) > xc + hw + 0.05 or max(a_.x, b_.x, c_.x) < xc - hw - 0.05: continue
+        if (a_.z + b_.z + c_.z) / 3 * side < 0: continue
+        tris.append(t)
+    for gy in range(ny):
+        for gx in range(nx):
+            x = xc - hw + 2 * hw * gx / (nx - 1); y = yc - hh + 2 * hh * gy / (ny - 1)
+            hit = None
+            for t in tris:
+                P0, P1, P2 = (P[v] for v in t)
+                d = (P1.y - P2.y) * (P0.x - P2.x) + (P2.x - P1.x) * (P0.y - P2.y)
+                if abs(d) < 1e-12: continue
+                w0 = ((P1.y - P2.y) * (x - P2.x) + (P2.x - P1.x) * (y - P2.y)) / d
+                w1 = ((P2.y - P0.y) * (x - P2.x) + (P0.x - P2.x) * (y - P2.y)) / d
+                w2 = 1 - w0 - w1
+                if w0 < -1e-6 or w1 < -1e-6 or w2 < -1e-6: continue
+                zz = w0 * P0.z + w1 * P1.z + w2 * P2.z
+                if hit is None or zz * side > hit[0] * side: hit = (zz, t, (w0, w1, w2))
+            if hit is None:  # off the shirt's edge: the nearest jersey point
+                v = min((v for t in tris for v in t), key=lambda v: (P[v].x - x) ** 2 + (P[v].y - y) ** 2)
+                hit = (P[v].z, (v, v, v), (1, 0, 0))
+            zz, t, ws = hit
+            bk = [sum(ws[k] * BULK[t[k]][c] for k in range(3)) for c in range(3)]
+            DEC['pos'] += [x, y, zz + side * 0.004]; DEC['bulk'] += bk; DEC['pad'] += [0.0, 0.0, 0.0]
+            bones = {}
+            for k in range(3):
+                for b_, w_ in W[t[k]]: bones[b_] = bones.get(b_, 0) + w_ * ws[k]
+            top = sorted(bones.items(), key=lambda e: -e[1])[:4]; tw = sum(w_ for _, w_ in top) or 1
+            top += [(0, 0.0)] * (4 - len(top))
+            DEC['si'] += [b_ for b_, _ in top]; DEC['sw'] += [w_ / tw for _, w_ in top]
+            u = 1 - gx / (nx - 1) if side > 0 else gx / (nx - 1)
+            v = 1 - gy / (ny - 1) if (side > 0 or kind >= 1) else gy / (ny - 1)
+            DEC['uv'] += [u, v]; DEC['kind'].append(kind)
+    for gy in range(ny - 1):
+        for gx in range(nx - 1):
+            a_ = base + gy * nx + gx; b_ = a_ + 1; c_ = a_ + nx; d_ = c_ + 1
+            DEC['idx'] += ([a_, b_, c_, b_, d_, c_] if side > 0 else [a_, c_, b_, b_, c_, d_])
+shAbs = hipH + Bk['shY']
+NAME_Y = collarY - 0.13
+decal_patch(0, 1, shAbs - 0.20, 0.15, 0.115, 22, 18)          # front number
+decal_patch(1, -1, NAME_Y - 0.215, 0.165, 0.15, 26, 22)       # back number, under the name plate
+decal_patch(2, -1, NAME_Y, 0.17, 0.05, 30, 8)                 # name plate across the shoulders
+print('decals:', len(DEC['kind']), 'points')
+
 # ---------- write (the same layout as tools/buildhuman.mjs) ----------
 b64 = lambda fmt, vals: base64.b64encode(struct.pack('<%d%s' % (len(vals), fmt), *vals)).decode()
 idx4, wt4 = [], []
@@ -235,6 +291,9 @@ out = {
     'region': b64('B', R),  # no 'part': body.js then uses -1 (the region as given; this model's uniform edges are real geometry)
     'body': b64('f', [c for b_ in BODY for c in b_]),
     'index': b64('H', flat_idx), 'lodIndex': b64('H', flat_idx),
+    'decals': {'count': len(DEC['kind']), 'position': b64('f', DEC['pos']), 'bulk': b64('f', DEC['bulk']), 'pad': b64('f', DEC['pad']),
+               'skinIndex': b64('B', DEC['si']), 'skinWeight': b64('f', DEC['sw']), 'uv': b64('f', DEC['uv']), 'kind': b64('B', DEC['kind']),
+               'index': b64('H', DEC['idx'])},
 }
 json.dump(out, open(OUT, 'w'))
 print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB')

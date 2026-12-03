@@ -620,7 +620,7 @@ menus or trade dress.
 `tools/blender/build_player.py` builds the model (art/model, Blender via pip `bpy`); `tools/blender/export_game_body.py -- art/model
 [--tris 20000]` writes it in the game's body format as `src/assets/human_b.json` (bind pose with limbs straight down, the 60 bones
 folded into the 13, a region per vertex from the piece it came from, `part` left out so the shader uses the region as is, jersey /
-pants-stripe / face coordinates in `body`, the lineman build in `bulk`; then `node tools/lod-human-b.mjs` = the sideline LOD, 30%: frame cost ~2.88M triangles, same as the old body). players.js `loadHuman` loads it by default (`?model=a` or
+pants-stripe / face coordinates in `body`, the lineman build in `bulk`, flat printed-number / name patches in `decals` (dropped onto the shirt along z: the shader's angle-based print bent the back number and name); then `node tools/lod-human-b.mjs` = the sideline LOD, 30%: frame cost ~2.88M triangles, same as the old body). players.js `loadHuman` loads it by default (`?model=a` or
 localStorage `g27.model` = 'a' = the old buildhuman.mjs body) and then hides the rigid cleats (its own are in the mesh), turns off
 the undershirt layer / shell tuck (`m.userData.layer`) and the old body's hip / thigh take-in (`BODY_UNIFORMS.takeIn` = 0: it made
 the new legs sticks). Helmet = the game's own (same CC0 helmet). Arm-motion check: `node tools/shots/arm-motion.mjs [secs]`

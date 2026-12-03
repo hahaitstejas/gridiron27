@@ -5,7 +5,7 @@
 import { el } from './nav.js';
 import { logoCanvas } from '../render/logo.js';
 import { teamRatings } from '../data/positions.js';
-import { localBook } from '../data/localLeague.js';
+import { localBook, folderSchedule } from '../data/localLeague.js';
 import { scheduleFromRows } from '../data/extraCSV.js';
 import { parseCSV } from '../data/csv.js';
 
@@ -13,10 +13,16 @@ const KEY = 'g27.weekGames';
 let cache = null;
 
 /** The league schedule as weeks of { home, away, day?, date?, time? } (team indexes), or null. */
-export async function loadWeekSchedule(teams) {
+export async function loadWeekSchedule(teams, onFound = null) {
   if (localBook.schedule?.length) return localBook.schedule;
   if (cache) return cache;
   if (import.meta.env?.MODE === 'web' || import.meta.env?.MODE === 'offline') return null;
+  // The league has no schedule but the folder's league.csv does (a save made before schedules were saved with the league, or
+  // one whose import lost it): use it and keep it, so the next save stores it.
+  try {
+    const fs = await folderSchedule(teams);
+    if (fs.weeks) { localBook.schedule = fs.weeks; onFound?.(); return fs.weeks; }
+  } catch { /* no folder */ }
   try {
     const res = await fetch('local/schedule.csv', { cache: 'no-store' });
     if (!res.ok) return null;
@@ -75,13 +81,24 @@ export function playNowChooser(screens, { onCustom, onWeek, onBack }) {
   screens.nav.set([custom, week], { onBack });
 }
 
+/** The no-schedule message: says what the league folder's league.csv actually holds, so the fix is clear. */
+async function whyNoSchedule(teams) {
+  const how = 'Load it with Edit League → Spreadsheets → Import league.csv.';
+  let fs = null;
+  if (import.meta.env?.MODE !== 'web' && import.meta.env?.MODE !== 'offline') { try { fs = await folderSchedule(teams); } catch { fs = null; } }
+  if (!fs?.file) return `No schedule in this league yet, and there's no league.csv in your league folder (public/local, or the app's Gridiron27 folder). Put your games in the [SCHEDULE] part of league.csv (week, away, home, day, date, time). ${how}`;
+  if (!fs.rows) return `Your league folder's league.csv has no games in its [SCHEDULE] part (it's empty or missing). Put your schedule rows under the [SCHEDULE] header row (week, away, home, day, date, time) and save it as CSV, or copy in a league.csv that has them. ${how}`;
+  const ex = fs.unknown.slice(0, 6).join(', ');
+  return `Your league folder's league.csv has ${fs.rows} schedule rows, but their team abbreviations don't match this league's teams${ex ? ` (not found: ${ex})` : ''}. The away / home columns must use the abbr column from [TEAMS]. ${how}`;
+}
+
 /** One week's matchups as cards; LB / RB or ◀▶ change the week, A picks a game. */
-export async function weekGamesScreen(screens, teams, { onPick, onBack }, wk = null) {
-  const weeks = await loadWeekSchedule(teams);
+export async function weekGamesScreen(screens, teams, { onPick, onBack, onFound }, wk = null) {
+  const weeks = await loadWeekSchedule(teams, onFound);
   if (!weeks?.length) {
     const back = screens.menuItem('Back', '', onBack);
     screens.frame('menu-screen', el('div.logo-small', { html: "THIS WEEK'S GAMES" }),
-      el('div.league-status', { text: 'No schedule in this league yet. Put your games in the [SCHEDULE] part of league.csv (columns: week, away, home, day, date, time), then load it: Edit League → Spreadsheets → Import league.csv (or Reload league folder).' }),
+      el('div.league-status', { text: await whyNoSchedule(teams) }),
       el('div.menu-list', {}, [back]));
     screens.nav.set([back], { onBack });
     return;
@@ -90,7 +107,7 @@ export async function weekGamesScreen(screens, teams, { onPick, onBack }, wk = n
   const auto = wk === null ? k : currentWeek(weeks);
   try { localStorage.setItem(KEY, String(k)); } catch {}
   const games = weeks[k] || [];
-  const go = (d) => weekGamesScreen(screens, teams, { onPick, onBack }, (k + d + weeks.length) % weeks.length);
+  const go = (d) => weekGamesScreen(screens, teams, { onPick, onBack, onFound }, (k + d + weeks.length) % weeks.length);
   const cards = games.map((g) => {
     const a = teams[g.away], h = teams[g.home];
     if (!a || !h) return null;
@@ -107,5 +124,5 @@ export async function weekGamesScreen(screens, teams, { onPick, onBack }, wk = n
     el('div.setup-help', { html: '<b class="btn A">A</b> play this game &nbsp; <b class="btn LB">LB</b> <b class="btn RB">RB</b> change week &nbsp; <b class="btn Y">Y</b> this week &nbsp; <b class="btn B">B</b> back' }));
   const items = cards.length ? cards : [el('div')];
   screens.nav.set(items, { spatial: true, onBack, onTab: (d) => go(d) });
-  screens.extraButtons = (f) => { if (f.pressed.Y && k !== auto) weekGamesScreen(screens, teams, { onPick, onBack }, auto); };
+  screens.extraButtons = (f) => { if (f.pressed.Y && k !== auto) weekGamesScreen(screens, teams, { onPick, onBack, onFound }, auto); };
 }

@@ -930,6 +930,16 @@ def sock_folds(co, n):
 _bmp = bmesh.new(); _bmp.from_mesh(pants.data)
 _cv = [v for v in _bmp.verts if Z_HIP - 0.17 < v.co.z < Z_HIP + 0.03 and abs(v.co.x) < 0.11]
 for _ in range(10): bmesh.ops.smooth_vert(_bmp, verts=_cv, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+# padded pants hide the muscles (the quads / inner thigh showed through, Madden 16 pass): smooth the whole leg, keeping the
+# hems and the waistband where they are, then push back out what the smoothing shrank
+_lv = [v for v in _bmp.verts if Z_KNEE - 0.04 < v.co.z < WAIST - 0.04 and not v.is_boundary]
+_before = {v: v.co.copy() for v in _lv}
+for _ in range(12): bmesh.ops.smooth_vert(_bmp, verts=_lv, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+_bmp.normal_update()
+_sh = [(v.co - _before[v]).length for v in _lv]
+_avg = sum(_sh) / max(1, len(_sh))
+for v in _lv: v.co += v.normal * _avg * 0.8
+print(f'pants smoothed: {len(_lv)} verts, mean shrink {_avg * 1000:.1f} mm')
 _bmp.to_mesh(pants.data); _bmp.free(); pants.data.update()
 fold_pass(pants, pants_folds)
 fold_pass(socks, sock_folds)

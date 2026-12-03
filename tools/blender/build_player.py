@@ -123,6 +123,7 @@ for p in me.polygons: p.use_smooth = True
 body.shape_key_add(name='Basis')
 hk = body.shape_key_add(name='Heavy', from_mix=False)
 for k, i in enumerate(used): hk.data[k].co = conv(HEAVY[i])
+hk.value = 0.0  # the athletic build is the default (a new key came out at 1.0: every render showed the lineman's arms / neck)
 # Weights: MakeHuman bone -> kept bone (summed), normalized per vertex, the 4 largest kept (glTF / GPU skinning).
 acc = [dict() for _ in used]
 for b, lst in W.items():
@@ -378,8 +379,10 @@ def glove_push(v, co, n):
     out = n.x * (1 if co.x > 0 else -1)  # the back of the hand faces out in the A pose
     knuckle = max(0.0, 1 - min((co - k).length for k in KNUCKLES) / 0.022) * max(0.0, out)
     cuff = smooth01(0.80, 0.95, 1.0 - min(1.0, max(0.0, along_forearm(co, side) - 0.86) / 0.14)) if along_forearm(co, side) < 1.0 else 0
-    return 0.004 + 0.004 * knuckle + 0.002 * cuff
+    return 0.0022 + 0.0028 * knuckle + 0.004 * cuff  # thinner (Madden 16 pass: fingers looked puffy)
 gloves = piece('Gloves', glove_face, glove_push, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
+_gs = gloves.modifiers.new('Sub', 'SUBSURF'); _gs.levels = 1; _gs.render_levels = 1
+bpy.context.view_layer.objects.active = gloves; gloves.modifiers.move(len(gloves.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier=_gs.name)
 # Cleats: the feet below the ankle, thicker, with a flat sole.
 def cleat_push(v, co, n): return 0.016 + 0.008 * max(0.0, -n.z)
 cleats = piece('Cleats', lambda f: fz(f) < Z_ANKLE + 0.03 and fw(f, ('foot', 'ball')) > 0.4, cleat_push, (0.05, 0.05, 0.06, 1), smooth=0, rough=0.35)
@@ -744,6 +747,17 @@ TRIM_C = TRIM_SAVE
 wb = piece('Wristbands', lambda f: (lambda c, s: 0.70 < (c - jpos('lowerarm_' + s)).dot(jpos('hand_' + s) - jpos('lowerarm_' + s)) / (jpos('hand_' + s) - jpos('lowerarm_' + s)).length_squared < 0.97)(
     sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts), 'l' if f.calc_center_median().x > 0 else 'r') and fw(f, ('lowerarm',)) > 0.5,
     lambda v, co, n: 0.009, (0.96, 0.96, 0.96, 1), smooth=0, rough=0.8)  # over the glove's cuff
+# a straight top edge on each band (face-picked, it was ragged: Dec 3), cut across the forearm
+for _s in ('l', 'r'):
+    _a, _h = jpos('lowerarm_' + _s), jpos('hand_' + _s); _d = (_h - _a).normalized(); _L = (_h - _a).length
+    _side = 1 if _s == 'l' else -1
+    bmw = bmesh.new(); bmw.from_mesh(wb.data)
+    geom = [g for g in bmw.verts[:] + bmw.edges[:] + bmw.faces[:]]
+    # only this arm's band: bisect the whole mesh, then drop the far side of this arm's band (x sign keeps them apart)
+    res = bmesh.ops.bisect_plane(bmw, geom=geom, plane_co=_a + _d * _L * 0.74, plane_no=_d)
+    gone = [f for f in bmw.faces if (f.calc_center_median().x > 0) == (_s == 'l') and (f.calc_center_median() - (_a + _d * _L * 0.74)).dot(_d) < 0]
+    bmesh.ops.delete(bmw, geom=gone, context='FACES')
+    bmw.to_mesh(wb.data); bmw.free(); wb.data.update()
 
 # Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
 HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')
@@ -807,7 +821,7 @@ def strap_for(side):
     def keep(f):
         c = sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts)
         return (c.x > 0) == (side == 'l') and fw(f, ('hand', 'lowerarm', 'thumb')) > 0.5 and 0.96 < along_forearm(c, side) < 1.2
-    o = piece('GloveStrap_' + side, keep, lambda v, co, n: 0.0085, JERSEY_C, smooth=0, rough=0.55)
+    o = piece('GloveStrap_' + side, keep, lambda v, co, n: 0.0065, JERSEY_C, smooth=0, rough=0.55)
     L = (e - a).length
     cut(o, a + d * L * 1.0, -d)   # the wristband side
     cut(o, a + d * L * 1.12, d)   # toward the knuckles
@@ -1165,14 +1179,21 @@ for sd_ in ('l', 'r'):
     th = jpos('thumb_02_' + sd_) - h_
     if n_.dot(th) > 0: n_ = -n_
     BACK[sd_] = n_
+# per vertex, then averaged with the neighbors a few times (the hand mesh is coarse: a raw threshold left blotches)
+vals = [v.normal.dot(BACK['l' if v.co.x > 0 else 'r']) for v in gloves.data.vertices]
+nbr = [[] for _ in vals]
+for e in gloves.data.edges:
+    a_, b_ = e.vertices; nbr[a_].append(b_); nbr[b_].append(a_)
+for _ in range(4):
+    vals = [0.5 * vals[i] + 0.5 * (sum(vals[j] for j in nbr[i]) / len(nbr[i]) if nbr[i] else vals[i]) for i in range(len(vals))]
 for v in gloves.data.vertices:
-    t_ = v.normal.dot(BACK['l' if v.co.x > 0 else 'r'])
+    t_ = vals[v.index]
     gattr.data[v.index].color = (t_ * 0.5 + 0.5,) * 3 + (1,)
 _ts = sorted(gattr.data[i].color[0] for i in range(len(gloves.data.vertices)))
 print('glove back', {k: tuple(round(x, 2) for x in v) for k, v in BACK.items()}, 'dots p10/50/90', [round(_ts[int(len(_ts) * q)], 2) for q in (0.1, 0.5, 0.9)])
 gat = gnt.nodes.new('ShaderNodeAttribute'); gat.attribute_name = 'GloveBack'
 gmr = gnt.nodes.new('ShaderNodeMapRange'); gmr.interpolation_type = 'SMOOTHSTEP'
-gmr.inputs['From Min'].default_value = 0.64; gmr.inputs['From Max'].default_value = 0.72
+gmr.inputs['From Min'].default_value = 0.60; gmr.inputs['From Max'].default_value = 0.66
 gnt.links.new(gat.outputs['Fac'], gmr.inputs['Value'])
 gmx = gnt.nodes.new('ShaderNodeMix'); gmx.data_type = 'RGBA'
 gmx.inputs['A'].default_value = (0.92, 0.92, 0.92, 1); gmx.inputs['B'].default_value = JERSEY_C
@@ -1198,7 +1219,7 @@ s_ = node_input(sbs_, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.4)
 # Wristbands: black, a little thicker (madden16.13).
 wmt = wb.data.materials[0].node_tree.nodes['Principled BSDF']
 wmt.inputs['Base Color'].default_value = (0.025, 0.025, 0.03, 1); wmt.inputs['Roughness'].default_value = 0.7
-for v in wb.data.vertices: v.co = v.co + v.normal * 0.003
+for v in wb.data.vertices: v.co = v.co + v.normal * 0.004
 wb.data.update()
 
 # Arm gear (madden16.7 / .9): a black compression sleeve over the left elbow, white tape on the right wrist above the band.
@@ -1211,7 +1232,18 @@ def arm_piece(name, side, t0, t1, push, color, rough):
     def keep(f):
         c = sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts)
         return (c.x > 0) == (side == 'l') and fw(f, ('upperarm', 'lowerarm')) > 0.5 and t0 - 0.06 < at(c) < t1 + 0.06
-    o = piece(name, keep, lambda v, co, n: push, color, smooth=0, rough=rough)
+    before = set(COVERED)
+    def outward(v, co, n):  # a narrow strip's normals can come out inward: push away from the bone's axis regardless
+        u = (co - a).dot(e - a) / (e - a).length_squared
+        p0_, p1_ = (a, e) if u <= 1 else (e, h)
+        d_ = (p1_ - p0_).normalized(); r_ = (co - p0_) - d_ * (co - p0_).dot(d_)
+        return push if n.dot(r_) >= 0 else -push
+    o = piece(name, keep, outward, color, smooth=0, rough=rough)
+    # the margin past each cut isn't covered by the piece after cutting: give that skin back (it left a hole in the arm)
+    for fi in list(COVERED - before):
+        f = body.data.polygons[fi]
+        c = sum((body.data.vertices[vi].co for vi in f.vertices), Vector()) / len(f.vertices)
+        if not (t0 + 0.02 < at(c) < t1 - 0.02): COVERED.discard(fi)
     d1 = (e - a).normalized(); d2 = (h - e).normalized()
     def plane(t):
         return (a + (e - a) * t, d1) if t <= 1 else (e + (h - e) * (t - 1), d2)
@@ -1297,6 +1329,7 @@ if '--no-render' not in sys.argv:
         ('detail_ankle_front', Vector((0.24, -0.02, 0.10)), 15, 0.9, 0.12, 70),
         ('detail_face', Vector((0, -0.08, Z_NECK + 0.13)), 12, 0.75, -0.04, 85),
         ('detail_waist', Vector((0, -0.05, Z_HIP + 0.12)), 10, 1.3, 0.25, 70),
+        ('detail_elbow', jpos('lowerarm_l') * 0.6 + jpos('hand_l') * 0.4, 55, 1.0, 0.15, 85),
 
     ):
         a = math.radians(ang)

@@ -359,7 +359,7 @@ def pants_push(v, co, n):
     knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
     waist = smooth01(Z_HIP + 0.02, Z_HIP + 0.12, co.z)  # the waistband sits over the tucked jersey
     return 0.022 + thigh_pad + knee_pad + 0.012 * waist  # smoothing pulls a shell in: start it well clear of the skin
-pants = piece('Pants', pants_face, pants_push, (0.80, 0.80, 0.78, 1), smooth=3, rough=0.42)  # satin sheen (Madden 04 pants shine)
+pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=3, rough=0.42)  # satin sheen (Madden 04 pants shine)
 
 # Socks: below the pants to the ankle.
 socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.012, (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)
@@ -532,6 +532,11 @@ def cyl_uv(o, axis_of):
             r = r - d * r.dot(d)
             ang = math.atan2(r.x * (1 if co.x >= 0 else -1), -r.y)  # 0 = front, ±pi = back, mirrored per side
             uv.data[li].uv = ((ang / (2 * math.pi)) % 1.0, (co - a).dot(d))
+        # a face across the wrap (u 0.99 next to 0.01) would smear the whole texture across it: thin stray lines (Dec 3)
+        us = [uv.data[li].uv[0] for li in poly.loop_indices]
+        if max(us) - min(us) > 0.5:
+            for li in poly.loop_indices:
+                if uv.data[li].uv[0] < 0.5: uv.data[li].uv = (uv.data[li].uv[0] + 1.0, uv.data[li].uv[1])
     return uv
 def textured(o, name, paint, base_color):
     """paint(px) -> mask image (TEX x TEX, 1 = trim); material mixes base / trim colors by it."""
@@ -670,7 +675,7 @@ def pants_mask():
     m[:, c - w:c + w] = 1
     return m
 TRIM_SAVE = TRIM_C; TRIM_C = JERSEY_C
-textured(pants, 'Pants', pants_mask, (0.80, 0.80, 0.78, 1))
+textured(pants, 'Pants', pants_mask, (0.70, 0.70, 0.69, 1))
 TRIM_C = TRIM_SAVE
 
 # Wristbands: a band of the forearm just above the glove.
@@ -894,6 +899,134 @@ if EYE_C:
     tc = snt.nodes.new('ShaderNodeTexCoord'); nz = snt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 2
     bp = snt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.06
     snt.links.new(tc.outputs['Object'], nz.inputs['Vector']); snt.links.new(nz.outputs['Fac'], bp.inputs['Height']); snt.links.new(bp.outputs['Normal'], sb.inputs['Normal'])
+
+    # Eye black (madden16.13 / .1): a dark smear on each cheekbone, under the eye.
+    for i, v in enumerate(bv):
+        co = v.co
+        if wsum(i, ('head',)) < 0.5 or co.y > E.y: continue
+        k = 1.0
+        for ec in EYE_C.values():
+            out = 1 if ec.x > 0 else -1
+            dx = (co.x - ec.x) * out
+            ex = (dx - 0.002) / 0.016
+            ez = (co.z - (ec.z - eye_r * 2.1)) / 0.0075
+            eb = max(0.0, 1 - abs(ex) ** 4) * math.exp(-ez ** 4) * smooth01(0.1, 0.45, -v.normal.y)
+            k *= 1 - 0.88 * eb
+        if k < 1:
+            c_ = fp.data[i].color
+            fp.data[i].color = (c_[0] * k, c_[1] * k, c_[2] * k, 1)
+
+# ---------------------------------------------------------------- Madden 16 pass (Dec 3): materials and gear
+# madden16.*: jerseys are a visible mesh knit (dark holes, twill numbers on top), pants are glossy satin with stretched
+# highlights, a belt shows at the waist, black wristbands. Render-side shading here; the game gets the same as textures.
+def node_input(bs, *names):
+    for n_ in names:
+        if n_ in bs.inputs: return bs.inputs[n_]
+    return None
+jnt = jersey.data.materials[0].node_tree; jbs = jnt.nodes['Principled BSDF']
+col_in = jbs.inputs['Base Color'].links[0].from_socket
+num_alpha = None
+for l_ in jnt.links:
+    if l_.to_socket == jbs.inputs['Base Color'] and l_.from_node.inputs.get('Factor') and l_.from_node.inputs['Factor'].links:
+        num_alpha = l_.from_node.inputs['Factor'].links[0].from_socket
+tco = jnt.nodes.new('ShaderNodeTexCoord')
+vor = jnt.nodes.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 190; vor.inputs['Randomness'].default_value = 0.0
+jnt.links.new(tco.outputs['Object'], vor.inputs['Vector'])
+hole = jnt.nodes.new('ShaderNodeMapRange'); hole.inputs['From Min'].default_value = 0.20; hole.inputs['From Max'].default_value = 0.32
+hole.inputs['To Min'].default_value = 1.0; hole.inputs['To Max'].default_value = 0.0
+jnt.links.new(vor.outputs['Distance'], hole.inputs['Value'])
+if num_alpha:  # no holes in the twill numbers
+    inv = jnt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    jnt.links.new(num_alpha, inv.inputs[1])
+    hm = jnt.nodes.new('ShaderNodeMath'); hm.operation = 'MULTIPLY'
+    jnt.links.new(hole.outputs['Result'], hm.inputs[0]); jnt.links.new(inv.outputs['Value'], hm.inputs[1])
+    hole_out = hm.outputs['Value']
+else:
+    hole_out = hole.outputs['Result']
+dk = jnt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'
+dk.inputs['B'].default_value = (0.68, 0.68, 0.72, 1)
+jnt.links.new(hole_out, dk.inputs['Factor']); jnt.links.new(col_in, dk.inputs['A'])
+jnt.links.new(dk.outputs['Result'], jbs.inputs['Base Color'])
+jb = jnt.nodes.new('ShaderNodeBump'); jb.inputs['Strength'].default_value = 0.15; jb.inputs['Distance'].default_value = 0.002
+jb.invert = True
+jnt.links.new(hole_out, jb.inputs['Height']); jnt.links.new(jb.outputs['Normal'], jbs.inputs['Normal'])
+jbs.inputs['Roughness'].default_value = 0.62  # knit: duller than before, the sheen comes from the pants now
+s_ = node_input(jbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.35)
+
+# Pants: satin. Lower roughness, anisotropic highlights running along the leg, a soft sheen at grazing angles.
+pnt = pants.data.materials[0].node_tree; pbs = pnt.nodes['Principled BSDF']
+pbs.inputs['Roughness'].default_value = 0.22
+pbs.inputs['Coat Weight'].default_value = 0.35; pbs.inputs['Coat Roughness'].default_value = 0.18
+a_ = node_input(pbs, 'Anisotropic'); a_ and setattr(a_, 'default_value', 0.65)
+s_ = node_input(pbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.5)
+s_ = node_input(pbs, 'Specular IOR Level'); s_ and setattr(s_, 'default_value', 0.65)
+tg = pnt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'UV_MAP'; tg.uv_map = 'UVMap'
+t_ = node_input(pbs, 'Tangent'); t_ and pnt.links.new(tg.outputs['Tangent'], t_)
+# fine twill weave on the satin (reads only up close, like madden16.13)
+pw = pnt.nodes.new('ShaderNodeTexWave'); pw.inputs['Scale'].default_value = 420; pw.wave_type = 'BANDS'; pw.bands_direction = 'DIAGONAL'
+ptc = pnt.nodes.new('ShaderNodeTexCoord'); pnt.links.new(ptc.outputs['Object'], pw.inputs['Vector'])
+pbp = pnt.nodes.new('ShaderNodeBump'); pbp.inputs['Strength'].default_value = 0.08; pbp.inputs['Distance'].default_value = 0.0005
+pnt.links.new(pw.outputs['Fac'], pbp.inputs['Height']); pnt.links.new(pbp.outputs['Normal'], pbs.inputs['Normal'])
+
+# Belt: the top 3.5 cm of the pants, copied, pushed out a few millimetres and cut straight; a buckle clip at the front.
+belt = pants.copy(); belt.data = pants.data.copy(); belt.name = 'Belt'; scene.collection.objects.link(belt)
+BELT_TOP, BELT_BOT = WAIST + 0.01, WAIST - 0.032
+bmb = bmesh.new(); bmb.from_mesh(belt.data); bmb.faces.ensure_lookup_table()
+bmesh.ops.delete(bmb, geom=[f for f in bmb.faces if not (BELT_BOT - 0.02 < f.calc_center_median().z < BELT_TOP + 0.02)], context='FACES')
+bmesh.ops.delete(bmb, geom=[v for v in bmb.verts if not v.link_faces], context='VERTS')
+bmb.normal_update()
+for v in bmb.verts: v.co = v.co + v.normal * 0.0035
+bmb.to_mesh(belt.data); bmb.free()
+cut(belt, Vector((0, 0, BELT_TOP)), Vector((0, 0, 1)))
+cut(belt, Vector((0, 0, BELT_BOT)), Vector((0, 0, -1)))
+so = belt.modifiers.new('Thick', 'SOLIDIFY'); so.thickness = 0.0025; so.offset = -1
+bpy.context.view_layer.objects.active = belt; belt.modifiers.move(len(belt.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier=so.name)
+bmat = bpy.data.materials.new('BeltMat'); bmat.use_nodes = True
+bb_ = bmat.node_tree.nodes['Principled BSDF']; bb_.inputs['Base Color'].default_value = (0.70, 0.70, 0.69, 1); bb_.inputs['Roughness'].default_value = 0.3  # the pants' own color (madden16.5)
+belt.data.materials.clear(); belt.data.materials.append(bmat)
+# buckle: a small dark rounded block at the front centre
+fy = min(v.co.y for v in belt.data.vertices if abs(v.co.x) < 0.02)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, fy - 0.003, (BELT_TOP + BELT_BOT) / 2))
+buckle = bpy.context.active_object; buckle.name = 'Buckle'; buckle.scale = (0.045, 0.008, 0.026)
+bv_ = buckle.modifiers.new('Bevel', 'BEVEL'); bv_.width = 0.003; bv_.segments = 2
+bpy.ops.object.modifier_apply(modifier=bv_.name); bpy.ops.object.transform_apply(scale=True)
+kmat = bpy.data.materials.new('BuckleMat'); kmat.use_nodes = True
+kb = kmat.node_tree.nodes['Principled BSDF']; kb.inputs['Base Color'].default_value = (0.03, 0.03, 0.035, 1); kb.inputs['Roughness'].default_value = 0.3
+buckle.data.materials.append(kmat)
+mw = buckle.matrix_world.copy(); buckle.parent = rig; buckle.parent_type = 'BONE'; buckle.parent_bone = 'pelvis'; buckle.matrix_world = mw
+
+# Gloves: team-color backs, white palms (madden16.5 / .13). A per-pixel mask from the smooth normal (the back of the hand
+# faces out, away from the body, in the A pose), so the edge is clean on the coarse hand mesh.
+gnt = gloves.data.materials[0].node_tree; gbs = gnt.nodes['Principled BSDF']
+# the back of each hand from its bones: across the knuckles x along the hand, signed away from the thumb (palm side)
+gattr = gloves.data.color_attributes.new('GloveBack', 'FLOAT_COLOR', 'POINT')
+BACK = {}
+for sd_ in ('l', 'r'):
+    h_ = jpos('hand_' + sd_); d_ = (jpos('middle_01_' + sd_) - h_).normalized()
+    w_ = (jpos('index_01_' + sd_) - jpos('pinky_01_' + sd_)); w_ = (w_ - d_ * w_.dot(d_)).normalized()
+    n_ = d_.cross(w_)
+    th = jpos('thumb_02_' + sd_) - h_
+    if n_.dot(th) > 0: n_ = -n_
+    BACK[sd_] = n_
+for v in gloves.data.vertices:
+    t_ = v.normal.dot(BACK['l' if v.co.x > 0 else 'r'])
+    gattr.data[v.index].color = (t_ * 0.5 + 0.5,) * 3 + (1,)
+_ts = sorted(gattr.data[i].color[0] for i in range(len(gloves.data.vertices)))
+print('glove back', {k: tuple(round(x, 2) for x in v) for k, v in BACK.items()}, 'dots p10/50/90', [round(_ts[int(len(_ts) * q)], 2) for q in (0.1, 0.5, 0.9)])
+gat = gnt.nodes.new('ShaderNodeAttribute'); gat.attribute_name = 'GloveBack'
+gmr = gnt.nodes.new('ShaderNodeMapRange'); gmr.interpolation_type = 'SMOOTHSTEP'
+gmr.inputs['From Min'].default_value = 0.64; gmr.inputs['From Max'].default_value = 0.72
+gnt.links.new(gat.outputs['Fac'], gmr.inputs['Value'])
+gmx = gnt.nodes.new('ShaderNodeMix'); gmx.data_type = 'RGBA'
+gmx.inputs['A'].default_value = (0.92, 0.92, 0.92, 1); gmx.inputs['B'].default_value = JERSEY_C
+gnt.links.new(gmr.outputs['Result'], gmx.inputs['Factor']); gnt.links.new(gmx.outputs['Result'], gbs.inputs['Base Color'])
+gbs.inputs['Roughness'].default_value = 0.4
+
+# Wristbands: black, a little thicker (madden16.13).
+wmt = wb.data.materials[0].node_tree.nodes['Principled BSDF']
+wmt.inputs['Base Color'].default_value = (0.025, 0.025, 0.03, 1); wmt.inputs['Roughness'].default_value = 0.7
+for v in wb.data.vertices: v.co = v.co + v.normal * 0.003
+wb.data.update()
 
 # Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
 # hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.

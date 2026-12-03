@@ -43,6 +43,10 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Digital, full detail from art/sketchfab, ~8k triangles each), fitted to each foot and riding the foot bone (no more toe
    bumps); the jersey is tucked again after the pants' fold subdivision with rays from the body's middle (a strip poked out
    at the front of the belt). New close-ups `detail_cleats.png`, `detail_waist.png`.
+   Madden 16 pass 1 (Dec 3, early morning; madden16.1 / .2 / .5 / .13): mesh-knit jersey (dark holes, none in the numbers),
+   satin pants (lower roughness, anisotropic along the leg, a light coat, a fine twill), a belt in the pants color with a dark
+   clip, eye black, black wristbands, gloves with team-color backs (mask from each hand's bone frame), the pants' UV wrap
+   fixed (thin stray lines on the thighs). Sheet: docs/renders/model-2026-12-03-madden16-pass1.png.
    Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
    signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.

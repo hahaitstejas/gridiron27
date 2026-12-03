@@ -13,7 +13,7 @@ pg.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'low', intro: false, time: 'day', weather: 'clear', stats: false, replays: false, autoReplay: false })));
 await pg.goto('http://localhost:5173/'); await pg.waitForTimeout(3500);
 await pg.keyboard.press('Enter'); await pg.waitForTimeout(600);
-await pg.evaluate(([speed, seed]) => {
+await pg.evaluate(([speed, seed, STATE]) => {
   const r = __g27.renderer, P = r.players;
   // per player: a ring of the last ~1 s of samples; per anim: the windows' swing ranges
   const M = (window.__arm = { frames: {}, ranges: {}, elbow: {}, live: 0 });
@@ -21,7 +21,8 @@ await pg.evaluate(([speed, seed]) => {
   let simRef = null;
   P.onPose = (i, p, pose) => {
     const sim = simRef;
-    if (!sim || sim.state !== 'live' || p.side === undefined) return;
+    const want = STATE;
+    if (!sim || (want !== 'any' && sim.state !== want) || p.side === undefined) return;
     if (p.task?.type === 'qb_pass') return; // the QB is fine (the user)
     const now = performance.now();
     const h = hist.get(i) || { t0: now, n: 0, anim: p.anim, lo: [9, 9], hi: [-9, -9], elo: [9, 9], ehi: [-9, -9] };
@@ -42,7 +43,7 @@ await pg.evaluate(([speed, seed]) => {
   const orig = r.drawSim.bind(r);
   r.drawSim = (sim, alpha, time, session) => { simRef = sim; return orig(sim, alpha, time, session); };
   __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5 }, { seed, speed });
-}, [+(process.env.SPEED || 1), +(process.env.SEED || 7)]);
+}, [+(process.env.SPEED || 1), +(process.env.SEED || 7), process.env.STATE || 'live']); // STATE: live | presnap | dead | any
 await pg.waitForTimeout(secs * 1000);
 const m = await pg.evaluate(() => window.__arm);
 await b.close();

@@ -1301,6 +1301,16 @@ function stance2(pose, p, sim, time) {
   return false;
 }
 
+/** Hands never freeze at the line (the user, Dec 3): small, out-of-step movements of each forearm while waiting for the snap. */
+function presnapHands(pose, p, sim, time) {
+  if (sim?.state !== 'presnap') return;
+  const hp = time * 2.4 + p.id * 2.1;
+  for (const [k, a] of pose.arms.entries()) {
+    a.elbow += Math.sin(hp * (1 + 0.3 * k) + k * 2) * 0.14;
+    a.pitch += Math.sin(hp * 0.7 + k * 1.4) * 0.07;
+  }
+}
+
 function computePose(p, time, sim) {
   const sp = Math.hypot(p.vx, p.vz);
   const run = Math.min(1, sp / 8);
@@ -1331,14 +1341,16 @@ function computePose(p, time, sim) {
       stance3(pose, p, sim, time);
       break;
     case 'stance2':
-      if (stance2(pose, p, sim, time)) break;
+      if (stance2(pose, p, sim, time)) { presnapHands(pose, p, sim, time); break; }
       pose.crouch = -0.2; pose.lean = 0.5; pose.head = -0.35;
       pose.legs[0].hip = 0.6; pose.legs[0].knee = 0.9; pose.legs[1].hip = 0.15; pose.legs[1].knee = 0.6;
       pose.arms[0].pitch = 0.5; pose.arms[1].pitch = 0.5; pose.arms[0].elbow = pose.arms[1].elbow = 1.0;
       // Linebackers and safeties waiting on the snap: on their toes, and now and then pointing out a receiver.
+      presnapHands(pose, p, sim, time);
       if (sim?.state === 'presnap' && p.side === 'D') {
         const ph = time * 1.7 + p.id * 1.3;
         pose.rootY = Math.abs(Math.sin(ph * 2.2)) * 0.03;
+        for (const [k, a] of pose.arms.entries()) a.pitch += Math.sin(ph * 2.2 + k * Math.PI) * 0.08; // hands loose with the bounce
         if ((ph % 6) < 0.9 && ['MLB', 'OLB', 'FS', 'SS'].includes(p.pos)) { pose.arms[1].pitch = 1.6; pose.arms[1].elbow = 0.1; pose.arms[1].out = Math.sin(p.id) * 0.5; pose.lean = 0.25; pose.head = 0; }
       }
       break;

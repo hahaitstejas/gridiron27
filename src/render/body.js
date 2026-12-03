@@ -206,6 +206,7 @@ varying float vBindY;
 varying vec3 vBindN;
 uniform float uShell; // > 0: this mesh is the jersey shell (or a print on it): pushed out by the cloth thickness x uShell
 uniform vec4 uRegY;
+uniform float uTakeIn; // 1 = the old MakeHuman body's hip / seat / thigh take-in; 0 for the new model (human_b: already shaped)
 uniform int uRowOff; // the first bone-texture row this mesh draws (the sideline LOD mesh starts after the main players)
 mat4 boneMat(int b) {
   int c = b * 4;
@@ -229,12 +230,12 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       vec3 hc = vec3(0.0, 1.95, 0.035);
       q = hc + (q - hc) * (1.0 - capK);
     }
-    float t = lower * smoothstep(0.32, 0.6, p.y);
+    float t = lower * smoothstep(0.32, 0.6, p.y) * uTakeIn;
     float cx = 0.105 * clamp(q.x / 0.05, -1.0, 1.0);
     q.x = cx + (q.x - cx) * (1.0 - 0.45 * t);
     // The belly comes in over a longer ramp than the sides / seat: a short ramp left the chest overhanging it (it read as
     // two pec lumps from the front three-quarter view).
-    float tf = smoothstep(1.5, 1.1, p.y) * smoothstep(0.32, 0.6, p.y);
+    float tf = smoothstep(1.5, 1.1, p.y) * smoothstep(0.32, 0.6, p.y) * uTakeIn;
     q.z = q.z < -0.03 ? -0.03 + (q.z + 0.03) * (1.0 - 0.45 * t) : q.z * (1.0 - 0.11 * tf);
     if (uShell < 0.0 && aRegion < 1.5 && aPart < 1.5) q -= normalize(nrm) * 0.013; // under the shell: tucked inside it
     if (uShell > 0.0) {
@@ -256,6 +257,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.uniforms.boneTex = BODY_UNIFORMS.boneTex;
   sh.uniforms.uShell = shell || { value: 0 };
   sh.uniforms.uRegY = BODY_UNIFORMS.regionY;
+  sh.uniforms.uTakeIn = BODY_UNIFORMS.takeIn;
   sh.uniforms.uRowOff = rowOff || { value: 0 };
   let v = VERT_HEAD + 'mat4 gSk;\n' + sh.vertexShader;
   if (normals) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\ngSk = skinMat();\nobjectNormal = normalize(mat3(gSk) * objectNormal);');
@@ -263,7 +265,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.vertexShader = v;
 }
 
-export const BODY_UNIFORMS = { numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 },
+export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 },
   regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */

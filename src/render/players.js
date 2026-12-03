@@ -297,6 +297,7 @@ export class PlayerRenderer {
       this.modelB = useB;
       if (useB) {
         for (const k of ['shoe', 'shoeL']) if (this.parts[k]) this.parts[k].visible = false; // its cleats are in the mesh
+        BODY_UNIFORMS.takeIn.value = 0; // its hips / thighs are already the right shape (the take-in made the legs sticks)
         for (const m of [this.body.material, this.bodyLod?.material]) if (m?.userData.layer) { m.userData.layer.uShell.value = 0; m.userData.layer.uUnder.value = 0; }
       }
       applySkeleton({ ...h.skeleton, torso: h.skeleton.headY - 0.2, helmY: 0.072, helmZ: 0.028 });

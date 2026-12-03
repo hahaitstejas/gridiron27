@@ -111,6 +111,7 @@ SHOTS = [  # name, pose, target height, angle (deg around), distance, height of 
     ('action_ready', 'ready', 0.95, 30, 4.0, -0.10, 50, (960, 640)),
     ('action_ready_close', 'ready', 1.25, 20, 2.0, -0.05, 70, (800, 800)),
     ('action_run', 'run', 0.88, 300, 4.8, -0.06, 55, (960, 640)),
+    ('check_armpit', 'ready', 1.35, 95, 1.5, 0.0, 70, (640, 640)),
     ('check_waist_side', 'ready', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
     ('check_waist_rest', 'rest', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
     ('action_tall', 'tall', 1.15, 330, 3.2, -0.10, 60, (720, 900)),

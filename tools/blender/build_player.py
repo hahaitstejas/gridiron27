@@ -525,6 +525,28 @@ cut(pants, Vector((0, 0, WAIST)), Vector((0, 0, 1)))                # waistband:
 cut(pants, Vector((0, 0, Z_KNEE - 0.06)), Vector((0, 0, -1)))       # pants bottom, just below the knee
 cut(socks, Vector((0, 0, Z_KNEE - 0.01)), Vector((0, 0, 1)))        # sock top, under the pants
 cut(jersey, Vector((0, 0, WAIST - 0.06)), Vector((0, 0, -1)))       # jersey hem, tucked inside the pants
+# sleeve ends: a plane square to each upper arm (face-picked, the edge zigzagged and the stripes followed it: Dec 3)
+SLEEVE_T = 0.40
+SLEEVE_PLANE = {}
+for _s in ('l', 'r'):
+    _a, _e = jpos('upperarm_' + _s), jpos('lowerarm_' + _s)
+    _d = (_e - _a).normalized(); _p = _a + (_e - _a) * SLEEVE_T
+    SLEEVE_PLANE[_s] = (_p, _d)
+    bmc = bmesh.new(); bmc.from_mesh(jersey.data)
+    dl = bmc.verts.layers.deform.verify()
+    up_i = jersey.vertex_groups['upperarm_' + _s].index
+    tw = jersey.vertex_groups.get('upperarm_twist_' + _s)
+    tw_i = tw.index if tw else -1
+    def on_arm(f): return sum(v[dl].get(up_i, 0) + v[dl].get(tw_i, 0) for v in f.verts) / len(f.verts) > 0.55
+    arm_geom = set()
+    for f in bmc.faces:
+        if on_arm(f): arm_geom.add(f); arm_geom.update(f.edges); arm_geom.update(f.verts)
+    bmesh.ops.bisect_plane(bmc, geom=list(arm_geom), plane_co=_p, plane_no=_d)
+    gone = [f for f in bmc.faces if (f.calc_center_median().x > 0) == (_s == 'l') and on_arm(f)
+            and (f.calc_center_median() - _p).dot(_d) > 0]
+    bmesh.ops.delete(bmc, geom=gone, context='FACES')
+    bmesh.ops.delete(bmc, geom=[v for v in bmc.verts if not v.link_faces], context='VERTS')
+    bmc.to_mesh(jersey.data); bmc.free(); jersey.data.update()
 # Tuck: inside the waistband the jersey stays just under the pants (no cloth poking through at the belt line).
 bvh = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
 for v in jersey.data.vertices:
@@ -593,7 +615,8 @@ def band(d, a, b, soft=0.004): return smooth01(a - soft, a + soft, d) * (1 - smo
 # in the shader, so the stripe edges are crisp lines instead of the blotchy per-vertex steps on the coarse cap.
 ca = jersey.data.color_attributes.new('TrimDist', 'FLOAT_COLOR', 'POINT')
 for i, v in enumerate(jv):
-    dc = kc.find(v.co)[2] if cuff_pts else 9.0
+    _pl = SLEEVE_PLANE['l' if v.co.x > 0 else 'r']
+    dc = -(v.co - _pl[0]).dot(_pl[1])  # distance up the arm from the sleeve's (now straight) end
     dn = kn.find(v.co)[2] if collar_pts else 9.0
     ca.data[i].color = (dc, dn, 1.0 if on_sleeve_v(v.co) else 0.0, 1)
 nt = jersey.data.materials[0].node_tree

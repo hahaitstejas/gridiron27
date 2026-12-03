@@ -569,24 +569,36 @@ collar_pts = [jv[i].co.copy() for i in edge_v if jv[i].co.z > Z_SH - 0.06 and ab
 kc = kdtree.KDTree(len(cuff_pts)); [kc.insert(p, i) for i, p in enumerate(cuff_pts)]; kc.balance()
 kn = kdtree.KDTree(len(collar_pts)); [kn.insert(p, i) for i, p in enumerate(collar_pts)]; kn.balance()
 def band(d, a, b, soft=0.004): return smooth01(a - soft, a + soft, d) * (1 - smooth01(b - soft, b + soft, d))
-trim = []
-for v in jv:
-    t = 0.0
-    if on_sleeve_v(v.co) and cuff_pts:
-        d = kc.find(v.co)[2]
-        t = max(band(d, 0.018, 0.035), band(d, 0.05, 0.067))
-    if collar_pts:
-        d = kn.find(v.co)[2]
-        t = max(t, band(d, -1, 0.022))
-    trim.append(t)
-# Denser mesh where the lines are drawn would be ideal; the jersey is subdivided once so the bands stay crisp.
-ca = jersey.data.color_attributes.new('Trim', 'FLOAT_COLOR', 'POINT')
-for i, t in enumerate(trim): ca.data[i].color = (t, t, t, 1)
+# Dec 3 (Madden 16 pass): the distances themselves are stored per vertex (smooth fields) and the bands are cut per pixel
+# in the shader, so the stripe edges are crisp lines instead of the blotchy per-vertex steps on the coarse cap.
+ca = jersey.data.color_attributes.new('TrimDist', 'FLOAT_COLOR', 'POINT')
+for i, v in enumerate(jv):
+    dc = kc.find(v.co)[2] if cuff_pts else 9.0
+    dn = kn.find(v.co)[2] if collar_pts else 9.0
+    ca.data[i].color = (dc, dn, 1.0 if on_sleeve_v(v.co) else 0.0, 1)
 nt = jersey.data.materials[0].node_tree
-at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'Trim'
+at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'TrimDist'
+sep = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(at.outputs['Color'], sep.inputs['Color'])
+def _ramp(sock, lo, hi, up=True):
+    m = nt.nodes.new('ShaderNodeMapRange'); m.interpolation_type = 'SMOOTHSTEP'; m.clamp = True
+    m.inputs['From Min'].default_value = lo; m.inputs['From Max'].default_value = hi
+    m.inputs['To Min'].default_value = 0.0 if up else 1.0; m.inputs['To Max'].default_value = 1.0 if up else 0.0
+    nt.links.new(sock, m.inputs['Value']); return m.outputs['Result']
+def _op(op, x, y):
+    m = nt.nodes.new('ShaderNodeMath'); m.operation = op
+    for k_, s_ in enumerate((x, y)):
+        if isinstance(s_, float): m.inputs[k_].default_value = s_
+        else: nt.links.new(s_, m.inputs[k_])
+    return m.outputs['Value']
+SOFT = 0.0012
+def _band(sock, a_, b_): return _op('MULTIPLY', _ramp(sock, a_ - SOFT, a_ + SOFT), _ramp(sock, b_ - SOFT, b_ + SOFT, up=False))
+cuff = _op('MULTIPLY', _op('MAXIMUM', _band(sep.outputs['Red'], 0.018, 0.035), _band(sep.outputs['Red'], 0.05, 0.067)),
+           _ramp(sep.outputs['Blue'], 0.4, 0.6))
+collar = _ramp(sep.outputs['Green'], 0.022 - SOFT, 0.022 + SOFT, up=False)
+trim_f = _op('MAXIMUM', cuff, collar)
 mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
 mx.inputs['A'].default_value = JERSEY_C; mx.inputs['B'].default_value = TRIM_C
-nt.links.new(at.outputs['Fac'], mx.inputs['Factor'])
+nt.links.new(trim_f, mx.inputs['Factor'])
 nt.links.new(mx.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
 # Numbers (front, back, both shoulders; madden04.*): drawn with the game's jersey font (Oswald 700, OFL) into a 4-cell atlas
 # and projected straight onto the jersey (planar UVs per region). In the game each player's number swaps the atlas cell.
@@ -794,7 +806,16 @@ def jersey_folds(co, n):
     gather = belly * math.sin((co.z - WAIST) / 0.028 * math.pi + math.sin(co.x * 18.0) * 0.9) * (0.5 + 0.5 * (1 - side))
     arm = smooth01(SH_X * 0.6, SH_X * 0.95, abs(co.x)) * smooth01(Z_SH - 0.32, Z_SH - 0.22, co.z) * (1 - smooth01(Z_SH - 0.14, Z_SH - 0.06, co.z))
     pull = arm * side * math.sin((co.z * 1.0 - co.y * 1.3) / 0.03 * math.pi)
-    return 0.0045 * gather + 0.004 * pull
+    # tension creases (madden16.13 / .5): the cloth pulls diagonally from the pad edges down across the chest and back
+    # sides toward the waist, a few long shallow ridges, strongest at the side seams
+    sideband = smooth01(SH_X * 0.45, SH_X * 0.8, abs(co.x)) * (1 - smooth01(SH_X * 1.05, SH_X * 1.2, abs(co.x)))
+    zb = smooth01(WAIST + 0.06, WAIST + 0.16, co.z) * (1 - smooth01(Z_SH - 0.22, Z_SH - 0.12, co.z))
+    fb = max(abs(n.y), 0.35)
+    tension = sideband * zb * fb * math.sin((co.z + 0.9 * abs(co.x)) / 0.045 * math.pi + 0.6 * math.sin(co.x * 23.0))
+    # soft vertical drape below the chest plate, front and back (the cloth hangs off the pads)
+    drape = smooth01(WAIST + 0.08, WAIST + 0.2, co.z) * (1 - smooth01(Z_SH - 0.3, Z_SH - 0.2, co.z)) * (1 - sideband) * abs(n.y)
+    hang = drape * math.sin(co.x / 0.055 * math.pi + 0.7)
+    return 0.0045 * gather + 0.004 * pull + 0.0065 * tension + 0.004 * hang
 jme_ = jersey.data
 for v in jme_.vertices:
     d = jersey_folds(v.co, v.normal)
@@ -831,6 +852,29 @@ def outside_count():
             if h[0] is not None and (v.co - h[0]).dot(h[1]) > -0.002: n_out += 1
     return n_out
 print('jersey tuck:', radial_tuck(WAIST + 0.01), 'moved; outside the pants now:', outside_count())
+# Blousing (madden16.5): just above the belt the jersey puffs out over the pants' top edge, so the open waistband never
+# shows. Each low jersey point is pushed out to the pants' rim radius (a ray from the body's middle at the rim height).
+def blouse():
+    b = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
+    pv = [v.co for v in pants.data.vertices if abs(v.co.z - WAIST) < 0.02]
+    yc = (min(q.y for q in pv) + max(q.y for q in pv)) / 2
+    moved = 0
+    for v in jersey.data.vertices:
+        c = v.co
+        w = smooth01(WAIST - 0.006, WAIST + 0.004, c.z) * (1 - smooth01(WAIST + 0.02, WAIST + 0.07, c.z))
+        if w <= 0: continue
+        d = Vector((c.x, c.y - yc, 0.0)); r = d.length
+        if r < 1e-4: continue
+        d /= r
+        hit = b.ray_cast(Vector((0.0, yc, WAIST - 0.006)), d)
+        if hit[0] is None: continue
+        want = (hit[0] - Vector((0.0, yc, WAIST - 0.006))).length + 0.006
+        if want > r:
+            k = (want - r) * w
+            c.x += d.x * k; c.y += d.y * k; moved += 1
+    jersey.data.update()
+    return moved
+print('jersey blouse:', blouse())
 
 # Eyes and a face (Dec 3, toward madden04.*: faces read through the facemask). MakeHuman's own eyeball meshes (CC0, the
 # helper-l/r-eye groups of base.obj) with a white, an iris and a pupil looking straight ahead, riding the head bone; on the
@@ -1051,10 +1095,22 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'player_base.glb'), export_
 if '--no-render' not in sys.argv:
     scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 24
     # Standard view transform: the default (AgX) washed the navy jersey out to light blue; team colors should read strong.
-    scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'; scene.view_settings.exposure = -0.55
+    scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'; scene.view_settings.exposure = -0.8
     scene.render.resolution_x, scene.render.resolution_y = 520, 760
     world = bpy.data.worlds.new('W'); scene.world = world; world.use_nodes = True
     world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.08, 0.09, 0.11, 1)
+    # Madden 16 pass: the stadium the game uses lights the model (reflections on the satin, the helmet, the eyes); the
+    # camera still sees the plain backdrop.
+    HDR = os.path.join(ROOT, 'src/assets/env/orlando_stadium_1k.hdr')
+    if os.path.exists(HDR):
+        wn = world.node_tree.nodes; wl = world.node_tree.links
+        env = wn.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(HDR)
+        eb = wn.new('ShaderNodeBackground'); eb.inputs['Strength'].default_value = 0.9
+        wl.new(env.outputs['Color'], eb.inputs['Color'])
+        lp = wn.new('ShaderNodeLightPath'); mx_w = wn.new('ShaderNodeMixShader')
+        wl.new(lp.outputs['Is Camera Ray'], mx_w.inputs['Fac'])
+        wl.new(eb.outputs['Background'], mx_w.inputs[1]); wl.new(wn['Background'].outputs['Background'], mx_w.inputs[2])
+        wl.new(mx_w.outputs['Shader'], wn['World Output'].inputs['Surface'])
     # Stadium-like: a strong key high to one side, a weak fill (folds and muscles need shadow to read), a rim from behind.
     for name, loc, e in (('Key', (2.8, -2.6, 4.2), 900), ('Fill', (-3.2, -2.2, 1.6), 110), ('Rim', (-0.5, 3.2, 3.0), 600)):
         L = bpy.data.lights.new(name, 'AREA'); L.energy = e; L.size = 2.5

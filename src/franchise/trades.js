@@ -169,6 +169,7 @@ export function weeklyOffers(f, teams, rng) {
   ensurePicks(f, teams);
   const me = teams[f.userTeam];
   f.offers = (f.offers || []).filter((o) => o.week === f.week && o.year === f.year); // offers expire after a week
+  if (!me) return []; // a shared online league has no single user team
   const block = me.roster.filter((p) => p.onBlock || p.tradeRequest);
   const targets = [...block];
   if (rng.chance(0.15)) { const star = [...me.roster].filter((p) => p.ovr >= 82 && !p.career).sort(() => rng.next() - 0.5)[0]; if (star) targets.push(star); }

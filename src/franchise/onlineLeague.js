@@ -1,0 +1,107 @@
+// Online franchise with friends (UPDATE 7.0): one shared league, several human-run teams. Pure logic (no network, no DOM):
+// the league is an ordinary franchise (`f`) with `userTeam = -1` and `f.online = { humans: [team indexes] }`. Games
+// between two human teams ("friend games") are played online and their results posted; every other game is quick-simmed
+// when the owner advances the week. Human teams keep the depth charts their players set (`applyMoves`); everything else
+// about them (signings, trades, the offseason) runs like a CPU team for now. The network side is ui/onlineLeague.js.
+import { createFranchise, currentGames, recordGame, simGame, advance, startNextSeason } from './franchise.js';
+import { progressPlayers, finishResigning, cpuFreeAgency, makeDraft, finishDraft, cpuCutDowns } from './offseason.js';
+import { placeInDepth } from '../data/depthChart.js';
+
+export const ONLINE_LEAGUE_VERSION = 1;
+
+/** A new shared league from the current teams. `humans` = the team indexes people run (the owner's first). */
+export function createOnlineLeague(teams, { name = 'Online League', humans = [], seed = 1, quarterMinutes = 5, difficulty = 'pro', year = 2027 } = {}) {
+  const f = createFranchise(teams, { userTeam: -1, name, seed, quarterMinutes, difficulty, year });
+  f.online = { version: ONLINE_LEAGUE_VERSION, humans: [...new Set(humans)] };
+  delete f.needsCut; // nobody's personal cut-down screen: every roster was trimmed like a CPU team's
+  return f;
+}
+
+export const isOnlineLeague = (f) => !!f?.online;
+export const humanTeams = (f) => f?.online?.humans || [];
+export const isHuman = (f, ti) => humanTeams(f).includes(ti);
+
+/** A stable name for a game of the current week / round (results are posted under it). */
+export function gameKey(f, g) {
+  const when = f.phase === 'playoffs' ? `p${f.playoffs.rounds.length}` : `w${f.week}`;
+  return `${f.year}-${when}-${g.home}-${g.away}`;
+}
+
+/** This week's games between two human teams. */
+export const friendGames = (f) => currentGames(f).filter((g) => isHuman(f, g.home) && isHuman(f, g.away));
+
+/** Where the week stands: { games, friend: [{ g, key, done }], waiting: friend games still to play, label }. */
+export function weekStatus(f, results = {}) {
+  const games = currentGames(f);
+  const friend = friendGames(f).map((g) => ({ g, key: gameKey(f, g), done: !!g.score || !!results[gameKey(f, g)] }));
+  return { games, friend, waiting: friend.filter((x) => !x.done), label: weekLabel(f) };
+}
+
+export function weekLabel(f) {
+  if (f.phase === 'regular') return `${f.year} · Week ${f.week + 1} of ${f.weeks}`;
+  if (f.phase === 'playoffs') return `${f.year} · Playoffs, round ${f.playoffs.rounds.length}`;
+  if (f.phase === 'offseason') return `${f.year} · Offseason`;
+  return `${f.year} · Season over`;
+}
+
+/**
+ * Members' moves on their own teams, applied before games are played or simmed: { [team]: { depth: { slot: [ids] } } }.
+ * Unknown ids (released, traded) are dropped; a slot that ends up empty keeps the team's own order.
+ */
+export function applyMoves(f, teams, moves = {}) {
+  for (const [ti, m] of Object.entries(moves)) {
+    const t = teams[+ti];
+    if (!t || !isHuman(f, +ti) || !m?.depth) continue;
+    const ids = new Set(t.roster.map((p) => p.id));
+    for (const [slot, list] of Object.entries(m.depth)) {
+      const keep = (list || []).filter((id) => ids.has(id));
+      if (!keep.length || !t.depth[slot]) continue;
+      t.depth[slot] = [...keep, ...t.depth[slot].filter((id) => !keep.includes(id))];
+    }
+  }
+  return teams;
+}
+
+/**
+ * The owner moves the league on: posted results go in, every other game is simmed (friend games too only with
+ * `simFriendGames`), then the week / round advances, and an offseason runs by itself. Returns { ok, waiting, played, simmed }.
+ */
+export function advanceOnline(f, teams, results = {}, { simFriendGames = false, moves = {} } = {}) {
+  applyMoves(f, teams, moves);
+  const waiting = [];
+  let played = 0, simmed = 0;
+  for (const g of currentGames(f)) {
+    if (g.score) continue;
+    const r = results[gameKey(f, g)];
+    if (r?.score) { recordGame(f, teams, g, r.score, r.lines || {}, r.injuries || []); played++; continue; }
+    if (isHuman(f, g.home) && isHuman(f, g.away) && !simFriendGames) { waiting.push(g); continue; }
+    simGame(f, teams, g); simmed++;
+  }
+  if (waiting.length) return { ok: false, waiting, played, simmed };
+  advance(f, teams);
+  if (f.phase === 'offseason') autoOffseason(f, teams);
+  return { ok: true, waiting, played, simmed };
+}
+
+/** Every offseason step as the CPU would do it, for every team: progression, contracts, free agency, the draft, cut-downs. */
+export function autoOffseason(f, teams) {
+  progressPlayers(f, teams);
+  finishResigning(f, teams);
+  cpuFreeAgency(f, teams);
+  makeDraft(f, teams);
+  finishDraft(f, teams);
+  cpuCutDowns(f, teams);
+  startNextSeason(f, teams);
+}
+
+/** The online game's result in the shape `advanceOnline` takes (from a finished Match, via franchise matchToResult). */
+export function resultFrom(r, injuries = []) {
+  return { score: r.score, lines: r.lines, injuries: injuries.map(({ rid, type, name, weeks, part, severe }) => ({ rid, type, name, weeks, part, severe })) };
+}
+
+/** A member's depth chart as a move (only their own team's slots, ids only). */
+export function depthMove(team) {
+  return { depth: Object.fromEntries(Object.entries(team.depth || {}).map(([k, v]) => [k, [...v]])) };
+}
+
+export { placeInDepth };

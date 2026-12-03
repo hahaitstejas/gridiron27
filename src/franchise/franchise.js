@@ -374,7 +374,8 @@ export function advance(f, teams) {
       if (pt) logTransaction(f, pt);
     }
     // CPU coaches redo their depth charts every week (signings, trades, growth, injuries); yours is yours.
-    teams.forEach((t, i) => { if (i !== f.userTeam) t.depth = buildDepthChart(t.roster); });
+    // (and in a shared online league, each friend's team keeps the chart its player set: onlineLeague.js)
+    teams.forEach((t, i) => { if (i !== f.userTeam && !f.online?.humans?.includes(i)) t.depth = buildDepthChart(t.roster); });
     f.week++;
     if (f.week >= f.weeks) {
       checkSeasonRecords(f);
@@ -396,7 +397,7 @@ export function advance(f, teams) {
     archiveSeason(f, champ); // careers and rings (legacy.js)
     const rec = standings(teams, f.schedule).find((r) => r.team === f.userTeam);
     addNews(f, `${teams[champ].city} ${teams[champ].name} win the ${f.year} ${LEAGUE.championship}!`, 'playoff');
-    f.history.push({ year: f.year, champion: champ, championName: `${teams[champ].city} ${teams[champ].name}`, record: `${rec.w}-${rec.l}${rec.t ? '-' + rec.t : ''}`, madePlayoffs: f.playoffs.seeds.flat().includes(f.userTeam) });
+    f.history.push({ year: f.year, champion: champ, championName: `${teams[champ].city} ${teams[champ].name}`, record: rec ? `${rec.w}-${rec.l}${rec.t ? '-' + rec.t : ''}` : '', madePlayoffs: f.playoffs.seeds.flat().includes(f.userTeam) });
     // A single season ends here; a franchise goes on to the offseason.
     if (f.mode === 'season') { f.phase = 'done'; return true; }
     f.phase = 'offseason';

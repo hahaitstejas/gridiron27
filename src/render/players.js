@@ -652,6 +652,7 @@ export class PlayerRenderer {
     // Interceptions are high-pointed only when the ball was high: remember the ball's last height in the air.
     if (sim?.ball?.state === 'air') this.airY = sim.ball.y;
     if (p.anim === 'pick') { const pk = (this.pickH ||= []); if (!pk[i] || p.animT < pk[i].t - 0.02) pk[i] = { h: this.airY ?? 1.5, t: p.animT }; else pk[i].t = p.animT; PICKH = Math.max(0, Math.min(1, (pk[i].h - 1.55) / 0.75)); }
+    ONFIELD = !!sim && i < sim.players.length; // officials, coaches and the bench keep a plain stand
     const pose = this.blend(i, holdingKick(p, sim) ? 'hold' : p.anim, computePose(p, time, sim), dt);
     const gs = !official && this.gestures?.get(p.id);
     if (gs) {
@@ -1302,8 +1303,9 @@ function stance2(pose, p, sim, time) {
 }
 
 /** Hands never freeze at the line (the user, Dec 3): small, out-of-step movements of each forearm while waiting for the snap. */
+let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 function presnapHands(pose, p, sim, time) {
-  if (sim?.state !== 'presnap') return;
+  if (sim?.state !== 'presnap' || !ONFIELD) return;
   const hp = time * 2.4 + p.id * 2.1;
   for (const [k, a] of pose.arms.entries()) {
     a.elbow += Math.sin(hp * (1 + 0.3 * k) + k * 2) * 0.14;
@@ -1375,8 +1377,8 @@ function computePose(p, time, sim) {
       // all frames (zone defenders settling, receivers sitting in a route, blockers waiting) with dead-still arms. Now: in a live
       // play an athletic ready stance whose hands keep working (reading, adjusting, a hand pointing a man out now and then);
       // between plays a relaxed stand that breathes and sways. Each player has his own rhythm (p.id).
-      const live = sim?.state === 'live';
-      const ph = time + p.id * 0.77;
+      const live = sim?.state === 'live' && ONFIELD;
+      const ph = time + (p.id ?? 0) * 0.77;
       if (live) {
         pose.crouch = -0.11 + Math.sin(ph * 3.1) * 0.012; pose.lean = 0.3; pose.head = -0.15;
         pose.legs[0].hip = pose.legs[1].hip = 0.32; pose.legs[0].knee = pose.legs[1].knee = 0.55;

@@ -462,6 +462,18 @@ def game_cleats():
             w.z = floor + (y - sole_y) * k
             verts.append(w)
         faces = [(I[t], I[t + 1], I[t + 2]) if sx < 0 else (I[t], I[t + 2], I[t + 1]) for t in range(0, len(I), 3)]
+        # Attach it to the leg (the user, Dec 3: "cleats don't look attached"): its opening sat ~4 cm out and ~5 cm forward
+        # of the sock. Slide the shoe so the centre of its opening is right under the bottom of the sock.
+        top_z = max(v.z for v in verts)
+        top = [v for v in verts if v.z > top_z - 0.02]
+        open_c = sum(top, Vector()) / len(top)
+        sv = [v.co for v in socks.data.vertices if (v.co.x > 0) == (sx > 0)]
+        sz = min(c.z for c in sv)
+        ring = [c for c in sv if c.z < sz + 0.012]
+        sock_c = sum(ring, Vector()) / len(ring)
+        shift = Vector((sock_c.x - open_c.x, sock_c.y - open_c.y, 0))
+        verts = [v + shift for v in verts]
+        print(f'cleat {side}: moved {shift.length * 100:.1f} cm to sit under the sock')
         m = bpy.data.meshes.new('Cleat_' + side); m.from_pydata([tuple(v) for v in verts], [], faces); m.update()
         for pl in m.polygons: pl.use_smooth = True
         bm2 = bmesh.new(); bm2.from_mesh(m); bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces); bm2.to_mesh(m); bm2.free()
@@ -840,6 +852,8 @@ if '--no-render' not in sys.argv:
         ('detail_legs', Vector((0, 0, Z_KNEE - 0.05)), 35, 2.6, 0.0, 70),
         ('detail_legs_back', Vector((0, 0, Z_KNEE - 0.05)), 160, 2.2, 0.0, 70),
         ('detail_cleats', Vector((0.0, -0.02, 0.06)), 35, 1.3, 0.35, 70),
+        ('detail_ankle_side', Vector((0.24, 0.0, 0.10)), 90, 0.9, 0.05, 70),
+        ('detail_ankle_front', Vector((0.24, -0.02, 0.10)), 15, 0.9, 0.12, 70),
         ('detail_waist', Vector((0, -0.05, Z_HIP + 0.12)), 10, 1.3, 0.25, 70),
 
     ):

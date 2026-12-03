@@ -517,7 +517,52 @@ try:
     bpy.data.objects.remove(cleats, do_unlink=True)
     cleats = None
 except Exception as e:
-    print('game cleats skipped:', e)
+    print('game cleats skipped:', e); new_cleats = []
+
+# Tongue (Dec 3): the source cleat's lacing area is a deep recess that read as a slot in front of the sock. A grid over the
+# instep, each point lifted to the highest cleat surface around it (the recess's rim), bridges it like a tongue / laces.
+def tongue_for(cl, side):
+    pts = [cl.matrix_world @ v.co for v in cl.data.vertices]
+    A, Bl = jpos('foot_' + side), jpos('ball_' + side)
+    fwd = Vector((Bl.x - A.x, Bl.y - A.y, 0)).normalized(); acr = Vector((-fwd.y, fwd.x, 0))
+    sv = [v.co for v in socks.data.vertices if (v.co.x > 0) == (side == 'l')]
+    sz = min(c.z for c in sv); ring = [c for c in sv if c.z < sz + 0.012]
+    sc = sum(ring, Vector()) / len(ring)
+    along = [(q - sc).dot(fwd) for q in pts]
+    kd = kdtree.KDTree(len(pts))
+    for i, q in enumerate(pts): kd.insert(Vector((q.x, q.y, 0)), i)
+    kd.balance()
+    NA, NC = 14, 7
+    a0, a1 = 0.01, max(along) * 0.5             # from the sock's front edge to past the instep
+    grid = []
+    for i in range(NA):
+        for j in range(NC):
+            t = a0 + (a1 - a0) * i / (NA - 1); c = (j / (NC - 1) - 0.5) * 0.068
+            p = sc + fwd * t + acr * c
+            near = kd.find_range(Vector((p.x, p.y, 0)), 0.014)
+            zs_ = sorted(pts[k].z for _, k, _ in near)
+            z = zs_[int(len(zs_) * 0.85)] if zs_ else p.z   # the rim, not the heel collar's peak
+            z = min(z, sz + 0.002)                            # never above the sock's bottom edge
+            dome = 0.003 * (1 - (2 * j / (NC - 1) - 1) ** 2)
+            grid.append(Vector((p.x, p.y, z + 0.001 + dome)))
+    faces = [(i * NC + j, i * NC + j + 1, (i + 1) * NC + j + 1, (i + 1) * NC + j) for i in range(NA - 1) for j in range(NC - 1)]
+    m = bpy.data.meshes.new('Tongue_' + side); m.from_pydata([tuple(g) for g in grid], [], faces); m.update()
+    for pl in m.polygons: pl.use_smooth = True
+    o = bpy.data.objects.new('Tongue_' + side, m); scene.collection.objects.link(o)
+    bm_ = bmesh.new(); bm_.from_mesh(m)
+    for _ in range(3): bmesh.ops.smooth_vert(bm_, verts=bm_.verts[:], factor=0.5, use_axis_z=True)
+    bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
+    if sum(f.normal.z for f in bm_.faces) < 0: bmesh.ops.reverse_faces(bm_, faces=bm_.faces)
+    bm_.to_mesh(m); bm_.free()
+    sol = o.modifiers.new('T', 'SOLIDIFY'); sol.thickness = 0.004; sol.offset = -1
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=sol.name)
+    m.materials.append(cl.data.materials[0])
+    mw = o.matrix_world.copy(); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'foot_' + side; o.matrix_world = mw
+    return o
+if os.environ.get('G27_TONGUE', '1') == '1':
+    for cl in new_cleats:
+        try: tongue_for(cl, 'l' if cl.name.endswith('_l') else 'r')
+        except Exception as e: print('tongue skipped:', e)
 
 # Clean hems: cut each piece with a flat plane (the body's faces don't line up horizontally, so face-picked edges were ragged).
 from mathutils.bvhtree import BVHTree

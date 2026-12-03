@@ -54,7 +54,8 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    docs/renders/model-2026-12-03-yoke-option.png (road set). A uniform-design choice for the league, so not on by default.
    Known small flaw: the cleat's lacing area is a deep recess that reads as a slot in front of the sock up close (the source
    model has no tongue). Tried a tongue cut from the body's foot (it doesn't line up with the fitted shoe) and filling holes
-   (the shoe has none); fix later with a modeled tongue patch. Invisible at game distance.
+   (the shoe has none). Now a tongue / lace strap bridges it at the rim's height (`tongue_for`, G27_TONGUE=0 turns it off):
+   better, some dark recess still shows in front of it up close. Invisible at game distance.
    Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
    signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.

@@ -58,6 +58,14 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
    signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.
+3b. **Real-time check (Dec 3, ~6 AM):** `tools/blender/bake_player.py -- art/model` bakes every procedural material (knit,
+   satin, trim, numbers, name, seams, skin paint) into color / roughness / normal images on a fresh UV layout and writes
+   `art/model/game/player.glb` (~10 MB, WebP textures, tangents); the helmet is exported as it is. `npm run dev` →
+   http://localhost:5173/tools/modelview/ shows it in three.js with the game's tone mapping and stadium light (dev only, not in
+   any build; `?angle=30&dist=3&y=1.2`, `?nosheen`, `?nonormal`). Screenshot: docs/renders/model-2026-12-03-realtime.png.
+   Learned: three.js's sheen is much stronger than Blender's (it washed the jersey out), so the bake drops it. The helmet's
+   chin cup / strap (vertex colors) come out white in the glb: an export setting, the helmet itself is untouched. ~200k
+   triangles (the helmet alone ~140k): the in-game copy needs a decimated helmet and body.
 4. **Into the game** (plan written Dec 3, 4:30 AM; not started: it needs the user's sign-off on the renders first). Two ways:
    - **A. Reuse the game's pipeline (recommended first):** a `tools/blender/export_game.py` writes the Blender model in the
      format `src/assets/human.json` already has (positions in yards, Y up; MakeHuman bones folded to the game's 13; per-vertex

@@ -121,6 +121,7 @@ SHOTS = [  # name, pose, target height, angle (deg around), distance, height of 
 NAVY, WHITE, PANTS = (0.07, 0.12, 0.32), (0.95, 0.95, 0.95), (0.70, 0.70, 0.69)
 AWAY = {NAVY: (0.93, 0.93, 0.92), WHITE: (0.10, 0.13, 0.26), PANTS: (0.11, 0.14, 0.28), (0.92, 0.92, 0.92): (0.93, 0.93, 0.92),
         (0.02, 0.03, 0.08): (0.62, 0.66, 0.74)}
+if '--dark-gloves' in sys.argv: AWAY.pop((0.92, 0.92, 0.92))
 def close(a, b): return all(abs(x - y) < 0.006 for x, y in zip(a, b))
 def recolor(table, helmet):
     n = 0
@@ -137,6 +138,12 @@ def recolor(table, helmet):
     for o in scene.objects:  # the per-vertex sleeve stripes / trim are mixed in the shader; socks are a plain color
         pass
     return n
+if '--dark-gloves' in sys.argv:  # black gloves with a team-color back (a common modern look)
+    for m in bpy.data.materials:
+        if m.name.startswith('Gloves') and m.use_nodes:
+            for nd in m.node_tree.nodes:
+                if nd.type == 'MIX' and close(tuple(nd.inputs['A'].default_value[:3]), (0.92, 0.92, 0.92)):
+                    nd.inputs['A'].default_value = (0.03, 0.03, 0.035, 1)
 if '--away' in sys.argv:
     print('away colors:', recolor(AWAY, (0.10, 0.13, 0.26)))
     SUFFIX = '_away'

@@ -1182,6 +1182,16 @@ if num_alpha:  # no holes in the twill numbers
     hole_out = hm.outputs['Value']
 else:
     hole_out = hole.outputs['Result']
+# mesh in the body panels (front / back); solid side panels and sleeves (stretch fabric), like the references
+_ptc = jnt.nodes.new('ShaderNodeTexCoord'); _psp = jnt.nodes.new('ShaderNodeSeparateXYZ'); jnt.links.new(_ptc.outputs['Object'], _psp.inputs['Vector'])
+_pab = jnt.nodes.new('ShaderNodeMath'); _pab.operation = 'ABSOLUTE'; jnt.links.new(_psp.outputs['X'], _pab.inputs[0])
+_prm = jnt.nodes.new('ShaderNodeMapRange'); _prm.interpolation_type = 'SMOOTHSTEP'
+_prm.inputs['From Min'].default_value = SH_X * 0.70; _prm.inputs['From Max'].default_value = SH_X * 0.76
+_prm.inputs['To Min'].default_value = 1.0; _prm.inputs['To Max'].default_value = 0.0
+jnt.links.new(_pab.outputs['Value'], _prm.inputs['Value'])
+_pm = jnt.nodes.new('ShaderNodeMath'); _pm.operation = 'MULTIPLY'
+jnt.links.new(hole_out, _pm.inputs[0]); jnt.links.new(_prm.outputs['Result'], _pm.inputs[1])
+hole_out = _pm.outputs['Value']
 dk = jnt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'
 dk.inputs['B'].default_value = (0.68, 0.68, 0.72, 1)
 jnt.links.new(hole_out, dk.inputs['Factor']); jnt.links.new(col_in, dk.inputs['A'])

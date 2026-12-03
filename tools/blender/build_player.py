@@ -639,8 +639,8 @@ num = number_image(NUMBER)
 nuv = jersey.data.uv_layers.new(name='NumberUV')
 jme = jersey.data
 # Regions: (center x, center z, half width, half height, facing y sign) in meters; u/v in 0..1 of the image.
-FRONT_C = Vector((0, 0, Z_SH - 0.20)); BACK_C = Vector((0, 0, Z_SH - 0.17))
-regions = [('front', FRONT_C, 0.125, 0.13, -1), ('back', BACK_C, 0.15, 0.16, 1)]
+FRONT_C = Vector((0, 0, Z_SH - 0.20)); BACK_C = Vector((0, 0, Z_SH - 0.205))
+regions = [('front', FRONT_C, 0.125, 0.13, -1), ('back', BACK_C, 0.14, 0.145, 1)]
 for poly in jme.polygons:
     for li in poly.loop_indices:
         co = jme.vertices[jme.loops[li].vertex_index].co
@@ -685,6 +685,40 @@ nt.links.new(tx.outputs['Color'], num_col.inputs['Factor'])
 nt.links.new(num_col.outputs['Result'], mxn.inputs['B'])
 nt.links.new(tx.outputs['Alpha'], mxn.inputs['Factor'])
 nt.links.new(mxn.outputs['Result'], bsdf.inputs['Base Color'])
+# Name bar on the back (madden16.9): a made-up name in the same font, straight across above the number.
+PLAYER_NAME = os.environ.get('G27_NAME', 'CARTER')
+def name_image(text, w=512, h=96):
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new('L', (w, h), 0); dr = ImageDraw.Draw(im)
+    try: font = ImageFont.truetype(FONT, int(h * 0.86))
+    except OSError: font = ImageFont.load_default()
+    spaced = ' '.join(text)  # letter-spaced like a sewn name plate
+    bb = dr.textbbox((0, 0), spaced, font=font)
+    x = (w - (bb[2] - bb[0])) / 2 - bb[0]; y = (h - (bb[3] - bb[1])) / 2 - bb[1]
+    dr.text((x, y), spaced, fill=255, font=font)
+    return np.asarray(im, np.float32) / 255.0
+nm = name_image(PLAYER_NAME)
+NAME_C, NAME_HW, NAME_HH = Vector((0, 0, Z_SH - 0.036)), 0.16, 0.03
+nmuv = jme.uv_layers.new(name='NameUV')
+for poly in jme.polygons:
+    ok = poly.normal.y > 0.55
+    for li in poly.loop_indices:
+        co = jme.vertices[jme.loops[li].vertex_index].co
+        nmuv.data[li].uv = (0.5 - co.x / (2 * NAME_HW), 0.5 + (co.z - NAME_C.z) / (2 * NAME_HH)) if ok else (-1.0, -1.0)
+    if not ok or any(not (-0.2 < nmuv.data[li].uv[0] < 1.2 and -0.2 < nmuv.data[li].uv[1] < 1.2) for li in poly.loop_indices):
+        for li in poly.loop_indices: nmuv.data[li].uv = (-1.0, -1.0)
+nmi = bpy.data.images.new('NameBar', nm.shape[1], nm.shape[0], alpha=True)
+pxn = np.zeros((nm.shape[0], nm.shape[1], 4), np.float32); pxn[..., 0] = pxn[..., 1] = pxn[..., 2] = 1; pxn[..., 3] = nm
+nmi.pixels.foreach_set(np.flipud(pxn).ravel()); nmi.pack()
+uvm = nt.nodes.new('ShaderNodeUVMap'); uvm.uv_map = 'NameUV'
+txm = nt.nodes.new('ShaderNodeTexImage'); txm.image = nmi; txm.extension = 'CLIP'
+nt.links.new(uvm.outputs['UV'], txm.inputs['Vector'])
+mxm = nt.nodes.new('ShaderNodeMix'); mxm.data_type = 'RGBA'; mxm.inputs['B'].default_value = TRIM_C
+nt.links.new(mxn.outputs['Result'], mxm.inputs['A']); nt.links.new(txm.outputs['Alpha'], mxm.inputs['Factor'])
+nt.links.new(mxm.outputs['Result'], bsdf.inputs['Base Color'])
+tw = nt.nodes.new('ShaderNodeMath'); tw.operation = 'MAXIMUM'
+nt.links.new(tx.outputs['Alpha'], tw.inputs[0]); nt.links.new(txm.outputs['Alpha'], tw.inputs[1])
+TWILL_ALPHA = tw.outputs['Value']  # numbers + name: no mesh holes there
 
 # Pants: axis down each thigh, u = 0 at the front, the stripe at the outside (u = 0.25).
 def pants_axis(co):
@@ -985,10 +1019,7 @@ def node_input(bs, *names):
     return None
 jnt = jersey.data.materials[0].node_tree; jbs = jnt.nodes['Principled BSDF']
 col_in = jbs.inputs['Base Color'].links[0].from_socket
-num_alpha = None
-for l_ in jnt.links:
-    if l_.to_socket == jbs.inputs['Base Color'] and l_.from_node.inputs.get('Factor') and l_.from_node.inputs['Factor'].links:
-        num_alpha = l_.from_node.inputs['Factor'].links[0].from_socket
+num_alpha = TWILL_ALPHA
 tco = jnt.nodes.new('ShaderNodeTexCoord')
 vor = jnt.nodes.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 190; vor.inputs['Randomness'].default_value = 0.0
 jnt.links.new(tco.outputs['Object'], vor.inputs['Vector'])
@@ -1011,7 +1042,7 @@ jb = jnt.nodes.new('ShaderNodeBump'); jb.inputs['Strength'].default_value = 0.15
 jb.invert = True
 jnt.links.new(hole_out, jb.inputs['Height']); jnt.links.new(jb.outputs['Normal'], jbs.inputs['Normal'])
 jbs.inputs['Roughness'].default_value = 0.62  # knit: duller than before, the sheen comes from the pants now
-s_ = node_input(jbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.35)
+s_ = node_input(jbs, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.12)  # more washed the color out
 
 # Pants: satin. Lower roughness, anisotropic highlights running along the leg, a soft sheen at grazing angles.
 pnt = pants.data.materials[0].node_tree; pbs = pnt.nodes['Principled BSDF']
@@ -1137,14 +1168,14 @@ if '--no-render' not in sys.argv:
     if os.path.exists(HDR):
         wn = world.node_tree.nodes; wl = world.node_tree.links
         env = wn.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(HDR)
-        eb = wn.new('ShaderNodeBackground'); eb.inputs['Strength'].default_value = 0.9
+        eb = wn.new('ShaderNodeBackground'); eb.inputs['Strength'].default_value = 0.6
         wl.new(env.outputs['Color'], eb.inputs['Color'])
         lp = wn.new('ShaderNodeLightPath'); mx_w = wn.new('ShaderNodeMixShader')
         wl.new(lp.outputs['Is Camera Ray'], mx_w.inputs['Fac'])
         wl.new(eb.outputs['Background'], mx_w.inputs[1]); wl.new(wn['Background'].outputs['Background'], mx_w.inputs[2])
         wl.new(mx_w.outputs['Shader'], wn['World Output'].inputs['Surface'])
     # Stadium-like: a strong key high to one side, a weak fill (folds and muscles need shadow to read), a rim from behind.
-    for name, loc, e in (('Key', (2.8, -2.6, 4.2), 900), ('Fill', (-3.2, -2.2, 1.6), 110), ('Rim', (-0.5, 3.2, 3.0), 600)):
+    for name, loc, e in (('Key', (2.8, -2.6, 4.2), 620), ('Fill', (-3.2, -2.2, 1.6), 70), ('Rim', (-0.5, 3.2, 3.0), 600)):
         L = bpy.data.lights.new(name, 'AREA'); L.energy = e; L.size = 2.5
         o = bpy.data.objects.new(name, L); o.location = loc; scene.collection.objects.link(o)
         o.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()

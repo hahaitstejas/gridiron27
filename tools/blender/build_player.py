@@ -542,8 +542,11 @@ for _s in ('l', 'r'):
     for f in bmc.faces:
         if on_arm(f): arm_geom.add(f); arm_geom.update(f.edges); arm_geom.update(f.verts)
     bmesh.ops.bisect_plane(bmc, geom=list(arm_geom), plane_co=_p, plane_no=_d)
+    def near_axis(c):  # within the sleeve's radius of the arm's own axis (not the torso side under the armpit)
+        r_ = (c - _a) - _d * (c - _a).dot(_d); return r_.length < 0.08
     gone = [f for f in bmc.faces if (f.calc_center_median().x > 0) == (_s == 'l') and on_arm(f)
-            and (f.calc_center_median() - _p).dot(_d) > 0]
+            and (f.calc_center_median() - _p).dot(_d) > 0 and near_axis(f.calc_center_median())]
+    print('sleeve', _s, 'faces cut off:', len(gone))
     bmesh.ops.delete(bmc, geom=gone, context='FACES')
     bmesh.ops.delete(bmc, geom=[v for v in bmc.verts if not v.link_faces], context='VERTS')
     bmc.to_mesh(jersey.data); bmc.free(); jersey.data.update()
@@ -681,6 +684,9 @@ def number_image(text, w=256, h=256, outline=10):
     return np.asarray(im, np.float32) / 255.0
 num = number_image(NUMBER)
 nuv = jersey.data.uv_layers.new(name='NumberUV')
+# upper-arm weight per jersey vertex: the sleeve numbers go on the sleeve only (they spilled onto the torso under the arm)
+_ua = {jersey.vertex_groups[n].index for n in ('upperarm_l', 'upperarm_r', 'upperarm_twist_l', 'upperarm_twist_r') if n in jersey.vertex_groups}
+ARMW = [sum(g.weight for g in v.groups if g.group in _ua) for v in jersey.data.vertices]
 jme = jersey.data
 # Regions: (center x, center z, half width, half height, facing y sign) in meters; u/v in 0..1 of the image.
 FRONT_C = Vector((0, 0, Z_SH - 0.20)); BACK_C = Vector((0, 0, Z_SH - 0.205))
@@ -697,7 +703,7 @@ for poly in jme.polygons:
                 v = 0.5 + (co.z - c.z) / (2 * hh)
                 uvv = (u, v)
         # TV numbers on the outside of each sleeve, above the stripes (projected sideways onto the sleeve)
-        if abs(co.x) > SH_X * 1.18 and co.z < Z_SH - 0.03 and abs(poly.normal.x) > 0.6:
+        if abs(co.x) > SH_X * 1.18 and co.z < Z_SH - 0.03 and abs(poly.normal.x) > 0.6 and ARMW[jme.loops[li].vertex_index] > 0.5:
             sx = 1 if co.x > 0 else -1
             u = 0.5 + (co.y * sx) / 0.10
             v = 0.5 + (co.z - (Z_SH - 0.07)) / 0.075

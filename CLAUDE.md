@@ -845,7 +845,11 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   their direction (`FALL`). Catch / pick / huddle / clap poses and officials' signals (`sig_*`).
 - `Presentation.frame(session, sim, dt)` returns `{ display, refs, ballAt }` proxies the renderer draws instead of the sim:
   between plays the teams get up, jog to huddles (`HUDDLE_DELAY`), break with a clap and run to the formation during
-  the session's line-up window (`LINEUP_T` in session.js: a human can't snap before it ends). Seven officials (`CREW`)
+  the session's line-up window (`LINEUP_T` 2.0 s in session.js: a human can't snap before it ends). Dec 3: a TV huddle
+  (`huddleSpot`: the QB / the defense's signal caller out front, poses `callplay` / `callsignal`, two curved rows: `huddle` hands on
+  knees in front, `huddle_stand` behind) and a real break (`lineup`: the clap, then each man leaves a beat apart and runs out at a
+  pace that fits his distance, turns into the formation and sets). Films: `tools/shots/huddle.mjs`, `tools/shots/huddle-break.mjs`.
+  Feet: `groundFeet` (players.js) keeps every upright pose's soles on the turf (`tools/shots/feet.mjs` measures it). Seven officials (`CREW`)
   follow the ball, signal touchdowns / incompletions / first downs / flags, and the referee faces the camera to announce
   an enforced penalty (`SIGNAL` per foul type). The sim never sees any of this.
 - Help-ups (presentation.js `helpers` / `helpUp`, pose `helpup`): at the start of a huddle about half the downed players get the nearest

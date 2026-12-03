@@ -58,8 +58,18 @@ for o in meshes:
     tex = nt.nodes.new('ShaderNodeTexImage'); tex.select = True; nt.nodes.active = tex
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     # color: the base color as the material computes it, no lighting
+    # color: the Base Color input routed into an emission shader and baked as EMIT (no light, no occlusion: a DIFFUSE color
+    # pass picked up the facemask's shadow on the chest)
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
+    surf_from = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].is_linked else None
+    em = nt.nodes.new('ShaderNodeEmission')
+    bc = bs.inputs['Base Color']
+    if bc.is_linked: nt.links.new(bc.links[0].from_socket, em.inputs['Color'])
+    else: em.inputs['Color'].default_value = bc.default_value
+    nt.links.new(em.outputs['Emission'], out.inputs['Surface'])
     tex.image = imgs['color']
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, uv_layer='BakeUV')
+    bpy.ops.object.bake(type='EMIT', uv_layer='BakeUV')
+    if surf_from: nt.links.new(surf_from, out.inputs['Surface'])
     tex.image = imgs['rough']
     bpy.ops.object.bake(type='ROUGHNESS', uv_layer='BakeUV')
     tex.image = imgs['normal']

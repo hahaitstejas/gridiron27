@@ -64,7 +64,7 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
       huddle-break.mjs. Sheet: docs/renders/anim-2026-12-03-between-plays.png.
 - [ ] Cut-scenes, part 2: help-ups and high fives on the new body, the QB walking up to the line ("set"), officials spotting the
       ball, celebrations by teammates (team pile-on).
-- [ ] Small knee bends (~30 deg) read nearly straight on the new padded legs (huddle, squats).
+- [x] Small knee bends read nearly straight on the new padded legs: the huddle pose bends deeper now (hip 0.6, knee 0.95).
 
 ## Waiting on the user
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.

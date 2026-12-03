@@ -1896,9 +1896,10 @@ function computePose(p, time, sim) {
       break;
     case 'huddle':
       // Hands on knees in the huddle, listening for the call.
-      pose.crouch = -0.12; pose.lean = 0.55; pose.head = -0.1;
-      pose.legs[0].hip = pose.legs[1].hip = 0.45; pose.legs[0].knee = pose.legs[1].knee = 0.55; pose.legs[0].out = pose.legs[1].out = 0.12;
-      pose.arms[0].pitch = pose.arms[1].pitch = 0.75; pose.arms[0].elbow = pose.arms[1].elbow = 0.25; pose.arms[0].out = pose.arms[1].out = 0.18;
+      // (a deeper bend than before: ~30 degrees read as straight legs on the new padded pants; feet stay on the turf: groundFeet)
+      pose.crouch = -0.2; pose.lean = 0.62; pose.head = -0.12;
+      pose.legs[0].hip = pose.legs[1].hip = 0.6; pose.legs[0].knee = pose.legs[1].knee = 0.95; pose.legs[0].out = pose.legs[1].out = 0.14;
+      pose.arms[0].pitch = pose.arms[1].pitch = 0.95; pose.arms[0].elbow = pose.arms[1].elbow = 0.3; pose.arms[0].out = pose.arms[1].out = 0.2;
       {
         // Alive in the huddle (the user: hands that move): breathing, the hands shift on the knees, now and then one comes off
         // to wipe / adjust and goes back; each player on his own beat.

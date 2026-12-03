@@ -100,6 +100,8 @@ export function watchSocial({ onOnline = null, onChange = null } = {}) {
   if (!state.backend || !state.user) return () => {};
   return state.backend.watchSocial(state.user, { onOnline, onChange });
 }
+/** In an online game (friends see IN A GAME and can watch: { room, vs }) or not (null). Rides on the social channel's presence. */
+export function setPlaying(info) { state.playing = info || null; state.backend?.retrack?.(state.playing); }
 /** A room for one online game: `send(msg)` to the other player, `on(fn)` to hear them. Realtime broadcast (WebRTC signaling + fallback). */
 export const openRoom = (room) => needUser().openRoom(state.user, room);
 
@@ -133,7 +135,9 @@ async function supabaseBackend() {
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: 'g27.auth', autoRefreshToken: true } });
   const ok = (r) => { if (r.error) throw new Error(r.error.message); return r.data; };
   const profile = async (uid) => ok(await sb.from('profiles').select('id, username').eq('id', uid).single());
+  let retrack = null; // re-send this player's presence (setPlaying)
   return {
+    retrack: () => retrack?.(),
     async restore() {
       const { data } = await sb.auth.getSession();
       return data?.session ? profile(data.session.user.id).catch(() => null) : null;
@@ -244,13 +248,19 @@ async function supabaseBackend() {
     async answerChallenge(u, c, status) { ok(await sb.from('challenges').update({ status }).eq('id', c.id)); },
     watchSocial(u, { onOnline, onChange }) {
       const ch = sb.channel('g27-online', { config: { presence: { key: u.id } } });
-      ch.on('presence', { event: 'sync' }, () => onOnline?.(new Set(Object.keys(ch.presenceState()))));
+      // Presence carries what each player is doing: `playing` = { room, vs } while in an online game (spectators join that room).
+      ch.on('presence', { event: 'sync' }, () => {
+        const ps = ch.presenceState();
+        onOnline?.(new Set(Object.keys(ps)), new Map(Object.entries(ps).map(([k, v]) => [k, v?.[v.length - 1]?.playing || null])));
+      });
       if (onChange) {
         ch.on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => onChange('friends'));
         ch.on('postgres_changes', { event: '*', schema: 'public', table: 'challenges' }, (e) => onChange('challenges', e.new || e.old));
       }
-      ch.subscribe((st) => { if (st === 'SUBSCRIBED') ch.track({ username: u.username, at: Date.now() }); });
-      return () => { sb.removeChannel(ch); };
+      const track = () => ch.track({ username: u.username, at: Date.now(), playing: state.playing || null });
+      ch.subscribe((st) => { if (st === 'SUBSCRIBED') track(); });
+      retrack = () => track().catch?.(() => {});
+      return () => { retrack = null; sb.removeChannel(ch); };
     },
     openRoom(u, room) {
       const ch = sb.channel(`g27-room-${room}`, { config: { broadcast: { self: false, ack: false }, presence: { key: u.id } } });

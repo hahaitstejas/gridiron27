@@ -383,7 +383,14 @@ sent in `Lockstep.sent` until acked, and a side stuck on a missing tick sends `n
 there in 60-tick chunks (`resend`). A long silence no longer ends the game: the HUD says CONNECTION TO X LOST · RECONNECTING
 (Menu → Leave Game ends it) and play carries on when messages flow again ("Reconnected" ticker). tests/netplay.test.js plays
 6000 ticks with 15% of messages lost plus a 3-second total dropout: stays in sync (without re-sends it stalls after 8 ticks).
-Not yet: rejoining after a page reload (would need the whole input history), spectators.
+Spectators (Dec 2026): while in an online game, `setPlaying({ room, vs })` (backend.js) rides on the social channel's
+presence, so friends see IN A GAME · vs on the Friends screen and get Watch Their Game (`OnlineGameFlow.watch`). The watcher
+joins the game room and sends `watch`; the host (`link.host`, the challenger) answers with the setup in 60 KB `specSetup` pieces
+and the input log so far (`link.log`: Lockstep `take().raw` = [tick, a0, c0, a1, c1] per tick), then `streamToWatchers` (main.js)
+sends what's new about twice a second, packed (`packLog`: a frame equal to the one before goes as 0). All over the room
+broadcast, never the players' direct channel. main.js `startWatch` / `watchGame` run the same GameSession from the log (catch-up
+at up to 4x when joining late, Menu / B leaves; no head-to-head or league result for watchers). tests/netplay.test.js: the
+host log packed into messages replays into a third session identical tick for tick. Not yet: rejoining after a page reload.
 
 ### Online franchise with friends (UPDATE 7.0, docs/online-franchise.md)
 Online → Leagues (`ui/onlineLeague.js` `OnlineLeagueUI`): one shared league in the cloud, each friend runs a team. The league is a

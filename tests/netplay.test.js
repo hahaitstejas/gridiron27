@@ -9,6 +9,7 @@ import { GameSession } from '../src/game/session.js';
 import { listOffPlays, listDefPlays, mirrorOffPlay, getOffPlay } from '../src/data/playbook.js';
 import { emptyFrame, BUTTONS } from '../src/input/actions.js';
 import { Lockstep, encodeFrame, decodeFrame, stateHash } from '../src/online/netplay.js';
+import { packLog, unpackLog } from '../src/ui/onlineGame.js';
 
 const league = generateLeagueRosters(defaultTeams(), 2027);
 const copyTeam = (t) => JSON.parse(JSON.stringify(t));
@@ -36,6 +37,7 @@ describe('online lockstep', () => {
       send: (m) => { if (!lost(step)) wire[1 - me].push([step + 1 + net.int(0, 9), JSON.parse(JSON.stringify(m))]); } }));
     const pick = [new RNG(1), new RNG(2)];
     let ticks = 0, mismatches = 0, calls = 0;
+    const hostLog = []; // what the host streams to spectators
     const blocked = (s, t) => s.needsCallFrom(t) || s.waitingForOffense(t);
     for (step = 0; step < 9000 && ticks < 6000; step++) {
       for (const me of [0, 1]) {
@@ -63,7 +65,8 @@ describe('online lockstep', () => {
         const s = S[me], ls = L[me];
         let n = 0;
         while (ls.ready() && n++ < 3) {
-          const { tick, frames, cmds } = ls.take();
+          const { tick, frames, cmds, raw } = ls.take();
+          if (me === 0) hostLog.push(raw);
           for (const c of cmds) {
             if (c.c !== 'call') continue;
             let base = c.play.side === 'offense' ? listOffPlays(true).find((p) => p.id === c.play.id) : listDefPlays(true).find((p) => p.id === c.play.id);
@@ -80,7 +83,7 @@ describe('online lockstep', () => {
     const n = Math.min(L[0].h.length, L[1].h.length);
     if (process.env.NETDBG) console.log({ n, calls, plays: S[0].plays, score: S[0].match.score, q: S[0].match.quarter, clock: S[0].match.clock, state: S[0].state });
     for (let i = 0; i < n; i++) if (L[0].h[i] !== L[1].h[i]) mismatches++;
-    return { n, calls, mismatches, S, L };
+    return { n, calls, mismatches, S, L, hostLog, mk };
   };
 
   it('two computers stay in sync through play calls, snaps and live plays', () => {
@@ -90,6 +93,36 @@ describe('online lockstep', () => {
     expect(S[0].plays).toBeGreaterThan(2);
     expect(mismatches).toBe(0);
     expect(S[0].match.score).toEqual(S[1].match.score);
+  }, 120000);
+
+  it('a spectator replays the host log (packed into messages) into the same game', () => {
+    const { n, L, hostLog, mk, S } = play();
+    const msgs = [];
+    for (let i = 0; i < hostLog.length; i += 37) msgs.push(JSON.parse(JSON.stringify(packLog(hostLog.slice(i, i + 37)))));
+    const log = new Map();
+    for (const m of msgs) for (const e of unpackLog(m)) log.set(e[0], e);
+    const W = mk(), prev = [null, null], h = [];
+    const blocked = (t) => W.needsCallFrom(t) || W.waitingForOffense(t);
+    for (let t = 0; log.has(t); t++) {
+      const [, a0, c0, a1, c1] = log.get(t);
+      const frames = [decodeFrame(a0, prev[0]), decodeFrame(a1, prev[1])];
+      prev[0] = frames[0]; prev[1] = frames[1];
+      for (const c of [...c0.map((x) => ({ ...x, team: 0 })), ...c1.map((x) => ({ ...x, team: 1 }))]) {
+        if (c.c !== 'call') continue;
+        let base = c.play.side === 'offense' ? listOffPlays(true).find((p) => p.id === c.play.id) : listDefPlays(true).find((p) => p.id === c.play.id);
+        if (c.play.flip) base = mirrorOffPlay(base);
+        W.humanChooseFor(c.team, base);
+      }
+      W.tick(STEP, { perTeam: true, 0: blocked(0) ? null : frames[0], 1: blocked(1) ? null : frames[1] });
+      W.events.length = 0;
+      h.push(stateHash(W));
+    }
+    expect(h.length).toBeGreaterThan(2000);
+    let bad = 0;
+    for (let i = 0; i < Math.min(h.length, L[0].h.length); i++) if (h[i] !== L[0].h[i]) bad++;
+    expect(bad).toBe(0);
+    expect(W.match.score).toEqual(S[0].match.score);
+    expect(JSON.stringify(msgs).length).toBeLessThan(JSON.stringify(hostLog).length); // packing helps
   }, 120000);
 
   it('recovers from lost messages and a 3-second dropout (re-sends) and stays in sync', () => {

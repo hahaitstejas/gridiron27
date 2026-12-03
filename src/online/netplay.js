@@ -125,7 +125,7 @@ export class Lockstep {
     // Commands: home's first, then away's, each in the order sent: the same on both computers.
     const cmds = [...e[0].c.map((c) => ({ ...c, team: 0 })), ...e[1].c.map((c) => ({ ...c, team: 1 }))];
     this.simTick++;
-    return { tick: t, frames, cmds };
+    return { tick: t, frames, cmds, raw: [t, e[0].a, e[0].c, e[1].a, e[1].c] }; // raw: the spectator log
   }
   /** Every 2 s of game, compare a fingerprint of the game state (score, clock, ball, players): a mismatch = out of sync. */
   check(tick, h) {

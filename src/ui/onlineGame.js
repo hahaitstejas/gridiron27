@@ -6,7 +6,7 @@ import { el } from './nav.js';
 import { notice } from './dialog.js';
 import { serializeLeague } from '../data/league.js';
 import { overall } from '../data/positions.js';
-import { sendChallenge, answerChallenge, openRoom, currentUser, listChallenges } from '../online/backend.js';
+import { sendChallenge, answerChallenge, openRoom, currentUser, listChallenges, setPlaying } from '../online/backend.js';
 import { Lockstep, connect } from '../online/netplay.js';
 
 // Settings that shape the game itself (the same on both computers). Everything else stays each player's own.
@@ -118,17 +118,65 @@ export class OnlineGameFlow {
         if (m.t === 'ready' && host) { conn.send({ t: 'start' }); begin(); return; }
         if (m.t === 'start' && !host) { begin(); return; }
         if (m.t === 'st') { link.peer = m.s; link.ls.lastHeard = performance.now(); return; }
+        if (m.t === 'watch') { if (host && started) this.addWatcher(link, m); return; }
+        if (/^spec/.test(m.t || '')) return; // meant for spectators
         if (m.t === 'bye') { link.bye = true; link.onBye?.(); }
         if (m.t === 'declined' && host && !started) { notice(`${otherName} said no this time.`).then(cancel); }
       },
     });
-    link = { conn, me, other: otherName, challenge: c, setup, round: 0, ls: null };
+    link = { conn, room, host, me, other: otherName, challenge: c, setup, round: 0, ls: null, log: [], watchers: new Map() };
     link.ls = this.lockstep(link, me);
     // The joiner keeps saying ready until the challenger starts (the first message can beat the challenger into the room).
     if (!host) { conn.send({ t: 'ready' }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready' }); }, 1000); }
   }
 
   lockstep(link, me) { return new Lockstep({ me, send: (m) => link.conn.send({ ...m, r: link.round }) }); }
+
+  /**
+   * Spectators (Dec 2026): a friend joins the game room and says `watch`; the host (the challenger) sends the game setup
+   * (in pieces: it can be a few hundred KB) and the input log so far, then streams the log as the game goes (main.js
+   * `streamToWatchers`). The game is deterministic, so the watcher runs the same game from the same inputs. All of it goes
+   * over the room (broadcast), never the players' direct channel.
+   */
+  addWatcher(link, m) {
+    if (link.watchers.has(m.id)) return; // asked again before the setup arrived: it's on its way
+    link.watchers.set(m.id, m.name || 'A friend');
+    const text = JSON.stringify(link.setup);
+    const CH = 60000, n = Math.ceil(text.length / CH);
+    for (let i = 0; i < n; i++) link.room.send({ t: 'specSetup', to: m.id, r: link.round, i, n, s: text.slice(i * CH, (i + 1) * CH) });
+    for (let i = 0; i < link.log.length; i += 900) link.room.send({ t: 'specLog', to: m.id, r: link.round, e: packLog(link.log.slice(i, i + 900)) });
+    link.onWatcher?.(m.name || 'A friend');
+  }
+
+  /** Watch a friend's online game: join its room, ask the host for the game, then main.js runs it (`ctx.startWatch`). */
+  async watch(game, name, back = () => this.ctx.back()) {
+    const S = this.ctx.screens;
+    const me = currentUser();
+    let room = null, done = false, timer = null;
+    const cancel = () => { done = true; clearInterval(timer); room?.close(); back(); };
+    screen(S, 'Watch', `Joining ${name}'s game…`, cancel, game.vs || '');
+    try { room = openRoom(game.room); await room.ready; } catch (e) { await notice(e.message, { title: "Couldn't reach the game" }); back(); return; }
+    if (done) { room.close(); return; }
+    const parts = [];
+    const w = { room, log: new Map(), round: null, setup: null, ended: false, lastHeard: performance.now() };
+    room.on((m) => {
+      if (!m || done) return;
+      w.lastHeard = performance.now();
+      if (m.t === 'specSetup' && m.to === me.id) {
+        parts[m.i] = m.s;
+        if (!w.setup && parts.filter((x) => x != null).length === m.n) {
+          w.setup = JSON.parse(parts.join('')); w.round = m.r || 0;
+          clearInterval(timer);
+          this.ctx.startWatch(w.setup, w, name);
+        }
+      } else if (m.t === 'specLog' && (!m.to || m.to === me.id) && (w.round == null || (m.r || 0) === w.round)) {
+        for (const e of unpackLog(m.e)) if (!w.log.has(e[0])) w.log.set(e[0], e);
+      } else if (m.t === 'bye' || m.t === 'over') w.ended = true;
+    });
+    const ask = () => room.send({ t: 'watch', id: me.id, name: me.username });
+    ask(); timer = setInterval(() => { if (!w.setup) ask(); }, 2000);
+    setTimeout(() => { if (!w.setup && !done) { cancel(); notice(`${name}'s game didn't answer (it may have just ended).`, { title: 'Watch' }); } }, 20000);
+  }
 
   /**
    * Rematch (UPDATE 6.1): the final screen's Rematch asks the other side over the same room; when both have asked, both
@@ -163,8 +211,28 @@ export class OnlineGameFlow {
     const l = this.link;
     if (!l) return;
     this.link = null;
-    try { l.ls.flush(); l.conn.send({ t: reason }); } catch { /* closed */ }
+    setPlaying(null);
+    try { l.ls.flush(); l.conn.send({ t: reason }); if (l.watchers?.size) l.room.send({ t: 'bye' }); } catch { /* closed */ }
     setTimeout(() => l.conn.close(), 400);
     answerChallenge(l.challenge, 'done').catch(() => {});
   }
+}
+
+/** Input log entries [tick, a0, c0, a1, c1] → a message: a frame the same as the one before it (same team) goes as 0. */
+export function packLog(entries) {
+  let p0, p1;
+  return entries.map(([t, a0, c0, a1, c1]) => {
+    const k0 = JSON.stringify(a0), k1 = JSON.stringify(a1);
+    const e = [t, k0 === p0 ? 0 : a0, c0?.length ? c0 : 0, k1 === p1 ? 0 : a1, c1?.length ? c1 : 0];
+    p0 = k0; p1 = k1;
+    return e;
+  });
+}
+export function unpackLog(packed) {
+  let a0 = null, a1 = null;
+  return packed.map(([t, x0, c0, x1, c1]) => {
+    if (x0 !== 0) a0 = x0;
+    if (x1 !== 0) a1 = x1;
+    return [t, a0, c0 || [], a1, c1 || []];
+  });
 }

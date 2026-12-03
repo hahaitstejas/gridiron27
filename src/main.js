@@ -31,13 +31,13 @@ import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
-import { OnlineGameFlow, teamsFromWire } from './ui/onlineGame.js';
+import { OnlineGameFlow, teamsFromWire, packLog } from './ui/onlineGame.js';
 import { OnlineLeagueUI } from './ui/onlineLeague.js';
-import { stateHash } from './online/netplay.js';
+import { stateHash, decodeFrame } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
 import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
-import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult } from './online/backend.js';
+import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying } from './online/backend.js';
 import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
@@ -210,7 +210,7 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
-  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list() });
+  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name) });
 // Online franchise with friends (UPDATE 7.0): Online → Leagues.
 const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
   challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
@@ -397,7 +397,7 @@ function startGame(p, opts = {}) {
   });
   session.franchiseGame = opts.franchise || null;
   session.p1Team = opts.online ? opts.online.me : cfg.side === '2p' ? (cfg.p1Team ?? 0) : 0;
-  session.online = opts.online ? { me: opts.online.me, other: opts.online.other, league: opts.online.league || null } : null;
+  session.online = opts.online ? { me: opts.online.me, other: opts.online.other, league: opts.online.league || null, watch: !!opts.online.watch } : null;
   hud.onlineTeam = opts.online ? opts.online.me : null;
   netAcc = 0; netWaitT = 0;
   // Uniforms for this game (Team Select → side menu; franchise games: home / away).
@@ -643,13 +643,14 @@ function showFinal() {
   screens.extraButtons = null;
   const g = session.franchiseGame, tg = session.tournamentGame;
   const done = g ? () => { const m = session.match, inj = session.injuries; leaveGame(); franchiseUI.recordPlayed(g, m, inj); }
-    : tg ? () => { const m = session.match; leaveGame(); tournamentUI.recordPlayed(tg, m); } : toMenu;
+    : tg ? () => { const m = session.match; leaveGame(); tournamentUI.recordPlayed(tg, m); }
+      : session.online?.watch ? () => { session.watchLink?.room.close(); toMenu(); } : toMenu;
   const hl = session.highlights || [];
   screens.gameOver(session, {
-    onDone: done, doneLabel: 'Finish Game', restartLabel: session.online ? 'Rematch' : 'Restart',
+    onDone: done, doneLabel: 'Finish Game', restartLabel: session.online && !session.online.watch ? 'Rematch' : 'Restart',
     onStats: () => statsScreen(screens, session.match, { onBack: showFinal }),
     onHighlights: hl.length ? () => { app = 'replay'; startReplay(true, { items: hl, i: 0, onEnd: () => { app = 'over'; showFinal(); } }); } : null,
-    onRestart: session.online ? () => {
+    onRestart: session.online?.watch ? null : session.online ? () => {
       // Online: ask for a rematch over the same connection; it starts when both have asked.
       if (!onlineFlow.link || onlineFlow.link.bye) { notice(`${session.online.other} has left.`); return; }
       onlineFlow.requestRematch();
@@ -963,8 +964,8 @@ function onSessionEvent(e) {
   else if (e.type === 'juked' && session.isHuman?.(session.sim?.players[e.by]?.team)) hud.ticker('Juked him!');
   else if (e.type === 'kickBlocked') hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
   else if (e.type === 'gameOver') {
-    if (session?.online) recordHeadToHead(session.online.other, session.match.score, session.online.me);
-    if (session?.online?.league) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
+    if (session?.online && !session.online.watch) recordHeadToHead(session.online.other, session.match.score, session.online.me);
+    if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     app = 'over';
     hideCalls();
     setTimeout(() => { if (app === 'over' && session) { hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : 2500);
@@ -999,6 +1000,7 @@ const onlineFlow = new OnlineGameFlow({
   screens, teams, prefs, mirrorTeam,
   playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false }); },
   back: () => onlineUI.friends(0, toMenu),
+  startWatch: (setup, w, name) => startWatch(setup, w, name),
   start: (setup, me, link, rematch = false) => {
     if (rematch && session?.online) { keepLink = true; leaveGame(); keepLink = false; }
     link.onBye = () => {
@@ -1009,6 +1011,11 @@ const onlineFlow = new OnlineGameFlow({
     const lg = setup.league ? { ...(setup.opts || {}) } : {};
     startGame({ ...setup.p }, { ...lg, online: { me, other: link.other, teams: teamsFromWire(setup.teams), league: setup.league || null }, seed: setup.seed, noIntro: true });
     hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team${rematch ? ' (rematch: sides swapped)' : ''}`);
+    // Friends see IN A GAME (and can watch it); the host tells you when someone starts watching.
+    const tw = teamsFromWire(setup.teams);
+    setPlaying({ room: link.challenge.room, vs: `${tw[1].abbr} at ${tw[0].abbr}` });
+    link.log = []; link.logSent = 0;
+    link.onWatcher = (name) => hud.ticker(`${name} is watching this game`);
     link.onRematchAsk = () => {
       if (app !== 'over') return;
       confirmBox(`${link.other} wants a rematch (same teams, sides swapped).`, { yes: 'Rematch', no: 'Not Now', title: 'Rematch?' })
@@ -1068,6 +1075,52 @@ function netNote(on, text = 'WAITING FOR YOUR OPPONENT…') {
   n.textContent = text;
   n.classList.toggle('hidden', !on);
 }
+// Spectators: the host sends what's new in the input log to the room about twice a second (only while someone watches).
+function streamToWatchers(link) {
+  if (!link.host || !link.watchers?.size || link.log.length - link.logSent < 30) return;
+  link.room.send({ t: 'specLog', r: link.round, e: packLog(link.log.slice(link.logSent)) });
+  link.logSent = link.log.length;
+}
+// Watching a friend's online game: the same game from the host's input log (online/netplay.js frames + commands), a beat
+// behind. Catches up at up to 4x after joining late; Menu / B leaves.
+function startWatch(setup, w, name) {
+  const lg = setup.league ? { ...(setup.opts || {}) } : {};
+  startGame({ ...setup.p }, { ...lg, online: { me: null, other: name, teams: teamsFromWire(setup.teams), watch: true }, seed: setup.seed, noIntro: true });
+  w.tick = 0; w.prev = [null, null]; w.idle = 0;
+  session.watchLink = w;
+  hud.ticker(`Watching ${name}'s game (Menu to leave)`);
+}
+function watchGame(f, dt) {
+  const w = session.watchLink;
+  const leave = () => { w.room.close(); leaveGame(); onlineUI.friends(0, toMenu); };
+  if (modalOpen()) { modalUpdate(f, dt); return; }
+  if (f.pressed.Menu || f.pressed.B) {
+    input.consume();
+    confirmBox(`Stop watching ${session.online.other}'s game?`, { yes: 'Stop Watching', no: 'Keep Watching' }).then((y) => { if (y && session?.online?.watch) leave(); });
+    return;
+  }
+  input.consume();
+  for (const e of session.events.splice(0)) onSessionEvent(e);
+  let ahead = 0;
+  for (let t = w.tick; w.log.has(t) && ahead < 400; t++) ahead++;
+  const rate = ahead > 180 ? 4 : ahead > 60 ? 1.5 : 1; // join late → catch up, then a steady beat behind
+  netAcc = Math.min(netAcc + dt * rate, STEP * 16);
+  const blocked = (t) => session.needsCallFrom(t) || session.waitingForOffense(t);
+  let steps = 0;
+  while (netAcc >= STEP && w.log.has(w.tick) && app === 'game') {
+    const [, a0, c0, a1, c1] = w.log.get(w.tick);
+    w.log.delete(w.tick);
+    const frames = [decodeFrame(a0, w.prev[0]), decodeFrame(a1, w.prev[1])];
+    w.prev = frames;
+    for (const c of [...(c0 || []).map((x) => ({ ...x, team: 0 })), ...(c1 || []).map((x) => ({ ...x, team: 1 }))]) applyNetCmd(c);
+    for (const e of session.events.splice(0)) onSessionEvent(e);
+    session.tick(STEP, { perTeam: true, 0: blocked(0) ? null : frames[0], 1: blocked(1) ? null : frames[1] });
+    for (const e of session.events.splice(0)) onSessionEvent(e);
+    w.tick++; netAcc -= STEP; steps++;
+  }
+  w.idle = steps ? 0 : w.idle + dt;
+  netNote(w.idle > 1 && app === 'game', w.ended ? 'THE GAME ENDED · MENU TO LEAVE' : 'WATCHING · WAITING FOR THE GAME…');
+}
 function netGame(f, dt) {
   const link = onlineFlow.link;
   if (!link) { leaveGame(); toMenu(); return; }
@@ -1105,7 +1158,8 @@ function netGame(f, dt) {
   const blocked = (t) => session.needsCallFrom(t) || session.waitingForOffense(t);
   while (netAcc >= STEP && steps < 8) {
     if (!ls.ready()) break;
-    const { tick, frames, cmds } = ls.take();
+    const { tick, frames, cmds, raw } = ls.take();
+    if (link.host) link.log.push(raw); // the spectator log (onlineGame.js addWatcher)
     for (const c of cmds) applyNetCmd(c);
     for (const e of session.events.splice(0)) onSessionEvent(e);
     session.tick(STEP, { perTeam: true, 0: blocked(0) ? null : frames[0], 1: blocked(1) ? null : frames[1] });
@@ -1118,6 +1172,7 @@ function netGame(f, dt) {
   // Stalled on the other side's input: say so after a moment; give up after a long silence.
   netWaitT = steps ? 0 : netWaitT + dt;
   const why = { paused: `${link.other.toUpperCase()} PAUSED THE GAME`, halftime: `${link.other.toUpperCase()} IS AT HALFTIME`, over: 'GAME OVER', replay: `${link.other.toUpperCase()} IS WATCHING A REPLAY` }[link.peer] || 'WAITING FOR YOUR OPPONENT…';
+  streamToWatchers(link);
   // Silence (no messages at all, not even the 5 s status) = the connection dropped. Keep waiting: lost inputs are asked for
   // again when it comes back (netplay.js `need`) and the game carries on by itself; Menu → Leave Game ends it.
   const lostFor = ls.silence();
@@ -1165,6 +1220,9 @@ function frameBody(now) {
     consumed = true;
   } else if (app === 'replay' && replay) {
     updateReplay(f, dt);
+    consumed = true;
+  } else if (app === 'game' && session && session.online?.watch) {
+    watchGame(f, dt);
     consumed = true;
   } else if (app === 'game' && session && session.online) {
     netGame(f, dt);

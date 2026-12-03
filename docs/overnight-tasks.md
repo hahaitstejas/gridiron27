@@ -13,7 +13,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 ## 2. Online game fixes
 - [x] Reconnect after a dropped connection: acks + re-sends of lost inputs, the game waits through a dropout (no 25 s
       cut-off) and carries on by itself; tested with 15% message loss + a 3 s blackout, still in sync.
-- [ ] Spectators: a friend can watch an online game (read-only; receives the inputs, runs the same sim).
+- [x] Spectators: Friends → Watch Their Game (IN A GAME via presence); the host streams the input log, the watcher runs the
+      same game (catches up when joining late). Unit test: replay identical tick for tick; 3-tab mock check works.
 
 ## 3. UPDATE 7.0: online franchise with friends (the big one)
 - [x] Design: `docs/online-franchise.md`.

@@ -321,7 +321,8 @@ export class OnlineUI {
     // Live: someone comes online / a request or challenge arrives → redraw (only while this screen is up).
     this.stopSocial?.();
     this.stopSocial = onSocial(() => { if (S.root.querySelector('.fr-screen') && !S.root.querySelector('.rx-actions')) this.friends(S.nav.index); });
-    const status = (f) => (online.has(f.user.id) ? 'ONLINE NOW' : f.user.last_seen ? `seen ${ago(f.user.last_seen)}` : 'offline');
+    const playing = (f) => social.playing.get(f.user.id) || null;
+    const status = (f) => (playing(f) ? `IN A GAME${playing(f).vs ? ` · ${playing(f).vs}` : ''}` : online.has(f.user.id) ? 'ONLINE NOW' : f.user.last_seen ? `seen ${ago(f.user.last_seen)}` : 'offline');
     const row = (cells, cls, act) => { const r = el(`div.rt-row${cls}`, {}, cells.map((c, k) => el(`span.rt-c${k === 0 ? '.name' : ''}`, { text: String(c) }))); r.activate = act; return r; };
     const rows = [];
     const sect = (title) => rows.push(Object.assign(el('div.fr-sect', { text: title }), { skip: true }));
@@ -370,6 +371,8 @@ export class OnlineUI {
     } else if (f.status === 'accepted') {
       if (sentCh) list.push(['Cancel Challenge', async () => { try { await answerChallenge(sentCh, 'cancelled'); } catch (e) { await notice(e.message); } back(); }]);
       else list.push(['Challenge', () => this.ctx.onChallenge?.(f.user), 'Pick the teams and send an online game invite']);
+      const game = social.playing.get(f.user.id);
+      if (game?.room) list.unshift(['Watch Their Game', () => this.ctx.onWatch?.(game, name), game.vs ? `Live: ${game.vs}` : 'Follow their online game live']);
       list.push(['Remove Friend', async () => {
         if (!await confirmBox(`Remove ${name} from your friends?`, { yes: 'Remove', danger: true })) { back(); return; }
         try { await removeFriend(f); } catch (e) { await notice(e.message); }
@@ -516,7 +519,7 @@ export class OnlineUI {
 
 /** League autosaves back up to the cloud while signed in (at most once every 20 s per save). */
 // The social hub (one Realtime channel per signed-in player): who is online now, and changes to friendships / challenges.
-const social = { online: new Set(), fns: new Set(), stop: null };
+const social = { online: new Set(), playing: new Map(), fns: new Set(), stop: null };
 const emitSocial = (kind, row) => { for (const fn of social.fns) { try { fn(kind, row); } catch { /* a screen gone */ } } };
 export function onSocial(fn) { social.fns.add(fn); return () => social.fns.delete(fn); }
 /** Start at boot: follows sign-in / sign-out; `onChallenge(row)` fires when a friend challenges you. Heartbeat = last_seen. */
@@ -526,7 +529,12 @@ export function startSocial(onChallenge) {
     if (!u) return;
     touchSeen();
     social.stop = watchSocial({
-      onOnline: (ids) => { const was = [...social.online].sort().join(); social.online = ids; if (was !== [...ids].sort().join()) emitSocial('online'); },
+      onOnline: (ids, playing) => {
+        const key = (set, map) => [...set].sort().map((k) => `${k}:${map?.get(k)?.room || ''}`).join();
+        const was = key(social.online, social.playing);
+        social.online = ids; social.playing = playing || new Map();
+        if (was !== key(ids, social.playing)) emitSocial('online');
+      },
       onChange: (kind, row) => { emitSocial(kind, row); if (kind === 'challenges' && row?.to_user === u.id && row.status === 'pending') onChallenge?.(row); },
     });
   });

@@ -1015,6 +1015,42 @@ if EYE_C:
     tc = snt.nodes.new('ShaderNodeTexCoord'); nz = snt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 2
     bp = snt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.06
     snt.links.new(tc.outputs['Object'], nz.inputs['Vector']); snt.links.new(nz.outputs['Fac'], bp.inputs['Height']); snt.links.new(bp.outputs['Normal'], sb.inputs['Normal'])
+    # Skin variation and stubble (madden16.13): a blotchy tone (redder cheeks / nose, a touch darker elsewhere) and a fine
+    # dark stubble speckle on the jaw / chin / upper lip, from a per-vertex "Beard" mask and a fine noise in the shader.
+    bd = body.data.color_attributes.new('Beard', 'FLOAT_COLOR', 'POINT')
+    for i, v in enumerate(bv):
+        co = v.co; w = 0.0
+        if wsum(i, ('head', 'neck')) > 0.4 and co.y < E.y + 0.06:
+            below = smooth01(E.z - 0.055, E.z - 0.085, co.z) if False else 1 - smooth01(E.z - 0.085, E.z - 0.05, co.z)
+            lip = math.exp(-((co.z - (E.z - 0.060)) / 0.006) ** 2) * max(0.0, 1 - (co.x / 0.024) ** 2)
+            w = max(below * smooth01(E.z - 0.20, E.z - 0.15, co.z), 0.8 * lip)
+            w *= 1 - math.exp(-((co.z - (E.z - 0.074)) / 0.005) ** 2) * max(0.0, 1 - (co.x / 0.024) ** 2)  # not on the lips
+        bd.data[i].color = (w, w, w, 1)
+    ba = snt.nodes.new('ShaderNodeAttribute'); ba.attribute_name = 'Beard'
+    bn = snt.nodes.new('ShaderNodeTexNoise'); bn.inputs['Scale'].default_value = 2600; bn.inputs['Detail'].default_value = 0
+    snt.links.new(tc.outputs['Object'], bn.inputs['Vector'])
+    bth = snt.nodes.new('ShaderNodeMapRange'); bth.inputs['From Min'].default_value = 0.42; bth.inputs['From Max'].default_value = 0.56
+    snt.links.new(bn.outputs['Fac'], bth.inputs['Value'])
+    bmul = snt.nodes.new('ShaderNodeMath'); bmul.operation = 'MULTIPLY'
+    snt.links.new(ba.outputs['Fac'], bmul.inputs[0]); snt.links.new(bth.outputs['Result'], bmul.inputs[1])
+    bmul2 = snt.nodes.new('ShaderNodeMath'); bmul2.operation = 'MULTIPLY'; bmul2.inputs[1].default_value = 0.8
+    snt.links.new(bmul.outputs['Value'], bmul2.inputs[0])
+    shadow = snt.nodes.new('ShaderNodeMath'); shadow.operation = 'MULTIPLY'; shadow.inputs[1].default_value = 0.30  # a soft five o'clock shadow too
+    snt.links.new(ba.outputs['Fac'], shadow.inputs[0])
+    btot = snt.nodes.new('ShaderNodeMath'); btot.operation = 'ADD'; btot.use_clamp = True
+    snt.links.new(bmul2.outputs['Value'], btot.inputs[0]); snt.links.new(shadow.outputs['Value'], btot.inputs[1])
+    bmx = snt.nodes.new('ShaderNodeMix'); bmx.data_type = 'RGBA'; bmx.inputs['B'].default_value = (0.05, 0.035, 0.03, 1)
+    snt.links.new(mx_.outputs['Result'], bmx.inputs['A']); snt.links.new(btot.outputs['Value'], bmx.inputs['Factor'])
+    # tone: a large soft noise between a warmer / redder and a slightly darker version of the skin
+    tn_ = snt.nodes.new('ShaderNodeTexNoise'); tn_.inputs['Scale'].default_value = 60; tn_.inputs['Detail'].default_value = 3
+    snt.links.new(tc.outputs['Object'], tn_.inputs['Vector'])
+    tmx = snt.nodes.new('ShaderNodeMix'); tmx.data_type = 'RGBA'; tmx.blend_type = 'MULTIPLY'
+    tmx.inputs['B'].default_value = (1.0, 0.86, 0.82, 1)
+    tf = snt.nodes.new('ShaderNodeMapRange'); tf.inputs['From Min'].default_value = 0.4; tf.inputs['From Max'].default_value = 0.7
+    tf.inputs['To Max'].default_value = 0.6
+    snt.links.new(tn_.outputs['Fac'], tf.inputs['Value']); snt.links.new(tf.outputs['Result'], tmx.inputs['Factor'])
+    snt.links.new(bmx.outputs['Result'], tmx.inputs['A'])
+    snt.links.new(tmx.outputs['Result'], sb.inputs['Base Color'])
 
     # Eye black (madden16.13 / .1): a dark smear on each cheekbone, under the eye.
     for i, v in enumerate(bv):
@@ -1024,10 +1060,10 @@ if EYE_C:
         for ec in EYE_C.values():
             out = 1 if ec.x > 0 else -1
             dx = (co.x - ec.x) * out
-            ex = (dx - 0.002) / 0.016
-            ez = (co.z - (ec.z - eye_r * 2.1)) / 0.0075
-            eb = max(0.0, 1 - abs(ex) ** 4) * math.exp(-ez ** 4) * smooth01(0.1, 0.45, -v.normal.y)
-            k *= 1 - 0.88 * eb
+            ex = (dx - 0.003) / 0.017
+            ez = (co.z - (ec.z - eye_r * 1.95)) / 0.0085
+            eb = max(0.0, 1 - abs(ex) ** 6) * math.exp(-ez ** 8) * smooth01(0.05, 0.3, -v.normal.y)
+            k *= 1 - 0.95 * eb
         if k < 1:
             c_ = fp.data[i].color
             fp.data[i].color = (c_[0] * k, c_[1] * k, c_[2] * k, 1)
@@ -1255,7 +1291,7 @@ if '--no-render' not in sys.argv:
         ('detail_cleats', Vector((0.0, -0.02, 0.06)), 35, 1.3, 0.35, 70),
         ('detail_ankle_side', Vector((0.24, 0.0, 0.10)), 90, 0.9, 0.05, 70),
         ('detail_ankle_front', Vector((0.24, -0.02, 0.10)), 15, 0.9, 0.12, 70),
-        ('detail_face', Vector((0, -0.08, Z_NECK + 0.15)), 12, 0.75, 0.02, 85),
+        ('detail_face', Vector((0, -0.08, Z_NECK + 0.13)), 12, 0.75, -0.04, 85),
         ('detail_waist', Vector((0, -0.05, Z_HIP + 0.12)), 10, 1.3, 0.25, 70),
 
     ):

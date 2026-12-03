@@ -47,6 +47,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] Action renders (`tools/blender/render_action.py`): ready stance, sprint, standing; home + road (`--away`); options
       `--dark-gloves`, shoulder yoke (`G27_YOKE=1`).
 - [x] Real-time: `tools/blender/bake_player.py` → art/model/game/player.glb; `tools/modelview/` (dev) shows it in three.js.
+- [x] Game copy (`--lod`, ~25k triangles, 2.6 MB) and `/tools/modelview/?stadium&lod&team=11&pose=ready`: the model in the
+      game's own stadium in real time (docs/renders/model-2026-12-03-in-stadium.png).
 - [ ] Known: the cleat's lacing recess reads as a slot up close. Into the game (stage 4) after the user signs off.
 
 ## Waiting on the user

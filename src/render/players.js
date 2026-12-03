@@ -1820,10 +1820,22 @@ function computePose(p, time, sim) {
       runLegs(Math.min(1, run));
       pose.arms[1].pitch = 2.2; pose.arms[1].elbow = 0.2;
       break;
-    case 'celebrate':
-      pose.arms[0].pitch = pose.arms[1].pitch = 2.9 + Math.sin(time * 8) * 0.2; pose.arms[0].elbow = pose.arms[1].elbow = 0.2;
-      pose.rootY = Math.abs(Math.sin(time * 6)) * 0.2;
+    case 'celebrate': {
+      // Teammates around the scorer (and the scorer before he picks a celebration): each on his own beat and with his own arms
+      // (they used to bounce in perfect sync, both arms straight up).
+      const id = p.id ?? 0, q = time * (5.2 + (id % 5) * 0.5) + id * 1.9;
+      const hop = Math.max(0, Math.sin(q));
+      pose.rootY = hop * (0.06 + (id % 3) * 0.04); pose.crouch = -0.05 * (1 - hop);
+      pose.legs[0].knee = pose.legs[1].knee = 0.25 * (1 - hop); pose.legs[0].hip = pose.legs[1].hip = 0.15 * (1 - hop);
+      pose.lean = -0.08 + Math.sin(q * 0.5) * 0.05;
+      const style = id % 4;
+      for (const [k, a] of pose.arms.entries()) {
+        const w = Math.sin(q + k * (style === 1 ? Math.PI : 0.4));
+        if (style === 2 && k === 0) { a.pitch = 0.4; a.elbow = 1.4; a.out = 0.3; continue; } // one fist pumping, the other down
+        a.pitch = 2.5 + w * 0.35; a.elbow = 0.3 + Math.max(0, -w) * 0.6; a.out = 0.25 + (style === 3 ? 0.5 : 0) + w * 0.05;
+      }
       break;
+    }
     // ---- touchdown celebrations (scorer) ----
     case 'cel_spike': {
       // Wind up and spike the ball, then arms out.

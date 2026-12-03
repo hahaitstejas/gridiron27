@@ -325,7 +325,7 @@ def shape_jersey(o):
             c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)
         # square shoulder caps: push out sideways over the deltoid at pad height
         cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_SH - 0.12, Z_SH - 0.02, c.z)
-        c.x += (1 if c.x > 0 else -1) * 0.04 * cap
+        c.x += (1 if c.x > 0 else -1) * 0.026 * cap  # Dec 3: rounder (madden16.13), was 0.04
     me.update()
     # Plain (Laplacian) smoothing: the corrective kind keeps the body's detail, which is exactly the chest we want gone.
     sm = o.modifiers.new('Smooth2', 'SMOOTH'); sm.iterations = 14; sm.factor = 0.5
@@ -1160,6 +1160,26 @@ wmt = wb.data.materials[0].node_tree.nodes['Principled BSDF']
 wmt.inputs['Base Color'].default_value = (0.025, 0.025, 0.03, 1); wmt.inputs['Roughness'].default_value = 0.7
 for v in wb.data.vertices: v.co = v.co + v.normal * 0.003
 wb.data.update()
+
+# Arm gear (madden16.7 / .9): a black compression sleeve over the left elbow, white tape on the right wrist above the band.
+def arm_piece(name, side, t0, t1, push, color, rough):
+    a, e = jpos('upperarm_' + side), jpos('lowerarm_' + side)
+    h = jpos('hand_' + side)
+    def at(c):  # 0 = shoulder, 1 = elbow, 2 = wrist
+        u = (c - a).dot(e - a) / (e - a).length_squared
+        return u if u <= 1 else 1 + (c - e).dot(h - e) / (h - e).length_squared
+    def keep(f):
+        c = sum((body.data.vertices[v.index].co for v in f.verts), Vector()) / len(f.verts)
+        return (c.x > 0) == (side == 'l') and fw(f, ('upperarm', 'lowerarm')) > 0.5 and t0 - 0.06 < at(c) < t1 + 0.06
+    o = piece(name, keep, lambda v, co, n: push, color, smooth=0, rough=rough)
+    d1 = (e - a).normalized(); d2 = (h - e).normalized()
+    def plane(t):
+        return (a + (e - a) * t, d1) if t <= 1 else (e + (h - e) * (t - 1), d2)
+    p0, n0 = plane(t0); p1, n1 = plane(t1)
+    cut(o, p0, -n0); cut(o, p1, n1)
+    return o
+elbow_sleeve = arm_piece('ElbowSleeve', 'l', 0.72, 1.45, 0.006, (0.02, 0.02, 0.025, 1), 0.55)
+wrist_tape = arm_piece('WristTape', 'r', 1.52, 1.68, 0.0075, (0.93, 0.93, 0.92, 1), 0.85)
 
 # Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
 # hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.

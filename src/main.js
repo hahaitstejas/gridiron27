@@ -1101,13 +1101,15 @@ function netGame(f, dt) {
   // Stalled on the other side's input: say so after a moment; give up after a long silence.
   netWaitT = steps ? 0 : netWaitT + dt;
   const why = { paused: `${link.other.toUpperCase()} PAUSED THE GAME`, halftime: `${link.other.toUpperCase()} IS AT HALFTIME`, over: 'GAME OVER', replay: `${link.other.toUpperCase()} IS WATCHING A REPLAY` }[link.peer] || 'WAITING FOR YOUR OPPONENT…';
-  netNote(netWaitT > 0.6 && app === 'game', ls.desync != null ? 'OUT OF SYNC: RESTART THE GAME' : why);
+  // Silence (no messages at all, not even the 5 s status) = the connection dropped. Keep waiting: lost inputs are asked for
+  // again when it comes back (netplay.js `need`) and the game carries on by itself; Menu → Leave Game ends it.
+  const lostFor = ls.silence();
+  const text = ls.desync != null ? 'OUT OF SYNC: RESTART THE GAME'
+    : lostFor > 6 ? `CONNECTION TO ${link.other.toUpperCase()} LOST · RECONNECTING ${Math.floor(lostFor)} S · MENU TO LEAVE` : why;
+  netNote(netWaitT > 0.6 && app === 'game', text);
   if (ls.desync != null && !link.toldDesync) { link.toldDesync = true; console.warn('online game out of sync at tick', ls.desync); }
-  // A pause or halftime on the other side can be long; only silence (no messages at all) ends the game.
-  if (ls.silence() > 25 && netWaitT > 25 && !link.lost) {
-    link.lost = true;
-    notice(`Lost the connection to ${link.other}.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
-  }
+  if (lostFor > 6 && !link.lostAt) link.lostAt = performance.now();
+  if (lostFor < 2 && link.lostAt) { hud.ticker(`Reconnected to ${link.other}`); link.lostAt = null; }
 }
 
 function frameBody(now) {

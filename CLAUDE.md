@@ -376,7 +376,14 @@ UPDATE 6.1: Menu pauses the game for both (no input goes out; `netStatus` tells 
 `#netwait`, repeated every 5 s so a long pause never looks like a lost connection; only 25 s of real silence ends the game); the
 final screen's Restart is Rematch (`OnlineGameFlow.requestRematch` / `checkRematch`: both ask over the same room, then both start
 the same teams with home / away swapped and a new seed; lockstep messages carry the round `r`, early ones wait in `link.early`);
-head-to-head record per friend (localStorage `g27.h2h`, Friends screen). Not yet: reconnecting after a drop, spectators.
+head-to-head record per friend (localStorage `g27.h2h`, Friends screen).
+Reconnects (Dec 2026): the relay doesn't promise delivery and one lost frame message used to stall the game for good (then end
+it after 25 s). Now every `f` message carries `ack` (the next tick still needed from the other side), each side keeps what it
+sent in `Lockstep.sent` until acked, and a side stuck on a missing tick sends `need` (every 400 ms) → the other re-sends from
+there in 60-tick chunks (`resend`). A long silence no longer ends the game: the HUD says CONNECTION TO X LOST · RECONNECTING
+(Menu → Leave Game ends it) and play carries on when messages flow again ("Reconnected" ticker). tests/netplay.test.js plays
+6000 ticks with 15% of messages lost plus a 3-second total dropout: stays in sync (without re-sends it stalls after 8 ticks).
+Not yet: rejoining after a page reload (would need the whole input history), spectators.
 
 ### Franchise mode (Phase 5, `src/franchise/` + `ui/franchise.js`, `ui/offseason.js`)
 The franchise state is plain JSON stored in the league save (`league.franchise`, `serializeLeague({ franchise })`),

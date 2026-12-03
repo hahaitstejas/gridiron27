@@ -24,13 +24,16 @@ describe('online lockstep', () => {
     expect(g.held.A).toBeCloseTo(STEP);
   });
 
-  it('two computers stay in sync through play calls, snaps and live plays', () => {
+  const play = ({ loss = 0, outage = null } = {}) => {
     const mk = () => new GameSession({ teams: [copyTeam(league[3]), copyTeam(league[9])], settings: { quarterMinutes: 2, penalties: true }, humanTeam: null, humanTeams: [0, 1], seed: 4242 });
     const S = [mk(), mk()];
     const net = new RNG(7);
     const wire = [[], []]; // messages in flight to side i: [deliverAtStep, msg]
     let step = 0;
-    const L = [0, 1].map((me) => new Lockstep({ me, send: (m) => wire[1 - me].push([step + 1 + net.int(0, 9), JSON.parse(JSON.stringify(m))]) }));
+    // A lossy network: `loss` of the messages vanish, and nothing at all gets through during `outage` [from, to) steps.
+    const lost = (st) => (outage && st >= outage[0] && st < outage[1]) || (loss && net.chance(loss));
+    const L = [0, 1].map((me) => new Lockstep({ me, clock: () => step * 1000 * STEP,
+      send: (m) => { if (!lost(step)) wire[1 - me].push([step + 1 + net.int(0, 9), JSON.parse(JSON.stringify(m))]); } }));
     const pick = [new RNG(1), new RNG(2)];
     let ticks = 0, mismatches = 0, calls = 0;
     const blocked = (s, t) => s.needsCallFrom(t) || s.waitingForOffense(t);
@@ -77,10 +80,25 @@ describe('online lockstep', () => {
     const n = Math.min(L[0].h.length, L[1].h.length);
     if (process.env.NETDBG) console.log({ n, calls, plays: S[0].plays, score: S[0].match.score, q: S[0].match.quarter, clock: S[0].match.clock, state: S[0].state });
     for (let i = 0; i < n; i++) if (L[0].h[i] !== L[1].h[i]) mismatches++;
+    return { n, calls, mismatches, S, L };
+  };
+
+  it('two computers stay in sync through play calls, snaps and live plays', () => {
+    const { n, calls, mismatches, S } = play();
     expect(n).toBeGreaterThan(2000);
     expect(calls).toBeGreaterThan(4);
     expect(S[0].plays).toBeGreaterThan(2);
     expect(mismatches).toBe(0);
     expect(S[0].match.score).toEqual(S[1].match.score);
+  }, 120000);
+
+  it('recovers from lost messages and a 3-second dropout (re-sends) and stays in sync', () => {
+    const { n, mismatches, S, L } = play({ loss: 0.15, outage: [3000, 3180] });
+    if (process.env.NETDBG) console.log({ n, resent: L.map((l) => l.resent), kept: L.map((l) => l.sent.size) });
+    expect(n).toBeGreaterThan(1500); // without re-sends the first lost message stalls it for good (a few hundred ticks)
+    expect(mismatches).toBe(0);
+    expect(S[0].match.score).toEqual(S[1].match.score);
+    expect(L[0].resent + L[1].resent).toBeGreaterThan(0);
+    expect(Math.max(L[0].sent.size, L[1].sent.size)).toBeLessThan(400); // acks keep the history short
   }, 120000);
 });

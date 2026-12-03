@@ -10,6 +10,11 @@ import { STEP } from '../core/constants.js';
 
 export const DELAY = 8; // ticks of input delay (~133 ms)
 const BATCH = 2; // ticks per message over the relay (Realtime has a per-second message budget)
+// Reconnects (Dec 2026): the relay doesn't promise delivery, so a dropped message used to stall the game for good. Every frame
+// message now carries an ack (the next tick we still need from the other side); each side keeps what it sent until it is
+// acked, and a side that is stuck waiting asks for the missing ticks again (`need`), at most every NEED_EVERY ms.
+const NEED_EVERY = 400;
+const RESEND_CHUNK = 60; // ticks per re-sent message
 const q = (v) => Math.max(-100, Math.min(100, Math.round((v || 0) * 100)));
 
 /** A controller frame → a small array [down, pressed, released, flicks, lx, ly, rx, ry, lt, rt]. */
@@ -40,8 +45,12 @@ export function decodeFrame(a, prev) {
  * `receive(msg)` takes theirs. Each tick: `ready()` → `take()` gives { frames: [f0, f1], cmds } in the same order on both.
  */
 export class Lockstep {
-  constructor({ me, send }) {
-    this.me = me; this.send = send;
+  constructor({ me, send, clock = () => performance.now() }) {
+    this.me = me; this.send = send; this.clock = clock;
+    this.sent = new Map(); // tick → [a, c]: my frames the other side hasn't acked yet
+    this.theirNext = DELAY; // the first tick of theirs we don't have yet (everything before it arrived)
+    this.lastNeed = -1e9;
+    this.resent = 0; // ticks re-sent (stats)
     this.frames = [new Map(), new Map()]; // tick → { a: encoded frame, c: [commands] }
     this.prev = [null, null];
     this.simTick = 0;
@@ -62,20 +71,46 @@ export class Lockstep {
       const entry = { a: encodeFrame(frame), c: n === 0 ? this.pendingCmds.splice(0) : [] };
       if (n === 0) consume?.();
       this.frames[this.me].set(this.localTick, entry);
+      this.sent.set(this.localTick, [entry.a, entry.c]);
       this.outbox.push([this.localTick, entry.a, entry.c]);
       this.localTick++; n++;
       if (n === 1) frame = frame && stripEdges(frame);
     }
     if (this.outbox.length >= BATCH || this.outbox.some((o) => o[2].length)) this.flush();
+    this.askIfStuck();
     return n;
   }
   flush() {
     if (!this.outbox.length) return;
-    this.send({ t: 'f', fr: this.outbox.splice(0) });
+    this.send({ t: 'f', fr: this.outbox.splice(0), ack: this.theirNext });
   }
+  /** Stuck on a tick of theirs that never came (a lost message): ask for everything from it again. */
+  askIfStuck() {
+    const o = 1 - this.me;
+    if (this.frames[o].has(this.simTick)) return;
+    const now = this.clock();
+    if (now - this.lastNeed < NEED_EVERY) return;
+    this.lastNeed = now;
+    this.send({ t: 'need', from: this.theirNext, ack: this.theirNext });
+  }
+  /** Send my frames from `from` again (they asked: some got lost), in chunks. */
+  resend(from) {
+    const ticks = [...this.sent.keys()].filter((t) => t >= from).sort((a, b) => a - b);
+    for (let i = 0; i < ticks.length; i += RESEND_CHUNK) {
+      this.send({ t: 'f', fr: ticks.slice(i, i + RESEND_CHUNK).map((t) => [t, ...this.sent.get(t)]), ack: this.theirNext });
+    }
+    this.resent += ticks.length;
+  }
+  /** They have everything of mine before `n`: stop keeping it. */
+  acked(n) { for (const t of this.sent.keys()) if (t < n) this.sent.delete(t); }
   receive(msg) {
     this.lastHeard = performance.now();
-    if (msg.t === 'f') { for (const [tick, a, c] of msg.fr) this.frames[1 - this.me].set(tick, { a, c: c || [] }); }
+    if (typeof msg.ack === 'number') this.acked(msg.ack);
+    if (msg.t === 'f') {
+      const o = 1 - this.me;
+      for (const [tick, a, c] of msg.fr) if (tick >= this.simTick && !this.frames[o].has(tick)) this.frames[o].set(tick, { a, c: c || [] });
+      while (this.theirNext < this.simTick || this.frames[o].has(this.theirNext)) this.theirNext++;
+    } else if (msg.t === 'need') this.resend(msg.from);
     else if (msg.t === 'h') {
       const mine = this.hashes.get(msg.tick);
       if (mine !== undefined && mine !== msg.h && !this.desync) this.desync = msg.tick;

@@ -103,7 +103,7 @@ export class OnlineGameFlow {
       host,
       onPeer: (n) => { if (!host && n > 0) conn.send({ t: 'ready' }); },
       onMessage: (m) => {
-        if (m.t === 'f' || m.t === 'h') {
+        if (m.t === 'f' || m.t === 'h' || m.t === 'need') {
           // Each game (round) has its own lockstep: a rematch's first frames can beat our own start of it.
           if ((m.r || 0) === link.round) link.ls.receive(m);
           else if ((m.r || 0) > link.round) (link.early ||= []).push(m);

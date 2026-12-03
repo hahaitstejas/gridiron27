@@ -10,8 +10,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [ ] Bug sweep: run `npm run sim`, `npm run games`, `npm run fuzz`, the smoke test; fix anything that breaks.
 
 ## 2. Online game fixes
-- [ ] Reconnect after a dropped connection: the game pauses and waits (instead of ending after 25 s), both sides re-join
-      the room and resume from the same tick.
+- [x] Reconnect after a dropped connection: acks + re-sends of lost inputs, the game waits through a dropout (no 25 s
+      cut-off) and carries on by itself; tested with 15% message loss + a 3 s blackout, still in sync.
 - [ ] Spectators: a friend can watch an online game (read-only; receives the inputs, runs the same sim).
 
 ## 3. UPDATE 7.0: online franchise with friends (the big one)

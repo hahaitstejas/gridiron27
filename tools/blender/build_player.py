@@ -281,9 +281,9 @@ def box_torso(o):
     W_t = max(W_t, SH_X * 1.16)  # the cloth hangs from the pads' edge, not from the armpit
     W_b, F_b, B_b = extent(z_bot)
     # The waist tucks into the pants: no wider than the hips, and a little slimmer front to back than the body there.
-    W_b = HIP_X - 0.035  # Dec 3: tighter at the waist (the reference jerseys taper in; ours flared like a box)
+    W_b = HIP_X - 0.048  # Dec 3 (Madden 16 pass: tighter still; was -0.035): tighter at the waist (the reference jerseys taper in; ours flared like a box)
     yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.88; B_b = yc_b + (B_b - yc_b) * 0.88
-    N = 3.2  # superellipse exponent: 2 = ellipse, higher = boxier
+    N = 2.8  # superellipse exponent (Madden 16 pass: rounder, was 3.2): 2 = ellipse, higher = boxier
     for v in torso:
         c = v.co
         if not (z_bot - 0.02 < c.z < z_top + 0.05): continue

@@ -559,7 +559,35 @@ def tongue_for(cl, side):
     m.materials.append(cl.data.materials[0])
     mw = o.matrix_world.copy(); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'foot_' + side; o.matrix_world = mw
     return o
-if os.environ.get('G27_TONGUE', '1') == '1':
+def fill_recess(cl, side):
+    """Raise the cleat's own lacing recess (its floor sat ~2 cm under the rim: a dark pocket) up to the rim around it."""
+    me_ = cl.data; mw_ = cl.matrix_world; inv_ = mw_.inverted()
+    W_ = [mw_ @ v.co for v in me_.vertices]
+    A, Bl = jpos('foot_' + side), jpos('ball_' + side)
+    fwd = Vector((Bl.x - A.x, Bl.y - A.y, 0)).normalized(); acr = Vector((-fwd.y, fwd.x, 0))
+    sv = [v.co for v in socks.data.vertices if (v.co.x > 0) == (side == 'l')]
+    sz = min(c.z for c in sv); sc = sum([c for c in sv if c.z < sz + 0.012], Vector()) / max(1, len([c for c in sv if c.z < sz + 0.012]))
+    floor_ = min(w.z for w in W_)
+    kd = kdtree.KDTree(len(W_))
+    for i, w in enumerate(W_): kd.insert(Vector((w.x, w.y, 0)), i)
+    kd.balance()
+    L = max((w - sc).dot(fwd) for w in W_)
+    moved = 0
+    for i, w in enumerate(W_):
+        t = (w - sc).dot(fwd); c = abs((w - sc).dot(acr))
+        if not (-0.01 < t < L * 0.55 and c < 0.035 and w.z > floor_ + 0.03): continue
+        zs_ = sorted(W_[k].z for _, k, _ in kd.find_range(Vector((w.x, w.y, 0)), 0.022))
+        rim = min(zs_[int(len(zs_) * 0.9)], sz + 0.002)
+        if w.z < rim - 0.004:
+            W_[i] = Vector((w.x, w.y, rim - 0.002 - 0.002 * (c / 0.035) ** 2)); moved += 1
+    for i, v in enumerate(me_.vertices): v.co = inv_ @ W_[i]
+    me_.update()
+    return moved
+if os.environ.get('G27_FILL', '1') == '1':
+    for cl in new_cleats:
+        try: print('cleat recess filled:', cl.name, fill_recess(cl, 'l' if cl.name.endswith('_l') else 'r'))
+        except Exception as e: print('fill skipped:', e)
+if os.environ.get('G27_TONGUE', '0') == '1':
     for cl in new_cleats:
         try: tongue_for(cl, 'l' if cl.name.endswith('_l') else 'r')
         except Exception as e: print('tongue skipped:', e)

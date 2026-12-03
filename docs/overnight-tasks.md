@@ -49,7 +49,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] Real-time: `tools/blender/bake_player.py` → art/model/game/player.glb; `tools/modelview/` (dev) shows it in three.js.
 - [x] Game copy (`--lod`, ~25k triangles, 2.6 MB) and `/tools/modelview/?stadium&lod&team=11&pose=ready`: the model in the
       game's own stadium in real time (docs/renders/model-2026-12-03-in-stadium.png).
-- [ ] Known: the cleat's lacing recess reads as a slot up close. Into the game (stage 4) after the user signs off.
+- [x] The cleat's lacing recess (a dark slot up close): its floor raised to the rim (`fill_recess`), reads as a tongue now.
+- [ ] Into the game (stage 4): after the user signs off the model.
 
 ## Waiting on the user
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.

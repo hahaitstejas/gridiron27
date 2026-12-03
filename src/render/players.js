@@ -1386,8 +1386,8 @@ function computePose(p, time, sim) {
         const hi = p.side === 'D' ? 1 : 0;
         for (const [k, a] of pose.arms.entries()) {
           const q = ph * (2.1 + 0.4 * k) + k * 1.9;
-          a.pitch = 0.08 + 0.05 * hi + Math.sin(q) * 0.1 + Math.sin(q * 2.7) * 0.03;
-          a.elbow = 0.95 + 0.3 * hi + Math.sin(q * 1.3 + 0.6) * 0.2;
+          a.pitch = 0.08 + 0.05 * hi + Math.sin(q) * 0.14 + Math.sin(q * 2.7) * 0.04;
+          a.elbow = 0.95 + 0.3 * hi + Math.sin(q * 1.3 + 0.6) * 0.3;
           a.out = 0.16 + Math.sin(q * 0.8) * 0.05;
         }
         // now and then one hand comes up to point or signal (defenders call out routes, receivers ask for the ball)

@@ -52,10 +52,17 @@ def mix(parts):
 # Football build, not a bodybuilder: muscle between average and max, a little extra height for longer limbs (the whole
 # figure is scaled to HEIGHT after, so this reads as leaner proportions). Heavy = the lineman: max weight at the same muscle.
 MUSCLE = 0.75  # Dec 3: up from 0.55 toward the Madden 04 look (big, cut athletes)
-ATH = mix([('universal-male-young-maxmuscle-averageweight.target', MUSCLE), ('universal-male-young-averagemuscle-averageweight.target', 1 - MUSCLE),
-           ('height/male-young-averagemuscle-averageweight-maxheight.target', 0.5)])
-HEAVY = mix([('universal-male-young-maxmuscle-maxweight.target', MUSCLE), ('universal-male-young-averagemuscle-maxweight.target', 1 - MUSCLE),
-             ('height/male-young-averagemuscle-averageweight-maxheight.target', 0.5)])
+# Face (Madden 16 pass): the bare base mesh read young / generic. MakeHuman's own default mixes the three ethnicity targets
+# equally; with a touch of the "old" end of the age range (~30 years) the face reads as a grown man.
+AGE = float(os.environ.get('G27_AGE', '0.08'))  # 0 = 25 years, 1 = 90 (MakeHuman's age scale)
+FACE = [(f'{r}-male-young.target', (1 - AGE) / 3) for r in ('african', 'asian', 'caucasian')] + \
+       [(f'{r}-male-old.target', AGE / 3) for r in ('african', 'asian', 'caucasian')]
+def build(weight):
+    return mix([(f'universal-male-young-maxmuscle-{weight}.target', MUSCLE * (1 - AGE)), (f'universal-male-young-averagemuscle-{weight}.target', (1 - MUSCLE) * (1 - AGE)),
+                (f'universal-male-old-maxmuscle-{weight}.target', MUSCLE * AGE), (f'universal-male-old-averagemuscle-{weight}.target', (1 - MUSCLE) * AGE),
+                ('height/male-young-averagemuscle-averageweight-maxheight.target', 0.5)] + FACE)
+ATH = build('averageweight')
+HEAVY = build('maxweight')
 skel = json.load(open(os.path.join(DATA, 'rigs/default.mhskel')))
 W = json.load(open(os.path.join(DATA, 'rigs/default_weights.mhw')))['weights']
 
@@ -1126,8 +1133,8 @@ if EYE_C:
             out = 1 if ec.x > 0 else -1
             dx = (co.x - ec.x) * out
             ex = (dx - 0.003) / 0.017
-            ez = (co.z - (ec.z - eye_r * 1.95)) / 0.0085
-            eb = max(0.0, 1 - abs(ex) ** 6) * math.exp(-ez ** 8) * smooth01(0.05, 0.3, -v.normal.y)
+            ez = (co.z - (ec.z - eye_r * 1.95)) / 0.0105
+            eb = max(0.0, 1 - abs(ex) ** 4) * math.exp(-ez ** 4) * smooth01(0.05, 0.3, -v.normal.y)
             k *= 1 - 0.95 * eb
         if k < 1:
             c_ = fp.data[i].color

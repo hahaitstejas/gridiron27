@@ -111,6 +111,7 @@ SHOTS = [  # name, pose, target height, angle (deg around), distance, height of 
     ('action_ready', 'ready', 0.95, 30, 4.0, -0.10, 50, (960, 640)),
     ('action_ready_close', 'ready', 1.25, 20, 2.0, -0.05, 70, (800, 800)),
     ('action_run', 'run', 0.88, 300, 4.8, -0.06, 55, (960, 640)),
+    ('check_pants', 'ready', 0.65, 40, 1.8, 0.05, 70, (700, 700)),
     ('check_chest', 'tall', 1.38, 5, 1.1, 0.0, 85, (700, 700)),
     ('check_armpit', 'ready', 1.35, 95, 1.5, 0.0, 70, (640, 640)),
     ('check_waist_side', 'ready', 0.95, 75, 1.6, 0.05, 70, (640, 640)),
@@ -120,7 +121,7 @@ SHOTS = [  # name, pose, target height, angle (deg around), distance, height of 
 # --away: the same model in a road set (white jersey with navy numbers / trim, navy pants, a different helmet COLOR only:
 # the helmet's shape is final). Every color the build sets that matches the home set is swapped in the materials.
 NAVY, WHITE, PANTS = (0.07, 0.12, 0.32), (0.95, 0.95, 0.95), (0.70, 0.70, 0.69)
-AWAY = {NAVY: (0.93, 0.93, 0.92), WHITE: (0.10, 0.13, 0.26), PANTS: (0.11, 0.14, 0.28), (0.92, 0.92, 0.92): (0.93, 0.93, 0.92),
+AWAY = {NAVY: (0.93, 0.93, 0.92), WHITE: (0.035, 0.05, 0.13), PANTS: (0.035, 0.05, 0.13), (0.92, 0.92, 0.92): (0.93, 0.93, 0.92),
         (0.02, 0.03, 0.08): (0.62, 0.66, 0.74)}
 if '--dark-gloves' in sys.argv: AWAY.pop((0.92, 0.92, 0.92))
 def close(a, b): return all(abs(x - y) < 0.006 for x, y in zip(a, b))

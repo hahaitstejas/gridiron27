@@ -22,6 +22,7 @@ HEIGHT = 1.88  # meters (6 ft 2 in); per-player height is a scale in the game
 
 # ---------------------------------------------------------------- load MakeHuman
 V, faces, group = [], [], ''
+EYE_FACES = {}
 with open(os.path.join(DATA, '3dobjs/base.obj')) as f:
     for l in f:
         if l.startswith('v '):
@@ -30,6 +31,8 @@ with open(os.path.join(DATA, '3dobjs/base.obj')) as f:
             group = l[2:].strip()
         elif l.startswith('f ') and group == 'body':
             faces.append([int(t.split('/')[0]) - 1 for t in l.split()[1:]])
+        elif l.startswith('f ') and group in ('helper-l-eye', 'helper-r-eye'):  # the eyeballs (Dec 3: the face had none)
+            EYE_FACES.setdefault(group[7], []).append([int(t.split('/')[0]) - 1 for t in l.split()[1:]])
 
 def target(name):
     d = {}
@@ -708,6 +711,7 @@ def add_helmet():
     b = mt.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.07, 0.12, 0.32, 1); b.inputs['Roughness'].default_value = 0.18
     b.inputs['Coat Weight'].default_value = 1.0
     shell.data.materials.clear(); shell.data.materials.append(mt)
+    # The helmet stays exactly as it is (the user, Dec 3: "the helmet is good, stop touching it").
     return parts
 try:
     helmet = add_helmet()
@@ -823,6 +827,74 @@ def outside_count():
     return n_out
 print('jersey tuck:', radial_tuck(WAIST + 0.01), 'moved; outside the pants now:', outside_count())
 
+# Eyes and a face (Dec 3, toward madden04.*: faces read through the facemask). MakeHuman's own eyeball meshes (CC0, the
+# helper-l/r-eye groups of base.obj) with a white, an iris and a pupil looking straight ahead, riding the head bone; on the
+# skin a "FacePaint" color multiplies in darker brows, shaded eye sockets and lips (no skin texture exists for this mesh:
+# MakeHuman's skin images aren't in the repository we use). The skin gets a soft subsurface look and fine pores (render only).
+EYE_C = {}
+eye_objs = []
+for side, fl in EYE_FACES.items():
+    used_e = sorted({i for f in fl for i in f})
+    rm = {v: k for k, v in enumerate(used_e)}
+    pts = [conv(ATH[i]) for i in used_e]
+    c = sum(pts, Vector()) / len(pts); EYE_C[side] = c
+    m = bpy.data.meshes.new('Eye_' + side); m.from_pydata(pts, [], [[rm[i] for i in f] for f in fl]); m.update()
+    for pl in m.polygons: pl.use_smooth = True
+    col = m.color_attributes.new('EyeColor', 'FLOAT_COLOR', 'POINT')
+    for k, pnt in enumerate(pts):
+        d = (pnt - c).normalized()
+        a = d.dot(Vector((0, -1, 0)))
+        rgb = (0.03, 0.02, 0.02) if a > 0.955 else (0.20, 0.11, 0.05) if a > 0.86 else (0.86, 0.84, 0.80)
+        col.data[k].color = (*rgb, 1)
+    mt = bpy.data.materials.new('Eye'); mt.use_nodes = True
+    nt_ = mt.node_tree; bs_ = nt_.nodes['Principled BSDF']; bs_.inputs['Roughness'].default_value = 0.08
+    at_ = nt_.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'EyeColor'
+    nt_.links.new(at_.outputs['Color'], bs_.inputs['Base Color'])
+    m.materials.append(mt)
+    o = bpy.data.objects.new('Eye_' + side, m); scene.collection.objects.link(o)
+    mw = o.matrix_world.copy(); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'head'; o.matrix_world = mw
+    eye_objs.append(o)
+if EYE_C:
+    E = (EYE_C['l'] + EYE_C['r']) / 2
+    eye_r = max((p_ - EYE_C['l']).length for p_ in [conv(ATH[i]) for f in EYE_FACES['l'] for i in f])
+    bv = body.data.vertices
+    fp = body.data.color_attributes.new('FacePaint', 'FLOAT_COLOR', 'POINT')
+    front_y = {}
+    for i, v in enumerate(bv):
+        co = v.co
+        r, g, b = 1.0, 1.0, 1.0
+        if wsum(i, ('head',)) > 0.5 and co.y < E.y + 0.03:
+            for ec in EYE_C.values():
+                out = 1 if ec.x > 0 else -1
+                dx = (co.x - ec.x) * out
+                # brows: a band above each eye, thicker toward the middle, fading at the temples
+                # two brows with a gap over the nose (dx: + = toward the temple), arched a little, thinning toward the ends
+                bx = (dx - 0.004) / 0.020
+                arch = 0.0035 * (1 - bx * bx)
+                bz = (co.z - (ec.z + eye_r * 1.12 + arch)) / (0.0062 * (1 - 0.35 * max(0.0, bx)))
+                brow = math.exp(-bz * bz) * max(0.0, 1 - abs(bx) ** 3) * smooth01(0.1, 0.45, -v.normal.y) * (1 if co.y < ec.y - 0.005 else 0)
+                # sockets: the skin right around the eye, a little darker (lids, lashes)
+                sock = math.exp(-(((co - ec).length - eye_r * 1.05) / 0.006) ** 2)
+                k = max(0.0, 1 - 0.80 * min(1.0, 1.5 * brow)) * (1 - 0.35 * sock)
+                r *= k; g *= k; b *= k
+            # lips: a soft band across the mouth, a touch redder and darker
+            mz = E.z - 0.074
+            lip = math.exp(-((co.z - mz) / 0.0075) ** 2) * max(0.0, 1 - (co.x / 0.026) ** 2) * (1 if co.y < E.y - 0.02 else 0)
+            r *= 1 - 0.18 * lip; g *= 1 - 0.38 * lip; b *= 1 - 0.32 * lip
+        fp.data[i].color = (r, g, b, 1)
+    snt = mat.node_tree; sb = snt.nodes['Principled BSDF']
+    fa = snt.nodes.new('ShaderNodeAttribute'); fa.attribute_name = 'FacePaint'
+    mx_ = snt.nodes.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs['Factor'].default_value = 1.0
+    mx_.inputs['A'].default_value = sb.inputs['Base Color'].default_value[:]
+    snt.links.new(fa.outputs['Color'], mx_.inputs['B']); snt.links.new(mx_.outputs['Result'], sb.inputs['Base Color'])
+    sb.inputs['Subsurface Weight'].default_value = 0.15
+    sb.inputs['Subsurface Radius'].default_value = (1.0, 0.4, 0.25)
+    sb.inputs['Subsurface Scale'].default_value = 0.012
+    sb.inputs['Roughness'].default_value = 0.48
+    tc = snt.nodes.new('ShaderNodeTexCoord'); nz = snt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 2
+    bp = snt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.06
+    snt.links.new(tc.outputs['Object'], nz.inputs['Vector']); snt.links.new(nz.outputs['Fac'], bp.inputs['Height']); snt.links.new(bp.outputs['Normal'], sb.inputs['Normal'])
+
 # Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
 # hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.
 bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table()
@@ -885,6 +957,7 @@ if '--no-render' not in sys.argv:
         ('detail_cleats', Vector((0.0, -0.02, 0.06)), 35, 1.3, 0.35, 70),
         ('detail_ankle_side', Vector((0.24, 0.0, 0.10)), 90, 0.9, 0.05, 70),
         ('detail_ankle_front', Vector((0.24, -0.02, 0.10)), 15, 0.9, 0.12, 70),
+        ('detail_face', Vector((0, -0.08, Z_NECK + 0.15)), 12, 0.75, 0.02, 85),
         ('detail_waist', Vector((0, -0.05, Z_HIP + 0.12)), 10, 1.3, 0.25, 70),
 
     ):

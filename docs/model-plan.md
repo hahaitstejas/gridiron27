@@ -43,6 +43,8 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Digital, full detail from art/sketchfab, ~8k triangles each), fitted to each foot and riding the foot bone (no more toe
    bumps); the jersey is tucked again after the pants' fold subdivision with rays from the body's middle (a strip poked out
    at the front of the belt). New close-ups `detail_cleats.png`, `detail_waist.png`.
+   Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
+   signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.
 4. **Into the game:** the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
    60 bones), and drops the old `buildhuman.mjs` / `body.js` patch-work. Faces (photo fitting) re-aimed at the new head.

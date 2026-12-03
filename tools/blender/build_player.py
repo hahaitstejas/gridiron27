@@ -1137,7 +1137,28 @@ t_ = node_input(pbs, 'Tangent'); t_ and pnt.links.new(tg.outputs['Tangent'], t_)
 pw = pnt.nodes.new('ShaderNodeTexWave'); pw.inputs['Scale'].default_value = 420; pw.wave_type = 'BANDS'; pw.bands_direction = 'DIAGONAL'
 ptc = pnt.nodes.new('ShaderNodeTexCoord'); pnt.links.new(ptc.outputs['Object'], pw.inputs['Vector'])
 pbp = pnt.nodes.new('ShaderNodeBump'); pbp.inputs['Strength'].default_value = 0.08; pbp.inputs['Distance'].default_value = 0.0005
-pnt.links.new(pw.outputs['Fac'], pbp.inputs['Height']); pnt.links.new(pbp.outputs['Normal'], pbs.inputs['Normal'])
+pnt.links.new(pbp.outputs['Normal'], pbs.inputs['Normal'])
+# seams (madden16.13): a sunken line with a dashed stitch along both edges of the side stripe and down the inseam (u = 0.75),
+# from the pants' cylindrical UVs (u = angle around the leg)
+puvn = pnt.nodes.new('ShaderNodeUVMap'); puvn.uv_map = 'UVMap'
+psep = pnt.nodes.new('ShaderNodeSeparateXYZ'); pnt.links.new(puvn.outputs['UV'], psep.inputs['Vector'])
+def pm(op, a, b=None):
+    n_ = pnt.nodes.new('ShaderNodeMath'); n_.operation = op
+    for k_, s_ in enumerate((a, b)):
+        if s_ is None: continue
+        if isinstance(s_, (int, float)): n_.inputs[k_].default_value = s_
+        else: pnt.links.new(s_, n_.inputs[k_])
+    return n_.outputs['Value']
+u_ = pm('FRACT', psep.outputs['X'])
+def seam_at(c, w=0.0035):
+    d = pm('ABSOLUTE', pm('SUBTRACT', u_, c))
+    return pm('SUBTRACT', 1.0, pm('MINIMUM', 1.0, pm('DIVIDE', d, w)))
+seams = pm('MAXIMUM', pm('MAXIMUM', seam_at(0.25 - 0.025), seam_at(0.25 + 0.025)), seam_at(0.75))
+dash = pm('GREATER_THAN', pm('SINE', pm('MULTIPLY', psep.outputs['Y'], 900.0)), 0.0)
+groove = pm('MULTIPLY', seams, pm('ADD', 0.6, pm('MULTIPLY', dash, 0.4)))
+hgt = pm('SUBTRACT', pm('MULTIPLY', pw.outputs['Fac'], 0.3), groove)
+pnt.links.new(hgt, pbp.inputs['Height'])
+pbp.inputs['Strength'].default_value = 0.25
 
 # Belt: the top 3.5 cm of the pants, copied, pushed out a few millimetres and cut straight; a buckle clip at the front.
 belt = pants.copy(); belt.data = pants.data.copy(); belt.name = 'Belt'; scene.collection.objects.link(belt)

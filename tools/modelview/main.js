@@ -36,7 +36,7 @@ const rim = new THREE.DirectionalLight(0xbfd4ff, 1.2); rim.position.set(-2, 3, -
 const turf = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x2f5a22, roughness: 0.9 }));
 turf.rotation.x = -Math.PI / 2; turf.receiveShadow = true; scene.add(turf);
 
-new GLTFLoader().load(new URL('../../art/model/game/player.glb', import.meta.url).href, (g) => {
+new GLTFLoader().load(new URL('../../art/model/game/' + (q.has('lod') ? 'player_lod.glb' : 'player.glb'), import.meta.url).href, (g) => {
   g.scene.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true;

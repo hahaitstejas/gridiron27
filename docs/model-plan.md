@@ -66,6 +66,9 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Learned: three.js's sheen is much stronger than Blender's (it washed the jersey out), so the bake drops it. The helmet's
    chin cup / strap read paler in real time (same material colors; three.js's light washes the pale yellow out); untouched. ~200k
    triangles (the helmet alone ~140k): the in-game copy needs a decimated helmet and body.
+   Game copy (Dec 3, 6 AM): `bake_player.py -- art/model --lod 20000` decimates a copy (UV islands kept whole) and bakes onto
+   it: `art/model/game/player_lod.glb`, ~25k triangles (1/8 of the full model), 2.6 MB, numbers / trim intact up close
+   (`/tools/modelview/?lod`). The game's current body is ~14k + hands + gear per player, so this is in budget.
 4. **Into the game** (plan written Dec 3, 4:30 AM; not started: it needs the user's sign-off on the renders first). Two ways:
    - **A. Reuse the game's pipeline (recommended first):** a `tools/blender/export_game.py` writes the Blender model in the
      format `src/assets/human.json` already has (positions in yards, Y up; MakeHuman bones folded to the game's 13; per-vertex

@@ -36,6 +36,24 @@ def bake_uv(o):
     bpy.ops.object.mode_set(mode='OBJECT')
     return uv
 
+# --lod N: a decimated copy for the game (N = target triangles for the whole player, e.g. 20000). The source .blend and its
+# helmet are untouched: this only reduces the exported copy (shape kept, triangles merged).
+if '--lod' in ARGS:
+    target = opt('--lod', 20000)
+    ms = [o for o in scene.objects if o.type == 'MESH']
+    tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+    total = sum(tri(o) for o in ms)
+    ratio = min(1.0, target / total)
+    for o in ms:
+        if tri(o) < 400: continue
+        # the source UVs survive decimation badly (seams tear): the bake makes its own layout after this, so drop nothing
+        bpy.context.view_layer.objects.active = o
+        if o.data.shape_keys: o.shape_key_clear()
+        d = o.modifiers.new('LOD', 'DECIMATE'); d.ratio = ratio; d.use_collapse_triangulate = True
+        d.delimit = {'SEAM', 'UV'}  # keep UV islands whole: the numbers / trim are drawn through those maps
+        o.modifiers.move(len(o.modifiers) - 1, 0)
+        bpy.ops.object.modifier_apply(modifier=d.name)
+    print(f'lod: {total} -> {sum(tri(o) for o in ms)} triangles')
 SIZES = {'Jersey': 2048, 'PlayerBody': 2048, 'Pants': 2048}
 for o in meshes:
     mat = o.data.materials[0]; nt = mat.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -96,6 +114,7 @@ for o in meshes:
 # the hidden lights / cameras / previews aren't part of the model
 for o in [o for o in scene.objects if o.type in ('LIGHT', 'CAMERA')]: bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=os.path.join(GAME, 'player.glb'), export_format='GLB', use_selection=True, export_skins=True,
+NAME = 'player_lod.glb' if '--lod' in ARGS else 'player.glb'
+bpy.ops.export_scene.gltf(filepath=os.path.join(GAME, NAME), export_format='GLB', use_selection=True, export_skins=True,
                           export_morph=True, export_animations=False, export_tangents=True, export_image_format=opt('--format', 'WEBP'))
-print('wrote', os.path.join(GAME, 'player.glb'), os.path.getsize(os.path.join(GAME, 'player.glb')) // 1024, 'KB')
+print('wrote', os.path.join(GAME, NAME), os.path.getsize(os.path.join(GAME, NAME)) // 1024, 'KB')

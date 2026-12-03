@@ -308,7 +308,7 @@ function toMenu() {
       // UPDATE 6.0: Custom Game (team select) or This Week's Games (the league schedule).
       const custom = (p) => { screens._ts = null; screens.playNow(teams, prefs, { onStart: startGame, onBack: chooser, p2: () => input2.connected }, p); };
       const chooser = () => playNowChooser(screens, { onCustom: () => custom(), onBack: toMenu,
-        onWeek: () => weekGamesScreen(screens, teams, { onBack: chooser, onPick: (g) => custom({ ...prefs, ...g }), onFound: () => league.changed() }) });
+        onWeek: () => weekGamesScreen(screens, teams, { onBack: chooser, onPick: (g) => custom({ ...prefs, ...g }) }) });
       chooser();
     },
     onPractice: showPractice,

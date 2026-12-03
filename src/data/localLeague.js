@@ -119,18 +119,3 @@ export async function loadBookExtras(teams) {
   setBook({ freeAgents: fa, schedule: sc });
   return !!(fa?.length || sc?.length);
 }
-
-/**
- * This Week's Games / diagnostics: what the league folder's league.csv says about its schedule.
- * Returns { file: bool, rows, weeks, unknown: [abbr…] } (weeks = parsed against `teams`, null when none match).
- */
-export async function folderSchedule(teams) {
-  const text = await fetchText('/local/league.csv');
-  if (!text || !isLeagueBook(text)) return { file: false, rows: 0, weeks: null, unknown: [] };
-  const sec = splitLeagueBook(text).SCHEDULE || '';
-  const rows = sec ? parseCSV(sec) : [];
-  const known = new Set(teams.map((t) => t.abbr.toUpperCase()));
-  const unknown = [...new Set(rows.flatMap((r) => [r.away, r.home]).map((a) => (a || '').toUpperCase()).filter((a) => a && !known.has(a)))];
-  const weeks = rows.length ? scheduleFromRows(teams, rows).weeks : null;
-  return { file: true, rows: rows.length, weeks: weeks?.length ? weeks : null, unknown };
-}

@@ -7,7 +7,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 ## 1. Smaller fixes and polish
 - [x] Offline single file 11.9 MB → 6.3 MB (half-size stadium light maps + no duplicate woff fonts); checked it runs from disk.
 - [x] Starred plays per franchise: a franchise keeps its own list (starts as a copy of yours, saved with the franchise).
-- [ ] Bug sweep: run `npm run sim`, `npm run games`, `npm run fuzz`, the smoke test; fix anything that breaks.
+- [x] Bug sweep: sim (2000 plays: 66% cmp, 2.5% INT, 8.0% sacks, 4.1 yds/carry), 16 games (26.1 pts, 386 yds), fuzz and the
+      smoke test all clean, no invariant violations.
 
 ## 2. Online game fixes
 - [x] Reconnect after a dropped connection: acks + re-sends of lost inputs, the game waits through a dropout (no 25 s

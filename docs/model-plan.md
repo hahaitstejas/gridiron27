@@ -53,6 +53,18 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Rules from the user (Dec 3): the helmet is done, don't change it. Animation feedback to act on later (after the model is
    signed off): apart from the QB, players' hands / arms barely move in game.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.
-4. **Into the game:** the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
+4. **Into the game** (plan written Dec 3, 4:30 AM; not started: it needs the user's sign-off on the renders first). Two ways:
+   - **A. Reuse the game's pipeline (recommended first):** a `tools/blender/export_game.py` writes the Blender model in the
+     format `src/assets/human.json` already has (positions in yards, Y up; MakeHuman bones folded to the game's 13; per-vertex
+     `region` from the piece each vertex came from: jersey / sleeve / pants / stripe / socks / skin / forearm / gloves; `part`;
+     the jersey's angle / height in `body` for the in-shader numbers; LOD + shell indices), behind a flag (`?model=b`) so the
+     current body stays the default. The game's shader then gets the new shapes (pads, folds, belt, cleats, sleeves); the
+     Madden 16 materials (mesh knit, satin pants, seams) are ported into body.js as shader terms (they are procedural here
+     too: a Voronoi hole pattern, anisotropic-ish highlight along the leg, the seam grooves from the pants' UVs).
+   - **B. Load the glTF directly** (`player_base.glb`, 60 bones) with a new instanced skinning path. More work (a 60-bone
+     texture, retargeting the game's 13-bone poses onto 60) and only worth it with the motion-capture animation pass.
+   Either way, measure: triangles per player (the game budget is ~14k + hands; the Blender model is heavier after the folds'
+   subdivision, so it gets a decimated game copy), and the frame time with 22 players + sidelines.
+   Old notes:  the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
    60 bones), and drops the old `buildhuman.mjs` / `body.js` patch-work. Faces (photo fitting) re-aimed at the new head.
 5. **Sign-off** by the user from renders and in-game screenshots → then animation (motion capture onto the 60 bones).

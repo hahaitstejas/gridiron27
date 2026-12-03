@@ -29,7 +29,7 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
-import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial } from './ui/online.js';
+import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire, packLog } from './ui/onlineGame.js';
 import { OnlineLeagueUI } from './ui/onlineLeague.js';
@@ -216,6 +216,7 @@ const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineU
   challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
 cloudAutoBackup(league);
 starSync();
+h2hSync();
 // A friend challenges you: a pop-up in the menus (Friends shows it too), a ticker line in a game.
 startSocial(async (row) => {
   let name = 'A friend';
@@ -1059,16 +1060,7 @@ function postOnlineLeagueResult(s) {
     .catch((e) => notice(`The result couldn't be sent to ${lg.name}: ${e.message}. Your opponent's copy may still get there.`, { title: 'Online league' }));
 }
 // Head-to-head against each friend from online games (this browser), shown on the Friends screen.
-function recordHeadToHead(other, score, me) {
-  let all = {};
-  try { all = JSON.parse(localStorage.getItem('g27.h2h') || '{}'); } catch { /* fresh */ }
-  const r = all[other] ||= { w: 0, l: 0, t: 0, games: [] };
-  const mine = score[me], theirs = score[1 - me];
-  if (mine > theirs) r.w++; else if (mine < theirs) r.l++; else r.t++;
-  r.games.unshift({ at: new Date().toISOString(), mine, theirs });
-  r.games.length = Math.min(r.games.length, 10);
-  try { localStorage.setItem('g27.h2h', JSON.stringify(all)); } catch { /* no storage */ }
-}
+function recordHeadToHead(other, score, me) { noteHeadToHead(other, score, me); } // ui/online.js (cloud-synced)
 function netNote(on, text = 'WAITING FOR YOUR OPPONENT…') {
   let n = document.getElementById('netwait');
   if (!n) { n = el('div#netwait.hidden'); document.body.append(n); }

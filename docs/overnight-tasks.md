@@ -24,6 +24,10 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] The owner advances the week (posted results + depth charts in, the rest simmed, offseason automatic).
 - [x] Tests: engine (2 seasons) + browser end-to-end with the mock. Live two-computer game: after `leagues.sql` is run.
 
+## Extra (after the list)
+- [x] Head-to-head vs friends follows the account (hidden cloud save `_h2h`) + Recent Games in a friend's actions.
+- [x] Player model: real cleats (the game's CC BY cleat at full detail), the jersey no longer pokes out at the belt.
+
 ## 4. Player model (art/model, Blender script) — renders for the user to review
 - [x] Set up Blender (pip `bpy`) + the MakeHuman data in the container (a build takes ~40 s).
 - [x] Neck and the gap between collar and helmet: a dark undershirt neck fills the collar.

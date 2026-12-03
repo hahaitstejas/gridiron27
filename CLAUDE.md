@@ -376,7 +376,9 @@ UPDATE 6.1: Menu pauses the game for both (no input goes out; `netStatus` tells 
 `#netwait`, repeated every 5 s so a long pause never looks like a lost connection; only 25 s of real silence ends the game); the
 final screen's Restart is Rematch (`OnlineGameFlow.requestRematch` / `checkRematch`: both ask over the same room, then both start
 the same teams with home / away swapped and a new seed; lockstep messages carry the round `r`, early ones wait in `link.early`);
-head-to-head record per friend (localStorage `g27.h2h`, Friends screen).
+head-to-head record per friend (localStorage `g27.h2h`, Friends screen; since Dec 2026 `noteHeadToHead` / `h2hSync` in ui/online.js
+also keep it in the hidden cloud save `_h2h`, merged on sign-in by `mergeHeadToHead`: per friend the record with more games and the
+union of the last 10 games; the friend's actions panel has Recent Games).
 Reconnects (Dec 2026): the relay doesn't promise delivery and one lost frame message used to stall the game for good (then end
 it after 25 s). Now every `f` message carries `ack` (the next tick still needed from the other side), each side keeps what it
 sent in `Lockstep.sent` until acked, and a side stuck on a missing tick sends `need` (every 400 ms) → the other re-sends from

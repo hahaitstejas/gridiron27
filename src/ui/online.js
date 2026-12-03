@@ -333,8 +333,7 @@ export class OnlineUI {
     if (reqs.length) { sect('FRIEND REQUESTS'); for (const f of reqs) rows.push(row([f.user.username, 'wants to be friends', ''], '.fr-hot', () => this.friendActions(f))); }
     const mates = fr.filter((f) => f.status === 'accepted').sort((a, b) => (online.has(b.user.id) - online.has(a.user.id)) || a.user.username.localeCompare(b.user.username));
     sect(`FRIENDS (${mates.length})`);
-    let h2h = {};
-    try { h2h = JSON.parse(localStorage.getItem('g27.h2h') || '{}'); } catch { /* none */ }
+    const h2h = headToHead();
     const rec = (name) => { const r = h2h[name]; return r ? `you ${r.w}-${r.l}${r.t ? `-${r.t}` : ''} vs them` : ''; };
     for (const f of mates) rows.push(row([f.user.username, status(f), myCh.some((c) => c.to_user === f.user.id) ? 'challenge sent' : rec(f.user.username)], online.has(f.user.id) ? '.fr-on' : '', () => this.friendActions(f, myCh.find((c) => c.to_user === f.user.id))));
     const sent = fr.filter((f) => f.status === 'pending' && !f.incoming);
@@ -371,6 +370,9 @@ export class OnlineUI {
     } else if (f.status === 'accepted') {
       if (sentCh) list.push(['Cancel Challenge', async () => { try { await answerChallenge(sentCh, 'cancelled'); } catch (e) { await notice(e.message); } back(); }]);
       else list.push(['Challenge', () => this.ctx.onChallenge?.(f.user), 'Pick the teams and send an online game invite']);
+      const rec = headToHead()[name];
+      if (rec?.games?.length) list.push(['Recent Games', () => notice(rec.games.map((g) => `${g.mine > g.theirs ? 'W' : g.mine < g.theirs ? 'L' : 'T'} ${g.mine}-${g.theirs} · ${dateOf(g.at)}`).join('\n'),
+        { title: `You vs ${name}: ${rec.w}-${rec.l}${rec.t ? `-${rec.t}` : ''}` }).then(back), `You ${rec.w}-${rec.l}${rec.t ? `-${rec.t}` : ''} vs ${name}: the last ${rec.games.length}`]);
       const game = social.playing.get(f.user.id);
       if (game?.room) list.unshift(['Watch Their Game', () => this.ctx.onWatch?.(game, name), game.vs ? `Live: ${game.vs}` : 'Follow their online game live']);
       list.push(['Remove Friend', async () => {
@@ -539,6 +541,47 @@ export function startSocial(onChallenge) {
     });
   });
   setInterval(() => touchSeen(), 60000);
+}
+
+/**
+ * Head-to-head against each friend (UPDATE 7.0): wins / losses / ties and the last 10 games, kept per browser (localStorage
+ * g27.h2h) and, signed in, in the hidden cloud save "_h2h" so it follows the account to any computer. Merging keeps, per
+ * friend, the record with more games played and the union of the recent games (by time).
+ */
+const H2H_KEY = 'g27.h2h';
+export function headToHead() { try { return JSON.parse(localStorage.getItem(H2H_KEY) || '{}') || {}; } catch { return {}; } }
+const saveH2H = (all) => { try { localStorage.setItem(H2H_KEY, JSON.stringify(all)); } catch { /* no storage */ } };
+let h2hDue = null;
+const pushH2H = () => { if (!currentUser()) return; clearTimeout(h2hDue); h2hDue = setTimeout(() => pushCloudSave('_h2h', 'Head to head', headToHead()).catch(() => {}), 3000); };
+export function mergeHeadToHead(mine, theirs) {
+  const out = { ...mine };
+  for (const [name, r] of Object.entries(theirs || {})) {
+    const m = out[name];
+    const n = (x) => (x ? (x.w || 0) + (x.l || 0) + (x.t || 0) : -1);
+    const base = n(r) > n(m) ? r : m;
+    const games = [...(m?.games || []), ...(r.games || [])].filter((g, i, a) => a.findIndex((x) => x.at === g.at) === i)
+      .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 10);
+    out[name] = { w: base.w || 0, l: base.l || 0, t: base.t || 0, games };
+  }
+  return out;
+}
+/** A finished online game against `other`: add it to the record (and the cloud copy). */
+export function noteHeadToHead(other, score, me) {
+  const all = headToHead();
+  const r = all[other] ||= { w: 0, l: 0, t: 0, games: [] };
+  const mine = score[me], theirs = score[1 - me];
+  if (mine > theirs) r.w++; else if (mine < theirs) r.l++; else r.t++;
+  r.games.unshift({ at: new Date().toISOString(), mine, theirs });
+  r.games.length = Math.min(r.games.length, 10);
+  saveH2H(all);
+  pushH2H();
+}
+export function h2hSync() {
+  onUserChange(async (u) => {
+    if (!u) return;
+    try { saveH2H(mergeHeadToHead(headToHead(), await pullCloudSave('_h2h'))); } catch { /* none yet */ }
+    pushH2H();
+  });
 }
 
 /** Starred plays follow the account: pulled and merged on sign-in, pushed (hidden save "_starred") a few seconds after a change. */

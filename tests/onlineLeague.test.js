@@ -63,3 +63,15 @@ describe('online league', () => {
     expect(teams[3].depth.QB[0]).toBe(flipped[0]); // not rebuilt by the weekly CPU depth pass
   });
 });
+
+describe('head-to-head across computers', async () => {
+  const { mergeHeadToHead } = await import('../src/ui/online.js');
+  it('keeps the record with more games and the union of recent games', () => {
+    const a = { Bo: { w: 2, l: 1, t: 0, games: [{ at: '2026-12-02T10:00:00Z', mine: 21, theirs: 14 }] } };
+    const b = { Bo: { w: 3, l: 1, t: 0, games: [{ at: '2026-12-03T10:00:00Z', mine: 7, theirs: 3 }, { at: '2026-12-02T10:00:00Z', mine: 21, theirs: 14 }] }, Al: { w: 0, l: 1, t: 0, games: [] } };
+    const m = mergeHeadToHead(a, b);
+    expect(m.Bo.w).toBe(3);
+    expect(m.Bo.games.map((g) => g.at)).toEqual(['2026-12-03T10:00:00Z', '2026-12-02T10:00:00Z']);
+    expect(m.Al.l).toBe(1);
+  });
+});

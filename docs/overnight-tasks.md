@@ -62,8 +62,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] Cut-scenes, part 1: a TV huddle (QB / signal caller out front, two rows), a real huddle break (clap, run out at real speeds,
       set; LINEUP_T 2.0 s), brisker walk back, the kneel on the turf, a believable touchdown leap. Films: tools/shots/huddle.mjs,
       huddle-break.mjs. Sheet: docs/renders/anim-2026-12-03-between-plays.png.
-- [ ] Cut-scenes, part 2: help-ups and high fives on the new body, the QB walking up to the line ("set"), officials spotting the
-      ball, celebrations by teammates (team pile-on).
+- [x] Cut-scenes, part 2: help-ups from a bent base, the tired pose bends its knees, linemen wait hands-on-knees and go down
+      together, teammates celebrate each on their own beat. Still to do: officials spotting the ball, a team pile-on.
 - [x] Small knee bends read nearly straight on the new padded legs: the huddle pose bends deeper now (hip 0.6, knee 0.95).
 
 ## Waiting on the user

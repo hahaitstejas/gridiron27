@@ -1859,6 +1859,18 @@ function computePose(p, time, sim) {
       pose.crouch = -0.12; pose.lean = 0.55; pose.head = -0.1;
       pose.legs[0].hip = pose.legs[1].hip = 0.45; pose.legs[0].knee = pose.legs[1].knee = 0.55; pose.legs[0].out = pose.legs[1].out = 0.12;
       pose.arms[0].pitch = pose.arms[1].pitch = 0.75; pose.arms[0].elbow = pose.arms[1].elbow = 0.25; pose.arms[0].out = pose.arms[1].out = 0.18;
+      {
+        // Alive in the huddle (the user: hands that move): breathing, the hands shift on the knees, now and then one comes off
+        // to wipe / adjust and goes back; each player on his own beat.
+        const hq = time * 1.1 + (p.id ?? 0) * 1.37;
+        pose.lean += Math.sin(hq * 1.7) * 0.025; pose.rootY = Math.sin(hq * 1.7) * 0.004;
+        for (const [k, a] of pose.arms.entries()) { a.pitch += Math.sin(hq + k * 2.1) * 0.05; a.elbow += Math.max(0, Math.sin(hq * 0.8 + k)) * 0.15; }
+        const off = (hq * 0.4 + (p.id ?? 0)) % 4;
+        if (off < 0.8) {
+          const e = Math.sin((off / 0.8) * Math.PI), a = pose.arms[(p.id ?? 0) % 2];
+          a.pitch += (1.0 - a.pitch) * e; a.elbow += (1.6 - a.elbow) * e; a.out += (0.05 - a.out) * e;
+        }
+      }
       break;
     case 'playsheet':
       // Head coach calling the play: the sheet up over his mouth in the right hand, the left arm folded under it.

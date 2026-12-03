@@ -85,4 +85,10 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    subdivision, so it gets a decimated game copy), and the frame time with 22 players + sidelines.
    Old notes:  the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
    60 bones), and drops the old `buildhuman.mjs` / `body.js` patch-work. Faces (photo fitting) re-aimed at the new head.
+4b. **In the game (Dec 3, ~10 AM): the default body.** Next / known: in the huddle pose (hip 0.45, knee 0.55) the new model's legs
+   read straight where the old body's bend (same pose numbers: check the knee weights / pivot of human_b at small bends);
+   deeper bends (pass set, shuffle, stances) are fine.
+   Animation pass 1 (the user's "hands don't move"): `node tools/shots/arm-motion.mjs [secs]` (STATE=live|presnap): median arm swing
+   in live play 0.00 → ~0.3 rad (ready stance with working hands, pass-set punches, block hand fighting, backpedal / shuffle pumps),
+   presnap fidgets, huddle hands. Only the 22 on the field (officials / bench keep a plain stand).
 5. **Sign-off** by the user from renders and in-game screenshots → then animation (motion capture onto the 60 bones).

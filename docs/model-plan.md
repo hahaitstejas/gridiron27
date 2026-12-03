@@ -39,6 +39,10 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    bunching above the ankle (real geometry after one subdivision), rounder pad tops (a dome across each shoulder instead
    of a flat crest), harder toe melting on the cleats (toes still show: needs a real toe box). New close-up renders:
    `detail_neck_side / neck_34 / pads_top / glove / palm / legs / legs_back.png`; before / after in docs/renders/.
+   Later the same night: the cleats are now the game's own cleat shape (the CC BY "American Football Player" by Stuffed Dog
+   Digital, full detail from art/sketchfab, ~8k triangles each), fitted to each foot and riding the foot bone (no more toe
+   bumps); the jersey is tucked again after the pants' fold subdivision with rays from the body's middle (a strip poked out
+   at the front of the belt). New close-ups `detail_cleats.png`, `detail_waist.png`.
 3. **Textures:** jersey fabric + number / name areas (UV layout made for printing), skin, pads, normal maps for folds.
 4. **Into the game:** the renderer loads one glTF (body + gear, Heavy shape key), keeps GPU instancing (bone texture with the
    60 bones), and drops the old `buildhuman.mjs` / `body.js` patch-work. Faces (photo fitting) re-aimed at the new head.

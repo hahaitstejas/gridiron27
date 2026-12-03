@@ -391,6 +391,92 @@ def shape_cleats(o):
     o.data.update()
 shape_cleats(cleats)
 
+# Real cleats (Dec 3): smoothing the MakeHuman foot left five toe bumps showing through the shoe, so the shoe is now the
+# game's own cleat (src/assets/cleat.json: the CC BY 4.0 "American Football Player" by Stuffed Dog Digital, shape only;
+# see src/assets/CREDITS.md), fitted to each foot and riding the foot bone (rigid, like the helmet on the head). The
+# foot-shaped piece above only marks the skin it covers (hidden below) and is removed.
+def full_res_cleat():
+    """One cleat at full detail from the source glTF (art/sketchfab/american_football_player.zip; the game's cleat.json is the
+    same shape simplified to ~2k triangles, which looked jagged up close): vertices in cleat space (x across, y up, z toe,
+    glTF units) and triangles, the foot at x > -2 only (the other is its mirror), welded, then reduced to ~8k triangles."""
+    import zipfile, tempfile, json, struct
+    zp = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'sketchfab', 'american_football_player.zip')
+    tmp = tempfile.mkdtemp()
+    with zipfile.ZipFile(zp) as z: z.extract('scene.gltf', tmp); z.extract('scene.bin', tmp)
+    g = json.load(open(os.path.join(tmp, 'scene.gltf'))); binb = open(os.path.join(tmp, 'scene.bin'), 'rb').read()
+    def acc(i):
+        a = g['accessors'][i]; bv = g['bufferViews'][a['bufferView']]
+        n = {'VEC3': 3, 'SCALAR': 1}[a['type']]; fmt = {5126: 'f', 5125: 'I', 5123: 'H'}[a['componentType']]
+        off = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+        return struct.unpack_from('<%d%s' % (a['count'] * n, fmt), binb, off)
+    prim = g['meshes'][0]['primitives'][0]
+    P0 = acc(prim['attributes']['POSITION']); I0 = acc(prim['indices'])
+    key = {}; P = []; I = []
+    def vid(k):
+        x, y, z = P0[k * 3], P0[k * 3 + 1], P0[k * 3 + 2]
+        kk = (round(x * 200), round(y * 200), round(z * 200))
+        if kk not in key: key[kk] = len(P); P.append((x, y, z))
+        return key[kk]
+    for t in range(0, len(I0), 3):
+        a, b2, c = I0[t], I0[t + 1], I0[t + 2]
+        if P0[a * 3] < -2 or P0[b2 * 3] < -2 or P0[c * 3] < -2: continue
+        A_, B_, C_ = vid(a), vid(b2), vid(c)
+        if A_ != B_ and B_ != C_ and A_ != C_: I.append((A_, B_, C_))
+    # reduce in Blender (keeps the studs and the toe's curve)
+    m = bpy.data.meshes.new('CleatSrc'); m.from_pydata(P, [], I); m.update()
+    o = bpy.data.objects.new('CleatSrc', m); scene.collection.objects.link(o)
+    if len(I) > 9000:
+        dm = o.modifiers.new('Dec', 'DECIMATE'); dm.ratio = 8000 / len(I)
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=dm.name)
+    bm3 = bmesh.new(); bm3.from_mesh(o.data); bmesh.ops.triangulate(bm3, faces=bm3.faces)
+    Pv = [tuple(v.co) for v in bm3.verts]; bm3.verts.index_update()
+    If = [i for f in bm3.faces for i in (f.verts[0].index, f.verts[1].index, f.verts[2].index)]
+    bm3.free(); bpy.data.objects.remove(o, do_unlink=True)
+    print(f'cleat: {len(I)} source triangles -> {len(If) // 3}')
+    return Pv, If
+
+def game_cleats():
+    P, I = full_res_cleat()
+    # cleat space (yards): x across (right foot = +x side out), y up (sole at -0.079), z toward the toe; origin = ankle
+    zs = [p[2] for p in P]; length_yd = max(zs) - min(zs); sole_y = min(p[1] for p in P)
+    floor = min(v.co.z for v in cleats.data.vertices)
+    mat = bpy.data.materials.new('Cleat'); mat.use_nodes = True
+    b = mat.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.05, 0.05, 0.06, 1); b.inputs['Roughness'].default_value = 0.35
+    out = []
+    for side, sx in (('l', 1), ('r', -1)):
+        A, Bl = jpos('foot_' + side), jpos('ball_' + side)
+        fwd = Vector((Bl.x - A.x, Bl.y - A.y, 0)).normalized()
+        up = Vector((0, 0, 1))
+        out_dir = fwd.cross(up).normalized()                     # to one side; flipped to point away from the body
+        if out_dir.x * sx < 0: out_dir = -out_dir
+        # the foot this shoe covers: heel to toe along fwd, from the old foot-shaped piece on this side
+        vs = [v.co for v in cleats.data.vertices if (v.co.x > 0) == (sx > 0)]
+        along = [(c - A).dot(fwd) for c in vs]
+        foot_len = max(along) - min(along)
+        k = (foot_len + 0.025) / length_yd                         # a little longer than the foot (meters per yard unit)
+        heel_at = min(along) - 0.012
+        z0 = min(zs)
+        verts = []
+        for (x, y, z) in P:
+            w = A + fwd * (heel_at + (z - z0) * k) + out_dir * (x * k) + up * 0
+            w.z = floor + (y - sole_y) * k
+            verts.append(w)
+        faces = [(I[t], I[t + 1], I[t + 2]) if sx < 0 else (I[t], I[t + 2], I[t + 1]) for t in range(0, len(I), 3)]
+        m = bpy.data.meshes.new('Cleat_' + side); m.from_pydata([tuple(v) for v in verts], [], faces); m.update()
+        for pl in m.polygons: pl.use_smooth = True
+        bm2 = bmesh.new(); bm2.from_mesh(m); bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces); bm2.to_mesh(m); bm2.free()
+        m.materials.append(mat)
+        o = bpy.data.objects.new('Cleat_' + side, m); scene.collection.objects.link(o)
+        mw = o.matrix_world.copy(); o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = 'foot_' + side; o.matrix_world = mw
+        out.append(o)
+    return out
+try:
+    new_cleats = game_cleats()
+    bpy.data.objects.remove(cleats, do_unlink=True)
+    cleats = None
+except Exception as e:
+    print('game cleats skipped:', e)
+
 # Clean hems: cut each piece with a flat plane (the body's faces don't line up horizontally, so face-picked edges were ragged).
 from mathutils.bvhtree import BVHTree
 def cut(o, co, no):
@@ -674,6 +760,37 @@ def sock_folds(co, n):
     return 0.0055 * w * (0.6 + 0.4 * math.sin(ang * 3.0)) * math.sin(az / 0.016 * math.pi + 0.9 * math.sin(ang * 2.0))
 fold_pass(pants, pants_folds)
 fold_pass(socks, sock_folds)
+# Subdividing the pants pulled their surface in a little, and the nearest-point tuck can't see through thin spots (the
+# jersey poked out at the front centre, Dec 3). Tuck again, from the inside: a ray from the middle of the body out through
+# each low jersey point; wherever it meets the pants first, the jersey stays 1.2 cm inside that.
+def radial_tuck(top):
+    b = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
+    pv = [v.co for v in pants.data.vertices]
+    moved = 0
+    for v in jersey.data.vertices:
+        c = v.co
+        if c.z >= top: continue
+        ring = [q.y for q in pv if abs(q.z - c.z) < 0.02]
+        yc = (min(ring) + max(ring)) / 2 if ring else 0.0
+        o = Vector((0.0, yc, c.z)); d = Vector((c.x, c.y - yc, 0.0))
+        r = d.length
+        if r < 1e-4: continue
+        d /= r
+        hit = b.ray_cast(o, d)
+        if hit[0] is None: continue
+        lim = (hit[0] - o).length - 0.012
+        if r > lim: v.co = o + d * lim; moved += 1
+    jersey.data.update()
+    return moved
+def outside_count():
+    b = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
+    n_out = 0
+    for v in jersey.data.vertices:
+        if v.co.z < WAIST:
+            h = b.find_nearest(v.co)
+            if h[0] is not None and (v.co - h[0]).dot(h[1]) > -0.002: n_out += 1
+    return n_out
+print('jersey tuck:', radial_tuck(WAIST + 0.01), 'moved; outside the pants now:', outside_count())
 
 # Hidden skin: delete the body faces under the uniform (nothing can poke through, fewer triangles). The faces along each
 # hem stay (one ring), so no gap ever shows at a cuff, a sleeve or the top of a sock.
@@ -722,6 +839,8 @@ if '--no-render' not in sys.argv:
         ('detail_glove', hand, -20, 0.9, 0.15, 85),
         ('detail_legs', Vector((0, 0, Z_KNEE - 0.05)), 35, 2.6, 0.0, 70),
         ('detail_legs_back', Vector((0, 0, Z_KNEE - 0.05)), 160, 2.2, 0.0, 70),
+        ('detail_cleats', Vector((0.0, -0.02, 0.06)), 35, 1.3, 0.35, 70),
+        ('detail_waist', Vector((0, -0.05, Z_HIP + 0.12)), 10, 1.3, 0.25, 70),
 
     ):
         a = math.radians(ang)

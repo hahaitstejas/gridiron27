@@ -675,9 +675,20 @@ export class PlayerRenderer {
       const d = Math.hypot(ox - x, oz - z) / sc;
       const reach = Math.max(0.05, d - 0.34), L = B.upper + B.fore;
       const bend = Math.min(1.9, Math.max(0.12, 2 * Math.acos(Math.min(1, reach / L))));
-      for (const a of pose.arms) { a.pitch = 1.32 + Math.sin(time * 11 + i) * 0.06; a.elbow = bend; a.out = -0.12; a.twist = 0; }
+      // Hand fighting: each hand works on its own (re-fits, a punch, a swipe at the other man's hands), so engaged blocks are
+      // never two frozen arms. The man losing the rep fights harder (bigger, faster resets).
+      const lose = eg.bal ? Math.max(0, Math.min(1, (eg.d === p ? -eg.bal : eg.bal) / 12)) : 0;
+      for (const [k, a] of pose.arms.entries()) {
+        const q = time * (6.5 + k * 1.3 + lose * 3) + i * 1.7 + k * 2.2;
+        const reset = Math.max(0, Math.sin(q)) ** 3; // a hand comes off and fires back in
+        a.pitch = 1.32 + Math.sin(q * 0.6) * 0.1 + reset * 0.12;
+        a.elbow = Math.min(2.2, bend + reset * (0.55 + 0.3 * lose));
+        a.out = -0.12 + Math.sin(q * 0.45 + k) * 0.08 * (k ? 1 : -1);
+        a.twist = 0;
+      }
       f += angDiff(Math.atan2(oz - z, ox - x), f) * 0.8;
     }
+    if (this.onPose) this.onPose(i, p, pose); // dev / measurement hook (tools/shots/arm-motion.mjs)
     const yaw = Math.PI / 2 - f;
 
     poolI = 0;
@@ -1337,11 +1348,43 @@ function computePose(p, time, sim) {
       }
       break;
     }
-    case 'idle':
-      pose.lean = 0.12;
-      pose.arms[0].elbow = pose.arms[1].elbow = 0.3;
-      pose.rootY = Math.sin(time * 2 + p.id) * 0.005;
+    case 'idle': {
+      // Animation pass (Dec 3, the user: "the players' hands aside from the QB really don't move"): a live-play idle was half of
+      // all frames (zone defenders settling, receivers sitting in a route, blockers waiting) with dead-still arms. Now: in a live
+      // play an athletic ready stance whose hands keep working (reading, adjusting, a hand pointing a man out now and then);
+      // between plays a relaxed stand that breathes and sways. Each player has his own rhythm (p.id).
+      const live = sim?.state === 'live';
+      const ph = time + p.id * 0.77;
+      if (live) {
+        pose.crouch = -0.11 + Math.sin(ph * 3.1) * 0.012; pose.lean = 0.3; pose.head = -0.15;
+        pose.legs[0].hip = pose.legs[1].hip = 0.32; pose.legs[0].knee = pose.legs[1].knee = 0.55;
+        pose.legs[0].out = pose.legs[1].out = 0.14;
+        for (const [k, a] of pose.arms.entries()) {
+          const q = ph * (2.1 + 0.4 * k) + k * 1.9;
+          a.pitch = 0.62 + Math.sin(q) * 0.16 + Math.sin(q * 2.7) * 0.05;
+          a.elbow = 1.15 + Math.sin(q * 1.3 + 0.6) * 0.22;
+          a.out = 0.06 + Math.sin(q * 0.8) * 0.06;
+        }
+        // now and then one hand comes up to point or signal (defenders call out routes, receivers ask for the ball)
+        const cyc = (ph * 0.55) % 5;
+        if (cyc < 0.7) {
+          const k = p.id % 2, e = Math.sin((cyc / 0.7) * Math.PI);
+          const a = pose.arms[k];
+          a.pitch += (1.45 - a.pitch) * e; a.elbow += (0.15 - a.elbow) * e; a.out += (0.35 - a.out) * e;
+        }
+        pose.rootY = Math.abs(Math.sin(ph * 4.2)) * 0.012; // on the balls of his feet
+      } else {
+        pose.lean = 0.12;
+        const br = Math.sin(ph * 1.6); // breathing
+        pose.rootY = br * 0.006; pose.head = br * 0.02;
+        for (const [k, a] of pose.arms.entries()) {
+          a.elbow = 0.3 + Math.sin(ph * 0.9 + k * 2) * 0.12;
+          a.pitch = Math.sin(ph * 0.7 + k * 1.3) * 0.08;
+          a.out = 0.24 + br * 0.03;
+        }
+      }
       break;
+    }
     case 'passset':
       // Pass set: sitting down in a wide base (knees bent, chest up, not leaning over his feet), hands cocked at the chest
       // ready to punch, a short kick-slide when he moves and a little bounce while he waits.
@@ -1350,9 +1393,14 @@ function computePose(p, time, sim) {
       pose.legs[0].out = pose.legs[1].out = 0.32;
       pose.legs[0].knee += 0.85; pose.legs[1].knee += 0.85;
       pose.legs[0].hip += 0.55; pose.legs[1].hip += 0.55;
-      pose.arms[0].pitch = pose.arms[1].pitch = 0.5 + Math.sin(time * 6 + p.id) * 0.05;
-      pose.arms[0].elbow = pose.arms[1].elbow = 1.05;
-      pose.arms[0].out = pose.arms[1].out = -0.22;
+      // hands cocked and punching: each hand fires out and resets on its own beat (the user: hands that move)
+      for (const [k, a] of pose.arms.entries()) {
+        const q = time * (4.3 + k * 0.7) + p.id * 1.3 + k * 2.4;
+        const punch = Math.max(0, Math.sin(q)) ** 2;
+        a.pitch = 0.5 + 0.38 * punch + Math.sin(q * 0.5) * 0.06;
+        a.elbow = 1.15 - 0.6 * punch;
+        a.out = -0.22 + Math.sin(q * 0.7) * 0.05;
+      }
       break;
     case 'block': {
       // Engaged (UPDATE 5.0): chest to chest, hands inside on the other man's pads, hips low, feet choppy. Who is winning
@@ -1385,15 +1433,18 @@ function computePose(p, time, sim) {
       runLegs(0.5 * Math.min(1, sp / 5));
       pose.lean = 0.42; pose.crouch = -0.3; pose.head = -0.35;
       pose.legs[0].hip *= -0.6; pose.legs[1].hip *= -0.6;
-      pose.arms[0].elbow = pose.arms[1].elbow = 1.5;
-      pose.arms[0].pitch = 0.35 + sw * 0.35; pose.arms[1].pitch = 0.35 - sw * 0.35;
+      pose.arms[0].elbow = 1.35 + Math.max(0, sw) * 0.3; pose.arms[1].elbow = 1.35 + Math.max(0, -sw) * 0.3;
+      pose.arms[0].pitch = 0.35 + sw * 0.5; pose.arms[1].pitch = 0.35 - sw * 0.5; // a short, quick pump with the feet
       break;
     case 'shuffle':
       // Shuffle (linebackers / DBs moving sideways): a low athletic base, chest up, hands ready in front.
       pose.crouch = -0.3; pose.lean = 0.4; pose.head = -0.3;
       pose.legs[0].out = 0.2 + Math.max(0, sw) * 0.35; pose.legs[1].out = 0.2 + Math.max(0, -sw) * 0.35;
       pose.legs[0].knee = pose.legs[1].knee = 0.9; pose.legs[0].hip = pose.legs[1].hip = 0.45;
-      pose.arms[0].pitch = pose.arms[1].pitch = 0.75; pose.arms[0].elbow = pose.arms[1].elbow = 1.25; pose.arms[0].out = pose.arms[1].out = 0.18;
+      // hands ready in front, moving with the steps (they were frozen)
+      pose.arms[0].pitch = 0.75 + sw * 0.2; pose.arms[1].pitch = 0.75 - sw * 0.2;
+      pose.arms[0].elbow = 1.25 + Math.cos(cyc) * 0.15; pose.arms[1].elbow = 1.25 - Math.cos(cyc) * 0.15;
+      pose.arms[0].out = pose.arms[1].out = 0.18;
       break;
     case 'kick': {
       // The kick (right foot, legs[1]): the ball leaves at animT 0, so the pose starts at contact (leg nearly straight

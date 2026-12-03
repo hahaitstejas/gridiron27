@@ -6,7 +6,7 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 
 ## 1. Smaller fixes and polish
 - [x] Offline single file 11.9 MB → 6.3 MB (half-size stadium light maps + no duplicate woff fonts); checked it runs from disk.
-- [ ] Starred plays per franchise (today one list per browser): a franchise keeps its own starred list.
+- [x] Starred plays per franchise: a franchise keeps its own list (starts as a copy of yours, saved with the franchise).
 - [ ] Bug sweep: run `npm run sim`, `npm run games`, `npm run fuzz`, the smoke test; fix anything that breaks.
 
 ## 2. Online game fixes

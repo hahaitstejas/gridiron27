@@ -186,7 +186,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   safeties on the slots and backers on the TE / back), round-robin over formations; rerunning replaces only g_ plays.
   tests/sim.test.js runs generated plays against 2 opponents (hand-made: 6). Measured with them: 65% cmp, 2.9% INT, 7.8% sacks,
   4.1 yds/carry; full games 26 pts / 386 yds per team.
-  Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues): LT + X / A / Y on the
+  Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues; a franchise keeps its own
+  list, `franchise.starred`, started as a copy and saved with it: main.js `setStarScope(() => league.franchise, …)`): LT + X / A / Y on the
   play-call screen stars / unstars that card (★ on the card), the "★ Starred" strip sits right after Suggested (offense and
   defense); signed in, `starSync` (ui/online.js) keeps them in the hidden cloud save `_starred` (merged on sign-in; Cloud Saves
   hides `_` slots). Browse All Plays (UPDATE 6.1, Edit League → Playbook, `browsePlays` in playbookEditor.js): every play's diagram by

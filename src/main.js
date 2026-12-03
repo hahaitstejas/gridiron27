@@ -19,6 +19,7 @@ import { defaultTeams } from './data/teams.js';
 import { generateLeagueRosters } from './data/generator.js';
 import { loadLocalLeague, loadBookExtras } from './data/localLeague.js';
 import { setBook } from './data/leagueBook.js';
+import { setStarScope } from './data/starred.js';
 import { deserializeLeague } from './data/league.js';
 import { activeSlot, readSave, setActiveSlot } from './data/storage.js';
 import { LeagueUI, attachLogos, baseLeagueSlot } from './ui/league.js';
@@ -252,6 +253,8 @@ const franchiseUI = new FranchiseUI({
 
 });
 league.onPlaybook = () => playbookScreen({ screens, teams, onBack: () => league.menu(3) });
+// Starred plays: a franchise keeps its own list (saved with it); everywhere else the browser's list (data/starred.js).
+setStarScope(() => league.franchise, () => league.changed());
 league.onSpreadsheets = () => spreadsheetScreen({ screens, teams, prefs, onBack: () => league.menu(4), onChange: () => { savePrefs(prefs); league.changed(); } });
 // Rosters hub (Manage Players, Create Player, Depth Chart, Trade, Spreadsheets); B goes back where it was opened from.
 league.onRosters = (back = () => league.menu(0)) => {

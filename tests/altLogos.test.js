@@ -99,3 +99,22 @@ describe('the league file free agents / schedule travel with the league save', a
     setBook(null);
   });
 });
+
+describe('starred plays per franchise', async () => {
+  const st = await import('../src/data/starred.js');
+  it('a franchise starts from the browser list, then keeps its own', () => {
+    const mem = {}; globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+    let f = null, saves = 0;
+    st.setStarScope(() => f, () => saves++);
+    if (!st.isStarred('offense', 'a1')) st.toggleStar('offense', 'a1'); // browser list
+    f = {};
+    expect(st.isStarred('offense', 'a1')).toBe(true); // copied in
+    st.toggleStar('offense', 'f1');
+    expect(saves).toBe(1);
+    expect(f.starred.offense).toEqual(['a1', 'f1']);
+    f = null;
+    expect(st.isStarred('offense', 'f1')).toBe(false); // the browser list never saw it
+    expect(st.starredData().offense).not.toContain('f1');
+    st.setStarScope(null);
+  });
+});

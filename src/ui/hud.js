@@ -147,7 +147,7 @@ export class Hud {
       <div id="tags"><div class="tag me"></div><div class="tag other"></div></div>
       <div id="banner" class="hidden"><div class="big"></div><div class="small"></div></div>
       <div id="intro" class="hidden"></div><div id="halfcard" class="hidden"></div><div id="pbp" class="hidden"><span class="pb-tag"></span><span class="pb-text"></span></div><div id="flagbox" class="hidden"><div class="fb-head"><span class="fb-chip">FLAG</span><span class="fb-ref">REFEREE ANNOUNCEMENT</span></div><div class="fb-foul"></div><div class="flagtext"></div></div>
-      <div id="ticker"></div><div id="pill" class="hidden"></div><div id="tdband" class="hidden"></div><div id="kickchip" class="hidden"></div>
+      <div id="ticker"></div><div id="pill" class="hidden"></div><div id="kickchip" class="hidden"></div>
       <div id="callout"></div>
       <div id="statcard" class="hidden"></div><div id="spotlight" class="hidden"></div><div id="drivecard" class="hidden"></div>
       <div id="audible" class="hidden"></div>
@@ -322,7 +322,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdt, this._lc]) e?.classList.add('hidden'); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc]) e?.classList.add('hidden'); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -345,12 +345,13 @@ export class Hud {
       const what = session.match.lastScore?.what || 'Score';
       const big = /touchdown|pick six/i.test(what) ? (/pick six/i.test(what) ? 'PICK SIX!' : 'TOUCHDOWN!') : /field goal/i.test(what) ? 'FIELD GOAL' : /safety/i.test(what) ? 'SAFETY' : /PAT/.test(what) ? 'EXTRA POINT' : /2-point/.test(what) ? 'TWO-POINT CONVERSION' : what.toUpperCase();
       const st0 = session.match.lastScore?.team;
-      if (/TOUCHDOWN|PICK SIX/.test(big) && session.teams[st0]) {
-        // Game Play 9 reference: a full-screen TOUCHDOWN title, then the scorer's card (sped-up / headless games keep the band).
+      if (/TOUCHDOWN|PICK SIX|SAFETY/.test(big) && session.teams[st0]) {
+        // One bottom-third for every touchdown (either team), pick six and safety: the scorer over his team's colors.
         const sim = session.sim, c = sim && sim.ball.carrier >= 0 ? sim.players[sim.ball.carrier] : null;
-        const rp = c && session.teams[c.team]?.roster?.find((q) => q.id === c.rid);
-        if (!session.fast && rp && c.team === st0) this.tdTitle(session.teams[st0], rp, big.replace(/!$/, ''));
-        else this.tdBand(session.teams[st0], big.replace(/!$/, ''));
+        const tk = big === 'SAFETY' && sim?.stats?.tackler != null ? sim.players[sim.stats.tackler] : null;
+        const who = big === 'SAFETY' ? tk : c;
+        const rp = who && who.team === st0 ? session.teams[st0].roster?.find((q) => q.id === who.rid) : null;
+        this.tdGraphic(session.teams[st0], rp, big.replace(/!$/, ''));
       }
       else this.banner(big, msg.text.replace(/^[^!]*!\s*/, ''), 2.6, 'score');
       // The scorebug's middle turns into the scoring team's TOUCHDOWN / FIELD GOAL bar for a few seconds (slide 6).
@@ -529,28 +530,46 @@ export class Hud {
     this.calloutAt = performance.now();
   }
 
-  /** Touchdown lower third: a full-width band in the scoring team's color, its name over a giant TOUCHDOWN. */
   /**
-   * Touchdown cutscene overlay (Game Play 9 reference, our own design): ~2.2 s of a huge chrome TOUCHDOWN title between the team's
-   * logos over the darkened celebration, then ~2.6 s of the scorer's card (team-color streaks, first name thin, LAST bold, POS #,
-   * photo / drawn portrait). The 3D celebration keeps playing underneath.
+   * Scoring bottom-third (the user's reference picture, our own design): the scorer's photo (or drawn portrait) cut out over
+   * angled team-color panels on the left, a dark name tag with running chevrons, and a huge chrome, grooved TOUCHDOWN (PICK SIX,
+   * SAFETY) with a dark outline and a light sweep along its bottom. Slides in, holds ~3 s, wipes out. It sits right above
+   * whichever scorebug layout is up (measured, so the prime-time bugs and the league ticker are covered); the stat strips and
+   * scorebug notes stay hidden while it shows.
    */
-  tdTitle(team, p, word = 'TOUCHDOWN') {
-    const el = (this._tdt ||= (() => { const d = document.createElement('div'); d.id = 'tdtitle'; d.className = 'hidden'; this.root.append(d); return d; })());
+  tdGraphic(team, p, word = 'TOUCHDOWN') {
+    const el = (this._tdg ||= (() => { const d = document.createElement('div'); d.id = 'tdgfx'; d.className = 'hidden'; this.root.append(d); return d; })());
     const logo = this.logoFor(team), tc = team.colors?.primary || '#1f3a8a', tc2 = team.colors?.secondary || '#111';
-    const face = faceImg(p, 'tt-face');
     el.style.setProperty('--tc', tc); el.style.setProperty('--tc2', tc2);
-    el.innerHTML = `<div class="tt-title"><img src="${logo}" alt=""/><b data-w="${word}">${word}</b><img src="${logo}" alt=""/></div>
-      <div class="tt-card"><div class="tt-bg"><img src="${logo}" alt=""/></div><div class="tt-city">${(team.city || '').toUpperCase()} ${(team.name || '').toUpperCase()}</div>
-        <div class="tt-id"><small></small><b></b><span>${p.pos} #${p.number}</span></div><div class="tt-photo"></div></div>`;
-    el.querySelector('.tt-id small').textContent = (p.first || '').toUpperCase();
-    el.querySelector('.tt-id b').textContent = (p.last || '').toUpperCase();
-    if (face) el.querySelector('.tt-photo').append(face);
-    el.classList.remove('hidden', 'card'); void el.offsetWidth; el.classList.add('show');
-    clearTimeout(this._ttA); clearTimeout(this._ttB);
-    this._ttA = setTimeout(() => el.classList.add('card'), 2200);
-    this._ttB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'card'); }, 4900);
+    el.innerHTML = `<div class="tg-panel"><i class="tg-p1"></i><i class="tg-p2"></i><i class="tg-p3"></i><img class="tg-logo" src="${logo}" alt=""/>
+        <div class="tg-photo"></div></div>
+      <div class="tg-tag"><span class="tg-name"></span><span class="tg-chev"><i></i><i></i><i></i><i></i></span></div>
+      <div class="tg-word" data-w="${word}"><b>${word}</b><em>${word}</em></div>`;
+    el.classList.toggle('long', word.length > 9);
+    el.querySelector('.tg-name').textContent = p ? `${p.first || ''} ${p.last || ''}`.trim().toUpperCase() : `${team.city || ''} ${team.name || ''}`.trim().toUpperCase();
+    const face = p && faceImg(p, 'tg-face');
+    if (face) el.querySelector('.tg-photo').append(face);
+    else el.querySelector('.tg-photo').innerHTML = `<img class="tg-face tg-teamlogo" src="${logo}" alt=""/>`;
+    this.placeTd();
+    this.bugNote = null; this._bugKey = null;
+    el.classList.remove('hidden', 'show', 'out'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this._tgA); clearTimeout(this._tgB);
+    this._tgA = setTimeout(() => el.classList.add('out'), 3700);
+    this._tgB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, 4250);
   }
+
+  /** Keeps the scoring graphic just above the scorebug (its height differs per layout and with the league ticker). */
+  placeTd() {
+    const el = this._tdg;
+    if (!el) return;
+    const bug = this.$('scorebug');
+    const r = bug && !bug.classList.contains('hidden') ? bug.getBoundingClientRect() : null;
+    const inner = r && r.height ? [...bug.querySelectorAll('*')].filter((n) => !n.closest('.bug-stack')).reduce((t, n) => { const q = n.getBoundingClientRect(); return q.height && q.width ? Math.min(t, q.top) : t; }, r.top) : innerHeight;
+    const off = Math.max(0, Math.round(innerHeight - Math.min(r ? r.top : innerHeight, inner)));
+    el.style.setProperty('--bug', `${off}px`);
+  }
+
+  get tdUp() { return !!this._tdg && this._tdg.classList.contains('show'); }
 
   /** Pregame team card (Game Play 9 reference, our own design): a team-color wipe with the logo and the name, ~1.9 s, as the
    *  home team runs out. */
@@ -562,14 +581,6 @@ export class Hud {
     el.querySelector('b').textContent = (team.name || '').toUpperCase();
     el.classList.remove('hidden'); void el.offsetWidth;
     clearTimeout(this._lcT); this._lcT = setTimeout(() => el.classList.add('hidden'), 1900);
-  }
-
-  tdBand(team, word = 'TOUCHDOWN') {
-    const b = this.$('tdband');
-    b.style.setProperty('--tc', team.colors?.primary || '#1f3a8a');
-    b.innerHTML = `<div class="tdb-team">${(team.city + ' ' + team.name).toUpperCase()}</div><div class="tdb-word">${word}</div>`;
-    b.classList.remove('hidden', 'show'); void b.offsetWidth; b.classList.add('show');
-    clearTimeout(this._tdT); this._tdT = setTimeout(() => b.classList.add('hidden'), 3400);
   }
 
   /** Zone names over the defensive play art (projected to the screen). */
@@ -608,6 +619,7 @@ export class Hud {
 
   /** Update everything that depends on the game state. */
   update(session, renderer, dt, frameMs, playcallOpen) {
+    if (this.tdUp && !(this._tgPlace > performance.now())) { this._tgPlace = performance.now() + 250; this.placeTd(); }
     // Catch-type / go-for-the-pick confirmation pill (top right).
     const bl = session.sim?.ball;
     const ct = bl && bl.state === 'air' ? (bl.catchType || (bl.pickT ? 'pick' : null)) : null;
@@ -974,7 +986,7 @@ export class Hud {
     const recs = session.records || ['0-0', '0-0'];
     const blink = this.toBlink && performance.now() < this.toBlink.until ? this.toBlink.team : -1;
     const take = this.bugTake && performance.now() < this.bugTake.until ? this.bugTake : null;
-    const note = this.bugNote && performance.now() < this.bugNote.until && !m.over ? this.bugNote : null;
+    const note = this.bugNote && performance.now() < this.bugNote.until && !m.over && !this.tdUp ? this.bugNote : null;
     // Between plays the middle of the bar sometimes swaps to a stat comparison (every third play call, 6 s).
     if (session.state !== this._bugState) { this._bugState = session.state; this._bugSince = performance.now(); }
     const stat = !m.over && !take && (session.state === 'playcall' || session.state === 'post') && performance.now() - this._bugSince < 6000 && (m.playLog?.length || 0) >= 6

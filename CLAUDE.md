@@ -747,8 +747,8 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 
 ### Broadcast touches (UPDATE 5.0)
 The line to gain turns red on 4th down, the line of scrimmage stays blue (lines.js); the slanted down & distance / play clock tag sits on the turf beside the
-ball before every scrimmage snap (hud `artOverlay(..., names)`: RT still adds the names; never on kicks or fakes); a touchdown
-is a full-width team-color lower third (`hud.tdBand`); catch type / going for the pick confirm with a top-right pill
+ball before every scrimmage snap (hud `artOverlay(..., names)`: RT still adds the names; never on kicks or fakes); scores get the
+scoring bottom-third (`hud.tdGraphic`, see Scorebug); catch type / going for the pick confirm with a top-right pill
 (`hud.pill`); lining up a field goal shows an "ABR 42 YARD FG" chip (`#kickchip`) under a FIELD GOAL panel (kicker, wind mph with an arrow as the kicker sees it: up = toward the posts); defensive play art labels each zone
 (`playArt` zone `label` → `hud.zoneLabels`); the franchise gameday lights the better OVR/OFF/DEF badge green with the team's
 letters huge behind its logo; your draft picks get a grade (`d.lastGrade` in offseason.js `makePick`, `.dr-grade`).
@@ -774,6 +774,13 @@ plays otherwise (a passer line only after a pass), never during a live play; Set
 Short notes (`hud.note(text, team)`, main.js `bugNote(e)`): adjustments at the line (AUDIBLE, OFFENSE FLIPPED, HOT ROUTE,
 SLIDE LEFT, SHOWING BLITZ, MOTION, HARD COUNT, NO HUDDLE, ICING THE KICKER; 2-player: only OFFENSE / DEFENSE ADJUSTS) take the
 down & distance cell for ~2.6 s in the team's color (prime layouts too, `.pk-note`).
+Scoring bottom-third (Dec 2026, the user's reference IMG_3762.jpg, our own design; `hud.tdGraphic(team, player, word)` / `#tdgfx`,
+CSS `.tg-*`): every touchdown (either team), PICK SIX and SAFETY (the tackler; no player = the team name and logo): the scorer's photo
+or drawn portrait over angled team-color panels on the left, a dark name tag with running chevrons, a huge chrome grooved word with a
+dark outline and a light sweep along its bottom; slides in, holds ~3.2 s, wipes out (4.25 s). `placeTd()` measures the scorebug's top
+(any layout, with or without the league ticker) into `--bug`; stat strips, the milestone bar and scorebug notes hide while it's up
+(`hud.tdUp`). Check: `node tools/shots/td-graphic.mjs <dir>` (every layout x ticker at 1280x720 / 1920x1080, fails on overlap),
+`tools/shots/td-film.mjs` (slow frames of the in / out).
 Overlaps (UPDATE 6.0): the FG chip / panel (`#kickchip`) rides above every scorebug layout and the league ticker, and the stat strips
 hide while it's up; checked by forcing every overlay on and measuring box overlaps for standard / night / sun / mon / thu / title,
 with and without the ticker, at 1280x720 and 1920x1080 (all clear). Milestone watch (`milestone(m)` / `#milestone` in hud.js): at the line on every fourth play (6 s, no kicks / practice) a bar over the
@@ -868,9 +875,7 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   TIMEOUT). Under half a yard to go reads "& Inches" (`downText`, scorebugs). After a TD / FG drive (`drive` message carries
   `{ drive }`) a SCORING DRIVE card (`#drivecard`: logo panel, team-color title, plays / yards / time) shows at the next kickoff call
   (`hud.pendingDrive`). The Game Play 9 cutscene list is in UPDATE_PLAN.md.
-- Game Play 9 cutscenes (UPDATE 5.3, our own designs): a human-side touchdown plays `hud.tdTitle(team, player)` (`#tdtitle`: chrome
-  TOUCHDOWN / PICK SIX title with both logos over a vignette, then at 2.2 s a team-color scorer card: first name thin, LAST bold,
-  POS #, photo, city running up the side; gone at 4.9 s; else the `tdBand`); halftime in a human game opens `Screens.halftimeBoard`
+- Game Play 9 cutscenes (UPDATE 5.3, our own designs): (the old `tdTitle` / `tdBand` touchdown overlays were replaced by `hud.tdGraphic` in Dec 2026); halftime in a human game opens `Screens.halftimeBoard`
   (both teams in their colors with the score, each side's passing / rushing / receiving leader with photos, yards / first downs /
   3rd down / turnovers; A → the halftime report); the pregame intro's coach shot and crane shot show `hud.introCard('coach' | 'qb')`
   (head coach: name, Nth season from `coachInfo`, franchise record; starting QB: photo, bio, OVR / ARM / ACC / SPD) in place of the

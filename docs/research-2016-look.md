@@ -1,6 +1,6 @@
 # Research: reaching the 2016-era look (plan only, nothing built yet)
 
-Written Dec 2 2026 from the ~25 reference pictures in the Drive folder (`madden16.*`, `graphics*`). We copy **nothing** from
+Written Dec 2 2026 from the ~25 reference pictures in the Drive folder (`ref16.*`, `graphics*`). We copy **nothing** from
 those games (no names, logos, menus, trade dress); they only set the bar for detail, lighting and motion.
 
 ## What the pictures show that we don't have yet

@@ -1,8 +1,8 @@
 # Player model restart (Option A: Blender scripts)
 
 The user's call (Dec 2 2026): finish the player model first, then do animation once on top of it. No animation work until the
-model is signed off. Reference pictures for the look: `madden16.5` (jersey fit, sleeves, gloves), `madden16.7` (QB vs. lineman
-builds side by side), `madden16.9` (helmets, visors, arm gear close up) in the Drive folder. Look only: nothing copied.
+model is signed off. Reference pictures for the look: `ref16.5` (jersey fit, sleeves, gloves), `ref16.7` (QB vs. lineman
+builds side by side), `ref16.9` (helmets, visors, arm gear close up) in the Drive folder. Look only: nothing copied.
 
 ## How it's built
 Everything is a script, so any change is a re-run, not hand edits that get lost:
@@ -15,7 +15,7 @@ blender -b -P tools/blender/build_player.py -- <makehuman/data> art/model
 Blender 5.2 LTS (free) on a Mac opens `art/model/player_base.blend` to look around or tweak.
 
 One model for now (the user, Dec 2): no lineman / heavy variant until this one is signed off.
-More references: `madden04.1-10` (2003-era: big clean shapes, striped sleeves / pants, white wristbands, bright helmets).
+More references: `ref04.1-10` (2003-era: big clean shapes, striped sleeves / pants, white wristbands, bright helmets).
 
 Done so far (Dec 2): jersey hangs straight from square pads (no belly / pinch: a rounded-box section below the pads), tucked
 into the pants at a straight waistband; sleeve stripes and collar trim (per-vertex mask, exact lines), pants side stripe, white
@@ -43,14 +43,14 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
    Digital, full detail from art/sketchfab, ~8k triangles each), fitted to each foot and riding the foot bone (no more toe
    bumps); the jersey is tucked again after the pants' fold subdivision with rays from the body's middle (a strip poked out
    at the front of the belt). New close-ups `detail_cleats.png`, `detail_waist.png`.
-   Madden 16 pass 1 (Dec 3, early morning; madden16.1 / .2 / .5 / .13): mesh-knit jersey (dark holes, none in the numbers),
+   2016-look pass 1 (Dec 3, early morning; ref16.1 / .2 / .5 / .13): mesh-knit jersey (dark holes, none in the numbers),
    satin pants (lower roughness, anisotropic along the leg, a light coat, a fine twill), a belt in the pants color with a dark
    clip, eye black, black wristbands, gloves with team-color backs (mask from each hand's bone frame), the pants' UV wrap
-   fixed (thin stray lines on the thighs). Sheet: docs/renders/model-2026-12-03-madden16-pass1.png.
+   fixed (thin stray lines on the thighs). Sheet: docs/renders/model-2026-12-03-ref16-pass1.png.
    Bug found Dec 3 (~4 AM): the body's "Heavy" (lineman) shape key was ON at full strength in every saved file and render, so
    arms / neck / face showed the lineman build while the uniform was built on the athletic one; skin poked through the arm
-   gear. Now off (`hk.value = 0`): slimmer, skill-position arms (closer to madden16.13); a one-line change if the bulk is wanted.
-   Option (off by default): `G27_YOKE=1` paints a shoulder yoke in a second color (madden16.1 style), per pixel; sample in
+   gear. Now off (`hk.value = 0`): slimmer, skill-position arms (closer to ref16.13); a one-line change if the bulk is wanted.
+   Option (off by default): `G27_YOKE=1` paints a shoulder yoke in a second color (ref16.1 style), per pixel; sample in
    docs/renders/model-2026-12-03-yoke-option.png (road set). A uniform-design choice for the league, so not on by default.
    Known small flaw: the cleat's lacing area is a deep recess that reads as a slot in front of the sock up close (the source
    model has no tongue). Tried a tongue cut from the body's foot (it doesn't line up with the fitted shoe) and filling holes
@@ -77,7 +77,7 @@ helmet fitted. Next: arm / neck shape, glove details, socks and pants creases, s
      `region` from the piece each vertex came from: jersey / sleeve / pants / stripe / socks / skin / forearm / gloves; `part`;
      the jersey's angle / height in `body` for the in-shader numbers; LOD + shell indices), behind a flag (`?model=b`) so the
      current body stays the default. The game's shader then gets the new shapes (pads, folds, belt, cleats, sleeves); the
-     Madden 16 materials (mesh knit, satin pants, seams) are ported into body.js as shader terms (they are procedural here
+     2016-look materials (mesh knit, satin pants, seams) are ported into body.js as shader terms (they are procedural here
      too: a Voronoi hole pattern, anisotropic-ish highlight along the leg, the seam grooves from the pants' UVs).
    - **B. Load the glTF directly** (`player_base.glb`, 60 bones) with a new instanced skinning path. More work (a 60-bone
      texture, retargeting the game's 13-bone poses onto 60) and only worth it with the motion-capture animation pass.

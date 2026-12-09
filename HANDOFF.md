@@ -22,7 +22,7 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   then open http://localhost:5173/
 
 ## Hard rules (also in CLAUDE.md)
-- **No NFL / NFLPA / EA / Madden names, logos, teams or trade dress in the game.** The owner's reference pictures and videos are
+- **No NFL / NFLPA / EA / other video game names, logos, teams or trade dress in the game.** The owner's reference pictures and videos are
   for look, timing and feel only; build our own versions.
 - **Outside assets:** CC0 / public domain / CC BY only, each listed in `src/assets/CREDITS.md` (and Settings → Credits when it asks
   for credit).
@@ -59,13 +59,13 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
    a huge chrome / grooved "TOUCHDOWN" with a dark outline and a light sweep across the bottom; slide in, hold ~3 s, wipe out; stat
    strips / notes hide while it's up. Check it against every scorebug layout (standard + prime-time box / slim / shield), with and
    without the league ticker, at 1280x720 and 1920x1080, then send screenshots.
-   Then the touchdown sequence from the owner's Madden 05 clips: ribbon board flashes TOUCHDOWN → scorer close-up (exists) →
+   Then the touchdown sequence from the owner's 2004-era game clips: ribbon board flashes TOUCHDOWN → scorer close-up (exists) →
    **a new cut-away shot of fans celebrating in the stands** in front of the video board → the play call.
 2. **Patches back on the new body:** chest, sleeve and collar patches and the captain C badge vanished when the new body became the
    default. Add them to `export_game_body.py` as flat decal patches (kinds 3..7, the same way as the number / name patches, see
    `decal_patch` there and `tools/buildhuman.mjs` for the old body's layout).
 3. **Cut-scenes:** referees jog in and spot the ball (chain crew follows); teammates mob the scorer in the end zone; after a tackle
-   or sack players stay down a moment and get up at different times (the Madden 05 sack clip).
+   or sack players stay down a moment and get up at different times (the 2004-era sack clip).
 4. **Breakaway camera + speed check:** a lower chase camera from the sideline on long runs; check that fast players clearly pull away
    (the Vick clip: speed gaps are huge there). Measure on long runs before changing anything.
 5. **More motion capture:** backpedal, shuffle, cuts, catches on the run (CMU library via `tools/mocap.mjs`; today only straight
@@ -76,12 +76,13 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
 callouts like "4TH DOWN!", a soundtrack / menu music (not for now). The 15 phone photos (IMG_3679-3696) in Drive are for something
 else: ignore them.
 
-Small cleanup worth doing (ask the owner first): a few code comments and docs name the reference pictures by file name
-(`madden04.*`, `madden16.*` in `tools/blender/build_player.py` and `docs/model-plan.md`); older sessions kept the reference game's
-name out of the repo entirely.
+**Never write the reference game's name in the repo** (code, comments, docs, file names). Call the pictures `ref04.N`
+(the 2003-era set) and `ref16.N` (the 2016-era set): the same numbers as the Drive file names. Done Dec 9: every old mention
+was taken out and the renders in `docs/renders/` renamed.
 
 ## Reference material (Google Drive)
-- Folder "Gridiron 27", id `1j1Gbb754L0aj0Xq4tu2x-nmQMPk8td7T`: menu / in-game screenshots, `madden04.*` and `madden16.*` pictures,
+- Folder "Gridiron 27", id `1j1Gbb754L0aj0Xq4tu2x-nmQMPk8td7T`: menu / in-game screenshots, the 2003-era (`ref04.*`) and 2016-era (`ref16.*`)
+  pictures (named after the reference game in Drive; same numbers),
   `IMG_3762.jpg` (the touchdown graphic). Videos the owner drops in chat land under `/root/.claude/uploads/...`; pull frames with
   `ffmpeg -i clip.mp4 -vf "fps=1,scale=320:-1,tile=6x4" -frames:v 1 sheet.jpg` and look at the sheet.
 - Updates doc "Gridiron 27 Updates (Prompt)", id `18TqfctQHvZvmepzDUorN4qUkOHma3AQ4J8-d3vxGU90`: check for new items.

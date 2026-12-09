@@ -51,8 +51,8 @@ def mix(parts):
 
 # Football build, not a bodybuilder: muscle between average and max, a little extra height for longer limbs (the whole
 # figure is scaled to HEIGHT after, so this reads as leaner proportions). Heavy = the lineman: max weight at the same muscle.
-MUSCLE = 0.75  # Dec 3: up from 0.55 toward the Madden 04 look (big, cut athletes)
-# Face (Madden 16 pass): the bare base mesh read young / generic. MakeHuman's own default mixes the three ethnicity targets
+MUSCLE = 0.75  # Dec 3: up from 0.55 toward the 2003-era look (big, cut athletes)
+# Face (2016-look pass): the bare base mesh read young / generic. MakeHuman's own default mixes the three ethnicity targets
 # equally; with a touch of the "old" end of the age range (~30 years) the face reads as a grown man.
 AGE = float(os.environ.get('G27_AGE', '0.08'))  # 0 = 25 years, 1 = 90 (MakeHuman's age scale)
 FACE = [(f'{r}-male-young.target', (1 - AGE) / 3) for r in ('african', 'asian', 'caucasian')] + \
@@ -148,7 +148,7 @@ body.parent = rig
 mat = bpy.data.materials.new('Skin'); mat.use_nodes = True
 mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.36, 0.22, 0.14, 1)  # medium brown (per player in the game)
 
-# Football arms (madden04.*: big forearms, thick upper arms): push the arm skin out along its normals, most in the middle of
+# Football arms (ref04.*: big forearms, thick upper arms): push the arm skin out along its normals, most in the middle of
 # each segment (biceps / triceps belly, forearm muscle near the elbow), tapering to the joints so elbows / wrists stay slim.
 def beef_arms():
     names = {g.index: g.name for g in body.vertex_groups}
@@ -269,8 +269,8 @@ def jersey_push(v, co, n):
     # Rounder tops (the user, Dec 3): the crest is no longer pressed flat, and the push swells toward the middle of each
     # shoulder (a dome from the collar to the cap edge) instead of a flat shelf.
     dome = math.sin(math.pi * min(1.0, max(0.0, (abs(co.x) - SH_X * 0.25) / (SH_X * 1.05))))
-    pad = 0.070 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.038 * cap * padz  # Dec 3: bigger pads (Madden 04)
-    return 0.010 + pad * (1 - 0.95 * sleeve)  # sleeves hug the arm (Madden 16 pass: tighter, was 0.012 / 0.8) (the armhole gap was too big: the user, Dec 2)
+    pad = 0.070 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.038 * cap * padz  # Dec 3: bigger pads (2003-era look)
+    return 0.010 + pad * (1 - 0.95 * sleeve)  # sleeves hug the arm (2016-look pass: tighter, was 0.012 / 0.8) (the armhole gap was too big: the user, Dec 2)
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.48)
 
 def box_torso(o):
@@ -289,9 +289,9 @@ def box_torso(o):
     W_t = max(W_t, SH_X * 1.16)  # the cloth hangs from the pads' edge, not from the armpit
     W_b, F_b, B_b = extent(z_bot)
     # The waist tucks into the pants: no wider than the hips, and a little slimmer front to back than the body there.
-    W_b = HIP_X - 0.048  # Dec 3 (Madden 16 pass: tighter still; was -0.035): tighter at the waist (the reference jerseys taper in; ours flared like a box)
+    W_b = HIP_X - 0.048  # Dec 3 (2016-look pass: tighter still; was -0.035): tighter at the waist (the reference jerseys taper in; ours flared like a box)
     yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.88; B_b = yc_b + (B_b - yc_b) * 0.88
-    N = 2.8  # superellipse exponent (Madden 16 pass: rounder, was 3.2): 2 = ellipse, higher = boxier
+    N = 2.8  # superellipse exponent (2016-look pass: rounder, was 3.2): 2 = ellipse, higher = boxier
     for v in torso:
         c = v.co
         if not (z_bot - 0.02 < c.z < z_top + 0.05): continue
@@ -333,7 +333,7 @@ def shape_jersey(o):
             c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)
         # square shoulder caps: push out sideways over the deltoid at pad height
         cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_SH - 0.12, Z_SH - 0.02, c.z)
-        c.x += (1 if c.x > 0 else -1) * 0.026 * cap  # Dec 3: rounder (madden16.13), was 0.04
+        c.x += (1 if c.x > 0 else -1) * 0.026 * cap  # Dec 3: rounder (ref16.13), was 0.04
     me.update()
     # Plain (Laplacian) smoothing: the corrective kind keeps the body's detail, which is exactly the chest we want gone.
     sm = o.modifiers.new('Smooth2', 'SMOOTH'); sm.iterations = 14; sm.factor = 0.5
@@ -367,7 +367,7 @@ def pants_push(v, co, n):
     knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
     waist = smooth01(Z_HIP + 0.02, Z_HIP + 0.12, co.z)  # the waistband sits over the tucked jersey
     return 0.022 + thigh_pad + knee_pad + 0.004 * waist  # smoothing pulls a shell in: start it well clear of the skin
-pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=3, rough=0.42)  # satin sheen (Madden 04 pants shine)
+pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=3, rough=0.42)  # satin sheen (2003-era pants shine)
 
 # Socks: below the pants to the ankle.
 socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.006 + 0.006 * smooth01(Z_ANKLE + 0.06, Z_ANKLE + 0.16, co.z), (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)  # tight at the ankle (into the cleat)
@@ -386,7 +386,7 @@ def glove_push(v, co, n):
     out = n.x * (1 if co.x > 0 else -1)  # the back of the hand faces out in the A pose
     knuckle = max(0.0, 1 - min((co - k).length for k in KNUCKLES) / 0.022) * max(0.0, out)
     cuff = smooth01(0.80, 0.95, 1.0 - min(1.0, max(0.0, along_forearm(co, side) - 0.86) / 0.14)) if along_forearm(co, side) < 1.0 else 0
-    return 0.0022 + 0.0028 * knuckle + 0.004 * cuff  # thinner (Madden 16 pass: fingers looked puffy)
+    return 0.0022 + 0.0028 * knuckle + 0.004 * cuff  # thinner (2016-look pass: fingers looked puffy)
 gloves = piece('Gloves', glove_face, glove_push, (0.95, 0.95, 0.95, 1), smooth=0, rough=0.45)
 if os.environ.get('G27_GLOVE_SUB', '0') == '1':  # 4x the triangles (26k) for a slightly cleaner color edge; off by default
     _gs = gloves.modifiers.new('Sub', 'SUBSURF'); _gs.levels = 1; _gs.render_levels = 1
@@ -456,7 +456,7 @@ def game_cleats():
     floor = min(v.co.z for v in cleats.data.vertices)
     mat = bpy.data.materials.new('Cleat'); mat.use_nodes = True
     b = mat.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.05, 0.05, 0.06, 1); b.inputs['Roughness'].default_value = 0.5
-    # two-tone (madden16.*): a black upper on a light sole plate
+    # two-tone (ref16.*): a black upper on a light sole plate
     cnt = mat.node_tree; ctc = cnt.nodes.new('ShaderNodeTexCoord'); csz = cnt.nodes.new('ShaderNodeSeparateXYZ')
     cnt.links.new(ctc.outputs['Object'], csz.inputs['Vector'])
     cmr = cnt.nodes.new('ShaderNodeMapRange'); cmr.interpolation_type = 'SMOOTHSTEP'
@@ -640,7 +640,7 @@ for v in jersey.data.vertices:
         if (v.co - p).dot(n) > -0.012: v.co = p - n * 0.014
 jersey.data.update()
 
-# Trim (the 2003-era look in madden04.*: striped sleeve ends, a collar band, a side stripe down the pants). Painted per pixel
+# Trim (the 2003-era look in ref04.*: striped sleeve ends, a collar band, a side stripe down the pants). Painted per pixel
 # from a cylindrical UV map (u = angle around the body / the limb, v = height / distance along it), so stripes are exact lines
 # on any mesh. The game reads the same UVs: the colors are uniform parameters, the stripe layout is the texture's mask.
 import numpy as np
@@ -694,7 +694,7 @@ collar_pts = [jv[i].co.copy() for i in edge_v if jv[i].co.z > Z_SH - 0.06 and ab
 kc = kdtree.KDTree(len(cuff_pts)); [kc.insert(p, i) for i, p in enumerate(cuff_pts)]; kc.balance()
 kn = kdtree.KDTree(len(collar_pts)); [kn.insert(p, i) for i, p in enumerate(collar_pts)]; kn.balance()
 def band(d, a, b, soft=0.004): return smooth01(a - soft, a + soft, d) * (1 - smooth01(b - soft, b + soft, d))
-# Dec 3 (Madden 16 pass): the distances themselves are stored per vertex (smooth fields) and the bands are cut per pixel
+# Dec 3 (2016-look pass): the distances themselves are stored per vertex (smooth fields) and the bands are cut per pixel
 # in the shader, so the stripe edges are crisp lines instead of the blotchy per-vertex steps on the coarse cap.
 ca = jersey.data.color_attributes.new('TrimDist', 'FLOAT_COLOR', 'POINT')
 for i, v in enumerate(jv):
@@ -722,7 +722,7 @@ cuff = _op('MULTIPLY', _op('MAXIMUM', _band(sep.outputs['Red'], 0.018, 0.035), _
            _ramp(sep.outputs['Blue'], 0.4, 0.6))
 collar = _ramp(sep.outputs['Green'], 0.022 - SOFT, 0.022 + SOFT, up=False)
 trim_f = _op('MAXIMUM', cuff, collar)
-# Optional shoulder yoke (a uniform style, madden16.1: a second color over the shoulder caps, curving down to the armpit
+# Optional shoulder yoke (a uniform style, ref16.1: a second color over the shoulder caps, curving down to the armpit
 # front and back). Off unless G27_YOKE=1: a uniform design choice, the league decides (uniforms.csv could carry it later).
 YOKE = os.environ.get('G27_YOKE', '0') == '1'
 if YOKE:
@@ -743,7 +743,7 @@ if YOKE:
     ymx = nt.nodes.new('ShaderNodeMix'); ymx.data_type = 'RGBA'; ymx.inputs['A'].default_value = JERSEY_C; ymx.inputs['B'].default_value = YOKE_C
     nt.links.new(yat.outputs['Fac'], ymx.inputs['Factor']); nt.links.new(ymx.outputs['Result'], mx.inputs['A'])
 nt.links.new(mx.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
-# Numbers (front, back, both shoulders; madden04.*): drawn with the game's jersey font (Oswald 700, OFL) into a 4-cell atlas
+# Numbers (front, back, both shoulders; ref04.*): drawn with the game's jersey font (Oswald 700, OFL) into a 4-cell atlas
 # and projected straight onto the jersey (planar UVs per region). In the game each player's number swaps the atlas cell.
 NUMBER = '27'
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -815,7 +815,7 @@ nt.links.new(tx.outputs['Color'], num_col.inputs['Factor'])
 nt.links.new(num_col.outputs['Result'], mxn.inputs['B'])
 nt.links.new(tx.outputs['Alpha'], mxn.inputs['Factor'])
 nt.links.new(mxn.outputs['Result'], bsdf.inputs['Base Color'])
-# Name bar on the back (madden16.9): a made-up name in the same font, straight across above the number.
+# Name bar on the back (ref16.9): a made-up name in the same font, straight across above the number.
 PLAYER_NAME = os.environ.get('G27_NAME', 'CARTER')
 def name_image(text, w=512, h=96):
     from PIL import Image, ImageDraw, ImageFont
@@ -983,12 +983,12 @@ def pants_folds(co, n):
     knee = back * math.exp(-(kz / 0.07) ** 2) * math.sin(kz / 0.018 * math.pi + 0.8 * math.sin(ang * 2.0))
     hz = co.z - (Z_HIP - 0.02)
     hip = max(0.0, -n.y) * math.exp(-(hz / 0.05) ** 2) * math.sin(hz / 0.016 * math.pi + ang * 1.5) * 0.5
-    # the front: diagonal creases from the crotch toward the hips, and soft vertical folds down the thigh (madden04.2 / .3)
+    # the front: diagonal creases from the crotch toward the hips, and soft vertical folds down the thigh (ref04.2 / .3)
     front = max(0.0, -n.y)
     lx = abs(co.x) - abs(jpos('thigh_l').x)
     crotch = front * math.exp(-((co.z - (Z_HIP - 0.06)) / 0.07) ** 2) * math.sin((co.z * 1.0 + abs(co.x) * 1.4) / 0.045 * math.pi)  # few, broad
     thigh = front * smooth01(Z_KNEE + 0.10, Z_KNEE + 0.25, co.z) * (1 - smooth01(Z_HIP - 0.12, Z_HIP - 0.02, co.z)) * math.sin(lx / 0.03 * math.pi + co.z * 6.0)
-    # satin wrinkles (madden16.13): long shallow diagonal creases across the upper leg, all the way around, varied per leg
+    # satin wrinkles (ref16.13): long shallow diagonal creases across the upper leg, all the way around, varied per leg
     up_leg = smooth01(Z_KNEE + 0.04, Z_KNEE + 0.14, co.z) * (1 - smooth01(Z_HIP - 0.10, Z_HIP - 0.02, co.z))
     diag = up_leg * math.sin((co.z + side * 0.55 * co.y + 0.35 * lx) / 0.05 * math.pi + 1.7 * math.sin(ang * 1.3 + side))
     diag *= 0.55 + 0.45 * math.sin(ang * 2.0 + co.z * 9.0)
@@ -1003,7 +1003,7 @@ def sock_folds(co, n):
 _bmp = bmesh.new(); _bmp.from_mesh(pants.data)
 _cv = [v for v in _bmp.verts if Z_HIP - 0.17 < v.co.z < Z_HIP + 0.03 and abs(v.co.x) < 0.11]
 for _ in range(10): bmesh.ops.smooth_vert(_bmp, verts=_cv, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-# padded pants hide the muscles (the quads / inner thigh showed through, Madden 16 pass): smooth the whole leg, keeping the
+# padded pants hide the muscles (the quads / inner thigh showed through, 2016-look pass): smooth the whole leg, keeping the
 # hems and the waistband where they are, then push back out what the smoothing shrank
 _lv = [v for v in _bmp.verts if Z_KNEE - 0.04 < v.co.z < WAIST - 0.04 and not v.is_boundary]
 _before = {v: v.co.copy() for v in _lv}
@@ -1016,7 +1016,7 @@ print(f'pants smoothed: {len(_lv)} verts, mean shrink {_avg * 1000:.1f} mm')
 _bmp.to_mesh(pants.data); _bmp.free(); pants.data.update()
 fold_pass(pants, pants_folds)
 fold_pass(socks, sock_folds)
-# Jersey wrinkles (madden04.2 / .3: the cloth gathers at the belly where it tucks in, and pulls under the arms). The jersey
+# Jersey wrinkles (ref04.2 / .3: the cloth gathers at the belly where it tucks in, and pulls under the arms). The jersey
 # is already subdivided once: a displacement only, no more subdivision.
 def jersey_folds(co, n):
     side = max(0.0, abs(n.x))
@@ -1024,7 +1024,7 @@ def jersey_folds(co, n):
     gather = belly * math.sin((co.z - WAIST) / 0.028 * math.pi + math.sin(co.x * 18.0) * 0.9) * (0.5 + 0.5 * (1 - side))
     arm = smooth01(SH_X * 0.6, SH_X * 0.95, abs(co.x)) * smooth01(Z_SH - 0.32, Z_SH - 0.22, co.z) * (1 - smooth01(Z_SH - 0.14, Z_SH - 0.06, co.z))
     pull = arm * side * math.sin((co.z * 1.0 - co.y * 1.3) / 0.03 * math.pi)
-    # tension creases (madden16.13 / .5): the cloth pulls diagonally from the pad edges down across the chest and back
+    # tension creases (ref16.13 / .5): the cloth pulls diagonally from the pad edges down across the chest and back
     # sides toward the waist, a few long shallow ridges, strongest at the side seams
     sideband = smooth01(SH_X * 0.45, SH_X * 0.8, abs(co.x)) * (1 - smooth01(SH_X * 1.05, SH_X * 1.2, abs(co.x)))
     zb = smooth01(WAIST + 0.06, WAIST + 0.16, co.z) * (1 - smooth01(Z_SH - 0.22, Z_SH - 0.12, co.z))
@@ -1070,7 +1070,7 @@ def outside_count():
             if h[0] is not None and (v.co - h[0]).dot(h[1]) > -0.002: n_out += 1
     return n_out
 print('jersey tuck:', radial_tuck(WAIST + 0.01), 'moved; outside the pants now:', outside_count())
-# Blousing (madden16.5): just above the belt the jersey puffs out over the pants' top edge, so the open waistband never
+# Blousing (ref16.5): just above the belt the jersey puffs out over the pants' top edge, so the open waistband never
 # shows. Each low jersey point is pushed out to the pants' rim radius (a ray from the body's middle at the rim height).
 def blouse():
     b = BVHTree.FromObject(pants, bpy.context.evaluated_depsgraph_get())
@@ -1111,7 +1111,7 @@ def to_pelvis(o, lo, hi, up=False):
 # the pants' waistband too (it followed the chest a little), so the belt, the pants and the tucked hem stay together
 print('waist on the pelvis: jersey', to_pelvis(jersey, WAIST, WAIST + 0.09), 'pants', to_pelvis(pants, WAIST - 0.10, WAIST - 0.03, up=True))
 
-# Eyes and a face (Dec 3, toward madden04.*: faces read through the facemask). MakeHuman's own eyeball meshes (CC0, the
+# Eyes and a face (Dec 3, toward ref04.*: faces read through the facemask). MakeHuman's own eyeball meshes (CC0, the
 # helper-l/r-eye groups of base.obj) with a white, an iris and a pupil looking straight ahead, riding the head bone; on the
 # skin a "FacePaint" color multiplies in darker brows, shaded eye sockets and lips (no skin texture exists for this mesh:
 # MakeHuman's skin images aren't in the repository we use). The skin gets a soft subsurface look and fine pores (render only).
@@ -1174,11 +1174,11 @@ if EYE_C:
     sb.inputs['Subsurface Weight'].default_value = 0.15
     sb.inputs['Subsurface Radius'].default_value = (1.0, 0.4, 0.25)
     sb.inputs['Subsurface Scale'].default_value = 0.012
-    sb.inputs['Roughness'].default_value = 0.40  # a little sweat sheen (madden16.13)
+    sb.inputs['Roughness'].default_value = 0.40  # a little sweat sheen (ref16.13)
     tc = snt.nodes.new('ShaderNodeTexCoord'); nz = snt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 2
     bp = snt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.06
     snt.links.new(tc.outputs['Object'], nz.inputs['Vector']); snt.links.new(nz.outputs['Fac'], bp.inputs['Height']); snt.links.new(bp.outputs['Normal'], sb.inputs['Normal'])
-    # Skin variation and stubble (madden16.13): a blotchy tone (redder cheeks / nose, a touch darker elsewhere) and a fine
+    # Skin variation and stubble (ref16.13): a blotchy tone (redder cheeks / nose, a touch darker elsewhere) and a fine
     # dark stubble speckle on the jaw / chin / upper lip, from a per-vertex "Beard" mask and a fine noise in the shader.
     bd = body.data.color_attributes.new('Beard', 'FLOAT_COLOR', 'POINT')
     for i, v in enumerate(bv):
@@ -1215,7 +1215,7 @@ if EYE_C:
     snt.links.new(bmx.outputs['Result'], tmx.inputs['A'])
     snt.links.new(tmx.outputs['Result'], sb.inputs['Base Color'])
 
-    # Eye black (madden16.13 / .1): a dark smear on each cheekbone, under the eye.
+    # Eye black (ref16.13 / .1): a dark smear on each cheekbone, under the eye.
     for i, v in enumerate(bv):
         co = v.co
         if wsum(i, ('head',)) < 0.5 or co.y > E.y: continue
@@ -1231,8 +1231,8 @@ if EYE_C:
             c_ = fp.data[i].color
             fp.data[i].color = (c_[0] * k, c_[1] * k, c_[2] * k, 1)
 
-# ---------------------------------------------------------------- Madden 16 pass (Dec 3): materials and gear
-# madden16.*: jerseys are a visible mesh knit (dark holes, twill numbers on top), pants are glossy satin with stretched
+# ---------------------------------------------------------------- 2016-look pass (Dec 3): materials and gear
+# ref16.*: jerseys are a visible mesh knit (dark holes, twill numbers on top), pants are glossy satin with stretched
 # highlights, a belt shows at the waist, black wristbands. Render-side shading here; the game gets the same as textures.
 def node_input(bs, *names):
     for n_ in names:
@@ -1287,12 +1287,12 @@ pbs.inputs['Roughness'].default_value = 0.72
 pbs.inputs['Coat Weight'].default_value = 0.0
 s_ = node_input(pbs, 'Specular IOR Level'); s_ and setattr(s_, 'default_value', 0.35)
 tg = pnt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'UV_MAP'; tg.uv_map = 'UVMap'
-# fine twill weave on the satin (reads only up close, like madden16.13)
+# fine twill weave on the satin (reads only up close, like ref16.13)
 pw = pnt.nodes.new('ShaderNodeTexWave'); pw.inputs['Scale'].default_value = 420; pw.wave_type = 'BANDS'; pw.bands_direction = 'DIAGONAL'
 ptc = pnt.nodes.new('ShaderNodeTexCoord'); pnt.links.new(ptc.outputs['Object'], pw.inputs['Vector'])
 pbp = pnt.nodes.new('ShaderNodeBump'); pbp.inputs['Strength'].default_value = 0.08; pbp.inputs['Distance'].default_value = 0.0005
 pnt.links.new(pbp.outputs['Normal'], pbs.inputs['Normal'])
-# seams (madden16.13): a sunken line with a dashed stitch along both edges of the side stripe and down the inseam (u = 0.75),
+# seams (ref16.13): a sunken line with a dashed stitch along both edges of the side stripe and down the inseam (u = 0.75),
 # from the pants' cylindrical UVs (u = angle around the leg)
 puvn = pnt.nodes.new('ShaderNodeUVMap'); puvn.uv_map = 'UVMap'
 psep = pnt.nodes.new('ShaderNodeSeparateXYZ'); pnt.links.new(puvn.outputs['UV'], psep.inputs['Vector'])
@@ -1328,7 +1328,7 @@ cut(belt, Vector((0, 0, BELT_BOT)), Vector((0, 0, -1)))
 so = belt.modifiers.new('Thick', 'SOLIDIFY'); so.thickness = 0.0025; so.offset = -1
 bpy.context.view_layer.objects.active = belt; belt.modifiers.move(len(belt.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier=so.name)
 bmat = bpy.data.materials.new('BeltMat'); bmat.use_nodes = True
-bb_ = bmat.node_tree.nodes['Principled BSDF']; bb_.inputs['Base Color'].default_value = (0.70, 0.70, 0.69, 1); bb_.inputs['Roughness'].default_value = 0.65  # the pants' own color (madden16.5)
+bb_ = bmat.node_tree.nodes['Principled BSDF']; bb_.inputs['Base Color'].default_value = (0.70, 0.70, 0.69, 1); bb_.inputs['Roughness'].default_value = 0.65  # the pants' own color (ref16.5)
 belt.data.materials.clear(); belt.data.materials.append(bmat)
 # buckle: a small dark rounded block at the front centre
 fy = min(v.co.y for v in belt.data.vertices if abs(v.co.x) < 0.02)
@@ -1341,7 +1341,7 @@ kb = kmat.node_tree.nodes['Principled BSDF']; kb.inputs['Base Color'].default_va
 buckle.data.materials.append(kmat)
 mw = buckle.matrix_world.copy(); buckle.parent = rig; buckle.parent_type = 'BONE'; buckle.parent_bone = 'pelvis'; buckle.matrix_world = mw
 
-# Gloves: team-color backs, white palms (madden16.5 / .13). A per-pixel mask from the smooth normal (the back of the hand
+# Gloves: team-color backs, white palms (ref16.5 / .13). A per-pixel mask from the smooth normal (the back of the hand
 # faces out, away from the body, in the A pose), so the edge is clean on the coarse hand mesh.
 gnt = gloves.data.materials[0].node_tree; gbs = gnt.nodes['Principled BSDF']
 # the back of each hand from its bones: across the knuckles x along the hand, signed away from the thumb (palm side)
@@ -1375,7 +1375,7 @@ gmx.inputs['A'].default_value = (0.92, 0.92, 0.92, 1); gmx.inputs['B'].default_v
 gnt.links.new(gmr.outputs['Result'], gmx.inputs['Factor']); gnt.links.new(gmx.outputs['Result'], gbs.inputs['Base Color'])
 gbs.inputs['Roughness'].default_value = 0.4
 
-# Socks: a ribbed knit (vertical ribs, a soft sheen), madden16.13.
+# Socks: a ribbed knit (vertical ribs, a soft sheen), ref16.13.
 snt_ = socks.data.materials[0].node_tree; sbs_ = snt_.nodes['Principled BSDF']
 stc = snt_.nodes.new('ShaderNodeTexCoord'); sw = snt_.nodes.new('ShaderNodeTexWave')
 sw.wave_type = 'BANDS'; sw.bands_direction = 'X'; sw.inputs['Scale'].default_value = 160; sw.inputs['Distortion'].default_value = 0.0
@@ -1391,13 +1391,13 @@ snt_.links.new(sad.outputs['Value'], sbp.inputs['Height']); snt_.links.new(sbp.o
 sbs_.inputs['Roughness'].default_value = 0.7
 s_ = node_input(sbs_, 'Sheen Weight'); s_ and setattr(s_, 'default_value', 0.4)
 
-# Wristbands: black, a little thicker (madden16.13).
+# Wristbands: black, a little thicker (ref16.13).
 wmt = wb.data.materials[0].node_tree.nodes['Principled BSDF']
 wmt.inputs['Base Color'].default_value = (0.025, 0.025, 0.03, 1); wmt.inputs['Roughness'].default_value = 0.7
 for v in wb.data.vertices: v.co = v.co + v.normal * 0.004
 wb.data.update()
 
-# Arm gear (madden16.7 / .9): a black compression sleeve over the left elbow, white tape on the right wrist above the band.
+# Arm gear (ref16.7 / .9): a black compression sleeve over the left elbow, white tape on the right wrist above the band.
 def arm_piece(name, side, t0, t1, push, color, rough):
     a, e = jpos('upperarm_' + side), jpos('lowerarm_' + side)
     h = jpos('hand_' + side)
@@ -1455,7 +1455,7 @@ if '--no-render' not in sys.argv:
     scene.render.resolution_x, scene.render.resolution_y = 520, 760
     world = bpy.data.worlds.new('W'); scene.world = world; world.use_nodes = True
     world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.08, 0.09, 0.11, 1)
-    # Madden 16 pass: the stadium the game uses lights the model (reflections on the satin, the helmet, the eyes); the
+    # 2016-look pass: the stadium the game uses lights the model (reflections on the satin, the helmet, the eyes); the
     # camera still sees the plain backdrop.
     HDR = os.path.join(ROOT, 'src/assets/env/orlando_stadium_1k.hdr')
     if os.path.exists(HDR):
@@ -1480,7 +1480,7 @@ if '--no-render' not in sys.argv:
         cam.rotation_euler = (Vector((0, 0, 0.95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
         scene.render.filepath = os.path.join(OUT, f'preview_{view}.png')
         bpy.ops.render.render(write_still=True)
-    # Hero shots, framed like the reference screenshots (madden04.*): waist up, three-quarter, and a low full-body angle.
+    # Hero shots, framed like the reference screenshots (ref04.*): waist up, three-quarter, and a low full-body angle.
     for view, tgt, ang, d, up, lens, res in (('hero_upper', Vector((0, 0, Z_SH - 0.22)), 28, 3.0, 0.02, 70, (640, 640)),
                                                ('hero_full', Vector((0, 0, 0.98)), 22, 5.2, -0.02, 60, (520, 760))):
         scene.render.resolution_x, scene.render.resolution_y = res

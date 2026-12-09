@@ -1,4 +1,4 @@
-# Action shots of the player model (Madden 16 pass, Dec 3): the saved art/model/player_base.blend posed in an athletic
+# Action shots of the player model (2016-look pass, Dec 3): the saved art/model/player_base.blend posed in an athletic
 # stance on grass, lit by the stadium image the game uses, the stadium visible behind (framed like the reference screenshots).
 # Render only: nothing here changes the model.
 #   python tools/blender/render_action.py -- art/model            (bpy, or: blender -b -P tools/blender/render_action.py -- art/model)

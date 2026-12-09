@@ -36,7 +36,7 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - [x] Rounder tops on the shoulder pads (subtle: a dome across each shoulder).
 - [x] Before / after renders: docs/renders/model-2026-12-03-*.png. (No animation until the user signs off the model.)
 
-## 5. Madden 16 pass on the player model (after "keep going until it's at Madden 16", Dec 3 2-6 AM)
+## 5. 2016-look pass on the player model (after "keep going until it's at the 2016 look", Dec 3 2-6 AM)
 - [x] Materials: mesh-knit jersey (no holes in the twill), satin pants (anisotropic + coat, diagonal stretch wrinkles), stitched
       seams on the stripe / inseam, ribbed socks, raised twill on the numbers, name bar on the back, printing only outside.
 - [x] Gear: belt + clip, black wristbands (cut straight), wrist tape, a black elbow sleeve, two-tone gloves (team-color backs).

@@ -8,12 +8,12 @@ state of the art work and the user's preferences.)
 - Gridiron 27: an original 3D American football game (Three.js + Vite, plain JS ES modules). Repo `hahaitstejas/gridiron27`
   (public). Work and push on `main`, it is cloned at `/home/user/gridiron27`. The user plays on an M3 MacBook Air in Chrome with an
   Xbox controller.
-- The user's goal right now: make the on-field player visuals as good as the Madden 27 reference they showed (Madden = a quality
-  reference only, never copy assets or names). They have said repeatedly it is still far from Madden. They want substantial, honest
+- The user's goal right now: make the on-field player visuals as good as the 2026-era game reference they showed (a quality
+  reference only, never copy assets or names). They have said repeatedly it is still far from that reference. They want substantial, honest
   progress and no small cosmetic additions that do not move the rendered player.
 
 ## Standing rules (still in force)
-- Never commit NFL / NFLPA / EA / Madden names, logos, teams or other IP. Real brand marks in outside models/textures (Under
+- Never commit NFL / NFLPA / EA / other video game names, logos, teams or other IP. Real brand marks in outside models/textures (Under
   Armour, "Cougars", NFL logos in previews) must never ship: use SHAPE only, never the textures.
 - Outside assets: CC0 / public domain, or CC-BY with a credit line (the user has OK'd CC-BY). Mixamo clips only as a local,
   git-ignored copy in `public/local/mixamo/` (its terms forbid redistributing the files; the repo is public). Rapier physics (MIT)
@@ -58,7 +58,7 @@ state of the art work and the user's preferences.)
 ## What was done in this chat (all pushed to main; last art commit `2ffe780`, then the user's `art/sketchfab` upload commit)
 - Menus finished (post-game, trade, brackets, Weekly Hub); `showDrills` / `showScenarios` crash fixed (home-menu cards passed no
   settings).
-- Field-goal camera behind the kicker, kneeling holder, warm sunlit turf (from the Madden video the user uploaded).
+- Field-goal camera behind the kicker, kneeling holder, warm sunlit turf (from the game video the user uploaded).
 - Animations: pass-set, low backpedal / shuffle poses.
 - Player body (`tools/buildhuman.mjs` -> `src/assets/human.json`, shader in `src/render/body.js`):
   own mass profiles per weight (`bulk` 0..1 = slim WR .. 320 lb lineman), athletic base (deltoids, biceps, quads, calves, V-taper),
@@ -94,7 +94,7 @@ state of the art work and the user's preferences.)
 3. HANDS (no new download): the fingers get melted by the meshoptimizer simplification in `tools/buildhuman.mjs` and the 13-bone
    skeleton has no finger joints. Keep hand triangles from being simplified (vertex lock / simplify hands separately), pose a
    relaxed curl in the bind pose, layer glove / wrist-tape shapes. Adding finger bones: only propose it.
-4. Real fabric textures (ambientCG CC0), proportions + skin pass, final side-by-side against the Madden reference image
+4. Real fabric textures (ambientCG CC0), proportions + skin pass, final side-by-side against the reference image
    (`/root/.claude/uploads/c29d6cc5-04a0-55be-9450-e5b35022bb67/cb846d4e-image.jpg` if that path still exists; otherwise ask the user to re-send).
 5. Later: paired tackle animations, running/cuts, Rapier ragdoll falls, Mixamo clips converted locally (user downloads FBX no-skin 30 fps
    into `public/local/mixamo/`), goalposts with flags and padded base.

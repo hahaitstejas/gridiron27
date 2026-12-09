@@ -2,7 +2,7 @@
 
 Decisions from the user: check-ins every 4 h; franchise seasons are 17 games only (NFL schedule formula);
 stadiums ship fictional, real names via git-ignored `public/local/stadiums.csv`. College version: not yet.
-No NFL/EA/Madden names or IP (use "traits" not "X-Factors"; mockup names are placeholders).
+No NFL/EA/video game names or IP (use "traits" not "X-Factors"; mockup names are placeholders).
 
 ## Phase A — the user's listed fixes (gameplay + CPU logic)
 - [x] A1 4th-down decisions from a win-probability / EP model (time, score, timeouts, field position)

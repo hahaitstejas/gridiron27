@@ -70,3 +70,8 @@ Rules: no NFL / EA IP, CC0 / CC BY assets only (credit them), never commit `publ
 - Run `supabase/extras2.sql` once (team looks on Community Files), and later `supabase/franchise.sql` for 7.0.
 - Delete the test accounts TestFriendA27 / TestFriendB27 in Supabase when done testing.
 - "Anonymous play stats": only if the user confirms.
+
+## Dec 9: next steps moved to HANDOFF.md
+The approved list (touchdown graphic + crowd cut-away, patches on the new body, referees / pile-on / staggered get-ups, breakaway
+camera + speed check, more mocap, performance check) is in HANDOFF.md. Not doing: field green change, floating in-stadium callouts,
+soundtrack. Supabase extras2.sql / leagues.sql run and test accounts deleted (verified).

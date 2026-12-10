@@ -576,8 +576,10 @@ export function buildStadium(renderer, home, away) {
     setPool(k) { uPool.value = k; },
     setBoardText,
     setBoardGame,
-    update(dt, excitement) {
+    setCold(on) { sideline.setCold(on); },
+    update(dt, excitement, scale = 600) {
       time += dt;
+      sideline.update(dt, scale);
       crowdUniforms.uTime.value = time;
       ribbonTex.offset.x = (time * 0.04) % 1;
       crowdUniforms.uExcite.value += (excitement - crowdUniforms.uExcite.value) * Math.min(1, dt * 3);

@@ -212,6 +212,7 @@ export class GameRenderer {
     this.stadium.snow.visible = c.type === 'snow';
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
+    this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
     this.stadium.setFlashes?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.45 : 0); // camera flashes in the stands
     // Shadow look per time: [key elevation (rad), PCF blur radius, darkness]. A midday sun is high (short shadows) and soft-edged
     // through the haze; dusk is low and crisper; night floodlights from many banks give short, soft, lighter shadows.

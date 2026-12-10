@@ -71,6 +71,34 @@ export function buildSideline(group) {
   benches.castShadow = true; group.add(benches);
   const coolers = coolerGeos.map((g) => { const c = new THREE.Mesh(mergeGeometries(g), new THREE.MeshLambertMaterial({ color: 0xffffff })); c.castShadow = true; group.add(c); return c; });
 
+  // Sideline heaters (Dec 2026, snow games): a big drum heater at each end of both benches and between them, its intake ring
+  // glowing orange, with steam / warm air rising off the top (one Points pool). Hidden unless it's cold (setCold).
+  const HEAT = [];
+  for (const s of [-1, 1]) for (const hx of [-20.6, -7, 7, 20.6]) HEAT.push([hx, s * (HALF_WIDTH + 8.0)]);
+  const drum = mergeGeometries(HEAT.map(([x, z]) => mergeGeometries([
+    new THREE.CylinderGeometry(0.36, 0.4, 1.05, 14).translate(0, 0.62, 0), new THREE.CylinderGeometry(0.28, 0.3, 0.1, 10).translate(0, 0.05, 0),
+  ]).translate(x, 0, z)));
+  const heaters = new THREE.Mesh(drum, new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.5, metalness: 0.6 }));
+  heaters.castShadow = true;
+  const glowGeo = mergeGeometries(HEAT.map(([x, z]) => new THREE.CylinderGeometry(0.37, 0.37, 0.12, 14, 1, true).translate(x, 1.0, z)));
+  const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.9, 0.25) })); // HDR: a soft bloom
+  const SN = 360, sPos = new Float32Array(SN * 3), sAge = new Float32Array(SN).fill(-1), sVel = new Float32Array(SN * 3);
+  const sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  sGeo.setAttribute('aAge', new THREE.BufferAttribute(sAge, 1));
+  const steam = new THREE.Points(sGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uScale: { value: 600 } },
+    vertexShader: `attribute float aAge; uniform float uScale; varying float vA;
+      void main() { float k = aAge / 2.6; vA = aAge < 0.0 || k >= 1.0 ? 0.0 : smoothstep(0.0, 0.12, k) * (1.0 - k) * 0.5;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = vA <= 0.0 ? 0.0 : (0.5 + 1.6 * k) * uScale / max(0.5, -mv.z); }`,
+    fragmentShader: `varying float vA; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
+      gl_FragColor = vec4(vec3(0.92), vA * pow(1.0 - r, 1.8)); }`,
+  }));
+  steam.frustumCulled = false;
+  const heat = new THREE.Group(); heat.add(heaters, glow, steam); heat.visible = false; group.add(heat);
+  let sCur = 0, sNext = 0;
+
   const col = new THREE.Color();
   const SKIN = [0xe8c1a0, 0xc68e6a, 0x8d5a3b, 0x5b3a26, 0xf1d2b6];
   return {
@@ -86,6 +114,29 @@ export function buildSideline(group) {
       });
       for (const m2 of [shirts, pants, heads]) m2.instanceColor.needsUpdate = true;
       coolers.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
+    },
+    /** Heaters out (snow games) or packed away. */
+    setCold(on) { heat.visible = !!on; },
+    /** Steam off the heaters (render only, Math.random is fine here); scale = pixels per yd at 1 yd for the point size. */
+    update(dt, scale) {
+      if (!heat.visible || dt <= 0) return;
+      steam.material.uniforms.uScale.value = scale;
+      sNext -= dt;
+      while (sNext <= 0) {
+        sNext += 0.022;
+        const [x, z] = HEAT[(Math.random() * HEAT.length) | 0], i = sCur; sCur = (sCur + 1) % SN;
+        const a = Math.random() * 6.283, r = Math.random() * 0.25;
+        sPos.set([x + Math.cos(a) * r, 1.15, z + Math.sin(a) * r], i * 3);
+        sVel.set([(Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.5, (Math.random() - 0.5) * 0.25], i * 3);
+        sAge[i] = 0;
+      }
+      for (let i = 0; i < SN; i++) {
+        if (sAge[i] < 0) continue;
+        sAge[i] += dt; if (sAge[i] > 2.6) { sAge[i] = -1; continue; }
+        const j = i * 3; sVel[j + 1] *= Math.exp(-0.6 * dt);
+        sPos[j] += sVel[j] * dt; sPos[j + 1] += sVel[j + 1] * dt; sPos[j + 2] += sVel[j + 2] * dt;
+      }
+      sGeo.attributes.position.needsUpdate = true; sGeo.attributes.aAge.needsUpdate = true;
     },
   };
 }

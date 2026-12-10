@@ -1221,6 +1221,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   closes the gap (the LED ribbon rides on it) and the ribbon row is a concourse walkway.
 - Sideline life (`render/sideline.js` `buildSideline`, render only): 32 standing staff per team behind the reserves (team-color shirts),
   photographers past the 30s and on the end lines, benches against the wall, team-color coolers; three instanced figure parts.
+- Sideline heaters (Dec 2026, sideline.js): in snow games (`stadium.setCold` from setConditions) drum heaters stand at both ends of
+  each bench and between them, an HDR orange intake ring, steam rising off the top (one Points pool, `sideline.update` from stadium.update).
 - Rally towels (Dec 2026): each fan carries a towel quad (two-sided, `aHead` 2) at the right hand, collapsed unless he's a home fan
   (`aHome`, an instanced attribute set in `fillCrowdColors`: home-color shirts and a third of the neutral ones) and two in three of them
   join in; `stadium.setTowels(k)` (eased, fans join one by one) from main.js: the visitors' big downs (`crowdNoise` > 0.3) and ~9 s

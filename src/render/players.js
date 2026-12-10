@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -548,6 +548,27 @@ export class PlayerRenderer {
     for (const m of Object.values(P)) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 
+  /**
+   * Each full-body figure's two nearest neighbours (within 2.4 yd) as occluder spheres for the body shader's contact
+   * darkening: their chest and hips in world space, read back from the posed bone matrices (bone = world frame applied to
+   * the bind pose, so a bind-space point (0, y, 0) maps to column 1 * y + column 3).
+   */
+  occluders(n) {
+    const d = this.boneData, W = TEX_W * 4, pts = this._occ || (this._occ = new Float32Array(MAX * 6));
+    const at = (i, b, y, o) => { const c = i * W + b * 16; pts[o] = d[c + 4] * y + d[c + 12]; pts[o + 1] = d[c + 5] * y + d[c + 13]; pts[o + 2] = d[c + 6] * y + d[c + 14]; };
+    for (let i = 0; i < n; i++) { at(i, BONE.hips, BIND.hipH, i * 6); at(i, BONE.chest, BIND.hipH + 0.42, i * 6 + 3); }
+    for (let i = 0; i < n; i++) {
+      let a = -1, b = -1, da = 5.76, db = 5.76; // 2.4 yd, squared
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue;
+        const dx = pts[j * 6] - pts[i * 6], dz = pts[j * 6 + 2] - pts[i * 6 + 2], q = dx * dx + dz * dz;
+        if (q < da) { b = a; db = da; a = j; da = q; } else if (q < db) { b = j; db = q; }
+      }
+      const put = (k, j, off, r) => (j < 0 ? this.texel(i, COL_OCC + k, 0, 0, 0, 0) : this.texel(i, COL_OCC + k, pts[j * 6 + off], pts[j * 6 + off + 1], pts[j * 6 + off + 2], r));
+      put(0, a, 3, 0.3); put(1, a, 0, 0.27); put(2, b, 3, 0.3); put(3, b, 0, 0.27);
+    }
+  }
+
   /** Update all instance matrices. alpha interpolates between the previous and current sim tick. */
   update(sim, alpha, time, controlledId, refs = null) {
     const P = this.parts;
@@ -574,6 +595,7 @@ export class PlayerRenderer {
       this.pulse.scale.setScalar(0.8 + k * 1.8);
       this.pulse.material.opacity = Math.max(0, 0.95 * (1 - k));
     } else this.pulse.material.opacity = 0;
+    this.occluders(nMain);
     for (const m of Object.values(P)) m.instanceMatrix.needsUpdate = true;
     this.contact.count = n; this.contact.instanceMatrix.needsUpdate = true;
     this.boneTex.needsUpdate = true;

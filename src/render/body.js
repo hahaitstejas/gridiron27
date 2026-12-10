@@ -18,6 +18,7 @@ export const COL_NUMBER = 62; // (atlas cell x, cell y, name row, show number)
 export const COL_NUMCOL = 63; // number color
 export const COL_FLAGS = 64; // (officials' stripes, lineman bulk 0..1, shoulder pads 0..1, face photo)
 export const COL_GEAR = 65; // elbow pad (r, g, b, on 0/1)
+export const COL_OCC = 66; // 4 occluder spheres (world x, y, z, radius; radius 0 = none): the nearest neighbours' chests and hips
 export const TEX_W = 72;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
@@ -190,6 +191,7 @@ export function buildBodyGeometry() {
 // ---------- shaders ----------
 const VERT_HEAD = /* glsl */`
 uniform sampler2D boneTex;
+varying vec3 vAOP;
 attribute vec4 aIdx;
 attribute vec4 aWt;
 attribute float aRegion;
@@ -269,7 +271,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.uniforms.uRowOff = rowOff || { value: 0 };
   let v = VERT_HEAD + 'mat4 gSk;\n' + sh.vertexShader;
   if (normals) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\ngSk = skinMat();\nobjectNormal = normalize(mat3(gSk) * objectNormal);');
-  v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${normals ? '' : 'gSk = skinMat();'}\ntransformed = (gSk * vec4(buildPos(position, normal), 1.0)).xyz;\nvInst = float(gl_InstanceID + uRowOff); vRegion = aRegion; vBody = aBody; vPart = aPart; vBindY = position.y;${normals ? ' vBindN = normal;' : ''}`);
+  v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${normals ? '' : 'gSk = skinMat();'}\ntransformed = (gSk * vec4(buildPos(position, normal), 1.0)).xyz;\nvInst = float(gl_InstanceID + uRowOff); vRegion = aRegion; vBody = aBody; vPart = aPart; vBindY = position.y;${normals ? ' vBindN = normal; vAOP = (modelMatrix * vec4(transformed, 1.0)).xyz;' : ''}`);
   sh.vertexShader = v;
 }
 
@@ -292,7 +294,7 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
     sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
     sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat;
 uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
-flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN;
+flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
 float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), f.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + vec2(1.0, 1.0)), f.x), f.y) * 2.0 - 1.0; }
@@ -550,6 +552,16 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
       float ao = mix(region == 2 ? 0.74 : 0.6, 1.0, smoothstep(-0.8, 0.35, wN.y)); // padded pants: softer under the seat
       if (vPart > -0.5) ao *= mix(0.8, 1.0, smoothstep(0.25, 1.15, vBindY));
+      // Players darken each other up close (pile-ups, the line, a tackle): analytic sphere occlusion from the nearest
+      // neighbours' chests and hips (PlayerRenderer.occluders); the side of the body facing them gets less sky.
+      for (int k = 0; k < 4; k++) {
+        vec4 sp = tex(${COL_OCC} + k);
+        if (sp.w > 0.0) {
+          vec3 d = sp.xyz - vAOP; float l2 = max(dot(d, d), sp.w * sp.w);
+          float occ = sp.w * sp.w / l2 * clamp(dot(wN, d * inversesqrt(l2)) * 0.8 + 0.2, 0.0, 1.0);
+          ao *= 1.0 - 0.55 * min(occ, 0.85);
+        }
+      }
       if (region == 5) { // skin: a little warmth where the surface turns away from the light (cheap subsurface scatter)
         float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.82, 0.7), rim * 0.55);
@@ -683,7 +695,7 @@ export function decalMaterial(envMap, shellK = 0) {
     patchVertex(sh, true, null, uShell);
     sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.numTex2 = BODY_UNIFORMS.numTex2; sh.uniforms.patchTex = BODY_UNIFORMS.patchTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows;
     sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D numTex2; uniform sampler2D patchTex; uniform sampler2D nameTex; uniform float nameRows;
-flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN;
+flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec4 nb = tex(${COL_NUMBER});

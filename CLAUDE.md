@@ -1121,7 +1121,10 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   Haven "Orlando Stadium" HDRI (stands in the helmet reflections), dusk = "Stadium 01" (sunset), night = our own lit stadium captured
   from midfield into a cube map (`captureNightEnv`: PMREM `fromScene` with the players / rings / weather hidden); cached in `envs`,
   the outdoor "Hochsal Field" HDRI until the right one loads. Screen-space AO (GTAOPass) was tried on paper and left out: it
-  re-renders the scene (~2.6M tris) and its normal pass doesn't run our GPU skinning.
+  re-renders the scene (~2.6M tris) and its normal pass doesn't run our GPU skinning. Instead (Dec 2026) players darken each other up close:
+  `PlayerRenderer.occluders(n)` puts each full-body figure's two nearest neighbours (within 2.4 yd) in `COL_OCC` (4 spheres: chest r 0.3,
+  hips r 0.27, world space from the posed bone matrices) and the body shader multiplies its `ao` by analytic sphere occlusion (the side
+  facing them gets less light; at most ~45% darker per sphere). Cost: 4 texel reads per body pixel, a 29x29 distance loop per frame.
 - Lighting for depth (UPDATE 5.x): the key light comes from the side of the camera (`renderer.lightRig = { ang: 1.25, el: 0.72 }`,
   was 0.6 / ~57 deg: front light looked flat / 2D), so shadows run across the turf and bodies get a lit and a shaded side; fill
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium

@@ -300,7 +300,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.vertexShader = v;
 }
 
-export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 },
+export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 },
   regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, elbowY: { value: 1.36 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */
@@ -315,9 +315,9 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
   m.onBeforeCompile = (sh) => {
     patchVertex(sh, true, rowOff, uShell);
     sh.uniforms.uUnder = uUnder;
-    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat;
+    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow;
     sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
-    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat;
+    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat; uniform float uSnowCov;
 uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
@@ -627,6 +627,20 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         normal = normalize(abs(fdet) * normal - sign(fdet) * (fdh.x * fr1 + fdh.y * fr2));
       }
       vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+      // Snow settling on the cloth (Dec 2026, snow games: BODY_UNIFORMS.snow builds up over the game): upward faces (shoulder pad
+      // tops, thighs when bent, a man lying down) speckle white in ~2 cm flakes that fill in as the snow gets heavier.
+      if (uSnowCov > 0.0 && region <= 3) {
+        float up = smoothstep(0.5, 0.9, wN.y);
+        vec2 sq = vAOP.xz * 90.0 + vAOP.y * 31.0;
+        #define SH(v) fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453)
+        vec2 si = floor(sq), sf = fract(sq); sf = sf * sf * (3.0 - 2.0 * sf);
+        float fl = mix(mix(SH(si), SH(si + vec2(1, 0)), sf.x), mix(SH(si + vec2(0, 1)), SH(si + vec2(1, 1)), sf.x), sf.y);
+        vec2 sq2 = sq * 0.27; vec2 sj = floor(sq2), sg = fract(sq2); sg = sg * sg * (3.0 - 2.0 * sg);
+        fl = fl * 0.55 + 0.45 * mix(mix(SH(sj), SH(sj + vec2(1, 0)), sg.x), mix(SH(sj + vec2(0, 1)), SH(sj + vec2(1, 1)), sg.x), sg.y);
+        #undef SH
+        float m = up * smoothstep(1.0 - uSnowCov * 0.7, 1.08 - uSnowCov * 0.5, fl * 0.75 + up * 0.25);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), m * 0.85);
+      }
       float ao = mix(region == 2 ? 0.74 : 0.6, 1.0, smoothstep(-0.8, 0.35, wN.y)); // padded pants: softer under the seat
       if (vPart > -0.5) ao *= mix(0.8, 1.0, smoothstep(0.25, 1.15, vBindY));
       // Players darken each other up close (pile-ups, the line, a tackle): analytic sphere occlusion from the nearest

@@ -331,6 +331,8 @@ export class PlayerRenderer {
     } catch (e) { console.warn('[Gridiron 27] human body not loaded, using the procedural one', e); }
   }
 
+  /** Snow settling on the players' cloth (0 none .. 1 heavy), body shader. */
+  setSnow(k) { BODY_UNIFORMS.snow.value = k; }
   /** Sweat sheen on skin and jerseys, 0..1 (main.js: game progress, rain). */
   setSweat(k) { BODY_UNIFORMS.sweat.value = k; }
 

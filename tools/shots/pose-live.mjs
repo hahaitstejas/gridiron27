@@ -23,6 +23,8 @@ await pg.waitForTimeout(1500);
 if (process.env.PATCHES) await pg.evaluate(() => { for (const t of __g27.session.teams) for (const k of ['home', 'away', 'alt']) {
   t.uniforms ||= {}; t.uniforms[k] = { ...(t.uniforms[k] || {}), patches: { left_chest: { logo: 'team_logo' }, left_sleeve: { logo: 'team_logo' }, right_sleeve: { logo: 'league_logo' } } }; }
   const pr = __g27.renderer.players; pr.colorsKey = ''; pr._patchKey = null; pr.setColors(__g27.session.sim, __g27.session.teams); });
+// SNOW=0..1: snow settled on the players.
+if (process.env.SNOW) await pg.evaluate((k) => __g27.renderer.players.setSnow(k), +process.env.SNOW);
 // DIRT=0..1 (MUD=1 for mud): uniforms stained as late in a game (grass / mud stain check).
 if (process.env.DIRT) await pg.evaluate(([d, m]) => { const pr = __g27.renderer.players; pr.dirt = d; pr.mud = m; pr.colorsKey = ''; pr.setColors(__g27.session.sim, __g27.session.teams); }, [+process.env.DIRT, !!process.env.MUD]);
 await pg.evaluate(() => { const s = __g27.session; s.tick = () => {}; s.update && (s.update = () => {}); __g27.speed = 1; s.sim.state = 'live'; });

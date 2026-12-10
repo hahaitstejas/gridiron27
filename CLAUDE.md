@@ -667,6 +667,10 @@ noise), `COL_LOOK.y` = how dirty (players.js: `dirt` from main.js by game time a
 least), `.z` = mud (rain / snow, `players.mud`) else grass. The old flat tint toward MUD is lighter now. Check:
 `DIRT=1 [MUD=1] node tools/shots/pose-live.mjs D stand:0:LT:legs` (views legs / legsB).
 
+### Snow on the players (Dec 2026)
+body.js `uSnowCov` (`BODY_UNIFORMS.snow`, `players.setSnow`; main.js: 0.25 → 0.8 over a snow game): cloth facing up (shoulder pad tops,
+a man lying down) fills in with soft white flakes (two-octave value noise in world space). Check: `SNOW=0.8 node tools/shots/pose-live.mjs W stand:0:MLB:neckH`.
+
 ### Elbow pads (Dec 2026, research plan step 2)
 Players.js picks who wears one (`COL_GEAR` texel: color + on; linemen ~70%, backers / TEs / backs ~40%, WR / DBs ~25%, never QB / K / P;
 usually the arm sleeve's color; `p.look.elbow` = 'none' or a color word overrides). body.js: a padded band at the bind-pose elbow

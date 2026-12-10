@@ -11,6 +11,24 @@ import path from 'node:path';
 
 const DATA = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '/home/user/una-dinosauria/cmu-mocap/data';
 const OUT = path.resolve('src/assets/clips.json');
+// 100STYLE (Mason et al., CC BY 4.0, zenodo.org record 8127870): unzip 100STYLE.zip and point STYLE100 at its 100STYLE folder.
+const STYLE100 = process.env.STYLE100 || '/tmp/100STYLE';
+// Its joint names → the CMU names the rest of this tool reads.
+const ALIAS100 = { Chest: 'Spine', Chest4: 'Spine1', RightCollar: 'RightShoulder', RightShoulder: 'RightArm', RightElbow: 'RightForeArm',
+  RightWrist: 'RightHand', LeftCollar: 'LeftShoulder', LeftShoulder: 'LeftArm', LeftElbow: 'LeftForeArm', LeftWrist: 'LeftHand',
+  RightHip: 'RightUpLeg', RightKnee: 'RightLeg', RightAnkle: 'RightFoot', RightToe: 'RightToeBase', LeftHip: 'LeftUpLeg',
+  LeftKnee: 'LeftLeg', LeftAnkle: 'LeftFoot', LeftToe: 'LeftToeBase' };
+/** A clip's BVH, from the CMU folder or (spec.src '100style') the 100STYLE one, cut to its frame window (Frame_Cuts.csv). */
+function loadClip(spec) {
+  if (spec.src !== '100style') return parseBVH(fs.readFileSync(path.join(DATA, spec.file), 'utf8'));
+  const b = parseBVH(fs.readFileSync(path.join(STYLE100, spec.file), 'utf8'));
+  for (const j of b.joints) j.name = ALIAS100[j.name] || j.name;
+  const [style, kind] = path.basename(spec.file, '.bvh').split('_');
+  const cuts = fs.readFileSync(path.join(STYLE100, 'Frame_Cuts.csv'), 'utf8').trim().split(/\r?\n/).map((l) => l.split(','));
+  const row = cuts.find((r) => r[0] === style), col = cuts[0].indexOf(`${kind}_START`);
+  if (row && col > 0 && row[col] !== 'N/A') { b.data = b.data.slice(+row[col], +row[col + 1]); b.frames = b.data.length; }
+  return b;
+}
 const OUR_LEG = 0.518 + 0.469; // thigh + shin of the game's body (BIND), yards
 const N = 32; // samples per gait cycle
 
@@ -27,7 +45,7 @@ const CLIPS = [
   // backward / sideways walks are casual and nearly still above the hips (arm pitch swing: 141_31 walk backwards 0.25 rad,
   // 141_33 sideways foot to foot 0.07, vs 0.9 for a run), so layering them on the game's low poses changed nothing you could
   // see. 136_11 / 136_12 (crouched backwards) have no clean footfalls; 127_13 / 127_14 (run side step) are one step each.
-  // A better source would be the 100STYLE set (CC BY 4.0: crouched forwards / backwards / sidesteps), on zenodo.org.
+  // Dec 2026: the backpedal / shuffle now come from 100STYLE instead (--add100 below, gait.js DIR clips).
   // { name: 'backpedal', file: '141/141_31.bvh', kind: 'cycle', dir: 'back' },
   // { name: 'shuffle', file: '141/141_33.bvh', kind: 'cycle', dir: 'side' },
 ]
@@ -94,7 +112,7 @@ function fk(b, f) {
   }
   // The CMU BVH frame is mirrored relative to ours (its runners move toward -forward with knees bending forward in
   // our convention): flip x so it's right-handed like the game's.
-  for (const q of pos) q[0] = -q[0];
+  if (!b.noFlip) for (const q of pos) q[0] = -q[0];
   return pos;
 }
 
@@ -139,7 +157,7 @@ function poseFrom(P, J, legScale, hipStand) {
     out.arms[k] = { pitch, out: so * side, elbow, twist: Math.max(-1.2, Math.min(1.2, tw)) };
   });
   // Head.
-  const hd = inC(sub(g('Head'), g('Neck1')));
+  const hd = inC(sub(g('Head'), g(J.Neck1 !== undefined ? 'Neck1' : 'Neck')));
   out.head = Math.atan2(hd[2], hd[1]);
   out.rootY = (g('Hips')[1] - hipStand) * legScale;
   return { pose: out, H };
@@ -149,7 +167,7 @@ const KEYS = (p) => [p.rootY, p.lean, p.twist, p.head, ...p.arms.flatMap((a) => 
 const LAYOUT = ['rootY', 'lean', 'twist', 'head', 'aL.pitch', 'aL.out', 'aL.elbow', 'aL.twist', 'aR.pitch', 'aR.out', 'aR.elbow', 'aR.twist', 'lL.hip', 'lL.knee', 'lL.out', 'lR.hip', 'lR.knee', 'lR.out'];
 
 function processCycle(spec) {
-  const b = parseBVH(fs.readFileSync(path.join(DATA, spec.file), 'utf8'));
+  const b = loadClip(spec);
   const J = Object.fromEntries(b.joints.map((j, k) => [j.name, k]));
   const P = Array.from({ length: b.frames }, (_, f) => fk(b, f));
   const legLen = len(sub(P[0][J.LeftLeg], P[0][J.LeftUpLeg])) + len(sub(P[0][J.LeftFoot], P[0][J.LeftLeg]));
@@ -180,8 +198,13 @@ function processCycle(spec) {
     if (fa === fz) continue;
     const T = (z - a) * b.dt;
     if (T < 0.12 || T > 1.3) continue;
-    halves[fa].push({ a, z });
     const tv = mv(poseFrom(P[a], J, legScale, 0).H, sub(P[z][J.Hips], P[a][J.Hips]));
+    // spec.keep: only the steps going that way (100STYLE takes go back and forth: sideways left AND right, turns between).
+    const tl0 = Math.hypot(tv[0], tv[2]) || 1;
+    if (spec.keep === 'back' && tv[2] > -0.8 * tl0) continue;
+    if (spec.keep === 'right' && tv[0] < 0.8 * tl0) continue;
+    if (spec.keep === 'fwd' && tv[2] < 0.8 * tl0) continue;
+    halves[fa].push({ a, z });
     for (let q = 0; q < 3; q++) travel[q] += tv[q];
     dist += Math.hypot(P[z][J.Hips][0] - P[a][J.Hips][0], P[z][J.Hips][2] - P[a][J.Hips][2]) * legScale; time += T;
   }
@@ -221,7 +244,7 @@ function processCycle(spec) {
  * (peak hand speed); a left-handed thrower is mirrored so every clip throws right-handed like the game's QBs.
  */
 function processAction(spec) {
-  const b = parseBVH(fs.readFileSync(path.join(DATA, spec.file), 'utf8'));
+  const b = loadClip(spec);
   const J = Object.fromEntries(b.joints.map((j, k) => [j.name, k]));
   const P = Array.from({ length: b.frames }, (_, f) => fk(b, f));
   const legLen = len(sub(P[0][J.LeftLeg], P[0][J.LeftUpLeg])) + len(sub(P[0][J.LeftFoot], P[0][J.LeftLeg]));
@@ -258,6 +281,28 @@ if (process.argv.includes('--scan')) {
     const file = `${id.split('_')[0].padStart(3, '0')}/${id}.bvh`;
     try { processCycle({ name: id, file, kind: 'cycle' }); } catch (e) { console.log(id, 'skip:', e.message.slice(0, 60)); }
   }
+  process.exit(0);
+}
+// --scan100 Neutral_BR Crouched_SR ...: the same report for 100STYLE clips (STYLE100 folder).
+if (process.argv.includes('--scan100')) {
+  for (const id of process.argv.slice(process.argv.indexOf('--scan100') + 1)) {
+    try { processCycle({ name: id, file: `${id.split('_')[0]}/${id}.bvh`, kind: 'cycle', src: '100style', dir: 'x', keep: /_B/.test(id) ? 'back' : /_S/.test(id) ? 'right' : 'fwd' }); } catch (e) { console.log(id, 'skip:', e.message.slice(0, 80)); }
+  }
+  process.exit(0);
+}
+// --add100 name=Style_BR ...: add (or replace) 100STYLE clips in the existing clips.json, keeping every other clip.
+if (process.argv.includes('--add100')) {
+  const cur = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+  for (const arg of process.argv.slice(process.argv.indexOf('--add100') + 1)) {
+    const [name, id] = arg.split('=');
+    const back = /_B/.test(id);
+    const clip = processCycle({ name, file: `${id.split('_')[0]}/${id}.bvh`, kind: 'cycle', src: '100style', dir: back ? 'back' : 'side', keep: back ? 'back' : 'right' });
+    clip.from = `100STYLE ${id}`;
+    cur.clips = cur.clips.filter((c) => c.name !== name).concat(clip);
+  }
+  if (!/100STYLE/.test(cur.source)) cur.source += '; 100STYLE (Mason, Starke, Komura 2022, CC BY 4.0)';
+  fs.writeFileSync(OUT, JSON.stringify(cur));
+  console.log('wrote', OUT, (fs.statSync(OUT).size / 1024).toFixed(0), 'KB');
   process.exit(0);
 }
 const out = { source: 'CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne', layout: LAYOUT, clips: [] };

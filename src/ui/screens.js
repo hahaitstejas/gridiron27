@@ -938,6 +938,7 @@ export class Screens {
       ['Game', 'Gridiron 27: an original game. All teams, players, logos and leagues are fictional. Not affiliated with or endorsed by any professional league, players\' association or game publisher.'],
       ['Cleat model, jersey folds', '"American Football Player" by Stuffed Dog Digital (Sketchfab), CC BY 4.0, creativecommons.org/licenses/by/4.0. Geometry adapted; original textures not used.'],
       ['Motion capture', 'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (BVH conversion by Bruce Hahne.)'],
+      ['Backpedal / shuffle motion', '100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura (zenodo.org/records/8127870), CC BY 4.0, creativecommons.org/licenses/by/4.0. Backward and sideways run clips, retargeted; only their motion is layered on our poses.'],
       ['Player body', 'MakeHuman base mesh and skeleton (makehumancommunity), CC0 1.0.'],
       ['Helmet', '"American Football Helmet" by Noseferrit (BlendSwap), CC0 1.0.'],
       ['Uniform reference', '"American Football Uniform" by ds89 (BlendSwap), CC0 1.0.'],
@@ -949,7 +950,7 @@ export class Screens {
     ];
     // UPDATE 6.0: the Controls screen's look (Oswald title, grouped full-width rows, the focused row white, stick scrolls,
     // B back). The wording of every row stays as the CC BY / CMU / OFL licenses ask.
-    const GROUP = { Game: 'The game', Engine: 'Engine and tools', Fonts: 'Engine and tools', 'Face fitting': 'Engine and tools', 'Motion capture': 'Motion' };
+    const GROUP = { Game: 'The game', Engine: 'Engine and tools', Fonts: 'Engine and tools', 'Face fitting': 'Engine and tools', 'Motion capture': 'Motion', 'Backpedal / shuffle motion': 'Motion' };
     const items = [];
     const groups = [];
     for (const [a, b] of rows) {

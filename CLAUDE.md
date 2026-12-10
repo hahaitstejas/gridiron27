@@ -1214,6 +1214,12 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   moving along his facing, > 1 yd/s) blends the two clips around his speed, above 5.8 yd/s the top clip's swing is scaled up;
   it drives arms, torso, head and the bob (faded by `g.mw`), the carrying arm keeps its cradle (`pose.carryArm`), and the
   planted-feet IK still owns the legs. Clips load with the human body (`loadHuman`).
+  Backpedal / shuffle (Dec 2026): two clips from 100STYLE (CC BY 4.0, zenodo.org record 8127870; credits row "Backpedal / shuffle
+  motion"): `node tools/mocap.mjs --add100 backpedal=Neutral_BR shuffle=Neutral_SR` with `STYLE100=<unzipped 100STYLE folder>` adds them
+  to clips.json without the CMU files (joint names via `ALIAS100`, the take cut by Frame_Cuts.csv, only the steps going one way: `keep`;
+  `--scan100 Style_BR ...` reports any style). gait.js keeps clips with a `dir` out of the forward blend (`LOCO`) and layers only their
+  motion (sample minus the cycle mean: bob, sway, arm pump) on the hand-made low poses, x up to 2.5 for game speed; a shuffle to the left
+  is the mirror. The effect is subtle: every 100STYLE backward / sideways style keeps the arms nearly still (0.05-0.27 rad of swing).
 
 ## File layout
 

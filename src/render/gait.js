@@ -16,8 +16,20 @@ let LAYOUT = null;
 /** Install the clips (main.js at boot). */
 export function setClips(data) {
   LAYOUT = data.layout;
-  LOCO = data.clips.filter((c) => c.kind === 'cycle').sort((a, b) => a.speed - b.speed);
+  LOCO = data.clips.filter((c) => c.kind === 'cycle' && !c.dir).sort((a, b) => a.speed - b.speed);
+  DIR = {};
+  for (const c of data.clips) if (c.dir) {
+    DIR[c.name] = c;
+    c.mean = c.samples[0].map((_, j) => c.samples.reduce((s2, r) => s2 + r[j], 0) / c.samples.length);
+  }
 }
+// Backpedal / shuffle (100STYLE backward / sideways runs): only the clip's MOTION (bounce, sway, arm pump: each sample minus
+// the cycle's mean) goes on top of the hand-made low pose, scaled up for game speed (the clips are ~1 yd/s, a DB 4-6).
+let DIR = {};
+const DIR_ANIMS = { backpedal: 'backpedal', shuffle: 'shuffle' };
+const DIR_KEYS = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10];
+const MIRROR = [0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 15, 16, 17, 12, 13, 14];
+const MD = new Float32Array(18);
 const MOCAP_ANIMS = new Set(['run', 'strip']);
 const TMPA = new Float32Array(18), TMPB = new Float32Array(18);
 /** One clip at gait phase ph (0..1, 0 = left foot down), linearly interpolated, into out. */
@@ -121,6 +133,27 @@ export class Gait {
         a.pitch = mix(a.pitch, m[o]); a.out = mix(a.out, m[o + 1]); a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // the clip's upper-arm roll wrings the skinned arm: keep it square
       }
       for (let s2 = 0; s2 < 2; s2++) { const l = pose.legs[s2], o = 12 + s2 * 3; l.hip = mix(l.hip, m[o]); l.knee = mix(l.knee, m[o + 1]); l.out = mix(l.out || 0, m[o + 2]); }
+    }
+    const dc = DIR[DIR_ANIMS[p.anim]];
+    const wantDir = dc && sp > 0.8 ? 1 : 0;
+    g.dw = (g.dw || 0) + (wantDir - (g.dw || 0)) * Math.min(1, dt * 7);
+    if (g.dw > 0.01 && dc) {
+      // Sideways clips go to the actor's right: moving left = the mirror image, half a cycle on (the other foot leads).
+      const lat = sp > 0.01 ? (vx * sin - vz * cos) / sp : 0;
+      const left = dc.dir === 'side' && lat * (dc.right || 1) < 0;
+      sampleClip(dc, left ? (g.ph + 0.5) % 1 : g.ph, MC);
+      if (left) { for (let j = 0; j < 18; j++) MD[j] = MC[MIRROR[j]]; MD[2] = -MD[2]; MC.set(MD); }
+      const gain = Math.min(2.5, Math.max(1, sp / dc.speed)), k = g.dw * g.w;
+      const carry = pose.carryArm;
+      for (const j of DIR_KEYS) {
+        const d = (MC[j] - dc.mean[j]) * (j === 0 ? Math.min(1.4, gain) : gain) * k;
+        if (j === 0) pose.rootY += d; else if (j === 1) pose.lean += d; else if (j === 2) pose.twist += d; else if (j === 3) pose.head += d * 0.5;
+        else {
+          const s2 = j < 8 ? 0 : 1; if (carry === s2 || carry === 2) continue;
+          const a = pose.arms[s2], o = (j - 4) % 4;
+          if (o === 0) a.pitch += d; else if (o === 1) a.out += d * 0.6; else a.elbow += d;
+        }
+      }
     }
     const crouch = pose.crouch, hipY = (BIND.hipH + crouch + pose.rootY) * sc;
     for (let s = 0; s < 2; s++) {

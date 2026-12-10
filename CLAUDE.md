@@ -655,6 +655,10 @@ height), a little bulk out along the normal, ribs and darker bound edges. The je
   forward dive with the legs trailing; landing on the turf gives a second spring jolt (`limp`: falling / tackle → down). Hard
   tackles (power > 0.7) thump the camera (`rig.shake`). Test rig: a scratchpad script that pins two players' anims inside
   `renderer.drawSim` with `session.tick` stubbed out (speed 0 freezes the pose blends).
+- Hand fights (Dec 2026, render only): in an engaged block the defender throws a beat every ~1.2-1.7 s (`handBeat(d, time, sim)`:
+  chop = an arm up and down hard across the blocker's arm, swipe = both hands slap his hands aside, longarm = one arm locked into
+  his chest), deterministic from the animation clock; the blocker's arm on that side gets knocked down / he is stood up, then
+  re-fits. Skipped while a real rush move (`moveVis`) shows.
 - `limp()`: tacklers keep their arms wrapped (no arm kick), the ball arm keeps its cradle, joint limits (elbows / knees bend one way, <= 2.6 rad), overshoot clamp 0.9.
 - Tools: `tools/shots/anim-metrics.mjs [secs]` (ball-to-hand distances in a live CPU game; don't edit files while it runs: Vite reloads the page) and `tools/shots/filmstrip.mjs <event> [frames] [pre] [step]` (slow-motion replay frames around a catch / interception / tackle / sack). Measured: carry ball-to-hand median 0.32 -> 0.17 yd (the ball center sits along the forearm, ~0.15 from the hand by design).
 

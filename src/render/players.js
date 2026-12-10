@@ -755,6 +755,34 @@ export class PlayerRenderer {
         a.out = -0.12 + Math.sin(q * 0.45 + k) * 0.08 * (k ? 1 : -1);
         a.twist = 0;
       }
+      // Hand-fight beats (render only): the defender throws a chop, a two-hand swipe or a long arm every ~1.2-1.7 s; the
+      // blocker's arm on that side gets knocked down or he gets stood up, then re-fits. A real rush move (moveVis) wins.
+      const rusher = eg.d, bt = handBeat(rusher, time, sim);
+      if (bt) {
+        const { kind, k, f: u, side } = bt, sm = (a, b, t) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+        const blend = (a, key, v, w) => { a[key] += (v - a[key]) * w; };
+        if (rusher === p) {
+          const a = pose.arms[side], o2 = pose.arms[1 - side];
+          if (kind === 'chop') { // up, then down hard across his arm
+            blend(a, 'pitch', 2.05 - 1.55 * sm(0.3, 0.65, u), k); blend(a, 'elbow', 0.9 - 0.5 * sm(0.3, 0.65, u), k); blend(a, 'out', -0.3, k);
+            pose.twist += (side ? -0.25 : 0.25) * k;
+          } else if (kind === 'swipe') { // both hands slap his hands off to one side
+            const sw = (side ? 1 : -1) * (sm(0.15, 0.7, u) * 2 - 1);
+            for (const q of pose.arms) { blend(q, 'pitch', pose.lean + 0.45, k); blend(q, 'elbow', 0.5, k); }
+            blend(pose.arms[1], 'out', -0.2 + 0.45 * sw, k); blend(pose.arms[0], 'out', -0.2 - 0.45 * sw, k);
+            pose.twist += sw * 0.3 * k;
+          } else { // long arm: one arm locked out into his chest, the other cocked back
+            blend(a, 'pitch', pose.lean + 0.62, k); blend(a, 'elbow', 0.04, k); blend(a, 'out', -0.12, k);
+            blend(o2, 'pitch', 0.35, k); blend(o2, 'elbow', 1.7, k);
+            pose.lean += 0.12 * k;
+          }
+        } else {
+          const hit = pose.arms[1 - side]; // his arm facing the rusher's striking arm
+          if (kind === 'chop') { const w = k * sm(0.45, 0.7, u); blend(hit, 'pitch', 0.35, w); blend(hit, 'elbow', 1.5, w); }
+          else if (kind === 'swipe') { const w = k * sm(0.3, 0.6, u); for (const q of pose.arms) { blend(q, 'out', (side ? -1 : 1) * 0.35, w); blend(q, 'elbow', 1.2, w); } }
+          else { pose.lean -= 0.14 * k; pose.crouch += 0.04 * k; for (const q of pose.arms) blend(q, 'elbow', 1.45, k * 0.6); }
+        }
+      }
       f += angDiff(Math.atan2(oz - z, ox - x), f) * 0.8;
     }
     if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)
@@ -2226,6 +2254,16 @@ function footworkPost(pose, fw) {
     pose.twist -= dir * 0.3 * k;
     blend(pose.arms[1 - out], 'pitch', 0.9, k * 0.7);
   }
+}
+
+/** A defender's hand-fight beat at this moment, or null: { kind: chop | swipe | longarm, k (in / out), f (0..1), side }. */
+function handBeat(d, time, sim) {
+  if (d.moveVis && sim && sim.t - d.moveVis.t >= 0 && sim.t - d.moveVis.t < 0.6) return null; // a real move is showing
+  const per = 1.2 + (d.id % 5) * 0.12, len = 0.42;
+  const u = (time + d.id * 0.73) / per, n = Math.floor(u), t = (u - n) * per;
+  if (t > len) return null;
+  const f = t / len;
+  return { kind: ['chop', 'swipe', 'longarm', 'chop', 'swipe'][(n + d.id) % 5], k: Math.sin(Math.PI * f), f, side: (n + d.id) % 2 };
 }
 
 function rushMoveOverlay(pose, p, sim) {

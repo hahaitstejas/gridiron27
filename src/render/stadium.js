@@ -297,12 +297,13 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
     shader.uniforms.uTowel = crowdUniforms.uTowel;
     shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
+    shader.uniforms.uFlash = crowdUniforms.uFlash;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel;\nattribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -336,9 +337,16 @@ export function buildStadium(renderer, home, away) {
         // A little sway at the shoulders so rows don't move in lockstep.
         transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uTime; varying float vHead; varying float vH;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands`)
+        if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands
+        // Camera flashes (night / dusk, big moments): a fan's head flares white for one 1/12 s slot now and then; uFlash is the
+        // chance per fan per slot (stadium.setFlashes). HDR-bright, so the bloom turns each into a little starburst.
+        if (vHead > 0.5 && vHead < 1.5 && uFlash > 0.0) {
+          float slot = floor(uTime * 12.0 + vH * 97.0);
+          float r = fract(sin(slot * 12.9898 + vH * 7853.17) * 43758.5453);
+          if (r < uFlash) totalEmissiveRadiance += vec3(12.0, 12.3, 13.0);
+        }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (vHead > 1.5) diffuseColor.rgb = uTowelCol;
         else if (vHead > 0.5) {
@@ -386,7 +394,8 @@ export function buildStadium(renderer, home, away) {
   }
   crowd.frustumCulled = false;
   group.add(crowd);
-  let towelWant = 0;
+  let towelWant = 0, flashK = 0;
+  const fanCount = seatPositions.length;
 
   // Light towers on the rim with emissive banks.
   const towerMat = new THREE.MeshLambertMaterial({ color: 0x555b66 });
@@ -573,7 +582,13 @@ export function buildStadium(renderer, home, away) {
       ribbonTex.offset.x = (time * 0.04) % 1;
       crowdUniforms.uExcite.value += (excitement - crowdUniforms.uExcite.value) * Math.min(1, dt * 3);
       crowdUniforms.uTowel.value += (towelWant - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
+      // Flashes: a trickle under the lights, a storm when the place goes wild (~flashBase .. ~70 a second over the bowl).
+      const ex = crowdUniforms.uExcite.value;
+      const perSec = flashK * (4 + 70 * Math.max(0, ex - 0.45) ** 2 / 0.3);
+      crowdUniforms.uFlash.value = flashK > 0 ? perSec / (12 * Math.max(1, fanCount)) : 0;
     },
+    /** Camera flashes in the crowd: 0 by day, 1 at night (dusk ~0.5); scaled by the crowd's excitement each frame. */
+    setFlashes(k) { flashK = k; },
     /** Rally towels out (1) or away (0): eased, fans join in one by one. */
     setTowels(k) { towelWant = k; },
   };

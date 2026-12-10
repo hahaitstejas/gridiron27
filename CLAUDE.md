@@ -1222,6 +1222,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   join in; `stadium.setTowels(k)` (eased, fans join one by one) from main.js: the visitors' big downs (`crowdNoise` > 0.3) and ~9 s
   after a home score (`towelT`), never at neutral sites / practice / fast. They twirl round the hand with the arm held up, in the
   home primary (the secondary or white if that's too dark), with a little emissive so they read in the shaded stands.
+- Camera flashes (Dec 2026): at night (dusk ~half) a fan's head flares HDR white for one 1/12 s slot now and then (crowd shader, `uFlash` =
+  chance per fan per slot from `stadium.setFlashes(k)` in setConditions x the crowd's excitement: ~4 a second over the bowl, ~70 when it erupts).
 - Crowd: people-shaped fans (open cylinder torso, icosahedron head, two arms raised by excitement in the vertex shader), ~10%
   empty seats; LED ribbon boards at `RIBBON_ROW` (`paintRibbon`, scroll; flash with the video board on scores).
 

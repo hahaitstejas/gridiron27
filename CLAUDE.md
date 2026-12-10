@@ -971,6 +971,9 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 - Video boards: `stadium.setBoardGame(h, a, { score, q, clock, down, flash })` from `boardFrame()` in main.js (repaints on
   change; flashes TOUCHDOWN / FIELD GOAL / INTERCEPTION in team color). Seats tint toward the home color. Names on jersey
   backs: `PlayerRenderer.nameCanvas` atlas (one row per instance). Loose balls bounce erratically (play.js `updateBall`).
+- Penalty flag (Dec 2026): the official nearest the fouling player (`flag` event `player`) throws it: presentation.js `flagThrow` →
+  renderer `showFlag` / `updateFlag`: out of his raised hand, a tumbling lob to about a yard from the player, then flat on the turf
+  (a knotted yellow cloth, `this.flag` group). No official placed = it just lands there.
 - Penalties: `Hud.flag()` is a referee announcement card (foul name, who, enforcement) at the top center.
 
 ### Audio (`src/audio/audio.js`, render-side like the HUD)

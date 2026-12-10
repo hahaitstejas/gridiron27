@@ -136,8 +136,14 @@ export class Presentation {
       this.signal(nearest(pl ? pl.x : ball.x, pl ? pl.z : ball.z), 'sig_first', 1.8, session.match.dirOf(e.team) > 0 ? 0 : Math.PI);
     } else if (e.type === 'flag' && e.live) {
       // A flag flies on the field: the nearest official throws it.
-      const pl = sim.players.find((p) => p.team === e.team) || null;
-      this.signal(pl ? nearest(pl.x, pl.z) : this.refs[1], 'sig_flag', 0.6);
+      const pl = sim.players[e.player] || sim.players.find((p) => p.team === e.team) || null;
+      const r = pl ? nearest(pl.x, pl.z) : this.refs[1];
+      this.signal(r, 'sig_flag', 0.6);
+      // The flag itself (render only, renderer.js flag flight): out of his hand at the top of the throw, landing near the foul.
+      if (pl && r && this.refsPlaced) {
+        const h = (e.foulType || '').length * 0.7 + (pl.id || 0) * 1.3;
+        this.flagThrow = { r, tx: pl.x + Math.cos(h) * 0.9, tz: pl.z + Math.sin(h) * 0.9, at: 0.16 };
+      }
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };

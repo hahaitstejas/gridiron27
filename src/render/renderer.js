@@ -117,7 +117,19 @@ export class GameRenderer {
     this.aim.position.y = 0.04;
     this.aim.visible = false;
     scene.add(this.aim);
-    this.flag = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 0.35), new THREE.MeshLambertMaterial({ color: 0xffd400, emissive: 0x332a00 }));
+    // Penalty flag: a yellow square of cloth knotted round a weight in the middle (thrown by an official, see showFlag).
+    {
+      const fm = new THREE.MeshLambertMaterial({ color: 0xffd400, emissive: 0x332a00, side: THREE.DoubleSide });
+      const cloth = new THREE.PlaneGeometry(0.4, 0.4, 4, 4);
+      cloth.rotateX(-Math.PI / 2);
+      const cp = cloth.attributes.position; // the corners droop from the knot
+      for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), z = cp.getZ(i); cp.setY(i, -0.05 * (x * x + z * z) / 0.08 + 0.01 * Math.sin(x * 19 + z * 7)); }
+      cloth.computeVertexNormals();
+      this.flag = new THREE.Group();
+      const c = new THREE.Mesh(cloth, fm); c.castShadow = true;
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), fm); knot.position.y = 0.02; knot.castShadow = true;
+      this.flag.add(c, knot);
+    }
     this.flag.visible = false;
     scene.add(this.flag);
     this.playArt = new PlayArtOverlay(scene);
@@ -495,12 +507,33 @@ export class GameRenderer {
   }
 
   showFlag(e) {
-    if (!e || e.presnap) return;
+    if (!e || e.presnap || !e.live) return;
+    // The official nearest the foul throws it (presentation.js sets flagThrow on the same event): it leaves his hand at the top
+    // of the throw and lands near the spot in a tumbling arc. No official placed (replays, a sideline view): it just lands there.
+    const ft = this.presentation.flagThrow;
+    this.presentation.flagThrow = null;
     const sim = this._lastSim;
-    const p = sim?.players.find((q) => q.team === e.team) || null;
-    this.flag.position.set((p?.x ?? 0) + (Math.random() - 0.5) * 2, 0.03, (p?.z ?? 0) + (Math.random() - 0.5) * 2);
-    this.flag.visible = true;
+    const p = sim?.players[e.player] || sim?.players.find((q) => q.team === e.team) || null;
+    if (ft) this.flagFly = { r: ft.r, tx: ft.tx, tz: ft.tz, wait: ft.at, t: -1, dur: 0.8 };
+    else { this.flagFly = null; this.flag.position.set((p?.x ?? 0) + 0.6, 0.02, (p?.z ?? 0) + 0.4); this.flag.rotation.set(0, 0.7, 0); this.flag.visible = true; }
     this.flagT = 6;
+  }
+
+  /** Penalty flag flight (see showFlag): a lob from the official's raised hand that tumbles and lands flat. */
+  updateFlag(dt) {
+    const f = this.flagFly;
+    if (!f) return;
+    if (f.t < 0) {
+      if ((f.wait -= dt) > 0) { this.flag.visible = false; return; }
+      f.t = 0; f.fx = f.r.x; f.fz = f.r.z; f.fy = 2.15;
+      this.flag.visible = true;
+    }
+    f.t += dt;
+    const k = Math.min(1, f.t / f.dur), peak = 1.2 + Math.hypot(f.tx - f.fx, f.tz - f.fz) * 0.12;
+    const y = f.fy + (0.02 - f.fy) * k + 4 * peak * k * (1 - k);
+    this.flag.position.set(f.fx + (f.tx - f.fx) * k, Math.max(0.02, y), f.fz + (f.tz - f.fz) * k);
+    if (k < 1) this.flag.rotation.set(f.t * 9, f.t * 4, f.t * 6);
+    else { this.flag.rotation.set(0, 0.7, 0); this.flagFly = null; }
   }
 
   /** Replay camera: orbit (yaw/pitch/dist) around a focus point that it eases toward. */
@@ -543,7 +576,8 @@ export class GameRenderer {
 
   render(dt, focus, dir, phase, snap, excitement = 0.2) {
     this.precip.update(dt, this.rig.camera.position);
-    if (this.flagT > 0 && (this.flagT -= dt) <= 0) this.flag.visible = false;
+    this.updateFlag(dt);
+    if (this.flagT > 0 && (this.flagT -= dt) <= 0) { this.flag.visible = false; this.flagFly = null; }
     this.stadium.update(dt, excitement);
     if (this.boardT > 0) {
       // Timeout cutaway (the user's reference video): a high wide shot across the bowl to the big video board flashing TIMEOUT,

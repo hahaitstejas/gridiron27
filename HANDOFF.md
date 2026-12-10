@@ -28,7 +28,7 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   for credit).
 - **Personal content** (real names, logos, photos) stays in git-ignored `public/local/` only. Never commit it.
 - **The sim is pure and deterministic:** `src/core`, `sim`, `ai`, `game`, `data` have no DOM / Three.js and no `Math.random()`.
-- **Before each commit:** `npx vitest run` (195 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
+- **Before each commit:** `npx vitest run` (196 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
   (fails on console errors). Gameplay changes also need `npm run sim -- --plays 2000` and `npm run bot` (targets in CLAUDE.md).
 - **Never touch the helmet** ("the helmet is good, stop touching it"). Confirm dialogs always start on No.
 - Update CLAUDE.md when you add or change a system.
@@ -40,6 +40,14 @@ Quick Play still flashes on their Mac); thrown penalty flags; HB screens (lineme
 snow; thicker arms; leather ball; sharper shadows; pylon replay angle; QB cadence gestures; new franchises reset depth charts best
 first; the player card's Overall tile scales every rating. Regression after it: sim 2000 plays and 8 full games clean, bot and fuzz
 clean, all three builds OK.
+
+## Dec 10 2026 run, part 2 (docs/plan-2026-12-10b.md, all done and on main)
+Turf spray (grass / rubber pellets / snow / water off hard cuts and tackle landings); a kickoff tee that stays on the turf; camera
+flashes in the stands at night; depth chart Menu = Rebuild Best First; Team overall row in the team editor (`setTeamOverall`);
+sideline heaters steaming in snow. Owner requests in between: Community Files got a Type column and type tabs (All / Rosters /
+Playbooks / Draft Classes / Team Looks / My Uploads), draft classes now share even without `supabase/extras3.sql` (stored as kind
+'league' with a draft- file name, read back as draft classes; running extras3.sql is still nice but no longer needed); necks are
+wider and fill the gap under the helmet. Regression: sim 2000 plays clean, smoke clean, all three builds OK.
 
 ## Where we are (all merged to main, last commit `5e36b7c`)
 1. **New player model is the game's default body** (Dec 3). Built in Blender by script (`tools/blender/build_player.py` →

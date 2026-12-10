@@ -53,3 +53,8 @@ the same screens run against a fake server kept in that browser's storage.
 Run `supabase/extras2.sql` once (SQL Editor → New query → paste → Run). It lets Community Files hold team looks (one team's
 colors, logo, uniforms and stadium) next to leagues and playbooks. Until then, sharing a team look says it needs this step;
 leagues and playbooks work without it.
+
+## Draft classes on Community Files (Dec 2026)
+
+Run `supabase/extras3.sql` once the same way. It lets Community Files hold draft classes. Until then, sharing a draft class
+says it needs this step; downloading works for any that are already there.

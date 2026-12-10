@@ -12,6 +12,8 @@ import {
 import { DRILLS, DRILL_IDS } from '../game/drills.js';
 import { starredData, mergeStarred, onStarred } from '../data/starred.js';
 import { playbookPack, packCount, applyPlaybookPack, teamLookPack, applyTeamLook } from './sharePacks.js';
+import { draftClassesScreen, saveDraftClass } from './draftClasses.js';
+import { badDraftPack, packSummary } from '../franchise/draftPacks.js';
 import { onUserChange } from '../online/backend.js';
 import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
@@ -248,7 +250,7 @@ export class OnlineUI {
         el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
     };
     const items = files.map((f) => {
-      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [`${f.kind === 'playbook' ? '[Playbook] ' : f.kind === 'look' ? '[Team look] ' : ''}${f.title}`, f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
+      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [`${f.kind === 'playbook' ? '[Playbook] ' : f.kind === 'look' ? '[Team look] ' : f.kind === 'draft' ? '[Draft class] ' : ''}${f.title}`, f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
       it.onfocusitem = () => show(f);
       it.activate = () => this.fileActions(f, files.indexOf(f));
       return it;
@@ -425,8 +427,44 @@ export class OnlineUI {
     this.community(0);
   }
 
-  /** Download a playbook / team look and use it. */
+  /** Pick one of My Draft Classes and share it. */
+  shareDraft() {
+    draftClassesScreen(this.screens, {
+      title: 'SHARE A DRAFT CLASS', note: 'Pick a class to share (A). Make one from a CSV here, or save one from a franchise (its Draft Class screen, Y).',
+      onBack: () => this.community(0),
+      onShare: async (c) => {
+        const title = await ask('File name (what players see in the list)', c.pack.name, { max: 60 });
+        if (title === null || !title.trim()) return;
+        const desc = await ask('Description (optional)', packSummary(c.pack), { max: 300 });
+        if (desc === null) return;
+        busy(this.screens, 'Uploading…');
+        try {
+          await uploadCommunity({ title, description: desc, kind: 'draft', data: JSON.stringify({ ...c.pack, name: title.trim() }) });
+          await notice('Shared! It\'s at the top of Newest.', { title: 'Uploaded' });
+          this.sort = 0;
+        } catch (e) {
+          const old = /check constraint|kind/i.test(e.message);
+          await notice(old ? 'Draft classes need a small database update first: run supabase/extras3.sql in the Supabase SQL editor (see supabase/README.md).' : e.message, { title: "Couldn't upload" });
+        }
+        this.community(0);
+      },
+    });
+  }
+
+  /** Download a playbook / team look / draft class and use it. */
   async usePack(f) {
+    if (f.kind === 'draft') {
+      busy(this.screens, 'Downloading…');
+      try {
+        const raw = clean(JSON.parse(await downloadCommunity(f)));
+        const why = badDraftPack(raw);
+        if (why) throw new Error(`This isn't a usable draft class (${why}).`);
+        raw.name = f.title;
+        saveDraftClass(raw, f.username);
+        await notice(`"${f.title}" is in My Draft Classes (${packSummary(raw)}). Use it in a franchise (Draft Class screen, Y) or pick it as the first draft class when you start a New Franchise.`, { title: 'Draft class saved' });
+      } catch (e) { await notice(e.message, { title: "Couldn't use that file" }); }
+      return;
+    }
     const L = this.ctx.league;
     const t = L.teams[L.prefs.home] || L.teams[0];
     const ask1 = f.kind === 'playbook' ? `Add the plays in "${f.title}" by ${f.username} to your playbook? Plays you already have stay as they are.`
@@ -452,9 +490,9 @@ export class OnlineUI {
     const S = this.screens;
     const back = () => this.community(index);
     const u = currentUser();
-    const pack = f.kind === 'playbook' || f.kind === 'look';
+    const pack = f.kind === 'playbook' || f.kind === 'look' || f.kind === 'draft';
     const items = [
-      pack && [f.kind === 'playbook' ? 'Add to My Playbook' : 'Use on My Team', async () => { await this.usePack(f); back(); }],
+      pack && [f.kind === 'playbook' ? 'Add to My Playbook' : f.kind === 'draft' ? 'Save to My Draft Classes' : 'Use on My Team', async () => { await this.usePack(f); back(); }],
       !pack && ['Download & Play', async () => {
         if (!await confirmBox(`Download "${f.title}" by ${f.username} and load it? It becomes a new save; your current league stays in its own save.`, { yes: 'Download' })) return;
         busy(S, 'Downloading…');
@@ -497,8 +535,9 @@ export class OnlineUI {
   async share() {
     if (!currentUser()) { await notice('Sign in to share files (it shows your username on them).', { title: 'Sign in first' }); this.account(() => this.community(0)); return; }
     const L = this.ctx.league;
-    const what = await choose('What do you want to share?', [['This League', 'league'], ['My Playbook', 'playbook'], ['A Team Look', 'look']], { title: 'Share' });
+    const what = await choose('What do you want to share?', [['This League', 'league'], ['My Playbook', 'playbook'], ['A Team Look', 'look'], ['A Draft Class', 'draft']], { title: 'Share' });
     if (!what) { this.community(0); return; }
+    if (what === 'draft') { this.shareDraft(); return; }
     if (what !== 'league') { await this.sharePack(what); return; }
     const title = await ask('File name (what players see in the list)', L.name, { max: 60 });
     if (title === null || !title.trim()) { this.community(0); return; }

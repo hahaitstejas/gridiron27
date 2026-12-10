@@ -7,6 +7,8 @@ import { buildDepthChart } from './depthChart.js';
 const PHYSICAL = new Set(['speed', 'acceleration', 'agility', 'strength']);
 let nextPlayerId = 1;
 export function setNextPlayerId(n) { nextPlayerId = Math.max(nextPlayerId, n); }
+/** A fresh player id (for players that come from a file, e.g. a shared draft class). */
+export function takePlayerId() { return nextPlayerId++; }
 
 const clampR = (v) => Math.max(25, Math.min(99, Math.round(v)));
 

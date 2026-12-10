@@ -31,6 +31,8 @@ import { freeAgentsScreen } from './freeAgents.js';
 import { setFreeAgents } from '../franchise/freeAgents.js';
 import { parseCSV, freeAgentsFromRows } from '../data/csv.js';
 import { startFantasyDraft } from '../franchise/fantasy.js';
+import { loadDraftLibrary, draftClassById, draftClassesScreen } from './draftClasses.js';
+import { useDraftPack } from '../franchise/draftPacks.js';
 import { careerPlayer } from '../franchise/career.js';
 import { scheduleFromRows, exportSchedule } from '../data/extraCSV.js';
 import { setSchedule } from '../franchise/franchise.js';
@@ -111,6 +113,7 @@ export class FranchiseUI {
     tiles.push(tile('new', 'New Season', 'One season to a championship, no offseason', () => this.newFranchise('season'), el('div.ht-icon', { html: ICONS.calendar })));
     tiles.push(tile('new', 'Tournament', '4, 8 or 16 teams, single elimination', () => this.ctx.tournament(), el('div.ht-icon', { html: ICONS.bracket })));
     tiles.push(tile('new', 'New Career', 'Create a player and play as him', () => newCareer(this), el('div.ht-icon', { html: ICONS.user })));
+    tiles.push(tile('new', 'My Draft Classes', `${loadDraftLibrary().length} saved · from Community Files or a CSV`, () => draftClassesScreen(screens, { onBack: () => this.open() }), el('div.ht-icon', { html: ICONS.clipboard })));
     screens.frame('hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'SEASONS <span>&amp; MORE</span>' })),
       el('div.fr-saves', {}, tiles),
       el('div.hub-foot', { html: '<b class="btn A">A</b> Select &nbsp;&nbsp; <b class="btn B">B</b> Back' }));
@@ -123,6 +126,7 @@ export class FranchiseUI {
     const opts = preset || { userTeam: prefs.home, weeks: mode === 'season' ? 10 : 17, difficulty: prefs.difficulty, quarterMinutes: prefs.quarterMinutes, rosters: 'current' };
     opts.rosters ||= 'current';
     opts.extraFA ??= true;
+    opts.draftClass ??= 'generated';
     // First the team (slide 6: logo grid + team card), then these advanced settings.
     if (!opts.picked) {
       teamPickScreen(screens, this.teams, { title: mode === 'season' ? 'New Season: Pick Your Team' : 'New Franchise: Pick Your Team', focus: opts.userTeam,
@@ -146,6 +150,7 @@ export class FranchiseUI {
       option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Rosters', ['current', 'fantasy'], 'rosters', (v) => (v === 'fantasy' ? 'Fantasy draft: every team drafts from scratch' : 'Keep the current rosters')),
       option('Extra free agents', [true, false], 'extraFA', (v) => (v ? 'Add 800 created players to the pool' : 'Only the pool / your CSV')),
+      mode !== 'season' && option('First draft class', ['generated', ...loadDraftLibrary().map((c) => c.id)], 'draftClass', (v) => { const c = v && v !== 'generated' && draftClassById(v); return c ? `${c.pack.name} (${c.pack.players.length})` : 'Generated'; }),
     ].filter(Boolean);
     const start = el('div.start-btn', { text: mode === 'season' ? 'Start Season' : 'Start Franchise' });
     start.activate = async () => {
@@ -159,6 +164,9 @@ export class FranchiseUI {
       L.franchise.baseSlot = baseSlot;
       // Fantasy draft: the franchise (its own save slot) empties every roster into one pool; the hub runs the draft.
       if (opts.rosters === 'fantasy') startFantasyDraft(L.franchise, this.teams, seed);
+      // A draft class from My Draft Classes (Community Files / CSV) for the first draft.
+      const dcPick = opts.draftClass && opts.draftClass !== 'generated' && draftClassById(opts.draftClass);
+      if (dcPick) useDraftPack(L.franchise, dcPick.pack);
       // Your own list of current free agents (public/local/free_agents.csv, roster format) replaces the generated pool.
       await loadLocalFreeAgents(L.franchise);
       await loadLocalSchedule(L.franchise, this.teams);

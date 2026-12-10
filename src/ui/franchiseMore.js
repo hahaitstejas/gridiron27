@@ -22,7 +22,9 @@ import { ensureDraftClass, scoutInSeason, importDraftClass } from '../franchise/
 import { scoutView } from '../franchise/extras.js';
 import { pickFile } from '../data/storage.js';
 import { parseCSV, freeAgentsFromRows } from '../data/csv.js';
-import { notice, confirmBox } from './dialog.js';
+import { notice, confirmBox, choose, ask } from './dialog.js';
+import { draftClassesScreen, saveDraftClass } from './draftClasses.js';
+import { draftPack, useDraftPack } from '../franchise/draftPacks.js';
 
 const POS_FILTERS = POS_TABS;
 
@@ -396,21 +398,44 @@ export function scoutingScreen(ui, filter = 0, focus = 0) {
   });
   screens.frame('stats-screen', el('h1', { text: `${dc.year} Draft Class` }),
     el('div.pc-tabs', {}, POS_FILTERS.map(([n], i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: n }))),
-    el('div.st-team-filter', { text: `${f.scoutPoints ?? 0} scouting points (3 more each week; the rest carry into the draft) · ${dc.imported ? 'imported class' : 'generated class'}` }),
+    el('div.st-team-filter', { text: `${f.scoutPoints ?? 0} scouting points (3 more each week; the rest carry into the draft) · ${dc.name ? `"${dc.name}"` : dc.imported ? 'imported class' : 'generated class'}` }),
     el('div.st-row.st-head', {}, ['RK', 'POS', 'PROSPECT', 'SCHOOL', 'AGE', 'OVR', 'POT'].map((h, i) => el(`span.st-num${i === 2 ? '.wide' : ''}`, { text: h }))),
     el('div.st-table', {}, rows),
-    el('div.setup-help', { html: `<b class="btn A">A</b>/<b class="btn X">X</b> scout &nbsp; <b class="btn Y">Y</b> import a draft class (CSV) &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; <b class="btn B">B</b> back` }));
+    el('div.setup-help', { html: `<b class="btn A">A</b>/<b class="btn X">X</b> scout &nbsp; <b class="btn Y">Y</b> use a saved class / import a CSV / save this class &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; <b class="btn B">B</b> back` }));
   screens.nav.set(rows, { columns: 1, index: Math.min(focus, rows.length - 1), onBack: () => ui.hub('Season'), onTab: (d) => scoutingScreen(ui, (filter + d + POS_FILTERS.length) % POS_FILTERS.length) });
   screens.extraButtons = async (fr) => {
     if (fr.pressed.X) screens.nav.items[screens.nav.index]?.scout?.();
     if (fr.pressed.Y) {
       screens.extraButtons = null;
-      const file = await pickFile('.csv,text/csv');
-      if (file) {
-        const rowsCSV = parseCSV(file.data);
-        const { players } = freeAgentsFromRows(rowsCSV);
-        if (players.length) { importDraftClass(f, players, rowsCSV); ui.save(); notice(`Imported ${players.length} prospects for the ${f.year + 1} draft.`); }
-        else notice('No prospects found (roster.csv format: first, last, pos, ratings...; optional POT column).');
+      const how = await choose(`The ${dc.year} draft class: replace it or keep a copy. Replacing it starts scouting over.`,
+        [['Use a Saved Class', 'saved'], ['Import a CSV', 'csv'], ['Save This Class', 'save']], { title: 'Draft Class' });
+      if (how === 'saved') {
+        draftClassesScreen(screens, {
+          title: 'USE A DRAFT CLASS', note: `Pick a class for the ${dc.year} draft (A). Get more in Online → Community Files.`,
+          onBack: () => scoutingScreen(ui, filter),
+          onPick: async (c) => {
+            if (await confirmBox(`Use "${c.pack.name}" (${c.pack.players.length} prospects) as the ${dc.year} draft class? The current class and its scouting are replaced.`, { yes: 'Use It' })) {
+              try { useDraftPack(f, c.pack); ui.save(); notice(`"${c.pack.name}" is the ${dc.year} draft class.`); } catch (e) { notice(e.message); }
+            }
+            scoutingScreen(ui, filter);
+          },
+        });
+        return;
+      }
+      if (how === 'save') {
+        const name = await ask('Name this draft class', `${f.name || 'Franchise'} ${dc.year} class`, { max: 60 });
+        if (name && name.trim()) {
+          try { saveDraftClass(draftPack(dc.players, name.trim())); await notice(`Saved "${name.trim()}" to My Draft Classes: share it from Online → Community Files.`); } catch (e) { await notice(e.message); }
+        }
+      }
+      if (how === 'csv') {
+        const file = await pickFile('.csv,text/csv');
+        if (file) {
+          const rowsCSV = parseCSV(file.data);
+          const { players } = freeAgentsFromRows(rowsCSV);
+          if (players.length) { importDraftClass(f, players, rowsCSV); ui.save(); notice(`Imported ${players.length} prospects for the ${f.year + 1} draft.`); }
+          else notice('No prospects found (roster.csv format: first, last, pos, ratings...; optional POT column).');
+        }
       }
       scoutingScreen(ui, filter);
     }

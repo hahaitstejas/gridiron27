@@ -291,6 +291,16 @@ no dates = the last week viewed (localStorage `g27.weekGames`). Matchup cards (b
 change the week, Y back to this week; A = team select with home / away and the game day (`gameDayOf`: Thursday / Monday / Sunday
 night, Saturday, opener, Thanksgiving, Christmas) filled in.
 
+### Shared draft classes (Dec 2026, the user's request)
+`franchise/draftPacks.js` (pure): `draftPack(players, name)` = `{ pack: 'draft', version: 1, name, players }` (who each prospect is
+and his ratings; no ids, scouting or contracts), `badDraftPack`, `prospectsFrom` (fresh ids via generator.js `takePlayerId`, ratings
+clamped 20-99, rookie deals), `useDraftPack(f, pack)` = the franchise's coming class (`f.draftClass`, `name`, scouting starts over,
+topped up to `CLASS_SIZE` with generated late-round prospects), `packSummary`. `ui/draftClasses.js`: My Draft Classes in this
+browser (localStorage `g27.draftClasses`, up to 15; `saveDraftClass`, `draftClassesScreen` with X delete and Import a CSV).
+Where they show up: Online → Community Files (Menu → A Draft Class shares one, `[Draft class]` rows, A → Save to My Draft Classes;
+needs `supabase/extras3.sql` once for uploads), Franchise menu → My Draft Classes, New Franchise → First draft class, and the
+franchise Draft Class screen's Y (use a saved class / import a CSV / save this class). tests/draftPacks.test.js.
+
 ### League management (Phase 4)
 Main menu → League (`ui/league.js` → `LeagueUI`):
 - **Saves** (`data/league.js` + `data/storage.js`): `serializeLeague()` turns the league (teams, colors, logos incl.
@@ -1145,6 +1155,14 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   `PlayerRenderer.occluders(n)` puts each full-body figure's two nearest neighbours (within 2.4 yd) in `COL_OCC` (4 spheres: chest r 0.3,
   hips r 0.27, world space from the posed bone matrices) and the body shader multiplies its `ao` by analytic sphere occlusion (the side
   facing them gets less light; at most ~45% darker per sphere). Cost: 4 texel reads per body pixel, a 29x29 distance loop per frame.
+- Bad-pixel scrub (Dec 2026, the user's black flashes, seen in their screen recording: single frames where the whole 3D picture
+  went black, or all but a straight-edged strip): a NaN / infinite pixel from any shader is spread by the bloom's blur mips over
+  the screen. `renderer.scrub` (a ShaderPass right after the RenderPass) zeroes such pixels with a bit test (`floatBitsToUint`,
+  not `isnan()`: fast-math GPU compilers can fold it away) and caps highlights at 256; docs/renders/nan-scrub-2026-12-10.png
+  shows one planted NaN patch with and without it. At the source: `PlayerRenderer.guardBones` keeps a player's last good bones
+  when a pose comes out non-finite (`nanFixes` counts them; dev builds warn with the anim once), `occluders` skips non-finite
+  neighbours (the contact shading used to carry one player's bad pose into his neighbours' pixels), and the elbow-pad / glove /
+  eye-black shader math has no normalize(0) / pow(0) any more.
 - Lighting for depth (UPDATE 5.x): the key light comes from the side of the camera (`renderer.lightRig = { ang: 1.25, el: 0.72 }`,
   was 0.6 / ~57 deg: front light looked flat / 2D), so shadows run across the turf and bodies get a lit and a shaded side; fill
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium

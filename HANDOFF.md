@@ -85,7 +85,12 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   arms; details in `tools/mocap.mjs`). The 100STYLE set (CC BY 4.0, crouched walks / runs backwards and sideways) would fit, but
   zenodo.org is blocked in the cloud container: allow that host for a session (or download it on the Mac) to try it.
   `tools/shots/move-film.mjs` films one player moving in any animation, for judging this.
-- 6 open: needs the owner's Mac (below).
+- 5 follow-up: with zenodo.org allowed (gridiron27 environment), the backpedal / shuffle now layer 100STYLE motion (Neutral backward /
+  sideways runs, `node tools/mocap.mjs --add100 ...`). Subtle: every 100STYLE backward / sideways style keeps the arms nearly still.
+- 6 done by the owner: 60 fps on the Mac. The small black flash between plays is fixed (a resolution change cleared the canvas after
+  the frame was drawn; the 30 fps menus counted as slow frames).
+- After the list: elbow pads; players shade each other up close (`occluders`). Still needs the owner: FreeMoCap recordings (throws,
+  catches, jukes, tackles) and Sketchfab gear downloads (cleats, gloves, pads; CC BY / CC0).
 
 **The owner said NO to:** changing the field's green to match the old game ("it's just like that back then"), floating in-stadium
 callouts like "4TH DOWN!", a soundtrack / menu music (not for now). The 15 phone photos (IMG_3679-3696) in Drive are for something

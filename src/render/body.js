@@ -247,7 +247,7 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // Elbow pad: a padded sleeve around the elbow (a little bulk on the arm tube) for players who wear one.
     if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
       float gear = texelFetch(boneTex, ivec2(${COL_GEAR}, gl_InstanceID + uRowOff), 0).w;
-      q += normalize(nrm) * 0.011 * gear * smoothstep(0.075, 0.05, abs(p.y - uElbowY + 0.01));
+      if (gear > 0.0) q += nrm * inversesqrt(max(dot(nrm, nrm), 1e-8)) * 0.011 * gear * smoothstep(0.075, 0.05, abs(p.y - uElbowY + 0.01));
     }
     if (uShell < 0.0 && aRegion < 1.5 && aPart < 1.5) q -= normalize(nrm) * 0.013; // under the shell: tucked inside it
     if (uShell > 0.0) {
@@ -419,7 +419,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       // The bind-pose normal pointing straight out to the side (smooth per pixel, so the edges are clean lines, not blotches
       // from the per-vertex angle), a thin trim line on either side when the stripe matches the jersey trim.
       if (region == 2 && vBody.y < -1.5) {
-        vec3 bn = normalize(vBindN);
+        vec3 bn = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
         float o = bn.x * (vBody.y < -2.5 ? 1.0 : -1.0) / max(0.2, length(bn.xz));
         if (o > 0.955 && vBody.x > 0.55) col = tex(${COL_COLORS} + 3).rgb; // vBody.x = cosine around the leg, 1 = outside (keeps the crotch seam clean)
       }
@@ -541,7 +541,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         float below = uRegY.z - vBindY;
         if (gl.w > 0.5 && below > 0.0) {
           int fl = int(floor(gl.w + 0.5));
-          vec3 bn = normalize(vBindN);
+          vec3 bn = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
           float palm = smoothstep(0.15, 0.45, -bn.x * sign(vBindX));
           if ((fl == 1 || fl == 3) && below > 0.015) col = mix(col, gl.rgb, palm);
           if ((fl == 2 || fl == 3) && below > 0.115) {
@@ -557,7 +557,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         vec2 st = vec2(vBody.x, vBody.y - 10.0);
         for (int e = 0; e < 2; e++) {
           vec2 d = (st - vec2(e == 0 ? 0.3 : 0.7, 0.49 + (st.x - 0.5) * (e == 0 ? 0.06 : -0.06))) / vec2(0.085, 0.03);
-          float m = smoothstep(1.0, 0.75, pow(pow(abs(d.x), 3.0) + pow(abs(d.y), 3.0), 1.0 / 3.0));
+          float m = smoothstep(1.0, 0.75, pow(max(abs(d.x) * d.x * d.x + abs(d.y) * d.y * d.y, 1e-6), 1.0 / 3.0));
           col = mix(col, vec3(0.025, 0.023, 0.022), m * 0.92);
         }
       }

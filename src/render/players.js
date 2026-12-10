@@ -570,6 +570,31 @@ export class PlayerRenderer {
    * darkening: their chest and hips in world space, read back from the posed bone matrices (bone = world frame applied to
    * the bind pose, so a bind-space point (0, y, 0) maps to column 1 * y + column 3).
    */
+  /**
+   * A pose that came out NaN / infinite for a frame (a 0/0 somewhere in the posing) used to make that player vanish for
+   * a frame; with the contact shading it also poisoned his neighbours' pixels, and bloom spread those into a black frame
+   * (the user's flashes, Dec 2026). Such a player keeps his last good bones instead. `nanFixes` counts them.
+   */
+  guardBones(n, sim, refs) {
+    const d = this.boneData, W = TEX_W * 4, B = COL_PARAMS * 4;
+    const good = this._goodBones && this._goodBones.length === d.length ? this._goodBones : (this._goodBones = new Float32Array(d.length));
+    const ok = this._goodOk || (this._goodOk = new Uint8Array(MAX));
+    for (let i = 0; i < n; i++) {
+      const o = i * W;
+      let fine = true;
+      for (let k = 0; k < B; k++) if (!Number.isFinite(d[o + k])) { fine = false; break; }
+      if (fine) { good.set(d.subarray(o, o + B), o); ok[i] = 1; continue; }
+      this.nanFixes = (this.nanFixes || 0) + 1;
+      if (ok[i]) d.set(good.subarray(o, o + B), o);
+      else for (let k = 0; k < B; k++) d[o + k] = 0; // no good pose yet: collapse him to a point (invisible) for this frame
+      if (import.meta.env?.DEV && (this._nanSeen ||= new Set()).size < 20) {
+        const p = i < sim.players.length ? sim.players[i] : refs?.[i - sim.players.length];
+        const key = `${p?.anim}`;
+        if (!this._nanSeen.has(key)) { this._nanSeen.add(key); console.warn('[Gridiron 27] NaN pose fixed:', p?.anim, p?.pos, p?.state); }
+      }
+    }
+  }
+
   occluders(n) {
     const d = this.boneData, W = TEX_W * 4, pts = this._occ || (this._occ = new Float32Array(MAX * 6));
     const at = (i, b, y, o) => { const c = i * W + b * 16; pts[o] = d[c + 4] * y + d[c + 12]; pts[o + 1] = d[c + 5] * y + d[c + 13]; pts[o + 2] = d[c + 6] * y + d[c + 14]; };
@@ -581,7 +606,7 @@ export class PlayerRenderer {
         const dx = pts[j * 6] - pts[i * 6], dz = pts[j * 6 + 2] - pts[i * 6 + 2], q = dx * dx + dz * dz;
         if (q < da) { b = a; db = da; a = j; da = q; } else if (q < db) { b = j; db = q; }
       }
-      const put = (k, j, off, r) => (j < 0 ? this.texel(i, COL_OCC + k, 0, 0, 0, 0) : this.texel(i, COL_OCC + k, pts[j * 6 + off], pts[j * 6 + off + 1], pts[j * 6 + off + 2], r));
+      const put = (k, j, off, r) => (j < 0 || !Number.isFinite(pts[j * 6 + off] + pts[j * 6 + off + 1] + pts[j * 6 + off + 2]) ? this.texel(i, COL_OCC + k, 0, 0, 0, 0) : this.texel(i, COL_OCC + k, pts[j * 6 + off], pts[j * 6 + off + 1], pts[j * 6 + off + 2], r));
       put(0, a, 3, 0.3); put(1, a, 0, 0.27); put(2, b, 3, 0.3); put(3, b, 0, 0.27);
     }
   }
@@ -612,6 +637,7 @@ export class PlayerRenderer {
       this.pulse.scale.setScalar(0.8 + k * 1.8);
       this.pulse.material.opacity = Math.max(0, 0.95 * (1 - k));
     } else this.pulse.material.opacity = 0;
+    this.guardBones(n, sim, refs);
     this.occluders(nMain);
     for (const m of Object.values(P)) m.instanceMatrix.needsUpdate = true;
     this.contact.count = n; this.contact.instanceMatrix.needsUpdate = true;

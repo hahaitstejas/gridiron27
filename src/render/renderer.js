@@ -248,6 +248,21 @@ export class GameRenderer {
     c.setSize(w, h);
     this.renderPass = new RenderPass(this.scene, this.rig.camera);
     c.addPass(this.renderPass);
+    // Bad-pixel scrub (Dec 2026, the user's black flashes): a NaN / infinite pixel from any shader is spread by the bloom's
+    // blur mips into a big black block for that frame. Clear them (and cap wild highlights) before bloom and depth of field.
+    // A bit test on the float, not isnan(): fast-math GPU compilers may fold isnan() away.
+    this.scrub = new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+        bool bad(float x){ return (floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u; }
+        void main(){
+          vec4 c = texture2D(tDiffuse, vUv);
+          if (bad(c.r) || bad(c.g) || bad(c.b) || bad(c.a)) c = vec4(0.0, 0.0, 0.0, 1.0);
+          gl_FragColor = vec4(min(c.rgb, vec3(256.0)), c.a);
+        }`,
+    });
+    c.addPass(this.scrub);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 1.6);
     c.addPass(this.bloom);
     // Depth of field (high only): blur grows with the distance (from the scene's depth buffer) to the focus point, the

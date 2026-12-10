@@ -484,6 +484,9 @@ function startReplay(auto = false, reel = null) {
   const tc = session.teams.map((t) => t.colors.primary);
   hud.wipe(tc[1], tc[0]); // away color on top, home below
   replay = { player, playing: true, speed: 1, yaw: dir > 0 ? Math.PI - 0.55 : -0.55, pitch: 0.42, dist: 24, fresh: true, auto: auto || !!reel, endT: 0, dir, angle: 0, reel };
+  replay.pylon = pylonSpot(replay);
+  // A play that ends at the goal line (a touchdown run or catch) is shown from the pylon first.
+  { player.seek(player.duration); const e = player.focus(); player.seek(0); if (Math.abs(e.x) > 47 && Math.abs(e.x) < 53) replay.angle = REPLAY_ANGLES.findIndex((a) => a.pylon); }
   if (reel) hud.ticker(`Highlight ${(reel.i ?? 0) + 1} of ${reel.items.length}: ${reel.items[reel.i ?? 0].label}`);
   app = 'replay';
   screens.clear();
@@ -518,7 +521,19 @@ const REPLAY_ANGLES = [
   { name: 'Reverse', yaw: Math.PI, pitch: 0.28, dist: 24 },
   { name: 'Sky cam', yaw: -0.2, pitch: 1.25, dist: 30 },
   { name: 'Tight', yaw: -0.9, pitch: 0.16, dist: 9 },
+  { name: 'Pylon', pylon: true }, // a low camera in the front pylon at the goal line the offense attacks, looking up the field
 ];
+
+/** The pylon camera's spot for a replay: the goal line the play ended nearest (or the one being attacked), the near sideline. */
+function pylonSpot(r) {
+  const p = r.player, t = p.t;
+  p.seek(p.duration);
+  const end = p.focus();
+  p.seek(t);
+  const gx = Math.abs(end.x) > 30 ? Math.sign(end.x) * 50 : r.dir * 50;
+  const zs = end.z >= 0 ? 1 : -1;
+  return { x: gx - Math.sign(gx) * 0.1, y: 0.42, z: zs * 26.6 }; // the pylon's field-side face (stadium.js: x = +-50, z = +-26.73)
+}
 
 function updateReplay(f, dt) {
   const r = replay;
@@ -533,7 +548,8 @@ function updateReplay(f, dt) {
   if (f.pressed.LB || f.pressed.RB) {
     r.angle = (r.angle + (f.pressed.RB ? 1 : -1) + REPLAY_ANGLES.length) % REPLAY_ANGLES.length;
     const a = REPLAY_ANGLES[r.angle], behind = r.dir > 0 ? Math.PI : 0;
-    r.yaw = behind + a.yaw * (r.dir > 0 ? 1 : -1); r.pitch = a.pitch; r.dist = a.dist;
+    if (!a.pylon) { r.yaw = behind + a.yaw * (r.dir > 0 ? 1 : -1); r.pitch = a.pitch; r.dist = a.dist; }
+    r.fresh = true;
   }
   let t = r.player.t;
   if (Math.abs(f.lx) > 0.2) { t += f.lx * dt * 3; r.playing = false; }
@@ -1349,7 +1365,8 @@ function frameBody(now) {
     renderer.lines.set(null, null);
     renderer.setAim(null);
     renderer.playArt.update(null, 1);
-    renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist, replay.fresh);
+    if (REPLAY_ANGLES[replay.angle].pylon) renderer.renderPylon(dt, replay.player.focus(), replay.pylon, replay.fresh);
+    else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist, replay.fresh);
     replay.fresh = false;
     hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name });
   } else if (session && app !== 'menu') {

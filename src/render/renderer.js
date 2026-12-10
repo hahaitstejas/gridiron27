@@ -15,6 +15,8 @@ import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
 import { FieldLines } from './lines.js';
 import { Precipitation } from './weather.js';
+import { Breath } from './breath.js';
+import { makeBall } from './ball.js';
 import { Presentation } from './presentation.js';
 import { KickAim } from './kickAim.js';
 
@@ -94,10 +96,9 @@ export class GameRenderer {
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
+    this.breath = new Breath(scene); // breath vapor in snow games
 
-    const ballGeo = new THREE.SphereGeometry(1, 12, 8);
-    ballGeo.scale(0.17, 0.105, 0.105);
-    this.ball = new THREE.Mesh(ballGeo, new THREE.MeshPhongMaterial({ color: 0x6b3a1c, shininess: 30 }));
+    this.ball = makeBall(); // pointed leather ball with laces (render/ball.js)
     this.ball.castShadow = true;
     scene.add(this.ball);
     this.ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -213,6 +214,7 @@ export class GameRenderer {
     this.lightRig.el = el; this.key.shadow.radius = rad; this.key.shadow.intensity = sInt * (wet ? 0.7 : 1);
     this.renderer.toneMappingExposure = look.exposure * EXPOSURE_K;
     this.precip.set(c.type, c.wind, c.holiday || null);
+    this.breath.set(c);
     this.baseExposure = look.exposure * EXPOSURE_K;
     this.cond = c;
   }
@@ -343,6 +345,9 @@ export class GameRenderer {
   /** Graphics quality: 'high' (post + bloom), 'medium' (post, no bloom), 'low' (no post, lower pixel ratio cap). */
   setQuality(q) {
     this.quality = q;
+    // Sharper shadows on high: a 4096 map over the same area (the PCF blur radius is in texels, so it halves in yards too).
+    const ms = q === 'high' ? 4096 : 2048;
+    if (this.key.shadow.mapSize.x !== ms) { this.key.shadow.mapSize.set(ms, ms); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
     this.bloom.enabled = q === 'high';
     if (this.dof) this.dof.enabled = q === 'high';
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
@@ -406,9 +411,12 @@ export class GameRenderer {
     this.presentation.chainAt = ch.group.visible ? { back: ch.back.position.x, front: ch.front.position.x, box: ch.box.position.x } : null;
     const pr = session ? this.presentation.frame(session, sim, dt) : null;
     players.display = pr?.display || null;
+    players.snapIn = session?.cpuSnapIn?.() ?? null; // QB cadence gestures just before a CPU snap
+    players.atLine = session?.state === 'presnap' ? session.presnapT : null;
     // The sidelines appear on the first presented frame: color them once.
     if (pr?.bench && players.extra !== pr.bench) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); }
     players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
+    { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
     // Ball
     const b = sim.ball;
     const bm = this.ball;
@@ -479,6 +487,11 @@ export class GameRenderer {
     const el = L.el, hd = 60 * Math.cos(el), hy = 60 * Math.sin(el);
     this.key.position.set(bm.position.x + (ux * ca - uz * sa) * hd, hy, bm.position.z + (ux * sa + uz * ca) * hd);
     this.key.target.position.set(bm.position.x, 0, bm.position.z);
+    // Close shots (replays, celebrations, tight angles) shrink the shadow box around the ball: crisper shadows where the
+    // camera can see them. A wide view keeps the whole formation (+-26 yd). Hysteresis so it doesn't flip each frame.
+    const cd = Math.hypot(kx, cp.y, kz), sc = this.key.shadow.camera;
+    const want = cd < 10 ? 12 : cd > 13 ? 26 : sc.right;
+    if (want !== sc.right) { sc.left = sc.bottom = -want; sc.right = sc.top = want; sc.updateProjectionMatrix(); }
   }
 
   hidePlayers() {
@@ -547,6 +560,21 @@ export class GameRenderer {
     f.x += (focus.x - f.x) * k; f.y += (focus.y - f.y) * k; f.z += (focus.z - f.z) * k;
     cam.position.set(f.x + Math.cos(yaw) * Math.cos(pitch) * dist, f.y + Math.sin(pitch) * dist, f.z + Math.sin(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(f.x, f.y, f.z);
+    this.draw(cam);
+  }
+
+  /** Pylon camera (replays): fixed low at `at`, turning to follow the eased focus, zooming in as the play gets farther away. */
+  renderPylon(dt, focus, at, snap = false) {
+    this.precip.update(dt, this.rig.camera.position);
+    this.stadium.update(dt, 0.4);
+    const cam = this.rig.camera;
+    const f = this._replayFocus || (this._replayFocus = { x: focus.x, y: focus.y, z: focus.z });
+    const k = snap ? 1 : 1 - Math.exp(-dt * 5);
+    f.x += (focus.x - f.x) * k; f.y += (focus.y - f.y) * k; f.z += (focus.z - f.z) * k;
+    const d = Math.hypot(f.x - at.x, f.z - at.z);
+    this.rig.setFov(Math.min(62, Math.max(16, (2 * Math.atan(7 / Math.max(1, d)) * 180) / Math.PI)));
+    cam.position.set(at.x, at.y, at.z);
+    cam.lookAt(f.x, Math.max(0.6, f.y * 0.8), f.z);
     this.draw(cam);
   }
 

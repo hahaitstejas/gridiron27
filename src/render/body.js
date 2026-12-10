@@ -244,6 +244,18 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // two pec lumps from the front three-quarter view).
     float tf = smoothstep(1.5, 1.1, p.y) * smoothstep(0.32, 0.6, p.y) * uTakeIn;
     q.z = q.z < -0.03 ? -0.03 + (q.z + 0.03) * (1.0 - 0.45 * t) : q.z * (1.0 - 0.11 * tf);
+    // Arms (Dec 2026, research table "arms a bit thin"): forearms ~20% and upper arms ~7% thicker around the arm's own axis
+    // (bind pose: hanging straight down at x = +-0.205, z = 0.033), only where the skin is (almost) all on the arm bones.
+    if (aPart < -0.5 && abs(p.x) > 0.12) {
+      float aw = 0.0;
+      for (int k = 0; k < 4; k++) if (aIdx[k] > 2.5 && aIdx[k] < 6.5) aw += aWt[k];
+      aw = smoothstep(0.6, 0.95, aw);
+      float fo = smoothstep(uRegY.z + 0.02, uRegY.z + 0.12, p.y) * smoothstep(uElbowY + 0.04, uElbowY - 0.04, p.y);
+      float up = smoothstep(uElbowY - 0.02, uElbowY + 0.06, p.y) * smoothstep(uRegY.y + 0.1, uRegY.y - 0.02, p.y);
+      float k = 1.0 + aw * (0.2 * fo + 0.07 * up);
+      vec2 ax = vec2(sign(p.x) * 0.205, 0.033);
+      q.xz = ax + (q.xz - ax) * k;
+    }
     // Elbow pad: a padded sleeve around the elbow (a little bulk on the arm tube) for players who wear one.
     if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
       float gear = texelFetch(boneTex, ivec2(${COL_GEAR}, gl_InstanceID + uRowOff), 0).w;

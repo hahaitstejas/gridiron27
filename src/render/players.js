@@ -615,6 +615,7 @@ export class PlayerRenderer {
   update(sim, alpha, time, controlledId, refs = null) {
     const P = this.parts;
     this.frameNo = (this.frameNo || 0) + 1;
+    CADENCE.atLine = this.atLine ?? null; CADENCE.snapIn = this.snapIn ?? null;
     const n = Math.min(MAX, sim.players.length + (refs ? refs.length : 0));
     for (const m of Object.values(P)) m.count = this.pairs.has(m) ? n * 2 : n;
     // The first 22 + 7 rows (players, officials) use the full body; the sideline rows use the light copy.
@@ -1478,6 +1479,9 @@ function presnapHands(pose, p, sim, time) {
   }
 }
 
+// The QB's cadence (set each frame from the session by PlayerRenderer.update): time at the line, time to a CPU snap.
+const CADENCE = { atLine: null, snapIn: null };
+
 function computePose(p, time, sim) {
   const sp = Math.hypot(p.vx, p.vz);
   const run = Math.min(1, sp / 8);
@@ -1534,6 +1538,24 @@ function computePose(p, time, sim) {
       if (scan) {
         pose.twist = Math.sin(scan) * (gun ? 0.3 : 0.1); // hands stay under center
         if (gun && (scan % 7) < 0.8) { pose.arms[1].pitch = 1.7; pose.arms[1].elbow = 0.05; pose.arms[1].out = 0.1; }
+      }
+      // Cadence (Dec 2026): right after the line is set he points out the middle linebacker ("Mike is 54!"); in the gun the
+      // last half second before a CPU snap he lifts his heel and claps for the ball (the snap count everyone knows).
+      if (sim?.state === 'presnap' && CADENCE.atLine != null) {
+        const a = CADENCE.atLine - 2.1; // LINEUP_T: the team has just set
+        if (a > 0 && a < 0.9) {
+          const k = Math.sin((a / 0.9) * Math.PI);
+          pose.arms[1].pitch += (1.65 - pose.arms[1].pitch) * k; pose.arms[1].elbow *= 1 - k; pose.arms[1].out += (0.25 - pose.arms[1].out) * k;
+          pose.twist *= 1 - k; pose.head = -0.1 * k;
+        }
+        const s = CADENCE.snapIn;
+        if (gun && s != null && s > 0 && s < 0.6) {
+          const k = Math.sin(((0.6 - s) / 0.6) * Math.PI); // up and down once
+          pose.legs[1].hip += 0.4 * k; pose.legs[1].knee += 0.7 * k; // the heel kick
+          const clap = Math.abs(Math.sin(((0.6 - s) / 0.6) * Math.PI * 2)); // hands meet twice
+          for (const [i, arm] of pose.arms.entries()) { arm.pitch = 0.85; arm.elbow = 1.25; arm.out = -0.25 - 0.2 * (1 - clap) * (i ? 1 : 1); }
+          pose.twist = 0;
+        }
       }
       break;
     }

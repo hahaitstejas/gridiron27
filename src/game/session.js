@@ -637,6 +637,13 @@ export class GameSession {
     this.emit('hotRoute', { slot: a.slot, route, player: this.sim.players.find((p) => p.team === this.offTeam && p.slot === a.slot)?.name });
   }
 
+  /** Seconds until a CPU offense snaps (read by the renderer for the QB's cadence gestures); null if a human snaps it. */
+  cpuSnapIn() {
+    if (this.state !== 'presnap' || !this.sim || this.sim.isKick || this.calls(this.offTeam)) return null;
+    const at = this.fast ? 0 : this.humanTeam !== null ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2;
+    return at - this.presnapT;
+  }
+
   /** Re-line up after an audible without restarting the CPU's snap count. */
   rebuildPresnap() {
     const t = this.presnapT;

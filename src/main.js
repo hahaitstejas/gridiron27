@@ -1191,6 +1191,9 @@ function frameBody(now) {
   const dt = Math.min(0.1, frameMs / 1000);
   last = now;
   time += dt;
+  // Resolution changes go BEFORE this frame's render: changing the canvas size clears it, and doing it after the render
+  // showed one blank (black) frame. Only frames of 3D play count (menus run at 30 fps on purpose: not "slow").
+  if (app === 'game' || app === 'intro' || app === 'replay') renderer.adapt(frameMs); else renderer.frameTimes.length = 0;
   // Button mapping applies in games only (menus keep the standard A select / B back).
   const remap = app === 'game' && prefs.remap && Object.keys(prefs.remap).length ? prefs.remap : null;
   input.state.remap = remap; input2.state.remap = remap;
@@ -1464,7 +1467,6 @@ function frameBody(now) {
   if (Object.values(f.pressed).some(Boolean)) SFX.unlockAudio(); // pad buttons (browsers that count them as a gesture)
   SFX.updateAudio(dt, crowdLevel, app === 'paused' || app === 'halftime' || app === 'over');
   if (consumed) { input.consume(); input2.consume(); }
-  renderer.adapt(frameMs);
   requestAnimationFrame(frame);
 }
 

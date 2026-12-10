@@ -345,7 +345,9 @@ export class GameRenderer {
     const ft = this.frameTimes;
     ft.push(frameMs);
     if (ft.length < 90) return;
-    const avg = ft.reduce((a, b) => a + b, 0) / ft.length;
+    // The median, not the mean: one long frame between plays (the play-call screen being built, a texture upload) used to
+    // pull the average over the line and cost a resolution step. Frames are capped at 60 fps (~16.7 ms), so "fast" = at the cap.
+    const avg = [...ft].sort((a, b) => a - b)[ft.length >> 1];
     ft.length = 0;
     // Every change reallocates the HDR / bloom targets (a visible hitch), so never step back up to a ratio that was
     // already too slow this session (it used to bounce between two ratios every 1.5 s), and wait a while before trying.
@@ -356,7 +358,7 @@ export class GameRenderer {
       this.renderer.setPixelRatio(this.pixelRatio);
       this.resize();
       this._adaptAt = now;
-    } else if (avg < 13 && this.pixelRatio < this.maxPixelRatio && this.quality !== 'low'
+    } else if (avg < 17.4 && this.pixelRatio < this.maxPixelRatio && this.quality !== 'low'
       && this.pixelRatio + 0.25 < (this.tooSlow ?? Infinity) && now - (this._adaptAt || 0) > 20000) {
       this._adaptAt = now;
       this.pixelRatio = Math.min(this.maxPixelRatio, this.pixelRatio + 0.25);

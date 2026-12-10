@@ -690,6 +690,9 @@ height), a little bulk out along the normal, ribs and darker bound edges. The je
   forward dive with the legs trailing; landing on the turf gives a second spring jolt (`limp`: falling / tackle → down). Hard
   tackles (power > 0.7) thump the camera (`rig.shake`). Test rig: a scratchpad script that pins two players' anims inside
   `renderer.drawSim` with `session.tick` stubbed out (speed 0 freezes the pose blends).
+- Stiff-arm aim (Dec 2026, render only, `stiffArmAim` in players.js): the punching (free) arm finds the nearest opponent in front within
+  1.9 yd and two-bone-IKs the hand onto his near shoulder pad (bent when he's inside arm's length). Check:
+  `OPP=1.25,0.35,idle node tools/shots/pose-live.mjs T stiffarm:0.3:HB:over` (OPP = an opponent placed dx, dz from him).
 - Hand fights (Dec 2026, render only): in an engaged block the defender throws a beat every ~1.2-1.7 s (`handBeat(d, time, sim)`:
   chop = an arm up and down hard across the blocker's arm, swipe = both hands slap his hands aside, longarm = one arm locked into
   his chest), deterministic from the animation clock; the blocker's arm on that side gets knocked down / he is stood up, then

@@ -26,6 +26,7 @@ if (process.env.PATCHES) await pg.evaluate(() => { for (const t of __g27.session
 // DIRT=0..1 (MUD=1 for mud): uniforms stained as late in a game (grass / mud stain check).
 if (process.env.DIRT) await pg.evaluate(([d, m]) => { const pr = __g27.renderer.players; pr.dirt = d; pr.mud = m; pr.colorsKey = ''; pr.setColors(__g27.session.sim, __g27.session.teams); }, [+process.env.DIRT, !!process.env.MUD]);
 await pg.evaluate(() => { const s = __g27.session; s.tick = () => {}; s.update && (s.update = () => {}); __g27.speed = 1; s.sim.state = 'live'; });
+if (process.env.OPP) await pg.evaluate((o) => { const a = o.split(','); window.__opp = [+a[0], +a[1], a[2]]; }, process.env.OPP);
 for (const item of list) {
   const [anim, t, slot = 'X', view = 'side'] = item.split(':');
   // Put the man alone on an open spot (the other players moved away) so nothing hides him.
@@ -34,17 +35,21 @@ for (const item of list) {
     p.x = p.px = 0; p.z = p.pz = 20; p.vx = p.vz = 0; p.facing = p.pfacing = 0;
     p.anim = anim; p.animT = +t || 0; p.state = anim === 'down' ? 'down' : 'active';
     window.__poseP = p;
+    // OPP=dx,dz[,anim]: an opponent placed that far from him (yards, world x / z), facing him (stiff-arm / contact checks).
+    if (window.__opp) { const [ox, oz, oa] = window.__opp; const q = sim.players.find((o) => o.team !== p.team);
+      q.x = q.px = ox; q.z = q.pz = 20 + oz; q.vx = q.vz = 0; q.facing = q.pfacing = Math.atan2(-oz, -ox); q.anim = oa || 'idle'; q.animT = 0; }
     const r = __g27.renderer.rig;
     // close views for patches / prints: chest, back2 (upper back), sleeves (sleeveL / sleeveR = the wearer's left / right)
     const CLOSE = { chest: { p: [1.45, 1.5, 20.02], l: [0, 1.42, 20] }, back2: { p: [-1.45, 1.5, 20.02], l: [0, 1.42, 20] },
       sleeveL: { p: [0.35, 1.48, 18.6], l: [0, 1.4, 20] }, sleeveR: { p: [0.35, 1.48, 21.4], l: [0, 1.4, 20] }, face: { p: [0.95, 1.86, 20.0], l: [0, 1.84, 20] }, hands: { p: [1.2, 1.05, 20.6], l: [0, 0.95, 20] }, arms: { p: [2.1, 1.3, 20.01], l: [0, 1.22, 20] },
-      neckS: { p: [0.05, 1.78, 21.4], l: [0, 1.72, 20] }, neckB: { p: [-0.9, 1.95, 20.9], l: [0, 1.72, 20] }, neckF: { p: [0.9, 1.95, 20.7], l: [0, 1.72, 20] }, neckH: { p: [-1.1, 2.7, 21.0], l: [0, 1.7, 20] }, neckL: { p: [-0.8, 2.1, 19.3], l: [0, 1.72, 20] }, legs: { p: [2.0, 1.0, 20.6], l: [0, 0.85, 20] }, legsB: { p: [-2.0, 1.0, 20.6], l: [0, 0.85, 20] }, neckR: { p: [-0.8, 2.1, 20.7], l: [0, 1.72, 20] } };
+      neckS: { p: [0.05, 1.78, 21.4], l: [0, 1.72, 20] }, neckB: { p: [-0.9, 1.95, 20.9], l: [0, 1.72, 20] }, neckF: { p: [0.9, 1.95, 20.7], l: [0, 1.72, 20] }, neckH: { p: [-1.1, 2.7, 21.0], l: [0, 1.7, 20] }, neckL: { p: [-0.8, 2.1, 19.3], l: [0, 1.72, 20] }, legs: { p: [2.0, 1.0, 20.6], l: [0, 0.85, 20] }, over: { p: [0.4, 3.2, 22.6], l: [0.6, 1.2, 20.1] }, legsB: { p: [-2.0, 1.0, 20.6], l: [0, 0.85, 20] }, neckR: { p: [-0.8, 2.1, 20.7], l: [0, 1.72, 20] } };
     r.debug = CLOSE[view] || (view === 'front' ? { p: [4.5, 1.1, 20.01], l: [0, 0.95, 20] } : view === 'back' ? { p: [-4.5, 1.1, 20.01], l: [0, 0.95, 20] } : { p: [0.01, 1.1, 24.5], l: [0, 0.95, 20] });
   }, [anim, t, slot, view]);
   await pg.waitForTimeout(900);
   await pg.evaluate(([anim, t]) => { const p = window.__poseP; p.anim = anim; p.animT = +t || 0; window.__holdT = +t || 0; }, [anim, t]);
   await pg.waitForTimeout(+(process.env.HOLD || 2500));
   console.log(item, await pg.evaluate(() => { const P = __g27.renderer.players; let out = null; P.onFoot = (i, s, foot, p) => { if (p === window.__poseP) { const e = foot.elements; window.__ft = [+(e[12] - p.x).toFixed(3), +e[13].toFixed(3), +(e[14] - p.z).toFixed(3), +p.facing.toFixed(2)]; } }; P.onPose = (i, p, pose) => { if (p === window.__poseP) out = JSON.stringify({ foot: window.__ft, anim: p.anim, arms: pose.arms.map((a) => [a.pitch, a.elbow, a.out].map((v) => +v.toFixed(2))), legs: pose.legs.map((l) => [l.hip, l.knee].map((v) => +v.toFixed(2))), crouch: +pose.crouch.toFixed(2) }); }; return new Promise((r) => setTimeout(() => r(out), 300)); }));
+  if (process.env.OPP) console.log(await pg.evaluate(() => { const p = window.__poseP; return __g27.session.sim.players.filter((q) => q.team !== p.team && Math.hypot(q.x - p.x, q.z - p.z) < 3).map((q) => [q.x, q.z, q.state, q.anim, q.team, p.team]); }));
   await pg.screenshot({ path: `${out}${prefix}_${anim}_${t || 0}_${slot}_${view}.png` });
   await pg.evaluate(() => { const p = window.__poseP; p.x = p.px = -40; p.z = p.pz = -20; });
 }

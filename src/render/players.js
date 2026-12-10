@@ -786,6 +786,9 @@ export class PlayerRenderer {
       // intended receiver reach with both hands; defenders play through the receiver with one arm (the nearer one).
       reachForBall(pose, p, b, x, z, f, sc, wide, alpha, p.team === sim.players[b.intended].team ? 'catch' : 'swat', jump);
     }
+    // Stiff-arm (Dec 2026): the punching arm finds the nearest tackler in front and locks out on his shoulder pad (two-bone IK;
+    // bent when he's inside arm's length), instead of punching the air at a fixed angle.
+    if (!official && p.anim === 'stiffarm') stiffArmAim(pose, p, sim, x, z, f, sc, wide, alpha);
     // Blocks: hands on the other man's chest. Arms straighten or fold with the distance between them, both sides square up.
     const eg = p.engagement;
     if (!official && eg && p.anim === 'block' && eg.b && eg.d) {
@@ -1239,6 +1242,39 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   }
   // Eyes on the ball.
   pose.head += (-Math.max(-0.6, Math.min(0.9, Math.atan2(by / sc - shY - 0.2, Math.hypot(lx, lz)))) - pose.head) * k; // negative = up
+}
+
+/** Stiff-arm aim: the free arm's hand onto the nearest opponent's near shoulder pad (render only). */
+function stiffArmAim(pose, p, sim, x, z, f, sc, w, alpha) {
+  const t = p.animT || 0, punch = Math.min(1, Math.max(0, (t - 0.08) / 0.12));
+  if (punch <= 0) return;
+  const sin = Math.sin(f), cos = Math.cos(f);
+  let best = null, bd = 1.9;
+  for (const q of sim.players) {
+    if (q.team === p.team || q.state === 'down' || q.anim === 'down') continue;
+    const qx = q.px + (q.x - q.px) * alpha, qz = q.pz + (q.z - q.pz) * alpha;
+    const dx = qx - x, dz = qz - z, d = Math.hypot(dx, dz);
+    if (d >= bd || (dx * cos + dz * sin) / (d || 1) < -0.2) continue; // in front or to the side, not behind
+    bd = d; best = { dx, dz, d };
+  }
+  if (!best) return;
+  const free = p.ballArm === -1 ? 1 : 0, side = free ? 1 : -1, a = pose.arms[free];
+  // Hand on the near side of his pads: pull the target back toward the runner by his torso's half depth.
+  const pull = Math.max(0, best.d - 0.24) / (best.d || 1);
+  const dxw = best.dx * pull, dzw = best.dz * pull;
+  const lx = (dxw * sin - dzw * cos) / sc, lz = (dxw * cos + dzw * sin) / sc;
+  const shY = B.hipH + pose.crouch + pose.rootY + B.shY;
+  const ty = Math.min(shY + 0.12, 1.6 / sc); // his shoulder pad / facemask (a low tackler meets it a little lower)
+  const dx = lx - side * B.shX * w, dy = ty - shY, dz = lz;
+  const U = B.upper, F = B.fore + 0.05;
+  const len = Math.max(Math.abs(U - F) + 0.02, Math.min(U + F - 0.005, Math.hypot(dx, dy, dz) || 1));
+  const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (U * U + F * F - len * len) / (2 * U * F))));
+  const atShoulder = Math.acos(Math.max(-1, Math.min(1, (U * U + len * len - F * F) / (2 * U * len))));
+  const pitch = Math.atan2(dz, -dy) - atShoulder; // world-aimed: the gait / lean leave the stiff-arm runner's chest near upright
+  const out = Math.asin(Math.max(-0.9, Math.min(0.9, (dx * side) / (Math.hypot(dx, dy, dz) || 1))));
+  const k = punch * Math.min(1, (1.9 - best.d) / 0.5);
+  a.pitch += (pitch - a.pitch) * k; a.out += (out - a.out) * k; a.elbow += (Math.max(0.05, bend) - a.elbow) * k; a.twist = 0;
+  pose.head += (0.25 - pose.head) * k * 0.5; // eyes down the field past him, chin tucked
 }
 
 // ---------- Gestures (render only, over the live pose) ----------

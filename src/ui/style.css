@@ -1684,7 +1684,6 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 #audible.secret .au-row span::before { content: '▮▮▮▮'; color: rgba(255,255,255,0.35); }
 
 /* UPDATE 5.0 broadcast touches: callout pill, field-goal chip */
-  background: linear-gradient(100deg, transparent 0 3%, var(--tc) 3% 97%, transparent 97%); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #pill { position: fixed; top: 22px; right: 26px; z-index: 19; pointer-events: none; display: flex; align-items: center; gap: 12px;
   background: var(--pc); color: #0b0f18; padding: 8px 10px 8px 22px; border-radius: 30px; font-family: var(--fo, sans-serif); font-weight: 700; font-size: 24px; letter-spacing: 0.03em; clip-path: polygon(4% 0, 100% 0, 100% 100%, 0 100%); }
 #pill .btn { background: #0b0f18; color: #fff; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }

@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -320,7 +320,7 @@ export class PlayerRenderer {
       this.colorsKey = '';
       // Uniform edges from the body's own heights, and the printed numbers / name plate as their own patches.
       const sk = h.skeleton;
-      if (sk.waistY) { BODY_UNIFORMS.regionY.value.set(sk.waistY, sk.sleeveY, sk.wristY, sk.sockY); BODY_UNIFORMS.shoeY.value = sk.shoeY; if (sk.collarY) BODY_UNIFORMS.collarY.value = sk.collarY; }
+      if (sk.waistY) { BODY_UNIFORMS.regionY.value.set(sk.waistY, sk.sleeveY, sk.wristY, sk.sockY); BODY_UNIFORMS.shoeY.value = sk.shoeY; if (sk.collarY) BODY_UNIFORMS.collarY.value = sk.collarY; if (sk.shY && sk.upper) BODY_UNIFORMS.elbowY.value = sk.hipH + sk.shY - sk.upper; }
       if (h.decals?.count) {
         const printed = part(buildDecalGeometry(h), decalMaterial(this.envMap, useB ? 0 : 1.25), MAX, false); // the new body has no shell layer to ride on
         this.scene.add(printed);
@@ -415,7 +415,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo);
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -458,6 +458,18 @@ export class PlayerRenderer {
       this.region(i, REGION.gloves, uni.gloves || (bare ? skin : line ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : lightJersey ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : '#f2f2f2'));
       this.number(i, p.number, uni.number, named[i] ? i : -1, p.team, !!p.captain);
       flags(i, false, Math.min(1, p.bulk), 1.3, img ? 1 : 0); // build: 0 slim receiver .. 1 ~320 lb lineman (buildhuman.mjs `mass`)
+      // Elbow pads (2016-look plan step 2): linemen mostly wear them, skill players and backers sometimes, QBs / kickers never.
+      // Usually the arm sleeve's color, else black / white / the team color. p.look.elbow ('none' | color word) overrides.
+      {
+        const eh = (p.id * 2246822519 >>> 0) % 100;
+        const chance = line ? 70 : bare ? 0 : ['WR', 'CB', 'FS', 'SS'].includes(p.pos) ? 25 : 40;
+        const want = p.look?.elbow ? p.look.elbow !== "none" : eh < chance;
+        if (want) {
+          const pick = p.look?.elbow && p.look.elbow !== 'none' ? p.look.elbow : sl && eh % 3 ? sl : ['black', 'white', 'team'][eh % 3];
+          const ec = this._col.set(pick === 'white' ? '#ececec' : pick === 'team' ? team.colors.primary : pick === 'black' ? '#161616' : pick);
+          this.texel(i, COL_GEAR, ec.r, ec.g, ec.b, 1);
+        }
+      }
       this.region(i, REGION.shoe, uni.cleats || (i % 3 ? '#151515' : '#f0f0f0'));
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(helmet));

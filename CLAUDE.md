@@ -632,6 +632,12 @@ uv straight into the 6-cell patch atlas. Check: `PATCHES=1 node tools/shots/pose
 stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; close views chest / back2 / sleeveL / sleeveR). Helmet = the game's own (same CC0 helmet). Arm-motion check: `node tools/shots/arm-motion.mjs [secs]`
 (`players.onPose` hook).
 
+### Elbow pads (Dec 2026, research plan step 2)
+Players.js picks who wears one (`COL_GEAR` texel: color + on; linemen ~70%, backers / TEs / backs ~40%, WR / DBs ~25%, never QB / K / P;
+usually the arm sleeve's color; `p.look.elbow` = 'none' or a color word overrides). body.js: a padded band at the bind-pose elbow
+(`uElbowY` = hipH + shY - upper from the skeleton) on the arm (old body: part 1; new body: bare-arm / arm-sleeve regions at that
+height), a little bulk out along the normal, ribs and darker bound edges. The jersey mesh holes and the fabric normal map were already in.
+
 ### Ball in the hands, catches, limp-limb fixes (animation pass 1)
 - Animation clock: main.js `animTime` advances at the game's speed (slow motion, career 4x, a slow / paused replay) and is what `drawSim` gets, so crossfades, springs and the gait stay in step with the sim.
 - `PlayerRenderer` keeps both hands (`hands[i][0|1]`), the cradle point of each arm (`cradle`, along the forearm, tucked to the chest) and the forearm rotation (`foreQ`). `carryPoint(sim, i, alpha, pos, quat)`: runners carry the ball in the ball arm's cradle (also while tackled / down), lying along the forearm; passers hold it in both hands at the chest, the throwing hand in the throw; catchers in both hands. renderer.js blends the ball's offset in the carrier's own frame (`_held`), so a catch tucks from the hands to the cradle and a handoff passes between players without lagging a runner.

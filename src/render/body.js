@@ -17,6 +17,7 @@ export const COL_COLORS = 53; // 9 region colors
 export const COL_NUMBER = 62; // (atlas cell x, cell y, name row, show number)
 export const COL_NUMCOL = 63; // number color
 export const COL_FLAGS = 64; // (officials' stripes, lineman bulk 0..1, shoulder pads 0..1, face photo)
+export const COL_GEAR = 65; // elbow pad (r, g, b, on 0/1)
 export const TEX_W = 72;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
@@ -206,6 +207,7 @@ varying float vBindY;
 varying vec3 vBindN;
 uniform float uShell; // > 0: this mesh is the jersey shell (or a print on it): pushed out by the cloth thickness x uShell
 uniform vec4 uRegY;
+uniform float uElbowY; // bind-pose elbow height (arms hang straight down in the bind pose)
 uniform float uTakeIn; // 1 = the old MakeHuman body's hip / seat / thigh take-in; 0 for the new model (human_b: already shaped)
 uniform int uRowOff; // the first bone-texture row this mesh draws (the sideline LOD mesh starts after the main players)
 mat4 boneMat(int b) {
@@ -237,6 +239,11 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // two pec lumps from the front three-quarter view).
     float tf = smoothstep(1.5, 1.1, p.y) * smoothstep(0.32, 0.6, p.y) * uTakeIn;
     q.z = q.z < -0.03 ? -0.03 + (q.z + 0.03) * (1.0 - 0.45 * t) : q.z * (1.0 - 0.11 * tf);
+    // Elbow pad: a padded sleeve around the elbow (a little bulk on the arm tube) for players who wear one.
+    if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
+      float gear = texelFetch(boneTex, ivec2(${COL_GEAR}, gl_InstanceID + uRowOff), 0).w;
+      q += normalize(nrm) * 0.011 * gear * smoothstep(0.075, 0.05, abs(p.y - uElbowY + 0.01));
+    }
     if (uShell < 0.0 && aRegion < 1.5 && aPart < 1.5) q -= normalize(nrm) * 0.013; // under the shell: tucked inside it
     if (uShell > 0.0) {
       // Cloth is a layer, not skin: a centimetre or so over the pads and body, looser toward the hem and at the sleeve ends.
@@ -257,6 +264,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.uniforms.boneTex = BODY_UNIFORMS.boneTex;
   sh.uniforms.uShell = shell || { value: 0 };
   sh.uniforms.uRegY = BODY_UNIFORMS.regionY;
+  sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY;
   sh.uniforms.uTakeIn = BODY_UNIFORMS.takeIn;
   sh.uniforms.uRowOff = rowOff || { value: 0 };
   let v = VERT_HEAD + 'mat4 gSk;\n' + sh.vertexShader;
@@ -266,7 +274,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
 }
 
 export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 },
-  regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, collarY: { value: 1.79 }, decals: { value: 0 } };
+  regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, elbowY: { value: 1.36 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */
 /** opts.shell: draw as the jersey shell (cloth thickness, cut to the jersey zones); opts.under: the plain body hides its jersey zones behind a dark undershirt layer. */
@@ -281,9 +289,9 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
     patchVertex(sh, true, rowOff, uShell);
     sh.uniforms.uUnder = uUnder;
     sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat;
-    sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
+    sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
     sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat;
-uniform vec4 uRegY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
+uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
 float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -312,6 +320,18 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       if (underLayer) col *= 0.5;
       // Sleeve and sock stripes in the trim color (the pants stripe's), when it differs from the base.
       if (band) { vec3 tc = tex(${COL_COLORS} + 3).rgb; if (distance(tc, col) > 0.08) col = tc; }
+      // Elbow pad: a band of padded fabric over the elbow, quilted ribs across it and a darker bound edge top and bottom.
+      // Arms: part 1 on the old body; the new body has no parts, so its bare-arm / arm-sleeve regions at elbow height.
+      if ((vPart > 0.5 && vPart < 1.5 && (region == 6 || region == 1)) || (vPart < -0.5 && (region == 5 || region == 6))) {
+        vec4 gear = tex(${COL_GEAR});
+        float e = vBindY - uElbowY + 0.01;
+        if (gear.w > 0.5 && abs(e) < 0.068) {
+          col = gear.rgb;
+          float rib = smoothstep(0.35, 0.5, abs(fract(e * 55.0) - 0.5));
+          col *= 1.0 - 0.18 * rib * (1.0 - smoothstep(0.5, 1.2, fwidth(e * 55.0)));
+          if (abs(e) > 0.056) col = mix(col, col * 0.45 + 0.03, 0.8);
+        }
+      }
       if (vPart > -0.5) {
         vec3 jer = tex(${COL_COLORS}).rgb, tr = tex(${COL_COLORS} + 3).rgb;
         vec3 trimC = distance(tr, jer) > 0.12 ? tr : (dot(jer, vec3(0.33)) > 0.5 ? vec3(0.08) : vec3(0.92));

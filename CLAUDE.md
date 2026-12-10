@@ -650,6 +650,11 @@ stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; clos
 body.js `buildPos` (new body only): forearms ~20% and upper arms ~7% thicker around the arm's own axis (bind x = +-0.205, z = 0.033),
 weighted by how much of the vertex's skin is on the arm bones. Check: `node tools/shots/pose-live.mjs A stand:0:X:arms` (view `arms`).
 
+### Necks (Dec 2026)
+body.js `buildPos` (new body only): the neck between the collar (bind y ~1.82) and the skull (~1.93) is ~30% wider and its back is pushed
+out toward the helmet's back edge (around x = 0, z = 0.07): the thin MakeHuman neck left a see-through gap under the helmet from behind.
+Check: `node tools/shots/pose-live.mjs N throw:0.3:QB:neckL stand:0:QB:neckB` (views neckS / neckB / neckF / neckH / neckL / neckR).
+
 ### Elbow pads (Dec 2026, research plan step 2)
 Players.js picks who wears one (`COL_GEAR` texel: color + on; linemen ~70%, backers / TEs / backs ~40%, WR / DBs ~25%, never QB / K / P;
 usually the arm sleeve's color; `p.look.elbow` = 'none' or a color word overrides). body.js: a padded band at the bind-pose elbow

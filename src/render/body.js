@@ -256,6 +256,16 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       vec2 ax = vec2(sign(p.x) * 0.205, 0.033);
       q.xz = ax + (q.xz - ax) * k;
     }
+    // Neck (Dec 2026, the owner: "the players don't have necks"): the MakeHuman neck is thin and set forward of the collar, so
+    // from behind / above the field showed between the shoulder pads and the back of the helmet. Wider, and the back of the neck
+    // pushed out toward the helmet's back edge (a football neck), between the collar and the bottom of the skull.
+    if (abs(p.x) < 0.12 && p.y > 1.81 && p.y < 1.96 && p.z < 0.1) {
+      float nw = smoothstep(1.815, 1.84, p.y) * smoothstep(1.95, 1.88, p.y) * smoothstep(-0.075, -0.035, p.z);
+      vec2 d = q.xz - vec2(0.0, 0.07);
+      d.x *= 1.0 + 0.32 * nw;
+      if (d.y < 0.0) d.y *= 1.0 + 0.85 * nw;
+      q.xz = vec2(0.0, 0.07) + d;
+    }
     // Elbow pad: a padded sleeve around the elbow (a little bulk on the arm tube) for players who wear one.
     if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
       float gear = texelFetch(boneTex, ivec2(${COL_GEAR}, gl_InstanceID + uRowOff), 0).w;

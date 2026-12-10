@@ -496,6 +496,21 @@ export class PlayerRenderer {
     (this.extra || []).forEach((b, k) => {
       const i = base + k, team = teams[b.team];
       if (!team || i >= MAX) return;
+      if (b.crew) {
+        // Chain crew: orange bib over a dark shirt, dark pants, black cap, no number.
+        const skin = SKIN[b.skin % SKIN.length];
+        this.region(i, REGION.jersey, '#f07a1e'); this.region(i, REGION.sleeve, '#26282c');
+        for (const g of [REGION.pants, REGION.stripe, REGION.socks]) this.region(i, g, '#26282c');
+        this.region(i, REGION.skin, skin); this.region(i, REGION.forearm, skin); this.region(i, REGION.gloves, skin);
+        this.number(i, -1, '#111111');
+        flags(i, false, 0.3, 0);
+        this.region(i, REGION.shoe, '#151515');
+        P.face.setColorAt(i, c.set(skin)); P.helmet.setColorAt(i, c.set(skin)); P.stripe.setColorAt(i, c.set('#141414'));
+        P.towel.setColorAt(i, c.set('#141414')); P.capC.setColorAt(i, c.set('#141414')); P.capB.setColorAt(i, c.set('#141414'));
+        P.visor.setColorAt(i, c.set('#1a1f2a')); P.mask.setColorAt(i, c.set('#141414')); P.chin.setColorAt(i, c.set('#141414'));
+        for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, 0, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
+        return;
+      }
       const u = team.uniform;
       const jersey = b.team === 1 ? '#f4f4f4' : pick(team, u.jersey), helmet = pick(team, u.helmet), pants = pick(team, u.pants);
       const skin = SKIN[b.skin % SKIN.length];
@@ -537,7 +552,7 @@ export class PlayerRenderer {
     const dt = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));
     this.lastTime = time;
     for (let i = 0; i < sim.players.length; i++) this.drawPlayer(sim, this.display?.[i] || sim.players[i], i, alpha, time, dt);
-    if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) this.drawPlayer(sim, refs[r], sim.players.length + r, alpha, time, dt, r < 7 || !!refs[r].coach);
+    if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) this.drawPlayer(sim, refs[r], sim.players.length + r, alpha, time, dt, r < 7 || !!refs[r].coach || !!refs[r].crew);
     // Catch / interception pulse under the player with the ball.
     if (this.pulseT > 0) {
       this.pulseT -= dt;
@@ -2084,9 +2099,11 @@ function computePose(p, time, sim) {
     for (const a of pose.arms) { a.pitch = 0.95; a.elbow = 2.05; a.out = -0.32; a.twist = 0; }
     pose.carryArm = 2;
   }
+  // An official carrying the ball to the next spot (presentation.js spotStep) cradles it in his right arm.
+  if (p.refBall) { const a = pose.arms[1]; a.pitch = 0.55; a.elbow = 2.0; a.out = -0.2; a.twist = 0; pose.carryArm = 1; }
   // A ball carrier cradles it in the right arm (both arms when protecting it) instead of pumping that arm.
   const b = sim?.ball;
-  if (!qbDone && b && b.carrier === p.id && b.state === 'held' && CARRY_ANIMS.has(p.anim) && p.anim !== 'slide' && p.anim !== 'smother' && p.slot !== undefined && !(p.task?.type === 'qb_pass' && !sim.passThrown)) {
+  if (!qbDone && b && b.carrier === p.id && !p.noBall && b.state === 'held' && CARRY_ANIMS.has(p.anim) && p.anim !== 'slide' && p.anim !== 'smother' && p.slot !== undefined && !(p.task?.type === 'qb_pass' && !sim.passThrown)) {
     const left = p.ballArm === -1;
     const a = pose.arms[left ? 0 : 1];
     a.pitch = 0.55; a.elbow = 2.0; a.out = -0.2; a.twist = 0;

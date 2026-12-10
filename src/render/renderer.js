@@ -29,6 +29,8 @@ const TIME_LOOKS = {
 };
 
 /** Owns the WebGL renderer, scene, lights and all visual sub-systems. */
+const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis along the forearm
+
 export class GameRenderer {
   constructor(container, home, away) {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -371,6 +373,8 @@ export class GameRenderer {
     this.ball.visible = true;
     const dt = Math.min(0.1, Math.max(0, time - (this._presT ?? time)));
     this._presT = time;
+    const ch = this.lines.chains;
+    this.presentation.chainAt = ch.group.visible ? { back: ch.back.position.x, front: ch.front.position.x, box: ch.box.position.x } : null;
     const pr = session ? this.presentation.frame(session, sim, dt) : null;
     players.display = pr?.display || null;
     // The sidelines appear on the first presented frame: color them once.
@@ -430,7 +434,11 @@ export class GameRenderer {
         bm.rotation.set(b.spin || 0, yaw, pitch, 'YZX');
       }
     }
-    if (pr?.ballAt) bm.position.set(pr.ballAt.x, 0.12, pr.ballAt.z); // spotted for the next play
+    if (pr?.ballAt) {
+      const k = pr.ballAt.ref, ri = sim.players.length + (k ?? 0), cr = k !== undefined && players.cradle[ri];
+      if (cr) bm.position.copy(cr[1]), bm.quaternion.copy(players.foreQ[ri][1]).multiply(Q_ALONG); // an official carrying it to the spot
+      else bm.position.set(pr.ballAt.x, 0.12, pr.ballAt.z), bm.rotation.set(0, 0, 0); // spotted for the next play
+    }
     this.ballShadow.position.x = bm.position.x;
     this.ballShadow.position.z = bm.position.z;
     this.ballShadow.visible = bm.position.y > 0.3;

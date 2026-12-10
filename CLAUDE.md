@@ -868,6 +868,15 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 - Help-ups (presentation.js `helpers` / `helpUp`, pose `helpup`): at the start of a huddle about half the downed players get the nearest
   standing teammate within 4 yds; he walks over, reaches down and pulls, the player gets up on the pull (he stays down until then,
   at most HUDDLE_DELAY + 2.2 s). CPU-only games barely show it (their huddles are short).
+- Between-play cut-scenes (Dec 2026, the user's list): downed players get up in their own time (`d.upAt`, the ball carrier
+  first, the rest up to ~2.5 s); the official nearest the ball runs in, the carrier waits (`handing`) and hands it over, the
+  official cradles it (`r.refBall` → players.js pose, renderer `ballAt.ref` puts the ball in his cradle), jogs it to the next
+  spot and bends over to set it down (`spotting`, `spotStep`: fetch → carry → set → done; a new spot 12+ yds away = `relay`:
+  the official nearest it brings a ball in). Not on touchdowns. CPU-only games barely show it (0.7 s between plays). The chain
+  crew (`Presentation.bench` entries with `crew`: back / front / box, orange bibs) walk beside the poles and the down box;
+  lines.js moves the gear at a walking pace and the back pole now marks where the series started (10 behind the line to gain).
+  Touchdowns: the four teammates nearest the scorer mob him (`cel.mob`: tight around his back and sides, jumping).
+  Film it: `node tools/shots/between-plays.mjs <dir> [plays]` (a human side, so the play-call screen gives the huddle time).
 - After-play reactions (presentation.js `reacts` / `react`, poses `frustrated` / `hi5` / `walk_hips`): the target of an incompletion
   grabs his helmet (1.3 s); on a stop (a yard or less) the two standing defenders nearest the tackle meet for a high five; about a
   third of the players walk back to a close huddle with hands on hips (never in a hurry-up: `this.hurry`, no-huddle or under 2:00).

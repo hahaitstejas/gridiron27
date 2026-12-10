@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_GLOVE, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -415,7 +415,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); };
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -458,6 +458,19 @@ export class PlayerRenderer {
       this.region(i, REGION.gloves, uni.gloves || (bare ? skin : line ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : lightJersey ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : '#f2f2f2'));
       this.number(i, p.number, uni.number, named[i] ? i : -1, p.team, !!p.captain);
       flags(i, false, Math.min(1, p.bulk), 1.3, img ? 1 : 0); // build: 0 slim receiver .. 1 ~320 lb lineman (buildhuman.mjs `mass`)
+      // Glove details: skill players' gloves get a palm patch (the team's other color, else gray) ~80% of the time; about half the
+      // linemen tape their fingers. Bare hands get neither.
+      {
+        const gc = this._col2 || (this._col2 = new THREE.Color());
+        const gh = (p.id * 2654435789 >>> 0) % 100;
+        const gloveCol = new THREE.Color().fromArray(this.boneData, (i * TEX_W + COL_COLORS + REGION.gloves) * 4);
+        const palm = !bare && !line && gh < 80, tape = line && gh < 50;
+        if (palm || tape) {
+          const cands = [team.colors.secondary, team.colors.primary, '#8f9196'];
+          gc.set(cands.find((cc) => { const t = new THREE.Color(cc); return Math.abs(t.r + t.g + t.b - gloveCol.r - gloveCol.g - gloveCol.b) > 0.6; }) || '#8f9196');
+          this.texel(i, COL_GLOVE, gc.r, gc.g, gc.b, (palm ? 1 : 0) + (tape ? 2 : 0));
+        }
+      }
       // Eye black: about a third of the players (more at the skill spots), never kickers; p.look.eyeBlack (true / false) overrides.
       const ebh = (p.id * 3266489917 >>> 0) % 100;
       const eyeBlack = p.look?.eyeBlack ?? (ebh < (['WR', 'HB', 'CB', 'FS', 'SS', 'TE'].includes(p.pos) ? 45 : ['K', 'P'].includes(p.pos) ? 0 : 25));

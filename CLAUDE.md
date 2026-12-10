@@ -717,6 +717,12 @@ stays. The offline single file skips it (`import.meta.env.MODE === 'offline'`: t
 overrides) get a matte smear under each eye, drawn in the body shader on the photo face or the painted one (both put the eyes at
 0.31 / 0.69, 0.585). Sweat was already in: `setSweat` (main.js, by game time and rain) makes skin glossier.
 
+### Glove details (Dec 2026)
+`COL_GLOVE` (players.js): skill players' gloves get a palm patch ~80% of the time (the team color that contrasts with the glove,
+else gray), about half the linemen get two white tape wraps per finger. body.js (region 7, below the bind wrist `uRegY.z`): the palm
+side is the one facing the body's middle in the bind pose (bind normal x against `vBindX`), fingers start ~0.12 yd below the wrist.
+Check: `node tools/shots/pose-live.mjs G stand:0:LT:hands stand:0:X:hands` (pose-live views `face` / `hands`).
+
 ### Faces and officials' caps
 The face frame for photos / the painted face is measured on the mesh (buildhuman `FACE`: chin at v = 0, the nose tip at
 ~0.37, ~0.25 yd tall); it used to sit 0.1 yd too high, which put the painted eyes on the forehead. Officials and coaches

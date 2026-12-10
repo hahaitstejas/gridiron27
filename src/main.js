@@ -723,6 +723,7 @@ let boardFlash = null;
 // Touchdown sequence (the user's reference clips): ribbon / video board flash -> the scorer close-up -> a cut-away to the fans
 // going wild under the video board (renderer.crowdShot) -> the play call. `tdCut` counts down to the cut-away.
 let tdCut = null;
+let towelT = 0, towelScore = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
   const ord = (q) => (q > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][q - 1]);
@@ -1440,6 +1441,11 @@ function frameBody(now) {
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);
     // Wide view for a human on either side, kicks included (the kicker and the rush / coverage in frame).
     renderer.rig.wideView = !playerCam && (session.humanSide === 'defense' || session.humanSide === 'offense');
+    // Rally towels (Dec 2026): the home crowd twirls them on the visitors' big downs and for ~9 s after a home score.
+    if (m.score[0] > (towelScore ?? m.score[0])) towelT = 9;
+    towelScore = m.score[0];
+    towelT = Math.max(0, towelT - dt);
+    renderer.stadium.setTowels(session.practice || session.settings.neutral || session.fast ? 0 : towelT > 0 || noise > 0.3 ? 1 : 0);
     renderer.render(dt, focus, camDir, camPhase, snapCam, excite);
     // The QB's "Set!" once the line-up is done (then "hut" at the snap), once per play, scrimmage snaps only.
     if (sim && sim.state === 'presnap' && session.state === 'presnap' && !sim.isKick && !setCalled.has(sim) && session.presnapT > 1.8

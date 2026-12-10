@@ -291,23 +291,42 @@ export function buildStadium(renderer, home, away) {
     g.setAttribute('aArm', new THREE.Float32BufferAttribute(new Float32Array(n).fill(arm), 1));
     return g.index ? g.toNonIndexed() : g;
   };
-  const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1)]);
+  // Rally towel (Dec 2026): a small cloth hanging from the right hand, shown only on home fans while the towels are out
+  // (stadium.setTowels: the visitors' big downs, home scores); aHead 2 marks it for the shader.
+  // Two-sided (a front and a back face): the crowd material culls back faces.
+  const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
+  const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
+    shader.uniforms.uTowel = crowdUniforms.uTowel;
+    shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite;\nattribute float aHead; attribute float aArm; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel;\nattribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = float(gl_InstanceID) * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
         vHead = aHead; vH = h;
         float bob = max(0.0, sin(uTime * (5.0 + h * 4.0) + h * 30.0));
-        // Arms: hanging, or thrown up (and pumping) by the fans who are into it right now.
+        // Towel fans: home fans (two in three of them) while the towels are out; they fade in one by one.
+        float tw = aHome * step(fract(h * 3.13), 0.66) * smoothstep(fract(h * 9.7) * 0.6, fract(h * 9.7) * 0.6 + 0.4, uTowel);
+        if (aHead > 1.5) {
+          // The towel twirls round the hand: swing it about the vertical through the hand, then let the cloth flap.
+          vec2 hand = vec2(0.235, 0.14);
+          float sp = uTime * (7.0 + h * 3.0) + h * 40.0;
+          float sw = sin(sp) * 1.2;
+          vec3 o = transformed - vec3(hand, 0.05);
+          o.z += sin(sp * 1.7 + o.y * 9.0) * 0.06 * (-o.y / 0.3);
+          float cs = cos(sw), sn = sin(sw);
+          o.xz = vec2(o.x * cs - o.z * sn, o.x * sn + o.z * cs);
+          transformed = vec3(hand, 0.05) + o * tw;
+        }
+        // Arms: hanging, or thrown up (and pumping) by the fans who are into it right now (towel fans hold the right one up).
         if (abs(aArm) > 0.5) {
           float into = step(0.55 - uExcite * 0.5, fract(h * 5.77));
-          float th = mix(0.12, 2.75 + sin(uTime * (6.0 + h * 3.0) + h * 9.0) * 0.25, into * smoothstep(0.15, 0.6, uExcite));
+          float th = mix(0.12, 2.75 + sin(uTime * (6.0 + h * 3.0) + h * 9.0) * 0.25, max(into * smoothstep(0.15, 0.6, uExcite), aArm > 0.5 ? tw : 0.0));
           vec2 piv = vec2(aArm * 0.235, 0.58);
           vec2 v = transformed.xy - piv;
           float a = th * aArm, c = cos(a), s2 = sin(a);
@@ -317,9 +336,12 @@ export function buildStadium(renderer, home, away) {
         // A little sway at the shoulders so rows don't move in lockstep.
         transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; varying float vHead; varying float vH;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        if (vHead > 0.5) {
+        if (vHead > 1.5) diffuseColor.rgb = uTowelCol;
+        else if (vHead > 0.5) {
           // Skin tones, with a cap in the shirt color on about a quarter of the fans.
           vec3 skin = mix(vec3(0.93, 0.76, 0.62), vec3(0.36, 0.22, 0.14), fract(vH * 7.31));
           diffuseColor.rgb = fract(vH * 3.7) < 0.25 ? diffuseColor.rgb * 0.9 : skin;
@@ -330,6 +352,8 @@ export function buildStadium(renderer, home, away) {
   const fill = seatPositions.filter(() => ((es = (es * 16807) % 2147483647) / 2147483647) > 0.1);
   seatPositions.length = 0; seatPositions.push(...fill);
   const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, seatPositions.length);
+  const homeAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1);
+  crowdGeo.setAttribute('aHome', homeAttr);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
@@ -340,12 +364,17 @@ export function buildStadium(renderer, home, away) {
       '#e8e8e8', '#d8d8d8', '#202020', '#3b4f6b', '#5a5f66', '#7a5c3a'];
     for (let i = 0; i < seatPositions.length; i++) {
       // Leave some seats empty-looking (dark), keep a mostly-home crowd.
-      const c = rnd();
-      col.set(palette[Math.floor(c * palette.length)]);
+      const c = rnd(), k = Math.floor(c * palette.length);
+      col.set(palette[k]);
+      homeAttr.array[i] = k < 5 || k >= 7 ? (k < 5 ? 1 : (i % 3 === 0 ? 1 : 0)) : 0; // home colors, and some of the neutral shirts
       col.offsetHSL(0, -0.12 * rnd(), (rnd() - 0.5) * 0.18);
       crowd.setColorAt(i, col);
     }
     crowd.instanceColor.needsUpdate = true;
+    homeAttr.needsUpdate = true;
+    // Towels in the home primary (the secondary or white when it's too dark to read in the stands).
+    const tc = new THREE.Color(h.colors.primary), t2 = new THREE.Color(h.colors.secondary || '#f2f2f2');
+    crowdUniforms.uTowelCol.value.copy(tc.getHSL({}).l >= 0.2 ? tc : t2.getHSL({}).l >= 0.3 ? t2 : new THREE.Color(0xf2f2f2));
   };
   for (let i = 0; i < seatPositions.length; i++) {
     const [x, y, z, ry] = seatPositions[i];
@@ -357,6 +386,7 @@ export function buildStadium(renderer, home, away) {
   }
   crowd.frustumCulled = false;
   group.add(crowd);
+  let towelWant = 0;
 
   // Light towers on the rim with emissive banks.
   const towerMat = new THREE.MeshLambertMaterial({ color: 0x555b66 });
@@ -542,6 +572,9 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uTime.value = time;
       ribbonTex.offset.x = (time * 0.04) % 1;
       crowdUniforms.uExcite.value += (excitement - crowdUniforms.uExcite.value) * Math.min(1, dt * 3);
+      crowdUniforms.uTowel.value += (towelWant - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
     },
+    /** Rally towels out (1) or away (0): eased, fans join in one by one. */
+    setTowels(k) { towelWant = k; },
   };
 }

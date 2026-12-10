@@ -1190,6 +1190,11 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   closes the gap (the LED ribbon rides on it) and the ribbon row is a concourse walkway.
 - Sideline life (`render/sideline.js` `buildSideline`, render only): 32 standing staff per team behind the reserves (team-color shirts),
   photographers past the 30s and on the end lines, benches against the wall, team-color coolers; three instanced figure parts.
+- Rally towels (Dec 2026): each fan carries a towel quad (two-sided, `aHead` 2) at the right hand, collapsed unless he's a home fan
+  (`aHome`, an instanced attribute set in `fillCrowdColors`: home-color shirts and a third of the neutral ones) and two in three of them
+  join in; `stadium.setTowels(k)` (eased, fans join one by one) from main.js: the visitors' big downs (`crowdNoise` > 0.3) and ~9 s
+  after a home score (`towelT`), never at neutral sites / practice / fast. They twirl round the hand with the arm held up, in the
+  home primary (the secondary or white if that's too dark), with a little emissive so they read in the shaded stands.
 - Crowd: people-shaped fans (open cylinder torso, icosahedron head, two arms raised by excitement in the vertex shader), ~10%
   empty seats; LED ribbon boards at `RIBBON_ROW` (`paintRibbon`, scroll; flash with the video board on scores).
 

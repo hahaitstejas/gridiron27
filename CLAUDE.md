@@ -310,6 +310,9 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
   (`localStorage g27.activeSave`) loads at startup **instead of** the `public/local/` spreadsheets. Every editor
   calls `league.changed()` → autosave ~1 s later (the first edit creates "My League"). Saves & Files: save, save
   as, rename, load, delete (X), export/import a `.g27.json` file, start over with the default league.
+- **Set the overall** (Dec 2026, the owner's request): the player card's Ratings tab starts with an Overall tile; ◀▶ or A (type a
+  number) calls `setOverall(p, target)` (data/positions.js): every rating scaled by one factor (found by bisection) so the overall
+  lands on the target and the player keeps his strengths and weaknesses (clamped at 99). tests/setOverall.test.js.
 - **Rosters** (`ui/rosterEditor.js`, edits via `data/rosterOps.js`: `addPlayer`, `releasePlayer`, `tradePlayer`,
   `changePosition` keep depth charts valid): team roster by position (LB/RB team), player card with name,
   number, position, age, height, weight, college and all 20 ratings (◀▶, hold to repeat; A types a value), live
@@ -480,6 +483,8 @@ rounds}, history[], seed, offseason{step, …} }`.
   careers build up). Tabs: Hall of Fame, Legends in the making (`topActive`), Franchise history (`f.history`).
 - Hub Team Stats (`FranchiseUI.teamStatsScreen`): season totals in `f.stats` shown with the end-of-game `STAT_TABS`
   (+ GP), your team or the whole league (X).
+- New franchises start every depth chart best first (`resetDepthCharts` at the end of `createFranchise`, the owner's request): the
+  shared league file's charts are arranged around real-life injuries of the day; roster-file order pins (`p.pinned`) are dropped.
 - `franchise.js`: `createFranchise`, `currentGames`, `userGame`, `simGame`, `simOthers`, `advance` (week → playoffs →
   rounds → offseason), `startNextSeason`.
 - `contracts.js` (money): `p.salary` ($M/season) + `p.years`; `marketValue(p)` by overall, position (QB premium) and age;
@@ -641,6 +646,10 @@ right sleeve `sleeve_patch`: a grid dropped along x onto the outside of the shor
 uv straight into the 6-cell patch atlas. Check: `PATCHES=1 node tools/shots/pose-live.mjs B stand:0:QB:chest stand:0:QB:sleeveL
 stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; close views chest / back2 / sleeveL / sleeveR). Helmet = the game's own (same CC0 helmet). Arm-motion check: `node tools/shots/arm-motion.mjs [secs]`
 (`players.onPose` hook).
+
+### Thicker arms (Dec 2026)
+body.js `buildPos` (new body only): forearms ~20% and upper arms ~7% thicker around the arm's own axis (bind x = +-0.205, z = 0.033),
+weighted by how much of the vertex's skin is on the arm bones. Check: `node tools/shots/pose-live.mjs A stand:0:X:arms` (view `arms`).
 
 ### Elbow pads (Dec 2026, research plan step 2)
 Players.js picks who wears one (`COL_GEAR` texel: color + on; linemen ~70%, backers / TEs / backs ~40%, WR / DBs ~25%, never QB / K / P;
@@ -971,6 +980,13 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 - Video boards: `stadium.setBoardGame(h, a, { score, q, clock, down, flash })` from `boardFrame()` in main.js (repaints on
   change; flashes TOUCHDOWN / FIELD GOAL / INTERCEPTION in team color). Seats tint toward the home color. Names on jersey
   backs: `PlayerRenderer.nameCanvas` atlas (one row per instance). Loose balls bounce erratically (play.js `updateBall`).
+- Breath vapor (Dec 2026, render/breath.js `Breath`): in snow games each player's breath puffs out of the facemask (head bone, bind
+  point in front of the mouth) every ~1.7-2.8 s, quicker when running hard; soft wisp sprites (one Points pool) drift with the wind.
+- Ball (render/ball.js `makeBall`): a pointed lathe shape (long axis x, laces up +y), pebbled leather canvas, four seams, white laces.
+- Pylon replay angle (`REPLAY_ANGLES` 'Pylon', main.js `pylonSpot` → renderer `renderPylon`): a low camera at the field face of the
+  front pylon of the goal line the play ended nearest, turning and zooming to follow the ball; plays ending at the goal line open on it.
+- QB cadence (players.js stance_qb, `CADENCE` from renderer: `session.presnapT`, `session.cpuSnapIn()`): right after the line sets he
+  points out the middle linebacker; in the gun the last 0.6 s before a CPU snap he kicks his heel and claps for the ball.
 - Penalty flag (Dec 2026): the official nearest the fouling player (`flag` event `player`) throws it: presentation.js `flagThrow` →
   renderer `showFlag` / `updateFlag`: out of his raised hand, a tumbling lob to about a yard from the player, then flat on the turf
   (a knotted yellow cloth, `this.flag` group). No official placed = it just lands there.
@@ -1171,6 +1187,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   when a pose comes out non-finite (`nanFixes` counts them; dev builds warn with the anim once), `occluders` skips non-finite
   neighbours (the contact shading used to carry one player's bad pose into his neighbours' pixels), and the elbow-pad / glove /
   eye-black shader math has no normalize(0) / pow(0) any more.
+- Shadows (Dec 2026): `setQuality('high')` uses a 4096 shadow map (2048 below; the PCF radius is in texels, so edges are twice as
+  crisp), and close cameras (< 10 yd from the ball, e.g. replays / celebrations) shrink the shadow box from +-26 to +-12 yd.
 - Lighting for depth (UPDATE 5.x): the key light comes from the side of the camera (`renderer.lightRig = { ang: 1.25, el: 0.72 }`,
   was 0.6 / ~57 deg: front light looked flat / 2D), so shadows run across the turf and bodies get a lit and a shaded side; fill
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium

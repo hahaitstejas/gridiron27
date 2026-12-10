@@ -3,7 +3,7 @@ import { numberAllowed } from '../data/positions.js';
 import { el } from './nav.js';
 import { faceImg, shrinkFace, skinToneFromImage, nearestSkin, deriveSkin } from './faces.js';
 import { pickFile, loadImage } from '../data/storage.js';
-import { RATINGS, POSITIONS, overall, OVERALL_WEIGHTS } from '../data/positions.js';
+import { RATINGS, POSITIONS, overall, setOverall, OVERALL_WEIGHTS } from '../data/positions.js';
 import { logoCanvas } from '../render/logo.js';
 import { ICONS, alphaOrder } from './screens.js';
 import { sortRows } from './sortable.js';
@@ -361,7 +361,21 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
       draw();
       return t;
     });
-    body = el('div.pcd-attrs-wrap', {}, el('div.pcd-h', { text: 'Core attributes' }), el('div.pcd-attrs', {}, items));
+    // Overall (Dec 2026, the owner's request): ◀▶ or a typed number moves the overall and every rating with it, by the
+    // same factor, so the player keeps his strengths and weaknesses.
+    const ov = el('div.pcd-attr.pcd-ovr');
+    const drawOv = () => { ov.innerHTML = ''; ov.append(el('b', { text: String(p.ovr) }), el('span', { text: 'Overall (scales all ratings)' }), el('i', { style: { '--w': `${p.ovr}%` } }), el('small', { text: 'OVR' })); };
+    const toOv = (v) => { setOverall(p, v); changed(); again(); };
+    ov.spin = (d) => toOv(p.ovr + d);
+    ov.activate = async () => {
+      const v = await ask('Overall (all ratings scale to fit):', String(p.ovr), { type: 'number', max: 2 });
+      if (v === null) return;
+      const n = parseInt(v, 10);
+      if (Number.isFinite(n)) toOv(n);
+    };
+    drawOv();
+    items = [ov, ...items];
+    body = el('div.pcd-attrs-wrap', {}, el('div.pcd-h', { text: 'Overall' }), el('div.pcd-attrs', {}, ov), el('div.pcd-h', { text: 'Core attributes' }), el('div.pcd-attrs', {}, items.slice(1)));
   } else {
     items = [
       // Face photo: a file in public/local/faces/ or a web link (typed), or an uploaded picture.

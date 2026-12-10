@@ -104,3 +104,24 @@ export function teamRatings(team) {
   const st = avg([...ovrAt('K'), ...ovrAt('P'), ...ovrAt('LS')]);
   return { ovr: Math.round(off * 0.46 + def * 0.46 + st * 0.08), off: Math.round(off), def: Math.round(def) };
 }
+
+/**
+ * Set a player's overall by scaling every rating by the same factor (the owner's request, Dec 2026: "change the overall and
+ * all the stats adjust, keeping the same ratios"). Ratings stay 0..99; near the top the clamp flattens the highest ones.
+ * Returns the overall reached (the closest the ratings allow).
+ */
+export function setOverall(p, target) {
+  target = Math.max(25, Math.min(99, Math.round(target)));
+  const base = { ...p.ratings };
+  const apply = (f) => { for (const k in base) p.ratings[k] = Math.max(0, Math.min(99, Math.round(base[k] * f))); return overall(p); };
+  let lo = 0.05, hi = 4, best = 1, bestErr = Infinity;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2, o = apply(mid), err = Math.abs(o - target);
+    if (err < bestErr) { bestErr = err; best = mid; }
+    if (o === target) break;
+    if (o < target) lo = mid; else hi = mid;
+  }
+  const o = apply(best);
+  p.ovr = o;
+  return o;
+}

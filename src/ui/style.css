@@ -2137,7 +2137,10 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .cf-stats b { font-size: 22px; color: #fff; margin-right: 4px; }
 .cf-screen .rt-chip { opacity: 0.55; }
 .cf-screen .rt-chip.on { opacity: 1; background: #fff; color: #0b0d12; }
+.cf-screen .rt-filters .rt-chip { flex: 0 1 auto; min-width: 0; width: auto; padding: 4px 14px; white-space: nowrap; }
 .cf-screen .rt-row.mine .rt-c.name::after { content: '  · YOURS'; font-size: 12px; opacity: 0.6; }
+.cf-screen .rt-row { grid-template-columns: minmax(0, 2.4fr) 1fr 1fr 0.9fr 0.8fr 0.7fr 0.7fr; grid-auto-flow: row; }
+.cf-screen .rt-row .rt-c:nth-child(2) { text-align: left; }
 
 /* UPDATE 6.0: Credits in the Controls screen's look (grouped rows, focused row white, stick scrolls). */
 .screen.cr-screen { display: flex; flex-direction: column; align-items: center; padding: 4vh 4vw 70px; gap: 1.2vh; }

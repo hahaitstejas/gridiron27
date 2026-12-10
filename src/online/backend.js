@@ -59,11 +59,11 @@ export const deleteCloudSave = (slot) => needUser().deleteSave(state.user, slot)
 // ---- community files ----
 /** sort: 'new' | 'downloads' | 'likes' | 'mine'; q: words in the title / username. */
 export const listCommunity = (opts = {}) => need().listFiles(state.user, opts);
-export async function uploadCommunity({ title, description = '', kind = 'league', data }) {
+export async function uploadCommunity({ title, description = '', kind = 'league', data, tag = null }) {
   const text = typeof data === 'string' ? data : JSON.stringify(data);
   if (!title?.trim()) throw new Error('Give the file a name.');
   if (text.length > MAX_FILE_MB * 1024 * 1024) throw new Error(`Files are limited to ${MAX_FILE_MB} MB.`);
-  return needUser().uploadFile(state.user, { title: title.trim().slice(0, 60), description: description.trim().slice(0, 300), kind, text });
+  return needUser().uploadFile(state.user, { title: title.trim().slice(0, 60), description: description.trim().slice(0, 300), kind, text, tag });
 }
 export const downloadCommunity = (file) => need().downloadFile(file);
 export const toggleLike = (file) => needUser().toggleLike(state.user, file);
@@ -180,7 +180,10 @@ async function supabaseBackend() {
 
     async listFiles(u, { sort = 'new', q = '', kind = null } = {}) {
       let r = sb.from('community_files').select('id, user_id, username, title, description, kind, size, downloads, likes, created_at, path').eq('hidden', false);
-      if (kind) r = r.eq('kind', kind);
+      // Draft classes saved before the database allowed kind 'draft' (supabase/extras3.sql) are kind 'league' with a draft- file name.
+      if (kind === 'draft') r = r.or('kind.eq.draft,path.like.*/draft-*');
+      else if (kind === 'league') r = r.eq('kind', 'league').not('path', 'like', '%/draft-%');
+      else if (kind) r = r.eq('kind', kind);
       if (sort === 'mine') r = r.eq('user_id', u?.id || '00000000-0000-0000-0000-000000000000');
       for (const w of q.trim().split(/\s+/).filter(Boolean).slice(0, 3)) r = r.or(`title.ilike.%${w.replace(/[%,()]/g, '')}%,username.ilike.%${w.replace(/[%,()]/g, '')}%`);
       r = r.order(sort === 'downloads' ? 'downloads' : sort === 'likes' ? 'likes' : 'created_at', { ascending: false }).limit(100);
@@ -190,11 +193,11 @@ async function supabaseBackend() {
         const set = new Set(liked.map((x) => x.file_id));
         for (const x of rows) x.liked = set.has(x.id);
       }
-      for (const x of rows) x.mine = !!u && x.user_id === u.id;
+      for (const x of rows) { x.mine = !!u && x.user_id === u.id; if (x.kind === 'league' && /\/draft-/.test(x.path || '')) x.kind = 'draft'; }
       return rows;
     },
-    async uploadFile(u, { title, description, kind, text }) {
-      const path = `${u.id}/${Date.now().toString(36)}.json`;
+    async uploadFile(u, { title, description, kind, text, tag }) {
+      const path = `${u.id}/${tag ? `${tag}-` : ''}${Date.now().toString(36)}.json`;
       ok(await sb.storage.from('community').upload(path, new Blob([text], { type: 'application/json' }), { contentType: 'application/json' }));
       return ok(await sb.from('community_files').insert({ user_id: u.id, username: u.username, title, description, kind, size: text.length, path }).select().single());
     },

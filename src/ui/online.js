@@ -66,7 +66,9 @@ export function postScoreLine(node, kind, item, score, detail) {
   });
 }
 
-const SORTS = [['new', 'Newest'], ['downloads', 'Most Downloaded'], ['likes', 'Most Liked'], ['mine', 'My Uploads']];
+// Community Files tabs (the owner's call): by type, All first; the columns sort the list (◀▶ + X), Type included.
+const SORTS = [['all', 'All'], ['league', 'Rosters'], ['playbook', 'Playbooks'], ['draft', 'Draft Classes'], ['look', 'Team Looks'], ['mine', 'My Uploads']];
+const TYPE_NAME = { league: 'Roster', playbook: 'Playbook', draft: 'Draft class', look: 'Team look' };
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const dateOf = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
 const ago = (iso) => {
@@ -136,7 +138,7 @@ export class OnlineUI {
     if (u) {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
-        this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = 3; this.community(); }),
+        this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = SORTS.length - 1; this.community(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
           await signOut(); this.hub(5);
@@ -228,19 +230,19 @@ export class OnlineUI {
   // ---------- community files ----------
   async community(focus = 0, cached = null) {
     const S = this.screens;
-    const [sortKey, sortName] = SORTS[this.sort];
+    const [sortKey] = SORTS[this.sort];
     let files = cached;
     if (!files) {
       busy(S, 'Loading community files…');
       try {
         if (sortKey === 'mine' && !currentUser()) files = [];
-        else files = await listCommunity({ sort: sortKey, q: this.q });
+        else files = await listCommunity({ sort: sortKey === 'mine' ? 'mine' : 'new', kind: sortKey === 'all' || sortKey === 'mine' ? null : sortKey, q: this.q });
       } catch (e) { await notice(e.message, { title: "Couldn't load community files" }); this.hub(0); return; }
       this.colSort = { col: null, asc: false, cur: this.colSort?.cur ?? 0 }; // a fresh list starts in the tab's own order
     }
-    const COLS = ['File', 'By', 'Date', 'Downloads', 'Likes', 'Size'];
+    const COLS = ['File', 'Type', 'By', 'Date', 'Downloads', 'Likes', 'Size'];
     const all = files;
-    files = sortRows(files, this.colSort, [(f) => f.title.toLowerCase(), (f) => f.username.toLowerCase(), (f) => +new Date(f.created_at), (f) => f.downloads, (f) => f.likes, (f) => f.size]);
+    files = sortRows(files, this.colSort, [(f) => f.title.toLowerCase(), (f) => TYPE_NAME[f.kind] || 'Roster', (f) => f.username.toLowerCase(), (f) => +new Date(f.created_at), (f) => f.downloads, (f) => f.likes, (f) => f.size]);
     const head = el('div.cf-head');
     const show = (f) => {
       head.innerHTML = '';
@@ -250,7 +252,7 @@ export class OnlineUI {
         el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
     };
     const items = files.map((f) => {
-      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [`${f.kind === 'playbook' ? '[Playbook] ' : f.kind === 'look' ? '[Team look] ' : f.kind === 'draft' ? '[Draft class] ' : ''}${f.title}`, f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
+      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, TYPE_NAME[f.kind] || 'Roster', f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
       it.onfocusitem = () => show(f);
       it.activate = () => this.fileActions(f, files.indexOf(f));
       return it;
@@ -262,7 +264,7 @@ export class OnlineUI {
         el('div.rt-count', { text: `${files.length} file${files.length === 1 ? '' : 's'}` })),
       el('div.rt-table', {}, el('div.rt-row.rt-head', {}, sortHead(COLS, this.colSort, 'span.rt-c').map((h, i) => { if (i === 0) h.classList.add('name'); return h; })),
         el('div.rt-body', {}, items.length ? items : el('div.rt-empty', { text: 'No files.' }))),
-      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> ${sortName.toUpperCase()}</span><span>◀▶ <b class="btn X">X</b> SORT</span><span><b class="btn Menu">☰</b> SHARE YOUR LEAGUE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
+      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> TYPE</span><span>◀▶ <b class="btn X">X</b> SORT</span><span><b class="btn Menu">☰</b> SHARE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
     S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: () => { S.extraButtons = null; this.hub(0); },
       onTab: (d) => { this.sort = (this.sort + d + SORTS.length) % SORTS.length; this.community(0); } });
     if (!items.length) show(null);
@@ -418,7 +420,7 @@ export class OnlineUI {
     busy(this.screens, 'Uploading…');
     try {
       await uploadCommunity({ title, description: desc, kind, data: JSON.stringify(data) });
-      await notice('Shared! It\'s at the top of Newest.', { title: 'Uploaded' });
+      await notice('Shared! It\'s at the top of the list.', { title: 'Uploaded' });
       this.sort = 0;
     } catch (e) {
       const old = /check constraint|kind/i.test(e.message) && kind === 'look';
@@ -439,12 +441,14 @@ export class OnlineUI {
         if (desc === null) return;
         busy(this.screens, 'Uploading…');
         try {
-          await uploadCommunity({ title, description: desc, kind: 'draft', data: JSON.stringify({ ...c.pack, name: title.trim() }) });
-          await notice('Shared! It\'s at the top of Newest.', { title: 'Uploaded' });
+          const file = { title, description: desc, kind: 'draft', tag: 'draft', data: JSON.stringify({ ...c.pack, name: title.trim() }) };
+          // A database without supabase/extras3.sql refuses kind 'draft': store it as kind 'league' with a draft- file name, which
+          // the list reads back as a draft class (backend.js listFiles), so sharing works either way.
+          try { await uploadCommunity(file); } catch (e) { if (/check constraint|kind/i.test(e.message)) await uploadCommunity({ ...file, kind: 'league' }); else throw e; }
+          await notice('Shared! It\'s at the top of the list.', { title: 'Uploaded' });
           this.sort = 0;
         } catch (e) {
-          const old = /check constraint|kind/i.test(e.message);
-          await notice(old ? 'Draft classes need a small database update first: run supabase/extras3.sql in the Supabase SQL editor (see supabase/README.md).' : e.message, { title: "Couldn't upload" });
+          await notice(e.message, { title: "Couldn't upload" });
         }
         this.community(0);
       },
@@ -551,7 +555,7 @@ export class OnlineUI {
     busy(this.screens, 'Uploading…');
     try {
       await uploadCommunity({ title, description: desc, kind: 'league', data: text });
-      await notice('Shared! It\'s at the top of Newest.', { title: 'Uploaded' });
+      await notice('Shared! It\'s at the top of the list.', { title: 'Uploaded' });
       this.sort = 0;
     } catch (e) { await notice(`${e.message}${/limit|large|size/i.test(e.message) ? ` (max ${MAX_FILE_MB} MB)` : ''}`, { title: "Couldn't upload" }); }
     this.community(0);

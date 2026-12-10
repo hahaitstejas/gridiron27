@@ -414,7 +414,7 @@ export class OnlineUI {
     }
     const title = await ask('File name (what players see in the list)', kind === 'playbook' ? `${currentUser().username}'s playbook` : `${data.look.city} ${data.look.name} look`, { max: 60 });
     if (title === null || !title.trim()) { this.community(0); return; }
-    const desc = await ask('Description (optional)', '', { max: 300 });
+    const desc = await ask('Description (optional)', kind === 'playbook' ? label[0].toUpperCase() + label.slice(1) : `Colors, logo, uniforms and stadium of the ${data.look.city} ${data.look.name}`, { max: 300 });
     if (desc === null) { this.community(0); return; }
     if (!await confirmBox(`Share ${label} as "${title.trim()}"?`, { yes: 'Share' })) { this.community(0); return; }
     busy(this.screens, 'Uploading…');
@@ -545,7 +545,12 @@ export class OnlineUI {
     if (what !== 'league') { await this.sharePack(what); return; }
     const title = await ask('File name (what players see in the list)', L.name, { max: 60 });
     if (title === null || !title.trim()) { this.community(0); return; }
-    const desc = await ask('Description (optional): what makes it special?', '', { max: 300 });
+    // Prefilled with what's inside (the owner wanted to see a file's contents before downloading); editable.
+    const players = L.teams.reduce((n, t) => n + t.roster.length, 0), hurt = L.teams.reduce((n, t) => n + t.roster.filter((p) => p.injury?.weeks > 0).length, 0);
+    const book = bookJSON() || {};
+    const inside = [`${L.teams.length} teams`, `${players.toLocaleString('en-US')} players`, 'rosters + depth charts', hurt ? `${hurt} injured` : null,
+      book.freeAgents?.length ? `${book.freeAgents.length} free agents` : null, book.schedule?.length ? 'schedule' : null].filter(Boolean).join(' · ');
+    const desc = await ask('Description (optional): what makes it special?', inside, { max: 300 });
     if (desc === null) { this.community(0); return; }
     const data = serializeLeague(L.teams, { name: title.trim(), playAs: L.prefs.home, book: bookJSON() }); // the league only: no franchise
     const bad = notFull(data);

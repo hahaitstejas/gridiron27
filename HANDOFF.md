@@ -28,7 +28,7 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   for credit).
 - **Personal content** (real names, logos, photos) stays in git-ignored `public/local/` only. Never commit it.
 - **The sim is pure and deterministic:** `src/core`, `sim`, `ai`, `game`, `data` have no DOM / Three.js and no `Math.random()`.
-- **Before each commit:** `npx vitest run` (196 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
+- **Before each commit:** `npx vitest run` (195 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
   (fails on console errors). Gameplay changes also need `npm run sim -- --plays 2000` and `npm run bot` (targets in CLAUDE.md).
 - **Never touch the helmet** ("the helmet is good, stop touching it"). Confirm dialogs always start on No.
 - Update CLAUDE.md when you add or change a system.

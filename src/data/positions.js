@@ -125,3 +125,24 @@ export function setOverall(p, target) {
   p.ovr = o;
   return o;
 }
+
+/**
+ * Set a whole team's overall (teamRatings().ovr): every player's overall moves by the same number of points (each through
+ * setOverall, so everyone keeps his own strengths), the shift found by bisection. Returns the team overall reached.
+ */
+export function setTeamOverall(team, target) {
+  target = Math.max(30, Math.min(99, Math.round(target)));
+  const base = team.roster.map((p) => ({ p, r: { ...p.ratings }, o: p.ovr }));
+  const apply = (d) => {
+    for (const b of base) { Object.assign(b.p.ratings, b.r); if (d === 0) b.p.ovr = b.o; else setOverall(b.p, b.o + d); }
+    return teamRatings(team).ovr;
+  };
+  let lo = -70, hi = 70, best = 0, bestErr = Infinity;
+  while (lo <= hi) {
+    const mid = Math.round((lo + hi) / 2), o = apply(mid), err = Math.abs(o - target);
+    if (err < bestErr || (err === bestErr && Math.abs(mid) < Math.abs(best))) { bestErr = err; best = mid; }
+    if (o === target) break;
+    if (o < target) lo = mid + 1; else hi = mid - 1;
+  }
+  return apply(best);
+}

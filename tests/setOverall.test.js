@@ -20,3 +20,22 @@ describe('setOverall', () => {
     }
   });
 });
+
+import { setTeamOverall, teamRatings } from '../src/data/positions.js';
+describe('setTeamOverall', () => {
+  it('moves every player by the same points until the team overall hits the target', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 7);
+    const t = teams[3];
+    const before = t.roster.map((p) => p.ovr);
+    for (const target of [65, 80, 92]) {
+      const got = setTeamOverall(t, target);
+      expect(Math.abs(got - target)).toBeLessThanOrEqual(1);
+      expect(teamRatings(t).ovr).toBe(got);
+    }
+    setTeamOverall(t, teamRatings(t).ovr); // a no-op target stays put
+    // the best player is still among the best
+    const iBest = before.indexOf(Math.max(...before));
+    const now = t.roster.map((p) => p.ovr);
+    expect(now[iBest]).toBeGreaterThanOrEqual(Math.max(...now) - 6);
+  });
+});

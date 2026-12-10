@@ -5,6 +5,7 @@ import { CONFERENCES, DIVISIONS } from '../data/teams.js';
 import { pickFile, loadImage } from '../data/storage.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { notice, ask } from './dialog.js';
+import { teamRatings, setTeamOverall } from '../data/positions.js';
 import { snapOnce, guardedBack, dropSnap } from './undoGuard.js';
 import { ALT_LOGOS, ALT_LOGO_NAMES } from '../data/altLogos.js';
 
@@ -39,6 +40,7 @@ const action = (label, fn) => { const a = el('div.opt-row.action', {}, el('span.
 export function teamEditor(ctx, ti, focus = 0) {
   const { screens, teams, prefs } = ctx;
   const t = teams[ti];
+  if (focus === 0) ORIGIN.delete(t); // a fresh visit: the team overall scales from the ratings as they are now
   screens.extraButtons = null;
   snapOnce(`team:${ti}`, t, TEAM_KEYS);
   const leave = () => guardedBack(`team:${ti}`, t, TEAM_KEYS, `the ${t.city} ${t.name}`, ctx.onBack, () => { ctx.onChange(); reloadTeamImages(t).then(() => ctx.onChange()); });
@@ -78,6 +80,12 @@ export function teamEditor(ctx, ti, focus = 0) {
     }),
     choice('Conference', CONFERENCES, () => CONFERENCES[t.conference], (v) => { t.conference = CONFERENCES.indexOf(v); }),
     choice('Division', DIVISIONS, () => DIVISIONS[t.division], (v) => { t.division = DIVISIONS.indexOf(v); }),
+    // Team overall (the owner's ask): every player moves the same number of points, each keeping his own strengths; repeated
+    // changes in one visit scale from the ratings the team had when the editor opened, so rounding doesn't creep in.
+    row('Team overall', () => { const r = teamRatings(t); return `${r.ovr} · OFF ${r.off} · DEF ${r.def}`; },
+      (d) => setTeamOvr(t, teamRatings(t).ovr + d), async () => {
+        const v = parseInt(await ask('Team overall (30-99):', teamRatings(t).ovr, { type: 'number', max: 2 }), 10);
+        if (!(v >= 30 && v <= 99)) return false; setTeamOvr(t, v); return true; }),
     colorRow('Primary color', t.colors, 'primary'),
     colorRow('Secondary color', t.colors, 'secondary'),
     colorRow('Accent color', t.colors, 'accent'),
@@ -252,6 +260,14 @@ export function leagueEditor(ctx, focus = 0) {
     el('div.te-layout', {}, el('div.te-preview', {}, preview, el('div', { style: { display: 'flex', gap: '10px', justifyContent: 'center' } }, ...confPrev)), el('div.setup-opts.card-opts', {}, rows, done)),
     el('div.setup-help', { html: '◀▶ change &nbsp; <b class="btn A">A</b> type / choose &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(items, { columns: 1, index: Math.min(focus, items.length - 1), onBack: ctx.onBack });
+}
+
+const ORIGIN = new WeakMap(); // team -> its players' ratings / overalls when the team overall was first changed
+function setTeamOvr(t, target) {
+  const keep = (ORIGIN.has(t) && ORIGIN.get(t).roster === t.roster.length) ? ORIGIN.get(t) : { roster: t.roster.length, p: new Map(t.roster.map((p) => [p, { r: { ...p.ratings }, o: p.ovr }])) };
+  ORIGIN.set(t, keep);
+  for (const [p, b] of keep.p) { Object.assign(p.ratings, b.r); p.ovr = b.o; }
+  setTeamOverall(t, target);
 }
 
 /** Option-row builders shared by the team and league editors (◀▶ change, A types / chooses). */

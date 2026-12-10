@@ -313,6 +313,9 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
 - **Set the overall** (Dec 2026, the owner's request): the player card's Ratings tab starts with an Overall tile; ◀▶ or A (type a
   number) calls `setOverall(p, target)` (data/positions.js): every rating scaled by one factor (found by bisection) so the overall
   lands on the target and the player keeps his strengths and weaknesses (clamped at 99). tests/setOverall.test.js.
+- **Set a team's overall** (Dec 2026): Teams & Logos → the team → Team overall (◀▶ or A types it): `setTeamOverall(team, target)`
+  (data/positions.js) moves every player's overall by the same points through `setOverall`, the shift found by bisection on
+  `teamRatings().ovr`; within one visit it scales from the ratings the team had when you started (teamEditor.js `ORIGIN`).
 - **Rosters** (`ui/rosterEditor.js`, edits via `data/rosterOps.js`: `addPlayer`, `releasePlayer`, `tradePlayer`,
   `changePosition` keep depth charts valid): team roster by position (LB/RB team), player card with name,
   number, position, age, height, weight, college and all 20 ratings (◀▶, hold to repeat; A types a value), live

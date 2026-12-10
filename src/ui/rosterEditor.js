@@ -10,7 +10,7 @@ import { sortRows } from './sortable.js';
 import { generatePlayer } from '../data/generator.js';
 import { addPlayer, releasePlayer, tradePlayer, changePosition } from '../data/rosterOps.js';
 import { RNG } from '../core/rng.js';
-import { notice, confirmBox, ask } from './dialog.js';
+import { notice, confirmBox, ask, choose } from './dialog.js';
 import { snapOnce, guardedBack } from './undoGuard.js';
 
 const RATING_NAMES = {
@@ -231,6 +231,20 @@ function actions(ctx, x) {
   const item = (label, fn) => { const it = el('div.rx-act', { text: label }); it.activate = fn; return it; };
   const items = [
     item('Edit Player', () => playerCard(ctx, ti, p.id)),
+    // Overalls without opening the card (the owner's ask): this player, or every player at his position on his team by the same
+    // points (each through setOverall: ratings scaled, strengths kept).
+    item('Set Overall', async () => {
+      const v = parseInt(await ask(`${p.first} ${p.last}'s overall (25-99)`, p.ovr, { type: 'number', max: 2 }), 10);
+      if (v >= 25 && v <= 99) { setOverall(p, v); ctx.onChange(); }
+      back();
+    }),
+    item(`Shift Every ${p.pos} on the ${ctx.teams[ti].abbr || ctx.teams[ti].name}`, async () => {
+      const group = ctx.teams[ti].roster.filter((q) => q.pos === p.pos);
+      const v = await choose(`Move every ${p.pos} on the ${ctx.teams[ti].name} (${group.length}) by the same number of points: each keeps his own strengths.`,
+        [-10, -5, -3, -1, 1, 3, 5, 10].map((d) => [`${d > 0 ? '+' : ''}${d}`, d]), { title: `Shift every ${p.pos}` });
+      if (v && Math.abs(v) <= 60) { for (const q of group) setOverall(q, q.ovr + v); ctx.onChange(); }
+      back();
+    }),
     item('Trade Player', () => tradeTo(ctx, x)),
     item('Release Player', async () => {
       const dead = ctx.deadMoney?.(p) || 0; // franchise: cutting him leaves dead money on the cap

@@ -72,6 +72,21 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
    running uses mocap).
 6. **Performance check on the owner's Mac** (60 fps target) after all of this.
 
+**Progress (Dec 10 2026, all merged to main):**
+- 1 done: `hud.tdGraphic` (every layout / ticker / size checked: `tools/shots/td-graphic.mjs`), the crowd cut-away
+  (`renderer.crowdShot`, `tools/shots/td-sequence.mjs`).
+- 2 done: chest / sleeve / collar patches and the captain C on the new body (`PATCHES=1 node tools/shots/pose-live.mjs ...`).
+- 3 done: the nearest official takes the ball from the carrier, jogs it to the spot and sets it down; a 3-man chain crew walks with
+  the gear (the back pole now marks where the series started); staggered get-ups; four teammates mob the scorer
+  (`tools/shots/between-plays.mjs`). Only shows in games with a human (CPU-only games wait 0.7 s between plays).
+- 4 done: breakaway camera (`tools/shots/breakaway-cam.mjs`). Speed check (`node tools/breakaway.mjs`): ratings already separate
+  players about right (a chaser 5+ SPD faster closes ~1 yd/s, a runner 20+ faster pulls away ~1.5 yd/s), so speeds are unchanged.
+- 5 tried, nothing shipped: CMU has no football backpedal / shuffle / cut clips (its backward and sideways walks barely move the
+  arms; details in `tools/mocap.mjs`). The 100STYLE set (CC BY 4.0, crouched walks / runs backwards and sideways) would fit, but
+  zenodo.org is blocked in the cloud container: allow that host for a session (or download it on the Mac) to try it.
+  `tools/shots/move-film.mjs` films one player moving in any animation, for judging this.
+- 6 open: needs the owner's Mac (below).
+
 **The owner said NO to:** changing the field's green to match the old game ("it's just like that back then"), floating in-stadium
 callouts like "4TH DOWN!", a soundtrack / menu music (not for now). The 15 phone photos (IMG_3679-3696) in Drive are for something
 else: ignore them.

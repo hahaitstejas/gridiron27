@@ -23,6 +23,13 @@ const CLIPS = [
   { name: 'run_fast', file: '016/16_46.bvh', kind: 'cycle' },
   { name: 'run_straight', file: '102/102_05.bvh', kind: 'cycle' },
   { name: 'run_open', file: '078/078_12.bvh'.replace('078/078_', '078/78_'), kind: 'cycle' },
+  // Tried for the backpedal / shuffle (Dec 2026, HANDOFF step 5) and left out: CMU has no football backpedal or shuffle. Its
+  // backward / sideways walks are casual and nearly still above the hips (arm pitch swing: 141_31 walk backwards 0.25 rad,
+  // 141_33 sideways foot to foot 0.07, vs 0.9 for a run), so layering them on the game's low poses changed nothing you could
+  // see. 136_11 / 136_12 (crouched backwards) have no clean footfalls; 127_13 / 127_14 (run side step) are one step each.
+  // A better source would be the 100STYLE set (CC BY 4.0: crouched forwards / backwards / sidesteps), on zenodo.org.
+  // { name: 'backpedal', file: '141/141_31.bvh', kind: 'cycle', dir: 'back' },
+  // { name: 'shuffle', file: '141/141_33.bvh', kind: 'cycle', dir: 'side' },
 ]
 
 // ---------- BVH ----------
@@ -167,12 +174,15 @@ function processCycle(spec) {
   // Half cycles between alternating footfalls: left → right is phase 0..0.5, right → left is 0.5..1.
   const halves = [[], []];
   let dist = 0, time = 0;
+  const travel = [0, 0, 0]; // where the hips went, in the actor's own frame (+x his right, +z forward)
   for (let k = 0; k + 1 < touch.length; k++) {
     const [a, fa] = touch[k], [z, fz] = touch[k + 1];
     if (fa === fz) continue;
     const T = (z - a) * b.dt;
     if (T < 0.12 || T > 1.3) continue;
     halves[fa].push({ a, z });
+    const tv = mv(poseFrom(P[a], J, legScale, 0).H, sub(P[z][J.Hips], P[a][J.Hips]));
+    for (let q = 0; q < 3; q++) travel[q] += tv[q];
     dist += Math.hypot(P[z][J.Hips][0] - P[a][J.Hips][0], P[z][J.Hips][2] - P[a][J.Hips][2]) * legScale; time += T;
   }
   if (!halves[0].length && !halves[1].length) throw new Error(`${spec.name}: no footfalls (touchdowns ${touch.map((t) => t.join(':')).join(' ')})`);
@@ -198,8 +208,12 @@ function processCycle(spec) {
   // rootY relative to the cycle's mean (the bob), not to the standing height.
   const mY = acc.reduce((s, r) => s + r[0], 0) / N;
   for (const r of acc) r[0] -= mY;
-  console.log(`${spec.name.padEnd(6)} ${spec.file}: ${cycles.length} half-cycles, ${speed.toFixed(2)} yd/s, cycle ${T.toFixed(2)} s`);
-  return { name: spec.name, kind: 'cycle', speed: +speed.toFixed(3), cycle: +T.toFixed(3), samples: acc.map((r) => r.map((v) => Math.round(v * 1e4) / 1e4)) };
+  const tl = Math.hypot(travel[0], travel[2]) || 1;
+  console.log(`${spec.name.padEnd(6)} ${spec.file}: ${cycles.length} half-cycles, ${speed.toFixed(2)} yd/s, cycle ${T.toFixed(2)} s, travel right ${(travel[0] / tl).toFixed(2)} fwd ${(travel[2] / tl).toFixed(2)}`);
+  const clip = { name: spec.name, kind: 'cycle', speed: +speed.toFixed(3), cycle: +T.toFixed(3), samples: acc.map((r) => r.map((v) => Math.round(v * 1e4) / 1e4)) };
+  // Which way a sideways clip goes (+1 = the actor's right): the game mirrors it for the other way.
+  if (spec.dir) Object.assign(clip, { dir: spec.dir, right: Math.sign(travel[0]) || 1 });
+  return clip;
 }
 
 /**

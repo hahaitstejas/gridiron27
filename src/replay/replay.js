@@ -4,7 +4,7 @@
 import { STEP } from '../core/constants.js';
 
 const PF = 11; // floats per player per frame: x z facing anim animT state vx vz move moveT cycle
-const BF = 11; // ball: x y z vx vy vz spin state carrier possTeam -
+const BF = 17; // ball: x y z vx vy vz spin state carrier possTeam - | target x z, intended, T, t, resolved, kind
 
 export class ReplayRecorder {
   constructor() { this.reset(); }
@@ -43,6 +43,9 @@ export class ReplayRecorder {
     const b = sim.ball, o = n * PF;
     f[o] = b.x; f[o + 1] = b.y; f[o + 2] = b.z; f[o + 3] = b.vx || 0; f[o + 4] = b.vy || 0; f[o + 5] = b.vz || 0;
     f[o + 6] = b.spin || 0; f[o + 7] = this.str(b.state); f[o + 8] = b.carrier ?? -1; f[o + 9] = sim.possTeam;
+    // The flight (Dec 2026): where the pass / kick comes down and when, so replays show reaches, jump balls and catches.
+    f[o + 11] = b.target ? b.target.x : NaN; f[o + 12] = b.target ? b.target.z : NaN; f[o + 13] = b.intended ?? -1;
+    f[o + 14] = b.T ?? 0; f[o + 15] = b.t ?? 0; f[o + 16] = (b.resolved ? 1 : 0) + 2 * (this.str(b.kind) + 1);
     this.frames.push(f);
   }
 
@@ -103,6 +106,13 @@ export class ReplayPlayer {
     B.x = b[o]; B.y = b[o + 1]; B.z = b[o + 2];
     B.vx = b[o + 3]; B.vy = b[o + 4]; B.vz = b[o + 5]; B.spin = b[o + 6];
     B.state = s(b[o + 7]); B.carrier = b[o + 8]; g.possTeam = b[o + 9];
+    if (b.length > o + 16) {
+      const tx = b[o + 11];
+      if (Number.isNaN(tx)) B.target = null;
+      else { B.target = B.target || { x: 0, z: 0 }; B.target.x = tx; B.target.z = b[o + 12]; }
+      B.intended = b[o + 13]; B.T = b[o + 14]; B.t = b[o + 15];
+      const k = b[o + 16]; B.resolved = (k % 2) === 1; B.kind = s(Math.floor(k / 2) - 1);
+    }
     return fi - i;
   }
 

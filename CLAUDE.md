@@ -661,7 +661,7 @@ height), a little bulk out along the normal, ribs and darker bound edges. The je
   re-fits. Skipped while a real rush move (`moveVis`) shows.
 - Jump balls (Dec 2026): a pass with a man from each side within 1.5 yd of where it comes down (`jump` in drawPlayer) sends both up
   (`reachForBall(..., contested)`): the receiver and the defender jump, highest as the ball arrives (`b.T - b.t`), scaled by how
-  high it comes in (none for a ball at the chest). Live only: replays don't keep the ball's target. Checked by freezing a live pass and
+  high it comes in (none for a ball at the chest). Replays show it too (the frames keep the flight). Checked by freezing a live pass and
   placing the ball and a defender by hand (docs/renders/jump-ball-2026-12-10.jpg): high CPU jump balls are rare.
 - `limp()`: tacklers keep their arms wrapped (no arm kick), the ball arm keeps its cradle, joint limits (elbows / knees bend one way, <= 2.6 rad), overshoot clamp 0.9.
 - Tools: `tools/shots/anim-metrics.mjs [secs]` (ball-to-hand distances in a live CPU game; don't edit files while it runs: Vite reloads the page) and `tools/shots/filmstrip.mjs <event> [frames] [pre] [step]` (slow-motion replay frames around a catch / interception / tackle / sack). Measured: carry ball-to-hand median 0.32 -> 0.17 yd (the ball center sits along the forearm, ~0.15 from the hand by design).
@@ -1007,7 +1007,8 @@ nothing until the clips exist), Commentary volume, Commentary subtitles (`hud.ca
 move, ball) from the snap to the end of the play; the session keeps the last one (`session.lastReplay`, not
 recorded in `fast` mode). `ReplayPlayer.seek(t)` fills a ghost sim (`.ghost`) that `GameRenderer.drawSim()`
 draws as usual; `renderReplay()` is an orbit camera around `player.focus()`. Opened with RS click between plays
-or from the pause menu (app state `replay`).
+or from the pause menu (app state `replay`). Since Dec 2026 each frame also keeps the ball's flight (target x / z, intended
+receiver, `T`, `t`, resolved, kind), so catches, reaches and jump balls look the same in a replay as live.
 
 Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `carrier`, `qb_pass`,
 `rush`, `man`, `zone`, `pursue`, `ball`, …) that the AI modules interpret. Ratings drive everything via

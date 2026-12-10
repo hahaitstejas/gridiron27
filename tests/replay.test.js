@@ -49,4 +49,33 @@ describe('instant replay', () => {
     for (const name of used) expect(typeof g[name], `ghost.${name}`).toBe('function');
     expect(g.toLocal(4, 2)).toEqual(sim.toLocal(4, 2));
   });
+
+  it('keeps the ball flight (target, intended, time to the catch) for replays', () => {
+    const pass = listOffPlays().find((p) => !p.run && p.routes);
+    let found = false;
+    for (let seed = 1; seed < 12 && !found; seed++) {
+      const sim = new PlaySim({ rng: new RNG(seed), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: pass, defPlay: listDefPlays()[0], humanTeam: null });
+      const rec = new ReplayRecorder();
+      sim.snap(); rec.capture(sim);
+      let n = 0, at = -1, want = null;
+      while (!sim.finished && n < 4000) {
+        sim.tick(STEP, null); rec.capture(sim); n++;
+        const b = sim.ball;
+        if (at < 0 && b.state === 'air' && b.target && b.t > 0.2) { at = n; want = { tx: b.target.x, tz: b.target.z, i: b.intended, T: b.T, t: b.t, kind: b.kind }; }
+      }
+      if (at < 0) continue;
+      const pl = new ReplayPlayer(rec.take());
+      pl.seek(at * STEP - 1e-9);
+      const B = pl.ghost.ball;
+      expect(B.target.x).toBeCloseTo(want.tx, 3);
+      expect(B.target.z).toBeCloseTo(want.tz, 3);
+      expect(B.intended).toBe(want.i);
+      expect(B.T).toBeCloseTo(want.T, 4);
+      expect(B.t).toBeCloseTo(want.t, 4);
+      expect(B.kind).toBe(want.kind);
+      expect(B.resolved).toBe(false);
+      found = true;
+    }
+    expect(found).toBe(true);
+  });
 });

@@ -257,18 +257,76 @@ def decal_patch(kind, side, yc, hw, hh, nx, ny, xc=0.0):
             top = sorted(bones.items(), key=lambda e: -e[1])[:4]; tw = sum(w_ for _, w_ in top) or 1
             top += [(0, 0.0)] * (4 - len(top))
             DEC['si'] += [b_ for b_, _ in top]; DEC['sw'] += [w_ / tw for _, w_ in top]
-            u = 1 - gx / (nx - 1) if side > 0 else gx / (nx - 1)
-            v = 1 - gy / (ny - 1) if (side > 0 or kind >= 1) else gy / (ny - 1)
+            if kind >= 3: u, v = gx / (nx - 1), gy / (ny - 1)  # patches: straight into the patch atlas cell
+            else:
+                u = 1 - gx / (nx - 1) if side > 0 else gx / (nx - 1)
+                v = 1 - gy / (ny - 1) if (side > 0 or kind >= 1) else gy / (ny - 1)
             DEC['uv'] += [u, v]; DEC['kind'].append(kind)
     for gy in range(ny - 1):
         for gx in range(nx - 1):
             a_ = base + gy * nx + gx; b_ = a_ + 1; c_ = a_ + nx; d_ = c_ + 1
             DEC['idx'] += ([a_, b_, c_, b_, d_, c_] if side > 0 else [a_, c_, b_, b_, c_, d_])
+def sleeve_patch(kind, sgn, yc, hz, hh, nz, ny):
+    """A patch on the outside of the upper arm (wearer's left = +x, right = -x): the grid runs over (z, y) and is dropped
+    along x onto the sleeve, like tools/buildhuman.mjs sleevePatch."""
+    base = len(DEC['pos']) // 3
+    arm = lambda v: P[v].x * sgn > Bk['shX'] - 0.03  # the sleeve: outside the shoulder joint (the outermost hit wins)
+    tris = [t for t in JT if all(arm(v) for v in t) and min(P[v].y for v in t) < yc + hh + 0.06 and max(P[v].y for v in t) > yc - hh - 0.06]
+    vs = sorted({v for t in tris for v in t})
+    band = [v for v in vs if abs(P[v].y - yc) < hh] or vs
+    zc = (min(P[v].z for v in band) + max(P[v].z for v in band)) / 2 if band else 0.0  # the arm's middle at the patch's height
+    miss = [0]; xs = []
+    for gy in range(ny):
+        for gz in range(nz):
+            z = zc - hz + 2 * hz * gz / (nz - 1); y = yc - hh + 2 * hh * gy / (ny - 1)
+            hit = None
+            for t in tris:
+                P0, P1, P2 = (P[v] for v in t)
+                d = (P1.y - P2.y) * (P0.z - P2.z) + (P2.z - P1.z) * (P0.y - P2.y)
+                if abs(d) < 1e-12: continue
+                w0 = ((P1.y - P2.y) * (z - P2.z) + (P2.z - P1.z) * (y - P2.y)) / d
+                w1 = ((P2.y - P0.y) * (z - P2.z) + (P0.z - P2.z) * (y - P2.y)) / d
+                w2 = 1 - w0 - w1
+                if w0 < -1e-6 or w1 < -1e-6 or w2 < -1e-6: continue
+                xx = w0 * P0.x + w1 * P1.x + w2 * P2.x
+                if hit is None or xx * sgn > hit[0] * sgn: hit = (xx, t, (w0, w1, w2))
+            if hit is None:
+                miss[0] += 1
+                v = min(vs, key=lambda v: (P[v].z - z) ** 2 + (P[v].y - y) ** 2)
+                hit = (P[v].x, (v, v, v), (1, 0, 0))
+            xx, t, ws = hit
+            bk = [sum(ws[k] * BULK[t[k]][c] for k in range(3)) for c in range(3)]
+            xs.append(xx)
+            DEC['pos'] += [xx + sgn * 0.004, y, z]; DEC['bulk'] += bk; DEC['pad'] += [0.0, 0.0, 0.0]
+            bones = {}
+            for k in range(3):
+                for b_, w_ in W[t[k]]: bones[b_] = bones.get(b_, 0) + w_ * ws[k]
+            top = sorted(bones.items(), key=lambda e: -e[1])[:4]; tw = sum(w_ for _, w_ in top) or 1
+            top += [(0, 0.0)] * (4 - len(top))
+            DEC['si'] += [b_ for b_, _ in top]; DEC['sw'] += [w_ / tw for _, w_ in top]
+            # seen from the wearer's left (+x) the viewer's right is -z; from his right (-x) it is +z
+            DEC['uv'] += [1 - gz / (nz - 1) if sgn > 0 else gz / (nz - 1), gy / (ny - 1)]; DEC['kind'].append(kind)
+    print('sleeve patch', kind, 'misses', miss[0], 'x', round(min(xs), 3), round(max(xs), 3))
+    for gy in range(ny - 1):
+        for gz in range(nz - 1):
+            a_ = base + gy * nz + gz; b_ = a_ + 1; c_ = a_ + nz; d_ = c_ + 1
+            DEC['idx'] += ([a_, c_, b_, b_, c_, d_] if sgn > 0 else [a_, b_, c_, b_, d_, c_])
 shAbs = hipH + Bk['shY']
 NAME_Y = collarY - 0.13
 decal_patch(0, 1, shAbs - 0.20, 0.15, 0.115, 22, 18)          # front number
 decal_patch(1, -1, NAME_Y - 0.215, 0.165, 0.15, 26, 22)       # back number, under the name plate
 decal_patch(2, -1, NAME_Y, 0.17, 0.05, 30, 8)                 # name plate across the shoulders
+# Patches (kinds 3..7 = left chest, right chest, left sleeve, right sleeve, collar; left / right are the wearer's, his left is
+# +x): the uniform's chest / sleeve / collar patches and the captain's C (it takes the right chest). Placed for this body by eye
+# with tools/shots/pose-live.mjs: chest patches high on the plates beside the V-neck, clear of the front number.
+PATCH_Y = float(os.environ.get('G27_PATCH_Y', '-0.035')); PATCH_X = float(os.environ.get('G27_PATCH_X', '0.13'))
+decal_patch(3, 1, shAbs + PATCH_Y, 0.04, 0.045, 12, 12, PATCH_X)    # left chest
+decal_patch(4, 1, shAbs + PATCH_Y, 0.04, 0.045, 12, 12, -PATCH_X)   # right chest (captain)
+SLEEVE_Y = float(os.environ.get('G27_SLEEVE_Y', '-0.05'))  # this body's sleeve is short (outside: ~0.1 yd below the shoulder)
+sleeve_patch(5, 1, shAbs + SLEEVE_Y, 0.034, 0.034, 12, 12)          # left sleeve
+sleeve_patch(6, -1, shAbs + SLEEVE_Y, 0.034, 0.034, 12, 12)         # right sleeve
+vtip = float(os.environ.get('G27_VTIP', str(waistY + 0.83 * (collarY - waistY))))
+decal_patch(7, 1, vtip - 0.047, 0.043, 0.04, 12, 12)                 # under the V-neck
 print('decals:', len(DEC['kind']), 'points')
 
 # ---------- write (the same layout as tools/buildhuman.mjs) ----------

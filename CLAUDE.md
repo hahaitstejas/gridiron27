@@ -625,7 +625,11 @@ folded into the 13, a region per vertex from the piece it came from, `part` left
 pants-stripe / face coordinates in `body`, the lineman build in `bulk`, flat printed-number / name patches in `decals` (dropped onto the shirt along z: the shader's angle-based print bent the back number and name); then `node tools/lod-human-b.mjs` = the sideline LOD, 30%: frame cost ~2.88M triangles, same as the old body). players.js `loadHuman` loads it by default (`?model=a` or
 localStorage `g27.model` = 'a' = the old buildhuman.mjs body) and then hides the rigid cleats (its own are in the mesh), turns off
 the undershirt layer / shell tuck (`m.userData.layer`) and the old body's hip / thigh take-in (`BODY_UNIFORMS.takeIn` = 0: it made
-the new legs sticks). Helmet = the game's own (same CC0 helmet). Arm-motion check: `node tools/shots/arm-motion.mjs [secs]`
+the new legs sticks).
+Patches on the new body (Dec 2026): the export also writes the patch decals, kinds 3..7 (left / right chest `PATCH_Y` / `PATCH_X`, left /
+right sleeve `sleeve_patch`: a grid dropped along x onto the outside of the short sleeve at `SLEEVE_Y`, collar under the V at `G27_VTIP`),
+uv straight into the 6-cell patch atlas. Check: `PATCHES=1 node tools/shots/pose-live.mjs B stand:0:QB:chest stand:0:QB:sleeveL
+stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; close views chest / back2 / sleeveL / sleeveR). Helmet = the game's own (same CC0 helmet). Arm-motion check: `node tools/shots/arm-motion.mjs [secs]`
 (`players.onPose` hook).
 
 ### Ball in the hands, catches, limp-limb fixes (animation pass 1)

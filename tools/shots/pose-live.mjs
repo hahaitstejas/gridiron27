@@ -1,6 +1,6 @@
 // node tools/shots/pose-live.mjs <prefix> anim[:t[:slot[:view]]] ... : like poses.mjs, but the game keeps animating (session.tick stubbed,
 // sim.state 'live'), so live-only poses and moving hands show; logs each pose's arm / leg angles and the foot bone's spot.
-// Env: URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot).
+// Env: URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot), PATCHES=1 (chest / sleeve patches on).
 import { createRequire } from 'module';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('playwright');
@@ -19,6 +19,10 @@ for (let i = 0; i < 3000; i++) {
   if (await pg.evaluate(() => { const s = __g27.session; return s.match.phase === 'scrimmage' && s.sim?.state === 'presnap' && s.state === 'presnap'; })) break;
 }
 await pg.waitForTimeout(1500);
+// PATCHES=1: every uniform gets chest / sleeve patches too (the collar's league logo and the captain's C are always on).
+if (process.env.PATCHES) await pg.evaluate(() => { for (const t of __g27.session.teams) for (const k of ['home', 'away', 'alt']) {
+  t.uniforms ||= {}; t.uniforms[k] = { ...(t.uniforms[k] || {}), patches: { left_chest: { logo: 'team_logo' }, left_sleeve: { logo: 'team_logo' }, right_sleeve: { logo: 'league_logo' } } }; }
+  const pr = __g27.renderer.players; pr.colorsKey = ''; pr._patchKey = null; pr.setColors(__g27.session.sim, __g27.session.teams); });
 await pg.evaluate(() => { const s = __g27.session; s.tick = () => {}; s.update && (s.update = () => {}); __g27.speed = 1; s.sim.state = 'live'; });
 for (const item of list) {
   const [anim, t, slot = 'X', view = 'side'] = item.split(':');
@@ -29,7 +33,10 @@ for (const item of list) {
     p.anim = anim; p.animT = +t || 0; p.state = anim === 'down' ? 'down' : 'active';
     window.__poseP = p;
     const r = __g27.renderer.rig;
-    r.debug = view === 'front' ? { p: [4.5, 1.1, 20.01], l: [0, 0.95, 20] } : view === 'back' ? { p: [-4.5, 1.1, 20.01], l: [0, 0.95, 20] } : { p: [0.01, 1.1, 24.5], l: [0, 0.95, 20] };
+    // close views for patches / prints: chest, back2 (upper back), sleeves (sleeveL / sleeveR = the wearer's left / right)
+    const CLOSE = { chest: { p: [1.45, 1.5, 20.02], l: [0, 1.42, 20] }, back2: { p: [-1.45, 1.5, 20.02], l: [0, 1.42, 20] },
+      sleeveL: { p: [0.35, 1.48, 18.6], l: [0, 1.4, 20] }, sleeveR: { p: [0.35, 1.48, 21.4], l: [0, 1.4, 20] } };
+    r.debug = CLOSE[view] || (view === 'front' ? { p: [4.5, 1.1, 20.01], l: [0, 0.95, 20] } : view === 'back' ? { p: [-4.5, 1.1, 20.01], l: [0, 0.95, 20] } : { p: [0.01, 1.1, 24.5], l: [0, 0.95, 20] });
   }, [anim, t, slot, view]);
   await pg.waitForTimeout(900);
   await pg.evaluate(([anim, t]) => { const p = window.__poseP; p.anim = anim; p.animT = +t || 0; window.__holdT = +t || 0; }, [anim, t]);

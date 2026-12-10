@@ -28,10 +28,18 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   for credit).
 - **Personal content** (real names, logos, photos) stays in git-ignored `public/local/` only. Never commit it.
 - **The sim is pure and deterministic:** `src/core`, `sim`, `ai`, `game`, `data` have no DOM / Three.js and no `Math.random()`.
-- **Before each commit:** `npx vitest run` (188 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
+- **Before each commit:** `npx vitest run` (195 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
   (fails on console errors). Gameplay changes also need `npm run sim -- --plays 2000` and `npm run bot` (targets in CLAUDE.md).
 - **Never touch the helmet** ("the helmet is good, stop touching it"). Confirm dialogs always start on No.
 - Update CLAUDE.md when you add or change a system.
+
+## Dec 10 2026 run (docs/plan-2026-12-10.md, all done and on main)
+Replays keep the ball's flight; shared draft classes (Community Files, My Draft Classes, New Franchise option; the owner runs
+`supabase/extras3.sql` once for uploads); black-flash fix (bad-pixel scrub before bloom + NaN pose guard: ask the owner whether
+Quick Play still flashes on their Mac); thrown penalty flags; HB screens (linemen release and wall); rally towels; breath vapor in
+snow; thicker arms; leather ball; sharper shadows; pylon replay angle; QB cadence gestures; new franchises reset depth charts best
+first; the player card's Overall tile scales every rating. Regression after it: sim 2000 plays and 8 full games clean, bot and fuzz
+clean, all three builds OK.
 
 ## Where we are (all merged to main, last commit `5e36b7c`)
 1. **New player model is the game's default body** (Dec 3). Built in Blender by script (`tools/blender/build_player.py` →

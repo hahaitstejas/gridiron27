@@ -16,6 +16,7 @@ import { CameraRig } from './camera.js';
 import { FieldLines } from './lines.js';
 import { Precipitation } from './weather.js';
 import { Breath } from './breath.js';
+import { TurfSpray } from './spray.js';
 import { makeBall } from './ball.js';
 import { Presentation } from './presentation.js';
 import { KickAim } from './kickAim.js';
@@ -97,6 +98,7 @@ export class GameRenderer {
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
     this.breath = new Breath(scene); // breath vapor in snow games
+    this.spray = new TurfSpray(scene); // turf kicked up by cuts and tackles
 
     this.ball = makeBall(); // pointed leather ball with laces (render/ball.js)
     this.ball.castShadow = true;
@@ -215,6 +217,7 @@ export class GameRenderer {
     this.renderer.toneMappingExposure = look.exposure * EXPOSURE_K;
     this.precip.set(c.type, c.wind, c.holiday || null);
     this.breath.set(c);
+    this.cond = c; this.spray.set(c, this._surface);
     this.baseExposure = look.exposure * EXPOSURE_K;
     this.cond = c;
   }
@@ -417,6 +420,7 @@ export class GameRenderer {
     if (pr?.bench && players.extra !== pr.bench) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); }
     players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
     { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
+    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0) this.spray.watch(sim, sdt); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
     // Ball
     const b = sim.ball;
     const bm = this.ball;

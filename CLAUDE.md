@@ -987,6 +987,9 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   front pylon of the goal line the play ended nearest, turning and zooming to follow the ball; plays ending at the goal line open on it.
 - QB cadence (players.js stance_qb, `CADENCE` from renderer: `session.presnapT`, `session.cpuSnapIn()`): right after the line sets he
   points out the middle linebacker; in the gun the last 0.6 s before a CPU snap he kicks his heel and claps for the ball.
+- Turf spray (Dec 2026, render/spray.js `TurfSpray`): hard cuts at speed (direction turned > ~30 deg above 4.5 yd/s) and bodies hitting
+  the ground (anim into `down`) kick up bits of the surface: grass clippings, black rubber pellets on artificial turf (`sim.surface`), snow
+  puffs, rain splashes; one Points pool, ballistic bits that land and fade; read from motion, so replays get it too.
 - Penalty flag (Dec 2026): the official nearest the fouling player (`flag` event `player`) throws it: presentation.js `flagThrow` →
   renderer `showFlag` / `updateFlag`: out of his raised hand, a tumbling lob to about a yard from the player, then flat on the turf
   (a knotted yellow cloth, `this.flag` group). No official placed = it just lands there.

@@ -1120,6 +1120,14 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   was 0.6 / ~57 deg: front light looked flat / 2D), so shadows run across the turf and bodies get a lit and a shaded side; fill
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium
   `setPool`, `pool` per time: day 0.15, dusk 0.6, night 1) and a stronger mowing sheen; night fog is a lighter haze over the bowl.
+- Breakaway camera (Dec 2026, HANDOFF step 4): a scrimmage ball carrier 12+ yds past the line with nobody within 6 yds in front
+  (main.js `breakaway`, side kept in `breakSide`) turns the broadcast camera (only that mode) into a low chase shot from the side
+  (camera.js phase 'breakaway': 9 back, 6.5 to the side (the field side when he is within 13 of a sideline), 2.6 up, 50 deg) until the play is over; `sim.camDir` stays, so the stick
+  doesn't change. Film: `node tools/shots/breakaway-cam.mjs <dir>`.
+  Speed check (`node tools/breakaway.mjs`, measured before changing anything; nothing changed): top speed 3.5 + SPD x 0.0718
+  (SPD 56 7.5, 90 10.0, 99 10.6 yd/s), the carrier runs at 95% of it with the ball (play.js) and ~92% in the open. Open-field
+  chases (carrier 12+ past the line, a pursuer behind him within 8): a chaser 5+ SPD faster closes ~1 yd/s, equal speed about
+  holds, a runner 20+ faster pulls away ~1.5 yd/s.
 - Camera: broadcast presnap 10.5 back / 4.6 up (was 15 / 7.2), live 12 / 5.6. Dev: `window.__g27.renderer.rig.debug = { p, l }`.
 - Stands (stadium.js `standMat` shader): seat treads in the seat color, darker risers so rows read, concrete stair aisles every `AISLE` 12
   yds (`AISLE_W` 1.5, painted step edges) and dark tunnel mouths in the lower `TUNNEL_ROWS`; `gap()` keeps fans out of both.

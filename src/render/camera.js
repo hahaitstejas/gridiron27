@@ -87,6 +87,16 @@ export class CameraRig {
           fov = 50;
           break;
         }
+        if (phase === 'breakaway') {
+          // A runner in the open (main.js `breakaway`): a low chase shot from one side (the field side when he's near a sideline), about 9 yds behind and 6 to
+          // the side, just over helmet height, looking a little ahead of him, so the pursuit behind him is in frame and you
+          // can see whether he pulls away.
+          const side = focus.side || 1;
+          p.set(focus.x - dir * 9, 2.6, Math.max(-25.5, Math.min(25.5, focus.z + side * 6.5)));
+          l.set(focus.x + dir * 4, 1.0, focus.z * 0.9);
+          fov = 50;
+          break;
+        }
         // Broadcast: high behind the offense, pulling back when the ball is in the air.
         // Low and tight like a TV game: just above helmet height behind the quarterback at the line, easing up and
         // back once the ball is snapped and further when it's thrown deep.

@@ -290,6 +290,8 @@ let replay = null; // instant replay viewer state
 let celWheel = null; // the touchdown celebration picker (RS)
 let firstHelp = 0; // first game in this browser: session.plays count at which the quick-start card hides (0 = not shown)
 let artView = false;
+let breakSide = 1; // ...on the side of the field he was nearer when it started (kept, so the shot never swaps sides)
+let breakaway = null; // the PlaySim whose ball carrier broke into the open (renderer camera 'breakaway': a low chase from the side)
 let fgBroke = null; // the field-goal PlaySim whose kick was blocked / fumbled (camera back to broadcast)
 let artSim = null, artReleased = false; // RT play art needs a fresh press at the line (see the render loop) // RT play art: the camera pulls back over the whole field
 let autoReplayPending = false; // a big play just happened: show it once the play is over
@@ -1406,6 +1408,20 @@ function frameBody(now) {
       // Once the kick is away the camera rides behind the ball to the posts (the reference video's follow shot).
       const kb = sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'air') ? sim.ball : null;
       focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
+    }
+    // Breakaway (Dec 2026, HANDOFF step 4: the 2004-era clips): once a ball carrier on a scrimmage play is 12+ yds past the line with
+    // nobody within 6 yds in front of him, the broadcast camera drops into a low chase shot from the side, behind him with the
+    // pursuit in frame, until the play is over. Stays put for a human runner's stick (sim.camDir is unchanged).
+    if (sim && sim.state === 'live' && breakaway !== sim && !sim.isKick && camPhase === 'live' && renderer.rig.mode === 'broadcast'
+      && sim.ball.state === 'held' && sim.ball.carrier >= 0 && !session.watching) {
+      const c = sim.players[sim.ball.carrier];
+      const past = (c.x - sim.losX) * sim.dir;
+      if (past > 12 && c.state === 'active' && !sim.players.some((d) => d.team !== c.team && d.state === 'active'
+        && (d.x - c.x) * sim.dir > -0.5 && Math.hypot(d.x - c.x, d.z - c.z) < 6)) { breakaway = sim; breakSide = (c.z >= 0 ? 1 : -1) * (Math.abs(c.z) > 13 ? -1 : 1); } // near a sideline: from the field side (not among the bench)
+    }
+    if (breakaway === sim && sim && (sim.state === 'live' || sim.state === 'dead') && renderer.rig.mode === 'broadcast' && camPhase !== 'fg') {
+      camPhase = 'breakaway';
+      focus = { x: b.x, z: b.z, side: breakSide };
     }
     // The home crowd gets on its feet when the visitors are at the line on a big down (penalties.js crowdNoise).
     const noise = !live && !session.practice ? crowdNoise(m) : 0;

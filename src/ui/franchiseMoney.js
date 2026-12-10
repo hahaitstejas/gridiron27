@@ -3,7 +3,8 @@ import { payroll, money, marketValue } from '../franchise/contracts.js';
 import { ensurePicks, picksOf, pickLabel, pickValue, expectedSlot, evaluateDeal, executeDeal, dealText, pickKey, tradeAssets, cheapestPackage } from '../franchise/trades.js';
 import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
 import { logTransaction, tradeDeadlinePassed } from '../franchise/franchise.js';
-import { canExtend, extStore, talksWith, offerExtension, PATIENCE } from '../franchise/negotiation.js';
+import { canExtend, extStore, talksWith, offerExtension, PATIENCE, isAdvanced, roomExtension } from '../franchise/negotiation.js';
+import { dealRoomScreen } from './dealRoom.js';
 import { actionsPanel } from './rosterEditor.js';
 import { notice, confirmBox } from './dialog.js';
 
@@ -50,6 +51,18 @@ function extensionPanel(ui, p, back, msg = null) {
   const t = talksWith(f, p, extStore(f));
   const done = (text) => { ui.save(); back(); ui.ctx.screens.root.querySelector('.league-status').textContent = text; };
   if (t.walked) { done(`${who(p)} won't talk extension again this season: he'll test free agency.`); return; }
+  if (isAdvanced(f)) {
+    dealRoomScreen(ui.ctx.screens, { f, teams: ui.teams, team, p, store: extStore(f), title: 'EXTENSION · STARTS NEXT SEASON',
+      onMove: (move) => {
+        const r = roomExtension(f, ui.teams, team, p, move);
+        if (r.result === 'accept') logTransaction(f, `${team.abbr} extend ${p.pos} ${who(p)}: ${r.talks.done.years} yr, ${money(r.talks.done.salary)} a year from next season${r.talks.done.bonus ? ` (${money(r.talks.done.bonus)} bonus)` : ''}`);
+        ui.save();
+        return r;
+      },
+      onDone: (res) => done(res === 'accept' ? `${who(p)} is extended: ${t.done.years} yr at ${money(t.done.salary)} a year from next season.` : `${who(p)} won't talk extension again this season.`),
+      onBack: () => { ui.save(); back(); } });
+    return;
+  }
   const offer = (salary, years) => () => {
     const r = offerExtension(f, ui.teams, team, p, { salary, years });
     if (r.result === 'accept') logTransaction(f, `${team.abbr} extend ${p.pos} ${who(p)}: ${years} yr, ${money(r.talks.done.salary)} a year from next season`);

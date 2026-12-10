@@ -515,6 +515,18 @@ rounds}, history[], seed, offseason{step, …} }`.
 - In-season extensions (negotiation.js `canExtend` / `offerExtension` / `applyExtension`): hub → Contracts & Cap, A on a player in
   the last year of his deal opens the same talks (own store per season, `f.extTalks[year]`); an accepted deal is booked as
   `p.ext = { salary, years }` (YRS shows 1+N) and takes over in `progressPlayers` when his contract runs out, so he skips re-signing.
+- Franchise style (Dec 2026, the owner's call): New Franchise / New Season start on a Basic / Advanced chooser (`FranchiseUI.styleChooser`,
+  `.fs-*`; also a "Franchise style" row in the settings) → `f.style` (negotiation.js `FRANCHISE_STYLES` / `franchiseStyle`: saves without
+  it are advanced). Basic = mostly games: no in-season extensions (`canExtend`), morale only drifts toward 70 (`updateMorale`), no
+  extension / trade demands, no practice injuries or weekly trade offers (`weekInBetween`); re-signing uses the old `talksPanel`.
+  Advanced = everything plus: personas (`personaOf(p)`, from the id: focus money / security / winning / loyalty + two trait words;
+  they weight morale: winners swing with results, money / security players in the last year past 40% of the season lose morale and
+  ask for an extension once (`p.wantsExt`, news), loyal ones settle faster) and the deal room (`ui/dealRoom.js`, `.dr-*`, re-signing
+  and extensions): the offer = base / signing bonus / years (`t.room`, opening 80% of his ask), `roomMoves` shows 4-5 `MOVES`
+  cards (raise base 5 / 10%, bonus, add / take off a year, trim, hold firm), `roomMove` → his answer (`roomValue`: the bonus counts
+  x1.1-1.4 by persona, years off, team mode, morale; accept at 0.985 of his ask) with patience (25-85, each miss costs) and interest
+  meters and persona lines. A bonus is spread over the deal (`capHit`; `p.bonusPer` from `resign` / `applyExtension`) and all that's
+  left is dead money on a cut (`deadSplit`). tests/franchiseStyle.test.js.
 - Trade AI (UPDATE 5.0): `teamMode(f, teams, ti)` = contend / middle / rebuild from the record (more weight as the season
   goes) and roster strength; `evaluateDeal` values incoming players by fit (need ×1.12, surplus ×0.82; rebuilders discount
   29+ year-olds ×0.7 and like youth, contenders like vets), picks ×1.15 for rebuilders / ×0.88 for contenders, guards a
@@ -655,6 +667,11 @@ stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; clos
 ### Thicker arms (Dec 2026)
 body.js `buildPos` (new body only): forearms ~20% and upper arms ~7% thicker around the arm's own axis (bind x = +-0.205, z = 0.033),
 weighted by how much of the vertex's skin is on the arm bones. Check: `node tools/shots/pose-live.mjs A stand:0:X:arms` (view `arms`).
+
+### Score banner (Dec 2026)
+hud.js `scoreBanner(session, word)` (`#scorebn`, CSS `.sb-*`): at the end of Q1 / Q3 (match message 'quarter') and CPU-game halftime (then the
+halftime card): both teams' slanted color panels with big logos and full names, records in tabs (franchise games), a dark center
+plate with END OF 1ST / HALFTIME over the score; sits above the scorebug (`placeTd(el)`), stat strips hidden while it's up.
 
 ### Necks (Dec 2026)
 body.js `buildPos` (new body only): the neck between the collar (bind y ~1.82) and the skull (~1.93) is ~30% wider and its back is pushed

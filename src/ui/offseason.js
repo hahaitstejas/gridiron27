@@ -1,7 +1,8 @@
 import { el } from './nav.js';
 import { cutDownScreen } from './franchiseMore.js';
 import { actionsPanel, playerTable } from './rosterEditor.js';
-import { talksWith, makeOffer, PATIENCE } from '../franchise/negotiation.js';
+import { talksWith, makeOffer, PATIENCE, isAdvanced, roomMove } from '../franchise/negotiation.js';
+import { dealRoomScreen } from './dealRoom.js';
 import { numberPicker } from './rosterEditor.js';
 import { logoCanvas } from '../render/logo.js';
 import { draftDayOffers, executeDeal, dealText } from '../franchise/trades.js';
@@ -91,7 +92,7 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
       const t = talksWith(f, p), tm = terms(p);
       const status = t.walked ? 'WALKED' : !keep[p.id] ? 'LET GO' : t.done ? 'SIGNED' : 'KEEP';
       return { p, team, cls: keep[p.id] && !t.walked ? 'hl' : '', cells: [`${p.first[0]}. ${p.last}`, p.pos, p.age, p.ovr, money(p.salary || 0), `${tm.years} yr ${money(tm.salary)}`, status],
-        act: () => talksPanel(ctx, ui, f, p, keep, i) };
+        act: () => (isAdvanced(f) ? roomPanel(ctx, ui, f, p, keep, i) : talksPanel(ctx, ui, f, p, keep, i)) };
     }),
     count: note ? `${note} · ${head}` : head,
     chips: [(() => { const sh = rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])); return sh.length ? `NEEDS ${sh.map(([pos, h, n]) => `${pos} ${h}/${n}`).join(' · ')}` : 'ROSTER SHAPE OK'; })()],
@@ -110,6 +111,17 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
       save(ctx); resignStep(ctx, ui, f);
     },
   });
+}
+
+/** Advanced franchises: the deal room (base salary, signing bonus, years; patience and interest). */
+function roomPanel(ctx, ui, f, p, keep, i) {
+  const team = ctx.teams[f.userTeam];
+  const t = talksWith(f, p);
+  if (t.walked || t.done) { resignStep(ctx, ui, f, i, t.walked ? `${who(p)} is testing free agency.` : `${who(p)} is signed: ${t.done.years} yr at ${money(t.done.salary)}.`); return; }
+  dealRoomScreen(ctx.screens, { f, teams: ctx.teams, team, p, store: null, title: 'RE-SIGN · CONTRACT OFFER',
+    onMove: (move) => { const r = roomMove(f, ctx.teams, team, p, move); if (r.result === 'accept') keep[p.id] = true; if (r.result === 'walk') keep[p.id] = false; save(ctx); return r; },
+    onDone: () => resignStep(ctx, ui, f, i, t.done ? `${who(p)} signs: ${t.done.years} yr, ${money(t.done.salary)} a year${t.done.bonus ? ` (${money(t.done.bonus)} bonus)` : ''}.` : `${who(p)} walked away: he'll test free agency.`),
+    onBack: () => resignStep(ctx, ui, f, i) });
 }
 
 /** Contract talks with one expiring player: offers at his ask / below it / with more or fewer years, or let him go. */

@@ -28,10 +28,11 @@ import { awardCareerGame } from './career.js';
 
 export const FRANCHISE_VERSION = 1;
 
-export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false }) {
+export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced' }) {
   const f = {
     version: FRANCHISE_VERSION,
     mode, // 'franchise' (seasons go on) | 'season' (one season: ends after the championship)
+    style: style === 'basic' ? 'basic' : 'advanced', // negotiation.js FRANCHISE_STYLES: basic = mostly games, advanced = in-season deals and morale
     name: name || `${teams[userTeam].city} ${teams[userTeam].name} ${mode === 'season' ? 'season' : 'franchise'}`,
     userTeam, year, firstYear: year, weeks: 18, week: 0, phase: 'regular',
     settings: { difficulty, quarterMinutes },
@@ -271,8 +272,10 @@ export function unavailableFor(teams, g, rng = null) {
 export function weekInBetween(f, teams) {
   const rng = new RNG((f.seed += 5));
   const rate = f.settings.injuryRate ?? 1;
+  const basic = f.style === 'basic';
   teams.forEach((t, ti) => {
-    for (const inj of weeklyHealth(t, rng, rate)) {
+    // Basic franchises have a quiet week: no practice injuries (game injuries still happen).
+    for (const inj of basic ? [] : weeklyHealth(t, rng, rate)) {
       const p = t.roster.find((q) => q.id === inj.rid);
       if (ti === f.userTeam && p) {
         addNews(f, `Practice: ${t.abbr} ${p.pos} ${p.first} ${p.last}, ${injuryLine(p.injury)}`, 'injury');
@@ -283,8 +286,9 @@ export function weekInBetween(f, teams) {
     // Morale from last week's result (byes: nothing).
     const g = (f.schedule[f.week] || []).find((x) => x.home === ti || x.away === ti);
     const won = g?.score ? (g.score[0] === g.score[1] ? null : (g.score[0] > g.score[1]) === (g.home === ti)) : null;
-    for (const p of updateMorale(f, t, g ? won : null, rng)) {
-      addNews(f, `${t.abbr} ${p.pos} ${p.first} ${p.last} has asked to be traded`, 'trade');
+    for (const p of updateMorale(f, t, g ? won : null, rng, ti === f.userTeam)) {
+      if (p.wantsExt === f.year && p.tradeRequest !== f.year) addNews(f, `${t.abbr} ${p.pos} ${p.first} ${p.last} wants to talk about a contract extension (Contracts & Cap)`, 'signing');
+      else addNews(f, `${t.abbr} ${p.pos} ${p.first} ${p.last} has asked to be traded`, 'trade');
     }
   });
   // Waivers clear at the end of the week (worst record claims first; unclaimed players become free agents).
@@ -317,7 +321,7 @@ export function weekInBetween(f, teams) {
     const t = teams[mv.team], p = mv.player;
     if (p.ovr >= 70) logTransaction(f, `${t.abbr} sign ${p.pos} ${p.first} ${p.last} (${p.ovr} OVR)${mv.released ? `; release ${mv.released.pos} ${mv.released.first} ${mv.released.last}` : ''}`);
   }
-  if (!tradeDeadlinePassed(f)) {
+  if (!basic && !tradeDeadlinePassed(f)) {
     const n = weeklyOffers(f, teams, rng).length;
     if (n) addNews(f, `Trade offers: ${n} for your players (Front Office → Trade Offers)`, 'trade');
   }

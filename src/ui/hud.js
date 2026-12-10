@@ -322,7 +322,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc]) e?.classList.add('hidden'); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn]) e?.classList.add('hidden'); clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -373,8 +373,14 @@ export class Hud {
     else if (k === 'final') this.banner('FINAL', msg.text, 99, 'final');
     else if (k === 'half' || k === 'twoMinute') {
       // Halftime: a human game gets the full halftime report screen (main.js); CPU-only games get the quick card.
-      if (k === 'half' && /half/i.test(msg.text) && !session.practice) { if (session.humanTeam === null) this.halfCard(session); return; }
+      if (k === 'half' && /half/i.test(msg.text) && !session.practice) {
+        if (session.humanTeam === null) { this.scoreBanner(session, 'HALFTIME', 3.6); clearTimeout(this._hcT); this._hcT = setTimeout(() => this.halfCard(session), 4000); }
+        return;
+      }
       this.banner(k === 'half' ? msg.text.split('!')[0].toUpperCase() : 'TWO-MINUTE WARNING', k === 'half' ? msg.text : '', 2.4, 'info');
+    } else if (k === 'quarter' && !session.practice) {
+      const q = /1st/.test(msg.text) ? '1ST' : /2nd/.test(msg.text) ? '2ND' : '3RD';
+      this.scoreBanner(session, `END OF ${q}`);
     } else if (k !== 'drive') this.ticker(msg.text); // drive summaries live in Pause → Play History
   }
 
@@ -558,9 +564,29 @@ export class Hud {
     this._tgB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, 4250);
   }
 
-  /** Keeps the scoring graphic just above the scorebug (its height differs per layout and with the league ticker). */
-  placeTd() {
-    const el = this._tdg;
+  /**
+   * Score banner at the end of a quarter / at halftime in CPU games (the user's Dec 10 reference, our own design): both teams'
+   * slanted color panels with big logos and the full team name on a dark foot strip, records in tabs (franchise games), and a
+   * dark center plate with the word (END OF 1ST / HALFTIME) over a big score. Away on the left like the scorebug. ~4.6 s.
+   */
+  scoreBanner(session, word, secs = 4.6) {
+    const m = session.match, [h, a] = m.teams;
+    const el = (this._sbn ||= (() => { const d = document.createElement('div'); d.id = 'scorebn'; d.className = 'hidden'; this.root.append(d); return d; })());
+    const recs = session.records;
+    const side = (t, i, cls) => `<div class="sb-team ${cls}" style="--tc:${t.colors?.primary || '#1f3a8a'};--tc2:${t.colors?.secondary || '#111'}">
+        <i class="sb-hatch"></i><img src="${this.logoFor(t)}" alt=""/>${recs ? `<span class="sb-rec">${recs[i]}</span>` : ''}
+        <span class="sb-name">${`${t.city || ''} ${t.name || ''}`.trim().toUpperCase()}</span></div>`;
+    el.innerHTML = side(a, 1, 'sb-l') + `<div class="sb-mid"><span class="sb-word">${word}</span>
+        <span class="sb-score"><b>${m.score[1]}</b><i></i><b>${m.score[0]}</b></span><span class="sb-brand">GRIDIRON 27</span></div>` + side(h, 0, 'sb-r');
+    this.placeTd(el);
+    el.classList.remove('hidden', 'show', 'out'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this._sbA); clearTimeout(this._sbB);
+    this._sbA = setTimeout(() => el.classList.add('out'), secs * 1000);
+    this._sbB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, secs * 1000 + 450);
+  }
+
+  /** Keeps the scoring graphic (or the score banner) just above the scorebug (its height differs per layout and with the league ticker). */
+  placeTd(el = this._tdg) {
     if (!el) return;
     const bug = this.$('scorebug');
     const r = bug && !bug.classList.contains('hidden') ? bug.getBoundingClientRect() : null;

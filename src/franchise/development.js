@@ -6,6 +6,7 @@
 //   player's game-day ratings a little (-3..+2) and very unhappy good players ask to be traded.
 import { overall, OVERALL_WEIGHTS } from '../data/positions.js';
 import { marketValue } from './contracts.js';
+import { personaOf } from './negotiation.js';
 
 const PHYS = ['speed', 'acceleration', 'agility', 'strength'];
 const clampR = (v) => Math.max(20, Math.min(99, Math.round(v)));
@@ -78,21 +79,44 @@ export function moraleBoost(p) {
   return m >= 85 ? 2 : m >= 75 ? 1 : m <= 25 ? -3 : m <= 40 ? -2 : m <= 52 ? -1 : 0;
 }
 
-/** Weekly morale update for a team after its game (won: true/false/null for a tie or a bye). */
-export function updateMorale(f, team, won, rng) {
+/**
+ * Weekly morale update for a team after its game (won: true/false/null for a tie or a bye). Returns players with news: a trade
+ * request, or (advanced, your team) a player who wants an extension (`p.wantsExt` = the year).
+ * Basic franchises (negotiation.js style): morale only drifts toward content, a little up or down with results; no demands.
+ * Advanced: each player's persona (negotiation.js personaOf) weighs what moves him: winners swing with results, money players
+ * sour while underpaid or left in the last year of a deal past mid-season, security players want years, loyal ones settle.
+ */
+export function updateMorale(f, team, won, rng, mine = false) {
   const starters = new Set(Object.values(team.depth || {}).flatMap((ids) => ids.slice(0, 1)));
   const demands = [];
+  const basic = f.style === 'basic';
+  const mid = f.phase === 'regular' && f.week >= Math.floor((f.weeks || 18) * 0.4);
   for (const p of team.roster) {
     let m = moraleOf(p);
-    if (won === true) m += 2; else if (won === false) m -= 2;
+    if (basic) {
+      m += (won === true ? 1 : won === false ? -1 : 0) + (70 - m) * 0.15;
+      p.morale = Math.max(0, Math.min(100, Math.round(m)));
+      continue;
+    }
+    const focus = personaOf(p).focus;
+    const swing = focus === 'winning' ? 3.5 : focus === 'loyalty' ? 1.2 : 2;
+    if (won === true) m += swing; else if (won === false) m -= swing;
     // Good players want to play; stars want to be paid like stars.
-    if (p.ovr >= 76 && !starters.has(p.id)) m -= 2.5;
+    if (p.ovr >= 76 && !starters.has(p.id)) m -= focus === 'loyalty' ? 1.2 : 2.5;
     if (starters.has(p.id)) m += 0.5;
     const fair = marketValue(p);
-    if ((p.salary || 0) < fair * 0.6 && p.ovr >= 78) m -= 1.5;
+    if ((p.salary || 0) < fair * 0.6 && p.ovr >= 78) m -= focus === 'money' ? 2.5 : 1.5;
+    // The last year of his deal past mid-season without an extension: money / security players get restless.
+    const lastYear = (p.years ?? 0) === 1 && !p.ext && !p.career && p.ovr >= 70;
+    if (lastYear && mid && (focus === 'money' || focus === 'security')) m -= 1.5;
+    if (p.ext) m += 0.6;
     if (p.onBlock) m -= 1.5;
-    m += (70 - m) * 0.05 + rng.gauss(0, 1.2); // drifts back toward content
+    m += (70 - m) * (focus === 'loyalty' ? 0.09 : 0.05) + rng.gauss(0, 1.2); // drifts back toward content
     p.morale = Math.max(0, Math.min(100, Math.round(m)));
+    if (mine && lastYear && mid && p.ovr >= 74 && p.wantsExt !== f.year && (focus === 'money' || focus === 'security')) {
+      p.wantsExt = f.year;
+      demands.push(p);
+    }
     // Trade demand: a good, unhappy player (once a season).
     if (p.morale <= 28 && p.ovr >= 74 && !p.tradeRequest && !p.career && (p.age ?? 26) <= 32) {
       p.tradeRequest = f.year;

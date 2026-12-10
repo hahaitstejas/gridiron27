@@ -127,7 +127,8 @@ export class FranchiseUI {
     opts.rosters ||= 'current';
     opts.extraFA ??= true;
     opts.draftClass ??= 'generated';
-    // First the team (slide 6: logo grid + team card), then these advanced settings.
+    // First the style (Basic / Advanced: the owner's call, Dec 2026), then the team (slide 6: logo grid + team card), then the settings.
+    if (!opts.style) { this.styleChooser(mode, opts); return; }
     if (!opts.picked) {
       teamPickScreen(screens, this.teams, { title: mode === 'season' ? 'New Season: Pick Your Team' : 'New Franchise: Pick Your Team', focus: opts.userTeam,
         onPick: (ti) => this.newFranchise(mode, { ...opts, userTeam: ti, picked: true }), onBack: this.ctx.onExit });
@@ -145,6 +146,7 @@ export class FranchiseUI {
     const rows = [
       Object.assign(el('div.opt-row.action', {}, el('span.opt-label', { text: 'Your team' }), el('span.opt-val', { text: `${this.teams[opts.userTeam].city} ${this.teams[opts.userTeam].name} (change…)` })),
         { activate: () => this.newFranchise(mode, { ...opts, picked: false }) }),
+      option('Franchise style', ['basic', 'advanced'], 'style', (v) => (v === 'basic' ? 'Basic: mostly games, contracts at season end' : 'Advanced: in-season deals, personas, morale')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       mode === 'season' && option('Season length', [6, 10, 17], 'weeks', (v) => `${v} games`),
       option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
@@ -184,6 +186,28 @@ export class FranchiseUI {
       el('div.setup-opts', {}, ...rows, start),
       el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set([...rows, start], { columns: 1, onBack: () => this.newFranchise(mode, { ...opts, picked: false }), index: rows.length });
+  }
+
+  /** Basic or Advanced: two big cards, each listing what the style has. */
+  styleChooser(mode, opts) {
+    const { screens } = this.ctx;
+    screens.extraButtons = null;
+    const card = (key, title, sub, lines) => {
+      const c = el(`div.fs-card.fs-${key}`, {}, el('small', { text: 'FRANCHISE STYLE' }), el('h2', { text: title }), el('p', { text: sub }),
+        el('ul', {}, lines.map((l) => el('li', { text: l }))));
+      c.activate = () => this.newFranchise(mode, { ...opts, style: key });
+      return c;
+    };
+    const cards = [
+      card('basic', 'BASIC', 'The season is mostly games.', ['Re-sign your players at the end of the season', 'No in-season contract talks', 'Morale stays level: no extension or trade demands',
+        'Quiet weeks: no practice injuries or trade offers', 'Draft, free agency and the offseason as usual']),
+      card('advanced', 'ADVANCED', 'Run the front office every week.', ['Extend players during the season in the deal room', 'Base salary, signing bonus and years; patience and interest',
+        'Every player has a persona: money, security, winning or loyalty', 'Morale moves with results, playing time and contracts', 'Extension and trade demands, practice injuries, trade offers']),
+    ];
+    screens.frame('hub-screen fs-screen', el('div.hub-top', {}, el('div.hub-logo', { html: `${mode === 'season' ? 'NEW SEASON' : 'NEW FRANCHISE'} <span>PICK A STYLE</span>` })),
+      el('div.fs-cards', {}, cards),
+      el('div.hub-foot', { html: '<b class="btn A">A</b> Select &nbsp;&nbsp; <b class="btn B">B</b> Back' }));
+    screens.nav.set(cards, { spatial: true, index: opts.lastStyle === 'basic' ? 0 : 1, onBack: () => this.open() });
   }
 
   // ---------- hub ----------

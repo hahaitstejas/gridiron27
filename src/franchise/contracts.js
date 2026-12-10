@@ -68,10 +68,10 @@ export function payroll(team) {
  * Returns { now, next }: `now` lands on the cap being counted (`team.deadCap`), `next` on next season's (`team.deadNext`).
  */
 export function deadSplit(f, p) {
-  const s = p.salary || 0, yrs = Math.max(1, p.years || 1);
-  if (f.phase === 'offseason') return { now: round05(0.25 * s * Math.min(3, yrs)), next: 0 };
+  const s = p.salary || 0, yrs = Math.max(1, p.years || 1), bp = p.bonusPer || 0; // bp: a signing bonus's yearly share (all of what's left accelerates)
+  if (f.phase === 'offseason') return { now: round05(0.25 * s * Math.min(3, yrs) + bp * yrs), next: 0 };
   const left = f.phase === 'regular' ? Math.max(0, (f.weeks - f.week) / Math.max(1, f.weeks)) : 0;
-  return { now: round05(s * left), next: round05(0.25 * s * Math.min(3, yrs - 1)) };
+  return { now: round05(s * left), next: round05(0.25 * s * Math.min(3, yrs - 1) + bp * (yrs - 1)) };
 }
 /** Total dead money for cutting him now ($M, this season + later). */
 export function deadMoney(f, p) { const d = deadSplit(f, p); return round05(d.now + d.next); }

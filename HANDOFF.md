@@ -28,7 +28,7 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   for credit).
 - **Personal content** (real names, logos, photos) stays in git-ignored `public/local/` only. Never commit it.
 - **The sim is pure and deterministic:** `src/core`, `sim`, `ai`, `game`, `data` have no DOM / Three.js and no `Math.random()`.
-- **Before each commit:** `npx vitest run` (195 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
+- **Before each commit:** `npx vitest run` (200 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
   (fails on console errors). Gameplay changes also need `npm run sim -- --plays 2000` and `npm run bot` (targets in CLAUDE.md).
 - **Never touch the helmet** ("the helmet is good, stop touching it"). Confirm dialogs always start on No.
 - Update CLAUDE.md when you add or change a system.
@@ -53,6 +53,11 @@ wider and fill the gap under the helmet. Regression: sim 2000 plays clean, smoke
 Community Files share descriptions start with what's inside; water tables with team-color cups; grass / mud stains on knees, thighs,
 hips and jerseys (body shader, by game time / weather / position); Manage Players → Actions: Set Overall and Shift Every <POS>;
 stiff-arm locks onto the tackler's shoulder pad. Regression: sim 2000 clean, fuzz clean, smoke clean, all three builds OK.
+
+## Dec 10 2026 run, part 4 (the owner's new screenshots + franchise styles)
+Score banner at quarter ends / CPU halftime; Basic / Advanced franchise styles (chooser before the team pick); advanced franchises get
+personas, persona-driven morale with extension demands, and the deal room for re-signing and extensions (base, signing bonus, years,
+patience, interest). Features in the screenshots that the game doesn't have were listed for the owner to decide (see the chat).
 
 ## Where we are (all merged to main, last commit `5e36b7c`)
 1. **New player model is the game's default body** (Dec 3). Built in Blender by script (`tools/blender/build_player.py` →

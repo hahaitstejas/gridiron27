@@ -49,6 +49,11 @@ Playbooks / Draft Classes / Team Looks / My Uploads), draft classes now share ev
 'league' with a draft- file name, read back as draft classes; running extras3.sql is still nice but no longer needed); necks are
 wider and fill the gap under the helmet. Regression: sim 2000 plays clean, smoke clean, all three builds OK.
 
+## Dec 10 2026 run, part 3 (docs/plan-2026-12-10c.md, all done and on main)
+Community Files share descriptions start with what's inside; water tables with team-color cups; grass / mud stains on knees, thighs,
+hips and jerseys (body shader, by game time / weather / position); Manage Players → Actions: Set Overall and Shift Every <POS>;
+stiff-arm locks onto the tackler's shoulder pad. Regression: sim 2000 clean, fuzz clean, smoke clean, all three builds OK.
+
 ## Where we are (all merged to main, last commit `5e36b7c`)
 1. **New player model is the game's default body** (Dec 3). Built in Blender by script (`tools/blender/build_player.py` →
    `art/model/`), exported to the game's body format by `tools/blender/export_game_body.py` → `src/assets/human_b.json`, sideline

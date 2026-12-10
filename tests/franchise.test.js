@@ -410,3 +410,22 @@ describe('NFL schedule', () => {
     }
   });
 });
+
+describe('new franchise depth charts', () => {
+  it('start best first at each position, whatever order the league file had', async () => {
+    const { defaultTeams } = await import('../src/data/teams.js');
+    const { generateLeagueRosters } = await import('../src/data/generator.js');
+    const { createFranchise } = await import('../src/franchise/franchise.js');
+    const teams = generateLeagueRosters(defaultTeams(), 31);
+    const t = teams[2];
+    // the league file's chart: the worst QB first (as if the starter were hurt in real life), a pinned backup HB
+    t.depth.QB = [...t.depth.QB].reverse();
+    const hb = t.roster.filter((p) => p.pos === 'HB').sort((a, b) => a.ovr - b.ovr)[0];
+    hb.pinned = 1;
+    createFranchise(teams, { userTeam: 0, weeks: 6, seed: 5 });
+    const best = (pos) => t.roster.filter((p) => p.pos === pos && !p.practiceSquad).sort((a, b) => b.ovr - a.ovr)[0].id;
+    expect(t.depth.QB[0]).toBe(best('QB'));
+    expect(t.depth.HB[0]).toBe(best('HB'));
+    expect(hb.pinned).toBeUndefined();
+  });
+});

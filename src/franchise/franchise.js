@@ -59,7 +59,20 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
   ensureSpecialists(f, teams, new RNG(f.seed + 3), teams.map((_, i) => i)); // a league file without kickers still kicks
   trimRosters(f, teams);
   f.trimmed = true;
+  resetDepthCharts(teams);
   return f;
+}
+
+/**
+ * A new franchise starts every team's depth chart over, best first at each position (the owner's call, Dec 2026): the
+ * league file used for Play Now / Community Files has its charts arranged around real-life injuries of the day, and a
+ * franchise starts everyone healthy. Order pins from an imported roster file are dropped too.
+ */
+export function resetDepthCharts(teams) {
+  for (const t of teams) {
+    for (const p of t.roster) delete p.pinned;
+    t.depth = buildDepthChart(t.roster.filter((p) => !p.practiceSquad && !p.injury?.ir));
+  }
 }
 
 /**

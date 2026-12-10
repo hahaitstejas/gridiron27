@@ -15,7 +15,11 @@ export function runOffenseAI(sim, dt) {
     if (!p.task || !OFF_TASKS.has(p.task.type)) continue;
     // Screen release: let go of the man you're blocking (engaged blockers skip the AI below).
     const scr = sim.offPlay.screen;
-    if (p.engagement && scr && p.task.type === 'pass_block' && (scr.release || []).includes(p.slot) && sim.t > (scr.releaseAt ?? 0.75) && !sim.passThrown) sim.breakEngagement(p.engagement);
+    if (p.engagement && scr && p.task.type === 'pass_block' && (scr.release || []).includes(p.slot) && sim.t > (scr.releaseAt ?? 0.75) && !sim.passThrown) {
+      const d = p.engagement.d;
+      sim.breakEngagement(p.engagement);
+      if (d.team !== p.team) d.noEngageT = Math.max(d.noEngageT || 0, 0.5); // let him in: nobody picks him straight back up
+    }
     if (p.state !== 'active' || p.engagement) continue;
     p.face = null;
     switch (p.task.type) {

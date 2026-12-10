@@ -1104,7 +1104,12 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Playbook: trick plays Wildcat / Two-QB / Fake Spike (`trick.type` 'wildcat' | 'twoqb' | 'fakespike', tricks.js); RPOs (run play
   `rpo: { target, also }`: offense.js `rpoRead` reads the conflict defender at the mesh, human LT pulls → `rpoPull` turns the
   play into a quick pass, `rpoPull` event); designed screens (`screen: { target, release, releaseAt, throwAt }`: released
-  linemen → `screen_wall` → escort `wall`, the QB waits for `throwAt`, on-time screens are hard to contest); option routes
+  linemen → `screen_wall` → escort `wall`, the QB waits for `throwAt`, on-time screens are hard to contest; Dec 2026, the user's "the OL doesn't do the right thing": released linemen
+  used to be grabbed straight back by the rusher they let go (the blocking pass re-engaged them every tick), so no wall formed: now
+  `screenWallMayBlock` (blocking.js) lets a screen_wall lineman engage only defenders downfield until the catch, the rusher let go gets
+  `noEngageT` 0.5 s, and the CPU QB throws the screen on time (rushers going by don't count as coverage) or throws it away; mid_screen /
+  te_screen routes settle outside the tackles' rush lanes. Measured over 300 snaps each: linemen out front at the catch 3-20% -> 48-94%,
+  screen sacks 0-48 -> 0, HB screen 4.8 -> 6.8 yds/play); option routes
   (`option` / `option_deep` in routes.js, `optionBreak` reads leverage at the top of the stem, the QB waits for the break);
   audible packages (Playbook → Audibles, localStorage `g27.audibles`, `setAudiblePackages` in audibles.js).
 - QB: pocket movement (stick without RT in the pocket = `pocketStep`, small accuracy cost; CPU steps up from edge pressure);

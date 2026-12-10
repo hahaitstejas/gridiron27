@@ -38,8 +38,8 @@ export const ROUTES = {
   option: { pts: [[5, 0]], end: 'continue', option: 'short' },
   option_deep: { pts: [[11, 0]], end: 'continue', option: 'deep' },
   tunnel: { pts: [[1, 0.5], [-1, -2.5], [-1.2, -5]], end: 'settle' }, // WR jab upfield, comes back inside behind the line
-  mid_screen: { pts: [[1.5, 1.5], [3.5, 0.5]], end: 'settle' }, // the back sneaks out behind the center, just past the line
-  te_screen: { pts: [[1.5, 0], [0.5, -1.5], [0, -3]], end: 'settle' }, // TE chips, slips inside behind the rush
+  mid_screen: { pts: [[1.5, 2.5], [2.6, 3.6]], end: 'settle' }, // the back slides out behind the guard, outside the tackles' rush lanes (Dec 2026: it sat in them)
+  te_screen: { pts: [[1.5, 0], [0.3, 1.5], [-0.2, 3.2]], end: 'settle' }, // TE chips, then slips out behind the tackle (Dec 2026: inside put him in the rush)
 };
 
 // Non-route assignments for skill players.

@@ -11,6 +11,16 @@ export function canBlock(sim, b) {
   return b.team === sim.possTeam && b.state === 'active' && !b.engagement && BLOCKER_TASKS.has(b.task?.type) && b.id !== sim.ball.carrier;
 }
 
+/**
+ * A lineman released on a screen (task screen_wall) lets the rushers go by on his way out (the screen invites them in);
+ * before the catch he only takes on defenders downfield, between him and the screen (a backer or a corner flowing to it).
+ * Before Dec 2026 the blocking pass re-grabbed the rusher he had just let go every tick, so the wall never formed.
+ */
+export function screenWallMayBlock(sim, b, d) {
+  if (b.task?.type !== 'screen_wall' || sim.ballLiveRun) return true;
+  return sim.toLocal(d.x, d.z).down > 1.2 && sim.toLocal(b.x, b.z).down > 0.3;
+}
+
 export function canBeBlocked(sim, d) {
   // Field goal protection blocks inside-out: the human's end man outside the wing (B1/B8) comes free, the long way round.
   // Not every time, though: the wing gets a hand on him on a good share of snaps (decided once per kick, by the
@@ -48,7 +58,7 @@ export function updateBlocking(sim, dt) {
     for (const d of sim.players) {
       if (!canBeBlocked(sim, d)) continue;
       const dist = Math.hypot(d.x - b.x, d.z - b.z);
-      if (dist < bd && (tgtId === undefined || tgtId === d.id || dist < 0.9)) { bd = dist; best = d; }
+      if (dist < bd && (tgtId === undefined || tgtId === d.id || dist < 0.9) && screenWallMayBlock(sim, b, d)) { bd = dist; best = d; }
     }
     if (best) {
       const mode = (sim.offPlay.type === 'pass' || (sim.kick && !sim.kick.launched)) && !sim.ballLiveRun ? 'pass' : 'run';

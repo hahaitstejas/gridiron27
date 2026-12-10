@@ -85,6 +85,22 @@ export function qbDecide(sim, qb, dt) {
   const task = qb.task;
   // Finish the drop before reading (unless the rush forces an early throw).
   if ((t < 0.55 || task.phase === 'drop') && pressure < 0.7) return;
+  // Designed screen (Dec 2026): the line has let the rush in on purpose, so it's the screen or nothing: throw it on time
+  // unless a defender sits on the target (then wait a beat, and throw it away before the free rushers get there).
+  if (scr) {
+    const st = sim.bySlot(sim.offIdx, scr.target);
+    if (st && st.state === 'active' && (st.task?.type === 'route' || st.task?.type === 'catch')) {
+      let near = 9;
+      // Rushers going by him on their way to the quarterback don't count: that's the screen working.
+      for (const d of sim.players) if (d.team !== qb.team && d.state === 'active' && !d.engagement && d.task?.type !== 'rush') near = Math.min(near, Math.hypot(d.x - st.x, d.z - st.z));
+      if (near > 1.4 || t > (scr.throwAt ?? 1.35) + 0.45) {
+        if (near > 1.0 || pressure < 0.5) { startThrow(sim, qb, st, 'bullet'); return; }
+        startThrow(sim, qb, null, 'throwaway'); return;
+      }
+      if (pressure > 0.75) { startThrow(sim, qb, null, 'throwaway'); return; }
+      return;
+    }
+  }
 
   const order = (sim.offPlay.read || []).map((s) => sim.bySlot(sim.offIdx, s)).filter((r) => r && r !== qb);
   for (const p of sim.players) if (p.team === sim.offIdx && p.task?.type === 'route' && !order.includes(p)) order.push(p);

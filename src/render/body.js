@@ -573,6 +573,30 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           }
         }
       }
+      // Grass / mud stains (Dec 2026): patchy smears where players hit the turf: knees and thigh fronts, the hips' sides, the
+      // belly of the jersey and the elbows. COL_LOOK.y = how dirty this player is (players.js, by game time, weather, position),
+      // .z = 0 grass (green-brown), 1 mud (brown). Value noise on the bind-pose surface breaks it into smears.
+      {
+        vec4 lk = tex(${COL_LOOK});
+        if (lk.y > 0.0 && region <= 3) {
+          float front = smoothstep(0.05, 0.6, vBindN.z);
+          float w = exp(-pow((vBindY - 0.62) / 0.1, 2.0)) * front                                    // knees
+            + smoothstep(0.7, 0.85, vBindY) * smoothstep(1.12, 0.95, vBindY) * front * 0.55               // thigh fronts
+            + smoothstep(0.45, 0.85, abs(vBindN.x)) * smoothstep(0.85, 1.0, vBindY) * smoothstep(1.3, 1.12, vBindY) * 0.5 // hips
+            + (region == 0 ? smoothstep(1.42, 1.2, vBindY) * front * 0.45 : 0.0)                         // belly
+            + (region == 1 ? 0.35 * smoothstep(0.2, 0.7, -vBindN.z) : 0.0);                              // sleeve backs
+          vec2 q = vec2(vBindX * 11.0 + vBindN.x * 2.0, vBindY * 11.0 + vBindN.z * 2.0) + vInst * 3.17;
+          vec2 i0 = floor(q), f0 = fract(q); f0 = f0 * f0 * (3.0 - 2.0 * f0);
+          #define H2(v) fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453)
+          float n = mix(mix(H2(i0), H2(i0 + vec2(1, 0)), f0.x), mix(H2(i0 + vec2(0, 1)), H2(i0 + vec2(1, 1)), f0.x), f0.y);
+          vec2 q2 = q * 2.3; vec2 i1 = floor(q2), f1 = fract(q2); f1 = f1 * f1 * (3.0 - 2.0 * f1);
+          n = n * 0.65 + 0.35 * mix(mix(H2(i1), H2(i1 + vec2(1, 0)), f1.x), mix(H2(i1 + vec2(0, 1)), H2(i1 + vec2(1, 1)), f1.x), f1.y);
+          #undef H2
+          float m = clamp(w * lk.y * 1.8 - (1.0 - n) * 1.1, 0.0, 1.0);
+          vec3 stain = mix(vec3(0.24, 0.3, 0.13), vec3(0.27, 0.19, 0.11), lk.z);
+          col = mix(col, stain * (0.8 + 0.4 * n), m * 0.85);
+        }
+      }
       // Eye black (some players): a matte smear under each eye, on the photo or the painted face alike (both put the eyes at
       // 0.31 / 0.69 across, 0.585 up the face).
       if (region == 5 && vBody.y > 5.0 && tex(${COL_LOOK}).x > 0.5) {

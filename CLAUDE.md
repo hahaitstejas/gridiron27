@@ -659,6 +659,12 @@ body.js `buildPos` (new body only): the neck between the collar (bind y ~1.82) a
 out toward the helmet's back edge (around x = 0, z = 0.07): the thin MakeHuman neck left a see-through gap under the helmet from behind.
 Check: `node tools/shots/pose-live.mjs N throw:0.3:QB:neckL stand:0:QB:neckB` (views neckS / neckB / neckF / neckH / neckL / neckR).
 
+### Grass / mud stains (Dec 2026)
+body.js (fragment): patchy smears on the knees, thigh fronts, hip sides, jersey belly and sleeve backs (bind-pose masks x two-octave value
+noise), `COL_LOOK.y` = how dirty (players.js: `dirt` from main.js by game time and weather x position: linemen / backs most, QB / K / P
+least), `.z` = mud (rain / snow, `players.mud`) else grass. The old flat tint toward MUD is lighter now. Check:
+`DIRT=1 [MUD=1] node tools/shots/pose-live.mjs D stand:0:LT:legs` (views legs / legsB).
+
 ### Elbow pads (Dec 2026, research plan step 2)
 Players.js picks who wears one (`COL_GEAR` texel: color + on; linemen ~70%, backers / TEs / backs ~40%, WR / DBs ~25%, never QB / K / P;
 usually the arm sleeve's color; `p.look.elbow` = 'none' or a color word overrides). body.js: a padded band at the bind-pose elbow

@@ -351,7 +351,7 @@ export class PlayerRenderer {
     const helm = teams.map((t) => logoFor(t, 'helmetLogo')); // the helmet's own logo when the team has one
     const logoSig = (l) => [l.shape, l.text, l.bg, l.fg, l.border, l._img ? (l._img.src || '').length + (l._img.src || '').slice(-24) : ''].join('/');
     const logoKey = helm.map(logoSig).join('|'); // a new logo repaints even when nothing else about the lineup changed
-    const key = logoKey + sim.players.map((p) => `${p.team}:${p.number}:${p.captain ? 'C' : ''}:${p.skin}:${p.skinColor || ''}:${p.photo ? p.photo.length + p.photo.slice(-24) : ''}:${p.look?.sleeves || ''}`).join(',') + ':f' + this.faceRev + JSON.stringify(unis) + ':' + (this.extra?.length || 0) + ':' + Math.round((this.dirt || 0) * 10);
+    const key = logoKey + sim.players.map((p) => `${p.team}:${p.number}:${p.captain ? 'C' : ''}:${p.skin}:${p.skinColor || ''}:${p.photo ? p.photo.length + p.photo.slice(-24) : ''}:${p.look?.sleeves || ''}`).join(',') + ':f' + this.faceRev + JSON.stringify(unis) + ':' + (this.extra?.length || 0) + ':' + Math.round((this.dirt || 0) * 10) + (this.mud ? 'm' : '');
     if (key === this.colorsKey) return;
     this.colorsKey = key;
     const P = this.parts;
@@ -436,7 +436,7 @@ export class PlayerRenderer {
       if (img && this._faceCell?.[i] !== fk) { this.paintFace(i, img); (this._faceCell ||= [])[i] = fk; this._facesDirty = true; }
       const skin = p.skinColor || SKIN[p.skin % SKIN.length];
       // Mud / grass stains build up over the game (this.dirt 0..1, set from the weather and the clock).
-      const dirt = (this.dirt || 0) * (p.id % 3 === 0 ? 0.42 : 0.28);
+      const dirt = (this.dirt || 0) * (p.id % 3 === 0 ? 0.22 : 0.14);
       const mud = (col, k = 1) => c.set(col).lerp(MUD, dirt * k);
       this.regionC(i, REGION.jersey, mud(jersey));
       this.regionC(i, REGION.sleeve, mud(uni.sleeves || uni.shoulders || jersey));
@@ -474,7 +474,10 @@ export class PlayerRenderer {
       // Eye black: about a third of the players (more at the skill spots), never kickers; p.look.eyeBlack (true / false) overrides.
       const ebh = (p.id * 3266489917 >>> 0) % 100;
       const eyeBlack = p.look?.eyeBlack ?? (ebh < (['WR', 'HB', 'CB', 'FS', 'SS', 'TE'].includes(p.pos) ? 45 : ['K', 'P'].includes(p.pos) ? 0 : 25));
-      if (eyeBlack) this.texel(i, COL_LOOK, 1, 0, 0, 0);
+      // Stains (body shader, COL_LOOK.y / .z): linemen and backs get dirtiest, kickers and QBs least; mud in rain / snow.
+      const role = ['T', 'G', 'C', 'DT', 'DE', 'HB', 'FB', 'LB', 'MLB', 'OLB', 'TE'].includes(p.pos) ? 1 : ['K', 'P', 'QB'].includes(p.pos) ? 0.25 : 0.7;
+      const stain = Math.min(1, (this.dirt || 0) * role * (0.7 + ((p.id * 2246822519 >>> 0) % 100) / 166));
+      this.texel(i, COL_LOOK, eyeBlack ? 1 : 0, stain, this.mud ? 1 : 0, 0);
       // Elbow pads (2016-look plan step 2): linemen mostly wear them, skill players and backers sometimes, QBs / kickers never.
       // Usually the arm sleeve's color, else black / white / the team color. p.look.elbow ('none' | color word) overrides.
       {

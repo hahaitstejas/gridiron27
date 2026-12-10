@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -415,7 +415,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); };
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -458,6 +458,10 @@ export class PlayerRenderer {
       this.region(i, REGION.gloves, uni.gloves || (bare ? skin : line ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : lightJersey ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : '#f2f2f2'));
       this.number(i, p.number, uni.number, named[i] ? i : -1, p.team, !!p.captain);
       flags(i, false, Math.min(1, p.bulk), 1.3, img ? 1 : 0); // build: 0 slim receiver .. 1 ~320 lb lineman (buildhuman.mjs `mass`)
+      // Eye black: about a third of the players (more at the skill spots), never kickers; p.look.eyeBlack (true / false) overrides.
+      const ebh = (p.id * 3266489917 >>> 0) % 100;
+      const eyeBlack = p.look?.eyeBlack ?? (ebh < (['WR', 'HB', 'CB', 'FS', 'SS', 'TE'].includes(p.pos) ? 45 : ['K', 'P'].includes(p.pos) ? 0 : 25));
+      if (eyeBlack) this.texel(i, COL_LOOK, 1, 0, 0, 0);
       // Elbow pads (2016-look plan step 2): linemen mostly wear them, skill players and backers sometimes, QBs / kickers never.
       // Usually the arm sleeve's color, else black / white / the team color. p.look.elbow ('none' | color word) overrides.
       {
@@ -729,12 +733,15 @@ export class PlayerRenderer {
     const fw = official ? null : this.footwork(i, p, dt, pose);
     this.gait.apply(p, i, pose, x, z, f, sc, official ? 1 : wide, dt, look);
     if (fw) footworkPost(pose, fw);
-    if (b && REACH_ANIMS.has(p.anim) && (b.state === 'air' || b.state === 'kick')) { reachForBall(pose, p, b, x, z, f, sc, wide, alpha); this.ballHand[i] = pose.ballHand ?? -1; }
+    // A jump ball: a pass with a man from each side within 1.5 yd of where it comes down (both go up for it).
+    const jump = b && b.state === 'air' && b.target && !b.resolved && b.kind !== 'throwaway' && sim.players[b.intended]
+      && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 1.5 && sim.players.some((q) => q.team !== p.team && q.state === 'active' && Math.hypot(q.x - b.target.x, q.z - b.target.z) < 1.5);
+    if (b && REACH_ANIMS.has(p.anim) && (b.state === 'air' || b.state === 'kick')) { reachForBall(pose, p, b, x, z, f, sc, wide, alpha, null, jump); this.ballHand[i] = pose.ballHand ?? -1; }
     else if (b && b.state === 'air' && b.target && !b.resolved && b.kind !== 'throwaway' && b.T - b.t < 0.55 && p.state === 'active' && !p.engagement
       && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 2.2 && sim.players[b.intended]) {
       // A contested ball: everyone at the catch point goes up for it, not just the man the sim picked to reach. Teammates of the
       // intended receiver reach with both hands; defenders play through the receiver with one arm (the nearer one).
-      reachForBall(pose, p, b, x, z, f, sc, wide, alpha, p.team === sim.players[b.intended].team ? 'catch' : 'swat');
+      reachForBall(pose, p, b, x, z, f, sc, wide, alpha, p.team === sim.players[b.intended].team ? 'catch' : 'swat', jump);
     }
     // Blocks: hands on the other man's chest. Arms straighten or fold with the distance between them, both sides square up.
     const eg = p.engagement;
@@ -1125,7 +1132,7 @@ const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 
 // ---------- Arm IK: hands go to the ball ----------
 const REACH_ANIMS = new Set(['reach', 'swat', 'pick', 'catch', 'fair_catch']);
 /** Aim both arms (one for a swat) from the shoulders at the ball, more as it arrives; elbows nearly straight. */
-function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null) {
+function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested = false) {
   const swat = mode ? mode === 'swat' : p.anim === 'swat';
   const bx = b.px + (b.x - b.px) * alpha, by = b.py + (b.y - b.py) * alpha, bz = b.pz + (b.z - b.pz) * alpha;
   const dist = Math.hypot(bx - x, bz - z);
@@ -1138,7 +1145,14 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null) {
   // How high the ball arrives relative to his shoulders: high-point it (go up for it), or bend for a low one.
   const rel = by / sc - shY;
   const near = Math.max(0, 1 - dist / 2.4);
-  if (!swat && rel > 0.4 && near > 0) {
+  if (contested && rel > 0.05 && near > 0) {
+    // A jump ball (Dec 2026): receiver and defender both go up, highest as the ball arrives (b.T - b.t = time to the catch).
+    const tl = (b.T ?? 0) - (b.t ?? 0), tj = Math.max(0, Math.min(1, 1 - Math.abs(tl - 0.04) / 0.42));
+    const j = Math.min(1, (rel - 0.05) / 0.4) * near * tj;
+    pose.rootY += 0.4 * j; pose.legs[0].hip += 0.8 * j; pose.legs[0].knee += 1.15 * j; pose.legs[1].hip += 0.2 * j; pose.legs[1].knee += 0.6 * j;
+    pose.lean -= 0.12 * j; // chest up, reaching
+    shY += 0.4 * j;
+  } else if (!swat && rel > 0.4 && near > 0) {
     const j = Math.min(1, (rel - 0.4) / 0.45) * k * near;
     pose.rootY += 0.3 * j; pose.legs[0].hip += 0.75 * j; pose.legs[0].knee += 1.05 * j; pose.legs[1].knee += 0.45 * j;
     shY += 0.3 * j;

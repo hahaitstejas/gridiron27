@@ -19,6 +19,7 @@ export const COL_NUMCOL = 63; // number color
 export const COL_FLAGS = 64; // (officials' stripes, lineman bulk 0..1, shoulder pads 0..1, face photo)
 export const COL_GEAR = 65; // elbow pad (r, g, b, on 0/1)
 export const COL_OCC = 66; // 4 occluder spheres (world x, y, z, radius; radius 0 = none): the nearest neighbours' chests and hips
+export const COL_LOOK = 70; // (eye black 0/1, -, -, -)
 export const TEX_W = 72;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
@@ -530,6 +531,16 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         }
       }
       if (uShell > 0.5 && !gl_FrontFacing) col *= 0.45; // the inside of the cloth
+      // Eye black (some players): a matte smear under each eye, on the photo or the painted face alike (both put the eyes at
+      // 0.31 / 0.69 across, 0.585 up the face).
+      if (region == 5 && vBody.y > 5.0 && tex(${COL_LOOK}).x > 0.5) {
+        vec2 st = vec2(vBody.x, vBody.y - 10.0);
+        for (int e = 0; e < 2; e++) {
+          vec2 d = (st - vec2(e == 0 ? 0.3 : 0.7, 0.49 + (st.x - 0.5) * (e == 0 ? 0.06 : -0.06))) / vec2(0.085, 0.03);
+          float m = smoothstep(1.0, 0.75, pow(pow(abs(d.x), 3.0) + pow(abs(d.y), 3.0), 1.0 / 3.0));
+          col = mix(col, vec3(0.025, 0.023, 0.022), m * 0.92);
+        }
+      }
       diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 : region == 8 ? 0.35 : region == 2 || region == 3 ? 0.62 : 0.78 - uSweat * 0.08;`)

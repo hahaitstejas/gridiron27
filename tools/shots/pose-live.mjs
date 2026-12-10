@@ -35,7 +35,7 @@ for (const item of list) {
     const r = __g27.renderer.rig;
     // close views for patches / prints: chest, back2 (upper back), sleeves (sleeveL / sleeveR = the wearer's left / right)
     const CLOSE = { chest: { p: [1.45, 1.5, 20.02], l: [0, 1.42, 20] }, back2: { p: [-1.45, 1.5, 20.02], l: [0, 1.42, 20] },
-      sleeveL: { p: [0.35, 1.48, 18.6], l: [0, 1.4, 20] }, sleeveR: { p: [0.35, 1.48, 21.4], l: [0, 1.4, 20] } };
+      sleeveL: { p: [0.35, 1.48, 18.6], l: [0, 1.4, 20] }, sleeveR: { p: [0.35, 1.48, 21.4], l: [0, 1.4, 20] }, face: { p: [0.95, 1.86, 20.0], l: [0, 1.84, 20] } };
     r.debug = CLOSE[view] || (view === 'front' ? { p: [4.5, 1.1, 20.01], l: [0, 0.95, 20] } : view === 'back' ? { p: [-4.5, 1.1, 20.01], l: [0, 0.95, 20] } : { p: [0.01, 1.1, 24.5], l: [0, 0.95, 20] });
   }, [anim, t, slot, view]);
   await pg.waitForTimeout(900);

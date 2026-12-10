@@ -17,7 +17,7 @@ import { FieldLines } from './lines.js';
 import { Precipitation } from './weather.js';
 import { Breath } from './breath.js';
 import { TurfSpray } from './spray.js';
-import { makeBall } from './ball.js';
+import { makeBall, makeTee } from './ball.js';
 import { Presentation } from './presentation.js';
 import { KickAim } from './kickAim.js';
 
@@ -103,6 +103,8 @@ export class GameRenderer {
     this.ball = makeBall(); // pointed leather ball with laces (render/ball.js)
     this.ball.castShadow = true;
     scene.add(this.ball);
+    this.tee = makeTee(); // kickoff tee: stays on the turf after the kick until the play is over
+    scene.add(this.tee);
     this.ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
     this.ballShadow.rotation.x = -Math.PI / 2;
     this.ballShadow.position.y = 0.02;
@@ -475,6 +477,14 @@ export class GameRenderer {
         bm.rotation.set(b.spin || 0, yaw, pitch, 'YZX');
       }
     }
+    // Kickoff tee: the ball stands on it (tilted back a touch), and it stays where it was after the kick until the next play.
+    if (b.state === 'tee') {
+      this._teeAt = { sim, x: b.x, z: b.z, dir: sim.dir || 1 };
+      bm.position.set(b.x, 0.25, b.z); bm.rotation.set(0, 0, Math.PI / 2 - 0.2 * (sim.dir || 1));
+    }
+    const ta = this._teeAt;
+    this.tee.visible = !!ta && ta.sim === sim;
+    if (this.tee.visible) { this.tee.position.set(ta.x, 0, ta.z); this.tee.rotation.y = ta.dir > 0 ? 0 : Math.PI; }
     if (pr?.ballAt) {
       const k = pr.ballAt.ref, ri = sim.players.length + (k ?? 0), cr = k !== undefined && players.cradle[ri];
       if (cr) bm.position.copy(cr[1]), bm.quaternion.copy(players.foreQ[ri][1]).multiply(Q_ALONG); // an official carrying it to the spot

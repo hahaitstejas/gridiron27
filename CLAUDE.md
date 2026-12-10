@@ -990,6 +990,8 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 - Turf spray (Dec 2026, render/spray.js `TurfSpray`): hard cuts at speed (direction turned > ~30 deg above 4.5 yd/s) and bodies hitting
   the ground (anim into `down`) kick up bits of the surface: grass clippings, black rubber pellets on artificial turf (`sim.surface`), snow
   puffs, rain splashes; one Points pool, ballistic bits that land and fade; read from motion, so replays get it too.
+- Kickoff tee (render/ball.js `makeTee`): the ball stands on an orange tee (tilted back a touch) while `b.state === 'tee'`; the tee
+  stays on the turf where it was until the next play (`renderer._teeAt`, keyed to the sim).
 - Penalty flag (Dec 2026): the official nearest the fouling player (`flag` event `player`) throws it: presentation.js `flagThrow` →
   renderer `showFlag` / `updateFlag`: out of his raised hand, a tumbling lob to about a yard from the player, then flat on the turf
   (a knotted yellow cloth, `this.flag` group). No official placed = it just lands there.

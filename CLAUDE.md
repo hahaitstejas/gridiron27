@@ -661,7 +661,8 @@ height), a little bulk out along the normal, ribs and darker bound edges. The je
   re-fits. Skipped while a real rush move (`moveVis`) shows.
 - Jump balls (Dec 2026): a pass with a man from each side within 1.5 yd of where it comes down (`jump` in drawPlayer) sends both up
   (`reachForBall(..., contested)`): the receiver and the defender jump, highest as the ball arrives (`b.T - b.t`), scaled by how
-  high it comes in (none for a ball at the chest). Live only: replays don't keep the ball's target.
+  high it comes in (none for a ball at the chest). Live only: replays don't keep the ball's target. Checked by freezing a live pass and
+  placing the ball and a defender by hand (docs/renders/jump-ball-2026-12-10.jpg): high CPU jump balls are rare.
 - `limp()`: tacklers keep their arms wrapped (no arm kick), the ball arm keeps its cradle, joint limits (elbows / knees bend one way, <= 2.6 rad), overshoot clamp 0.9.
 - Tools: `tools/shots/anim-metrics.mjs [secs]` (ball-to-hand distances in a live CPU game; don't edit files while it runs: Vite reloads the page) and `tools/shots/filmstrip.mjs <event> [frames] [pre] [step]` (slow-motion replay frames around a catch / interception / tackle / sack). Measured: carry ball-to-hand median 0.32 -> 0.17 yd (the ball center sits along the forearm, ~0.15 from the hand by design).
 

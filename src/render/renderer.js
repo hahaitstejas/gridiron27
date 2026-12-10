@@ -204,7 +204,9 @@ export class GameRenderer {
   }
 
   /** Timeout cutaway: frame the video board on the side `side` (±1) for `secs`. */
-  boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; }
+  boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'board'; }
+  /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
+  crowdShot(side = 1, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crowd'; }
 
   /** Touchdown light show: the stadium lights pulse for a couple of seconds. */
   lightShow(secs = 2.4) { this.flashT = secs; }
@@ -524,9 +526,16 @@ export class GameRenderer {
       this.boardT -= dt;
       const k = 1 - Math.max(0, this.boardT) / this.boardDur, sx = this.boardSide, st = this.stadium;
       const cam = this.rig.camera;
-      this.rig.setFov(34);
-      cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);
-      cam.lookAt(sx * st.boardX, st.boardY - 2, 0);
+      if (this.boardKind === 'crowd') {
+        // Low on the end line, tilted up at the fans in the end-zone stands, the board above them; a slow drift across.
+        this.rig.setFov(46);
+        cam.position.set(sx * (st.endLineX - 7 - k * 1.5), 1.6 + k * 0.5, 17 - k * 7);
+        cam.lookAt(sx * (st.endLineX + 30), st.boardY * 0.4, 9 - k * 8);
+      } else {
+        this.rig.setFov(34);
+        cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);
+        cam.lookAt(sx * st.boardX, st.boardY - 2, 0);
+      }
       this.rig.pos.copy(cam.position); // the game camera eases back from here
       this.draw(cam);
       return;

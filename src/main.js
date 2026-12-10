@@ -718,13 +718,16 @@ function pause() {
 
 /** The stadium video boards: the live score, or a flash after a score or a takeaway. */
 let boardFlash = null;
+// Touchdown sequence (the user's reference clips): ribbon / video board flash -> the scorer close-up -> a cut-away to the fans
+// going wild under the video board (renderer.crowdShot) -> the play call. `tdCut` counts down to the cut-away.
+let tdCut = null;
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
   const ord = (q) => (q > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][q - 1]);
   renderer.stadium.setBoardGame(m.teams[0], m.teams[1], { score: m.score, q: m.over ? 'FINAL' : ord(m.quarter), clock: m.over ? '' : clockText(m.clock),
     down: m.phase === 'scrimmage' && !m.over ? downText(m).toUpperCase() : '', flash: boardFlash });
 }
-function flashBoard(text, team) { boardFlash = { text, color: session?.teams[team]?.colors.primary || '#c8102e', t: 4 }; }
+function flashBoard(text, team) { boardFlash = { text, color: session?.teams[team]?.colors.primary || '#c8102e', t: /TOUCHDOWN/.test(text) ? 6 : 4 }; }
 
 /** Pause → Controller Select: move your controller to a side (or the middle to watch); applies at the line. */
 function controllerSelect() {
@@ -914,6 +917,8 @@ function onSessionEvent(e) {
   if (e.type === 'message') {
     hud.message(e, session);
     if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) showHalftimeBoard();
+    if (e.kind === 'score' && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && !session.fast && !session.practice && speed <= 1.5)
+      tdCut = { t: 3.0, side: Math.sign(session.sim?.ball.x || 1) || 1 };
     if (e.kind === 'score') { const w = session.match.lastScore?.what || ''; flashBoard(/touchdown|pick six/i.test(w) ? 'TOUCHDOWN!' : /field goal/i.test(w) ? 'FIELD GOAL' : /safety/i.test(w) ? 'SAFETY' : '', session.match.lastScore?.team ?? 0); if (!boardFlash.text) boardFlash = null; }
     else if (e.kind === 'drive' && e.drive && /Touchdown|Field goal/.test(e.drive.result) && !session?.fast && !session?.practice) hud.pendingDrive = e.drive; // shown at the next kickoff call
     else if (e.kind === 'timeout') {
@@ -1408,7 +1413,10 @@ function frameBody(now) {
     let gainX = 0;
     if (sim && sim.state === 'live' && sim.ball.state === 'held' && sim.ball.carrier >= 0 && !sim.isKick) gainX = (sim.players[sim.ball.carrier].x - sim.losX) * sim.dir;
     else if (sim && sim.state === 'live' && sim.isKick && sim.ballLiveRun && sim.ball.carrier >= 0) gainX = 12; // a return under way
-    const excite = sim && sim.state === 'live' ? Math.min(1, 0.35 + (sim.ball.state === 'air' ? 0.3 : 0) + Math.max(0, gainX - 6) / 28) : hud.bannerT > 0 ? 1 : 0.15 + noise * 0.7;
+    const excite = sim && sim.state === 'live' ? Math.min(1, 0.35 + (sim.ball.state === 'air' ? 0.3 : 0) + Math.max(0, gainX - 6) / 28) : hud.bannerT > 0 || hud.tdUp || renderer.boardKind === 'crowd' && renderer.boardT > 0 ? 1 : 0.15 + noise * 0.7;
+    if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
+    else if (tdCut && (tdCut.t -= dt) <= 0) { renderer.crowdShot(tdCut.side, 2.1); tdCut = null; }
+    if (renderer.boardKind === 'crowd' && renderer.boardT > 0 && session.state !== 'post') renderer.boardT = 0;
     boardFrame(m, dt);
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);
     // Wide view for a human on either side, kicks included (the kicker and the rush / coverage in frame).

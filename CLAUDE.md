@@ -901,7 +901,12 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 - Pause menu: hub-style tiles under a situation banner (`Screens.pause({ game })`, `pauseInfo` in main.js); it covers the whole screen (solid black) and hides the scorebug / ticker / milestone bar (UPDATE 5.2: it used to stop 58 px short and the field showed through around the prime-time bugs).
 - Touchdowns: the scorer does one of `CEL_STYLES` (spike, point, flex, leap) facing the field, teammates gather in an arc
   behind him and `CameraRig.update(..., { shot })` cuts to a close-up (`Presentation.celebration()`); the session holds
-  `post` 3 s after a TD (not fast/practice) so it plays before the PAT call.
+  `post` 5.2 s after a TD (not fast/practice) so it plays before the PAT call.
+  Touchdown sequence (Dec 2026, the user's clips): the video board and ribbon boards flash TOUCHDOWN (6 s, `flashBoard`), the scorer
+  close-up, then 3.0 s after the score main.js `tdCut` → `renderer.crowdShot(side, 2.1)`: a low camera in the end zone tilted up at
+  the fans going wild (excitement 1) in the end-zone stands with the video board above them, drifting across (`boardKind` 'crowd' in
+  the timeout cut-away's `boardT` path); then the PAT play call. Not in sped-up (> 1.5x), fast or practice games; cancelled when the
+  session leaves `post`. Film it: `node tools/shots/td-sequence.mjs <dir>`.
   Picking a celebration (UPDATE 5.4) resets its clock to give ~2.5 s of close-up, the shot keeps following the scorer (he is
   often still running through the end zone when it starts) and the camera eases in faster (rate 4 for close shots).
 - Pregame intro (`render/intro.js` `introShot(t)`, app state `intro` in main.js, `Hud.intro()` lower-third): sweep, midfield

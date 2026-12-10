@@ -520,7 +520,7 @@ export function buildStadium(renderer, home, away) {
   return {
     group,
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).
-    boardX: WALL_X + backOff + 2, boardY: topY + 14,
+    boardX: WALL_X + backOff + 2, boardY: topY + 14, endLineX: 60,
     sky: skyUniforms,
     lampMat,
     glow,

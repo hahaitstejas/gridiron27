@@ -297,13 +297,14 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
     shader.uniforms.uTowel = crowdUniforms.uTowel;
     shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
     shader.uniforms.uFlash = crowdUniforms.uFlash;
+    shader.uniforms.uWinter = crowdUniforms.uWinter;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel;\nattribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -337,7 +338,7 @@ export function buildStadium(renderer, home, away) {
         // A little sway at the shoulders so rows don't move in lockstep.
         transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uTime; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uTime; uniform float uWinter; varying float vHead; varying float vH;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands
         // Camera flashes (night / dusk, big moments): a fan's head flares white for one 1/12 s slot now and then; uFlash is the
@@ -352,7 +353,7 @@ export function buildStadium(renderer, home, away) {
         else if (vHead > 0.5) {
           // Skin tones, with a cap in the shirt color on about a quarter of the fans.
           vec3 skin = mix(vec3(0.93, 0.76, 0.62), vec3(0.36, 0.22, 0.14), fract(vH * 7.31));
-          diffuseColor.rgb = fract(vH * 3.7) < 0.25 ? diffuseColor.rgb * 0.9 : skin;
+          diffuseColor.rgb = fract(vH * 3.7) < mix(0.25, 0.78, uWinter) ? diffuseColor.rgb * 0.9 : skin; // caps; beanies in the cold
         }`);
   };
   // About one seat in ten is empty (the seat color shows through); the rest are filled.
@@ -367,13 +368,18 @@ export function buildStadium(renderer, home, away) {
   const col = new THREE.Color();
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let winter = false, lastH = null, lastA = null;
+  const COATS = ['#16171b', '#23262c', '#33373f', '#463a2d', '#1c2636', '#4e1c1c', '#2e3a2a'];
   const fillCrowdColors = (h, a) => {
+    lastH = h; lastA = a; seed = 11; // same fans every time
     const palette = [h.colors.primary, h.colors.primary, h.colors.secondary, h.colors.primary, h.colors.primary, a.colors.primary, a.colors.secondary,
       '#e8e8e8', '#d8d8d8', '#202020', '#3b4f6b', '#5a5f66', '#7a5c3a'];
     for (let i = 0; i < seatPositions.length; i++) {
       // Leave some seats empty-looking (dark), keep a mostly-home crowd.
       const c = rnd(), k = Math.floor(c * palette.length);
       col.set(palette[k]);
+      // Winter (snow games): about half the fans zip a dark coat over the jersey.
+      if (winter && rnd() < 0.5) col.set(COATS[Math.floor(rnd() * COATS.length)]);
       homeAttr.array[i] = k < 5 || k >= 7 ? (k < 5 ? 1 : (i % 3 === 0 ? 1 : 0)) : 0; // home colors, and some of the neutral shirts
       col.offsetHSL(0, -0.12 * rnd(), (rnd() - 0.5) * 0.18);
       crowd.setColorAt(i, col);
@@ -576,7 +582,11 @@ export function buildStadium(renderer, home, away) {
     setPool(k) { uPool.value = k; },
     setBoardText,
     setBoardGame,
-    setCold(on) { sideline.setCold(on); },
+    setCold(on) {
+      sideline.setCold(on);
+      crowdUniforms.uWinter.value = on ? 1 : 0;
+      if (!!on !== winter) { winter = !!on; if (lastH) fillCrowdColors(lastH, lastA); }
+    },
     update(dt, excitement, scale = 600) {
       time += dt;
       sideline.update(dt, scale);

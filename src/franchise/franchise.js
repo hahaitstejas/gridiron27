@@ -272,10 +272,8 @@ export function unavailableFor(teams, g, rng = null) {
 export function weekInBetween(f, teams) {
   const rng = new RNG((f.seed += 5));
   const rate = f.settings.injuryRate ?? 1;
-  const basic = f.style === 'basic';
   teams.forEach((t, ti) => {
-    // Basic franchises have a quiet week: no practice injuries (game injuries still happen).
-    for (const inj of basic ? [] : weeklyHealth(t, rng, rate)) {
+    for (const inj of weeklyHealth(t, rng, rate)) {
       const p = t.roster.find((q) => q.id === inj.rid);
       if (ti === f.userTeam && p) {
         addNews(f, `Practice: ${t.abbr} ${p.pos} ${p.first} ${p.last}, ${injuryLine(p.injury)}`, 'injury');
@@ -321,7 +319,7 @@ export function weekInBetween(f, teams) {
     const t = teams[mv.team], p = mv.player;
     if (p.ovr >= 70) logTransaction(f, `${t.abbr} sign ${p.pos} ${p.first} ${p.last} (${p.ovr} OVR)${mv.released ? `; release ${mv.released.pos} ${mv.released.first} ${mv.released.last}` : ''}`);
   }
-  if (!basic && !tradeDeadlinePassed(f)) {
+  if (!tradeDeadlinePassed(f)) {
     const n = weeklyOffers(f, teams, rng).length;
     if (n) addNews(f, `Trade offers: ${n} for your players (Front Office → Trade Offers)`, 'trade');
   }

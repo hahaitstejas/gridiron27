@@ -539,18 +539,36 @@ export function buildStadium(renderer, home, away) {
     c.width = c.height = 256;
     const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = `rgba(150,170,190,${(Math.random() * 0.25).toFixed(2)})`; // cosmetic only, not sim randomness
-      const r = 2 + Math.random() * 10;
-      g.beginPath(); g.arc(Math.random() * 256, Math.random() * 256, r, 0, Math.PI * 2); g.fill();
+    // Soft drifts (big faint blue-grey shadows, wrapped so the tile repeats cleanly) and fine grain: powder, not polka dots.
+    // Cosmetic only, not sim randomness.
+    for (let i = 0; i < 70; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256, r = 18 + Math.random() * 46, a = 0.04 + Math.random() * 0.07;
+      for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) {
+        const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        gr.addColorStop(0, `rgba(160,178,200,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(160,178,200,0)');
+        g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+      }
+    }
+    for (let i = 0; i < 5000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? `rgba(140,160,185,${(Math.random() * 0.18).toFixed(2)})` : `rgba(255,255,255,${(Math.random() * 0.6).toFixed(2)})`;
+      g.fillRect(Math.random() * 256, Math.random() * 256, 1, 1);
     }
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(12, 5);
+    t.repeat.set(10, 5);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
-  const snow = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), new THREE.MeshLambertMaterial({ map: snowTex, transparent: true, opacity: 0.32, depthWrite: false }));
+  // Worn snow (Dec 2026, the owner's snow reference): an alpha mask over the field that players' feet clear as they run, so paths
+  // and footprints of grass show through (white = snow, black = cleared). WEAR_PX pixels per yard.
+  const WEAR_PX = 8, wearC = document.createElement('canvas');
+  wearC.width = Math.round(FX * 2 * WEAR_PX); wearC.height = Math.round(FZ * 2 * WEAR_PX);
+  const wearG = wearC.getContext('2d');
+  const wearTex = new THREE.CanvasTexture(wearC);
+  const clearWear = () => { wearG.globalCompositeOperation = 'source-over'; wearG.fillStyle = '#fff'; wearG.fillRect(0, 0, wearC.width, wearC.height); wearTex.needsUpdate = true; };
+  clearWear();
+  let wearDirty = false, wearT = 0;
+  const snow = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), new THREE.MeshLambertMaterial({ map: snowTex, alphaMap: wearTex, transparent: true, opacity: 0.32, depthWrite: false }));
   snow.rotation.x = -Math.PI / 2;
   snow.position.y = 0.006; // under the line-of-scrimmage / first-down lines
   snow.receiveShadow = true;
@@ -582,6 +600,20 @@ export function buildStadium(renderer, home, away) {
     setPool(k) { uPool.value = k; },
     setBoardText,
     setBoardGame,
+    /** Snow depth 0..1 over a snow game (main.js, by game time): a thin dusting to a nearly white field. */
+    setSnowDepth(k) { snow.material.opacity = 0.32 + 0.56 * Math.max(0, Math.min(1, k)); },
+    /** A foot (or a body on the ground: bigger r) clears a little snow at world (x, z); k = how much (0..1). */
+    wearSnow(x, z, r = 0.3, k = 0.12) {
+      if (!snow.visible) return;
+      // Plane uv: x along +x, v up = -z (the plane is rotated -90 deg about x), canvas y = 1 - v.
+      const px = (x + FX) * WEAR_PX, py = (z + FZ) * WEAR_PX, rr = Math.max(1.5, r * WEAR_PX);
+      const g = wearG.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      wearG.fillStyle = g; wearG.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+      wearDirty = true;
+    },
+    clearSnowWear: clearWear,
+    snowWearCanvas: wearC,
     setCold(on) {
       sideline.setCold(on);
       crowdUniforms.uWinter.value = on ? 1 : 0;
@@ -589,6 +621,7 @@ export function buildStadium(renderer, home, away) {
     },
     update(dt, excitement, scale = 600) {
       time += dt;
+      if (wearDirty && (wearT += dt) > 0.25) { wearT = 0; wearDirty = false; wearTex.needsUpdate = true; } // re-upload ~4x a second
       sideline.update(dt, scale);
       crowdUniforms.uTime.value = time;
       ribbonTex.offset.x = (time * 0.04) % 1;

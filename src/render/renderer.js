@@ -192,6 +192,31 @@ export class GameRenderer {
     else this.loadEnv(key, key === 'day' ? envDayUrl : envDuskUrl);
   }
 
+  /** Snow games: feet clear the snow as players run (a print every ~0.6 yd, left / right of the path), a body on the ground a patch. */
+  wearSnow(sim) {
+    const W = (this._wear ||= new Map());
+    if (this._wearSim !== sim) { W.clear(); this._wearSim = sim; }
+    for (const p of sim.players || []) {
+      const w = W.get(p.id);
+      if (!w) { W.set(p.id, { x: p.x, z: p.z, side: 1, down: p.anim === 'down' }); continue; }
+      const dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
+      if (d > 0.6) {
+        const nx = -dz / d, nz = dx / d;
+        // Prints every ~0.6 yd along the way since the last one (a slow frame can cover several); a jump of 10+ = a new play's spot.
+        if (d < 10) for (let k = 0.6; k <= d + 0.01; k += 0.6) {
+          const x = w.x + dx * (k / d), z = w.z + dz * (k / d);
+          this.stadium.wearSnow(x + nx * 0.14 * w.side, z + nz * 0.14 * w.side, 0.3, 0.55); // the print
+          this.stadium.wearSnow(x, z, 0.75, 0.07); // the path wears in where many feet go
+          w.side = -w.side;
+        }
+        w.x = p.x; w.z = p.z;
+      }
+      const down = p.anim === 'down';
+      if (down && !w.down) this.stadium.wearSnow(p.x, p.z, 1.0, 0.6);
+      w.down = down;
+    }
+  }
+
   setConditions(c = {}) {
     const look = TIME_LOOKS[c.time] || TIME_LOOKS.night;
     this.useEnvFor(c.time);
@@ -213,6 +238,7 @@ export class GameRenderer {
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
     this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
+    this.stadium.clearSnowWear?.(); this._wear?.clear(); // a fresh, untouched snow field each game
     this.stadium.setFlashes?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.45 : 0); // camera flashes in the stands
     // Shadow look per time: [key elevation (rad), PCF blur radius, darkness]. A midday sun is high (short shadows) and soft-edged
     // through the haze; dusk is low and crisper; night floodlights from many banks give short, soft, lighter shadows.
@@ -424,7 +450,7 @@ export class GameRenderer {
     if (pr?.bench && players.extra !== pr.bench) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); }
     players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
     { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
-    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0) this.spray.watch(sim, sdt); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
+    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0) this.spray.watch(sim, sdt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
     // Ball
     const b = sim.ball;
     const bm = this.ball;

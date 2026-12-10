@@ -1336,6 +1336,7 @@ function frameBody(now) {
     renderer.players.dirt = session.practice ? 0 : prog * (wt === 'rain' ? 0.9 : wt === 'snow' ? 0.6 : 0.45);
     renderer.players.mud = wt === 'rain' || wt === 'snow';
     renderer.players.setSnow(wt === 'snow' && !session.practice ? 0.25 + 0.55 * prog : 0); // snow settling on the players
+    renderer.stadium.setSnowDepth?.(wt === 'snow' ? 0.35 + 0.65 * (session.practice ? 0.5 : prog) : 0); // the field whitens as it keeps coming down
     // Sweat: skin gets glossier as the game wears on (and right away in the rain).
     renderer.players.setSweat(session.practice ? 0.2 : Math.min(1, prog * 0.9 + (wt === 'rain' ? 0.5 : 0)));
     if (sim) renderer.players.setColors(sim, session.teams);

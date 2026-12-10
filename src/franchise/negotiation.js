@@ -93,8 +93,8 @@ export function makeOffer(f, teams, team, p, offer, store = null) {
 }
 
 // ---------- Franchise style (Dec 2026, the owner's call) ----------
-// 'basic': contracts are handled at the end of the season (re-signing), no in-season extensions, morale stays level and the
-// week in between games is quiet (no practice injuries, no trade offers): the season is mostly games.
+// 'basic': contracts are handled at the end of the season (re-signing), no in-season extensions, morale stays level (no
+// demands); trades, trade offers, free agents and injuries work as usual (the owner: only the very complex stuff goes).
 // 'advanced': in-season extensions, the deal-room talks below (base salary, signing bonus, years; patience and interest),
 // player personas and morale that moves with them. Franchises made before the choice existed are advanced (they had it all).
 export const FRANCHISE_STYLES = ['basic', 'advanced'];

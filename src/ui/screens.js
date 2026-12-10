@@ -39,7 +39,7 @@ export const GAME_DAYS = {
 };
 export const GAME_DAY_KEYS = Object.keys(GAME_DAYS);
 export const OPTION_HELP = {
-  'franchise style': 'Basic: the season is mostly games. Contracts come up at the end of the season, morale stays level, no practice injuries or weekly trade offers. Advanced: the deal room (extend players during the season with base salary, signing bonus and years), player personas, morale that moves with results, playing time and contracts, extension and trade demands.',
+  'franchise style': 'Basic: contracts come up at the end of the season and morale stays level (no extension or trade demands); trades, trade offers, free agents and injuries work as usual. Advanced: everything in Basic plus the deal room (extend players during the season with base salary, signing bonus and years), player personas, morale that moves with results, playing time and contracts, extension and trade demands.',
   'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (downloaded from Online → Community Files, or made from a CSV): those prospects go into your first draft, topped up with generated ones if the class is short.',
   'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
   'button mapping…': 'Swap the controller buttons used in games (menus keep A select / B back) and rebind any keyboard key. Reset puts the defaults back.',

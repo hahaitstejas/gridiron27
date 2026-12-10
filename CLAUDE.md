@@ -518,7 +518,8 @@ rounds}, history[], seed, offseason{step, …} }`.
 - Franchise style (Dec 2026, the owner's call): New Franchise / New Season start on a Basic / Advanced chooser (`FranchiseUI.styleChooser`,
   `.fs-*`; also a "Franchise style" row in the settings) → `f.style` (negotiation.js `FRANCHISE_STYLES` / `franchiseStyle`: saves without
   it are advanced). Basic = mostly games: no in-season extensions (`canExtend`), morale only drifts toward 70 (`updateMorale`), no
-  extension / trade demands, no practice injuries or weekly trade offers (`weekInBetween`); re-signing uses the old `talksPanel`.
+  extension / trade demands; re-signing uses the old `talksPanel`. Trades, trade offers, free agents and practice injuries stay
+  (the owner: basic drops only the very complex stuff).
   Advanced = everything plus: personas (`personaOf(p)`, from the id: focus money / security / winning / loyalty + two trait words;
   they weight morale: winners swing with results, money / security players in the last year past 40% of the season lose morale and
   ask for an extension once (`p.wantsExt`, news), loyal ones settle faster) and the deal room (`ui/dealRoom.js`, `.dr-*`, re-signing
@@ -683,6 +684,12 @@ body.js (fragment): patchy smears on the knees, thigh fronts, hip sides, jersey 
 noise), `COL_LOOK.y` = how dirty (players.js: `dirt` from main.js by game time and weather x position: linemen / backs most, QB / K / P
 least), `.z` = mud (rain / snow, `players.mud`) else grass. The old flat tint toward MUD is lighter now. Check:
 `DIRT=1 [MUD=1] node tools/shots/pose-live.mjs D stand:0:LT:legs` (views legs / legsB).
+
+### Snow field tracks (Dec 2026, the owner's snow reference)
+stadium.js: the snow layer's opacity follows `setSnowDepth(k)` (main.js: 0.35 → 1 over a snow game) and its `alphaMap` is a field-sized wear
+canvas (`WEAR_PX` 8 per yd): renderer `wearSnow(sim)` stamps alternating footprints every 0.6 yd along each player's path plus a faint
+wide path (`stadium.wearSnow(x, z, r, k)`), a patch where a body lands; cleared on `setConditions`. Grass shows through the trails.
+The snow tile is soft drifts + grain (no dots).
 
 ### Snow on the players (Dec 2026)
 body.js `uSnowCov` (`BODY_UNIFORMS.snow`, `players.setSnow`; main.js: 0.25 → 0.8 over a snow game): cloth facing up (shoulder pad tops,

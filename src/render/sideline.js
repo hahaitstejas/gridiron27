@@ -61,14 +61,24 @@ export function buildSideline(group) {
   cams.count = ci;
 
   // Benches against the wall and coolers at each end of the team area.
-  const benchGeos = [], coolerGeos = [[], []];
+  const benchGeos = [], coolerGeos = [[], []], tableGeos = [];
   for (const team of [0, 1]) {
     const s = team === 0 ? -1 : 1;
     for (const bx of [-14, 0, 14]) benchGeos.push(new THREE.BoxGeometry(11, 0.48, 0.55).translate(bx, 0.24, s * (HALF_WIDTH + 8.8)));
     for (const cx of [-24, -23.2, 23.2, 24]) coolerGeos[team].push(new THREE.CylinderGeometry(0.3, 0.28, 0.62, 10).translate(cx, 0.31, s * (HALF_WIDTH + 6.4)));
+    // Water tables (Dec 2026) beside the coolers: a folding table with rows of cups in the team color and a jug on top.
+    for (const tx of [-26.1, 26.1]) {
+      const z = s * (HALF_WIDTH + 6.5);
+      tableGeos.push(new THREE.BoxGeometry(1.9, 0.04, 0.62).translate(tx, 0.8, z));
+      for (const lx of [-0.85, 0.85]) for (const lz of [-0.25, 0.25]) tableGeos.push(new THREE.CylinderGeometry(0.018, 0.018, 0.78, 4).translate(tx + lx, 0.39, z + lz));
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) coolerGeos[team].push(new THREE.CylinderGeometry(0.05, 0.038, 0.12, 6).translate(tx - 0.75 + i * 0.16, 0.88, z - 0.18 + j * 0.15));
+      coolerGeos[team].push(new THREE.CylinderGeometry(0.17, 0.17, 0.4, 10).translate(tx + 0.72, 1.02, z));
+    }
   }
   const benches = new THREE.Mesh(mergeGeometries(benchGeos), new THREE.MeshLambertMaterial({ color: 0x2b2f36 }));
   benches.castShadow = true; group.add(benches);
+  const tables = new THREE.Mesh(mergeGeometries(tableGeos), new THREE.MeshLambertMaterial({ color: 0x9aa0a8 }));
+  tables.castShadow = true; group.add(tables);
   const coolers = coolerGeos.map((g) => { const c = new THREE.Mesh(mergeGeometries(g), new THREE.MeshLambertMaterial({ color: 0xffffff })); c.castShadow = true; group.add(c); return c; });
 
   // Sideline heaters (Dec 2026, snow games): a big drum heater at each end of both benches and between them, its intake ring

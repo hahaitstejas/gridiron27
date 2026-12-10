@@ -1,6 +1,7 @@
 import { el } from './nav.js';
 import { playerHero } from './rosterEditor.js';
-import { DEPTH_SLOTS, eligibleForSlot, slotRating, placeInDepth, removeFromDepth } from '../data/depthChart.js';
+import { DEPTH_SLOTS, eligibleForSlot, slotRating, placeInDepth, removeFromDepth, buildDepthChart } from '../data/depthChart.js';
+import { confirmBox } from './dialog.js';
 
 // Per team: the depth chart before "play the backups" (to put the starters back) and how far it went.
 let BENCH = new WeakMap();
@@ -90,7 +91,7 @@ export function depthChartScreen(screens, team, { energy = null, onDone, onChang
       el('div.mm2-bar', { html: holding
         ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'
         : side === 'left'
-          ? `<span><b class="btn A">A</b> EDIT POSITION</span><span><b class="btn X">X</b> ${BENCH.get(team)?.mode === 1 ? 'WORST FIRST' : 'PLAY THE BACKUPS'}</span><span><b class="btn Y">Y</b> ${BENCH.get(team) ? 'STARTERS BACK IN' : 'BEST FIRST'}</span><span><b class="btn B">B</b> DONE</span>`
+          ? `<span><b class="btn A">A</b> EDIT POSITION</span><span><b class="btn X">X</b> ${BENCH.get(team)?.mode === 1 ? 'WORST FIRST' : 'PLAY THE BACKUPS'}</span><span><b class="btn Y">Y</b> ${BENCH.get(team) ? 'STARTERS BACK IN' : 'BEST FIRST'}</span><span><b class="btn Menu">☰</b> REBUILD BEST FIRST</span><span><b class="btn B">B</b> DONE</span>`
           : '<span><b class="btn A">A</b> PICK UP / ADD</span><span><b class="btn X">X</b> REMOVE</span><span>◀ POSITIONS</span><span><b class="btn B">B</b> BACK</span>' }));
     const items = [...left, ...right];
     const index = side === 'left' ? cur : left.length + Math.min(focusIdx, right.length - 1);
@@ -99,6 +100,22 @@ export function depthChartScreen(screens, team, { energy = null, onDone, onChang
     screens.extraButtons = (f) => {
       const onLeft = screens.nav.index < left.length;
       if (!onLeft) { if (f.pressed.X && !holding && depthRows.includes(screens.nav.current)) screens.nav.current.removePlayer(); return; }
+      if (f.pressed.Menu && !holding) {
+        // The whole chart rebuilt from the roster, best first at every spot (the owner's ask): hurt / practice-squad players left off.
+        screens.extraButtons = null;
+        confirmBox(`Rebuild the ${team.abbr || team.name} depth chart from the whole roster, best player first at every position? Your order is replaced.`, { yes: 'Rebuild', no: 'Cancel', title: 'Depth Chart' })
+          .then((yes) => {
+            if (yes) {
+              const fresh = buildDepthChart(team.roster.filter((p) => !p.practiceSquad && !p.injury?.ir && !out(p)));
+              for (const k of Object.keys(fresh)) team.depth[k] = fresh[k];
+              for (const p of team.roster) delete p.pinned;
+              BENCH.delete(team);
+              onChange();
+            }
+            draw('left');
+          });
+        return;
+      }
       if (!f.pressed.X && !f.pressed.Y) return;
       // Blowouts, position by position and only among the players already listed there (kickers and returners
       // untouched). X once: the backups move up (A B C -> B C A); X again: worst first (C B A). Y puts the order from

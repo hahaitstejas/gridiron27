@@ -319,7 +319,8 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
   overall, add (X), trade, release.
 - **Teams & Logos** (`ui/teamEditor.js`): city, name, abbreviation, conference/division, colors, your team, logo
   builder (shape, letters, colors, or an uploaded image downscaled to 256 px) with a live logo + score-bug preview.
-- **Depth Charts**: the depth editor for any team.
+- **Depth Charts**: the depth editor for any team. Menu (☰) = Rebuild Best First (confirm, starts on Cancel): `buildDepthChart` from the whole roster minus hurt / IR /
+  practice-squad players, pins dropped (every depth chart screen: League, franchise hub, in-game coaching, online leagues).
 - **Spreadsheets** (`ui/spreadsheets.js`, redone Dec 2026, the user's call: "one league csv file that has everything"): the whole
   league is ONE file, `league.csv` (data/leagueBook.js, every sheet as a [SECTION] incl. FREE_AGENTS and SCHEDULE). Tiles Export
   league.csv / Import league.csv / Reload league folder (not on the web / offline builds) next to a "What's in league.csv" panel

@@ -4,7 +4,7 @@
 // Bottom: the moves on the table (negotiation.js roomMoves / MOVES) as cards. A = make the move, B = leave (talks are kept).
 import { el } from './nav.js';
 import { money, payroll } from '../franchise/contracts.js';
-import { dealRoom, roomMoves, MOVES, personaOf, capHit } from '../franchise/negotiation.js';
+import { dealRoom, roomMoves, MOVES, personaOf, capHit, dealbreakerOf, DEALBREAKERS } from '../franchise/negotiation.js';
 import { faceImg } from './faces.js';
 
 /**
@@ -13,7 +13,7 @@ import { faceImg } from './faces.js';
  */
 export function dealRoomScreen(screens, opts, focus = 0) {
   const { f, teams, team, p, store } = opts;
-  const t = dealRoom(f, teams, team, p, store), o = t.room, per = personaOf(p);
+  const t = dealRoom(f, teams, team, p, store), o = t.room, per = personaOf(p), db = dealbreakerOf(p);
   const tc = team.colors?.primary || '#1f3a8a';
   const space = f.cap - payroll(team);
   const total = o.base * o.years + (o.bonus || 0);
@@ -38,10 +38,12 @@ export function dealRoomScreen(screens, opts, focus = 0) {
       el('div.dr-deal', {}, el('h3', { text: opts.title || 'CONTRACT OFFER' }),
         el('div.dr-stats', {}, stat(`${o.years} YR${o.years > 1 ? 'S' : ''}`, 'LENGTH'), stat(money(total), 'TOTAL VALUE'), stat(money(capHit(o)), 'CAP HIT / YEAR'),
           stat(money(o.bonus || 0), 'SIGNING BONUS'), stat(money(o.base), 'BASE / YEAR')),
+        (o.ntc || o.incent) ? el('div.dr-extras', {}, o.ntc ? el('span', { text: 'NO-TRADE CLAUSE' }) : null, o.incent ? el('span', { text: `INCENTIVES ${money(o.incent)} / YR` }) : null) : null,
         el('div.dr-ask', { text: `HE WANTS ${t.years} YR${t.years > 1 ? 'S' : ''} AT ${money(t.salary)} A YEAR · ${p.pos} · ${p.ovr} OVR · AGE ${p.age ?? '?'}` })),
       el('div.dr-mind', {}, el('h3', { text: 'MINDSET' }),
         el('div.dr-focus', {}, el('b', { text: `Focus: ${per.label}` }), el('span', { text: per.mind })),
         el('div.dr-traits', {}, per.traits.map((x) => el('span', { text: x }))),
+        db ? el(`div.dr-db${DEALBREAKERS[db.id].met(o, t) ? '.met' : ''}`, {}, el('span', { text: 'DEALBREAKER' }), el('b', { text: db.label })) : null,
         el('div.dr-weights', {}, [['Total value', 'value'], ['Signing bonus', 'bonus'], ['Playoff contender', 'contender'], ['Contract length', 'length']]
           .map(([l, k]) => el('div', {}, el('span', { text: l }), lvl(k))))),
       el('div.dr-cap', {}, el('b', { text: money(Math.max(0, space)) }), el('small', { text: space < 0 ? 'OVER THE CAP' : 'CAP SPACE' }))),
@@ -51,7 +53,7 @@ export function dealRoomScreen(screens, opts, focus = 0) {
         el('div.dr-quote', {}, el('q', { text: o.quote || '' }), el('small', { text: `${p.first?.[0] || ''}. ${p.last}`.toUpperCase() }))),
       o.said ? el('div.dr-me', {}, el('div.dr-quote', {}, el('q', { text: o.said }), el('small', { text: coach.toUpperCase() })),
         el('div.dr-photo.dr-coach', { style: { '--tc': tc } }, el('span', { text: coach.split(' ').map((w) => w[0]).join('') }))) : null),
-    over ? el('div.dr-result', { text: t.done ? `SIGNED · ${t.done.years} YR${t.done.years > 1 ? 'S' : ''} · ${money(t.done.salary)} A YEAR${t.done.bonus ? ` · ${money(t.done.bonus)} BONUS` : ''}` : 'HE WALKED AWAY' })
+    over ? el('div.dr-result', { text: t.done ? `SIGNED · ${t.done.years} YR${t.done.years > 1 ? 'S' : ''} · ${money(t.done.salary)} A YEAR${t.done.bonus ? ` · ${money(t.done.bonus)} BONUS` : ''}${t.done.ntc ? ' · NO-TRADE' : ''}${t.done.incent ? ' · INCENTIVES' : ''}` : 'HE WALKED AWAY' })
       : el('div.dr-cards', {}, cards),
     el('div.dr-foot', { html: over ? '' : '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> LEAVE THE TALKS</span>' }));
   if (over) {

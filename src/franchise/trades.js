@@ -106,7 +106,7 @@ export function evaluateDeal(f, teams, cpu, gets, other, gives, cap = f.cap) {
  * Everything a team could offer (never the career player): players and picks with their trade value, cheapest first.
  */
 export function tradeAssets(f, teams, ti) {
-  const out = teams[ti].roster.filter((p) => !p.career).map((p) => ({ p, v: tradeValue(p) }));
+  const out = teams[ti].roster.filter((p) => !p.career && !p.noTrade).map((p) => ({ p, v: tradeValue(p) }));
   for (const pk of picksOf(f, ti)) out.push({ pk, v: pickValue(f, teams, pk) });
   return out.sort((a, b) => a.v - b.v);
 }
@@ -170,9 +170,9 @@ export function weeklyOffers(f, teams, rng) {
   const me = teams[f.userTeam];
   f.offers = (f.offers || []).filter((o) => o.week === f.week && o.year === f.year); // offers expire after a week
   if (!me) return []; // a shared online league has no single user team
-  const block = me.roster.filter((p) => p.onBlock || p.tradeRequest);
+  const block = me.roster.filter((p) => (p.onBlock || p.tradeRequest) && !p.noTrade);
   const targets = [...block];
-  if (rng.chance(0.15)) { const star = [...me.roster].filter((p) => p.ovr >= 82 && !p.career).sort(() => rng.next() - 0.5)[0]; if (star) targets.push(star); }
+  if (rng.chance(0.15)) { const star = [...me.roster].filter((p) => p.ovr >= 82 && !p.career && !p.noTrade).sort(() => rng.next() - 0.5)[0]; if (star) targets.push(star); }
   for (const p of targets) {
     const bidders = teams.map((_, i) => i).filter((i) => i !== f.userTeam && needsPosition(teams[i], p)).sort(() => rng.next() - 0.5).slice(0, p.onBlock ? 3 : 1);
     for (const ti of bidders) {
@@ -195,7 +195,7 @@ function buildOffer(f, teams, ti, p, rng) {
   const picks = picksOf(f, ti).filter((pk) => pk.year <= f.year + 2);
   const t = teams[ti];
   // Try a player first (a surplus at another position), topped up with a pick; else picks alone.
-  const spare = [...t.roster].filter((q) => q.pos !== p.pos && !q.career && !q.injury && tradeValue(q) <= want * 0.9).sort((a, b) => tradeValue(b) - tradeValue(a));
+  const spare = [...t.roster].filter((q) => q.pos !== p.pos && !q.career && !q.noTrade && !q.injury && tradeValue(q) <= want * 0.9).sort((a, b) => tradeValue(b) - tradeValue(a));
   const give = { players: [], picks: [] };
   let v = 0;
   if (spare.length && rng.chance(0.2)) { give.players.push(spare[0]); v += tradeValue(spare[0]); } // mostly picks, like the real league
@@ -219,7 +219,7 @@ export function cpuPickTrade(f, teams, rng) {
   const buyer = rows[rng.int(0, 7)].team, seller = rows[rows.length - 1 - rng.int(0, 7)].team;
   if (buyer === f.userTeam || seller === f.userTeam || buyer === seller) return null;
   if (teamMode(f, teams, seller) === 'contend' || teamMode(f, teams, buyer) === 'rebuild') return null; // contenders buy, rebuilders sell
-  const vet = teams[seller].roster.filter((p) => (p.age ?? 26) >= 28 && p.ovr >= 76 && p.pos !== 'K' && p.pos !== 'P' && p.pos !== 'FB' && !p.injury && needsPosition(teams[buyer], p)).sort((a, b) => b.ovr - a.ovr)[0];
+  const vet = teams[seller].roster.filter((p) => (p.age ?? 26) >= 28 && p.ovr >= 76 && p.pos !== 'K' && p.pos !== 'P' && p.pos !== 'FB' && !p.injury && !p.noTrade && !p.career && needsPosition(teams[buyer], p)).sort((a, b) => b.ovr - a.ovr)[0];
   if (!vet) return null;
   const want = tradeValue(vet);
   // One pick, or two (the best that fits under the price plus the one that gets it there): Hill went for five picks.

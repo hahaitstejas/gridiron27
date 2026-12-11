@@ -110,7 +110,7 @@ export function tradeFinder(ui, st = null, focus = 0) {
   st ||= { filter: 0, sort: { col: null, asc: false, cur: 4 } };
   const [fname, want] = POS_TABS[st.filter];
   let list = [];
-  teams.forEach((t, ti) => { if (ti !== me) for (const p of t.roster) if (!p.career && (!want || want.includes(p.pos))) list.push({ p, t, ti }); });
+  teams.forEach((t, ti) => { if (ti !== me) for (const p of t.roster) if (!p.career && !p.noTrade && (!want || want.includes(p.pos))) list.push({ p, t, ti }); });
   list = list.sort((a, b) => b.p.ovr - a.p.ovr).slice(0, 60);
   const assets = tradeAssets(f, teams, me);
   for (const x of list) x.pkg = cheapestPackage(f, teams, x.ti, x.p, me, assets);
@@ -153,7 +153,7 @@ export function tradeBuilder(ui, ti, st, focus = 0, backTo = null) {
   let rows;
   if (!picksTab) {
     const set = mine ? st.give : st.get;
-    const list = [...team.roster].filter((p) => !p.career).sort((a, b) => b.ovr - a.ovr);
+    const list = [...team.roster].filter((p) => !p.career && !p.noTrade).sort((a, b) => b.ovr - a.ovr);
     rows = list.map((p) => {
       const on = set.has(p.id);
       const r = el(`div.st-row${on ? '.mine' : ''}`, {}, el('span.dc-pos', { text: p.pos }), el('span.st-name', {}, el('b', { text: who(p) }),
@@ -213,7 +213,7 @@ export function tradeBuilder(ui, ti, st, focus = 0, backTo = null) {
 export function tradeBlockScreen(ui, focus = 0) {
   const { screens } = ui.ctx;
   const f = ui.f, me = ui.teams[f.userTeam];
-  const list = [...me.roster].filter((p) => !p.career).sort((a, b) => (b.onBlock ? 1 : 0) - (a.onBlock ? 1 : 0) || b.ovr - a.ovr);
+  const list = [...me.roster].filter((p) => !p.career && !p.noTrade).sort((a, b) => (b.onBlock ? 1 : 0) - (a.onBlock ? 1 : 0) || b.ovr - a.ovr);
   const rows = list.map((p, i) => {
     const r = el(`div.st-row${p.onBlock ? '.mine' : ''}`, {}, el('span.dc-pos', { text: p.pos }), el('span.st-name', {}, el('b', { text: who(p) }), el('small', { text: p.tradeRequest ? ' WANTS OUT' : '' })),
       el('span.st-num', { text: String(p.age) }), el('span.st-num', { text: String(p.ovr) }), el('span.st-num', { text: money(p.salary || 0) }), el('span.st-num', { text: p.onBlock ? 'ON BLOCK' : '' }));

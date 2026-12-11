@@ -50,6 +50,15 @@ export function selectHonors(f, teams) {
   for (const c of pro) c.players.forEach((x) => tag(x, 'Pro Bowl'));
   const line = (x) => ({ rid: x.p.id, name: `${x.p.first} ${x.p.last}`, pos: x.p.pos, team: teams[x.ti].abbr, ti: x.ti, ovr: x.p.ovr });
   (f.honors ||= {})[year] = { allPro: first.map(line), allPro2: second.map(line), proBowl: pro.map((c) => ({ conf: c.conf, players: c.players.map(line) })) };
+  // Earned incentives (deal-room extras): a Pro Bowl / All-Pro nod pays p.incentive, booked on next season's cap.
+  const paid = new Set();
+  for (const x of [...first, ...second, ...pro.flatMap((c) => c.players)]) {
+    if (!x.p.incentive || paid.has(x.p.id)) continue;
+    paid.add(x.p.id);
+    const t = teams[x.ti];
+    t.deadNext = Math.round(((t.deadNext || 0) + x.p.incentive) * 20) / 20;
+    if (x.ti === f.userTeam) addNews(f, `${x.p.pos} ${x.p.first} ${x.p.last} earned his incentive ($${x.p.incentive}M on next season's cap)`, 'money');
+  }
   const mine = [...first, ...second].filter((x) => x.ti === f.userTeam);
   addNews(f, `All-Pro teams announced${mine.length ? `: ${mine.map((x) => `${x.p.pos} ${x.p.last}`).join(', ')} from your team` : ''}`, 'award');
   return f.honors[year];

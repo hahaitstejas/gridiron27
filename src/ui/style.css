@@ -2467,3 +2467,29 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #skipcard .sk-bar { height: 3px; margin-top: 1vw; background: rgba(255,255,255,0.1); overflow: hidden; }
 #skipcard .sk-bar i { display: block; height: 100%; width: 30%; background: #4fc3ff; animation: skbar 1.1s linear infinite; }
 @keyframes skbar { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+/* Deal room extras (Dec 2026): no-trade clause / incentives on the offer, the dealbreaker in the mindset panel. */
+.dr-extras { display: flex; gap: 8px; margin-top: 10px; }
+.dr-extras span { padding: 3px 10px; background: rgba(120, 190, 255, 0.16); color: #bfe0ff; font: 600 12px var(--fo, var(--fd)); letter-spacing: 0.12em; }
+.dr-db { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 8px; padding: 5px 10px; background: rgba(255, 90, 79, 0.16); border-left: 3px solid #ff5a4f; }
+.dr-db span { font: 700 12px var(--fo, var(--fd)); letter-spacing: 0.14em; color: #ff8a80; }
+.dr-db b { font: 600 14px var(--fo, var(--fd)); color: #fff; }
+.dr-db.met { background: rgba(79, 220, 123, 0.14); border-color: #4fdc7b; }
+.dr-db.met span { color: #8be7a8; }
+.dr-cards:has(> :nth-child(6)) { gap: 10px; }
+.dr-cards:has(> :nth-child(6)) .dr-card { padding: 12px 12px; }
+.dr-cards:has(> :nth-child(6)) .dr-card b { font-size: 17px; }
+.dr-cards:has(> :nth-child(6)) .dr-card span { font-size: 13px; }
+/* Deal room at 720p: the talk rows overflowed into the move cards. */
+.dr-talk { gap: 6px; justify-content: space-evenly; overflow: hidden; }
+.dr-him { grid-template-columns: 112px 1fr; }
+.dr-him .dr-photo { width: 104px; height: 104px; }
+.dr-meters { width: 112px; margin-top: 6px; }
+.dr-coach { width: 72px; height: 72px; }
+.dr-coach span { font-size: 26px; }
+.dr-me q { font-size: 19px; }
+.dr-me .dr-quote small { margin-top: 4px; }
+@media (min-height: 900px) { .dr-him .dr-photo { width: 130px; height: 130px; } .dr-him { grid-template-columns: 150px 1fr; } .dr-coach { width: 110px; height: 110px; } .dr-me q { font-size: 22px; } }
+.dr-talk { flex-direction: row; align-items: center; justify-content: space-between; gap: 30px; }
+.dr-him { flex: 1.3; } .dr-me { flex: 1; }
+.dr-quote q { font-size: 24px; }

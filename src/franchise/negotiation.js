@@ -57,6 +57,7 @@ export function applyExtension(p) {
   if (!p.ext || (p.years ?? 0) > 0) return false;
   p.salary = p.ext.salary; p.years = p.ext.years;
   if (p.ext.bonus) p.bonusPer = Math.round(p.ext.bonus / p.years * 20) / 20; else delete p.bonusPer;
+  applyTerms(p, p.ext);
   delete p.ext;
   return true;
 }
@@ -138,7 +139,38 @@ export const MOVES = {
   yearDown: { label: 'Take Off a Year', text: 'A shorter deal: less risk for the team.', say: 'A shorter deal keeps both sides flexible.', cost: 10 },
   cut5: { label: 'Trim the Base 5%', text: 'He is close to yes: try to save a little.', say: 'We think this is a little rich. Can we trim the base?', cost: 14 },
   hold: { label: 'Hold Firm', text: 'Keep the terms as they are and see if he moves.', say: 'This is a fair offer. We are comfortable where it is.', cost: 15 },
+  ntc: { label: 'Add a No-Trade Clause', text: 'He can\'t be traded while this deal runs. Worth a lot to some players.', say: 'You will not be moved. This is your team for as long as the deal runs.', cost: 8 },
+  incent: { label: 'Add Incentives', text: '+15% a year if he makes the Pro Bowl or an All-Pro team; it counts against next year\'s cap only when earned.', say: 'Play to your level and you will earn more on top.', cost: 7 },
 };
+
+// ---------- Contract extras (Dec 2026, the owner's list; advanced deal room) ----------
+// A no-trade clause (p.noTrade while the deal runs: no trades by you or the CPU), incentives (p.incentive $M a year, paid
+// when he makes the Pro Bowl / an All-Pro team: honors.js books it on next season's cap) and dealbreakers: some players won't
+// sign at all without one thing (`dealbreakerOf`), shown in the Mindset panel.
+export const DEALBREAKERS = {
+  years: { label: 'The years he asked for', met: (o, t) => o.years >= t.years },
+  bonus: { label: 'A signing bonus', met: (o, t) => (o.bonus || 0) >= t.salary * t.years * 0.05 },
+  ntc: { label: 'A no-trade clause', met: (o) => !!o.ntc },
+};
+
+/** His dealbreaker for these talks, if he has one: { id, label } (deterministic; stars have one more often). */
+export function dealbreakerOf(p) {
+  let h = ((p.id || 1) * 2246822519 + 7) >>> 0;
+  h = (h * 1103515245 + 12345) >>> 0;
+  const r = h / 4294967296;
+  if (r > (p.ovr >= 82 ? 0.35 : 0.12)) return null;
+  const id = { money: 'bonus', security: 'years', winning: 'ntc', loyalty: 'ntc' }[personaOf(p).focus];
+  return { id, label: DEALBREAKERS[id].label };
+}
+
+/** A signed deal's extras onto the player (re-signing, extensions); no deal = a plain contract (extras cleared). */
+export function applyTerms(p, deal) {
+  if (deal?.ntc) p.noTrade = true; else delete p.noTrade;
+  if (deal?.incent) p.incentive = deal.incent; else delete p.incentive;
+}
+
+/** May he be traded? (career players and no-trade clauses can't). */
+export const tradeable = (p) => !p.career && !p.noTrade;
 const r05 = (v) => Math.round(v * 20) / 20;
 
 /** The deal-room state for a player's talks (created on first look): his ask, your opening offer, patience, interest. */
@@ -179,7 +211,14 @@ export function roomValue(f, teams, team, p, t) {
   const mode = ti >= 0 ? teamMode(f, teams, ti) : 'middle';
   const win = per.focus === 'winning' ? 2.2 : 1;
   v += (mode === 'contend' ? 0.03 : mode === 'rebuild' ? -0.03 : 0) * win + (moraleOf(p) - 70) * (per.focus === 'loyalty' ? 0.003 : 0.0015);
-  return { v, interest: Math.round(Math.max(0, Math.min(100, (v - 0.72) / 0.265 * 100))) };
+  // Extras: a no-trade clause is worth most to the security / loyalty minded; incentives count about half (not guaranteed).
+  if (o.ntc) v += { security: 0.05, loyalty: 0.05, winning: 0.035, money: 0.02 }[per.focus];
+  // He weighs incentives by his chance of earning them (a Pro Bowl level player counts them most).
+  if (o.incent) v += (o.incent * o.years) / want * Math.max(0.1, Math.min(0.6, ((p.ovr ?? 70) - 72) / 25)) * (per.focus === 'money' ? 0.8 : 1);
+  // A dealbreaker that isn't met: he won't sign whatever the money.
+  const db = dealbreakerOf(p), broken = !!db && !DEALBREAKERS[db.id].met(o, t);
+  if (broken) v = Math.min(v, 0.97);
+  return { v, broken, interest: Math.round(Math.max(0, Math.min(100, (v - 0.72) / 0.265 * 100))) };
 }
 
 /** Which moves make sense right now (4-5 cards, like a real deal room changes what's on the table). */
@@ -191,8 +230,11 @@ export function roomMoves(t) {
   m.push(o.bonus > 0 ? 'bonus10' : 'bonus20');
   if (o.years < t.years) m.push('yearUp'); else if (o.years > t.years || o.years >= 5) m.push('yearDown'); else if (o.years < 5) m.push('yearUp');
   if (close) m.push('cut5');
+  if (!o.ntc) m.push('ntc');
+  if (!o.incent) m.push('incent');
+  if (m.length > 6) m.splice(m.indexOf('base5'), m.indexOf('base5') >= 0 ? 1 : 0);
   m.push('hold');
-  return m;
+  return m.slice(0, 7);
 }
 
 /**
@@ -211,15 +253,17 @@ export function roomMove(f, teams, team, p, move, store = null) {
   else if (move === 'yearUp') o.years = Math.min(6, o.years + 1);
   else if (move === 'yearDown') o.years = Math.max(1, o.years - 1);
   else if (move === 'cut5') o.base = r05(o.base * 0.95);
+  else if (move === 'ntc') o.ntc = true;
+  else if (move === 'incent') o.incent = r05(t.salary * 0.15);
   o.said = MOVES[move]?.say || '';
   const rng = new RNG((f.seed || 1) * 7919 + (p.id || 0) * 31 + (f.year || 0) + o.log.length * 101);
   // Holding firm with an interested player sometimes gets him to come down a little.
   if (move === 'hold' && o.interest >= 70 && rng.next() < 0.45) t.salary = r05(t.salary * 0.97);
-  const { v, interest } = roomValue(f, teams, team, p, t);
+  const { v, interest, broken } = roomValue(f, teams, team, p, t);
   o.interest = interest;
   o.log.push(move);
   if (v + rng.range(-0.01, 0.01) >= 0.985) {
-    t.done = { salary: capHit(o), years: o.years, base: o.base, bonus: o.bonus || 0 };
+    t.done = { salary: capHit(o), years: o.years, base: o.base, bonus: o.bonus || 0, ntc: !!o.ntc, incent: o.incent || 0 };
     o.quote = pick(rng, ACCEPT[per.focus]);
     return { result: 'accept', quote: o.quote, talks: t };
   }
@@ -229,7 +273,8 @@ export function roomMove(f, teams, team, p, move, store = null) {
     o.quote = pick(rng, WALK);
     return { result: 'walk', quote: o.quote, talks: t };
   }
-  o.quote = pick(rng, v < 0.82 ? FAR[per.focus] : v < 0.93 ? MID[per.focus] : CLOSE[per.focus]);
+  o.quote = broken && v >= 0.93 ? `The money works, but I will not sign without ${dealbreakerOf(p).label.toLowerCase()}.`
+    : pick(rng, v < 0.82 ? FAR[per.focus] : v < 0.93 ? MID[per.focus] : CLOSE[per.focus]);
   return { result: 'counter', quote: o.quote, talks: t };
 }
 

@@ -1,4 +1,4 @@
-import { applyExtension } from './negotiation.js';
+import { applyExtension, applyTerms } from './negotiation.js';
 import { tagSalary } from './honors.js';
 import { generateClass } from './draftClass.js';
 import { compPicks, noteFreeAgentMove } from './trades.js';
@@ -57,7 +57,7 @@ export function progressPlayers(f, teams) {
       p.ovr = overall(p);
       p.years--;
       applyExtension(p); // an in-season extension starts now (negotiation.js)
-      if (p.years <= 0) delete p.bonusPer; // the bonus was paid out over the old deal
+      if (p.years <= 0) { delete p.bonusPer; delete p.noTrade; delete p.incentive; } // the old deal (bonus, extras) is over
       if (mine && p.years <= 0) p.years = contractYears(p); // the career player always re-ups
       // Retirement: likely past 33, sooner for fading veterans (the career player retires when you say so).
       const retire = !mine && age >= 32 && rng.chance(Math.min(0.9, 0.12 + (age - 32) * 0.18 + (p.ovr < 65 ? 0.2 : 0)));
@@ -94,6 +94,7 @@ export function resign(team, id, deal = null) {
     p.years = deal?.years ?? contractYears(p); p.salary = deal?.salary ?? askingSalary(p);
     // A signing bonus (advanced deal room) is spread over the deal: its share is in the salary, what's left is dead money on a cut.
     if (deal?.bonus) p.bonusPer = Math.round(deal.bonus / p.years * 20) / 20; else delete p.bonusPer;
+    applyTerms(p, deal); // no-trade clause / incentives from the deal room
   }
 }
 

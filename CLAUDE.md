@@ -554,6 +554,15 @@ rounds}, history[], seed, offseason{step, …} }`.
   x1.1-1.4 by persona, years off, team mode, morale; accept at 0.985 of his ask) with patience (25-85, each miss costs) and interest
   meters and persona lines. A bonus is spread over the deal (`capHit`; `p.bonusPer` from `resign` / `applyExtension`) and all that's
   left is dead money on a cut (`deadSplit`). tests/franchiseStyle.test.js.
+- Contract extras (Dec 2026, the owner's list; advanced deal room, negotiation.js): move cards Add a No-Trade Clause (`o.ntc`, worth
+  +0.02-0.05 to him by persona) and Add Incentives (`o.incent` = 15% of his ask a year, valued by his chance of earning it: ovr 72 -> 10%,
+  87+ -> 60%); `t.done` carries them, `applyTerms` puts `p.noTrade` / `p.incentive` on him (re-signing, extensions; a plain deal or an
+  expired one clears them). No-trade players are left out of the trade builder, Trade Finder, trade block and every CPU trade.
+  Incentives pay when he makes the Pro Bowl or an All-Pro team (`selectHonors` adds them to `team.deadNext`, news for your team).
+  Dealbreakers (`dealbreakerOf`, deterministic, ~35% of 82+ players, 12% of the rest; from the persona: money = a signing bonus 5%+,
+  security = the years he asked for, winning / loyalty = a no-trade clause): unmet, he won't sign (`roomValue` caps v at 0.97,
+  `broken`; his line says so once the money is close). Shown in the Mindset panel (`.dr-db`, green once met).
+  docs/renders/dealroom-extras-2026-12-11.jpg. tests/contractExtras.test.js.
 - Trade AI (UPDATE 5.0): `teamMode(f, teams, ti)` = contend / middle / rebuild from the record (more weight as the season
   goes) and roster strength; `evaluateDeal` values incoming players by fit (need ×1.12, surplus ×0.82; rebuilders discount
   29+ year-olds ×0.7 and like youth, contenders like vets), picks ×1.15 for rebuilders / ×0.88 for contenders, guards a

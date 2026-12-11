@@ -389,6 +389,7 @@ export function runDefenseAI(sim, dt) {
       // handoff fools everyone for longer, corners included.
       const safety = p.slot === 'FS' || p.slot === 'SS';
       let bite = safety ? 0.15 + (1 - sim.R(p, 'awareness') / 100) * 0.5 : 0.3 + (1 - sim.R(p, 'awareness') / 100) * 1.0;
+      if (sim.defAdj?.aggr) bite *= sim.defAdj.aggr === 'aggressive' ? 1.4 : 0.6; // aggressive defenders fly to the fake
       if (flea) bite = /CB|NB|DB/.test(p.slot) ? bite * 0.3 : bite + 0.1;
       // Seen it already this game: they don't fall for it twice.
       if (sim.cfg.trickSeen) bite *= 0.35;
@@ -475,7 +476,9 @@ function man(sim, p, dt) {
   const k = Math.min(1, dt / tau);
   p.perceived.x += (r.vx - p.perceived.x) * k;
   p.perceived.z += (r.vz - p.perceived.z) * k;
-  const cushion = Math.max(0.6, Math.min(5, p.task.cushion) - sim.t * 4);
+  // Coverage depth (defAdj.depth): over the top keeps a bigger cushion, underneath sits on the route.
+  const dep = sim.defAdj?.depth;
+  const cushion = Math.max(dep === 'over' ? 1.3 : dep === 'under' ? 0.35 : 0.6, Math.min(5, p.task.cushion) + (dep === 'over' ? 0.8 : 0) - sim.t * 4);
   const rl = sim.toLocal(r.x, r.z);
   const inside = (rl.lat > 0 ? -1 : 1) * leverage(sim);
   const tgt = sim.toWorld(rl.down + cushion, rl.lat + inside);
@@ -502,7 +505,8 @@ function zone(sim, p) {
   const sh = sim.defAdj?.shade;
   let lat = z.deep || !sh ? z.lat : z.lat * (sh === 'in' ? 0.8 : 1.2);
   lat = clamp(lat, Math.min(latLimit(-1), latLimit(1)), Math.max(latLimit(-1), latLimit(1)));
-  const home = { down: z.down, lat };
+  const dep = sim.defAdj?.depth;
+  const home = { down: z.down + (dep === 'over' ? 1.2 : dep === 'under' ? (z.deep ? -0.5 : -1.5) : 0), lat };
   // Threats in my area. Deep defenders stay over the top of all vertical threats and split the
   // difference between them; underneath defenders mirror the most dangerous one.
   let threat = null, ts = -1e9;
@@ -526,11 +530,12 @@ function zone(sim, p) {
   }
   let tDown = home.down, tLat = home.lat;
   if (z.deep && wSum > 0) {
-    tDown = Math.max(home.down * 0.7, deepest + 3.5);
+    tDown = Math.max(home.down * 0.7, deepest + (dep === 'over' ? 4.5 : dep === 'under' ? 3 : 3.5) + (sim.defAdj?.aggr === 'conservative' ? 1 : 0));
     tLat = clamp(latSum / wSum, home.lat - z.r * 0.6, home.lat + z.r * 0.6);
   } else if (threat) {
     const { l, r } = threat;
-    tDown = clamp(l.down - 0.8, 1, home.down + 3);
+    const ag = sim.defAdj?.aggr; // aggressive squats on the route, conservative keeps it in front
+    tDown = clamp(l.down + (ag === 'aggressive' ? -1.5 : ag === 'conservative' ? 0.4 : -0.8), 1, home.down + 3);
     tLat = l.lat + (r.vz * sim.dir) * 0.3;
   } else {
     // Nobody in my area: sink under the nearest vertical route (e.g. a Cover 2 corner under the go).

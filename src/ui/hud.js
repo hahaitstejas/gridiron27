@@ -787,7 +787,7 @@ export class Hud {
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'adjust' || a.mode === 'protect') {
           au.innerHTML = `<div class="au-title">${a.mode === 'protect' ? 'Protection' : a.title || 'Coverage'}</div>` +
-            a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span></div>`).join('') +
+            a.options.map((o) => `<div class="au-row"><b class="${o.glyph ? 'key' : `btn ${o.btn}`}">${o.glyph || o.btn}</b><span>${o.label}</span></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'motion' && !a.slot) {
           au.innerHTML = `<div class="au-title">Motion</div><div class="au-row"><span>Press a receiver's button</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
@@ -1087,7 +1087,7 @@ function protTag(play) {
 function coverageTag(adj) {
   if (!adj) return '';
   const parts = [adj.cover === 'press' ? 'Press' : adj.cover === 'off' ? 'Off' : '', adj.shade === 'in' ? 'inside' : adj.shade === 'out' ? 'outside' : '', adj.disguise ? 'disguised' : '',
-    adj.front ? `${adj.front} line` : '', adj.show === 'blitz' ? 'showing blitz' : adj.show === 'crowd' ? 'crowding the line' : ''].filter(Boolean);
+    adj.depth === 'over' ? 'over the top' : adj.depth === 'under' ? 'underneath' : '', adj.aggr || '', adj.front ? `${adj.front} line` : '', adj.show === 'blitz' ? 'showing blitz' : adj.show === 'crowd' ? 'crowding the line' : ''].filter(Boolean);
   return parts.length ? ` &nbsp; <small>${parts.join(', ')}</small>` : '';
 }
 

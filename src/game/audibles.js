@@ -120,6 +120,11 @@ export const COVERAGE_CALLS = [
   { btn: 'RB', key: 'disguise', label: 'Disguise the shell', set: { disguise: true } },
   { btn: 'RT', key: 'bracket', label: 'Bracket their best receiver', set: { bracket: true } },
   { btn: 'LS', key: 'bail', label: 'Press-bail (show press, bail at the snap)', set: { cover: 'bail' } },
+  // Global coverage depth / attitude on the D-pad (Dec 2026, the owner's reference): defense.js zone / man / reactionDelay.
+  { btn: 'Up', glyph: '▲', key: 'over', label: 'Play over the top (deeper, give up short)', set: { depth: 'over' } },
+  { btn: 'Down', glyph: '▼', key: 'under', label: 'Sit underneath (tighter, risk deep)', set: { depth: 'under' } },
+  { btn: 'Right', glyph: '▶', key: 'aggressive', label: 'Aggressive (jump throws, bite on fakes)', set: { aggr: 'aggressive' } },
+  { btn: 'Left', glyph: '◀', key: 'conservative', label: 'Conservative (keep it in front)', set: { aggr: 'conservative' } },
   { btn: 'LT', key: 'reset', label: 'Reset', set: null },
 ];
 
@@ -149,6 +154,10 @@ export function cpuCoverageCall(defPlay, rng, m = null) {
     if (m.toGo <= 2 && f < 0.6) call = { ...call, front: 'pinch', show: f < 0.35 ? 'crowd' : null };
     else if (m.toGo >= 3 && m.toGo <= 6 && f < 0.25) call = { ...call, front: 'spread' };
     else if (/blitz|fire|cover0/i.test(defPlay.id) ? f < 0.3 : f < 0.06) call = { ...call, show: 'blitz' };
+    // Depth / attitude: long yardage sits back over the top and plays it safe; short yardage squats underneath.
+    const g = rng.next();
+    if (m.toGo >= 10 && g < 0.45) call = { ...call, depth: 'over', aggr: g < 0.2 ? 'conservative' : null };
+    else if (m.toGo <= 3 && g < 0.35) call = { ...call, depth: 'under', aggr: g < 0.15 ? 'aggressive' : null };
     else if (m.down >= 3 && m.toGo >= 5 && f < 0.2) call = { ...call, show: 'sim' };
     // Their best receiver on a passing down: double him now and then; corners sometimes show press and bail.
     if (m.down >= 2 && m.toGo >= 6 && rng.next() < 0.12) call = { ...call, bracket: true };

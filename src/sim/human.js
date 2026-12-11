@@ -205,7 +205,7 @@ function pumpFake(sim, qb) {
   qb.anim = 'throw'; qb.animT = 0.12;
   for (const d of sim.players) {
     if (d.team === qb.team || d.state !== 'active' || !['man', 'zone'].includes(d.task?.type)) continue;
-    const bite = Math.max(0.12, Math.min(0.55, 0.75 - sim.R(d, 'awareness') * 0.006));
+    const ag = sim.defAdj?.aggr, bite = Math.max(0.12, Math.min(0.55, 0.75 - sim.R(d, 'awareness') * 0.006)) * (ag === 'aggressive' ? 1.5 : ag === 'conservative' ? 0.5 : 1);
     if (sim.rng.next() < bite) { d.speedCap = Math.min(d.speedCap, 0.3); d.recoverAt = sim.t + 0.4; }
   }
   sim.emit('pumpFake', { qb: qb.id });

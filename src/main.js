@@ -1256,7 +1256,7 @@ function frameBody(now) {
       startReplay(true); input.consume(); requestAnimationFrame(frame); return;
     }
     // D-pad ◀▶ in a game (not on the play-call screen): cycle the broadcast camera packages.
-    if ((f.pressed.Left || f.pressed.Right) && !pcOpenNow() && session.state !== 'playcall') {
+    if ((f.pressed.Left || f.pressed.Right) && !pcOpenNow() && session.state !== 'playcall' && !session.audible) {
       const keys = Object.keys(CAMERAS);
       prefs.camera = keys[(keys.indexOf(prefs.camera) + (f.pressed.Right ? 1 : -1) + keys.length) % keys.length];
       savePrefs(prefs); applyCamera();

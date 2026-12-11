@@ -171,6 +171,14 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   other shell (`shellOf(play)`: deep safeties 0/1/2 → shows two-high over one-high/cover 0, one-high with a safety walked
   down over two-high) and they rotate at the snap; undisguised calls show their real shell. The CPU QB misreads rotating
   safeties (`d.disguised` → `fool` in qb.js `evaluateTarget`, by awareness, fading by 1.6 s): disguise ≈ -0.7% cmp, +0.25% INT.
+  Global coverage depth / attitude (Dec 2026, the owner's reference; coverage menu D-pad, `COVERAGE_CALLS` `glyph`): ▲ over the top
+  (`defAdj.depth` 'over': zones +1.2 deeper, deep help 4.5 over the deepest route, man cushion +0.8 with a 1.3 floor), ▼ underneath
+  ('under': underneath zones -1.5, man floor 0.35), ▶ aggressive (`defAdj.aggr`: `reactionDelay` x0.78, underneath zones squat 1.5
+  in front of the route, play-action / pump-fake bites x1.4-1.5), ◀ conservative (reaction x1.15, zones keep the route in front, deep
+  help +1, bites x0.5-0.6). The CPU calls over on long yardage, under on short (`cpuCoverageCall`). D-pad ◀▶ doesn't cycle cameras
+  while a menu is open. Measured (1,500 CPU plays each, yds/play / deep cmp% / short cmp% / ypc / play action): base 6.44 / 8.9 / 57.2
+  / 4.67 / 8.6; over 6.37 / 6.6 / 61.1 / 4.94 / 7.9; under 6.77 / 10.0 / 55.5 / 3.95 / 10.6; aggressive 6.11 / 8.9 / 57.9 / 4.00 / 11.0
+  (INT 2.6 vs 1.5%); conservative 6.51 / 7.7 / 59.2 / 4.64 / 7.4.
 - Coaching: the pause menu (games and practice) opens the depth chart editor for the human team. It edits
   `team.depth` in place (`placeInDepth` / `removeFromDepth` / `eligibleForSlot` in `data/depthChart.js`), so the
   next snap uses it; it shows each player's overall at that spot and his current energy. In-game edits are for that game

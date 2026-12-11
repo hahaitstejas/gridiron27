@@ -116,6 +116,8 @@ export class Presentation {
   chainMan(p, dt) {
     const at = this.chainAt?.[p.crew];
     if (at !== undefined && at !== null) p.hx = at + (p.crew === 'box' ? -0.35 : 0.35);
+    // At a measurement the front-stake man holds it from behind (the referee is downfield of it).
+    if (this.measure && p.crew === 'front' && this.chainAt?.z > -(HALF_WIDTH + 1)) p.hx = this.chainAt.front - this.measure.dir * 1.0;
     // At a measurement the pole men walk out with their poles (chainAt.z: the poles' z) and hold them; back after the cut.
     const pz = p.crew !== 'box' ? this.chainAt?.z : null;
     p.hz = pz !== null && pz !== undefined && pz > -(HALF_WIDTH + 1) ? pz - 0.4 : -(HALF_WIDTH + 2.75);
@@ -703,7 +705,7 @@ export class Presentation {
         // The referee at the measurement: behind the chain, facing the camera (the other sideline); he bends over the ball
         // and the front stake, then stands and signals: first down (points the offense's way) or short (hands inches apart).
         const mt = ms.t - M_CUT;
-        tx = ms.x - ms.dir * 0.25; tz = ms.z - 1.75;
+        tx = ms.x + ms.dir * 0.75; tz = ms.z - 1.75; // downfield of the stake, so his first-down point reads clear of the pole
         if (!ms.placed) { ms.placed = true; r.x = r.px = tx; r.z = r.pz = tz; r.facing = r.pfacing = Math.PI / 2; }
         face = { x: tx, z: tz + 5 };
         r.bend = mt > 1.2 && mt < 2.3;

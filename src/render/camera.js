@@ -12,6 +12,7 @@ export class CameraRig {
     this._p = new THREE.Vector3();
     this._l = new THREE.Vector3();
     this.shake = 0;
+    this.yaw = 0; // broadcast swing off the attack direction (carry / pass shots), radians
     this.zoom = 1; // broadcast distance/height scale (settings: wide / tight)
   }
 
@@ -97,6 +98,24 @@ export class CameraRig {
           fov = 50;
           break;
         }
+        if (phase === 'carry') {
+          // Ball carrier past the line (Dec 2026, the owner's reference clips): the camera comes down and in behind him and swings
+          // with his path, so a run to the sideline is seen along his line (the yard lines go diagonal), not straight upfield.
+          // After the whistle (`settle`) it holds on the pile and pushes in a little.
+          const sp = Math.hypot(focus.vx || 0, focus.vz || 0), w = Math.min(1, Math.max(0, (sp - 1.5) / 4));
+          let want = sp > 0.5 ? Math.atan2(focus.vz, focus.vx * dir) : this.yaw;
+          if (Math.abs(want) > Math.PI / 2) want = Math.sign(want) * (Math.PI - Math.abs(want)) * 0.5; // running back: keep facing upfield
+          want = Math.max(-0.62, Math.min(0.62, want)) * w + this.yaw * (1 - w);
+          this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (focus.settle ? 0.6 : 1.5)));
+          const fx = dir * Math.cos(this.yaw), fzz = Math.sin(this.yaw), c = focus.settle ? 1 : 0;
+          this._carryK = Math.min(1, (this._carryK || 0) + dt * 1.2); // ease from the snap framing over ~0.8 s
+          const e = this._carryK, back = (12 + (7.8 - 1.3 * c - 12) * e) * this.zoom, up = (5.6 + (3.7 - 0.5 * c - 5.6) * e) * this.zoom;
+          p.set(focus.x - fx * back, up, Math.max(-34, Math.min(34, focus.z - fzz * back)));
+          l.set(focus.x + fx * 4.5, 1.0, focus.z + fzz * 4.5);
+          fov = 54 - 6 * e;
+          break;
+        }
+        this._carryK = 0;
         // Broadcast: high behind the offense, pulling back when the ball is in the air.
         // Low and tight like a TV game: just above helmet height behind the quarterback at the line, easing up and
         // back once the ball is snapped and further when it's thrown deep.
@@ -110,8 +129,19 @@ export class CameraRig {
         if (this.wideView && (phase === 'presnap' || phase === 'live')) {
           back = phase === 'presnap' ? 23 : 20; height = phase === 'presnap' ? 10.2 : 9.4; ahead = phase === 'presnap' ? 8 : 7; fov = phase === 'presnap' ? 46 : 48;
         }
-        p.set(focus.x - dir * back * this.zoom, height * this.zoom, fz * 0.85);
-        l.set(focus.x + dir * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95);
+        // A pass in the air (the reference clips): the shot turns toward where it's going and comes down and in as it arrives, so
+        // the catch is already framed the way the run after it will be.
+        let want = 0;
+        if (phase === 'air' && focus.air) {
+          const a = Math.min(1, Math.max(0, (focus.air.k - 0.45) / 0.55));
+          back -= 4.2 * a; height -= 2.2 * a; ahead -= 2 * a;
+          want = Math.max(-0.45, Math.min(0.45, focus.air.ang)) * (0.35 + 0.65 * a);
+        }
+        if (phase === 'presnap' || snap) this.yaw = 0;
+        else this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (phase === 'air' ? 1.4 : 0.8)));
+        const fx = dir * Math.cos(this.yaw), fzz = Math.sin(this.yaw);
+        p.set(focus.x - fx * back * this.zoom, height * this.zoom, fz * 0.85 - fzz * back * this.zoom);
+        l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
       }
     }
     if (snap) {

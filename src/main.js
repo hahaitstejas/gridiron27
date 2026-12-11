@@ -291,6 +291,7 @@ let celWheel = null; // the touchdown celebration picker (RS)
 let firstHelp = 0; // first game in this browser: session.plays count at which the quick-start card hides (0 = not shown)
 let artView = false;
 let breakSide = 1; // ...on the side of the field he was nearer when it started (kept, so the shot never swaps sides)
+let carrySim = null; // the PlaySim whose ball carrier got past the line (renderer camera 'carry')
 let breakaway = null; // the PlaySim whose ball carrier broke into the open (renderer camera 'breakaway': a low chase from the side)
 let fgBroke = null; // the field-goal PlaySim whose kick was blocked / fumbled (camera back to broadcast)
 let artSim = null, artReleased = false; // RT play art needs a fresh press at the line (see the render loop) // RT play art: the camera pulls back over the whole field
@@ -1473,6 +1474,22 @@ function frameBody(now) {
     if (breakaway === sim && sim && (sim.state === 'live' || sim.state === 'dead') && renderer.rig.mode === 'broadcast' && camPhase !== 'fg') {
       camPhase = 'breakaway';
       focus = { x: b.x, z: b.z, side: breakSide };
+    }
+    // Carry shot (Dec 2026, the owner's reference clips): once a ball carrier is past the line (or any carrier who isn't the passer in
+    // the pocket), the broadcast camera comes down behind him and swings with his path; after the whistle it holds on the pile.
+    if (sim && renderer.rig.mode === 'broadcast' && camPhase === 'live' && sim.state === 'live' && sim.ball.state === 'held' && sim.ball.carrier >= 0) {
+      const c = sim.players[sim.ball.carrier];
+      if (c && c.task?.type !== 'qb_pass' && !sim.isKick && (c.x - sim.losX) * sim.dir > 0.5) carrySim = sim;
+    }
+    if (carrySim === sim && sim && renderer.rig.mode === 'broadcast' && (camPhase === 'live' || camPhase === 'dead' || camPhase === 'return')) {
+      const c = sim.ball.carrier >= 0 ? sim.players[sim.ball.carrier] : null;
+      const settle = sim.state !== 'live' || !c;
+      camPhase = 'carry';
+      focus = { x: b.x, z: b.z, vx: settle ? 0 : c.vx, vz: settle ? 0 : c.vz, settle };
+    }
+    if (camPhase === 'air' && sim?.ball.target && sim.ball.T > 0 && !sim.isKick) {
+      const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), bt = sim.ball.target, ox = qb ? qb.x : sim.losX, oz = qb ? qb.z : sim.ballZ;
+      focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir) };
     }
     // The home crowd gets on its feet when the visitors are at the line on a big down (penalties.js crowdNoise).
     const noise = !live && !session.practice ? crowdNoise(m) : 0;

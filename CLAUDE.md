@@ -220,6 +220,12 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   human's side (offense: routes via `sim.makeRoute` colored by receiver button, run path, block T's; defense: zones, man
   matchups via `matchMan`, rush/blitz/spy arrows) and `render/playArt.js` `PlayArtOverlay` paints them on the turf (one
   mesh, RGBA vertex colors, rebuilt ~8×/s so motion drags routes along). Not in 2-player, kicks or watched snaps.
+- Play art look (Dec 2026, the owner's reference shots): render/playArt.js builds raised geometry (still one mesh, RGBA vertex colors):
+  every line is a small tube (soft shadow, dark outline, two bevels up to a bright crest `h`), round knobs at bends, ridged arrowheads;
+  zones are raised double rings (beveled outer rim + thin inner ring, faint fill) colored deep = blue, hook / curl = yellow, flats =
+  purple (`ART_COLORS.flat`); a zone defender gets a solid bar to his ring's edge that brightens toward it (`fade: true`). Zone names
+  (`#zonelabels`) are big two-line condensed white letters with a dark outline. Check: a scratchpad script that builds `playArt(sim, team)`
+  at the line and stubs `playArt.update` / `hud.zoneLabels` to keep it up.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,
   gamepad button 17) calls a timeout between plays; the pause menu has Call Timeout too.
@@ -279,6 +285,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   (`evaluateTarget` in qb.js) adds +1.3 past the line to gain (+0.4 on early downs) and docks throws well short of it.
   A touchdown on 3rd down counts as a conversion in the team stats. Measured (8 games): 3rd-down conversion 39% (1-2 to go
   58%, 3-4 57%, 5-6 38%, 7-9 26%, 10+ 16%; was 29% overall with 7-9 at 13%); box score ~35%.
+- Kick timing (Dec 2026, the owner: "field goals only take like 1 second"): the clock now only waits for the ball on kickoffs (free kicks);
+  on field goals and punts it runs from the snap (session.js `kickInAir`), and a field goal tops up to 4.0-4.8 s from the snap in
+  `finishPlay` (`sim.fgClock0`; the play ends at the posts, the NFL clock runs until the ball is dead). Measured: FG 0.5 -> 4.0-4.8 s, punts
+  1.8 -> ~6-7.5 s with the return; tries still use no clock.
 - Two-minute warning (UPDATE 5.6): works like a timeout: `Match.presnapRunoff` sets `warnedNow` and a 25 s play clock, and the
   session sends both teams back to the play call if they were already at the line (both runoff paths); after a play it is the
   next play call anyway (`afterPlay` also resets the play clock to 25).
@@ -897,6 +907,24 @@ Slim build, sole to head: shoulder width ~0.64 yd, chest depth ~0.30 and hip / t
 
 ### Sideline LOD
 `human.json` carries `lodIndex` (~4.2k tris, same vertices, `tools/buildhuman.mjs`). Instances after the 22 players + 7 officials (the bench and coaches) are drawn by `parts.bodyLod`, a second body mesh whose material reads the bone texture from row `rowOff` (shader uniform `uRowOff`); printed numbers are skipped for them. Measured: 2.6M triangles per frame in a live play (was 3.4M).
+
+### Wrap-up tackles (Dec 2026, sim)
+tackling.js: a successful tackle that isn't a big hit / stick / dive / sneak / slide (closing speed <= 8 from behind, <= 13 otherwise,
+not at the goal line or sideline: `canWrap`) becomes a wrap with probability 0.55 + 0.012·drive (clamped 0.2-0.8; `drive` = the runner's
+strength / break tackle / bulk minus the tackler's): `startWrap` sets `c.wrap` (dur 0.35-1.0 s, a drive direction from his momentum
+leaning to the goal, speed 0.5-2.8 yd/s), the tackler goes `down` with `wrapOn` and is glued to the runner's frame (`updateWrap`, top of
+`updateTackles`); a second defender inside 1.15 yd or the end of `dur` finishes it through `completeTackle`. play.js integrate drives the
+runner at `wrap.speed`, easing off; anim.js: runner `drive`, tackler `wrap` (players.js poses: choppy fast steps, pads low, ball covered /
+bent at the waist, arms locked low around his hips, legs trailing). ~25% of tackles, ~0.4 s, ~0.8 yd after contact. Scratch counter:
+`globalThis` hooks aren't kept; count `wrap` events in a headless game.
+
+### Carry and pass camera (Dec 2026, the owner's reference clips gameplay1-8)
+main.js `carrySim`: once a scrimmage carrier who isn't the passer is 0.5+ yd past the line, the broadcast camera's phase is `carry`
+(camera.js): it eases (~0.8 s, `_carryK`) from the live framing down to 7.8 back / 3.7 up / 48 deg behind him and swings with his path
+(`rig.yaw`, up to 0.62 rad off the attack direction, weighted by speed, eased at 1.5/s), so a run to the sideline is seen along his line;
+after the whistle (`settle`) it holds on the pile and pushes in. Passes: `focus.air` { k = flight progress, ang = QB to target angle } turns
+the broadcast shot toward the target (up to 0.45 rad) and brings it down / in over the last half of the flight. The breakaway chase still
+takes over in the open field. Film: a scratchpad script screenshotting a speed-1 CPU game.
 
 ### Limp limbs (render-only ragdoll stand-in)
 `PlayerRenderer.limp()` (players.js) runs damped springs on head, arms and legs while `anim` is falling / tackle / tackle_dive / down (`LIMP_ANIMS`): a kick on impact scaled by speed, ~30% overshoot, settling on the ground, faded in / out so other animations are untouched. Rapier was approved for a full ragdoll but is not needed for this; the sim never sees any of it.

@@ -858,9 +858,13 @@ export class GameSession {
         this.events.push(e);
         if (e.type === 'scramble' && this.isHuman(sim.offIdx)) (this.qbScrambles ||= {})[sim.offIdx] = (this.qbScrambles[sim.offIdx] || 0) + 1;
       }
-      // Game clock runs during live plays (not during tries, or while a kick is in the air before it's touched).
-      const kickInAir = sim.isKick && (sim.ball.state === 'kick' || sim.ball.state === 'tee' || sim.ball.state === 'snap');
-      if (!this.practice && m.phase !== 'try' && sim.state === 'live' && !kickInAir) m.tickClock(dt);
+      // Game clock runs during live plays (not during tries). NFL timing: on a kickoff (free kick) it starts only when the ball is
+      // touched; on field goals and punts (scrimmage kicks) it runs from the snap through the kick until the ball is dead.
+      const kickInAir = sim.isKick && sim.offPlay.type === 'kickoff' && (sim.ball.state === 'kick' || sim.ball.state === 'tee');
+      if (!this.practice && m.phase !== 'try' && sim.state === 'live' && !kickInAir) {
+        if (sim.offPlay.type === 'fg' && sim.fgClock0 == null) sim.fgClock0 = m.clock;
+        m.tickClock(dt);
+      }
       if (sim.state === 'dead' && (this.fast || sim.finished)) this.finishPlay();
       return;
     }
@@ -944,6 +948,12 @@ export class GameSession {
       this.lastLineup = { poss: m.possession, slots };
     }
     const r = sim.result;
+    // A field goal's play ends as the ball reaches the posts, but the clock runs until it is dead past them: NFL field goals take
+    // ~4-5 s off the clock. Top up to 4.0-4.8 s from the snap (never past the end of the quarter's clock).
+    if (sim.fgClock0 != null && m.phase === 'scrimmage' && !this.practice) {
+      const used = sim.fgClock0 - m.clock, want = 4 + this.rng.next() * 0.8;
+      if (used < want) m.tickClock(Math.min(m.clock, want - used));
+    }
     let outcome = null;
     const fouls = (sim.fouls || []).filter((f) => (!sim.isKick || KICK_FOULS.has(f.type)) && m.phase === 'scrimmage');
     if (fouls.length) {

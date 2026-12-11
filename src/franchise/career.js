@@ -6,6 +6,7 @@ import { generatePlayer } from '../data/generator.js';
 import { overall, OVERALL_WEIGHTS } from '../data/positions.js';
 import { addPlayer } from '../data/rosterOps.js';
 import { DEPTH_SLOTS, placeInDepth } from '../data/depthChart.js';
+import { addNews } from './extras.js';
 
 export const CAREER_POSITIONS = ['QB', 'HB', 'WR', 'TE', 'DE', 'OLB', 'MLB', 'CB', 'SS'];
 export const XP_PER_POINT = 100;
@@ -118,4 +119,42 @@ export function lineText(line = {}) {
   if (line.rec) parts.push(`${line.rec} rec, ${Math.round(line.recYds)} yds${line.recTD ? `, ${line.recTD} TD` : ''}`);
   if (line.tackles || line.sacks || line.defInt) parts.push(`${line.tackles || 0} tkl${line.sacks ? `, ${line.sacks} sk` : ''}${line.defInt ? `, ${line.defInt} INT` : ''}`);
   return parts.join(' · ') || 'No stats';
+}
+
+/**
+ * The CPU runs every team in a career (manager.js), so the player can be traded or released. Call after anything
+ * that moves players: if he's on another team now, f.userTeam follows him; if he's without a team, the club that
+ * needs his position most (best at it first) signs him right away. Returns a line for the news, or null.
+ */
+export function followCareer(f, teams) {
+  if (!f?.career) return null;
+  const rid = f.career.rid;
+  const at = teams.findIndex((t) => t.roster.some((q) => q.id === rid));
+  if (at >= 0) {
+    if (at === f.userTeam) return null;
+    const from = teams[f.userTeam];
+    f.userTeam = at;
+    const line = `You've been traded: ${from?.abbr || 'your team'} sent you to the ${teams[at].city} ${teams[at].name}`;
+    addNews(f, line, 'trade');
+    return line;
+  }
+  // Released: take him out of whichever pool he landed in and sign him where he's needed.
+  let p = null;
+  for (const pool of [f.freeAgents, f.offseason?.pool]) {
+    const i = (pool || []).findIndex((q) => q.id === rid);
+    if (i >= 0) [p] = pool.splice(i, 1);
+  }
+  if (!p) return null;
+  const from = teams[f.userTeam];
+  const depthAt = (t) => t.roster.filter((q) => q.pos === p.pos && q.ovr > p.ovr).length; // how many he'd be behind
+  const ti = teams.map((t, i) => i).filter((i) => i !== f.userTeam).sort((a, b) => depthAt(teams[a]) - depthAt(teams[b]) || teams[a].roster.length - teams[b].roster.length)[0];
+  if (ti === undefined) return null;
+  p.years = Math.max(1, p.years || 1); p.salary = Math.max(0.75, p.salary || 0.75);
+  delete p.practiceSquad;
+  addPlayer(teams[ti], p);
+  slotCareer(teams[ti], p);
+  f.userTeam = ti;
+  const line = `${from?.abbr || 'Your team'} released you; the ${teams[ti].city} ${teams[ti].name} signed you`;
+  addNews(f, line, 'trade');
+  return line;
 }

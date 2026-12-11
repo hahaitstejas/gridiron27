@@ -13,6 +13,7 @@ import { LEAGUE } from '../data/leagueInfo.js';
 import { POSITIONS, OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
 import { POS_TABS } from './sortable.js';
 import { startNextSeason } from '../franchise/franchise.js';
+import { followCareer } from '../franchise/career.js';
 import {
   progressPlayers, expiring, resign, contractYears, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS,
   makePick, simToUserPick, finishDraft, cutDown, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs,
@@ -33,6 +34,7 @@ export function offseasonScreen(ctx, ui) {
   const step = f.offseason?.step || 'summary';
   const S = { summary, progression, resign: resignStep, freeagency, draft, cutdown }[step] || summary;
   ctx.screens.extraButtons = null;
+  if (f.career && !['summary', 'progression'].includes(step)) { careerOffseason(f, ctx.teams); save(ctx); ui.hub(); return; }
   S(ctx, ui, f);
 }
 
@@ -63,7 +65,23 @@ function progression(ctx, ui, f) {
   });
   frame(ctx, 'Player Progression', `Your players a year older · ${f.offseason.retired} players retired around the league${f.offseason.hof?.length ? ` · Hall of Fame class: ${f.offseason.hof.map((h) => `${h.name} (${h.pos})`).join(', ')}` : ''}`,
     el('div.st-table', {}, row([el('span.dc-pos', { text: 'POS' }), el('span.st-name', { text: 'Player' }), el('span.st-num', { text: 'AGE' }), el('span.st-num', { text: 'OVR' }), el('span.st-num', { text: '+/-' })], '.st-head'), rows),
-    [button('Contracts', () => { f.offseason.step = 'resign'; save(ctx); offseasonScreen(ctx, ui); })], '▲▼ scroll', { rows });
+    [f.career ? button('Continue: the front office handles the rest', () => { careerOffseason(f, ctx.teams); save(ctx); ui.hub(); })
+      : button('Contracts', () => { f.offseason.step = 'resign'; save(ctx); offseasonScreen(ctx, ui); })], '▲▼ scroll', { rows });
+}
+
+/**
+ * Career (the owner's call: the player has no say over the team): every club, his own included, re-signs, signs free
+ * agents, drafts and cuts down by itself (manager.js `managed` is -1); then the new season starts. He may be let go or
+ * moved along the way: followCareer puts f.userTeam on his new club.
+ */
+function careerOffseason(f, teams) {
+  if (f.offseason.step === 'progression' || f.offseason.step === 'resign') finishResigning(f, teams);
+  if (f.offseason.step === 'freeagency') { advanceFreeAgency(f, teams, FA_HOURS); cpuFreeAgency(f, teams); makeDraft(f, teams); }
+  if (f.offseason.step === 'draft') finishDraft(f, teams);
+  cpuCutDowns(f, teams);
+  followCareer(f, teams);
+  startNextSeason(f, teams);
+  followCareer(f, teams);
 }
 
 function resignStep(ctx, ui, f, focus = 0, note = null) {

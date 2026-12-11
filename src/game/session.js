@@ -233,7 +233,7 @@ export class GameSession {
     for (const inj of this.injuries) {
       if (inj.status !== 'questionable' || this.plays < inj.returnAfter) continue;
       inj.risk = reinjuryRisk({ weeks: inj.weeks, part: inj.part });
-      if (this.isHuman(inj.team)) { this.pendingInjury = inj; this.state = 'injury'; this.emit('injuryChoice', { team: inj.team }); return true; }
+      if (this.isHuman(inj.team) && this.lock === null) { this.pendingInjury = inj; this.state = 'injury'; this.emit('injuryChoice', { team: inj.team }); return true; }
       const starter = this.teams[inj.team].depth[inj.pos === 'HB' ? 'HB' : inj.pos]?.[0] === inj.rid;
       this.resolveInjury(inj, inj.risk === 'low' || (inj.risk === 'medium' && starter));
     }
@@ -953,7 +953,7 @@ export class GameSession {
         // The most damaging foul for the offending team.
         outcome = enforce(m, fouls[0], r);
         // A foul against the human's opponent: the human accepts or declines (the play waits).
-        if (!this.fast && this.isHuman(1 - outcome.team) && !outcome.dead) {
+        if (!this.fast && this.isHuman(1 - outcome.team) && this.lock === null && !outcome.dead) { // career: the coach decides
           const choice = describeChoice(m, outcome, r, (yl) => yardLineText(m, m.possession, yl));
           this.pendingPenalty = { outcome, choice, foul: fouls[0], recommend: outcome.accepted };
           this.state = 'penalty';
@@ -968,7 +968,7 @@ export class GameSession {
       const kicking = r.offTeam, recv = 1 - kicking;
       const out = { type: 'kickoff_oob', team: kicking, accepted: false, kickoffRekick: true, newYL: Math.max(1, m.yardLine - 5),
         text: 'Kickoff out of bounds: ball at the 40', acceptText: `Kickoff out of bounds: re-kick from the ${Math.max(1, m.yardLine - 5)}` };
-      if (!this.fast && this.isHuman(recv)) {
+      if (!this.fast && this.isHuman(recv) && this.lock === null) {
         this.pendingPenalty = { outcome: out, recommend: false, foul: { type: 'kickoff_oob', team: kicking },
           choice: { name: 'Kickoff out of bounds', yards: 5, accept: `Re-kick from their ${out.newYL}`, decline: 'Your ball at the 40' } };
         this.state = 'penalty';

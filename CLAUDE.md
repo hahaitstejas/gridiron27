@@ -618,10 +618,18 @@ with progress bars. New player stat `pd` (passes defended: a defender's deflecti
 `sim.stats.pdBy`). Off in practice / drills. Measured (8 CPU games): 55-100% of stars meet their goal, about a third of the way in.
 
 ### Career mode (`franchise/career.js`, `ui/career.js`)
+Hands off the team (Dec 2026, the owner's call: "I should have no control over the team"): `franchise/manager.js` `managed(f)` = the team
+the human runs = -1 in a career (`f.userTeam` still = the player's club: his games, news, the hub). Every CPU-only step uses it (weekly
+depth charts, IR, elevations, in-season signings / releases, waivers, re-signing, free agency, the draft, cut-downs, CPU trades; no trade
+offers come in). The club may trade or cut him after his rookie season (`protectedCareer`); `followCareer` (after every `advance` and
+in the career offseason) moves `f.userTeam` to his new club, or signs him right away with the club that needs his position most if he
+was released (news either way). The hub drops Roster / Depth Chart / Practice Squad / Contracts / Free Agents / Trade / Trade Block /
+Offers / Waivers / Draft Scouting (tabs My Team / Around the League); the offseason is Season summary → Progression → "Continue: the front
+office handles the rest" (`careerOffseason` in ui/offseason.js); in games the pause menu's Coaching is off and the coach makes the
+injury-return and penalty calls (`session.lock`).
 A franchise with `f.career = { rid, xp, points, spent, games[] }` (Franchise menu → New Career: name, position from
 `CAREER_POSITIONS`, number, team). `createCareerPlayer` adds a 21-year-old flagged `p.career`, slotted into his position's depth chart by overall
-(`slotCareer`; training moves him up past anyone he now out-rates — he earns the start) (never retired, cut,
-CPU-traded or offered in your trades; re-signs himself; only age fades him, growth comes from points). Every game he
+(`slotCareer`; training moves him up past anyone he now out-rates — he earns the start) (never retired; the CPU may trade or cut him after his rookie season; re-signs himself; only age fades him, growth comes from points). Every game he
 plays or sims gives `gameXP(line)` (`awardCareerGame` from `recordGame`), `XP_PER_POINT` = 100; My Player (hub) spends
 points on `careerKeys(pos)` at `upgradeCost(v)`. In games `settings.lockPlayer = rid`: `session.calls(team)` — the human
 calls plays only as QB (offense) / MLB (defense) and only while he is the first healthy man there on the depth chart

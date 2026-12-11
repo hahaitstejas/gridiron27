@@ -9,6 +9,7 @@
 import { addPlayer, releasePlayer } from '../data/rosterOps.js';
 import { DEPTH_SLOTS } from '../data/depthChart.js';
 import { marketValue, fits, MIN_SALARY } from './contracts.js';
+import { managed } from './manager.js';
 
 export const PS_MAX = 16;
 export const PS_VETERANS = 6;
@@ -171,8 +172,8 @@ export function processWaivers(f, teams, order, { fits, toFreeAgency }) {
     for (const ti of order) {
       if (ti === w.from) continue;
       const t = teams[ti];
-      const userClaim = ti === f.userTeam && w.claims.includes(ti);
-      const cpuWants = ti !== f.userTeam && wantsClaim(t, w.p);
+      const userClaim = ti === managed(f) && w.claims.includes(ti);
+      const cpuWants = ti !== managed(f) && wantsClaim(t, w.p);
       if ((userClaim || cpuWants) && activeRoster(t) < ROSTER_MAX && fits(t, w.p.salary || 0.9)) { to = ti; break; }
     }
     if (to !== null) { addPlayer(teams[to], w.p); } else toFreeAgency(w.p);

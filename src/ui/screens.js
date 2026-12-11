@@ -1037,7 +1037,7 @@ export class Screens {
     add('Challenge Play', onChallenge, onChallenge ? '' : 'nothing to challenge');
     add('Stats', onStats);
     add('Play History', onHistory, onHistory ? '' : 'no plays yet');
-    add('Coaching', onDepth, 'depth chart · injuries');
+    add('Coaching', onDepth, onDepth ? 'depth chart · injuries' : 'your coach runs the team');
     add('Instant Replay', onReplay);
     add('Settings', onSettings);
     add('Controls', onControls);

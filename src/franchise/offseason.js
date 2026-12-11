@@ -15,6 +15,7 @@ import { addPlayer, releasePlayer } from '../data/rosterOps.js';
 import { standings, rank } from './season.js';
 import { setupScouting, addNews } from './extras.js';
 import { SALARY_CAP, MIN_SALARY, marketValue, rookieSalary, payroll, fits, tradeValue, chargeRelease } from './contracts.js';
+import { managed } from './manager.js';
 
 const capOf = (f) => f.cap ?? SALARY_CAP;
 
@@ -106,13 +107,13 @@ export function finishResigning(f, teams) {
     // CPU teams keep their best expiring players while the money fits.
     let pay = payroll(t) - expiring(t).reduce((s, p) => s + (p.salary || 0), 0);
     // CPU teams franchise-tag a star they can't afford to lose.
-    if (ti !== f.userTeam) {
+    if (ti !== managed(f)) {
       const star = expiring(t).filter((p) => p.ovr >= 84 && p.age <= 30 && !p.career).sort((a, b) => b.ovr - a.ovr)[0];
       if (star && pay + tagSalary(teams, star) <= capOf(f) * 0.97 && rng.chance(0.7)) { star.salary = tagSalary(teams, star); star.years = 1; star.tagged = f.year; pay += star.salary; }
     }
     for (const p of expiring(t).sort((a, b) => b.ovr - a.ovr)) {
       const ask = askingSalary(p);
-      const keep = ti !== f.userTeam && p.ovr >= 66 && p.age < 33 && pay + ask <= capOf(f) * 0.97 && rng.chance(0.75);
+      const keep = ti !== managed(f) && p.ovr >= 66 && p.age < 33 && pay + ask <= capOf(f) * 0.97 && rng.chance(0.75);
       if (keep) { p.years = contractYears(p); p.salary = ask; pay += ask; }
       else { releasePlayer(t, p.id); delete p.pinned; p.prevTeam = ti; pool.push(p); }
     }
@@ -150,7 +151,7 @@ export function advanceFreeAgency(f, teams, hours = 1) {
   const fa = faClock(f), rng = rngOf(f), out = [];
   for (let k = 0; k < hours && fa.hour < FA_HOURS; k++) {
     fa.hour++;
-    const order = teams.map((t, ti) => ti).filter((ti) => ti !== f.userTeam).sort(() => rng.next() - 0.5);
+    const order = teams.map((t, ti) => ti).filter((ti) => ti !== managed(f)).sort(() => rng.next() - 0.5);
     for (const ti of order) {
       const t = teams[ti];
       const short = Object.entries(needs(t)).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
@@ -193,7 +194,7 @@ export function needs(team) {
 export function cpuFreeAgency(f, teams) {
   f.teamsRef = teams;
   teams.forEach((t, ti) => {
-    if (ti === f.userTeam) return;
+    if (ti === managed(f)) return;
     for (const [pos, short] of Object.entries(needs(t))) {
       for (let k = 0; k < short; k++) {
         const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, capOf(f) * 0.98));
@@ -267,7 +268,7 @@ export function makePick(f, teams, id = null) {
 /** CPU picks until it's the human's turn (or the draft ends). */
 export function simToUserPick(f, teams) {
   const d = f.offseason.draft;
-  while (d.at < d.picks.length && d.picks[d.at].team !== f.userTeam) makePick(f, teams);
+  while (d.at < d.picks.length && d.picks[d.at].team !== managed(f)) makePick(f, teams);
   return d.at >= d.picks.length;
 }
 
@@ -314,7 +315,7 @@ export function cutDownCharged(f, team, cap) {
 
 export function cpuCutDowns(f, teams) {
   teams.forEach((t, ti) => {
-    if (ti === f.userTeam) return;
+    if (ti === managed(f)) return;
     cutDownCharged(f, t, capOf(f));
     fillRoster(f, t, 50);
     specialistsFromPool(f, t);

@@ -7,6 +7,7 @@ import { addPlayer, releasePlayer } from '../data/rosterOps.js';
 import { overall, OVERALL_WEIGHTS } from '../data/positions.js';
 import { marketValue, fits, MIN_SALARY, chargeRelease, deadSplit } from './contracts.js';
 import { activeCount } from './health.js';
+import { managed, protectedCareer } from './manager.js';
 
 export const ROSTER_MAX = 53;
 const STARTERS = { QB: 1, HB: 1, FB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, OLB: 2, MLB: 1, CB: 3, FS: 1, SS: 1, K: 1, P: 1 };
@@ -102,7 +103,7 @@ export function setFreeAgents(f, players) {
 /** A released player joins the pool. */
 export function addFreeAgent(f, p) {
   delete p.pinned;
-  if (p.career) return; // the career player is never released into the pool
+  // (The career player can land here when his club cuts him; career.js followCareer signs him elsewhere at once.)
   (f.freeAgents ||= []).push(p);
   sortPool(f.freeAgents);
 }
@@ -197,7 +198,7 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
   if (!pool.length) return [];
   const moves = [];
   teams.forEach((t, ti) => {
-    if (ti === f.userTeam) return;
+    if (ti === managed(f)) return;
     // Short-handed (injured reserve): fill the open spots now, up to three a week; otherwise about half the teams look.
     const short = ROSTER_MAX - activeCount(t);
     if (short <= 0 && !rng.chance(0.5)) return;
@@ -220,7 +221,7 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
         const starter = mine[k - 1], backup = mine[k];
         const upgrade = !starter || p.ovr >= starter.ovr + 1 || (backup && p.ovr >= backup.ovr + 5) || (!backup && p.ovr >= 60);
         if (!upgrade) continue;
-        const worst = t.roster.filter((q) => q.pos === p.pos && !q.career && !q.injury?.ir && !q.practiceSquad).sort((a, b) => a.ovr - b.ovr)[0];
+        const worst = t.roster.filter((q) => q.pos === p.pos && !protectedCareer(f, q) && !q.injury?.ir && !q.practiceSquad).sort((a, b) => a.ovr - b.ovr)[0];
         const free = active.length >= ROSTER_MAX ? worst : null;
         if (active.length >= ROSTER_MAX && !free) continue;
         if (!fits(t, inSeasonAsk(p), free?.salary || 0, cap)) continue;
@@ -241,7 +242,7 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
  */
 export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
   const moves = [];
-  const which = teamsToCheck ?? teams.map((_, i) => i).filter((i) => i !== f.userTeam);
+  const which = teamsToCheck ?? teams.map((_, i) => i).filter((i) => i !== managed(f));
   for (const ti of which) {
     const t = teams[ti];
     for (const pos of ['K', 'P', 'LS']) {
@@ -264,7 +265,7 @@ export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
       let cut = null;
       if (activeCount(t) >= ROSTER_MAX) {
         const starters = new Set(Object.values(t.depth || {}).flatMap((ids) => ids.slice(0, 1)));
-        cut = t.roster.filter((q) => !q.career && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos)).sort((a, b) => a.ovr - b.ovr)[0] || null;
+        cut = t.roster.filter((q) => !protectedCareer(f, q) && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos)).sort((a, b) => a.ovr - b.ovr)[0] || null;
       }
       let r = signInSeason(f, t, p.id, cut?.id ?? null, f.cap);
       if (!r.ok && r.reason !== 'roster-full') {

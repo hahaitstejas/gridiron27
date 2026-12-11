@@ -5,6 +5,7 @@
 import { tradeValue, fits } from './contracts.js';
 import { tradePlayer } from '../data/rosterOps.js';
 import { standings, rank } from './season.js';
+import { managed, protectedCareer } from './manager.js';
 
 export const ROUNDS = 7;
 const ROUND_VALUE = [10, 4.6, 2.4, 1.4, 0.9, 0.55, 0.35];
@@ -167,14 +168,14 @@ export const dealText = (teams, side) => [...side.players.map((p) => `${p.pos} $
 /** Weekly offers for the user's players on the block (and now and then an unsolicited one for a star). */
 export function weeklyOffers(f, teams, rng) {
   ensurePicks(f, teams);
-  const me = teams[f.userTeam];
+  const me = teams[managed(f)]; // nobody in a career: no offers to field
   f.offers = (f.offers || []).filter((o) => o.week === f.week && o.year === f.year); // offers expire after a week
   if (!me) return []; // a shared online league has no single user team
   const block = me.roster.filter((p) => (p.onBlock || p.tradeRequest) && !p.noTrade);
   const targets = [...block];
   if (rng.chance(0.15)) { const star = [...me.roster].filter((p) => p.ovr >= 82 && !p.career && !p.noTrade).sort(() => rng.next() - 0.5)[0]; if (star) targets.push(star); }
   for (const p of targets) {
-    const bidders = teams.map((_, i) => i).filter((i) => i !== f.userTeam && needsPosition(teams[i], p)).sort(() => rng.next() - 0.5).slice(0, p.onBlock ? 3 : 1);
+    const bidders = teams.map((_, i) => i).filter((i) => i !== managed(f) && needsPosition(teams[i], p)).sort(() => rng.next() - 0.5).slice(0, p.onBlock ? 3 : 1);
     for (const ti of bidders) {
       const offer = buildOffer(f, teams, ti, p, rng);
       if (offer) f.offers.push({ ...offer, week: f.week, year: f.year, id: `${ti}-${p.id}-${f.week}`, unsolicited: !p.onBlock && !p.tradeRequest });
@@ -217,9 +218,9 @@ export function cpuPickTrade(f, teams, rng) {
   if (!rng.chance(0.4)) return null;
   const rows = rank(standings(teams, f.schedule));
   const buyer = rows[rng.int(0, 7)].team, seller = rows[rows.length - 1 - rng.int(0, 7)].team;
-  if (buyer === f.userTeam || seller === f.userTeam || buyer === seller) return null;
+  if (buyer === managed(f) || seller === managed(f) || buyer === seller) return null;
   if (teamMode(f, teams, seller) === 'contend' || teamMode(f, teams, buyer) === 'rebuild') return null; // contenders buy, rebuilders sell
-  const vet = teams[seller].roster.filter((p) => (p.age ?? 26) >= 28 && p.ovr >= 76 && p.pos !== 'K' && p.pos !== 'P' && p.pos !== 'FB' && !p.injury && !p.noTrade && !p.career && needsPosition(teams[buyer], p)).sort((a, b) => b.ovr - a.ovr)[0];
+  const vet = teams[seller].roster.filter((p) => (p.age ?? 26) >= 28 && p.ovr >= 76 && p.pos !== 'K' && p.pos !== 'P' && p.pos !== 'FB' && !p.injury && !p.noTrade && !protectedCareer(f, p) && needsPosition(teams[buyer], p)).sort((a, b) => b.ovr - a.ovr)[0];
   if (!vet) return null;
   const want = tradeValue(vet);
   // One pick, or two (the best that fits under the price plus the one that gets it there): Hill went for five picks.
@@ -243,7 +244,7 @@ export function draftDayOffers(f, teams, rng) {
   const d = f.offseason?.draft;
   if (!d) return [];
   const cur = d.picks[d.at];
-  if (!cur || cur.team !== f.userTeam) return [];
+  if (!cur || cur.team !== managed(f)) return [];
   const year = f.year + 1;
   const mine = { year, round: cur.round, orig: cur.orig ?? cur.team, owner: f.userTeam };
   const myVal = pickValue(f, teams, mine) * 1.05;

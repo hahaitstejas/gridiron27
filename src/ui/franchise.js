@@ -220,6 +220,7 @@ export class FranchiseUI {
     if (f.phase === 'done') { this.seasonOver(); return; }
     if (f.fantasy && !f.fantasy.done) { fantasyDraftScreen(this); return; }
     // Opening cut-down: your roster is over 53 and the season can't start until you've picked who goes.
+    if (f.needsCut && f.career) f.needsCut = false; // career: the club makes its own cuts
     if (f.needsCut) {
       if (me.roster.length > 53) { cutDownScreen(this, { onDone: () => { f.needsCut = false; this.save(); this.hub(); } }); return; }
       f.needsCut = false;
@@ -277,23 +278,25 @@ export class FranchiseUI {
       f.phase === 'playoffs' ? tile('', 'bracket', 'Bracket', 'Seeds and results', () => this.bracketScreen()) : null,
       tile('', 'chart', 'Team Stats', 'Season totals, sortable', () => this.teamStatsScreen()),
       tile('', 'trophy', 'League Leaders', 'Your players highlighted', () => this.leadersScreen()),
-      tile('', 'star', 'Draft Scouting', `${f.year + 1} class · ${f.scoutPoints ?? 0} points`, () => scoutingScreen(this)),
+      f.career ? null : tile('', 'star', 'Draft Scouting', `${f.year + 1} class · ${f.scoutPoints ?? 0} points`, () => scoutingScreen(this)),
     ].filter(Boolean);
+    // Career (the owner's call): the club runs itself, so no roster, depth chart, contract, signing or trade screens.
+    const gm = !f.career;
     const teamTiles = () => [
       cp ? tile('', 'user', 'My Player', `${cp.pos} · ${cp.ovr} OVR · ${f.career.points} pts`, () => careerScreen(this)) : null,
-      tile('', 'people', 'Roster', `${activeCount(me)}/53 active`, () => this.ctx.rosterScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
-      tile('', 'clipboard', 'Depth Chart', 'Starters, rotation', () => this.ctx.depthScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
+      gm && tile('', 'people', 'Roster', `${activeCount(me)}/53 active`, () => this.ctx.rosterScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
+      gm && tile('', 'clipboard', 'Depth Chart', 'Starters, rotation', () => this.ctx.depthScreen(f.userTeam, () => this.boxMenu('Team', teamTiles))),
       tile('', 'medkit', 'Injury Report', hurt ? `${hurt} out · ${ir} on IR` : 'All healthy', () => injuryReport(this)),
-      tile('', 'people', 'Practice Squad', `${(me.ps || []).length}/16 · elevate, sign or release`, () => practiceSquadScreen(this)),
+      gm && tile('', 'people', 'Practice Squad', `${(me.ps || []).length}/16 · elevate, sign or release`, () => practiceSquadScreen(this)),
       tile('', 'chart', 'Player Development', f.devReport?.length ? `${f.devReport.length} improved recently` : 'Growth every two weeks', () => this.devScreen()),
-      tile('', 'money', 'Contracts & Cap', capLine(f, me), () => contractsScreen(this)),
+      gm && tile('', 'money', 'Contracts & Cap', capLine(f, me), () => contractsScreen(this)),
     ].filter(Boolean);
     const officeTiles = () => [
-      tile('', 'user', 'Free Agents', `${(f.freeAgents || []).length} available`, () => freeAgentsScreen(this)),
-      f.phase === 'regular' ? tile('', 'swap', 'Trade', tradeDeadlinePassed(f) ? 'Deadline passed' : `Deadline: week ${Math.ceil(f.weeks * 0.6)}`, () => tradeScreen(this)) : null,
-      f.phase === 'regular' ? tile('', 'list', 'Trade Block', `${me.roster.filter((p) => p.onBlock).length} on the block`, () => tradeBlockScreen(this)) : null,
-      tile('', 'news', 'Trade Offers', `${(f.offers || []).length} this week`, () => offersScreen(this)),
-      tile('', 'list', 'Waiver Wire', `${(f.waivers || []).length} on waivers`, () => waiversScreen(this)),
+      gm && tile('', 'user', 'Free Agents', `${(f.freeAgents || []).length} available`, () => freeAgentsScreen(this)),
+      gm && f.phase === 'regular' ? tile('', 'swap', 'Trade', tradeDeadlinePassed(f) ? 'Deadline passed' : `Deadline: week ${Math.ceil(f.weeks * 0.6)}`, () => tradeScreen(this)) : null,
+      gm && f.phase === 'regular' ? tile('', 'list', 'Trade Block', `${me.roster.filter((p) => p.onBlock).length} on the block`, () => tradeBlockScreen(this)) : null,
+      gm && tile('', 'news', 'Trade Offers', `${(f.offers || []).length} this week`, () => offersScreen(this)),
+      gm && tile('', 'list', 'Waiver Wire', `${(f.waivers || []).length} on waivers`, () => waiversScreen(this)),
       tile('', 'people', 'Player Search', 'Every player in the league', () => playerSearch(this)),
       tile('', 'swap', 'Transactions', 'Trades, signings, moves', () => transactionsScreen(this)),
     ].filter(Boolean);
@@ -315,8 +318,8 @@ export class FranchiseUI {
       box('news', 'League', 'News, awards, Hall of Fame', el('div.fr-boxnews', {}, ...(f.news || []).slice(0, 3).map((n) => el('div', { text: n.text }))), leagueTiles),
     ];
     // ---- UPDATE 3.1 hub (slides 7, 9, 10): tabs across the top (LB / RB), a news ticker along the bottom. ----
-    const TABS = [['Gameday', null], ['Weekly Hub', seasonTiles], ['Manage Roster', teamTiles], ['Front Office', officeTiles], ['League', leagueTiles]];
-    const BOX_TAB = { Season: 'Weekly Hub', Team: 'Manage Roster', 'Front Office': 'Front Office', League: 'League' };
+    const TABS = [['Gameday', null], ['Weekly Hub', seasonTiles], [gm ? 'Manage Roster' : 'My Team', teamTiles], [gm ? 'Front Office' : 'Around the League', officeTiles], ['League', leagueTiles]];
+    const BOX_TAB = { Season: 'Weekly Hub', Team: gm ? 'Manage Roster' : 'My Team', 'Front Office': gm ? 'Front Office' : 'Around the League', League: 'League' };
     if (typeof focus === 'string') {
       if (BOX_TAB[focus]) { this._tab = BOX_TAB[focus]; focus = null; }
       else for (const [name, fn] of TABS) if (fn && fn().some((t) => t.key === focus)) this._tab = name;

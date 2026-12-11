@@ -720,7 +720,7 @@ function pause() {
     timeoutsLeft: session?.match.timeouts[session?.humanTeam] ?? 0,
     onHistory: session?.match.playLog?.length ? () => screens.playHistory(session.match, pause) : null,
     onStats: session ? () => statsScreen(screens, session.match, { onBack: () => { screens.extraButtons = null; pause(); } }) : null,
-    onDepth: session && session.humanTeam !== null ? () => coachingScreen(screens, { session, team: session.humanTeam,
+    onDepth: session && session.humanTeam !== null && session.lock == null ? () => coachingScreen(screens, { session, team: session.humanTeam,
       energy: (id) => energyOf(session.energy, session.humanTeam, id), onDone: pause }) : null,
     onControls: () => screens.controls({ onBack: pause }),
     onReplay: session?.lastReplay ? () => { screens.clear(); app = 'game'; startReplay(); } : null,

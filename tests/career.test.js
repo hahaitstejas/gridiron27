@@ -181,6 +181,45 @@ describe('defensive hot routes', () => {
   });
 });
 
+describe('career: the club runs itself', () => {
+  it('nobody manages a team in a career; trades and releases move f.userTeam with the player', async () => {
+    const F = await import('../src/franchise/franchise.js');
+    const { managed, protectedCareer } = await import('../src/franchise/manager.js');
+    const { followCareer } = await import('../src/franchise/career.js');
+    const { releasePlayer } = await import('../src/data/rosterOps.js');
+    const { addFreeAgent } = await import('../src/franchise/freeAgents.js');
+    const lg = generateLeagueRosters((await import('../src/data/teams.js')).defaultTeams(), 71);
+    const f = F.createFranchise(lg, { userTeam: 6, weeks: 6, seed: 3 });
+    const p = createCareerPlayer(lg[6], { first: 'Moved', last: 'Around', pos: 'CB', number: 21 }, new RNG(8));
+    startCareer(f, p);
+    expect(managed(f)).toBe(-1);
+    expect(protectedCareer(f, p)).toBe(true); // safe in his rookie season
+    f.year++;
+    expect(protectedCareer(f, p)).toBe(false);
+    // Traded.
+    releasePlayer(lg[6], p.id); lg[9].roster.push(p);
+    expect(followCareer(f, lg)).toMatch(/traded/);
+    expect(f.userTeam).toBe(9);
+    // Released into the pool: someone signs him at once.
+    releasePlayer(lg[9], p.id); addFreeAgent(f, p);
+    expect(followCareer(f, lg)).toMatch(/released/);
+    expect(f.userTeam).not.toBe(9);
+    expect(lg[f.userTeam].roster).toContain(p);
+    expect((f.freeAgents || []).includes(p)).toBe(false);
+  });
+
+  it('the CPU sets his team\'s depth chart every week', async () => {
+    const F = await import('../src/franchise/franchise.js');
+    const lg = generateLeagueRosters((await import('../src/data/teams.js')).defaultTeams(), 72);
+    const f = F.createFranchise(lg, { userTeam: 3, weeks: 6, seed: 5 });
+    startCareer(f, createCareerPlayer(lg[3], { first: 'A', last: 'B', pos: 'WR', number: 80 }, new RNG(2)));
+    lg[3].depth.QB.reverse(); // a silly chart: the CPU fixes it
+    F.simOthers(f, lg); const g = F.userGame(f); if (g && !g.score) F.simGame(f, lg, g); F.advance(f, lg);
+    const qbs = lg[f.userTeam].depth.QB.map((id) => lg[f.userTeam].roster.find((q) => q.id === id)?.ovr ?? 0);
+    expect(qbs[0]).toBeGreaterThanOrEqual(qbs[qbs.length - 1]);
+  });
+});
+
 describe('career over several seasons', () => {
   it('keeps the career player through three full seasons and offseasons with valid rosters', async () => {
     const O = await import('../src/franchise/offseason.js');
@@ -207,7 +246,7 @@ describe('career over several seasons', () => {
       O.cutDown(lg[6], 53, f.cap);
       O.fillRoster(f, lg[6], 46); // as the offseason screen does for your team
       F.startNextSeason(f, lg);
-      expect(lg[6].roster).toContain(p);
+      expect(lg[f.userTeam].roster).toContain(p); // his club may trade / cut him: f.userTeam follows him
       expect(p.age).toBe(22 + season);
       // Every regular-season game he was healthy for counts (injuries sit him out).
       const played = f.career.games.filter((g) => g.year === f.year - 1 && g.week !== null);

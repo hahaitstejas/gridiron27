@@ -24,7 +24,8 @@ import { ensurePicks, weeklyOffers, cpuPickTrade } from './trades.js';
 import { ensureDraftClass, weeklyScouting } from './draftClass.js';
 import { ensureCoaches } from '../data/extraCSV.js';
 import { selectHonors } from './honors.js';
-import { awardCareerGame } from './career.js';
+import { awardCareerGame, followCareer } from './career.js';
+import { managed, protectedCareer } from './manager.js';
 
 export const FRANCHISE_VERSION = 1;
 
@@ -84,7 +85,7 @@ export function trimRosters(f, teams) {
   teams.forEach((t, ti) => {
     if (t.roster.length <= 53) return;
     // Your team: you make the cuts yourself (hub → Cut Down to 53) instead of the auto-cut's guesses.
-    if (ti === f.userTeam) { f.needsCut = true; return; }
+    if (ti === managed(f)) { f.needsCut = true; return; }
     const cut = cutDown(t, 53).sort((a, b) => (a.age ?? 25) - (b.age ?? 25)); // the youngest get the practice-squad spots
     const toPS = [], toFA = [];
     for (const p of cut) { if (addToPS(t, p)) toPS.push(p); else { addFreeAgent(f, p); toFA.push(p); } }
@@ -280,7 +281,7 @@ export function weekInBetween(f, teams) {
         (f.injuryReport ||= []).unshift({ year: f.year, week: f.week + 1, rid: p.id, name: `${p.first} ${p.last}`, pos: p.pos, text: `${injuryLine(p.injury)} (practice)` });
       }
     }
-    if (ti !== f.userTeam) cpuInjuredReserve(t);
+    if (ti !== managed(f)) cpuInjuredReserve(t);
     // Morale from last week's result (byes: nothing).
     const g = (f.schedule[f.week] || []).find((x) => x.home === ti || x.away === ti);
     const won = g?.score ? (g.score[0] === g.score[1] ? null : (g.score[0] > g.score[1]) === (g.home === ti)) : null;
@@ -299,12 +300,12 @@ export function weekInBetween(f, teams) {
   // Over 53 active (players back off injured reserve after their replacements were signed, or healed at the turn of the
   // season after the cut-down): CPU teams release their least valuable healthy depth until they're at 53 again.
   teams.forEach((t, ti) => {
-    if (ti === f.userTeam) return;
+    if (ti === managed(f)) return;
     const active = () => t.roster.filter((p) => !p.injury?.ir && !p.practiceSquad);
     while (active().length > 53) {
       const have = {};
       for (const p of active()) have[p.pos] = (have[p.pos] || 0) + 1;
-      const cut = active().filter((p) => !p.career && have[p.pos] > 1 && !['QB', 'K', 'P', 'LS'].includes(p.pos)).sort((a, b) => a.ovr - b.ovr)[0];
+      const cut = active().filter((p) => !protectedCareer(f, p) && have[p.pos] > 1 && !['QB', 'K', 'P', 'LS'].includes(p.pos)).sort((a, b) => a.ovr - b.ovr)[0];
       if (!cut) break;
       releasePlayer(t, cut.id); addFreeAgent(f, cut);
     }
@@ -351,7 +352,7 @@ export function gameConditions(f, g) {
 export function simGame(f, teams, g) {
   const seed = (f.seed += 1);
   // Game-day elevations from the practice squad fill injury holes (the CPU's; yours are on the Practice Squad screen).
-  for (const ti of [g.home, g.away]) if (ti !== f.userTeam) cpuElevations(teams[ti]);
+  for (const ti of [g.home, g.away]) if (ti !== managed(f)) cpuElevations(teams[ti]);
   const r = quickSim(teams[g.home], teams[g.away], seed, { neutral: !!g.neutral || !!g.venue, noTies: f.phase === 'playoffs', injuryRate: f.settings.injuryRate ?? 1, short: g.short || [], idx: [g.home, g.away] });
   recordGame(f, teams, g, r.score, r.lines, r.injuries);
   return r;
@@ -377,6 +378,12 @@ export function matchToResult(match) {
 
 /** Everything this week/round is decided? Then move on (next week, playoffs, next round, offseason). */
 export function advance(f, teams) {
+  const r = advanceWeek(f, teams);
+  followCareer(f, teams); // career: traded or released this week? (f.userTeam follows the player)
+  return r;
+}
+
+function advanceWeek(f, teams) {
   if (currentGames(f).some((g) => !g.score)) return false;
   heal(teams);
   for (const t of teams) revertElevations(t);
@@ -390,7 +397,7 @@ export function advance(f, teams) {
     }
     // CPU coaches redo their depth charts every week (signings, trades, growth, injuries); yours is yours.
     // (and in a shared online league, each friend's team keeps the chart its player set: onlineLeague.js)
-    teams.forEach((t, i) => { if (i !== f.userTeam && !f.online?.humans?.includes(i)) t.depth = buildDepthChart(t.roster); });
+    teams.forEach((t, i) => { if (i !== managed(f) && !f.online?.humans?.includes(i)) t.depth = buildDepthChart(t.roster); });
     f.week++;
     if (f.week >= f.weeks) {
       checkSeasonRecords(f);

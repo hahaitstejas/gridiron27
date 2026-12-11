@@ -3,6 +3,7 @@
 import { RNG } from '../core/rng.js';
 import { overall } from '../data/positions.js';
 import { tradePlayer } from '../data/rosterOps.js';
+import { managed, protectedCareer } from './manager.js';
 
 export const SALARY_CAP = 230;
 export const MIN_SALARY = 0.75;
@@ -143,13 +144,13 @@ export function executeTrade(teamA, giveA, teamB, giveB) {
  */
 export function cpuTrades(f, teams, rng, cap = SALARY_CAP) {
   const out = [];
-  const cpu = teams.map((_, i) => i).filter((i) => i !== f.userTeam);
+  const cpu = teams.map((_, i) => i).filter((i) => i !== managed(f));
   const tries = rng.int(0, 9) === 0 ? 1 : 0; // player-for-player swaps are rare (most real trades are for picks: trades.js cpuPickTrade)
   for (let k = 0; k < tries; k++) {
     const a = teams[rng.pick(cpu)], b = teams[rng.pick(cpu)];
     if (a === b) continue;
     // Each side offers a decent non-starter-quality player; look for a fair pair.
-    const pool = (t) => [...t.roster].filter((p) => !p.injury && p.ovr >= 62 && !p.career && !p.noTrade).sort(() => rng.next() - 0.5).slice(0, 12);
+    const pool = (t) => [...t.roster].filter((p) => !p.injury && p.ovr >= 62 && !protectedCareer(f, p) && !p.noTrade).sort(() => rng.next() - 0.5).slice(0, 12);
     let best = null;
     for (const pa of pool(a)) for (const pb of pool(b)) {
       if (pa.pos === pb.pos) continue;

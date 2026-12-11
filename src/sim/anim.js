@@ -21,11 +21,13 @@ export function updateAnimations(sim, dt) {
     }
     if (p.slideSpot && (p.state === 'down' || p.state === 'tackled')) { p.anim = 'slide'; continue; } // sat down: hold the slide
     if (p.smother && (p.state === 'down' || p.state === 'tackled')) { p.anim = 'smother'; continue; } // on the loose ball
+    if (p.wrapOn != null) { p.anim = 'wrap'; continue; } // hanging on a runner (tackling.js startWrap)
     if (p.state === 'down') { if (p.kneeling) p.anim = 'kneel'; else if (p.anim !== 'tackle' || p.animT > 0.6) p.anim = 'down'; continue; }
     if (p.kneeling && p.state === 'tackled') { p.anim = 'kneel'; continue; }
     if (p.state === 'tackled') { p.anim = 'falling'; continue; }
     if (sim.state === 'presnap') continue;
     if (p.engagement) { p.anim = 'block'; continue; }
+    if (p.wrap) { setAnim(p, 'drive'); continue; } // wrapped up, driving for yards
     if (p.move) { p.anim = p.move.type; continue; }
     if (HOLD.has(p.anim) && p.animT < (HOLD_TIME[p.anim] ?? 0.4)) continue;
     if (p.anim === 'stance_qb' || p.anim === 'stance2' || p.anim === 'stance3') {

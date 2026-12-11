@@ -1,6 +1,6 @@
 import { has } from '../data/traits.js';
 import { clamp } from '../core/math.js';
-import { HALF_WIDTH } from '../core/constants.js';
+import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
 import { injuryChance, rollInjury } from './injuries.js';
 import { addFoul, foulRate } from './fouls.js';
 
@@ -21,7 +21,7 @@ export const MOVES = {
 
 export function startMove(sim, p, type, dir = 0) {
   const m = MOVES[type];
-  if (!m || p.move || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
+  if (!m || p.move || p.wrap || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
   p.move = { type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing };
   // A sliding runner gives himself up: the ball is spotted where the slide begins.
   if (type === 'slide' && sim.ball.state === 'held' && sim.ball.carrier === p.id) p.slideSpot = sim.carrierBallPos(p);
@@ -142,6 +142,7 @@ function moveActive(p, type) {
 export function updateTackles(sim, dt) {
   if (sim.state !== 'live') return;
   if (sim.kick && !sim.kick.launched) return; // nobody gets to the punter/holder before the kick
+  if (updateWrap(sim, dt)) return;
   const c = sim.carrier();
   if (!c || c.state === 'tackled' || c.state === 'down') return;
   const air = moveActive(c, 'hurdle') && c.move.t > 0.1 && c.move.t < 0.45;
@@ -231,6 +232,33 @@ export function attemptTackle(sim, d, c, air) {
 
   if (tRoll < p) {
     const power = Math.hypot(c.vx - d.vx, c.vz - d.vz) / 10 + (bigHit ? 0.6 : 0);
+    const o = { bigHit, stick, front, rx, rz, power, strip: moveActive(d, 'strip') };
+    // Wrap-up and drive (Dec 2026, render + sim): a tackle that isn't a big hit, a dive or from behind at speed doesn't
+    // drop the runner on contact: the tackler hangs on and the runner churns forward for a beat (strength and break
+    // tackle against the tackler's strength and tackling); a second defender arriving finishes it, else he goes down
+    // when the drive runs out. Yards after contact, and a picture that isn't "one touch and he falls".
+    if (canWrap(sim, d, c, o, air)) {
+      const drive = sim.R(c, 'strength') * 0.5 + btk * 0.5 + c.bulk * 12 - (sim.R(d, 'strength') * 0.5 + tak * 0.5 + d.bulk * 12);
+      if (rng.next() < clamp(0.55 + drive * 0.012, 0.2, 0.8)) { startWrap(sim, d, c, o, drive); return; }
+    }
+    completeTackle(sim, d, c, o);
+  } else {
+    // Broken tackle.
+    if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
+      d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
+      d.move = null;
+    } else {
+      d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
+    }
+    c.speedCap = Math.min(c.speedCap, 0.8);
+    c.recoverAt = sim.t + 0.35;
+    sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
+  }
+}
+
+/** The tackle lands: momentum, the pile push, a fumble roll, flags, injuries, the pile. */
+function completeTackle(sim, d, c, o) {
+  const { bigHit, stick, front, rx, rz, power } = o;
     // Wrap and fall forward with momentum.
     d.anim = 'tackle'; d.animT = 0;
     d.state = 'down'; d.downT = 1.2;
@@ -264,7 +292,7 @@ export function attemptTackle(sim, d, c, air) {
     d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; // ...and lands on him
     if (bigHit) sim.emit('bigHit', { player: c.id, tackler: d.id });
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
-    let pf = 0.008 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (moveActive(d, 'strip') ? 0.12 : 0);
+    let pf = 0.008 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0);
     if (front < -0.2) pf += 0.01;
     if (c.protect) pf *= 0.3;
     // Ball security: hit on the side he carries it = likelier to come out; on the other side, his body shields it.
@@ -288,19 +316,68 @@ export function attemptTackle(sim, d, c, air) {
     }
     if (fumbled) sim.fumble(c, d);
     else pileOn(sim, c, d);
-  } else {
-    // Broken tackle.
-    if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
-      d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
-      d.move = null;
-    } else {
-      d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
-    }
-    c.speedCap = Math.min(c.speedCap, 0.8);
-    c.recoverAt = sim.t + 0.35;
-    sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
-  }
 }
+
+/** Can this tackle become a wrap-up and drive? */
+function canWrap(sim, d, c, o, air) {
+  if (o.bigHit || o.stick || air || moveActive(d, 'tackle_dive') || c.task?.sneak || c.slideSpot || c.smother) return false;
+  if (c.task?.type === 'qb_pass' || c.kneeling || (sim.kick && !sim.kick.launched)) return false;
+  if (cSpeedHit(c, d) > (o.front < -0.2 ? 8 : 13)) return false; // a hard hit puts him down at once
+  // Right at the goal line it's a scrum, not a drive (the rules settle it on contact).
+  const toGoal = (GOAL_X - c.x * sim.teamDir(c.team));
+  return toGoal > 1.5 && Math.abs(c.z) < HALF_WIDTH - 1.2;
+}
+
+function startWrap(sim, d, c, o, drive) {
+  const sp = Math.hypot(c.vx, c.vz), td = sim.teamDir(c.team);
+  // Drive direction: his momentum, leaning toward the goal he attacks.
+  let dx = (sp > 0.5 ? c.vx / sp : td) + td * 0.8, dz = sp > 0.5 ? c.vz / sp : 0;
+  const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+  const fx = Math.cos(c.facing), fz = Math.sin(c.facing);
+  // Where the tackler hangs on, in the runner's frame (front / side), about half a yard off his hips.
+  let ox = d.x - c.x, oz = d.z - c.z; const ol = Math.hypot(ox, oz) || 1; ox = (ox / ol) * 0.55; oz = (oz / ol) * 0.55;
+  c.wrap = { by: d.id, t: 0, dur: 0.35 + sim.rng.next() * 0.35 + clamp(drive * 0.008, 0, 0.3), dx, dz,
+    speed: clamp(1.3 + drive * 0.05, 0.5, 2.8), side: ox * fz * -1 + oz * fx, off: { f: ox * fx + oz * fz, s: -ox * fz + oz * fx }, o };
+  c.move = null;
+  d.state = 'down'; d.downT = 9; d.wrapOn = c.id; d.anim = 'wrap'; d.animT = 0; d.move = null;
+  d.tackleCd = 9;
+  sim.emit('wrap', { player: c.id, tackler: d.id });
+}
+
+/** Per tick while a runner is wrapped: drive, keep the tackler on him, finish on a second hit or when the drive is spent. */
+export function updateWrap(sim, dt) {
+  const c = sim.carrier();
+  for (const p of sim.players) {
+    if (p.wrapOn != null && (!c || c.id !== p.wrapOn || !c.wrap)) releaseWrapper(p);
+    if (p.wrap && p !== c) p.wrap = null; // a lateral out of the wrap
+  }
+  if (!c || !c.wrap) return false;
+  const w = c.wrap, d = sim.players[w.by];
+  w.t += dt;
+  // Glue the tackler to him (his frame offset turned with him), dragged along.
+  const fx = Math.cos(c.facing), fz = Math.sin(c.facing);
+  d.x = c.x + fx * w.off.f - fz * w.off.s; d.z = c.z + fz * w.off.f + fx * w.off.s;
+  d.vx = c.vx; d.vz = c.vz; d.facing = Math.atan2(c.z - d.z, c.x - d.x);
+  if (sim.state !== 'live' || c.state !== 'active') { c.wrap = null; releaseWrapper(d); return true; }
+  // A second defender gets there: down he goes.
+  let finisher = null;
+  for (const o of sim.players) {
+    if (o === d || o.team === c.team || o.state !== 'active' || o.engagement || o.tackleCd > 0) continue;
+    if (Math.hypot(o.x - c.x, o.z - c.z) < 1.15) { finisher = o; break; }
+  }
+  if (finisher || w.t >= w.dur) {
+    c.wrap = null;
+    releaseWrapper(d);
+    d.state = 'down'; d.downT = 1.2; d.anim = 'tackle'; d.animT = 0.25;
+    if (finisher) { finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
+      finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5; }
+    // He falls the way he was driving (forward progress): a fresh read of the angle for the fall.
+    completeTackle(sim, d, c, { ...w.o, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25) });
+  }
+  return true;
+}
+
+function releaseWrapper(p) { p.wrapOn = null; if (p.downT > 2) p.downT = 1.2; if (p.tackleCd > 2) p.tackleCd = 1; }
 
 /** Gang tackle: defenders arriving at the pile dive on (visual: the play is over unless the ball came out). */
 function pileOn(sim, c, d) {

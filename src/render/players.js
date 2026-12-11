@@ -1981,6 +1981,27 @@ function computePose(p, time, sim) {
       pose.arms[0].out = pose.arms[1].out = -0.2; pose.arms[0].elbow = pose.arms[1].elbow = 1.9; pose.arms[0].pitch = pose.arms[1].pitch = 0.7;
       pose.crouch = -0.14; pose.lean = 0.3;
       break;
+    case 'drive': {
+      // Wrapped up but still going: short, fast, choppy steps, pads low and leaning into the tackler, the ball covered with both arms.
+      const c = time * 10.5 + p.id * 1.7, s = Math.sin(c), k = Math.min(1, t / 0.15);
+      pose.legs[0].hip = 0.2 + s * 0.5; pose.legs[1].hip = 0.2 - s * 0.5;
+      pose.legs[0].knee = 0.55 + Math.max(0, -Math.cos(c)) * 1.1; pose.legs[1].knee = 0.55 + Math.max(0, Math.cos(c)) * 1.1;
+      pose.lean = 0.45 + 0.65 * k; pose.crouch = -0.3 * k; pose.head = -pose.lean * 0.5; pose.twist = s * 0.08;
+      pose.rootY = Math.abs(Math.cos(c)) * 0.03;
+      const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free];
+      a.pitch = 0.95; a.elbow = 1.95; a.out = -0.28; a.twist = 0;
+      break;
+    }
+    case 'wrap': {
+      // Hanging on: arms locked around the runner's hips, head across his body, legs trailing and pumping to drag him down.
+      const c = time * 7 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), sink = Math.min(1, t / 0.7);
+      pose.lean = 0.6 + 0.7 * k; pose.crouch = -0.32 - 0.16 * sink; pose.head = 0.15;
+      for (const [i, a] of pose.arms.entries()) { a.pitch = 0.75 + 0.25 * k; a.elbow = 1.75; a.out = -0.45; a.twist = i ? 0.2 : -0.2; }
+      pose.legs[0].hip = -0.25 + s * 0.3; pose.legs[1].hip = -0.25 - s * 0.3;
+      pose.legs[0].knee = 0.7 + Math.max(0, -Math.cos(c)) * 0.6; pose.legs[1].knee = 0.7 + Math.max(0, Math.cos(c)) * 0.6;
+      pose.rootRoll = 0.1 * Math.sin(c * 0.5);
+      break;
+    }
     case 'stiffarm': {
       // The free arm (not the ball arm) cocks, then punches out and locks; he leans away from it with his head down.
       runLegs(Math.min(1, run));
@@ -2533,7 +2554,7 @@ function qbCarriage(pose, p, sim, time) {
 }
 
 // Includes going down and getting up: a tackled runner keeps the ball cradled (drawn in his hand), so it never looks loose.
-const CARRY_ANIMS = new Set(['smother', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
+const CARRY_ANIMS = new Set(['smother', 'drive', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
 
 /** Per-player gear, stable by number: visors on ~35% (more for skill players), towels on QBs and some skill players. */
 function gearOf(p) {

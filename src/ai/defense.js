@@ -251,6 +251,18 @@ export function assignDefense(sim) {
     else if (a === 'spy') d.task = { type: 'spy' };
     else d.task = { type: 'zone', zone: 'hook_middle' };
   }
+  // Edge rushers listed at outside backer (Dec 2026, the owner: an OLB edge like his star rusher kept dropping into coverage). In the
+  // fronts where he stays at OLB (3-4 / 3-3-5 looks: the 4-man fronts put him at end, depthChart.js frontLists), he rushes: he swaps
+  // jobs with a backer / DB the call sends after the QB, else a zone drop becomes a rush ~75% of the time (a man assignment stays).
+  if (!/^st_/.test(sim.defPlay.id || '')) {
+    const edge = (d) => /OLB/.test(d.slot) && d.pos === 'OLB' && (d.r.passRush ?? 0) >= (d.r.coverage ?? 0) + 12 && (d.r.passRush ?? 0) >= 60;
+    for (const d of sim.defense()) {
+      if (!edge(d) || d.task.type === 'rush') continue;
+      const mate = sim.defense().find((o) => o !== d && o.task.type === 'rush' && o.task.blitz && !edge(o) && /LB|S$|CB/.test(o.slot));
+      if (mate) { const t = d.task; d.task = mate.task; mate.task = t; }
+      else if (d.task.type === 'zone' && sim.rng.next() < 0.75) d.task = { type: 'rush', blitz: false };
+    }
+  }
   // A spy on the quarterback (the CPU's answer to a scrambler): the middle linebacker if he isn't rushing.
   if (sim.defAdj?.spy) {
     const lb = sim.defense().filter((d) => /MLB|OLB/.test(d.slot) && d.task?.type !== 'rush').sort((a, b) => (a.slot === 'MLB' ? -1 : 0) - (b.slot === 'MLB' ? -1 : 0))[0];

@@ -28,3 +28,18 @@ describe('3-4 teams in four-man fronts', () => {
     expect(frontLists(teams[0], formations.defense['43_base'])).toBe(null);
   });
 });
+
+// One edge OLB beside a coverage OLB (the owner's team): still a 3-4 team, the edge plays end in four-man fronts and dime looks.
+describe('one edge rusher at outside backer', () => {
+  const teams = generateLeagueRosters(defaultTeams(), 2);
+  const t = teams[6];
+  for (const p of t.roster.filter((q) => q.pos === 'OLB')) { p.ratings.passRush = 55; p.ratings.coverage = 70; }
+  t.depth = buildDepthChart(t.roster);
+  const star = t.roster.find((p) => p.id === t.depth.LOLB[0]);
+  star.ratings.passRush = 92; star.ratings.coverage = 62;
+  it('counts as a 3-4 team and plays him at end', () => {
+    expect(defScheme(t)).toBe('3-4');
+    expect(frontLists(t, formations.defense['43_base']).LE[0]).toBe(star.id);
+    expect(frontLists(t, formations.defense.quarter).LE[0]).toBe(star.id);
+  });
+});

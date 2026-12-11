@@ -115,13 +115,14 @@ export function removeFromDepth(team, slot, id) {
 /** An outside linebacker built to rush the passer (a 3-4 "edge"). */
 export const isEdgeOLB = (p) => !!p && p.pos === 'OLB' && p.ratings.passRush >= p.ratings.coverage + 12 && p.ratings.passRush >= 60;
 
-/** '3-4' or '4-3': the team's `scheme` if set (coaches.csv DC column `scheme`), else 3-4 when both starting OLBs are edges. */
+/** '3-4' or '4-3': the team's `scheme` if set (coaches.csv DC column `scheme`), else 3-4 when a starting OLB is an edge rusher
+ *  (Dec 2026: it used to need both, so a 3-4 team with one edge OLB and one coverage OLB played its star rusher at linebacker). */
 export function defScheme(team) {
   const s = String(team.scheme || team.coaches?.dc?.scheme || '').replace(/\s/g, '');
   if (s === '3-4' || s === '34') return '3-4';
   if (s === '4-3' || s === '43') return '4-3';
   const by = (id) => team.roster.find((p) => p.id === id);
-  return isEdgeOLB(by(team.depth?.LOLB?.[0])) && isEdgeOLB(by(team.depth?.ROLB?.[0])) ? '3-4' : '4-3';
+  return isEdgeOLB(by(team.depth?.LOLB?.[0])) || isEdgeOLB(by(team.depth?.ROLB?.[0])) ? '3-4' : '4-3';
 }
 
 /**
@@ -131,11 +132,19 @@ export function defScheme(team) {
  */
 export function frontLists(team, formation) {
   const ps = formation.players.map((fp) => fp.p);
-  if (!ps.includes('LE') || !ps.includes('RE') || ps.filter((p) => p === 'DT').length < 2) return null;
+  if (!ps.includes('LE') || !ps.includes('RE')) return null;
   if (defScheme(team) !== '3-4') return null;
   const d = team.depth || {}, by = (id) => team.roster.find((p) => p.id === id);
   const uniq = (a) => [...new Set(a)];
   const edges = (slot) => (d[slot] || []).filter((id) => isEdgeOLB(by(id)));
+  // A three-man front with no outside backers (dime / quarter looks): the edges play end so they stay on the field.
+  if (ps.filter((p) => p === 'DT').length < 2) {
+    if (ps.includes('LOLB') || ps.includes('ROLB')) return null; // 3-4 / 3-3-5 looks: the chart as it is (assignDefense makes them rush)
+    return {
+      LE: uniq([...edges('LOLB'), ...edges('ROLB').slice(1), ...(d.LE || [])]),
+      RE: uniq([...edges('ROLB'), ...edges('LOLB').slice(1), ...(d.RE || [])]),
+    };
+  }
   const notEdge = (id) => !isEdgeOLB(by(id));
   const mlb = uniq([...(d.MLB || []).filter(notEdge), ...team.roster.filter((p) => p.pos === 'MLB').sort((a, b) => b.ovr - a.ovr).map((p) => p.id)]);
   const moreLB = team.roster.filter((p) => (p.pos === 'MLB' || p.pos === 'OLB') && !isEdgeOLB(p)).sort((a, b) => b.ovr - a.ovr).map((p) => p.id);

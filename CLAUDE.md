@@ -113,8 +113,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   the needle up, A sets power, A sets accuracy on the way back down; that press, or the needle running out, snaps the ball and
   the kick follows). hud.js draws it as a "J" bar on the turf beside the holder's spot / tee / punter (`J` / `jPt`: a flat run
   bending up into a short vertical end with a red cap, blue to cyan, white needle, the A button where the next press belongs).
-  `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube) from the
-  holder's spot over the crossbar where the kick is aimed (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors
+  `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real
+  flight of his full-power kick at that aim with the wind (`fgPreview` in kicking.js, same physics, no RNG) from the holder's spot until it
+  crosses the goalpost plane or lands short, green = through, red = short / wide (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors
   stay <= 1 and untonemapped so bloom ignores it); kickoffs the landing zone (the user's landingzone.jpeg: a neon band with black "LANDING ZONE" block
   letters inside each end of the zone, at the goal line and the 20, thin neon sideline lines, no fill; shown on every kickoff in a
   game with a human, kicking or returning, until the ball comes down) plus, for the kicker, a target ring at the predicted landing

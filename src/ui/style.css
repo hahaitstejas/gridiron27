@@ -1715,8 +1715,10 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 .dr-gl { display: flex; align-items: center; gap: 12px; font-size: 14px; opacity: 0.9; }
 .dr-letter { font-family: var(--fo, sans-serif); font-weight: 700; font-size: 34px; color: #fff; background: linear-gradient(#aab3c0, #59616d); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-#zonelabels > div { position: absolute; left: 0; top: 0; pointer-events: none; font-family: var(--fo, sans-serif); font-weight: 700; font-size: 17px; line-height: 1;
-  color: #fff; text-align: center; max-width: 90px; text-shadow: 0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000; letter-spacing: 0.03em; }
+#zonelabels > div { position: absolute; left: 0; top: 0; pointer-events: none; font-family: var(--fo, sans-serif); font-weight: 700; font-size: 25px; line-height: 0.92;
+  color: #fff; text-align: center; width: 64px; word-spacing: 64px; letter-spacing: 0; transform-origin: 50% 100%;
+  -webkit-text-stroke: 1.2px rgba(10,14,20,0.85); paint-order: stroke fill;
+  text-shadow: 0 3px 0 rgba(0,0,0,0.55), 0 6px 10px rgba(0,0,0,0.6); }
 
 .bm-head { font-family: var(--fo, sans-serif); letter-spacing: 0.08em; font-size: 15px; opacity: 0.75; margin: 14px 0 4px; text-transform: uppercase; }
 

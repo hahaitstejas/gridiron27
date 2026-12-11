@@ -8,7 +8,7 @@ import { matchMan } from '../ai/defense.js';
 
 // Receiver colors follow their button icons.
 export const ART_COLORS = { A: '#3ddc5a', B: '#ff4a4a', X: '#3d8bff', Y: '#ffd23d', RB: '#e6e6e6', run: '#ff6a3d', block: '#c9d2e0',
-  deepZone: '#3d8bff', zone: '#ffd23d', man: '#c08cff', rush: '#ff9b6b', blitz: '#ff3b3b', spy: '#ff9df5' };
+  deepZone: '#4a7dff', zone: '#ffd23d', flat: '#c77dff', man: '#c08cff', rush: '#ff9b6b', blitz: '#ff3b3b', spy: '#ff9df5' };
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 const TAIL = 7; // yards a "keep running" route is drawn past its last break
 
@@ -82,9 +82,14 @@ function defenseArt(sim, out) {
       const z = ZONES[a.slice(5)];
       if (!z) continue;
       const c = sim.toWorld(z.down, z.lat);
-      const color = z.deep ? ART_COLORS.deepZone : ART_COLORS.zone;
-      out.zones.push({ x: c.x, z: c.z, rx: z.r * 0.55, rz: z.r * 0.75, color, label: a.slice(5).replace(/_[lr]$/, '').replace(/_/g, ' ').toUpperCase() });
-      out.lines.push({ pts: [from, c], color, dashed: true, width: 0.18 });
+      const name = a.slice(5).replace(/_[lr]$/, '').replace(/_/g, ' ').toUpperCase();
+      const color = z.deep ? ART_COLORS.deepZone : /FLAT/.test(name) ? ART_COLORS.flat : ART_COLORS.zone;
+      const rx = z.r * 0.55, rz = z.r * 0.75;
+      out.zones.push({ x: c.x, z: c.z, rx, rz, color, label: name });
+      // A solid bar from the defender to his zone's rim, brightening toward it (the reference's look).
+      const dx = c.x - from.x, dz = c.z - from.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+      const rim = 1 / Math.hypot(ux / rx, uz / rz); // ellipse radius along the bar
+      if (l > rim + 0.5) out.lines.push({ pts: [from, { x: c.x - ux * rim, z: c.z - uz * rim }], color, width: 0.3, fade: true });
     } else if (a.startsWith('man:')) {
       const r = man.get(d.id);
       if (r) out.lines.push({ pts: [from, { x: r.x, z: r.z }], color: ART_COLORS.man, head: true, width: 0.24 });

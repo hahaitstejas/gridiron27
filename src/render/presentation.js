@@ -245,7 +245,10 @@ export class Presentation {
     // Keep the players out of the measurement shot: nobody between the camera (the far side) and the stakes, nobody on the spot.
     if (ms && ms.t >= M_CUT && mode === 'huddle' && display) {
       for (const d of display) {
-        if (!d || Math.abs(d.x - ms.x) >= 3.6 || d.z < ms.z - 2.6 || d.z > ms.z + 6.5) continue;
+        if (!d) continue;
+        // By the time the chains are out everyone is up (the pile's tackle / gang poses draw a man off his spot).
+        if (!ms.cleared && (d.down || d.anim === 'down' || d.anim === 'getup')) { d.down = false; d.anim = 'idle'; d.animT = 0; }
+        if (Math.abs(d.x - ms.x) >= 3.6 || d.z < ms.z - 2.6 || d.z > ms.z + 6.5) continue;
         const side = Math.sign(d.x - ms.x) || -ms.dir;
         d.x = ms.x + side * 3.6;
         if (!ms.cleared) d.px = d.x; // the camera cut hides the first jump

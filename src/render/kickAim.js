@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GOAL_X, HALF_WIDTH } from '../core/constants.js';
-import { kickRange, LANDING_ZONE } from '../sim/kicking.js';
+import { kickRange, LANDING_ZONE, fgPreview } from '../sim/kicking.js';
 
 // Kick aiming on the field (render only, the user's reference video / picture):
 // - field goals / PATs: a dashed green arc from the holder over the crossbar where the kick is aimed (left stick moves it);
@@ -23,7 +23,7 @@ export class KickAim {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 uColor; uniform float uT; varying vec2 vUv; void main(){
         float dash = step(0.42, fract(vUv.x * 26.0 - uT * 1.6));
-        float ends = smoothstep(0.0, 0.05, vUv.x) * (1.0 - smoothstep(0.9, 1.0, vUv.x));
+        float ends = smoothstep(0.0, 0.05, vUv.x);
         gl_FragColor = vec4(uColor * 0.85, ends * mix(0.35, 0.9, dash)); }`,
     });
     this.arc = new THREE.Mesh(new THREE.BufferGeometry(), this.arcMat);
@@ -86,18 +86,15 @@ export class KickAim {
     this.zone.visible = zoneOn;
     this.ring.visible = aiming && !fgLook && sim.offPlay.kick !== 'onside';
     if (this.arc.visible) {
-      // From the holder's spot (7 yds behind the line) to the crossbar plane at the aimed point, peaking at ~22% of the
-      // distance; rebuilt only when the aim or the spot changes.
-      const sx = A.fgX, sz = A.z, ex = (GOAL_X + 10) * dir, ez = aim * 6;
-      const key = `${sx.toFixed(2)},${sz.toFixed(2)},${ez.toFixed(2)}`;
-      if (key !== this.arcKey) {
-        this.arcKey = key;
-        const d = Math.abs(ex - sx), h = Math.max(4.5, d * 0.22), endY = 4.2;
-        const pts = [];
-        for (let k = 0; k <= 40; k++) {
-          const u = k / 40;
-          pts.push(new THREE.Vector3(sx + (ex - sx) * u, 0.4 + (endY - 0.4) * u + 4 * h * u * (1 - u) * 0.8, sz + (ez - sz) * u));
-        }
+      // The real flight (Dec 2026, the owner's call): his full-power kick at this aim with the wind, from the holder's spot until it
+      // crosses the goalpost plane (or lands short), so you can see whether it gets there; green = through, red = short / wide.
+      const sx = A.fgX, sz = A.z;
+      const key = `${sim.id ?? ''},${sx.toFixed(2)},${sz.toFixed(2)},${aim.toFixed(3)}`;
+      if (key !== this.arcKey || this.arcSim !== sim) {
+        this.arcKey = key; this.arcSim = sim;
+        const f = fgPreview(sim, sx, sz, aim);
+        const pts = f ? f.pts.map(([x, y, z]) => new THREE.Vector3(x, Math.max(0.05, y), z)) : [new THREE.Vector3(sx, 0.5, sz), new THREE.Vector3((GOAL_X + 10) * dir, 4, aim * 6)];
+        this.arcMat.uniforms.uColor.value.set(!f || f.good ? NEON : '#ff4a4a');
         this.arc.geometry.dispose();
         this.arc.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.07, 6, false);
       }

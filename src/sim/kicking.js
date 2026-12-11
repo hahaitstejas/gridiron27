@@ -192,6 +192,34 @@ export const fgDistance = (yardLine) => Math.ceil(100 - yardLine + 17 - 1e-6);
  * Launch the ball. params: { type: deep|squib|onside|punt|fg, power 0..1, accuracy (meter error),
  * aim -1..1 (left/right) }.
  */
+/**
+ * The field goal's flight before the kick, for the aim arc (render/kickAim.js): the same physics as launchKick / updateKickFlight
+ * at full power with no hook or slice (his best kick at that aim, wind included), traced from (sx, sz) until it crosses the
+ * goalpost plane or comes down short. Pure: no RNG. Returns { pts: [[x, y, z]], good, short } or null without a kicker.
+ */
+export function fgPreview(sim, sx, sz, aim) {
+  const kicker = sim.players.find((p) => p.team === sim.offIdx && p.slot === 'K') || sim.players.find((p) => p.team === sim.offIdx && p.slot === 'P');
+  if (!kicker) return null;
+  const kpw = sim.R(kicker, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0);
+  const R = KICKS.fg.range(kpw) * (1 + 0.15 * sim.sl(kicker.team, 'fgPower'));
+  const theta = (KICKS.fg.angle * Math.PI) / 180, v = Math.sqrt((R * GRAVITY) / Math.sin(2 * theta));
+  const plane = (GOAL_X + 10) * sim.dir, az = clamp(aim || 0, -1, 1) * 6, yaw = Math.atan2(az - sz, plane - sx);
+  let x = sx, y = 0.5, z = sz, vx = Math.cos(yaw) * v * Math.cos(theta), vz = Math.sin(yaw) * v * Math.cos(theta), vy = v * Math.sin(theta);
+  const pts = [[x, y, z]], dt = 1 / 60;
+  for (let i = 0; i < 600; i++) {
+    vy -= GRAVITY * dt; vx += sim.wind.x * WIND_PUSH * dt; vz += sim.wind.z * WIND_PUSH * dt;
+    const nx = x + vx * dt, ny = y + vy * dt, nz = z + vz * dt;
+    if ((nx - plane) * sim.dir >= 0) { // crosses the posts: stop exactly on the plane
+      const k = (plane - x) / (nx - x || 1e-6); x = plane; y += (ny - y) * k; z += (nz - z) * k; pts.push([x, y, z]);
+      return { pts, good: Math.abs(z) < GOALPOST_HALF_WIDTH && y > CROSSBAR, short: y <= CROSSBAR };
+    }
+    if (ny <= 0) { const k = y / (y - ny || 1e-6); x += (nx - x) * k; z += (nz - z) * k; y = 0; pts.push([x, y, z]); return { pts, good: false, short: true }; }
+    x = nx; y = ny; z = nz;
+    if (i % 3 === 2) pts.push([x, y, z]);
+  }
+  return { pts, good: false, short: true };
+}
+
 export function launchKick(sim, kicker, params) {
   const b = sim.ball;
   const kac = sim.R(kicker, 'kickAccuracy');

@@ -8,7 +8,7 @@ import { matchMan } from '../ai/defense.js';
 
 // Receiver colors follow their button icons.
 export const ART_COLORS = { A: '#3ddc5a', B: '#ff4a4a', X: '#3d8bff', Y: '#ffd23d', RB: '#e6e6e6', run: '#ff6a3d', block: '#c9d2e0',
-  deepZone: '#4a7dff', zone: '#ffd23d', flat: '#c77dff', man: '#c08cff', rush: '#ff9b6b', blitz: '#ff3b3b', spy: '#ff9df5' };
+  deepZone: '#3f6cff', zone: '#9be33c', flat: '#2fd3c4', man: '#c08cff', rush: '#ff7d62', blitz: '#ff3b3b', spy: '#ff9df5' };
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 const TAIL = 7; // yards a "keep running" route is drawn past its last break
 
@@ -36,7 +36,7 @@ function offenseArt(sim, out) {
       if (run.mesh) pts.push(sim.toWorld(run.mesh[0], run.mesh[1]));
       const aim = sim.toWorld(run.aim[0], run.aim[1]);
       pts.push(aim, sim.toWorld(run.aim[0] + 6, run.aim[1] + Math.sign(run.aim[1] || 1) * 1.5));
-      out.lines.push({ pts, color: ART_COLORS.run, head: true, width: 0.42, dashed: run.style === 'pitch' });
+      out.lines.push({ pts, color: ART_COLORS.run, head: true, width: 0.55, dashed: run.style === 'pitch' });
     } else if (p.slot === 'QB') {
       if (play.pa) out.lines.push({ pts: [{ x: p.x, z: p.z }, sim.toWorld(-3, 0.8)], color: ART_COLORS.block, dashed: true, width: 0.2 });
       if (play.boot) out.lines.push({ pts: [{ x: p.x, z: p.z }, sim.toWorld(-6, play.boot * 7)], color: '#ffffff', head: true, dashed: true, width: 0.22 });
@@ -46,13 +46,13 @@ function offenseArt(sim, out) {
       if (ROUTES[r.name].option) {
         // Option route: the stem, then a fork (out / sit / in) since the break depends on the defender.
         const top = r.pts[0], tl = sim.toLocal(top.x, top.z), side = Math.sign(tl.lat || 1);
-        out.lines.push({ pts: [{ x: p.x, z: p.z }, top], color, width: 0.32 });
+        out.lines.push({ pts: [{ x: p.x, z: p.z }, top], color, width: 0.5 });
         for (const [dd, ll] of [[-0.5, side * 3.5], [-1.3, 0], [0.5, -side * 4]]) out.lines.push({ pts: [top, sim.toWorld(tl.down + dd, tl.lat + ll)], color, head: true, width: 0.22, dashed: ll === 0 });
         continue;
       }
       const pts = [{ x: p.x, z: p.z }, ...r.pts];
       if (ROUTES[r.name].end === 'continue' && pts.length > 2) trimTail(pts);
-      out.lines.push({ pts, color, head: true, width: 0.32 });
+      out.lines.push({ pts, color, head: true, width: 0.5 });
     } else if (a === 'stalk' || OL.has(p.slot) || !a || a === 'block') {
       // Blocking: a short stem and a bar ("T"). Run blocks go forward, pass sets step back.
       const d = play.type === 'run' ? 1.4 : -1.1;
@@ -82,21 +82,21 @@ function defenseArt(sim, out) {
       const z = ZONES[a.slice(5)];
       if (!z) continue;
       const c = sim.toWorld(z.down, z.lat);
-      const name = a.slice(5).replace(/_[lr]$/, '').replace(/_/g, ' ').toUpperCase();
+      const name = a.slice(5).replace(/_[lrm]$/, '').replace(/_/g, ' ').toUpperCase();
       const color = z.deep ? ART_COLORS.deepZone : /FLAT/.test(name) ? ART_COLORS.flat : ART_COLORS.zone;
-      const rx = z.r * 0.55, rz = z.r * 0.75;
+      const rx = z.r * 0.66, rz = z.r * 0.98;
       out.zones.push({ x: c.x, z: c.z, rx, rz, color, label: name });
       // A solid bar from the defender to his zone's rim, brightening toward it (the reference's look).
       const dx = c.x - from.x, dz = c.z - from.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
       const rim = 1 / Math.hypot(ux / rx, uz / rz); // ellipse radius along the bar
-      if (l > rim + 0.5) out.lines.push({ pts: [from, { x: c.x - ux * rim, z: c.z - uz * rim }], color, width: 0.3, fade: true });
+      if (l > 1.2) out.lines.push({ pts: [from, { x: c.x - ux * Math.min(1.1, rim * 0.2), z: c.z - uz * Math.min(1.1, rim * 0.2) }], color, width: 0.24, fade: true });
     } else if (a.startsWith('man:')) {
       const r = man.get(d.id);
       if (r) out.lines.push({ pts: [from, { x: r.x, z: r.z }], color: ART_COLORS.man, head: true, width: 0.24 });
     } else if (a === 'rush' || a === 'blitz') {
       const dx = qbAt.x - d.x, dz = qbAt.z - d.z, l = Math.hypot(dx, dz) || 1;
-      const reach = Math.min(l - 0.5, a === 'blitz' ? l : 4.5);
-      out.lines.push({ pts: [from, { x: d.x + (dx / l) * reach, z: d.z + (dz / l) * reach }], color: a === 'blitz' ? ART_COLORS.blitz : ART_COLORS.rush, head: true, width: a === 'blitz' ? 0.34 : 0.26 });
+      const reach = Math.min(l - 0.5, a === 'blitz' ? l : 2.6);
+      out.lines.push({ pts: [from, { x: d.x + (dx / l) * reach, z: d.z + (dz / l) * reach }], color: a === 'blitz' ? ART_COLORS.blitz : ART_COLORS.rush, head: a === 'blitz', width: a === 'blitz' ? 0.26 : 0.17 });
     } else if (a === 'spy') {
       out.lines.push({ pts: [from, sim.toWorld(3, sim.toLocal(qbAt.x, qbAt.z).lat)], color: ART_COLORS.spy, dashed: true, head: true, width: 0.22 });
     }

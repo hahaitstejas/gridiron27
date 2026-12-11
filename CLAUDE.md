@@ -221,12 +221,13 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   human's side (offense: routes via `sim.makeRoute` colored by receiver button, run path, block T's; defense: zones, man
   matchups via `matchMan`, rush/blitz/spy arrows) and `render/playArt.js` `PlayArtOverlay` paints them on the turf (one
   mesh, RGBA vertex colors, rebuilt ~8×/s so motion drags routes along). Not in 2-player, kicks or watched snaps.
-- Play art look (Dec 2026, the owner's reference shots): render/playArt.js builds raised geometry (still one mesh, RGBA vertex colors):
-  every line is a small tube (soft shadow, dark outline, two bevels up to a bright crest `h`), round knobs at bends, ridged arrowheads;
-  zones are raised double rings (beveled outer rim + thin inner ring, faint fill) colored deep = blue, hook / curl = yellow, flats =
-  purple (`ART_COLORS.flat`); a zone defender gets a solid bar to his ring's edge that brightens toward it (`fade: true`). Zone names
-  (`#zonelabels`) are big two-line condensed white letters with a dark outline. Check: a scratchpad script that builds `playArt(sim, team)`
-  at the line and stubs `playArt.update` / `hud.zoneLabels` to keep it up.
+- Play art look (Dec 2026, the owner's reference shots, second pass): render/playArt.js (one mesh, RGBA vertex colors): lines are flat
+  solid bands with a thin dark edge and a soft shadow (routes 0.5 / runs 0.55 wide), knobs at bends, arrowheads; zones are four thin
+  strokes around the ellipse that brighten and fade around the loop (each its own phase), a soft glow band, almost no fill; deep = blue,
+  hook / curl = lime, flats = teal (`ART_COLORS.flat`); a zone defender gets a thin bar toward his zone's middle that brightens toward it
+  (`fade: true`); rushers get short salmon lines with no head (blitzers red with a head). Zone names (`#zonelabels`) are big two-line
+  condensed white letters. The RT camera (`art`) is only a little above the broadcast angle (13.5 back, 9.6 up; it was 24 / 34). Check:
+  a scratchpad script that builds `playArt(sim, team)` at the line, swaps in a zone call and stubs `playArt.update` / `hud.zoneLabels`.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,
   gamepad button 17) calls a timeout between plays; the pause menu has Call Timeout too.

@@ -41,7 +41,7 @@ export class PlayArtOverlay {
     const c = new THREE.Color(), hi = new THREE.Color(), lo = new THREE.Color(), dark = new THREE.Color(0x05080c), white = new THREE.Color(1, 1, 1);
     const V = (x, y, z, k, a) => { pos.push(x, y, z); col.push(k.r, k.g, k.b, a); };
     const T = (a, b, d) => { for (const v of [a, b, d]) V(v[0], v[1], v[2], v[3], v[4]); };
-    const tone = (color) => { c.set(color); hi.copy(c).lerp(white, 0.22); lo.copy(c).multiplyScalar(0.5); };
+    const tone = (color) => { c.set(color); hi.copy(c).lerp(white, 0.1); lo.copy(c).multiplyScalar(0.78); };
     // A raised strip from p to q (crest height h); a0 / a1 = alpha at each end.
     const tube = (p, q, w, h, a0 = 0.95, a1 = a0) => {
       const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, r = w * 0.5;
@@ -50,8 +50,8 @@ export class PlayArtOverlay {
       const S = (t, s) => [t.x + nx * s + so, 0.002, t.z + nz * s + so * 0.6];
       T([...S(p, sw), dark, 0.3 * a0], [...S(q, sw), dark, 0.3 * a1], [...S(q, -sw), dark, 0.3 * a1]); T([...S(p, sw), dark, 0.3 * a0], [...S(q, -sw), dark, 0.3 * a1], [...S(p, -sw), dark, 0.3 * a0]);
       const O = (t, s) => [t.x + nx * s, 0.006, t.z + nz * s];
-      const ow = r * 1.32;
-      T([...O(p, ow), dark, 0.85 * a0], [...O(q, ow), dark, 0.85 * a1], [...O(q, -ow), dark, 0.85 * a1]); T([...O(p, ow), dark, 0.85 * a0], [...O(q, -ow), dark, 0.85 * a1], [...O(p, -ow), dark, 0.85 * a0]);
+      const ow = r * 1.2;
+      T([...O(p, ow), dark, 0.55 * a0], [...O(q, ow), dark, 0.55 * a1], [...O(q, -ow), dark, 0.55 * a1]); T([...O(p, ow), dark, 0.55 * a0], [...O(q, -ow), dark, 0.55 * a1], [...O(p, -ow), dark, 0.55 * a0]);
       // two bevels: edge (low, dark) -> crest (high, bright) -> edge
       for (const sg of [1, -1]) {
         const E = (t) => [t.x + nx * r * sg, 0.012, t.z + nz * r * sg], C = (t) => [t.x, h, t.z];
@@ -67,30 +67,34 @@ export class PlayArtOverlay {
       }
     };
     for (const z of art.zones) {
+      // Several thin strokes around the ellipse (the reference's spun-ring look): each brightens and fades around its loop with
+      // its own phase, a soft glow band under them, almost no fill.
       tone(z.color);
-      const N = 48, ring = (rad, wid, h, a, fill) => {
+      const N = 72, S = (t, d) => [z.x + Math.cos(t) * (z.rx + d), z.z + Math.sin(t) * (z.rz + d)];
+      const band = (d, wid, y, k, aF) => {
         for (let i = 0; i < N; i++) {
-          const t0 = (i / N) * Math.PI * 2, t1 = ((i + 1) / N) * Math.PI * 2;
-          const P = (t, d, y, k, al) => [z.x + Math.cos(t) * (z.rx + d), y, z.z + Math.sin(t) * (z.rz + d), k, al];
-          if (fill) { T([z.x, 0.004, z.z, c, fill], P(t0, -rad - wid, 0.004, c, fill * 0.4), P(t1, -rad - wid, 0.004, c, fill * 0.4)); continue; }
-          // shadow, outline, then the beveled rim (inner edge -> crest -> outer edge)
-          T(P(t0, rad - wid * 1.5, 0.003, dark, 0.32 * a), P(t0, rad + wid * 1.9, 0.003, dark, 0.32 * a), P(t1, rad + wid * 1.9, 0.003, dark, 0.32 * a));
-          T(P(t0, rad - wid * 1.5, 0.003, dark, 0.32 * a), P(t1, rad + wid * 1.9, 0.003, dark, 0.32 * a), P(t1, rad - wid * 1.5, 0.003, dark, 0.32 * a));
-          T(P(t0, rad - wid * 1.3, 0.006, dark, 0.8 * a), P(t0, rad + wid * 1.3, 0.006, dark, 0.8 * a), P(t1, rad + wid * 1.3, 0.006, dark, 0.8 * a));
-          T(P(t0, rad - wid * 1.3, 0.006, dark, 0.8 * a), P(t1, rad + wid * 1.3, 0.006, dark, 0.8 * a), P(t1, rad - wid * 1.3, 0.006, dark, 0.8 * a));
-          for (const sg of [-1, 1]) {
-            T(P(t0, rad + sg * wid, 0.012, lo, a), P(t1, rad + sg * wid, 0.012, lo, a), P(t1, rad, h, hi, a));
-            T(P(t0, rad + sg * wid, 0.012, lo, a), P(t1, rad, h, hi, a), P(t0, rad, h, hi, a));
-          }
+          const t0 = (i / N) * Math.PI * 2, t1 = ((i + 1) / N) * Math.PI * 2, a0 = aF(t0), a1 = aF(t1);
+          const p0 = S(t0, d - wid), p1 = S(t0, d + wid), q0 = S(t1, d - wid), q1 = S(t1, d + wid);
+          T([p0[0], y, p0[1], k, a0], [p1[0], y, p1[1], k, a0], [q1[0], y, q1[1], k, a1]);
+          T([p0[0], y, p0[1], k, a0], [q1[0], y, q1[1], k, a1], [q0[0], y, q0[1], k, a1]);
         }
       };
-      ring(0, 0, 0, 0, 0.09); // faint fill
-      ring(0, 0.2, 0.14, 0.95); // outer rim
-      ring(-0.75, 0.09, 0.07, 0.6); // thin inner ring
+      const ph = (z.x * 0.37 + z.z * 0.21) % 6.28;
+      for (let i = 0; i < N; i++) { // faint fill
+        const t0 = (i / N) * Math.PI * 2, t1 = ((i + 1) / N) * Math.PI * 2, p0 = S(t0, -0.4), p1 = S(t1, -0.4);
+        T([z.x, 0.004, z.z, c, 0.05], [p0[0], 0.004, p0[1], c, 0.02], [p1[0], 0.004, p1[1], c, 0.02]);
+      }
+      band(-0.3, 0.55, 0.005, c, () => 0.1); // glow
+      const strokes = [[0, 0.09, 0.95, 0], [-0.32, 0.06, 0.7, 1.9], [-0.6, 0.05, 0.5, 3.7], [0.28, 0.045, 0.45, 5.1]];
+      for (const [d, wid, a, off] of strokes) {
+        const sw = (t) => a * (0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t + ph + off), 1.6));
+        band(d, wid * 1.9, 0.008, dark, (t) => sw(t) * 0.35);
+        band(d, wid, 0.012, hi, sw);
+      }
     }
     for (const L of art.lines) {
       tone(L.color);
-      const w = (L.width || 0.25) * 1.15, h = 0.05 + w * 0.12;
+      const w = (L.width || 0.25) * 1.15, h = 0.022;
       const pts = L.pts;
       const last = pts[pts.length - 1], prev = pts[pts.length - 2];
       const hl = L.head ? Math.min(w * 3.2, Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;

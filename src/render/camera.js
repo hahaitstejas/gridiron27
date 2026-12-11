@@ -61,8 +61,10 @@ export class CameraRig {
         break;
       case 'art':
         // Play art (hold RT at the line): pulled up and back so every route and the whole defense is in view.
-        p.set(focus.x - dir * 24, 34, fz * 0.5);
-        l.set(focus.x + dir * 11, 0, fz * 0.6);
+        // (Dec 2026, the owner: "RT goes too up") the reference holds the broadcast angle, just a little higher and further back.
+        p.set(focus.x - dir * 13.5, 9.6, fz * 0.6);
+        l.set(focus.x + dir * 9.5, 0, fz * 0.7);
+        fov = 52;
         break;
       case 'follow':
         p.set(focus.x - dir * 7, 3.2, fz + (extra.side ?? 3));

@@ -1,9 +1,50 @@
 # Overnight plan, Dec 11 2026
 
-The owner: keep working, never stop. Priorities: tackling, catching / being able to tell what happened on a play, play art like the
-reference shots; then anything good for the game: animations, graphics, gameplay bugs and features, every mode.
-Each item: tests (vitest; sim / bot / games for gameplay; smoke for visuals), commit, push to main, tick it here.
-~100 items: the list is the plan, not a promise.
+Priorities (the owner): tackling, then catching / being able to tell what happened on a play, then play art like the reference
+shots; then animations, graphics, gameplay bugs and features, every mode. ~100 items: the list is the plan, not a promise.
+
+## How the work runs (the owner's review, Dec 11)
+- Work in bounded batches: one cohesive group of changes, then a checkpoint (a few lines in the Log at the end of this file: what
+  changed, what was measured, what is next).
+- Quality gates before a push: `npx vitest run`; gameplay changes `npm run sim -- --plays 2000`, `npm run bot` and
+  `npm run games -- --games 20`; visual changes `node tools/smoke.mjs` plus a look at film / screenshots. Read the diff
+  (`git diff --stat`, then the diff) before each commit. Commit locally; push to main only when the gates pass. Never force-push,
+  never overwrite unrelated work, never commit a half-done piece.
+- An item is done only when its acceptance criteria hold. Shared criteria for every animation / interaction item:
+  - it is visible at normal game speed (1x), not only in slow motion;
+  - no clipping between bodies, and no foot sliding beyond what the plain run cycle has;
+  - the ball is where the sim says it is (render ball vs `sim.ball`, within the carry offset);
+  - the sim's final spot matches what is shown (the pile / the runner's body ends at the spot);
+  - it works from any direction and either side of the field (both `dir`, left and right hits);
+  - replays show the same thing (render-only effects read motion, or the replay frame carries the state).
+- Statistics: 20 games for a quick regression; 100-200 seeded games (`npm run games -- --games 150`) for a real balance read;
+  more when changing offense / defense balance. Compare like with like (same quarter length, difficulty, weather); NFL averages
+  are a guide, not a target, for short quarters or custom settings.
+
+## Readability goal (formal, applies to sections A and B)
+Every play must be understandable from the picture alone, with result text off (the default):
+| Outcome | What the player sees |
+|---------|---------------------|
+| Completion | ball secured, then tucked against the body |
+| Incompletion | ball keeps flying and hits the ground; official waves it off |
+| Interception | defender secures it and turns upfield with it tucked |
+| Pass breakup | defender's hand visibly meets the ball; the ball changes direction |
+| Drop | ball comes loose from the receiver's hands and falls |
+| Fumble | ball visibly separates from the carrier and bounces |
+| First down | official points the way; the chains / marker move |
+| Touchdown | ball crosses the goal line; official signals |
+B0 is the check: film each outcome at 1x (filmstrip + a 1x clip) and judge it against this table before section B items are ticked.
+
+## A0. Tackle system first (before A2-A14)
+Before more tackle animations, one system in tackling.js / anim.js / players.js that every variation plugs into:
+1. Situation: approach angle (front / side / behind), closing speed, height (high / low), sideline / goal line, extra defenders.
+2. Outcome picker: one place that turns the situation + ratings into a style (form, wrap, trip, hip drag, collar, push out, whiff),
+   deterministic through `sim.rng`.
+3. Contact sync: one contact frame (tackler glued to the runner at a point on his body) shared by all styles.
+4. Ball handling: the carry arm and ball follow the same rule in every style (covered, reached forward, or knocked loose).
+5. Fall and recovery: one fall controller (direction, forward lean, landing order, stagger-and-recover) the styles feed.
+6. A counter (A13) that logs every tackle's style and its yards after contact, so the mix can be checked.
+Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the shared acceptance criteria above.
 
 ## A. Tackling (top priority)
 | # | Item | State |
@@ -149,3 +190,9 @@ Each item: tests (vitest; sim / bot / games for gameplay; smoke for visuals), co
 | I3 | Check the ball never sits outside a carrier's hands in replays | |
 | I4 | Long-session memory: 3 games in a row, heap flat | |
 | I5 | Console errors across every menu (smoke extension) | |
+| I6 | Full-game regression after big gameplay changes: several games across teams, difficulties, weather and modes (CPU games, human fuzz, 2-player, career) | |
+| I7 | Animation regression: no foot sliding, clipping, wrong ball spot or broken transitions after new animations (a scripted check on film / metrics) | |
+| I8 | Performance regression: frame time, draw calls / triangles and memory over a long game (`?auto` at speed, read the FPS overlay / heap) | |
+
+## Log
+- Batch 1 (before the review): A1 wrap-ups, C1 art look, G1 FG clock, G2 edge OLB, H1 2P return camera.

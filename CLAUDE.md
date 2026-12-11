@@ -762,6 +762,11 @@ noise), `COL_LOOK.y` = how dirty (players.js: `dirt` from main.js by game time a
 least), `.z` = mud (rain / snow, `players.mud`) else grass. The old flat tint toward MUD is lighter now. Check:
 `DIRT=1 [MUD=1] node tools/shots/pose-live.mjs D stand:0:LT:legs` (views legs / legsB).
 
+### Suites and press box (Dec 2026, plan-f item 1)
+stadium.js: a ring of glass suites on both long sides between the top row and the rim, and a press box (36 yds, glass over a home-color
+band, `pressBandMat`) standing on the far (+z) rim at midfield. One canvas of window bays (mullions, ceiling light strip, a few people
+per box) on `suiteMat` (basic): toned down by day, warm lit at night (`applyDim`). docs/renders/suites-night-2026-12-11.jpg.
+
 ### Snow field tracks (Dec 2026, the owner's snow reference)
 stadium.js: the snow layer's opacity follows `setSnowDepth(k)` (main.js: 0.35 → 1 over a snow game) and its `alphaMap` is a field-sized wear
 canvas (`WEAR_PX` 8 per yd): renderer `wearSnow(sim)` stamps alternating footprints every 0.6 yd along each player's path plus a faint

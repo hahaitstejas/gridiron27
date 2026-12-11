@@ -3,7 +3,7 @@
 import { el } from './nav.js';
 import { alphaOrder } from './screens.js';
 import { RNG } from '../core/rng.js';
-import { RATINGS } from '../data/positions.js';
+import { RATINGS, OVERALL_WEIGHTS } from '../data/positions.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
 import { createFranchise } from '../franchise/franchise.js';
 import { SEASON_LENGTHS } from '../franchise/season.js';
@@ -39,7 +39,7 @@ export function newCareer(ui) {
   };
   text('First name', 'first');
   text('Last name', 'last');
-  option('Position', CAREER_POSITIONS, 'pos', (p) => POS_NAMES[p]);
+  rows.push(positionCarousel(o));
   option('Number', Array.from({ length: 99 }, (_, i) => i + 1), 'number', (n) => `#${n}`);
   option('Team', alphaOrder(ui.teams), 'team', (i) => `${ui.teams[i].city} ${ui.teams[i].name}`);
   option('Season length', SEASON_LENGTHS, 'weeks', (w) => `${w} games`);
@@ -66,6 +66,44 @@ export function newCareer(ui) {
     el('div.setup-opts', {}, ...rows, start),
     el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set([...rows, start], { columns: 1, onBack: () => ui.open(), index: rows.length });
+}
+
+// What each career position does, for the position cards (our own words).
+const POS_ROLE = {
+  QB: 'Run the offense: call every play, read the defense, throw it or keep it.',
+  HB: 'Carry the load: find the hole, break tackles, catch out of the backfield.',
+  WR: 'Get open: beat press, run clean routes, win the ball in the air.',
+  TE: 'Do it all: block on the edge, find the soft spot in the zone.',
+  DE: 'Get to the quarterback: beat tackles off the edge, set the edge on runs.',
+  OLB: 'Rush, cover and chase: the most versatile player on the defense.',
+  MLB: 'Call the defense: read the run, fill gaps, drop into coverage.',
+  CB: 'Lock down receivers: press, mirror, break on the ball.',
+  SS: 'Play in the box and deep: support the run, hit, take the ball away.',
+};
+const POS_SIDE = { QB: 'OFFENSE', HB: 'OFFENSE', WR: 'OFFENSE', TE: 'OFFENSE', DE: 'DEFENSE', OLB: 'DEFENSE', MLB: 'DEFENSE', CB: 'DEFENSE', SS: 'DEFENSE' };
+
+/** New Career's position picker: a carousel of position cards (◀▶), the picked one big in the middle. */
+function positionCarousel(o) {
+  const row = el('div.opt-row.pc-car');
+  row.dataset.desc = 'Your player\'s position (◀▶). A quarterback calls the plays on offense, a middle linebacker on defense; everyone else plays only his own snaps.';
+  const list = CAREER_POSITIONS;
+  const card = (pos, k) => {
+    const keys = Object.entries(OVERALL_WEIGHTS[pos] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key]) => label(key));
+    return el(`div.pcar-card.k${k}`, {},
+      el('small', { text: POS_SIDE[pos] }), el('b', { text: pos }), el('span.pcar-name', { text: POS_NAMES[pos].replace(/ \(.*\)/, '') }),
+      ...(k === 0 ? [el('p', { text: POS_ROLE[pos] }), el('div.pcar-keys', {}, ...keys.map((t) => el('i', { text: t })))] : []));
+  };
+  const draw = () => {
+    const i = Math.max(0, list.indexOf(o.pos));
+    row.innerHTML = '';
+    const strip = el('div.pcar-strip');
+    for (let k = -2; k <= 2; k++) strip.append(card(list[(i + k + list.length) % list.length], Math.abs(k)));
+    row.append(el('span.opt-label', { text: 'Position' }), el('span.pcar-arrow', { text: '◀' }), strip, el('span.pcar-arrow', { text: '▶' }));
+  };
+  row.spin = (d) => { const i = Math.max(0, list.indexOf(o.pos)); o.pos = list[(i + d + list.length) % list.length]; draw(); };
+  row.activate = () => row.spin(1);
+  draw();
+  return row;
 }
 
 /** My Player: the card, skill points (A on a rating trains it) and the game log. */

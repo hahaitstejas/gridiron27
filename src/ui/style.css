@@ -2525,3 +2525,32 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .gd:has(.gd-desk) .gd-btn { padding: 7px 18px; font-size: 18px; }
 .gd-card span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .gd-desk { margin-bottom: 44px; }
+
+/* New Career: position carousel (Dec 2026, the owner's screenshot list; our own design) */
+.opt-row.pc-car { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.pc-car .opt-label { flex: 0 0 auto; min-width: 90px; }
+.pcar-arrow { font-size: 18px; opacity: 0.6; }
+.pcar-strip { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pcar-card { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: linear-gradient(160deg, #1c2638, #0d1320); border-radius: 6px; color: #cfd6e4; transition: transform 0.15s; }
+.pcar-card small { font-family: var(--fo); font-size: 10px; letter-spacing: 0.18em; opacity: 0.6; }
+.pcar-card b { font-family: var(--fo); font-weight: 700; line-height: 1; }
+.pcar-card .pcar-name { font-size: 12px; opacity: 0.8; }
+.pcar-card.k2 { width: 70px; height: 92px; opacity: 0.35; } .pcar-card.k2 b { font-size: 24px; }
+.pcar-card.k1 { width: 88px; height: 112px; opacity: 0.6; } .pcar-card.k1 b { font-size: 30px; }
+.pcar-card.k0 { width: 250px; min-height: 170px; padding: 12px 14px; background: linear-gradient(160deg, #f4f6fa, #c9d1de); color: #0c1220; }
+.pcar-card.k0 b { font-size: 52px; }
+.pcar-card.k0 .pcar-name { font-size: 15px; font-weight: 600; opacity: 1; }
+.pcar-card.k0 p { margin: 6px 0 8px; font-size: 13px; line-height: 1.25; }
+.pcar-keys { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.pcar-keys i { font-style: normal; font-size: 11px; font-family: var(--fo); letter-spacing: 0.06em; text-transform: uppercase; background: #0c1220; color: #fff; padding: 2px 6px; border-radius: 3px; }
+.focused .pcar-arrow, .opt-row.pc-car.focus .pcar-arrow { opacity: 1; }
+.screen.setup-screen .opt-row.pc-car { height: auto; min-height: 196px; padding: 8px 14px; text-transform: none; }
+.pc-car .pcar-card p, .pc-car .pcar-name { text-transform: none; letter-spacing: 0; font-family: var(--fb, inherit); }
+.pcar-keys i { color: #fff !important; }
+.pc-car .pcar-card.k1, .pc-car .pcar-card.k2 { color: #cfd6e4 !important; }
+.pc-car .pcar-card.k2 { width: 58px; }
+.pc-car .pcar-strip { min-width: 0; overflow: hidden; }
+.pc-car .pcar-arrow { flex: 0 0 auto; }
+.screen .pc-car.nav-item.focused .pcar-card.k1 *, .screen .pc-car.nav-item.focused .pcar-card.k2 * { color: #cfd6e4 !important; }
+.screen .pc-car.nav-item.focused .pcar-keys i { color: #fff !important; }

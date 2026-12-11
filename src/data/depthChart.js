@@ -106,3 +106,47 @@ export function removeFromDepth(team, slot, id) {
   if (list.length > 1) team.depth[slot] = list.filter((x) => x !== id);
   return team.depth[slot];
 }
+
+// --- 3-4 teams in four-man fronts (the owner's report: "EDGE players playing LB") ---
+// Real 3-4 rosters list their edge rushers as OLB. In a 4-3 / nickel / dime look those men play END, the 3-4 ends move
+// inside to tackle, and the inside backers play the linebacker spots. Without this the rush OLBs dropped into coverage as
+// 4-3 linebackers.
+
+/** An outside linebacker built to rush the passer (a 3-4 "edge"). */
+export const isEdgeOLB = (p) => !!p && p.pos === 'OLB' && p.ratings.passRush >= p.ratings.coverage + 12 && p.ratings.passRush >= 60;
+
+/** '3-4' or '4-3': the team's `scheme` if set (coaches.csv DC column `scheme`), else 3-4 when both starting OLBs are edges. */
+export function defScheme(team) {
+  const s = String(team.scheme || team.coaches?.dc?.scheme || '').replace(/\s/g, '');
+  if (s === '3-4' || s === '34') return '3-4';
+  if (s === '4-3' || s === '43') return '4-3';
+  const by = (id) => team.roster.find((p) => p.id === id);
+  return isEdgeOLB(by(team.depth?.LOLB?.[0])) && isEdgeOLB(by(team.depth?.ROLB?.[0])) ? '3-4' : '4-3';
+}
+
+/**
+ * Depth lists to use instead of team.depth for a defensive formation, or null to use the chart as it is. Only a 3-4 team
+ * in a front with two ends and two or more tackles changes: ends = its edge OLBs first, tackles = its tackles then its
+ * 3-4 ends, linebackers = its other backers (inside backers past the starters too).
+ */
+export function frontLists(team, formation) {
+  const ps = formation.players.map((fp) => fp.p);
+  if (!ps.includes('LE') || !ps.includes('RE') || ps.filter((p) => p === 'DT').length < 2) return null;
+  if (defScheme(team) !== '3-4') return null;
+  const d = team.depth || {}, by = (id) => team.roster.find((p) => p.id === id);
+  const uniq = (a) => [...new Set(a)];
+  const edges = (slot) => (d[slot] || []).filter((id) => isEdgeOLB(by(id)));
+  const notEdge = (id) => !isEdgeOLB(by(id));
+  const mlb = uniq([...(d.MLB || []).filter(notEdge), ...team.roster.filter((p) => p.pos === 'MLB').sort((a, b) => b.ovr - a.ovr).map((p) => p.id)]);
+  const moreLB = team.roster.filter((p) => (p.pos === 'MLB' || p.pos === 'OLB') && !isEdgeOLB(p)).sort((a, b) => b.ovr - a.ovr).map((p) => p.id);
+  // Outside backers: the 3-4's coverage OLBs, then inside backers past the middle starter.
+  const pool = uniq([...(d.LOLB || []), ...(d.ROLB || []), ...mlb.slice(1), ...moreLB].filter(notEdge)).filter((id) => id !== mlb[0]);
+  return {
+    LE: uniq([...edges('LOLB'), ...edges('ROLB').slice(1), ...(d.LE || [])]),
+    RE: uniq([...edges('ROLB'), ...edges('LOLB').slice(1), ...(d.RE || [])]),
+    DT: uniq([...(d.DT || []), ...(d.LE || []), ...(d.RE || [])]),
+    LOLB: pool,
+    ROLB: uniq([...pool.slice(1, 2), ...pool]),
+    MLB: uniq([...mlb, ...moreLB]),
+  };
+}

@@ -118,7 +118,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   stay <= 1 and untonemapped so bloom ignores it); kickoffs the landing zone (the user's landingzone.jpeg: a neon band with black "LANDING ZONE" block
   letters inside each end of the zone, at the goal line and the 20, thin neon sideline lines, no fill; shown on every kickoff in a
   game with a human, kicking or returning, until the ball comes down) plus, for the kicker, a target ring at the predicted landing
-  spot; punts the ring. FG camera (camera.js
+  spot; punts the ring (both locked to the setup spot taken before the snap, `KickAim.anchor`: they used to slide back with the snapped ball). FG camera (camera.js
   `fg`): behind the kicker / a step to his side (14.5 back, 3.9 up, 50 deg), then rides behind the ball toward the posts (stops
   ~10 yds short of the goal line). The FG panel adds an AIM KICK (LS) cell.
   Kickoffs use the NFL's dynamic kickoff (`dynamicKickoff(sim)`: every kickoff except a declared onside): formation
@@ -1199,6 +1199,10 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   held = timeout (never twice by one team in the same dead ball: `match.toBreak`, cleared by `applyResult`). Trailing late, `fourthDecision`
   goes for it (or kicks a tying FG) when a punt would let the leader kneel it out; `hurryUp` starts once the clock is short of
   ~2:20 a needed score. Onside kicks: hands teams on both sides (WR/TE/HB), aimed at a sideline (`launchKick`), ~8% recovered.
+  3-4 teams (Dec 2026, the owner's report: roster files list a 3-4 team's edge rushers as OLB): `defScheme(team)` (depthChart.js) =
+  `team.scheme` / coaches.csv DC column `scheme` (3-4 / 4-3), else 3-4 when both starting OLBs are rushers (`isEdgeOLB`: pass rush
+  12+ over coverage); in a front with two ends and two tackles `frontLists` (used by `PlaySim.place` for the defense) plays those edges
+  at end, the 3-4 ends at tackle and the coverage / inside backers at linebacker; 3-4 looks use the chart as it is. tests/scheme34.test.js.
   Empty depth slots fall back by archetype (`fallbackOrder` in depthChart.js: a back → WR/TE, never a QB; no QB returners).
   A human returner gets a landing marker (`players.landMark`) and the camera on him while the kick is up. Receivers run a scramble
   drill after their route while the QB extends the play (`scrambleDrill` in offense.js). Depth chart X = backups (A B C → B C A,

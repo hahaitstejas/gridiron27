@@ -1,7 +1,7 @@
 // More league spreadsheets (Update 1.0), same idea as teams/roster/depth.csv: exported from League → Spreadsheets,
 // read back from an import or from git-ignored public/local/ at startup.
 //   retired_numbers.csv  team,number,player                                  numbers nobody on that team can wear
-//   coaches.csv          team,role,first,last,age,run_pct,go_for_it,long_fg,blitz,aggression
+//   coaches.csv          team,role,first,last,age,run_pct,go_for_it,long_fg,blitz,aggression,scheme (DC: 3-4 / 4-3)
 //                        role = HC | OC | DC. run_pct = how often the offense runs (0-100, 45 = league average);
 //                        go_for_it / long_fg / blitz / aggression are 0-100 tendencies (50 = league average)
 //   uniforms.csv         team,kind,jersey,pants,number,number_outline,helmet   kind = home | away | alt (hex colors)
@@ -55,7 +55,8 @@ export function importCoaches(teams, rows) {
     const ti = idx.get((r.team || '').toUpperCase()), role = ROLES[(r.role || '').toUpperCase()];
     if (ti === undefined || !role) { skipped.push(`row ${i + 2}: team "${r.team}" / role "${r.role}" (HC, OC or DC)`); return; }
     const c = { name: `${r.first || ''} ${r.last || ''}`.trim() || r.name || 'Coach', age: num(r.age), runPct: num(r.run_pct), goForIt: num(r.go_for_it, 50),
-      longFG: num(r.long_fg, 50), blitz: num(r.blitz, 50), aggression: num(r.aggression, 50) };
+      longFG: num(r.long_fg, 50), blitz: num(r.blitz, 50), aggression: num(r.aggression, 50),
+      ...(r.scheme ? { scheme: String(r.scheme).trim() } : {}) }; // DC: 3-4 / 4-3 (empty = read from the roster)
     (teams[ti].coaches ||= {})[role] = c;
     applyCoachTendencies(teams[ti]);
   });
@@ -78,9 +79,9 @@ export function exportCoaches(teams) {
   for (const t of teams) for (const [role, key] of [['HC', 'hc'], ['OC', 'oc'], ['DC', 'dc']]) {
     const c = t.coaches?.[key];
     const [first, ...rest] = (c?.name || '').split(' ');
-    out.push({ team: t.abbr, role, first: first || '', last: rest.join(' '), age: c?.age ?? '', run_pct: c?.runPct ?? '', go_for_it: c?.goForIt ?? 50, long_fg: c?.longFG ?? 50, blitz: c?.blitz ?? 50, aggression: c?.aggression ?? 50 });
+    out.push({ team: t.abbr, role, first: first || '', last: rest.join(' '), age: c?.age ?? '', run_pct: c?.runPct ?? '', go_for_it: c?.goForIt ?? 50, long_fg: c?.longFG ?? 50, blitz: c?.blitz ?? 50, aggression: c?.aggression ?? 50, scheme: c?.scheme ?? '' });
   }
-  return toCSV(out, ['team', 'role', 'first', 'last', 'age', 'run_pct', 'go_for_it', 'long_fg', 'blitz', 'aggression']);
+  return toCSV(out, ['team', 'role', 'first', 'last', 'age', 'run_pct', 'go_for_it', 'long_fg', 'blitz', 'aggression', 'scheme']);
 }
 
 /** A row with its column names folded to lower case with underscores, so "Number Font" / "number_font" both work. */

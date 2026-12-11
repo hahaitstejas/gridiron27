@@ -73,13 +73,22 @@ export class KickAim {
     this.group.visible = aiming || zoneOn;
     if (!this.group.visible) return;
     const b = sim.ball, dir = sim.dir, aim = sim.kickAim || 0;
+    // The marks are locked to where the kick is set up, taken once per play before the snap: the ball travels back to the
+    // holder / punter after the snap, and the arc / ring used to slide back with it (the owner's report).
+    if (this.anchorSim !== sim) {
+      this.anchorSim = sim;
+      const los = sim.losX ?? b.x;
+      const punter = type === 'punt' ? sim.players.find((p) => p.team === sim.offIdx && p.slot === 'P') : null;
+      this.anchor = { fgX: los - dir * 7, z: b.z, kickX: punter ? punter.x : b.x };
+    }
+    const A = this.anchor;
     this.arc.visible = aiming && fgLook;
     this.zone.visible = zoneOn;
     this.ring.visible = aiming && !fgLook && sim.offPlay.kick !== 'onside';
     if (this.arc.visible) {
       // From the holder's spot (7 yds behind the line) to the crossbar plane at the aimed point, peaking at ~22% of the
       // distance; rebuilt only when the aim or the spot changes.
-      const sx = b.x - dir * 7, sz = b.z, ex = (GOAL_X + 10) * dir, ez = aim * 6;
+      const sx = A.fgX, sz = A.z, ex = (GOAL_X + 10) * dir, ez = aim * 6;
       const key = `${sx.toFixed(2)},${sz.toFixed(2)},${ez.toFixed(2)}`;
       if (key !== this.arcKey) {
         this.arcKey = key;
@@ -114,8 +123,8 @@ export class KickAim {
     const power = m ? (m.phase === 'power' ? m.value : m.phase === 'idle' ? 1 : m.power) : 1;
     const kind = type === 'punt' ? 'punt' : sim.offPlay.kick || 'deep';
     const R = kickRange(kind, kpw, Math.max(0.45, power));
-    const lx = Math.min(GOAL_X + 9, (b.x * dir) + R) * dir;
-    const lz = Math.max(-HALF_WIDTH, Math.min(HALF_WIDTH, b.z + aim * (type === 'punt' ? 14 : 18)));
+    const lx = Math.min(GOAL_X + 9, (A.kickX * dir) + R) * dir;
+    const lz = Math.max(-HALF_WIDTH, Math.min(HALF_WIDTH, A.z + aim * (type === 'punt' ? 14 : 18)));
     this.ring.position.set(lx, 0.04, lz);
     const s = 1 + Math.sin(t * 6) * 0.06;
     this.ring.scale.set(s, 1, s);

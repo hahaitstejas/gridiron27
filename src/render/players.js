@@ -93,7 +93,8 @@ export class PlayerRenderer {
     this.numAtlas = [numberAtlas(), numberAtlas()]; // one per team in the game (each team can have its own number font)
 
     // Helmet decals: a patch bent onto the helmet shell (same local space as helmetGeo), the team's logo from a
-    // two-cell atlas (home | away) picked per instance; aDecal = (cell, flip) so both sides read the right way.
+    // two-cell atlas (home | away) picked per instance; aDecal = (cell, side). Dec 2026, the owner's report: both sides showed the logo mirrored, so the
+    // flip is the other way round now and both read the right way.
     // Big, like a real helmet logo: most of the side of the shell, centered a little behind and above the ear hole.
     const decalGeo = helmetPart(helmetData.decal, { uv: true }); // projected onto the real shell (right side; the left is its mirror)
     const decalAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2 * 2), 2);
@@ -108,7 +109,7 @@ export class PlayerRenderer {
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     decalMat.onBeforeCompile = (sh) => {
       sh.vertexShader = 'attribute vec2 aDecal;\n' + sh.vertexShader.replace('#include <uv_vertex>',
-        '#include <uv_vertex>\nvMapUv.x = (aDecal.y > 0.5 ? 1.0 - vMapUv.x : vMapUv.x) * 0.5 + aDecal.x * 0.5;');
+        '#include <uv_vertex>\nvMapUv.x = (aDecal.y > 0.5 ? vMapUv.x : 1.0 - vMapUv.x) * 0.5 + aDecal.x * 0.5;');
     };
 
     // Names on the back: one atlas row per instance (repainted with the roster each play setup).

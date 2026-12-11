@@ -9,7 +9,7 @@ import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
 import { updateAnimations } from './anim.js';
 import { getOffFormation, getDefFormation } from '../data/playbook.js';
-import { fbFallback, fallbackOrder } from '../data/depthChart.js';
+import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
 import { ROUTES } from '../data/routes.js';
 import { runOffenseAI } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign } from '../ai/defense.js';
@@ -208,8 +208,10 @@ export class PlaySim {
     const byPos = (pos) => team.roster.filter((p) => p.pos === pos).sort((a, b) => b.ovr - a.ovr).map((p) => p.id);
     // No (healthy) fullback: the 3rd/4th tight end lines up there before a halfback does (depthChart.js fbFallback).
     const noFB = !team.roster.some((p) => p.pos === 'FB' && !used.has(p.id));
+    // A 3-4 team in a four-man front: its edge OLBs play end (depthChart.js frontLists).
+    const front = side === 'D' ? frontLists(team, formation) : null;
     for (const fp of formation.players) {
-      const src = fp.p === 'FB' && noFB ? fbFallback(team, used) : team.depth[fp.p] || byPos(fp.p);
+      const src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
       // Never the starting QB on another spot, and no quarterback returning kicks.
       const list = src.filter((id) => fp.p === 'QB' || (id !== qb1 && !((fp.p === 'KR' || fp.p === 'PR') && byId.get(id)?.pos === 'QB')));
       let rp = null;

@@ -984,7 +984,7 @@ export class PlayerRenderer {
         for (const zz of [this.sole.heel, this.sole.toe]) { const y = -e[5] * ankH + e[9] * zz + e[13]; if (y < this._low) this._low = y; }
       }
     }
-    this.floorLift(i);
+    this.floorLift(i, this.stackLift(sim, p, i, dt));
   }
 
   /** Write bone b of instance i: the posed frame times the inverse bind (a translation back to the origin). */
@@ -1003,6 +1003,7 @@ export class PlayerRenderer {
     this.boneData.set(k, (i * TEX_W + b * 4) * 4);
     const r = FLOOR_R[b];
     if (r !== undefined) { const y = m.elements[13] - r; if (y < this._low) this._low = y; }
+    if (b <= BONE.head) { const e = m.elements, jt = ((this._jt ||= [])[i] ||= [[0, 0, 0], [0, 0, 0], [0, 0, 0]])[b]; jt[0] = e[12]; jt[1] = e[13]; jt[2] = e[14]; }
   }
 
   /**
@@ -1010,9 +1011,10 @@ export class PlayerRenderer {
    * written, if any joint (less the body's thickness around it) or a sole point is under the ground, lift the whole player by
    * that much: every bone row, his rigid parts (helmet, mask, cleats, ...) and the hand / cradle points the ball reads.
    */
-  floorLift(i) {
-    const dy = -this._low;
+  floorLift(i, stack = 0) {
+    const dy = Math.max(-this._low, stack);
     this._low = Infinity;
+    if (dy > 0.004 && this._jt?.[i]) for (const j of this._jt[i]) j[1] += dy;
     if (!(dy > 0.004)) return 0;
     const d = this.boneData;
     for (let b = 0; b < BONES; b++) d[(i * TEX_W + b * 4) * 4 + 13] += dy;
@@ -1031,6 +1033,34 @@ export class PlayerRenderer {
     for (const v of [...(this.hands[i] || []), ...(this.cradle[i] || []), this.handPos[i]]) if (v) v.y += dy;
     this.lifted = (this.lifted || 0) + 1;
     return dy;
+  }
+
+  /**
+   * Piles (plan A10, Dec 11 2026): bodies on the ground land on top of each other, not through each other. The ball carrier is the
+   * bottom of the pile; anyone else lying / falling / tackling whose torso (hips, chest, head) overlaps the torso of a man drawn
+   * before him (or the carrier) is raised until it rests on top, eased so nobody pops. Returns the lift for floorLift.
+   */
+  stackLift(sim, p, i, dt) {
+    const sk = (this._stk ||= []);
+    (this._ja ||= [])[i] = STACK_ANIMS.has(p.anim) ? (p.id === sim?.ball?.carrier ? -1 : i) : null; // rank in the pile, null = not lying
+    let want = 0;
+    const rank = this._ja[i], me = this._jt?.[i];
+    if (rank !== null && me && i < 22) {
+      for (let j = 0; j < 22; j++) {
+        const rj = this._ja[j], them = this._jt[j];
+        if (j === i || rj == null || rj >= rank || !them) continue;
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+          const A = me[a], B = them[b], r = STACK_R[a] + STACK_R[b], h = Math.hypot(A[0] - B[0], A[2] - B[2]);
+          if (h >= r) continue;
+          const need = B[1] + Math.sqrt(r * r - h * h) - A[1]; // how far his joint must come up (joints are recorded before any lift)
+          if (need > want) want = need;
+        }
+      }
+    }
+    want = Math.min(want, 0.45);
+    const cur = sk[i] || 0, k = Math.min(1, dt || 1 / 60);
+    sk[i] = want > cur ? Math.min(want, cur + 4 * k) : Math.max(want, cur - 1.2 * k);
+    return sk[i];
   }
 
   /**
@@ -2657,6 +2687,8 @@ const hgS = new THREE.Matrix4();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 // floorLift: how thick the body is around each joint (yards), so the surface, not the joint, stays on the turf. Feet use the sole.
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
+const STACK_ANIMS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip']);
+const STACK_R = [0.12, 0.13, 0.12]; // hips, chest, head: how thick a body is there, for stacking (stackLift)
 const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'capC', 'capB'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a

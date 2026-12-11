@@ -1092,7 +1092,12 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   (`RIGID_PARTS`) and the hand / cradle points; before that `fixLimb` nudges an arm's pitch / elbow / out or a leg's hip / knee
   (`armLow` / `legLow`, FK on scratch matrices) until it rests on the turf, so a knee through the ground bends out of it instead of
   floating the body. Measured in a live CPU game: knees used to go 0.36 yd under (face-down `down`), feet 0.19 (falls), bench sitters
-  0.11; now lifts are only the torso's own (heads in tackles, a forearm under a prone man, <= ~0.2). Seven officials (`CREW`)
+  0.11; now lifts are only the torso's own (heads in tackles, a forearm under a prone man, <= ~0.2).
+  Piles (A10): `stackLift(sim, p, i, dt)` raises a lying / falling / tackling man (`STACK_ANIMS`) whose hips / chest / head overlap the
+  torso of someone lower in the pile (the ball carrier is the bottom, then draw order; joints kept per frame in `_jt`) until he rests
+  on top (`STACK_R` radii, up to 0.45 yd, eased in at 4 yd/s and out at 1.2), passed to `floorLift` as its lift. Measured (scratch
+  clip.mjs: torso joints of two players closer than 70% of their radii, with either down): 20 of ~140 pile-up frames -> 4 (the first
+  instant of a hit while the lift eases in). Seven officials (`CREW`)
   follow the ball, signal touchdowns / incompletions / first downs / flags, and the referee faces the camera to announce
   an enforced penalty (`SIGNAL` per foul type). The sim never sees any of this.
 - Help-ups (presentation.js `helpers` / `helpUp`, pose `helpup`): at the start of a huddle about half the downed players get the nearest

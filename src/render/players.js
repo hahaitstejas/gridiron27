@@ -898,6 +898,7 @@ export class PlayerRenderer {
     // The torso bends at the lower spine (spineY above the hips: the MakeHuman body's), not at the hip joints.
     const pel = B.spineY ? cl(hips).multiply(trans(0, B.spineY, 0)).multiply(rotX(pose.lean)).multiply(rotY(pose.twist)).multiply(trans(0, -B.spineY, 0)) : cl(hips).multiply(rotX(pose.lean)).multiply(rotY(pose.twist));
     const head = cl(pel).multiply(trans(0, B.headY, B.headZ)).multiply(rotY(-(pose.headYaw || 0))).multiply(rotX(pose.head));
+    this._low = Infinity; // floor check (see floorLift): the lowest body surface point this frame
     this.bone(i, BONE.hips, hips, w);
     this.bone(i, BONE.chest, pel, w);
     this.bone(i, BONE.head, head, w);
@@ -939,6 +940,8 @@ export class PlayerRenderer {
     for (let s = 0; s < 2; s++) {
       const side = s === 0 ? -1 : 1; // -1 = left
       const a = pose.arms[s];
+      if (s === 0) this._torsoLow = Math.min(this._low, Math.min(shoulderY(pel, -B.shX * w, B.shY, B.shZ), shoulderY(pel, B.shX * w, B.shY, B.shZ)) - FLOOR_R[BONE.shL]);
+      fixLimb(a, FLOOR_ARM, (q) => armLow(pel, side, q, B, w), -Math.min(0, this._torsoLow)); // an arm through the turf bends instead of lifting him
       const sh = cl(pel).multiply(trans(side * B.shX * w, B.shY, B.shZ)).multiply(rotX(-a.pitch)).multiply(rotZ(side * a.out)).multiply(rotY(side * (a.twist || 0)));
       const el = cl(sh).multiply(trans(0, -B.upper, 0)).multiply(rotX(-a.elbow));
       this.bone(i, s ? BONE.shR : BONE.shL, sh, w);
@@ -963,6 +966,7 @@ export class PlayerRenderer {
     for (let s = 0; s < 2; s++) {
       const side = s === 0 ? -1 : 1;
       const l = pose.legs[s];
+      fixLimb(l, FLOOR_LEG, (q) => legLow(root, side, q, B, w, pose.crouch, this.sole), -Math.min(0, this._torsoLow)); // same for a leg
       const hip = cl(root).multiply(trans(side * B.hipX * w, B.hipH + pose.crouch, 0)).multiply(rotX(-l.hip)).multiply(rotZ(side * (l.out || 0)));
       const kz = B.kneeZ ?? 0; // the new model's knee / ankle sit behind the hip joint: bend where its mesh bends
       const knee = cl(hip).multiply(trans(0, -B.thigh, kz)).multiply(rotX(l.knee));
@@ -975,7 +979,12 @@ export class PlayerRenderer {
       this.bone(i, s ? BONE.footR : BONE.footL, foot, w);
       if (this.onFoot) this.onFoot(i, s, foot, p, w); // dev / measurement hook (tools/shots/feet.mjs)
       (s ? P.shoe : P.shoeL).setMatrixAt(i, foot); // covers the MakeHuman foot (shoe region), which is a touch smaller
+      if (this.sole) { // heel and toe of the sole (the foot frame sits at the ankle, ankH above the sole in the bind pose)
+        const e = foot.elements, ankH = B.hipH - B.thigh - B.shin - 0.01;
+        for (const zz of [this.sole.heel, this.sole.toe]) { const y = -e[5] * ankH + e[9] * zz + e[13]; if (y < this._low) this._low = y; }
+      }
     }
+    this.floorLift(i);
   }
 
   /** Write bone b of instance i: the posed frame times the inverse bind (a translation back to the origin). */
@@ -992,6 +1001,36 @@ export class PlayerRenderer {
     const o = bindOrigin(b, w, this._v);
     const k = this._s.copy(m).multiply(this._t.makeTranslation(-o.x, -o.y, -o.z)).elements;
     this.boneData.set(k, (i * TEX_W + b * 4) * 4);
+    const r = FLOOR_R[b];
+    if (r !== undefined) { const y = m.elements[13] - r; if (y < this._low) this._low = y; }
+  }
+
+  /**
+   * Nobody goes through the turf (Dec 11 2026, the owner: "make sure players don't go below the field"): after the bones are
+   * written, if any joint (less the body's thickness around it) or a sole point is under the ground, lift the whole player by
+   * that much: every bone row, his rigid parts (helmet, mask, cleats, ...) and the hand / cradle points the ball reads.
+   */
+  floorLift(i) {
+    const dy = -this._low;
+    this._low = Infinity;
+    if (!(dy > 0.004)) return 0;
+    const d = this.boneData;
+    for (let b = 0; b < BONES; b++) d[(i * TEX_W + b * 4) * 4 + 13] += dy;
+    const P = this.parts;
+    for (const k of RIGID_PARTS) {
+      const mesh = P[k];
+      if (!mesh) continue;
+      const idx = mesh === P.decal ? [i * 2, i * 2 + 1] : [i];
+      for (const j of idx) {
+        if (j >= mesh.count) continue;
+        const e = mesh.instanceMatrix.array, o = j * 16;
+        if (e[o] === 0 && e[o + 5] === 0 && e[o + 10] === 0) continue; // hidden (ZERO)
+        e[o + 13] += dy;
+      }
+    }
+    for (const v of [...(this.hands[i] || []), ...(this.cradle[i] || []), this.handPos[i]]) if (v) v.y += dy;
+    this.lifted = (this.lifted || 0) + 1;
+    return dy;
   }
 
   /**
@@ -1936,8 +1975,9 @@ function computePose(p, time, sim) {
       } else {
         pose.arms[0].pitch = 2.1; pose.arms[0].elbow = 1.4; pose.arms[0].out = 0.35; // forearm under him
         pose.arms[1].pitch = hasBall ? 0.7 : 1.9; pose.arms[1].elbow = hasBall ? 2.0 : 1.2; pose.arms[1].out = hasBall ? -0.15 : 0.5;
-        pose.legs[0].hip = 0.75; pose.legs[0].knee = 1.25; pose.legs[0].out = 0.25; // one knee drawn up
-        pose.legs[1].hip = 0.1; pose.legs[1].knee = 0.35;
+        // one knee drawn up along the turf: out to the side, not forward (forward pushed it ~0.35 yd into the ground)
+        pose.legs[0].hip = 0.2; pose.legs[0].knee = 1.1; pose.legs[0].out = 0.75;
+        pose.legs[1].hip = -0.05; pose.legs[1].knee = 0.35;
         pose.head = -0.55 + Math.min(0.3, t * 0.25);
       }
       pose.lean = 0;
@@ -2185,7 +2225,7 @@ function computePose(p, time, sim) {
       {
         const sq = time * 0.5 + (p.id ?? 0) * 1.9;
         pose.crouch = 0.53 - BIND.hipH; pose.lean = 0.32 + Math.sin(sq) * 0.03; pose.head = -0.25;
-        pose.legs[0].hip = pose.legs[1].hip = 1.5; pose.legs[0].knee = pose.legs[1].knee = 1.45;
+        pose.legs[0].hip = pose.legs[1].hip = 1.75; pose.legs[0].knee = pose.legs[1].knee = 1.65; // knees a touch up: level thighs put the soles ~0.1 yd in the turf
         pose.legs[0].out = 0.16; pose.legs[1].out = 0.2; pose.legs[0].flat = pose.legs[1].flat = 1;
         pose.arms[0].pitch = pose.arms[1].pitch = 0.75; pose.arms[0].elbow = pose.arms[1].elbow = 1.1; pose.arms[0].out = pose.arms[1].out = 0.08;
         pose.headYaw = Math.sin(sq * 0.37) > 0.8 ? Math.sin(sq * 2) * 0.5 : 0;
@@ -2589,6 +2629,50 @@ function helmetPart(d, { color = false, uv = false } = {}) {
 const HELM_K = 1.0; // helmet assembly scale (see the gear block in posePlayer)
 const hgS = new THREE.Matrix4();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+// floorLift: how thick the body is around each joint (yards), so the surface, not the joint, stays on the turf. Feet use the sole.
+const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
+const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'capC', 'capB'];
+// Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
+// lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a
+// forearm that goes through the ground bends out of it instead of lifting the whole body off the turf.
+const _fa = new THREE.Matrix4(), _fb = new THREE.Matrix4(), _fc = new THREE.Matrix4(), _ft = new THREE.Matrix4();
+const FLOOR_ARM = [['pitch', -0.5, 3.4], ['elbow', 0, 2.6], ['out', -0.3, 1.6]];
+const FLOOR_LEG = [['hip', -0.8, 2.4], ['knee', 0, 2.6]];
+function shoulderY(pel, x, y, z) { const e = pel.elements; return e[1] * x + e[5] * y + e[9] * z + e[13]; }
+function armLow(pel, side, a, B, w) {
+  _fa.copy(pel).multiply(_ft.makeTranslation(side * B.shX * w, B.shY, B.shZ)).multiply(_ft.makeRotationX(-a.pitch)).multiply(_ft.makeRotationZ(side * a.out)).multiply(_ft.makeRotationY(side * (a.twist || 0)));
+  _fb.copy(_fa).multiply(_ft.makeTranslation(0, -B.upper, 0)).multiply(_ft.makeRotationX(-a.elbow));
+  const e = _fb.elements;
+  return Math.min(e[13] - FLOOR_R[BONE.elL], e[5] * (-B.fore - 0.05) + e[13] - 0.03);
+}
+function legLow(root, side, l, B, w, crouch, sole) {
+  const kz = B.kneeZ ?? 0;
+  _fa.copy(root).multiply(_ft.makeTranslation(side * B.hipX * w, B.hipH + crouch, 0)).multiply(_ft.makeRotationX(-l.hip)).multiply(_ft.makeRotationZ(side * (l.out || 0)));
+  _fb.copy(_fa).multiply(_ft.makeTranslation(0, -B.thigh, kz)).multiply(_ft.makeRotationX(l.knee));
+  let low = _fb.elements[13] - FLOOR_R[BONE.kneeL];
+  if (sole) {
+    const ankle = Math.max(-0.9, Math.min(0.5, -l.knee + l.hip * (l.flat ?? 0.6)));
+    _fc.copy(_fb).multiply(_ft.makeTranslation(0, -B.shin - 0.01, (B.footZ ?? 0.06) - kz)).multiply(_ft.makeRotationX(ankle));
+    const e = _fc.elements, ankH = B.hipH - B.thigh - B.shin - 0.01;
+    for (const z of [sole.heel, sole.toe]) low = Math.min(low, -e[5] * ankH + e[9] * z + e[13]);
+  }
+  return low;
+}
+function fixLimb(q, keys, lowOf, lift) {
+  let low = lowOf(q) + lift;
+  if (low > -0.005) return;
+  for (let it = 0; it < 14 && low < -0.005; it++) {
+    let best = null;
+    for (const [k, lo, hi] of keys) for (const d of [0.14, -0.14]) {
+      const v0 = q[k], v = Math.max(lo, Math.min(hi, v0 + d));
+      if (v === v0) continue;
+      q[k] = v; const t = lowOf(q) + lift; q[k] = v0;
+      if (t > low + 1e-4 && (!best || t > best.t)) best = { k, v, t };
+    }
+    if (!best) break;
+    q[best.k] = best.v; low = best.t;
+  }
+}
 // Preallocated pool so per-frame posing allocates nothing (no GC hitches).
 const POOL = Array.from({ length: 200 }, () => new THREE.Matrix4());
 let poolI = 0;

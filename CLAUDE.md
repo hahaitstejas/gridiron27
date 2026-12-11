@@ -1086,7 +1086,13 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   (`huddleSpot`: the QB / the defense's signal caller out front, poses `callplay` / `callsignal`, two curved rows: `huddle` hands on
   knees in front, `huddle_stand` behind) and a real break (`lineup`: the clap, then each man leaves a beat apart and runs out at a
   pace that fits his distance, turns into the formation and sets). Films: `tools/shots/huddle.mjs`, `tools/shots/huddle-break.mjs`.
-  Feet: `groundFeet` (players.js) keeps every upright pose's soles on the turf (`tools/shots/feet.mjs` measures it). Seven officials (`CREW`)
+  Feet: `groundFeet` (players.js) keeps every upright pose's soles on the turf (`tools/shots/feet.mjs` measures it).
+  Nobody under the turf (Dec 11 2026, the owner saw it): after the bones are written `floorLift(i)` lifts the whole player when a torso
+  joint (less `FLOOR_R`, the body's thickness there) or a sole point is under the ground, moving the bone rows, the rigid parts
+  (`RIGID_PARTS`) and the hand / cradle points; before that `fixLimb` nudges an arm's pitch / elbow / out or a leg's hip / knee
+  (`armLow` / `legLow`, FK on scratch matrices) until it rests on the turf, so a knee through the ground bends out of it instead of
+  floating the body. Measured in a live CPU game: knees used to go 0.36 yd under (face-down `down`), feet 0.19 (falls), bench sitters
+  0.11; now lifts are only the torso's own (heads in tackles, a forearm under a prone man, <= ~0.2). Seven officials (`CREW`)
   follow the ball, signal touchdowns / incompletions / first downs / flags, and the referee faces the camera to announce
   an enforced penalty (`SIGNAL` per foul type). The sim never sees any of this.
 - Help-ups (presentation.js `helpers` / `helpUp`, pose `helpup`): at the start of a huddle about half the downed players get the nearest

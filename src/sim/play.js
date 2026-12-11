@@ -232,6 +232,8 @@ export class PlaySim {
       if (!rp) rp = team.roster.find((p) => !used.has(p.id));
       used.add(rp.id);
       const sp = makeSimPlayer(this.players.length, rp, teamIdx, side, fp.s);
+      // Ability goals: a trait whose in-game goal isn't met yet stays off (cfg.traitOn from the session).
+      if (this.cfg.traitOn && sp.traits.length) sp.traits = sp.traits.filter((id) => this.cfg.traitOn(teamIdx, rp.id, id));
       if (this.surface === 'turf') sp.maxSpeed *= 1.012; // fast track
       if (this.energy) {
         // Tired legs: a step slower, and weaker at the point of attack.

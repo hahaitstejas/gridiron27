@@ -7,6 +7,8 @@ import { logoDataURL } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { downText, yardLineText, clockText } from '../game/match.js';
 import { METER } from '../sim/kicking.js';
+import { TRAITS } from '../data/traits.js';
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const ICON_COLORS = { A: '#3fbf3f', B: '#e0403a', X: '#3a7be0', Y: '#e8c32c', RB: '#9aa0a8' };
 const Q = ['', '1st', '2nd', '3rd', '4th', 'OT'];
@@ -322,7 +324,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd]) e?.classList.add('hidden'); clearTimeout(this._hcT); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -374,13 +376,12 @@ export class Hud {
     else if (k === 'half' || k === 'twoMinute') {
       // Halftime: a human game gets the full halftime report screen (main.js); CPU-only games get the quick card.
       if (k === 'half' && /half/i.test(msg.text) && !session.practice) {
-        if (session.humanTeam === null) { this.scoreBanner(session, 'HALFTIME', 3.6); clearTimeout(this._hcT); this._hcT = setTimeout(() => this.halfCard(session), 4000); }
+        if (session.humanTeam === null) this.halfCard(session); // (the END OF / HALFTIME score banner is gone: the owner's call)
         return;
       }
       this.banner(k === 'half' ? msg.text.split('!')[0].toUpperCase() : 'TWO-MINUTE WARNING', k === 'half' ? msg.text : '', 2.4, 'info');
-    } else if (k === 'quarter' && !session.practice) {
-      const q = /1st/.test(msg.text) ? '1ST' : /2nd/.test(msg.text) ? '2ND' : '3RD';
-      this.scoreBanner(session, `END OF ${q}`);
+    } else if (k === 'quarter') {
+      // End of a quarter: nothing on screen (the END OF score banner was removed, the owner's call).
     } else if (k !== 'drive') this.ticker(msg.text); // drive summaries live in Pause → Play History
   }
 
@@ -446,7 +447,7 @@ export class Hud {
       box.append(this._art.dd);
     }
     const A = this._art;
-    if (!sim) { A.box.style.display = 'none'; return; }
+    if (!sim) { A.box.style.display = 'none'; this.abilityPanel(null); return; }
     A.box.style.display = 'block';
     const team = session.humanTeam;
     // Skill players and the QB (linemen bunch up and their names would pile on each other).
@@ -472,6 +473,38 @@ export class Hud {
     const s = renderer.project(sim.losX - sim.dir * 4.5, 0, sim.ballZ - 6);
     A.dd.style.display = s.visible ? 'block' : 'none';
     A.dd.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(Math.min(s.y, bugTop - 90))}px) translate(-100%, -50%) skewX(-12deg)`;
+    this.abilityPanel(names ? sim : null, session);
+  }
+
+  /** Career: the card shown while the snaps your player sits out are simmed (`#skipcard`, `.sk-*`; null hides it). */
+  skipCard(session) {
+    let el = document.getElementById('skipcard');
+    if (!session) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'skipcard'; document.body.append(el); }
+    const m = session.match, [h, a] = m.teams;
+    const q = m.quarter > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][m.quarter - 1];
+    const html = `<div class="sk-box"><div class="sk-h">ON THE SIDELINE</div><div class="sk-t">Simming to your next snap</div>`
+      + `<div class="sk-s"><span style="--tc:${a.colors.primary}">${esc(a.abbr)} <b>${m.score[1]}</b></span><em>${q} · ${clockText(m.clock)}</em>`
+      + `<span style="--tc:${h.colors.primary}"><b>${m.score[0]}</b> ${esc(h.abbr)}</span></div><div class="sk-bar"><i></i></div></div>`;
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+    el.style.display = 'grid';
+  }
+
+  /** Hold RT at the line: your stars on the field and their ability goals (`#abil`, `.ab-*`; session.goalFor). */
+  abilityPanel(sim, session) {
+    let el = document.getElementById('abil');
+    const team = session?.humanTeam;
+    const rows = sim && session.abilityGoals && team !== null && team !== undefined
+      ? session.stars.filter((x) => x.team === team && sim.players.some((q) => q.team === team && q.rid === x.p.id))
+        .flatMap((x) => x.ids.map((id) => ({ x, id, g: session.goalFor(team, x.p.id, id) })))
+      : [];
+    if (!rows.length) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'abil'; this.root.append(el); }
+    const html = `<div class="ab-h">ABILITY GOALS</div>` + rows.slice(0, 6).map(({ x, id, g }) => `<div class="ab-row${g.done ? ' on' : ''}">`
+      + `<span class="ab-star">★</span><span class="ab-name">${x.p.first[0]}. ${esc(x.p.last)}<b>${TRAITS[id]?.name || id}</b></span>`
+      + `<span class="ab-goal">${g.done ? 'ACTIVE' : `${esc(g.label)}<i><em style="width:${Math.round((100 * g.have) / g.n)}%"></em></i>${g.have}/${g.n}`}</span></div>`).join('');
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+    el.style.display = 'block';
   }
 
   /**

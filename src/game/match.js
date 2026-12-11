@@ -547,7 +547,7 @@ function newStats(teams) {
 
 function pstat(m, team, rid) {
   const key = `${team}:${rid}`;
-  return (m.stats.players[key] ||= { team, rid, snaps: 0, passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, tgt: 0, recYds: 0, recTD: 0, tackles: 0, tfl: 0, sacks: 0, defInt: 0, ff: 0, fr: 0, fum: 0, fumLost: 0, fgAtt: 0, fgMade: 0, xpAtt: 0, xpMade: 0, punts: 0, puntYds: 0, krYds: 0, prYds: 0 });
+  return (m.stats.players[key] ||= { team, rid, snaps: 0, passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, tgt: 0, recYds: 0, recTD: 0, tackles: 0, tfl: 0, sacks: 0, defInt: 0, ff: 0, fr: 0, fum: 0, fumLost: 0, fgAtt: 0, fgMade: 0, xpAtt: 0, xpMade: 0, punts: 0, puntYds: 0, krYds: 0, prYds: 0, pd: 0 });
 }
 
 function recordStats(m, r, sim) {
@@ -590,7 +590,8 @@ function recordStats(m, r, sim) {
         if (rr !== null) { const rs = pstat(m, off, rr); rs.rec++; rs.recYds += yds; if (r.touchdown === off) rs.recTD++; }
         if (r.touchdown === off) s.passTD++;
       }
-      if (r.interception) { s.int++; T[off].turnovers++; const d = rid(r.intBy); if (d !== null) pstat(m, 1 - off, d).defInt++; }
+      if (r.interception) { s.int++; T[off].turnovers++; const d = rid(r.intBy); if (d !== null) { const ds = pstat(m, 1 - off, d); ds.defInt++; ds.pd++; } }
+      else if (!r.complete && r.pdBy !== undefined) { const d = rid(r.pdBy); if (d !== null) pstat(m, 1 - off, d).pd++; }
     }
   } else if (r.carrierId !== undefined && !r.interception) {
     const c = rid(r.carrierId);

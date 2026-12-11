@@ -20,6 +20,7 @@ import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdN
 import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce } from '../ai/playcaller.js';
 import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
+import { traitsOf, goalProgress } from '../data/traits.js';
 
 /**
  * Drives a full game: play calling, pre-snap, the live play, results, clock, timeouts, penalties.
@@ -93,9 +94,30 @@ export class GameSession {
       const t = teams[this.baseHumans[0]];
       this.lockPos = t?.roster.find((p) => p.id === this.lock)?.pos || null;
     }
+    // Ability goals (data/traits.js GOALS): stars' traits come on once they meet a goal in this game. Off in practice
+    // (drills / lessons keep every trait on) and when settings.abilityGoals is false.
+    this.abilityGoals = !this.practice && settings.abilityGoals !== false;
+    this.stars = this.abilityGoals ? [0, 1].flatMap((team) => (teams[team]?.roster || []).map((p) => ({ team, p, ids: traitsOf(p) })).filter((x) => x.ids.length)) : [];
+    this.goalsMet = new Set(); // `${team}:${rid}:${trait}`
     // Scenario (scenarios.js): the game starts in a late situation with a goal; the human is the home team.
     this.scenario = settings.scenario ? applyScenario(this.match, scenarioById(settings.scenario.id)) : null;
     this.enterPlaycall();
+  }
+
+  /** Ability goals: progress on one player's trait goal this game ({ have, n, done, label }). */
+  goalFor(team, rid, id) {
+    if (!this.abilityGoals) return { have: 0, n: 0, done: true, label: '' };
+    return goalProgress(id, this.match.stats.players[`${team}:${rid}`]);
+  }
+
+  /** After a play: traits whose goal was just met come on (event `abilityOn` for the HUD). */
+  checkGoals() {
+    for (const { team, p, ids } of this.stars) for (const id of ids) {
+      const key = `${team}:${p.id}:${id}`;
+      if (this.goalsMet.has(key) || !this.goalFor(team, p.id, id).done) continue;
+      this.goalsMet.add(key);
+      this.emit('abilityOn', { team, rid: p.id, name: `${p.first[0]}. ${p.last}`, trait: id });
+    }
   }
 
   /** Does the human call this team's plays? (Career: only his own side, and only as QB / MLB.) */
@@ -392,6 +414,7 @@ export class GameSession {
       coop: !!this.settings.coop,
       surface: /turf|artificial|synthetic/i.test(this.teams[0]?.stadium?.surface || '') ? 'turf' : 'grass',
       iced: !!this.iced,
+      traitOn: this.abilityGoals ? (t, rid, id) => this.goalsMet.has(`${t}:${rid}:${id}`) : null,
       // No-huddle keeps the same eleven; substitutions made at the line (subs menu, D-pad ▼) put a player on a spot for this snap.
       keep: (() => {
         const base = this.hurry && this.lastLineup?.poss === m.possession ? this.lastLineup.slots : null;
@@ -1053,6 +1076,7 @@ export class GameSession {
     applyPlayFatigue(this.energy, sim, (r.duration || 5) * ((this.settings.sliders?.fatigue ?? 50) / 50), this.fatigueMult);
     m.applyResult(r, sim, outcome && outcome.accepted ? outcome : null);
     if (m.quarter !== quarter) restAll(this.energy, m.quarter === 3 ? 1 : 0.2); // halftime / quarter break
+    if (this.abilityGoals) this.checkGoals();
     let drillRep = null;
     if (this.drill) drillRep = drillScore(this.drill, r, sim);
     if (this.practice) {

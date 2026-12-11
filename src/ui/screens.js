@@ -16,7 +16,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
-  nameTags: true, resultText: false, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', graphics: 'high', sliders: null,
+  nameTags: true, abilityGoals: true, resultText: false, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', graphics: 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, voiceBooth: true, commentaryVolume: 0.9, commentarySubs: false };
 
@@ -39,6 +39,7 @@ export const GAME_DAYS = {
 };
 export const GAME_DAY_KEYS = Object.keys(GAME_DAYS);
 export const OPTION_HELP = {
+  'ability goals': 'On: a star\'s trait (Sure Hands, Lockdown, Cannon...) starts each game switched off and comes on once he meets its goal, like two catches or a pass defended. Hold RT at the line to see your stars\' progress. Off: traits work from the first snap.',
   'franchise style': 'Basic: contracts come up at the end of the season and morale stays level (no extension or trade demands); trades, trade offers, free agents and injuries work as usual. Advanced: everything in Basic plus the deal room (extend players during the season with base salary, signing bonus and years), player personas, morale that moves with results, playing time and contracts, extension and trade demands.',
   'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (downloaded from Online → Community Files, or made from a CSV): those prospects go into your first draft, topped up with generated ones if the class is short.',
   'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
@@ -578,6 +579,7 @@ export class Screens {
       option('Game day', GAME_DAY_KEYS, 'gameDay', (k) => (GAME_DAYS[k] || GAME_DAYS.auto).label),
       option('Time of day', ['random', 'day', 'dusk', 'night'], 'time', cap),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
+      option('Ability goals', [true, false], 'abilityGoals', (v) => (v ? 'On: stars earn their trait in each game' : 'Off: traits always on')),
     ];
     const start = el('div.start-btn', { text: 'Start Game' });
     start.activate = () => onStart(p);

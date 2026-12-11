@@ -392,7 +392,7 @@ function startGame(p, opts = {}) {
   if (roof === 'dome' || (roof === 'retractable' && conditions.type !== 'clear')) conditions = { ...conditions, type: 'clear', wind: { x: 0, z: 0 } };
   session = new GameSession({
     teams: [home, away],
-    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock, difficulty: cfg.difficulty, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock, difficulty: cfg.difficulty, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -578,6 +578,14 @@ function qbInfo(t) {
   const p = t.roster.find((q) => q.id === t.depth?.QB?.[0]) || t.roster.find((q) => q.pos === 'QB');
   const r = p?.ratings || {};
   return { p, nums: p ? [['OVR', p.ovr ?? '—'], ['ARM', r.throwPower ?? '—'], ['ACC', r.throwAccuracy ?? '—'], ['SPD', r.speed ?? '—']] : [] };
+}
+/** Career: is the game in a stretch the player sits out (CPU calls, he's not on the field), so it can be simmed ahead? */
+let skipping = false;
+function careerAhead() {
+  const s = session;
+  if (!s || app !== 'game' || s.lock === null || s.lock === undefined || s.online || s.practice || s.match.over || s.state === 'over') return false;
+  if (s.needsHumanCall || ['penalty', 'injury', 'review'].includes(s.state)) return false;
+  return s.state === 'presnap' || s.state === 'live' || s.state === 'post' ? s.watching : true;
 }
 function showHalftimeBoard() {
   app = 'halftime';
@@ -1002,6 +1010,7 @@ function onSessionEvent(e) {
   else if (e.type === 'flag') renderer.showFlag?.(e);
   else if (e.type === 'trait') { const p = session?.sim?.players[e.player]; if (p) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait}: ${p.name}`); }
   else if (e.type === 'hardCount') hud.ticker(e.result === 'jump' ? 'Hard count: the defense jumped! Free play' : e.result === 'flinch' ? 'Hard count: your line flinched' : 'Hard count: nobody bit');
+  else if (e.type === 'abilityOn' && session?.humanTeam === e.team) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait} is ON: ${e.name}`);
   else if (e.type === 'watching') hud.ticker('On the sideline: fast-forwarding to your next snap');
 }
 
@@ -1289,7 +1298,22 @@ function frameBody(now) {
     if (session.sim) session.sim.fakeLook = two && session.sim.state === 'presnap' && !!session.sim.offPlay?.fake; // a fake dresses like the kick
     // Co-op: player 2's frame rides along (PlaySim runs his man with it, sim.withCoop).
     const gameInput = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : session.settings.coop && input2.connected ? { ...f, coop: input2.frame } : f;
-    // Career: snaps your player sits out run at 4x (the next one he's in comes up quickly).
+    // Career: snaps your player sits out are simmed headless (session.fast) in a few seconds, up to the next snap he's
+    // in, or to the final whistle if he never goes in (the owner's call); a card says so meanwhile.
+    if (careerAhead()) {
+      session.fast = true; skipping = true;
+      const t0 = performance.now();
+      while (careerAhead() && performance.now() - t0 < 60) {
+        for (let k = 0; k < 120 && careerAhead(); k++) {
+          session.tick(STEP, null);
+          for (const e of session.events.splice(0)) if (e.type === 'gameOver') onSessionEvent(e);
+        }
+      }
+      if (!careerAhead()) { session.fast = false; skipping = false; }
+      acc = 0;
+      hud.skipCard(skipping ? session : null);
+      if (skipping) input.consume();
+    } else if (skipping) { skipping = false; session.fast = false; hud.skipCard(null); }
     if (turnFreeze && (turnFreeze.sim !== session.sim || (turnFreeze.t -= dt) <= 0)) turnFreeze = null;
     const sp = turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed;
     acc += dt * sp;
@@ -1480,7 +1504,7 @@ function frameBody(now) {
     towelScore = m.score[0];
     towelT = Math.max(0, towelT - dt);
     renderer.stadium.setTowels(session.practice || session.settings.neutral || session.fast ? 0 : towelT > 0 || noise > 0.3 ? 1 : 0);
-    renderer.render(dt, focus, camDir, camPhase, snapCam, excite);
+    if (!skipping) renderer.render(dt, focus, camDir, camPhase, snapCam, excite); // career sim-ahead: the card covers a still frame
     // The QB's "Set!" once the line-up is done (then "hut" at the snap), once per play, scrimmage snaps only.
     if (sim && sim.state === 'presnap' && session.state === 'presnap' && !sim.isKick && !setCalled.has(sim) && session.presnapT > 1.8
       && !session.fast && !session.watching && speed <= 2 && session.match.phase === 'scrimmage') { setCalled.add(sim); SFX.setCall(sim.offIdx ? 1.08 : 0.95); }

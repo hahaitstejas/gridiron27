@@ -28,3 +28,28 @@ export function traitsOf(p) {
 
 /** Does a sim player have this trait? */
 export const has = (p, id) => !!p?.traits && p.traits.includes(id);
+
+// Ability goals (Dec 2026, the owner's list; our own design): in a game a star's trait starts switched off and
+// comes on once he meets its goal from his own game line (match.js player stats). `val(line)` counts progress
+// toward `n`; `label` says what to do.
+export const GOALS = {
+  sureHands: { n: 2, label: 'Catch 2 passes', val: (s) => s.rec },
+  routeTech: { n: 3, label: 'Draw 3 targets', val: (s) => s.tgt },
+  bruiser: { n: 6, label: '6 touches', val: (s) => s.rushAtt + s.rec },
+  pocketPoise: { n: 5, label: '5 completions', val: (s) => s.passCmp },
+  cannon: { n: 75, label: '75 passing yds', val: (s) => s.passYds },
+  edgeBender: { n: 1, label: 'A sack or a tackle', val: (s) => s.sacks + s.tackles },
+  brickWall: { n: 12, label: 'Play 12 snaps', val: (s) => s.snaps },
+  lockdown: { n: 3, label: 'Defend a pass or 3 tackles', val: (s) => (s.pd || 0) * 3 + s.tackles },
+  ballhawk: { n: 3, label: 'Defend a pass or 3 tackles', val: (s) => (s.pd || 0) * 3 + s.tackles },
+  enforcer: { n: 3, label: '3 tackles', val: (s) => s.tackles },
+  bigLeg: { n: 2, label: '2 kicks', val: (s) => s.fgAtt + s.xpAtt + s.punts },
+};
+
+/** Progress on a trait's goal from a game line (undefined line = nothing yet): { have, n, done, label }. */
+export function goalProgress(id, line) {
+  const g = GOALS[id];
+  if (!g) return { have: 0, n: 0, done: true, label: '' };
+  const have = line ? Math.round(g.val(line) || 0) : 0;
+  return { have: Math.min(have, g.n), n: g.n, done: have >= g.n, label: g.label };
+}

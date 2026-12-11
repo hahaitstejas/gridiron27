@@ -2440,3 +2440,30 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #audible .su-row span { flex: 1; }
 #audible .su-leg { width: 54px; height: 5px; background: rgba(255,255,255,0.15); display: inline-block; position: relative; margin-left: 10px; }
 #audible .su-leg > i { position: absolute; left: 0; top: 0; bottom: 0; }
+
+/* Ability goals (hold RT at the line): your stars on the field and their goals. */
+#abil { position: fixed; left: 1.6vw; top: 19vh; z-index: 17; pointer-events: none; width: 22vw; min-width: 260px;
+  background: rgba(8, 12, 22, 0.86); padding: 0.5vw 0.7vw 0.6vw; font-family: var(--fc, 'Saira Condensed'); color: #dfe6f2; }
+#abil .ab-h { font: 700 0.85vw/1.6 var(--fo, Oswald); letter-spacing: 0.12em; color: #9fb0c8; }
+#abil .ab-row { display: grid; grid-template-columns: 1.2vw 1fr auto; align-items: center; gap: 0.4vw; padding: 0.25vw 0; border-top: 1px solid rgba(255,255,255,0.07); }
+#abil .ab-star { color: #5b6475; font-size: 1vw; }
+#abil .ab-row.on .ab-star { color: #ffd54a; text-shadow: 0 0 6px rgba(255, 213, 74, 0.7); }
+#abil .ab-name { font-size: 0.9vw; line-height: 1.1; }
+#abil .ab-name b { display: block; font: 600 0.8vw var(--fo, Oswald); color: #fff; letter-spacing: 0.04em; text-transform: uppercase; }
+#abil .ab-goal { font-size: 0.78vw; text-align: right; color: #aab6c8; }
+#abil .ab-row.on .ab-goal { color: #ffd54a; font: 700 0.8vw var(--fo, Oswald); letter-spacing: 0.1em; }
+#abil .ab-goal i { display: block; height: 4px; width: 6vw; margin: 2px 0 1px auto; background: rgba(255,255,255,0.12); }
+#abil .ab-goal em { display: block; height: 100%; background: #4fc3ff; }
+
+/* Career: simming the snaps your player sits out. */
+#skipcard { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(3, 6, 12, 0.82); pointer-events: none; }
+#skipcard .sk-box { background: #0c1322; padding: 1.6vw 2.4vw 1.4vw; min-width: 30vw; text-align: center; color: #e8eef8; }
+#skipcard .sk-h { font: 700 1.9vw/1.1 var(--fo, Oswald); letter-spacing: 0.08em; }
+#skipcard .sk-t { font: 500 1.05vw var(--fc, 'Saira Condensed'); color: #9fb0c8; margin-top: 0.3vw; }
+#skipcard .sk-s { display: flex; justify-content: center; align-items: center; gap: 1.2vw; margin-top: 1vw; font: 600 1.3vw var(--fo, Oswald); }
+#skipcard .sk-s span { border-bottom: 3px solid var(--tc); padding: 0 0.4vw 0.2vw; }
+#skipcard .sk-s b { font-size: 1.7vw; }
+#skipcard .sk-s em { font: 500 0.95vw var(--fc, 'Saira Condensed'); font-style: normal; color: #9fb0c8; }
+#skipcard .sk-bar { height: 3px; margin-top: 1vw; background: rgba(255,255,255,0.1); overflow: hidden; }
+#skipcard .sk-bar i { display: block; height: 100%; width: 30%; background: #4fc3ff; animation: skbar 1.1s linear infinite; }
+@keyframes skbar { from { transform: translateX(-100%); } to { transform: translateX(340%); } }

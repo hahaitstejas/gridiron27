@@ -594,6 +594,15 @@ carry `traits` (entities.js); hooks use `has(p, id)` in passing.js (accuracy, pP
 (shed contest, rush moves), kicking.js. When the trait's own bonus decided the roll the sim emits `trait` → HUD ticker
 "★ Sure Hands: K. Long". Shown on the roster player card and My Player (with what the rest need: a career goal).
 
+Ability goals (Dec 2026, the owner's list, our own design; traits.js `GOALS` / `goalProgress`, Settings → Ability goals, default On,
+`settings.abilityGoals`, always on online): in a game every star's trait starts off and comes on once he meets its goal from his own
+game line (Sure Hands 2 catches, Route Technician 3 targets, Bruiser 6 touches, Pocket Poise 5 completions, Cannon 75 yds, Edge Bender a
+sack or a tackle, Brick Wall 12 snaps, Lockdown / Ballhawk a pass defended or 3 tackles, Enforcer 3 tackles, Big Leg 2 kicks). The
+session keeps `stars` and `goalsMet`, passes `cfg.traitOn` (PlaySim.place filters `sp.traits`), `checkGoals` after each play emits
+`abilityOn` (ticker "★ X is ON" for your team). Hold RT at the line: `#abil` (hud `abilityPanel`, `.ab-*`) lists your stars on the field
+with progress bars. New player stat `pd` (passes defended: a defender's deflection on an incompletion, or a pick; passing.js `deflect` →
+`sim.stats.pdBy`). Off in practice / drills. Measured (8 CPU games): 55-100% of stars meet their goal, about a third of the way in.
+
 ### Career mode (`franchise/career.js`, `ui/career.js`)
 A franchise with `f.career = { rid, xp, points, spent, games[] }` (Franchise menu → New Career: name, position from
 `CAREER_POSITIONS`, number, team). `createCareerPlayer` adds a 21-year-old flagged `p.career`, slotted into his position's depth chart by overall
@@ -604,7 +613,9 @@ points on `careerKeys(pos)` at `upgradeCost(v)`. In games `settings.lockPlayer =
 calls plays only as QB (offense) / MLB (defense) and only while he is the first healthy man there on the depth chart
 (`lockStarts`; Dec 2026 fix: a backup QB used to get the play call for snaps he watched), and the CPU snaps otherwise; `lockOn(sim)` sets `sim.lockId` (no B
 switch, no control change on catches/turnovers) or, when he isn't on the field (kicks: unless he's the kicker/returner),
-runs the snap CPU vs CPU (`session.watching`, main.js fast-forwards 4x). Camera: Settings → Career camera (`prefs.careerCam`,
+runs the snap CPU vs CPU (`session.watching`). Sim-ahead (Dec 2026, the owner's call): main.js `careerAhead()` (CPU calling, he's not on the
+field) runs the session headless (`session.fast`, ~60 ms of ticks a frame, no 3D draw) behind `hud.skipCard` (ON THE SIDELINE, `.sk-*`) until
+a snap he's in or the final whistle (a whole 5-minute-quarter game in ~8 s in the slow test browser). Camera: Settings → Career camera (`prefs.careerCam`,
 default behind your player = rig mode `follow` for non-QBs; a defender's stick is flipped to match via `settings.playerCam`
 → `sim.camDir` in `lockOn`), or Broadcast (kept between him and the ball).
 
@@ -696,7 +707,9 @@ stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; clos
 body.js `buildPos` (new body only): forearms ~20% and upper arms ~7% thicker around the arm's own axis (bind x = +-0.205, z = 0.033),
 weighted by how much of the vertex's skin is on the arm bones. Check: `node tools/shots/pose-live.mjs A stand:0:X:arms` (view `arms`).
 
-### Score banner (Dec 2026)
+### Score banner (Dec 2026) — NOT SHOWN since Dec 11 2026
+The owner had all the END OF / HALFTIME banners removed ("they look bad"): hud.js no longer calls it (quarter ends show nothing,
+CPU-game halftime goes straight to the halftime card). The code below stays unused.
 hud.js `scoreBanner(session, word)` (`#scorebn`, CSS `.sb-*`): at the end of Q1 / Q3 (match message 'quarter') and CPU-game halftime (then the
 halftime card): both teams' slanted color panels with big logos and full names, records in tabs (franchise games), a dark center
 plate with END OF 1ST / HALFTIME over the score; sits above the scorebug (`placeTd(el)`), stat strips hidden while it's up.

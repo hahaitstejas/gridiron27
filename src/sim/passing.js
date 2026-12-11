@@ -462,6 +462,7 @@ function deflect(sim, p, mag = 1) {
   b.vy = Math.abs(b.vy) * 0.15 + rng.range(0.8, 2.6) * mag;
   b.tipped = true;
   b.resolved = true;
+  if (p.team !== sim.possTeam) sim.stats.pdBy = p.id; // a pass defended (stats, ability goals)
   sim.emit('deflection', { player: p.id });
 }
 

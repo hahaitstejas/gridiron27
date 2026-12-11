@@ -19,16 +19,21 @@ export class PlayArtOverlay {
     scene.add(this.mesh);
     this.t = 0;
     this.fade = 0;
+    this.grow = 1; // 0..1: the art grows out of the players for ~0.3 s when it turns on (plan C8)
   }
 
   /** art = playArt() shapes or null to hide. Fades in/out. */
   update(art, dt) {
+    if (art && this.fade < 0.01) this.grow = 0; // was hidden: start a fresh grow
     this.fade = Math.max(0, Math.min(1, this.fade + (art ? dt : -dt) * 6));
     this.mesh.visible = this.fade > 0.01;
     this.mesh.material.opacity = this.fade;
     if (!art) return;
+    const growing = this.grow < 1;
+    if (growing) this.grow = Math.min(1, this.grow + dt * 3.5);
     this.t -= dt;
-    if (this.t > 0 && this.built) return;
+    // while growing, rebuild every frame so the lines visibly extend (the 0.12 s throttle would make it steppy)
+    if (!growing && this.t > 0 && this.built) return;
     this.t = 0.12;
     this.build(art);
   }
@@ -38,6 +43,7 @@ export class PlayArtOverlay {
     // beside it), arrowheads are ridged, zones are raised double rings with a faint fill, and the line from a zone defender to his
     // zone is a solid bar that brightens toward the zone. Still one mesh with RGBA vertex colors.
     const pos = [], col = [];
+    const g = this.grow ?? 1, e = g * g * (3 - 2 * g); // eased grow-in; 1 = fully drawn
     const c = new THREE.Color(), hi = new THREE.Color(), lo = new THREE.Color(), dark = new THREE.Color(0x05080c), white = new THREE.Color(1, 1, 1);
     const V = (x, y, z, k, a) => { pos.push(x, y, z); col.push(k.r, k.g, k.b, a); };
     const T = (a, b, d) => { for (const v of [a, b, d]) V(v[0], v[1], v[2], v[3], v[4]); };
@@ -70,7 +76,9 @@ export class PlayArtOverlay {
       // Several thin strokes around the ellipse (the reference's spun-ring look): each brightens and fades around its loop with
       // its own phase, a soft glow band under them, almost no fill.
       tone(z.color);
-      const N = 72, S = (t, d) => [z.x + Math.cos(t) * (z.rx + d), z.z + Math.sin(t) * (z.rz + d)];
+      const zrx = z.rx * e, zrz = z.rz * e;
+      if (zrx < 0.05) continue;
+      const N = 72, S = (t, d) => [z.x + Math.cos(t) * (zrx + d), z.z + Math.sin(t) * (zrz + d)];
       const band = (d, wid, y, k, aF) => {
         for (let i = 0; i < N; i++) {
           const t0 = (i / N) * Math.PI * 2, t1 = ((i + 1) / N) * Math.PI * 2, a0 = aF(t0), a1 = aF(t1);
@@ -87,7 +95,13 @@ export class PlayArtOverlay {
       band(-0.3, 0.55, 0.005, c, () => 0.1); // glow
       const strokes = [[0, 0.09, 0.95, 0], [-0.32, 0.06, 0.7, 1.9], [-0.6, 0.05, 0.5, 3.7], [0.28, 0.045, 0.45, 5.1]];
       for (const [d, wid, a, off] of strokes) {
-        const sw = (t) => a * (0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t + ph + off), 1.6));
+        // comet: a bright head with a tail that fades in toward it, then a short soft cut and nothing (not a full loop)
+        const sw = (t) => {
+          const u = ((((t + ph + off) / (Math.PI * 2)) % 1) + 1) % 1;
+          if (u < 0.68) return a * Math.pow(u / 0.68, 1.6);
+          if (u < 0.72) return a * (1 - (u - 0.68) / 0.04);
+          return 0;
+        };
         band(d, wid * 1.9, 0.008, dark, (t) => sw(t) * 0.35);
         band(d, wid, 0.012, hi, sw);
       }
@@ -95,11 +109,30 @@ export class PlayArtOverlay {
     for (const L of art.lines) {
       tone(L.color);
       const w = (L.width || 0.25) * 1.15, h = 0.022;
-      const pts = L.pts;
-      const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-      const hl = L.head ? Math.min(w * 3.2, Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
       let total = 0, run = 0;
-      for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+      for (let i = 1; i < L.pts.length; i++) total += Math.hypot(L.pts[i].x - L.pts[i - 1].x, L.pts[i].z - L.pts[i - 1].z);
+      let pts = L.pts;
+      if (e < 1) { // grow-in: keep only the first e * total of the polyline (alphaAt still uses the full total so colors hold)
+        const want = e * total;
+        if (want < 0.05) continue;
+        const cut = [pts[0]];
+        let acc = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const sl = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+          if (acc + sl >= want) {
+            const k = sl > 0 ? (want - acc) / sl : 0;
+            cut.push({ x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, z: pts[i - 1].z + (pts[i].z - pts[i - 1].z) * k });
+            break;
+          }
+          acc += sl;
+          cut.push(pts[i]);
+        }
+        pts = cut;
+      }
+      if (pts.length < 2) continue;
+      const showHead = L.head && (e >= 1 || e * total > 0.3);
+      const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+      const hl = showHead ? Math.min(w * 3.2, Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
       const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : L.alpha ?? 0.95);
       if (!L.dashed) knob(pts[0], w * 1.1, h, alphaAt(0));
       for (let i = 1; i < pts.length; i++) {
@@ -121,9 +154,9 @@ export class PlayArtOverlay {
         }
         run += seglen;
       }
-      if (L.head) {
+      if (showHead) {
         const dx = last.x - prev.x, dz = last.z - prev.z, l = Math.hypot(dx, dz) || 1;
-        const ux = dx / l, uz = dz / l, hw = w * 1.6, a = alphaAt(total);
+        const ux = dx / l, uz = dz / l, hw = w * 1.6, a = alphaAt(run);
         const base = { x: last.x - ux * hl, z: last.z - uz * hl };
         const bl = [base.x - uz * hw, base.z + ux * hw], br = [base.x + uz * hw, base.z - ux * hw];
         const o = 1.3, tip = [last.x + ux * w * 0.4, last.z + uz * w * 0.4];

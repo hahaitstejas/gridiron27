@@ -210,6 +210,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Play Action, Screens, Inside Runs, Outside Runs, Options & RPO; defense: Zone, Man, Zone Blitz, Man Blitz) and Concept (each pass
   concept with 3+ plays) / Coverage (`shellName`: Cover 0 / 1 / 2, Tampa 2, Cover 3, Quarters, Cover 6, Prevent), then the formations.
   Cards name the formation under the play. ▲▼ jumps between these families.
+  Pressure view (defense, H2): hold RT on the defensive call screen (RT is free there; LT + RT stays the timeout) and every card redraws via `defenseArt(play, w, h, true, true)` (own cache key) with rushers / blitzers bold red, zone drops and man shells faded, plus a text line from `data/pressure.js` `pressureOf(play)` -> `{ rushers, blitzers, gaps, label }` ("5-MAN PRESSURE · LB BLITZ A GAP", "4-MAN RUSH · COVER 3"; tests/pressure.test.js); release = the normal diagram.
 - Playbook size (UPDATE 6.0): 300 offensive / 300 defensive plays. `node tools/genplays.mjs` builds the "g_" plays into
   offense.json / defense.json from concept tables (16 pass concepts by alignment: o1 / o2 / o3 = outermost to inner receiver on the
   strong side, a tag on the weak side; 6 runs both ways; 8 coverage shells x 10 pressures, man coverage puts nickel backs / spare

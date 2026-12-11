@@ -54,11 +54,11 @@ function offenseArt(sim, out) {
       if (ROUTES[r.name].end === 'continue' && pts.length > 2) trimTail(pts);
       out.lines.push({ pts, color, head: true, width: 0.5 });
     } else if (a === 'stalk' || OL.has(p.slot) || !a || a === 'block') {
-      // Blocking: a short stem and a bar ("T"). Run blocks go forward, pass sets step back.
-      const d = play.type === 'run' ? 1.4 : -1.1;
-      const end = fwd(p, d);
-      out.lines.push({ pts: [{ x: p.x, z: p.z }, end], color: ART_COLORS.block, width: 0.16 });
-      out.lines.push({ pts: [fwd(p, d, -0.55), fwd(p, d, 0.55)], color: ART_COLORS.block, width: 0.16 });
+      // Blocking (the reference): a flat grey chevron on the turf in front of him pointing the way he goes, upfield on runs, back
+      // into his set on passes.
+      const d = play.type === 'run' ? 1 : -1;
+      const tip = fwd(p, d * 1.55), wl = fwd(p, d * 0.95, -0.62), wr = fwd(p, d * 0.95, 0.62);
+      out.lines.push({ pts: [wl, tip, wr], color: ART_COLORS.block, width: 0.2, alpha: 0.8 });
     }
   }
 }

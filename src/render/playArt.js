@@ -100,7 +100,7 @@ export class PlayArtOverlay {
       const hl = L.head ? Math.min(w * 3.2, Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
       let total = 0, run = 0;
       for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
-      const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : 0.95);
+      const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : L.alpha ?? 0.95);
       if (!L.dashed) knob(pts[0], w * 1.1, h, alphaAt(0));
       for (let i = 1; i < pts.length; i++) {
         let p = pts[i - 1], q = pts[i];

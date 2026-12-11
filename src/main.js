@@ -830,7 +830,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debug hooks for automated testing.
-window.__g27 = { screens, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
+window.__g27 = { screens, playcall, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
  get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..

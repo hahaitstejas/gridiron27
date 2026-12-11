@@ -82,6 +82,7 @@ export class PlayCallScreen {
       // Recent: the last plays you called this game (newest first).
       const recent = (this.session.recentOff?.[this.team] || []).filter((p) => p && !/^st_/.test(p.id));
       if (recent.length) tabs.push({ name: 'Recent', plays: recent.slice(0, 9) });
+      tabs.push(...offenseGroups(listOffPlays()));
       const fams = new Map();
       if (listOffPlays().some((p) => p.custom)) fams.set('My Plays', new Map()); // the user's plays, right after Suggested
       for (const p of listOffPlays()) {
@@ -110,6 +111,9 @@ export class PlayCallScreen {
     } else {
       tabs.push({ name: 'Suggested', plays: this.suggestions() });
       tabs.push({ name: '★ Starred', plays: this.starred() });
+      const recent = (this.session.recentDef?.[this.team] || []).filter((p) => p && !/^st_/.test(p.id));
+      if (recent.length) tabs.push({ name: 'Recent', plays: recent.slice(0, 9) });
+      tabs.push(...defenseGroups(listDefPlays()));
       const fams = new Map();
       if (listDefPlays().some((p) => p.custom)) fams.set('My Plays', new Map()); // the user's defenses first
       for (const p of listDefPlays()) {
@@ -151,7 +155,7 @@ export class PlayCallScreen {
   groups() {
     const out = [];
     for (const t of this.tabs) {
-      if (t.plays) out.push({ name: t.name, family: t.name, plays: t.plays, special: !!t.special });
+      if (t.plays) out.push({ name: t.name, family: t.family || t.name, plays: t.plays, special: !!t.special });
       else if (t.name === 'My Plays') out.push({ name: 'My Plays', family: 'My Plays', plays: [...t.formations.values()].flat() });
       else for (const [fid, plays] of t.formations) {
         const f = this.side === 'offense' ? getOffFormation(fid) : getDefFormation(fid);
@@ -309,3 +313,59 @@ export class PlayCallScreen {
     this.g = i; this.page = 0; this.render();
   }
 }
+
+// Play-call groups by type and by concept (Dec 2026, the owner's reference, our own grouping): next to the formation strip, so a
+// call can be found by what it does. Trick plays and custom plays stay in their own groups.
+const INSIDE = new Set(['Inside Zone', 'Power', 'Dive', 'Counter', 'Iso', 'Draw', 'Sneak']);
+const OUTSIDE = new Set(['Outside Zone', 'Toss']);
+export function offenseGroups(plays) {
+  const pool = plays.filter((p) => !p.trick && !p.custom && !p.hail);
+  const type = (p) => {
+    if (p.type === 'run') {
+      if (p.rpo || ['read', 'speed_option'].includes(p.run?.style) || /option|QB|RPO|Read/i.test(p.concept)) return 'Options & RPO';
+      if (INSIDE.has(p.concept)) return 'Inside Runs';
+      if (OUTSIDE.has(p.concept) || ['pitch', 'jet'].includes(p.run?.style)) return 'Outside Runs';
+      return 'Inside Runs';
+    }
+    if (p.screen || /Screen/.test(p.concept)) return 'Screens';
+    if (p.pa || p.boot) return 'Play Action';
+    return (p.dropback ?? 5) <= 3 ? 'Quick Pass' : 'Dropback';
+  };
+  const out = [];
+  for (const name of ['Quick Pass', 'Dropback', 'Play Action', 'Screens', 'Inside Runs', 'Outside Runs', 'Options & RPO']) {
+    const ps = pool.filter((p) => type(p) === name);
+    if (ps.length) out.push({ name, family: 'Play Type', plays: ps });
+  }
+  const by = new Map();
+  for (const p of pool) if (p.type === 'pass' && !p.screen) { if (!by.has(p.concept)) by.set(p.concept, []); by.get(p.concept).push(p); }
+  for (const [name, ps] of [...by].sort((a, b) => a[0].localeCompare(b[0]))) if (ps.length >= 3 && name !== 'Play Action') out.push({ name, family: 'Concept', plays: ps });
+  return out;
+}
+
+/** The coverage shell a defense plays, read from its name and assignments (Cover 0 ... Cover 6, Prevent). */
+export function shellName(p) {
+  const n = p.name;
+  if (/prevent/i.test(n)) return 'Prevent';
+  if (/tampa/i.test(n)) return 'Tampa 2';
+  if (/quarters|cover 4/i.test(n)) return 'Quarters';
+  const m = n.match(/(?:cover|blitz|zone|pressure|fire)\s*([0-6])/i);
+  if (m) return m[1] === '4' ? 'Quarters' : `Cover ${m[1]}`;
+  const deep = Object.values(p.assign || {}).filter((a) => /^zone:deep/.test(a)).length;
+  return p.coverage === 'man' ? (deep ? 'Cover 1' : 'Cover 0') : deep >= 3 ? 'Cover 3' : deep === 2 ? 'Cover 2' : 'Cover 3';
+}
+export function defenseGroups(plays) {
+  const pool = plays.filter((p) => !p.custom);
+  const rushers = (p) => Object.values(p.assign || {}).filter((a) => a === 'rush' || a === 'blitz').length;
+  const type = (p) => (rushers(p) >= 5 || p.blitz) ? (p.coverage === 'man' ? 'Man Blitz' : 'Zone Blitz') : p.coverage === 'man' ? 'Man' : 'Zone';
+  const out = [];
+  for (const name of ['Zone', 'Man', 'Zone Blitz', 'Man Blitz']) {
+    const ps = pool.filter((p) => type(p) === name);
+    if (ps.length) out.push({ name, family: 'Play Type', plays: ps });
+  }
+  for (const name of ['Cover 0', 'Cover 1', 'Cover 2', 'Tampa 2', 'Cover 3', 'Quarters', 'Cover 6', 'Prevent']) {
+    const ps = pool.filter((p) => shellName(p) === name);
+    if (ps.length) out.push({ name, family: 'Coverage', plays: ps });
+  }
+  return out;
+}
+

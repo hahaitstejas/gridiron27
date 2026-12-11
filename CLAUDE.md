@@ -182,6 +182,11 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - Play-call screen (`ui/playcall.js`): a formation strip (LB/RB; Suggested, My Plays, every formation by family, Special
   Teams; ▲▼ jumps a family), three big dark diagrams per page (◀▶ pages) picked with X / A / Y, PASS/RUN (ZONE/MAN)
   badges and per-game `session.callStats` ("N CALLS | avg yds"); RT flips, View = timeout.
+  Groups by what a play does (Dec 2026, the owner's reference, our own grouping; playcall.js `offenseGroups` / `defenseGroups`): after
+  Suggested / Starred / Recent (offense `session.recentOff`, defense `session.recentDef`) come Play Type (offense: Quick Pass, Dropback,
+  Play Action, Screens, Inside Runs, Outside Runs, Options & RPO; defense: Zone, Man, Zone Blitz, Man Blitz) and Concept (each pass
+  concept with 3+ plays) / Coverage (`shellName`: Cover 0 / 1 / 2, Tampa 2, Cover 3, Quarters, Cover 6, Prevent), then the formations.
+  Cards name the formation under the play. ▲▼ jumps between these families.
 - Playbook size (UPDATE 6.0): 300 offensive / 300 defensive plays. `node tools/genplays.mjs` builds the "g_" plays into
   offense.json / defense.json from concept tables (16 pass concepts by alignment: o1 / o2 / o3 = outermost to inner receiver on the
   strong side, a tag on the weak side; 6 runs both ways; 8 coverage shells x 10 pressures, man coverage puts nickel backs / spare

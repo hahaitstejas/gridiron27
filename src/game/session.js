@@ -299,7 +299,10 @@ export class GameSession {
       // 2-player: a special-teams call brings the other human's matching unit on automatically.
       if (this.isHuman(this.defTeam) && !this.choice.def && (this.match.phase === 'kickoff' || defenseForSpecial(play))) this.choice.def = this.cpuDefenseFor(play);
       if (this.twoPlayer && this.isHuman(this.defTeam) && !this.choice.def) this.defClock = DEF_CALL_T;
-    } else { this.choice.def = play; this.defClock = null; (this.lastDef ||= {})[team] = play; }
+    } else {
+      this.choice.def = play; this.defClock = null; (this.lastDef ||= {})[team] = play;
+      if (!/^st_/.test(play.id)) { const r = (this.recentDef ||= {})[team] ||= []; const i = r.indexOf(play); if (i >= 0) r.splice(i, 1); r.unshift(play); r.length = Math.min(r.length, 9); }
+    }
     this.hurry = false;
   }
 

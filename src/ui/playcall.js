@@ -6,6 +6,7 @@ import { hurryUp, chooseOffense, chooseDefense } from '../ai/playcaller.js';
 import { downText, yardLineText, clockText } from '../game/match.js';
 import { fgDistance } from '../sim/kicking.js';
 import { bothTriggers, personnelOf, DEF_CALL_T } from '../game/session.js';
+import { pressureOf } from '../data/pressure.js';
 import { RNG } from '../core/rng.js';
 
 // Console-style play call: tabs (LB/RB) -> formation -> play. X flips (offense), View = timeout.
@@ -36,6 +37,7 @@ export class PlayCallScreen {
     this.onPick = onPick;
     this.side = this.sideFor(session);
     this.flipped = false;
+    this.pressure = false;
     this.tabs = this.buildTabs();
     this.list = this.groups();
     this.g = 0;
@@ -219,6 +221,7 @@ export class PlayCallScreen {
       `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; ◀▶ more plays &nbsp; ▲▼ group &nbsp; <b class="btn X">X</b> <b class="btn A">A</b> <b class="btn Y">Y</b> call play &nbsp; <b class="btn LB">LT</b>+<b class="btn A">A</b> star` +
       (this.side === 'offense' ? ` &nbsp; <b class="btn RB">RT</b> flip${this.flipped ? ' (on)' : ''}` : '') +
       (this.side === 'offense' && this.session.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned ? ` &nbsp; <b class="btn LB">LS</b> no huddle${s.twoPlayer ? '' : ` (${this.session.lastOffPlay.name})`}` : '') +
+      (this.side === 'defense' ? ` &nbsp; hold <b class="btn RB">RT</b> pressure` : '') +
       ` &nbsp; <b class="btn view">View</b> / <b class="btn LB">LT</b>+<b class="btn RB">RT</b> timeout (${m.timeouts[this.team]})` });
     // 2 players: split screen (UPDATE 5.5, the user's call): each player's panel is always fully visible, away on top,
     // home at the bottom, both calling at once; no cover / look-away.
@@ -232,14 +235,15 @@ export class PlayCallScreen {
     const p = flip ? mirrorOffPlay(p0) : p0;
     let art;
     if (/^st_/.test(p.id) && !p.fake) art = specialArt(p.name, cw, ch, true);
-    else art = this.side === 'offense' ? offenseArt(p, cw, ch, true) : defenseArt(p, cw, ch, true);
+    else art = this.side === 'offense' ? offenseArt(p, cw, ch, true) : defenseArt(p, cw, ch, true, !!this.pressure);
     const kind = this.side === 'defense' ? (p.coverage === 'man' ? 'MAN' : 'ZONE') : p.type === 'pass' ? 'PASS' : p.type === 'run' ? 'RUN' : 'KICK';
     const cs = this.session.callStats?.[p0.id.replace(/__flip$/, '')];
     const stats = `${cs?.n || 0} CALLS | ${cs?.n ? (cs.yds / cs.n).toFixed(1) : '0.0'} AVG YDS`;
     const sub = /^st_/.test(p.id) ? (p.type === 'fg' ? `${fgDistance(this.session.match.phase === 'try' ? 85 : this.session.match.yardLine)} yd attempt` : 'Special teams')
       : this.side === 'offense' ? getOffFormation(p.formation).name : getDefFormation(p.formation).name;
+    const pr = this.pressure && this.side === 'defense' && !/^st_/.test(p.id) ? pressureOf(p) : null;
     const card = el('div.pc2-card', { style: { width: cw + 'px' } },
-      el('div.pc2-art', {}, art, el('div.pc2-meta', {}, el(`span.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span.pc2-stats', { text: stats }))),
+      el('div.pc2-art', {}, art, pr ? el('div.pc2-pressure', { text: pr.label }) : null, el('div.pc2-meta', {}, el(`span.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span.pc2-stats', { text: stats }))),
       el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div', {}, el('div.pc2-name', { text: p.name.toUpperCase() }), el('div.pc2-sub', { text: sub.toUpperCase() })),
         /^st_/.test(p0.id) ? null : el(`span.pc2-star${isStarred(this.side, p0.id) ? '.on' : ''}`, { text: isStarred(this.side, p0.id) ? '★' : '☆' })));
     card.play = p0;
@@ -286,6 +290,11 @@ export class PlayCallScreen {
     if (f.pressed.View || bothTriggers(f)) { this.rtHeld = true; if (this.onTimeout) this.onTimeout(this.team); else this.session.callTimeout(this.team); this.render(); return; }
     const rt = f.rt > 0.6;
     if (rt && !this.rtHeld && this.side === 'offense' && !f.down?.LT) { this.flipped = !this.flipped; this.render(); } // LT held: that's the timeout combo
+    // Defense: hold RT = show each card's pressure (rushers / blitzers bold red, drops faded); release = the normal diagram.
+    if (this.side === 'defense') {
+      const want = rt && !f.down?.LT && f.lt <= 0.6;
+      if (want !== !!this.pressure) { this.pressure = want; this.render(); }
+    }
     this.rtHeld = rt;
     if (f.pressed.LS && this.side === 'offense' && this.onNoHuddle) {
       // Online: the no-huddle goes out as a command (both computers run it on the same tick).

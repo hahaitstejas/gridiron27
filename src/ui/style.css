@@ -440,6 +440,7 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 .pc2-art { position: relative; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); border: 2px solid rgba(255, 255, 255, 0.06); transition: border-color 0.1s, transform 0.1s; }
 .pc2-card:hover .pc2-art { border-color: var(--gold); transform: translateY(-2px); }
 .pc2-art canvas { display: block; }
+.pc2-pressure { position: absolute; left: 0; right: 0; top: 0; padding: 5px 8px; font: 800 13px var(--fc); letter-spacing: 1.2px; color: #ff6a6a; background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent); }
 .pc2-meta { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), transparent); }
 .pc2-kind { font: 900 12px var(--fc); letter-spacing: 1px; padding: 3px 8px; border-radius: 3px; color: #fff; }
 .pc2-kind.pass { background: #2346c9; } .pc2-kind.run { background: #d0244a; } .pc2-kind.kick { background: #5a6070; }

@@ -47,11 +47,11 @@ function setup(w, h, dark = false) {
   return { c, g, P: (down, lat) => [w / 2 + lat * sx, losY - down * sy], sx, sy, w, h };
 }
 
-function arrow(g, pts, color, dashed = false, head = true) {
+function arrow(g, pts, color, dashed = false, head = true, lw = 2) {
   if (pts.length < 2) return;
   g.strokeStyle = color;
   g.fillStyle = color;
-  g.lineWidth = 2;
+  g.lineWidth = lw;
   g.setLineDash(dashed ? [4, 3] : []);
   g.beginPath();
   g.moveTo(pts[0][0], pts[0][1]);
@@ -133,8 +133,9 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
 }
 
 /** Defensive play diagram: zones, man assignments, rushers and blitzers. */
-export function defenseArt(play, w = 210, h = 120, dark = false) {
-  const key = `d:${play.id || play.formation}:${w}x${h}:${dark}`;
+/** `pressure` (hold on the play-call screen): rushers / blitzers bold red, zone drops and man shells faded. Its own cache key. */
+export function defenseArt(play, w = 210, h = 120, dark = false, pressure = false) {
+  const key = `d:${play.id || play.formation}:${w}x${h}:${dark}${pressure ? ':p' : ''}`;
   if (cache.has(key)) return cloneCanvas(cache.get(key));
   const f = getDefFormation(play.formation);
   const { c, g, P, sx, sy } = setup(w, h, dark);
@@ -142,6 +143,7 @@ export function defenseArt(play, w = 210, h = 120, dark = false) {
   for (const p of f.players) {
     const [x, y] = P(p.at[0], p.at[1]);
     const a = assign[p.s] || '';
+    g.globalAlpha = pressure && !(a === 'rush' || a === 'blitz') ? 0.22 : 1;
     if (a.startsWith('zone:')) {
       const z = ZONES[a.slice(5)];
       if (z) {
@@ -151,7 +153,9 @@ export function defenseArt(play, w = 210, h = 120, dark = false) {
         arrow(g, [[x, y], [zx, zy]], 'rgba(255,255,255,0.55)', true, false);
       }
     } else if (a === 'rush' || a === 'blitz') {
-      arrow(g, [[x, y], P(Math.min(-3, p.at[0] - 5), p.at[1] * 0.5)], a === 'blitz' ? '#ff3b3b' : '#ff9b9b');
+      const tip = P(Math.min(-3, p.at[0] - 5), p.at[1] * 0.5);
+      if (pressure) arrow(g, [[x, y], tip], a === 'blitz' ? '#ff2a2a' : '#ff5a5a', false, true, a === 'blitz' ? 5 : 4);
+      else arrow(g, [[x, y], tip], a === 'blitz' ? '#ff3b3b' : '#ff9b9b');
     } else if (a.startsWith('man:')) {
       const rule = a.slice(4);
       const lat = { L1: -18, L2: -9, L3: -5, R1: 18, R2: 9, R3: 5, RB: -1.5, TE: 3.9 }[rule] ?? 0;
@@ -161,6 +165,7 @@ export function defenseArt(play, w = 210, h = 120, dark = false) {
       arrow(g, [[x, y], P(2, 0)], '#ff9df5', true);
     }
   }
+  g.globalAlpha = 1;
   for (const p of f.players) {
     const [x, y] = P(p.at[0], p.at[1]);
     g.strokeStyle = '#ffffff';

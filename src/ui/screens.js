@@ -1,6 +1,7 @@
 import { injuryLine } from '../franchise/health.js';
 import { UNIFORM_NAMES, UNIFORM_KINDS, uniformFor, uniformsClash, isDark as uniDark } from '../data/uniforms.js';
 import { passerRating } from '../game/boxscore.js';
+import { playerOfGame } from '../game/potg.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
 import { el } from './nav.js';
 import { setVolumes } from '../audio/audio.js';
@@ -1151,6 +1152,17 @@ export class Screens {
         ['DEF', ps.filter((x) => x.team === team).sort((x, y) => (y.tackles + y.sacks * 3 + y.defInt * 4) - (x.tackles + x.sacks * 3 + x.defInt * 4))[0], (x) => [x.tackles ? `${x.tackles} tkl` : '', x.sacks ? `${x.sacks} sack` : '', x.defInt ? `${x.defInt} INT` : ''].filter(Boolean).join(' · ') || '—']];
       return el('div.pg-leaders', {}, ...rows.map(([k, x, f]) => { const p = x && pl(team, x.rid); return el('div.pg-lead', {}, el('small', { text: k }), el('b', { text: p ? `${p.first[0]}. ${p.last}` : '—' }), el('span', { text: x ? f(x) : '' })); }));
     };
+    // Player of the Game card (final screen only): face, team color, name, position and stat line.
+    const potgCard = () => {
+      const g = halftime ? null : playerOfGame(m);
+      if (!g) return null;
+      const p = pl(g.team, g.rid), t = m.teams[g.team];
+      return el('div.pg-potg', { style: { '--tc': t.colors.primary } },
+        ...[p && faceImg(p, 'pg-potg-face')].filter(Boolean),
+        el('div.pg-potg-txt', {}, el('small', { text: 'PLAYER OF THE GAME' }), el('b', { text: g.name.toUpperCase() }),
+          el('span', { text: `${g.pos} · ${t.abbr}` }), el('em', { text: g.line })),
+        el('div.pg-logo.small', {}, logoCanvas(t.logo, 48)));
+    };
     // Right panel.
     const quarters = () => {
       const bq = m.byQuarter || [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
@@ -1224,6 +1236,7 @@ export class Screens {
             el('div.pg-num', {}, el('small', { text: halftime ? 'HALFTIME' : m.ot ? 'FINAL / OT' : 'FINAL' }),
               el('b', { html: `<span class="${m.score[1] < m.score[0] ? 'lose' : ''}">${m.score[1]}</span><i>-</i><span class="${m.score[0] < m.score[1] ? 'lose' : ''}">${m.score[0]}</span>` })),
             teamHead(h, true)),
+          potgCard(),
           el('div.pg-qbs', {}, qbCard(1, false), qbCard(0, true)),
           el('div.pg-leadrow', {}, leaders(1), leaders(0))),
         right),

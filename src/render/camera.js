@@ -62,9 +62,11 @@ export class CameraRig {
       case 'art':
         // Play art (hold RT at the line): pulled up and back so every route and the whole defense is in view.
         // (Dec 2026, the owner: "RT goes too up") the reference holds the broadcast angle, just a little higher and further back.
-        p.set(focus.x - dir * 13.5, 9.6, fz * 0.6);
-        l.set(focus.x + dir * 9.5, 0, fz * 0.7);
-        fov = 52;
+        // (Dec 11, the owner: height good, but see every player and the deep back): wider and further back, aimed lower.
+        // Checked with a scratch script: all 22 in frame above the scorebug on several snaps.
+        p.set(focus.x - dir * 17.5, 9.6, fz * 0.6);
+        l.set(focus.x + dir * 5, 0, fz * 0.7);
+        fov = 62;
         break;
       case 'follow':
         p.set(focus.x - dir * 7, 3.2, fz + (extra.side ?? 3));

@@ -235,7 +235,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   strokes around the ellipse that brighten and fade around the loop (each its own phase), a soft glow band, almost no fill; deep = blue,
   hook / curl = lime, flats = teal (`ART_COLORS.flat`); a zone defender gets a thin bar toward his zone's middle that brightens toward it
   (`fade: true`); rushers get short salmon lines with no head (blitzers red with a head). Zone names (`#zonelabels`) are big two-line
-  condensed white letters. The RT camera (`art`) is only a little above the broadcast angle (13.5 back, 9.6 up; it was 24 / 34). Check:
+  condensed white letters. The RT camera (`art`) is only a little above the broadcast angle (17.5 back, 9.6 up, looking 5 ahead, 62 deg: all 22 players and a deep back in view; it was 24 / 34). Check:
   a scratchpad script that builds `playArt(sim, team)` at the line, swaps in a zone call and stubs `playArt.update` / `hud.zoneLabels`.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,

@@ -12,6 +12,11 @@ at that era's look and work up from there; still copy nothing (no names, logos, 
 Never write the reference game's name anywhere in the repo (code, comments, docs, file names): the reference pictures
 are `ref04.N` (2003 era) and `ref16.N` (2016 era), numbered like the files in the Drive folder.
 
+## Working rule from the owner (Dec 11 2026, repeated, IMPORTANT)
+When the owner says keep going / overnight / for N hours: never end the turn. No wrap-up summaries, no stopping after a commit, no
+waiting for a reply. Commit + push after each piece, then start the next piece right away. Priorities (his words): tackling first,
+then catching and being able to tell what happened on a play, then making the zones / routes look exactly like the reference shots.
+
 ## Run / test
 
 ```bash

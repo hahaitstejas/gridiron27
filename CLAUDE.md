@@ -678,6 +678,14 @@ hud.js `scoreBanner(session, word)` (`#scorebn`, CSS `.sb-*`): at the end of Q1 
 halftime card): both teams' slanted color panels with big logos and full names, records in tabs (franchise games), a dark center
 plate with END OF 1ST / HALFTIME over the score; sits above the scorebug (`placeTd(el)`), stat strips hidden while it's up.
 
+### Coordinator cut (Dec 2026, the owner's reference, our own design)
+presentation.js `makeBench` puts a coordinator (`coach: true, coord: true`) beside each head coach (same polo, his own play sheet).
+main.js: on every 5th play call (alternating the offense's OC and the defense's DC from `team.coaches`; never in hurried halves,
+sped-up, practice or watched games) `renderer.coachShot(team, 2.8)` (`boardKind` 'coach': a tight field-side shot of him) and
+`hud.coordCard(team, name, role)` (`#coordlt`, `.cr-*`: team-color band with logo and team name, the name on white, OFFENSIVE /
+DEFENSIVE COORDINATOR on a dark strip; above the scorebug, over the play-call band when that's open). Both end when the play call does.
+`PlayerRenderer` MAX is 60 for the two extra figures.
+
 ### Necks (Dec 2026)
 body.js `buildPos` (new body only): the neck between the collar (bind y ~1.82) and the skull (~1.93) is ~30% wider and its back is pushed
 out toward the helmet's back edge (around x = 0, z = 0.07): the thin MakeHuman neck left a see-through gap under the helmet from behind.

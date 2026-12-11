@@ -739,6 +739,7 @@ let boardFlash = null;
 // Touchdown sequence (the user's reference clips): ribbon / video board flash -> the scorer close-up -> a cut-away to the fans
 // going wild under the video board (renderer.crowdShot) -> the play call. `tdCut` counts down to the cut-away.
 let tdCut = null;
+let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
 let towelT = 0, towelScore = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
@@ -1457,6 +1458,19 @@ function frameBody(now) {
     if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
     else if (tdCut && (tdCut.t -= dt) <= 0) { renderer.crowdShot(tdCut.side, 2.1); tdCut = null; }
     if (renderer.boardKind === 'crowd' && renderer.boardT > 0 && session.state !== 'post') renderer.boardT = 0;
+    // Coordinator cut (Dec 2026, the owner's reference): now and then at the play call, a sideline close-up of the offense's or the
+    // defense's coordinator with his play sheet up and a name card (hud.coordCard). Never hurried, sped-up, practice or watched games.
+    if (session.state === 'playcall' && coordLast !== 'playcall' && !session.fast && !session.practice && !session.watching && speed <= 1.5
+      && m.phase === 'scrimmage' && !((m.quarter === 2 || m.quarter >= 4) && m.clock < 120) && !(renderer.boardT > 0)) {
+      coordN++;
+      if (coordN % 5 === 2) {
+        const off = coordN % 10 === 2, ti = off ? m.possession : 1 - m.possession, t = session.teams[ti], c = t.coaches?.[off ? 'oc' : 'dc'];
+        const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
+        if (name) { renderer.coachShot(ti, 2.8); hud.coordCard(t, name, off ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 2.8); }
+      }
+    }
+    if (renderer.boardKind === 'coach' && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }
+    coordLast = session.state;
     boardFrame(m, dt);
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);
     // Wide view for a human on either side, kicks included (the kicker and the rush / coverage in frame).

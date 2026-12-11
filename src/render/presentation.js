@@ -64,6 +64,10 @@ export class Presentation {
       const x = 2 * side, z = side * (HALF_WIDTH + 3.4);
       out.push({ id: 200 + out.length, team, coach: true, number: 0, skin: team * 3 + 1, height: 1.9, bulk: 0.2, state: 'active', move: null,
         x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0, cycle: 0 });
+      // The coordinator (Dec 2026): a step behind the head coach's shoulder with his own play sheet (main.js coordinator cut).
+      const cx = x + 2.2, cz = z - side * 0.5;
+      out.push({ id: 200 + out.length, team, coach: true, coord: true, number: 0, skin: team * 3 + 2, height: 1.88, bulk: 0.25, state: 'active', move: null,
+        x: cx, z: cz, px: cx, pz: cz, hx: cx, hz: cz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0.6, cycle: 0 });
     });
     // The chain crew (Dec 2026): one man on each pole and one on the down box, on the home sideline (lines.js CHAIN_Z), walking
     // with the gear between plays (renderer.js hands over where the gear is: `chainAt`).
@@ -83,7 +87,7 @@ export class Presentation {
       p.animT += dt;
       if (p.crew) { this.chainMan(p, dt); continue; }
       // The coach paces along his sideline with the ball; reserves shuffle within a couple of yards.
-      const tx = p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
+      const tx = p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) + (p.coord ? 2.2 : 0) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
       const dx = tx - p.x, dist = Math.abs(dx);
       const v = dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
       p.vx = v; p.x += v * dt;

@@ -18,7 +18,7 @@ import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_
 const SKIN = SKIN_TONES;
 const WHITE = new THREE.Color('#ffffff');
 const MUD = new THREE.Color('#4a3a28'); // muddy / grass-stained uniforms (setColors, this.dirt)
-const MAX = 56; // 22 players + 7 officials + 22 on the sidelines (+ spare)
+const MAX = 60; // 22 players + 7 officials + 24 on the sidelines (reserves, coaches, coordinators) + the chain crew (+ spare)
 
 // Proportions for a 6'2" player, in yards: the body's skeleton (render/body.js BIND, set from the MakeHuman asset at boot).
 const B = BIND;

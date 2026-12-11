@@ -322,7 +322,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn]) e?.classList.add('hidden'); clearTimeout(this._hcT); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd]) e?.classList.add('hidden'); clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -583,6 +583,26 @@ export class Hud {
     clearTimeout(this._sbA); clearTimeout(this._sbB);
     this._sbA = setTimeout(() => el.classList.add('out'), secs * 1000);
     this._sbB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, secs * 1000 + 450);
+  }
+
+  /**
+   * Coordinator lower-third (Dec 2026, the owner's reference, our own design): over the sideline cut to a coordinator, a team-color
+   * band with the logo and the team name, his name big on white, OFFENSIVE / DEFENSIVE COORDINATOR on a dark strip. null hides it.
+   */
+  coordCard(team, name, role, secs = 2.8) {
+    const el = (this._crd ||= (() => { const d = document.createElement('div'); d.id = 'coordlt'; d.className = 'hidden'; this.root.append(d); return d; })());
+    clearTimeout(this._crA); clearTimeout(this._crB);
+    if (!team) { el.classList.add('hidden'); el.classList.remove('show', 'out'); return; }
+    el.style.setProperty('--tc', team.colors?.primary || '#1f3a8a'); el.style.setProperty('--tc2', team.colors?.secondary || '#111');
+    const [first, ...rest] = String(name || 'Coordinator').split(' ');
+    el.innerHTML = `<div class="cr-band"><img src="${this.logoFor(team)}" alt=""/><span>${`${team.city || ''} ${team.name || ''}`.trim().toUpperCase()}</span></div>
+      <div class="cr-name"><small></small><b></b></div><div class="cr-role"><i></i><span>${role}</span></div>`;
+    el.querySelector('.cr-name small').textContent = first.toUpperCase();
+    el.querySelector('.cr-name b').textContent = rest.join(' ').toUpperCase() || first.toUpperCase();
+    this.placeTd(el);
+    el.classList.remove('hidden', 'show', 'out'); void el.offsetWidth; el.classList.add('show');
+    this._crA = setTimeout(() => el.classList.add('out'), secs * 1000 - 350);
+    this._crB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, secs * 1000);
   }
 
   /** Keeps the scoring graphic (or the score banner) just above the scorebug (its height differs per layout and with the league ticker). */

@@ -2410,3 +2410,26 @@ body:has(#scorebn.show) .bug-stack, body:has(#scorebn.show) #milestone { display
 .dr-card.focused { border-color: #fff; background: rgba(255,255,255,0.13); }
 .dr-result { padding: 26px 0; text-align: center; font: 700 34px var(--fo, var(--fd)); letter-spacing: 0.08em; color: #fff; }
 .dr-foot { display: flex; gap: 26px; padding: 10px 0 0; font: 600 14px var(--fo, var(--fd)); letter-spacing: 0.1em; }
+
+/* Coordinator lower-third (Dec 2026): hud.coordCard. Above the scorebug; over the play-call band when that is open. */
+#coordlt { position: fixed; left: 3.2vw; bottom: calc(var(--bug, 70px) + 1.4vw); z-index: 18; pointer-events: none; display: grid;
+  grid-template-columns: auto; width: max-content; min-width: 25vw; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.45)); }
+#coordlt.hidden { display: none; }
+body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
+#coordlt .cr-band { display: flex; align-items: center; gap: 0.7vw; padding: 0.35vw 2.4vw 0.35vw 0.8vw; width: max-content;
+  background: linear-gradient(100deg, var(--tc) 0 82%, transparent 82.2%); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+#coordlt .cr-band img { width: 2.6vw; height: 2.6vw; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
+#coordlt .cr-band span { font: 600 0.95vw/1 var(--fo); letter-spacing: 0.22em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+#coordlt .cr-name { display: flex; align-items: baseline; gap: 0.7vw; padding: 0.5vw 3vw 0.45vw 1.1vw; background: #f4f5f7; color: #0c0f16;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.4vw) 100%, 0 100%); box-shadow: inset 0.45vw 0 0 var(--tc); }
+#coordlt .cr-name small { font: 400 1.9vw/1 var(--fo); letter-spacing: 0.04em; }
+#coordlt .cr-name b { font: 700 2.6vw/1 var(--fo); letter-spacing: 0.02em; }
+#coordlt .cr-role { display: flex; align-items: center; gap: 0.6vw; padding: 0.42vw 2.2vw 0.42vw 1.1vw; width: max-content; background: #0b0e15;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1vw) 100%, 0 100%); }
+#coordlt .cr-role i { width: 0.5vw; height: 0.5vw; background: var(--tc); transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(255,255,255,0.4); }
+#coordlt .cr-role span { font: 500 0.95vw/1 var(--fb, var(--fo)); letter-spacing: 0.28em; color: #dfe3ea; }
+#coordlt.show > * { animation: crIn 0.42s cubic-bezier(.2,.8,.2,1) both; }
+#coordlt.show .cr-name { animation-delay: 0.08s; } #coordlt.show .cr-role { animation-delay: 0.16s; }
+#coordlt.out > * { animation: crOut 0.32s ease-in both; }
+@keyframes crIn { from { transform: translateX(-3vw); opacity: 0; clip-path: inset(0 100% 0 0); } to { transform: none; opacity: 1; } }
+@keyframes crOut { to { transform: translateX(-2vw); opacity: 0; } }

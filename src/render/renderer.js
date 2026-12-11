@@ -255,6 +255,8 @@ export class GameRenderer {
   /** Timeout cutaway: frame the video board on the side `side` (±1) for `secs`. */
   boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'board'; }
   /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
+  /** Coordinator cut-away (Dec 2026): a tight sideline shot of a team's coordinator with his play sheet up, from the field side. */
+  coachShot(team, secs = 2.8) { this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; }
   crowdShot(side = 1, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crowd'; }
 
   /** Touchdown light show: the stadium lights pulse for a couple of seconds. */
@@ -655,7 +657,15 @@ export class GameRenderer {
       this.boardT -= dt;
       const k = 1 - Math.max(0, this.boardT) / this.boardDur, sx = this.boardSide, st = this.stadium;
       const cam = this.rig.camera;
-      if (this.boardKind === 'crowd') {
+      const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coord && b.team === this.coachTeam);
+      if (this.boardKind === 'coach' && !co) this.boardT = 0;
+      if (co) {
+        // From the field, a little in front of him and to the side, a slow push in on his face and the sheet.
+        const s = Math.sign(co.z) || 1;
+        this.rig.setFov(21);
+        cam.position.set(co.x - 1.1 + k * 0.3, 1.85, co.z - s * (3.6 - k * 0.6));
+        cam.lookAt(co.x + 0.15, 1.62, co.z);
+      } else if (this.boardKind === 'crowd') {
         // Low on the end line, tilted up at the fans in the end-zone stands, the board above them; a slow drift across.
         this.rig.setFov(46);
         cam.position.set(sx * (st.endLineX - 7 - k * 1.5), 1.6 + k * 0.5, 17 - k * 7);

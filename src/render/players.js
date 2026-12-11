@@ -729,6 +729,21 @@ export class PlayerRenderer {
         }
       }
     }
+    // Skid (Dec 2026, render only): a diving tackler who comes down on the turf at speed slides on along his line for up to
+    // ~0.9 yd (eased in over ~0.3 s), stays there while he's down and eases back onto his sim spot as he gets up.
+    if (!official) {
+      const sk = ((this.skid ||= [])[i] ||= { ox: 0, oz: 0, tx: 0, tz: 0, vx: 0, vz: 0, was: null });
+      if (p.anim === 'tackle_dive') { sk.vx = p.vx || 0; sk.vz = p.vz || 0; }
+      if (p.anim === 'down' && sk.was === 'tackle_dive') {
+        const sp = Math.hypot(sk.vx, sk.vz), len = Math.min(0.9, sp * 0.11);
+        if (sp > 3) { sk.tx = (sk.vx / sp) * len; sk.tz = (sk.vz / sp) * len; }
+      }
+      if (p.anim !== 'down') { sk.tx = 0; sk.tz = 0; }
+      sk.was = p.anim;
+      const rate = sk.tx || sk.tz ? 9 : 4;
+      sk.ox += (sk.tx - sk.ox) * Math.min(1, dt * rate); sk.oz += (sk.tz - sk.oz) * Math.min(1, dt * rate);
+      if (Math.abs(sk.ox) + Math.abs(sk.oz) > 0.002) { x += sk.ox; z += sk.oz; }
+    }
     (this.drawnAt ||= [])[i] = { x, z, frame: this.frameNo }; // where the body is actually drawn (the hexagon follows it)
     const sc = p.height / 2.06;
     const wide = 1 + p.bulk * 0.28;

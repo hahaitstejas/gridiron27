@@ -159,6 +159,15 @@ export function updateTackles(sim, dt) {
     // Near the sideline a pursuer on the inside shoves the runner out of bounds.
     if (!d.engagement && d.state === 'active' && dist < 1.6 && Math.abs(c.z) > HALF_WIDTH - 2.2 && Math.abs(d.z) < Math.abs(c.z)) {
       c.vz += Math.sign(c.z) * 9 * dt;
+      // A9: the shove shows: the pursuer punches both hands into him (pose 'shove') and the runner
+      // staggers toward the sideline, once a play, render only.
+      if (!c.shoved && dist < 1.35 && !c.move && !c.wrap && !c.trip && !d.move && c.anim !== 'stagger') {
+        c.shoved = true;
+        d.anim = 'shove'; d.animT = 0;
+        const right = -Math.sin(c.facing) * (d.x - c.x) + Math.cos(c.facing) * (d.z - c.z);
+        c.anim = 'stagger'; c.animT = 0; c.stag = right >= 0 ? -1 : 1;
+        sim.emit('pushOut', { player: c.id, by: d.id });
+      }
     }
     let reach = 1.05;
     if (moveActive(d, 'tackle_dive')) reach = 1.8;
@@ -256,6 +265,12 @@ export function attemptTackle(sim, d, c, air) {
     if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
       d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
       d.move = null;
+    } else if (!d.engagement && d.state === 'active' && cSpeedHit(c, d) > 4 && !sim.isHumanControlled(d) && rng.next() < 0.35
+      && startMove(sim, d, 'tackle_dive')) {
+      // A11: a whiff at speed: he lunges where the runner was and lays out past him (the dive's own move and pose).
+      d.facing = Math.atan2(c.z - d.z, c.x - d.x);
+      d.tackleCd = 2;
+      sim.emit('whiff', { player: d.id, carrier: c.id });
     } else {
       d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
     }
@@ -274,6 +289,7 @@ export function attemptTackle(sim, d, c, air) {
 /** The tackle lands: momentum, the pile push, a fumble roll, flags, injuries, the pile. */
 function completeTackle(sim, d, c, o) {
   const { bigHit, stick, front, rx, rz, power } = o;
+  const runIn = Math.hypot(c.vx, c.vz); // his speed into the tackle (A7)
     // Wrap and fall forward with momentum.
     if (!o.trip) { d.anim = 'tackle'; d.animT = 0; d.state = 'down'; d.downT = 1.2; } // a trip's tackler already lies behind him
     // Momentum: the pair moves together, weighted by size. A head-on hit stops the runner (or drives him back
@@ -322,6 +338,25 @@ function completeTackle(sim, d, c, o) {
       if (late) addFoul(sim, 'unr_def', late.team, late, { spotX: c.x });
     }
     sim.tackleCarrier(c, d, power);
+    // A3 hip drag: he's swung round toward the tackler by the hips (facing turns ~90-120 deg over the fall) and goes down on
+    // that side, a little forward. fallDir is in his own frame, so the ball spot follows the turn (carrierBallPos).
+    if (c.tstyle === 'hipdrag' && c.state === 'tackled' && !c.slideSpot) {
+      const s = Math.sign(-Math.sin(c.facing) * rx + Math.cos(c.facing) * rz) || 1; // the tackler's side (+ = facing turns toward him)
+      c.swing = s * (1.6 + sim.rng.next() * 0.5) / Math.max(0.3, c.fallT);
+      c.fallDir = { fwd: 0.35, side: s * 0.75 };
+      sim.emit('hipDrag', { player: c.id, tackler: d.id });
+    }
+    // A7: a runner going downhill who is stronger than the man in front of him falls forward through the tackle for a little
+    // extra (lean, pads over the ball): a soft head-on / angled tackle, not a big hit. The spot follows the fall.
+    else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && front > 0.3 && runIn > 3 && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {
+      const edge = sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 + c.bulk * 12 - (sim.R(d, 'strength') * 0.5 + sim.R(d, 'tackling') * 0.5 + d.bulk * 12);
+      if (sim.rng.next() < clamp(0.45 + edge * 0.012, 0.12, 0.75)) {
+        const td = sim.teamDir(c.team), side = c.fallDir?.side ?? 0;
+        c.fallDir = { fwd: 0.9, side: clamp(side, -0.35, 0.35) };
+        c.vx = c.vx * 0.5 + td * (1.2 + runIn * 0.12);
+        sim.emit('fallForward', { player: c.id, tackler: d.id });
+      }
+    }
     // Injuries (off unless the session sets an injury rate).
     const rate = sim.cfg.injuryRate || 0;
     if (rate > 0) {
@@ -384,7 +419,12 @@ export function updateWrap(sim, dt) {
     releaseWrapper(d);
     d.state = 'down'; d.downT = 1.2; d.anim = 'tackle'; d.animT = 0.25;
     if (finisher) { finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
-      finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5; }
+      finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5;
+      // A5: the second man hits the pile running: his shove moves the pair half a yard to a yard his way.
+      const ux = c.x - finisher.x, uz = c.z - finisher.z, ul = Math.hypot(ux, uz) || 1;
+      const shove = clamp(1.2 + Math.hypot(finisher.vx, finisher.vz) * 0.25, 1.2, 3.2);
+      c.vx += (ux / ul) * shove; c.vz += (uz / ul) * shove;
+      sim.emit('gangPush', { player: c.id, by: finisher.id }); }
     // He falls the way he was driving (forward progress): a fresh read of the angle for the fall.
     completeTackle(sim, d, c, { ...w.o, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25) });
   }
@@ -430,16 +470,30 @@ export function updateTrip(sim, dt) {
 
 function releaseWrapper(p) { p.wrapOn = null; if (p.downT > 2) p.downT = 1.2; if (p.tackleCd > 2) p.tackleCd = 1; }
 
-/** Gang tackle: defenders arriving at the pile dive on (visual: the play is over unless the ball came out). */
+/**
+ * Gang tackle: defenders arriving at the pile dive on (visual: the play is over unless the ball came out). A14: at the goal
+ * line or on short yardage (inside 2.5 of the goal or the line to gain, near the line of scrimmage) it's a pile: more of
+ * the defense and the runner's own linemen / backs pushing behind him land on it too.
+ */
 function pileOn(sim, c, d) {
+  const td = sim.teamDir(c.team);
+  const toGoal = GOAL_X - c.x * td, toLine = sim.firstDownX != null && c.team === sim.offIdx ? (sim.firstDownX - c.x) * td : 99;
+  const scrum = (toGoal < 2.5 || Math.abs(toLine) < 2) && Math.abs(sim.toLocal(c.x, c.z).down) < 3 && !sim.kick;
+  let mates = 0;
   for (const o of sim.players) {
-    if (o === d || o.team === c.team || o.state !== 'active' || o.engagement) continue;
+    if (o === d || o.state !== 'active' || o.engagement) continue;
     const dist = Math.hypot(o.x - c.x, o.z - c.z);
-    if (dist > 2.4 || sim.rng.next() > 0.6) continue;
+    if (o.team === c.team) {
+      // His own men pile in only behind / beside him in a scrum.
+      const behind = ((o.x - c.x) * td) < 0.6;
+      if (!scrum || o === c || !behind || dist > 2.2 || sim.rng.next() > 0.55) continue;
+      mates++;
+    } else if (dist > (scrum ? 2.8 : 2.4) || sim.rng.next() > (scrum ? 0.85 : 0.6)) continue;
     o.anim = 'tackle'; o.animT = 0; o.tstyle = o.id % 2 ? 'low' : 'gang';
     o.state = 'down'; o.downT = 1.2;
     o.vx = (c.x - o.x) * 2 + c.vx * 0.5; o.vz = (c.z - o.z) * 2 + c.vz * 0.5;
   }
+  if (mates) sim.emit('scrum', { player: c.id, mates });
 }
 
 /** Hurt a player: he finishes this play, then the session keeps him out (see game/session.js). */

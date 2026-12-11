@@ -9,11 +9,15 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +proce
 const G = arg('--games', 6), Q = arg('--quarter', 15), SEED = arg('--seed', 1);
 const teams = generateLeagueRosters(defaultTeams(), 7);
 const log = [];
+const EV = { bigHit: 0, pushOut: 0, gangPush: 0, whiff: 0, fallForward: 0, hipDrag: 0, scrum: 0, brokenTackle: 0 };
 for (let g = 0; g < G; g++) {
   const s = new GameSession({ teams: [teams[(g * 3) % 32], teams[(g * 3 + 7) % 32]], settings: { quarterMinutes: Q }, humanTeam: null, seed: SEED * 1000 + g, fast: true });
   let last = null, ticks = 0;
   while (s.state !== 'over' && ticks < 4e6) {
     s.tick(1 / 60, null); ticks++;
+    for (const e of s.events) {
+      if (e.type in EV) EV[e.type]++;
+    }
     if (s.sim !== last) { if (last?.tackleLog) log.push(...last.tackleLog); last = s.sim; }
   }
   if (last?.tackleLog) log.push(...last.tackleLog);
@@ -35,4 +39,5 @@ const all = log.filter((e) => e.yac != null);
 console.log(`all yac ${(all.reduce((a, e) => a + e.yac, 0) / (all.length || 1)).toFixed(2)} yd`);
 const open = log.filter((e) => e.yac == null).length;
 const perCarrier = new Map(); for (const e of log) { const k = e.x0 + ':' + e.carrier; perCarrier.set(k, (perCarrier.get(k) || 0) + 1); }
+console.log('per game: ' + Object.entries(EV).map(([k, n]) => `${k} ${(n / G).toFixed(1)}`).join(', '));
 console.log(`open entries ${open}, repeats ${[...perCarrier.values()].filter((n) => n > 1).length}`);

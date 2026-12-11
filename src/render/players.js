@@ -1430,7 +1430,7 @@ function unpackPose(a, p) {
 
 // ---------- Procedural poses ----------
 const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-tick position changes
-const BRACE_NO = new Set(['trip', 'stagger', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
+const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)
 let TSTYLE = null;
@@ -2111,6 +2111,14 @@ function computePose(p, time, sim) {
       const cock = Math.min(1, t / 0.1), punch = Math.min(1, Math.max(0, (t - 0.08) / 0.12));
       a.pitch = 0.9 + 0.6 * punch; a.elbow = 1.7 * cock * (1 - punch) + 0.05; a.out = 0.35; a.twist = 0;
       pose.twist = side * 0.35 * punch; pose.rootRoll = -side * 0.22 * punch; pose.lean = 0.35; pose.head = -0.2; pose.crouch = -0.08;
+      break;
+    }
+    case 'shove': {
+      // A9: a pursuer drives both hands into the runner's near side to push him out (chest up, arms punching out and locking).
+      runLegs(Math.min(1, run));
+      const k = Math.min(1, t / 0.12);
+      for (const a of pose.arms) { a.pitch = 0.7 + 0.75 * k; a.elbow = 1.5 * (1 - k) + 0.15; a.out = 0.2; a.twist = 0; }
+      pose.lean = 0.45 * k; pose.crouch = -0.1; pose.head = -0.1;
       break;
     }
     case 'truck': {

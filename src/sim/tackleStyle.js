@@ -17,6 +17,7 @@ export const STYLES = {
   wrap: { render: 'form', wrap: true }, // hangs on while the runner drives (A1)
   gang: { render: 'form' },          // the second man finishing a wrap
   trip: { render: 'low', trip: true }, // A2: a dive from behind / the side clips his feet; he stumbles a step or two, then falls
+  hipdrag: { render: 'drag', swing: true }, // A3: from the side, grabs the hips and swings him round as he goes down
 };
 
 /** What the tackle looks like before anyone decides how it goes: angle, speeds, field position, help. */
@@ -52,6 +53,7 @@ export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   if (sit.hit) return 'shoulder';
   if (wrapOk && rng.next() < wrapP) return 'wrap';
   if (sit.angle === 'behind') return 'drag';
+  if (sit.angle === 'side' && sit.runSpeed > 2.5 && sit.toSideline > 1.5 && rng.next() < 0.6) return 'hipdrag';
   if (sit.angle === 'front' && sit.close > 10 && sit.runSpeed > 4.5) return 'shoulder'; // a true collision, both at speed
   return rng.next() < 0.3 ? 'low' : 'form';
 }

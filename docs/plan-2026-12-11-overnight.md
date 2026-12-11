@@ -51,23 +51,23 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | A1 | Wrap-up tackles (runner drives on with the tackler hanging on) | done |
 | A2 | Ankle / shoestring trip: a diving tackler from behind clips the feet, runner stumbles 1-2 steps and falls forward | done |
-| A3 | Hip drag: from the side, the tackler swings the runner around by the hips (runner rotates as he falls) | |
+| A3 | Hip drag: from the side, the tackler swings the runner around by the hips (runner rotates as he falls) | done (filmed) |
 | A4 | High wrap / shoulder-pad yank on a runner in the open from behind (horse-collar look, no foul unless the rule fires) | |
-| A5 | Gang tackle push: a second defender into a wrap adds a shove (the pile moves 0.5-1 yd) | |
+| A5 | Gang tackle push: a second defender into a wrap adds a shove (the pile moves 0.5-1 yd) | in, film pending |
 | A6 | Stumble recovery: a glancing hit or a trip that does not finish makes the runner stagger and touch the turf with a hand, then carry on | done |
-| A7 | Runner falls forward for extra yards when tackled going downhill (lean, reach the ball out) | |
+| A7 | Runner falls forward for extra yards when tackled going downhill (lean, reach the ball out) | in, film pending |
 | A8 | Ball reach over the goal line / first-down line while falling | done |
-| A9 | Push out of bounds at the sideline: a shove, the runner stumbles out | |
+| A9 | Push out of bounds at the sideline: a shove, the runner stumbles out | done (filmed) |
 | A10 | Tackler / runner landing order: the tackler lands on top, not through him (no clipping into the body on the ground) | done |
-| A11 | Missed tackle animation: a defender who whiffs dives and lands past him | |
-| A12 | Big hit readability: a short slow-down of the animation clock on the hardest hits (render-side only) | |
+| A11 | Missed tackle animation: a defender who whiffs dives and lands past him | in, film pending |
+| A12 | Big hit readability: a short slow-down of the animation clock on the hardest hits (render-side only) | in, check at 1x pending |
 | A13 | Tackle variety stats: measure the share of each tackle style in CPU games, keep a mix | done (tools/tacklemix.mjs) |
-| A14 | Goal-line pile: short-yardage plays end in a pile with bodies pushing | |
+| A14 | Goal-line pile: short-yardage plays end in a pile with bodies pushing | in, film pending |
 
 ## B. Catching and reading the play
 | # | Item | State |
 |---|------|-------|
-| B1 | Incomplete passes: the ball keeps flying and bounces on the turf, so you see it fall | |
+| B1 | Incomplete passes: the ball keeps flying and bounces on the turf, so you see it fall | in, film pending |
 | B2 | Catch secured beat: the ball snaps into the hands, then a visible tuck to the chest before he turns | |
 | B3 | Sideline toe-tap pose (feet dragging in) on catches within a yard of the sideline | |
 | B4 | Diving catch for low / far balls (lay out, land on the belly with the ball) | |
@@ -207,3 +207,15 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 8: A8 reach (sim spot + pose + ball in the hand), ~3 a game. pose-live takes PROPS / CARRIER. Gates: sim 2000 4.69 ypc, no violations; games 20: 26.5 pts / 392 yds, 3rd down 39%, no violations; vitest 227/227; smoke clean; looked at the reach pose.
 - Batch 9 (the owner's two asks + B0 started): Community Files can share a league.csv picked from disk (`shareCsv`: applied to a copy of the current league; your own league and league info stay as they were; checked with the mock backend: the file's change uploads, the own league is untouched). Rosters hub 6th tile = Free Agents (the Manage Players table over `BOOK.freeAgents`, LB/RB = the team to sign to, A = sign / sign elsewhere / set overall / remove; releases in the editor land there; checked in the browser). B0 films so far: incomplete (ball bounces at his feet), deflection (ball pops away between receiver and defender) and catch (hands meet the ball, tuck, defender beside him) read clearly; drop is unclear (the sheet caught a punt-like cluster: re-film closer); interception and fumble still to film (their first run broke when a src edit reloaded the page). Gates: vitest 227/227, smoke clean both commits.
   Next: re-film interception / fumble / drop (b0b.sh in the scratchpad, no src edits while it runs), fix what doesn't read, then A3 / A4 / A5 / A7 / A9 / A11 / A12 / A14, G16, I6-I8.
+- Batch 10 (new session): B0 finished: drop (ball falls out of his hands), fumble (ball pops out of the arm in a crowd) and interception (defender
+  catches it at the chest beside the receiver, runs with it) read; with incomplete / deflection / catch from batch 9 every outcome reads.
+  filmstrip.mjs fixed: it gave up after one game, missed events that ended between two polls at high speed and then filmed the NEXT play,
+  and opened goal-line plays on the pylon angle; now it plays new games, slows to 1x on the event, remembers the replay from before the
+  play and forces the broadcast orbit. New tackle pieces (tackling.js / tackleStyle.js, CLAUDE.md "More tackle pieces"): A3 hip drag
+  (4% of tackles), A5 gang push, A7 fall forward, A9 shove + stagger out of bounds, A11 whiff dive, A12 big-hit slow motion (main.js
+  hitSlow), A14 goal-line / short-yardage pile; B1 livelier incompletions. tacklemix prints event counts a game (bigHit 7, pushOut 3,
+  gangPush 20, whiff 7, fallForward ~5, hipDrag 5, scrum 0.6). Gates: vitest 227/227; sim 2000 seeds 3 / 9 = 4.93 / 4.46 ypc (main 4.75 /
+  5.01), no violations; games 20: 25.6 pts / 391 yds, no violations; games 40 seed 4: 27.4 pts / 42% 3rd down vs main 28.6 / 43%; bot
+  within ~0.4 yd of main; smoke clean. Filmed hip drag and push-out (both read). Next: film A5 / A7 / A11 / A14 / B1, check A12 at 1x,
+  then B2-B16.
+

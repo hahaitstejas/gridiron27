@@ -469,7 +469,10 @@ function deflect(sim, p, mag = 1) {
 export function incomplete(sim, why) {
   const b = sim.ball;
   b.state = 'loose';
-  b.vx *= 0.3; b.vz *= 0.3; b.vy = Math.max(0.5, Math.abs(b.vy) * 0.3);
+  // B1: a pass that hits the turf skips on and kicks up (the loose-ball bounces in play.js take it from there), so you
+  // see it land and die instead of stopping dead where it came down.
+  const turf = why === 'ground' || why === 'throwaway';
+  b.vx *= turf ? 0.5 : 0.3; b.vz *= turf ? 0.5 : 0.3; b.vy = Math.max(turf ? 1.4 : 0.5, Math.abs(b.vy) * (turf ? 0.42 : 0.3));
   if (b.y < 0.12) b.y = 0.12;
   sim.emit('incomplete', { why });
   sim.whistle('incomplete');

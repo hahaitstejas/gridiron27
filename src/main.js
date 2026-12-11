@@ -938,6 +938,9 @@ function onSessionEvent(e) {
     tsim.turnCam = true; tsim.camDir = -tsim.dir; // the camera and the stick follow the new ball carrier's way
     turnFreeze = { sim: tsim, t: TURN_FREEZE };
   }
+  // A12: the hardest hits get a short slow-motion beat (game time only: the sim itself never knows), same games as the freeze.
+  if (tsim && e.type === 'bigHit' && !onlineFlow.link && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && !tsim.isKick)
+    hitSlow = { sim: tsim, t: 0 };
   renderer.presentation.onEvent(e, session);
   if (e.type === 'touchdown' && session && !session.fast) renderer.lightShow();
   // Your touchdown: the celebration wheel (RS: up Dance, left Flex, right Spike, down Team) for a couple of seconds.
@@ -1030,6 +1033,9 @@ let animTime = 0;
 // a human freezes ~1.8 s while the camera swings around behind the new ball carrier (the field he runs at in front of him,
 // the stick turned to match), then play goes on from that frame.
 let turnFreeze = null; // { sim, t }
+let hitSlow = null; // A12: { sim, t } a big hit's slow-motion beat
+const HIT_SLOW = 0.6; // s of real time: drops to 0.3x at once, eases back to full speed
+const slowK = () => (hitSlow ? 0.3 + 0.7 * Math.min(1, hitSlow.t / HIT_SLOW) ** 2 : 1);
 const TURN_FREEZE = 1.8;
 let attract = 0;
 const setCalled = new WeakSet(); // plays whose QB already called "Set!" (render-side bookkeeping, the sim stays untouched)
@@ -1156,7 +1162,7 @@ function netGame(f, dt) {
   const link = onlineFlow.link;
   if (!link) { leaveGame(); toMenu(); return; }
   const ls = link.ls, me = link.me;
-  turnFreeze = null; // no freeze frames online (the game time must stay in step)
+  turnFreeze = null; hitSlow = null; // no freeze frames / slow motion online (the game time must stay in step)
   // Paused (Menu): the game stops for both of us (no input goes out, so the other side waits and is told why).
   if (modalOpen()) { modalUpdate(f, dt); netStatus('paused'); netNote(true, 'PAUSED'); return; }
   else if (f.pressed.Menu) {
@@ -1320,7 +1326,8 @@ function frameBody(now) {
       if (skipping) input.consume();
     } else if (skipping) { skipping = false; session.fast = false; hud.skipCard(null); }
     if (turnFreeze && (turnFreeze.sim !== session.sim || (turnFreeze.t -= dt) <= 0)) turnFreeze = null;
-    const sp = turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed;
+    if (hitSlow && (hitSlow.sim !== session.sim || (hitSlow.t += dt) >= HIT_SLOW)) hitSlow = null;
+    const sp = turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK();
     acc += dt * sp;
     let steps = 0;
     // Events raised between ticks (a timeout from the play-call screen, audibles, the hard count) would otherwise be
@@ -1356,7 +1363,7 @@ function frameBody(now) {
   }
 
   // ---- Render ----
-  const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) : 0) : app === 'game' && session ? (turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed) : app === 'paused' ? 0 : 1;
+  const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) : 0) : app === 'game' && session ? (turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
   animTime += dt * animRate;
   const sim = session?.sim || null;
   if (app !== 'replay' && sim !== lastSim) {

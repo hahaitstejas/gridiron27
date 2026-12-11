@@ -1754,6 +1754,28 @@ line to gain inside 1.8 (offense only) stretches the ball out 75% of the time (`
 (the spot and the goal-line plane use it), players.js lifts the ball arm out past his helmet and `carryPoint` puts the ball in that
 hand. ~3 a game. Check: `PROPS='{"reachOut":true}' CARRIER=1 node tools/shots/pose-live.mjs R falling:0.4:HB:side`. Not in replays.
 
+More tackle pieces (Dec 11 2026, plan A3 / A5 / A7 / A9 / A11 / A12 / A14; counts per CPU game from `node tools/tacklemix.mjs`, which
+now also prints the events below):
+- Hip drag (A3, style `hipdrag`, render `drag`): a side tackle on a runner going 2.5+ yd/s away from the sideline (60% of those) swings
+  him round by the hips: `c.swing` turns his facing ~1.6-2.1 rad toward the tackler over the fall (play.js `updateTackledCarrier`) and
+  `fallDir` = { fwd 0.35, side toward the tackler }; the spot follows (fallDir is in his frame). ~4% of tackles (`hipDrag` event).
+- Gang push (A5): the second man who finishes a wrap shoves the pair his way (1.2-3.2 yd/s on top of their momentum, ~0.5-1 yd;
+  `gangPush`, ~20 a game).
+- Fall forward (A7): a soft head-on / angled tackle (not a big hit, trip or shoulder) on a runner going 3+ yd/s: he falls forward
+  through it (fallDir fwd 0.9, +1.2-2 yd/s downfield) with odds 0.45 + 0.012·(his strength / break tackle / bulk edge), 12-75%
+  (`fallForward`, ~5 a game).
+- Push out (A9): the sideline shove that already pushed runners out now shows: the pursuer's `shove` pose (both hands punching,
+  players.js; anim.js holds it 0.45 s) and the runner's `stagger` away from him, once a play (`c.shoved`, `pushOut`, ~3 a game).
+- Whiff dive (A11): a CPU defender who misses at 4+ yd/s closing speed lays out past the runner 35% of the time (the
+  `tackle_dive` move toward where the runner was, `tackleCd` 2 so it can't tackle; `whiff`, ~7 a game).
+- Big-hit beat (A12, main.js `hitSlow` / `slowK`): a `bigHit` in a game with a human (not fast, watched, sped up > 1.5x, kicks or
+  online) drops the game speed to 0.3x and eases back over 0.6 s of real time (sim ticks and the animation clock together, so
+  nothing slides). ~3 a team a game.
+- Goal-line pile (A14, `pileOn`): inside 2.5 of the goal line or 2 of the line to gain within 3 yds of the line of scrimmage, more
+  defenders land on the pile (2.8 yd, 85%) and the runner's own men behind / beside him pile in too (`scrum` event).
+- Incompletions (B1): a pass that hits the turf (or a throwaway) skips on at half its speed and kicks up (vy >= 1.4) before the
+  loose-ball bounces take over (passing.js `incomplete`).
+
 ### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
 offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):
 stay in all play (`STAY_IN` 60%: slides up to a yard to mirror the nearest unblocked defender in front, eyes on him, picks up anyone who

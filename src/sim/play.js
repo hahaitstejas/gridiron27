@@ -988,6 +988,7 @@ export class PlaySim {
     c.fallT -= dt;
     c.vx *= 0.9; c.vz *= 0.9;
     c.x += c.vx * dt; c.z += c.vz * dt;
+    if (c.swing) c.facing += c.swing * dt; // A3 hip drag: swung round by the hips as he falls
     // Reaching the ball over the goal line while going down is a touchdown.
     const bp = this.carrierBallPos(c);
     if (bp.x * this.teamDir(c.team) >= GOAL_X && Math.abs(bp.z) < HALF_WIDTH) { closeTackleLog(this, c, bp.x); this.whistle('td'); return; }

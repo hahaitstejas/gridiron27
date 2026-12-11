@@ -33,9 +33,11 @@ export function potgLine(s) {
  */
 export function playerOfGame(m) {
   let best = null;
+  const sc0 = m.score || [0, 0];
+  const winner = m.winner ?? (sc0[0] > sc0[1] ? 0 : sc0[1] > sc0[0] ? 1 : -1);
   for (const s of Object.values(m.stats.players)) {
     let sc = potgScore(s);
-    if (m.winner === s.team) sc *= 1.15;
+    if (winner === s.team) sc *= 1.15;
     if (sc <= 0) continue;
     if (!best || sc > best.sc || (sc === best.sc && (s.team < best.s.team || (s.team === best.s.team && s.rid < best.s.rid)))) best = { s, sc };
   }

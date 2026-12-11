@@ -2559,10 +2559,14 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .screen .pc-car.nav-item.focused .pcar-keys i { color: #fff !important; }
 
 /* Player of the Game card (post-game screen, src/game/potg.js): team-color left bar, face, name, stat line. */
-.pg-potg { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 8px 14px; background: rgba(255,255,255,0.07); border-left: 6px solid var(--tc, #fff); }
-.pg-potg-face { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; border: 2px solid var(--tc, #fff); background: #111; flex: 0 0 auto; }
-.pg-potg-txt { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.pg-potg-txt small { font: 500 12px var(--fd); letter-spacing: 4px; color: #aaa; }
-.pg-potg-txt b { font: 600 26px var(--fd); letter-spacing: 1px; }
-.pg-potg-txt span { color: #ccc; font-size: 15px; letter-spacing: 1px; }
-.pg-potg-txt em { font-style: normal; font-size: 18px; color: #fff; }
+.pg-potg { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 4px 12px; background: rgba(255,255,255,0.07); border-left: 6px solid var(--tc, #fff); }
+.pg-potg-face { width: 46px; height: 46px; object-fit: cover; border-radius: 50%; border: 2px solid var(--tc, #fff); background: #111; flex: 0 0 auto; }
+.pg-potg-txt { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; flex: 1 1 auto; min-width: 0; }
+.pg-potg-txt small { grid-column: 1 / -1; }
+.pg-potg-txt small { font: 500 11px var(--fd); letter-spacing: 4px; color: #aaa; }
+.pg-potg-txt b { grid-row: 2; font: 600 22px var(--fd); letter-spacing: 1px; }
+.pg-potg-txt span { grid-row: 2; color: #ccc; font-size: 14px; letter-spacing: 1px; }
+.pg-potg-txt em { grid-column: 1 / -1; font-style: normal; font-size: 16px; color: #fff; }
+.pg-center:has(.pg-potg) { gap: 8px; }
+.pg-center:has(.pg-potg) .pg-qbs { padding-top: 8px; }
+.pg-center:has(.pg-potg) .pg-qbstats { margin-top: 2px; }

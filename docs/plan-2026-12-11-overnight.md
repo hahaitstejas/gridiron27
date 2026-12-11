@@ -170,10 +170,10 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | # | Item | State |
 |---|------|-------|
 | H1 | Two-player kickoff camera (done) | done |
-| H2 | Hold-to-show stunts / blitz on play-call cards | |
+| H2 | Hold-to-show stunts / blitz on play-call cards | done |
 | H3 | Practice mode: pick any play for both sides | |
 | H4 | Franchise: weekly game plan / opponent tendencies card | |
-| H5 | Franchise: player of the game after each game | |
+| H5 | Franchise: player of the game after each game | done |
 | H6 | Career: per-game grade for your player | |
 | H7 | Post-game: highlights reel of the top 3 plays | |
 | H8 | Settings: camera height / zoom slider | |
@@ -196,3 +196,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 ## Log
 - Batch 1 (before the review): A1 wrap-ups, C1 art look, G1 FG clock, G2 edge OLB, H1 2P return camera.
+- Batch 2: merged the two subagent branches. H5 Player of the Game card (fixed: the winner bonus read a `match.winner` that does not exist; now from the score; card made compact so the leader rows fit at 1280x720). H2 hold RT on defense = pressure view (checked by drawing the cards from the modules). Gates: vitest 226/226, smoke clean. Next: A0 tackle system.

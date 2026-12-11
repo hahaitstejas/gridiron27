@@ -4,7 +4,7 @@ import { playerOfGame, potgScore } from '../src/game/potg.js';
 const blank = { passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, recYds: 0, recTD: 0,
   tackles: 0, sacks: 0, defInt: 0, ff: 0, fgMade: 0, fgAtt: 0 };
 const roster = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, first: 'Al', last: `P${i + 1}`, pos: 'QB' }));
-const match = (players, winner) => ({ winner, teams: [{ roster: roster(5) }, { roster: roster(5) }], stats: { players } });
+const match = (players, winner) => ({ score: winner === 0 ? [21, 14] : winner === 1 ? [14, 21] : [17, 17], teams: [{ roster: roster(5) }, { roster: roster(5) }], stats: { players } });
 
 describe('playerOfGame', () => {
   it('a 400-yard passer beats a 3-tackle linebacker', () => {

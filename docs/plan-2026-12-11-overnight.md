@@ -166,6 +166,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | G14 | Clock: spike / kneel edge cases, run-off after penalties in the last minute | |
 | G15 | Stat sanity check across 20 games (yards, comp %, sacks, INTs, penalties vs NFL averages) | |
 
+| G16 | Retune the pass rush now that backs protect / release (sacks ~1.6 a team-game vs NFL ~2.4) without idle backs | |
+
 ## H. Modes and UI
 | # | Item | State |
 |---|------|-------|
@@ -198,3 +200,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 1 (before the review): A1 wrap-ups, C1 art look, G1 FG clock, G2 edge OLB, H1 2P return camera.
 - Batch 2: merged the two subagent branches. H5 Player of the Game card (fixed: the winner bonus read a `match.winner` that does not exist; now from the score; card made compact so the leader rows fit at 1280x720). H2 hold RT on defense = pressure view (checked by drawing the cards from the modules). Gates: vitest 226/226, smoke clean. Next: A0 tackle system.
 - Batch 3: A0 tackle system (tackleStyle.js: situation, one style picker, style on both players and in replays, tackle log with yards after contact; A13 counter tools/tacklemix.mjs). Gates: vitest 226/226; sim 2000 (seeds 3 / 9 within noise of before: 4.57 / 4.43 ypc vs 4.60 / 4.58), bot unchanged, games 20 clean (28.8 pts, 415 yds), smoke clean. Open: fall controller / stagger (A0 step 5) comes with A2 / A6.
+- Batch 4 (the owner's notes after the restart): hard count never snaps (jump = dead-ball offsides, no flinch); FB depth chart honoured when the roster has no FB (test fails on the old code); backs in protection scan / chip / release (idle 33% -> 14%; sacks lower, G16 added). Gates: vitest 227/227 (booth test limit 30 s: a known timeout under load), sim / bot / games 20 clean, smoke clean.

@@ -352,3 +352,21 @@ describe('face photos', () => {
     expect(rows.find((r) => r.last === 'Lane' && r.first === 'Cy').face).toBe('');
   });
 });
+
+describe('fullback depth chart (Dec 2026, the owner: someone outside his top 3 played FB)', () => {
+  it('no listed FB on the roster: the player the owner put at FB plays there', async () => {
+    const { PlaySim } = await import('../src/sim/play.js');
+    const { RNG } = await import('../src/core/rng.js');
+    const { listOffPlays, getOffFormation, getDefPlay } = await import('../src/data/playbook.js');
+    const teams = generateLeagueRosters(defaultTeams(), 4);
+    const t = teams[3];
+    t.roster = t.roster.filter((p) => p.pos !== 'FB');
+    t.depth = buildDepthChart(t.roster);
+    const hb3 = t.roster.filter((p) => p.pos === 'HB').sort((a, b) => a.ovr - b.ovr)[0]; // his pick: the weakest back
+    t.depth.FB = [hb3.id];
+    const play = listOffPlays().find((p) => getOffFormation(p.formation).players.some((q) => q.p === 'FB'));
+    const sim = new PlaySim({ rng: new RNG(3), teams: [t, teams[4]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: play, defPlay: getDefPlay('43_cover3'), humanTeam: null, camDir: 1 });
+    const fbSlot = getOffFormation(play.formation).players.find((q) => q.p === 'FB').s;
+    expect(sim.players.find((p) => p.team === 0 && p.slot === fbSlot).rid).toBe(hb3.id);
+  });
+});

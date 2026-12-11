@@ -3,6 +3,7 @@ import { flightTime, predictPos, pressureOn, startThrow, maxThrowDist } from '..
 import { ROUTES } from '../data/routes.js';
 
 /** Rate how open a receiver will be when a throw arrives. Higher is better (yards of separation-ish). */
+const CK = 2.6, CKW = 1.6;
 export function evaluateTarget(sim, qb, r, kind = 'bullet') {
   const thp = sim.R(qb, 'throwPower');
   // An option route: the QB waits to see which way he breaks (just after the break he's throwing on time).
@@ -55,6 +56,8 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
     const wide = Math.abs(pred.z);
     if (wide > 17) score += 0.9; else if (wide < 11 && gain < 15) score -= 0.9;
   }
+  // A back who check-released (offense.js backProtect) is the last read: the QB works his routes first.
+  if (r.task?.checkdown && sim.t < CK) score -= CKW * (CK - sim.t);
   return { score, pred, T, dist, gain };
 }
 

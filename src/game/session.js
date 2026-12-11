@@ -523,17 +523,7 @@ export class GameSession {
       this.plays++;
       return;
     }
-    if (foul) {
-      const out = enforce(m, foul, null);
-      m.stats.team[foul.team].penalties++;
-      m.stats.team[foul.team].penYds += Math.round(Math.abs(out.newYL - m.yardLine));
-      m.applyPenalty(out, { offTeam: m.possession });
-      m.clockRunning = false;
-      this.emit('flag', { foul, outcome: out, presnap: true });
-      this.flushMessages();
-      this.enterPlaycall();
-      return;
-    }
+    if (foul) { this.presnapFlag(foul); return; }
     this.audible = null;
     const motion = !!sim.motion;
     sim.snap();
@@ -549,9 +539,24 @@ export class GameSession {
     this.plays++;
   }
 
+  /** A dead-ball foul before the snap: enforce it and go back to the play call (no play). */
+  presnapFlag(foul) {
+    const m = this.match;
+    this.audible = null;
+    const out = enforce(m, foul, null);
+    m.stats.team[foul.team].penalties++;
+    m.stats.team[foul.team].penYds += Math.round(Math.abs(out.newYL - m.yardLine));
+    m.applyPenalty(out, { offTeam: m.possession });
+    m.clockRunning = false;
+    this.emit('flag', { foul, outcome: out, presnap: true });
+    this.flushMessages();
+    this.enterPlaycall();
+  }
+
   /**
-   * Hard count (LT at the line, once per play): an eager defender may jump (offsides, a free play), rarely one
-   * of your own linemen flinches (false start). Disciplined (high awareness) defensive lines bite less.
+   * Hard count (LT at the line, once per play): an eager defender may jump = a dead-ball offsides (5 yards, the offense
+   * calls again); otherwise nothing happens. It never starts the play (the owner's rule, Dec 2026: only A snaps).
+   * Disciplined (high awareness) defensive lines bite less.
    */
   hardCount() {
     const sim = this.sim, m = this.match;
@@ -561,15 +566,12 @@ export class GameSession {
     const awr = dl.reduce((a, p) => a + p.r.awareness, 0) / Math.max(1, dl.length);
     const pJump = Math.max(0.02, Math.min(0.12, 0.05 + (70 - awr) / 300)) * (this.settings.penalties === false ? 0 : 1);
     const r = this.rng.next();
+    // The owner's rule: a hard count never starts the play. Either nothing happens or a defender jumps: a dead-ball
+    // offsides flag, 5 yards, and the offense calls again. The snap only ever comes from A.
     if (r < pJump) {
-      this.forceFoul = { type: 'offsides', team: this.defTeam, player: this.rng.pick(dl.length ? dl : sim.defense()) };
+      const foul = { type: 'offsides', team: this.defTeam, player: this.rng.pick(dl.length ? dl : sim.defense()) };
       this.emit('hardCount', { result: 'jump' });
-      this.snap();
-    } else if (r < pJump + 0.04 * (1 + crowdNoise(this.match)) * (this.settings.penalties === false ? 0 : 1)) {
-      const ol = sim.offense().filter((p) => ['LT', 'LG', 'C', 'RG', 'RT'].includes(p.slot));
-      this.forceFoul = { type: 'false_start', team: this.offTeam, player: this.rng.pick(ol) };
-      this.emit('hardCount', { result: 'flinch' });
-      this.snap();
+      this.presnapFlag(foul);
     } else this.emit('hardCount', { result: 'none' });
     return true;
   }

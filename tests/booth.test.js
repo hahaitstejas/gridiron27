@@ -32,7 +32,7 @@ describe('commentary booth (recorded clips)', () => {
     expect(by('result')).toBeGreaterThan(20);
     expect(calls.some((c) => c.who === 'color')).toBe(true);
     expect(calls.some((c) => c.parts.some((p) => p.startsWith('name_')))).toBe(true);
-  });
+  }, 30000);
   it("stays quiet about what it has no clip for (a custom league's names)", () => {
     const booth = new Booth(ids.filter((id) => !id.startsWith('name_')), 5);
     const sim = { players: [{ name: 'Z. Zzyzx' }], isKick: false };

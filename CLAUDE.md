@@ -688,8 +688,9 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
   (`b.pickT`: big INT bonus, fewer swats). `npm run bot` smartTapAggressive / RAC / Possession.
 - Defensive hot routes (Y at the line, on the controlled defender; `DEF_HOT` / `defHotRoute` in audibles.js): A blitz, X QB
   spy, Y hook zone (side by alignment), B deep middle, RB flat zone; the session rebuilds the play and keeps him controlled.
-- Hard count (`session.hardCount()`, LT at the line, once per play, not vs a human defense): ~5% a CPU lineman jumps (forced
-  `offsides` → free play; less vs high-awareness lines), 4% your own lineman false-starts.
+- Hard count (`session.hardCount()`, LT at the line, once per play, not vs a human defense): ~5% a CPU lineman jumps = a dead-ball
+  offsides (`presnapFlag`: 5 yards, back to the play call; less vs high-awareness lines), otherwise nothing. It never snaps the ball
+  (the owner, Dec 2026: only A starts the play; the old free play and your own lineman's flinch are gone).
 - Taunting (UPDATE 5.4, human.js `taunt`): a human ball carrier 3+ yds past the line holding LT high-steps with the ball held
   out (players.js: ball arm out, other arm pointing back; `carryPoint` puts the ball in that hand), at 84% speed; the ball can
   come out: per second 5% in the clear + 2.2·(closeness)² with the nearest free defender inside 6 yds (~60%/s at 3 yds).
@@ -1725,3 +1726,13 @@ players (`tstyle`) and opens a `sim.tackleLog` entry; `noteContact` marks first 
 is down or scores) fills yards after contact. players.js `tackleStyle` / `impactFor` read `tstyle` (`STYLES[k].render`), the old guess is
 only a fallback; replays carry it (replay.js PF 12). New variations (trip, hip drag, push-out...) = a row in `STYLES` + a branch in
 `pickTackleStyle`. `node tools/tacklemix.mjs --games 6`: wrap 27%, shoulder 24%, dive 16%, form 15%, drag 13%, low 6%; ~0.9 yd after contact.
+
+### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
+offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):
+stay in all play (`STAY_IN` 60%: slides up to a yard to mirror the nearest unblocked defender in front, eyes on him, picks up anyone who
+comes through the normal free-rusher pickup), chip (25% of the rest: shoves the nearest rusher a lineman is blocking, `chip` event, then
+releases) or check-release into the flat at ~1.3 s (`makeRoute` 'flat', `task.checkdown`: qb.js scores him down until 2.6 s, the last
+read). Measured: idle time 33% -> 14%. Sacks fell (2.5 -> ~1.6 a team per game, sim 8.7% -> ~5.4%): most of the old extra sacks were the
+QB holding the ball with no outlet until `plaster` collapsed the pocket. Retuning the rush for working backs is plan item G16.
+Fullback depth (same day): `place()` uses the FB depth chart whenever anyone healthy is on it; `fbFallback` only fills an empty chart
+(it used to ignore the owner's chart whenever the roster had no listed FB). Depth lists drop ids no longer on the roster.

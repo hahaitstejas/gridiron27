@@ -207,14 +207,16 @@ export class PlaySim {
     // use position groups like DE/OLB). Never pull the starting QB onto special teams.
     const qb1 = team.depth.QB?.[0];
     const byPos = (pos) => team.roster.filter((p) => p.pos === pos).sort((a, b) => b.ovr - a.ovr).map((p) => p.id);
-    // No (healthy) fullback: the 3rd/4th tight end lines up there before a halfback does (depthChart.js fbFallback).
-    const noFB = !team.roster.some((p) => p.pos === 'FB' && !used.has(p.id));
+    // No (healthy) fullback AND nobody healthy on the FB depth chart: the 3rd/4th tight end lines up there before a
+    // halfback does (depthChart.js fbFallback). The owner's chart always wins (Dec 2026: a TE / HB he put at FB used to
+    // be ignored whenever the roster had no listed FB, and someone outside his top 3 played).
+    const noFB = !team.roster.some((p) => p.pos === 'FB' && !used.has(p.id)) && !(team.depth.FB || []).some((id) => byId.has(id) && !used.has(id));
     // A 3-4 team in a four-man front: its edge OLBs play end (depthChart.js frontLists).
     const front = side === 'D' ? frontLists(team, formation) : null;
     for (const fp of formation.players) {
       const src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
       // Never the starting QB on another spot, and no quarterback returning kicks.
-      const list = src.filter((id) => fp.p === 'QB' || (id !== qb1 && !((fp.p === 'KR' || fp.p === 'PR') && byId.get(id)?.pos === 'QB')));
+      const list = src.filter((id) => byId.has(id)).filter((id) => fp.p === 'QB' || (id !== qb1 && !((fp.p === 'KR' || fp.p === 'PR') && byId.get(id)?.pos === 'QB')));
       let rp = null;
       // No-huddle: the same eleven stay on the field (nobody had time to sub).
       const keep = this.cfg.keep?.[teamIdx]?.[fp.s];

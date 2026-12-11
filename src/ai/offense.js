@@ -337,10 +337,77 @@ function passBlock(sim, p) {
       const ux = qb.x - help.x, uz = qb.z - help.z, ul = Math.hypot(ux, uz) || 1;
       seek(p, help.x + (ux / ul) * 0.8, help.z + (uz / ul) * 0.8, 0.7, 0.3);
       p.face = { x: help.x, z: help.z };
+    } else if (qb && BACKS.has(p.pos) && sim.offPlay.protKey !== 'max' && !sim.passThrown) {
+      backProtect(sim, p, qb);
     } else {
       seek(p, p.task.home.x, p.task.home.z, 0.5, 0.8);
       p.face = { x: p.x + sim.dir * 10, z: p.z };
     }
+  }
+}
+
+const BACKS = new Set(['HB', 'FB']);
+const STAY_IN = 0.6; // share of backs who stay in all play (the rest chip-and-release or check-release)
+
+/**
+ * A back kept in to protect with nobody coming (Dec 2026, the owner: "running backs don't do anything while blocking"; they
+ * stood still a third of the time): he scans from his spot, then chips the nearest rusher a lineman is blocking (a shove from
+ * the QB's side that slows him) and releases into the flat as a checkdown; with nobody to chip he check-releases at ~1.3 s.
+ */
+function backProtect(sim, p, qb) {
+  const t = p.task;
+  // (blocking.js may still fold him into a double team when he drifts onto one: that's a chip that sticks.)
+  // His job for the play, rolled once: stay in and keep working the whole way, chip then release, or check-release.
+  if (t.plan === undefined) { const r = sim.rng.next(); t.plan = r < STAY_IN ? 'stay' : r < STAY_IN + 0.25 ? 'chip' : 'release'; t.chipDone = t.plan !== 'chip'; }
+  if (!t.chipDone && sim.t > 0.45) {
+    let best = null, bd = 4.2;
+    for (const o of sim.players) {
+      const e = o.engagement;
+      if (o.team !== p.team || o === p || !e || e.b !== o || e.mode === 'run' || e.d.state !== 'active') continue;
+      const dd = Math.hypot(e.d.x - p.x, e.d.z - p.z);
+      if (dd < bd) { bd = dd; best = e.d; }
+    }
+    if (best) {
+      const ux = qb.x - best.x, uz = qb.z - best.z, ul = Math.hypot(ux, uz) || 1;
+      seek(p, best.x + (ux / ul) * 0.75, best.z + (uz / ul) * 0.75, 0.85, 0.3);
+      p.face = { x: best.x, z: best.z };
+      if (bd < 1.15) { // the chip: a shove that knocks him back a step
+        best.vx *= 0.35; best.vz *= 0.35;
+        t.chipDone = true; t.chipAt = sim.t;
+        sim.emit('chip', { player: p.id, rusher: best.id });
+      }
+      if (sim.t < 1.6) return;
+      t.chipDone = true; t.chipAt = sim.t; // never got there: release anyway
+    }
+  }
+  const releaseAt = t.plan === 'stay' ? Infinity : t.chipAt !== undefined ? t.chipAt + 0.25 : 1.3;
+  if (sim.t >= releaseAt) {
+    const side = Math.sign(sim.toLocal(p.x, p.z).lat) || (p.id % 2 ? 1 : -1);
+    p.task = sim.makeRoute(p, side > 0 ? 'flat_r' : 'flat_l');
+    p.task.checkdown = true;
+    return;
+  }
+  // Scanning: slide to mirror the nearest unblocked defender in front (a backer who might come), stepping up into the
+  // pocket, eyes on him; nobody there = he steps up beside the QB.
+  const hl = sim.toLocal(t.home.x, t.home.z);
+  let threat = null, td = 9;
+  for (const d of sim.players) {
+    if (d.team === p.team || d.engagement || d.state !== 'active') continue;
+    const dl = sim.toLocal(d.x, d.z);
+    if (dl.down < -0.5 || dl.down > 8) continue;
+    const dd = Math.hypot(d.x - qb.x, d.z - qb.z);
+    if (dd < td) { td = dd; threat = d; }
+  }
+  const step = Math.min(0.3, sim.t * 0.4);
+  if (threat) {
+    const lat = clamp(sim.toLocal(threat.x, threat.z).lat * 0.5, hl.lat - 1, hl.lat + 1);
+    const w = sim.toWorld(hl.down + step, lat);
+    seek(p, w.x, w.z, 0.55, 0.25);
+    p.face = { x: threat.x, z: threat.z };
+  } else {
+    const w = sim.toWorld(hl.down + step, hl.lat);
+    seek(p, w.x, w.z, 0.5, 0.25);
+    p.face = { x: p.x + sim.dir * 10, z: p.z };
   }
 }
 

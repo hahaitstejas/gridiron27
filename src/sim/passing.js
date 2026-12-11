@@ -63,7 +63,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
   const rng = sim.rng;
   const thp = sim.R(qb, 'throwPower');
   const tha = sim.R(qb, 'throwAccuracy');
-  let tx, tz, T;
+  let tx, tz, T, wobble = 0;
   if (kind === 'throwaway' || !rec) {
     // Throw it out of bounds toward the nearest sideline, downfield.
     const side = Math.sign(qb.z) || 1;
@@ -94,7 +94,10 @@ function release(sim, qb, rec, kind, lead, place = null) {
     const back = -(qb.vx * sim.dir);
     if (back > 1.5) sd *= 1 + Math.min(0.6, (back - 1.5) * 0.15);
     // Hit as he throws: a wounded duck.
-    if (pressure > 0.85 && rng.next() < 0.35) sd *= 2.2;
+    const duck = pressure > 0.85 && rng.next() < 0.35;
+    if (duck) sd *= 2.2;
+    // B15: how far off a clean spiral it comes out (render only: the ball's nose wobbles in flight).
+    wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0));
     if (sim.difficulty) sd *= qb.team !== sim.humanTeam ? sim.difficulty.cpuAccuracy ?? 1 : sim.difficulty.humanAccuracy ?? 1;
     sd *= 1 - 0.45 * sim.sl(qb.team, 'qbAccuracy');
     // Wind: deep balls wander and drift with it.
@@ -123,6 +126,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
   const arrive = CATCH_HEIGHT + (place === 'high' ? 0.7 : place === 'low' ? -0.65 : 0);
   b.vy = (arrive - RELEASE_HEIGHT + 0.5 * GRAVITY * T * T) / T;
   b.place = place;
+  b.wobble = wobble;
   b.target = { x: tx, z: tz };
   b.intended = rec ? rec.id : -1;
   b.thrower = qb.id;

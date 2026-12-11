@@ -525,7 +525,9 @@ export class GameRenderer {
         // Point along the velocity with a spiral.
         const yaw = Math.atan2(-(b.vz), b.vx);
         const pitch = Math.atan2(b.vy, Math.hypot(b.vx, b.vz));
-        bm.rotation.set(b.spin || 0, yaw, pitch, 'YZX');
+        // B15: a hurried / hit throw wobbles (the nose circles around the flight line) instead of a tight spiral.
+        const w = b.state === 'air' ? (b.wobble || 0) * 0.32 : 0, ph = (b.spin || 0) * 0.45;
+        bm.rotation.set(b.spin || 0, yaw + w * Math.cos(ph), pitch + w * Math.sin(ph), 'YZX');
       }
     }
     // Kickoff tee: the ball stands on it (tilted back a touch), and it stays where it was after the kick until the next play.

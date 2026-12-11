@@ -43,7 +43,7 @@ const found = await pg.evaluate(async (type) => {
     if (hooked && sim && !window.__skip) {
       const mine = window.__ev.filter((e) => e.sim === sim);
       const snap = mine.find((e) => e.type === 'snap');
-      const want = type === 'sack' ? (sim.result?.sack ? mine.filter((e) => e.type === 'tackle').pop() : null) : mine.find((e) => e.type === type);
+      const want = type === 'sack' ? (sim.result?.sack ? mine.filter((e) => e.type === 'tackle').pop() : null) : mine.find((e) => e.type === type && (type !== 'incomplete' || (e.data?.why !== 'spike' && e.data?.why !== 'throwaway')));
       if (snap && want && sim.state === 'live' && __g27.speed > 1) __g27.speed = 1; // don't let the play end between two polls
       if (snap && want && (sim.state === 'dead' || sim.state === 'finished')) {
         const before = window.__rep0;

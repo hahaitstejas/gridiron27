@@ -460,6 +460,8 @@ export class Presentation {
     this.reacts = new Map(); // player index -> { kind, dur?, meet?, t }
     const res = sim.result, st = sim.stats || {};
     if (res?.incomplete && st.target !== null && st.target !== undefined && this.disp[st.target] && !this.disp[st.target].down) this.reacts.set(st.target, { kind: 'frustrated', t: 0, dur: 1.3 });
+    // B11: a pick: the quarterback stands with his hands on his helmet.
+    if (res?.interception && st.passer !== null && st.passer !== undefined && this.disp[st.passer] && !this.disp[st.passer].down) this.reacts.set(st.passer, { kind: 'frustrated', t: 0, dur: 1.8 });
     // A stop (a tackle for a yard or less): the two defenders standing nearest the tackle meet for a high five (the tackler
     // himself is usually on the ground; the sacker has his own celebration).
     const tk = st.tackler;

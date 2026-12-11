@@ -10,6 +10,8 @@ describe('free agent frenzy', () => {
     const f = createFranchise(teams, { userTeam: 0, seed: 3 });
     f.offseason = { step: 'resign' };
     finishResigning(f, teams);
+    // Leave the CPU teams some holes to fill (a generated league starts with full rosters).
+    for (const t of teams.slice(1)) for (const pos of ['WR', 'CB', 'DE']) { const i = t.roster.findIndex((q) => q.pos === pos); if (i >= 0) t.roster.splice(i, 1); }
     const p = f.offseason.pool[f.offseason.pool.length - 1];
     expect(faAsk(f, p)).toBe(askingSalary(p));
     const n = f.offseason.pool.length;

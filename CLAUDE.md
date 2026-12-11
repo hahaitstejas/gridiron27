@@ -725,6 +725,10 @@ navy gradients, filled panels with no outlines, the focused item white; team col
   X sort; rating columns = SPD STR AGI ACC AWR + the position's `OVERALL_WEIGHTS` keys) under the focused player's header
   (`playerHero`: team-colored photo panel, first name thin / last name bold, bio, traits); A = Actions panel (Edit / Trade /
   Release). Player card (`playerCard`) = header + LB/RB tabs Player Info / Ratings (attribute tiles with bars) / Appearance.
+  Free Agents (Dec 2026, the owner's ask: the hub's 6th tile) = the same table over the league's pool (`BOOK.freeAgents`: league.csv
+  [FREE_AGENTS], plus anyone released in the editor outside a franchise: main.js `onRosters` `onRelease`); LB/RB picks the team to sign to,
+  A = `faActions` (Sign to the <team> / Sign to Another Team… / Set Overall / Remove from Free Agents); signing = `addPlayer` (fresh id on a
+  clash), saved with the league like the rest of the book.
   Depth chart (`depthChartScreen`) = one screen: positions on the left, the picked position's order + available on the right.
   Class prefixes rx- / rt- / rh- / pcd- / dx- (pc2- belongs to the play-call screen).
 - UPDATE 3.3: settings-style screens (`setup-screen` / `gs-screen`: Practice, Settings, New Franchise...) get a right-hand

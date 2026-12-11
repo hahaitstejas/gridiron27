@@ -7,7 +7,8 @@ import { RATINGS, POSITIONS, overall, setOverall, OVERALL_WEIGHTS } from '../dat
 import { logoCanvas } from '../render/logo.js';
 import { ICONS, alphaOrder } from './screens.js';
 import { sortRows } from './sortable.js';
-import { generatePlayer } from '../data/generator.js';
+import { generatePlayer, takePlayerId } from '../data/generator.js';
+import { BOOK } from '../data/leagueBook.js';
 import { addPlayer, releasePlayer, tradePlayer, changePosition } from '../data/rosterOps.js';
 import { RNG } from '../core/rng.js';
 import { notice, confirmBox, ask, choose } from './dialog.js';
@@ -74,6 +75,7 @@ export function rosterHub(ctx, focus = 0) {
     tile('Order Depth Chart', 'Starters and rotation for any team', 'list', () => ctx.onDepth?.(back)),
     tile('Trade Players', 'Move players between teams', 'swap', () => rosterScreen({ ...hubCtx, trading: true }, ctx.view?.ti ?? -1)),
     tile('Spreadsheets', 'The whole league in one league.csv: export, import, reload', 'chart', () => ctx.onSpreadsheets?.(back)),
+    tile('Free Agents', 'Every unsigned player: sort, filter, sign to a team', 'clipboard', () => rosterScreen({ ...hubCtx, fa: true, view: null }, -1)),
   ];
   screens.frame('mono-screen rx-screen', el('h1', { text: 'Edit Rosters' }), el('div.rx-grid', {}, tiles),
     el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));
@@ -93,12 +95,14 @@ export function rosterScreen(ctx, ti, focus = 0) {
   if (focus) v.focus = focus;
   const order = alphaOrder(teams);
   const rcols = ratingCols(v.pos);
-  const cols = [['PLAYER', (x) => x.p.last], ['TEAM', (x) => x.t.abbr], ['POS', (x) => posOrder(x.p)], ['OVR', (x) => x.p.ovr], ['AGE', (x) => x.p.age],
+  const cols = [['PLAYER', (x) => x.p.last], ['TEAM', (x) => x.t?.abbr ?? 'FA'], ['POS', (x) => posOrder(x.p)], ['OVR', (x) => x.p.ovr], ['AGE', (x) => x.p.age],
     ...rcols.map((k) => [CODE[k], (x) => x.p.ratings[k]])];
   if (v.sort.cur >= cols.length) v.sort.cur = 3;
   if (v.sort.col >= cols.length) v.sort.col = 3;
   let list = [];
-  (ti < 0 ? order : [ti]).forEach((i) => { for (const p of teams[i].roster) if (v.pos === 'ALL' || p.pos === v.pos) list.push({ p, t: teams[i], ti: i }); });
+  // Free Agents (ctx.fa): the league's pool (league.csv [FREE_AGENTS], plus players released here); the team tab is who you sign to.
+  if (ctx.fa) { for (const p of BOOK.freeAgents || []) if (v.pos === 'ALL' || p.pos === v.pos) list.push({ p, t: null, ti: -1 }); }
+  else (ti < 0 ? order : [ti]).forEach((i) => { for (const p of teams[i].roster) if (v.pos === 'ALL' || p.pos === v.pos) list.push({ p, t: teams[i], ti: i }); });
   list = sortRows(list, v.sort, cols.map((c) => c[1]));
   const hero = el('div.rh-host');
   const showHero = (x) => { hero.innerHTML = ''; if (x) hero.append(playerHero(x.p, x.t)); };
@@ -107,21 +111,21 @@ export function rosterScreen(ctx, ti, focus = 0) {
   const redrawHead = () => { head.innerHTML = ''; head.append(...headCells()); };
   const rows = list.map((x) => {
     const p = x.p;
-    const vals = [`${p.first[0]}. ${p.last}${p.injury ? ' ✚' : ''}`, x.t.abbr, p.pos, p.ovr, p.age, ...rcols.map((k) => p.ratings[k])];
+    const vals = [`${p.first[0]}. ${p.last}${p.injury ? ' ✚' : ''}`, x.t?.abbr ?? 'FA', p.pos, p.ovr, p.age, ...rcols.map((k) => p.ratings[k])];
     const r = el('div.rt-row', {}, vals.map((val, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(val) })));
     r.onfocusitem = () => { v.focus = rows.indexOf(r); showHero(x); };
     r.spin = (d) => { v.sort.cur = (v.sort.cur + d + cols.length) % cols.length; redrawHead(); };
-    r.activate = () => (ctx.trading ? tradeTo(ctx, x) : actions(ctx, x));
+    r.activate = () => (ctx.fa ? faActions(ctx, x) : ctx.trading ? tradeTo(ctx, x) : actions(ctx, x));
     return r;
   });
-  const teamLabel = ti < 0 ? 'ALL TEAMS' : `${teams[ti].name.toUpperCase()}`;
-  const count = ti < 0 ? `${list.length} players` : `${teams[ti].roster.length} players · avg OVR ${Math.round(teams[ti].roster.reduce((a, p) => a + p.ovr, 0) / Math.max(1, teams[ti].roster.length))}`;
+  const teamLabel = ctx.fa ? (ti < 0 ? 'SIGN TO: PICK A TEAM' : `SIGN TO: ${teams[ti].name.toUpperCase()}`) : ti < 0 ? 'ALL TEAMS' : `${teams[ti].name.toUpperCase()}`;
+  const count = ctx.fa ? `FREE AGENTS · ${list.length} players${ti >= 0 ? ` · ${teams[ti].abbr} has ${teams[ti].roster.length}` : ''}` : ti < 0 ? `${list.length} players` : `${teams[ti].roster.length} players · avg OVR ${Math.round(teams[ti].roster.reduce((a, p) => a + p.ovr, 0) / Math.max(1, teams[ti].roster.length))}`;
   screens.frame('mono-screen rt-screen', hero,
     el('div.rt-filters', {}, el('div.rt-chip', { html: `<b class="btn LB">LB</b><b class="btn RB">RB</b> ${teamLabel}` }),
       el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${v.pos === 'ALL' ? 'ALL POSITIONS' : v.pos}` }),
       el('div.rt-count', { text: ctx.trading ? `TRADE PLAYERS · ${count}` : count })),
-    el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'No players.' }))),
-    el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${ctx.trading ? 'TRADE' : 'ACTIONS'}</span><span>◀▶ COLUMN</span><span><b class="btn X">X</b> SORT</span>${ti >= 0 ? '<span><b class="btn Y">Y</b> CREATE PLAYER</span>' : ''}<span><b class="btn B">B</b> BACK</span>` }));
+    el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: ctx.fa ? 'No free agents. Add a [FREE_AGENTS] part to league.csv (Spreadsheets), or release players: they land here.' : 'No players.' }))),
+    el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${ctx.trading ? 'TRADE' : 'ACTIONS'}</span><span>◀▶ COLUMN</span><span><b class="btn X">X</b> SORT</span>${ti >= 0 && !ctx.fa ? '<span><b class="btn Y">Y</b> CREATE PLAYER</span>' : ''}<span><b class="btn B">B</b> BACK</span>` }));
   const go = (d) => { const i = ti < 0 ? -1 : order.indexOf(ti); const n = i + d; rosterScreen(ctx, n < -1 ? order[order.length - 1] : n >= order.length ? -1 : n < 0 ? -1 : order[n]); };
   screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.min(v.focus, Math.max(0, rows.length - 1)), onBack: ctx.onBack, onTab: go });
   if (!rows.length) showHero(null);
@@ -129,7 +133,7 @@ export function rosterScreen(ctx, ti, focus = 0) {
     if (f.pressed.X) {
       if (v.sort.col === v.sort.cur) v.sort.asc = !v.sort.asc; else { v.sort.col = v.sort.cur; v.sort.asc = v.sort.cur <= 2; }
       v.focus = 0; rosterScreen(ctx, ti);
-    } else if (f.pressed.Y && ti >= 0) newPlayer(ctx, ti);
+    } else if (f.pressed.Y && ti >= 0 && !ctx.fa) newPlayer(ctx, ti);
     posTrigger(f);
   };
   // Positions on the triggers: a tap steps one (LT back, RT forward); holding one opens the list right there —
@@ -258,6 +262,43 @@ function actions(ctx, x) {
   screens.root.querySelector('.rx-actions')?.remove();
   const panel = el('div.rx-actions', {}, el('div.rx-acth', { text: 'Actions' }), el('div.rx-actlist', {}, items));
   screens.root.append(panel);
+  screens.extraButtons = null;
+  screens.nav.set(items, { columns: 1, onBack: back });
+}
+
+/** A free agent's actions: sign him to the team on the tab (or pick one), set his overall, or drop him from the pool. */
+function faActions(ctx, x) {
+  const { screens, teams } = ctx;
+  const { p } = x;
+  const ti = ctx.view.ti;
+  const back = () => rosterScreen(ctx, ctx.view.ti);
+  const sign = (to) => {
+    const team = teams[to];
+    BOOK.freeAgents = (BOOK.freeAgents || []).filter((q) => q !== p);
+    if (teams.some((t) => t.roster.some((q) => q.id === p.id) || (t.ps || []).some((q) => q.id === p.id))) p.id = takePlayerId(); // ids stay unique
+    delete p.injury;
+    addPlayer(team, p);
+    ctx.onChange();
+    notice(`${p.first} ${p.last} (${p.pos}, ${p.ovr}) signed with the ${team.city} ${team.name}. He's at the end of the ${p.pos} depth chart.`, { title: 'Signed' }).then(back);
+  };
+  const item = (label, fn) => { const it = el('div.rx-act', { text: label }); it.activate = fn; return it; };
+  const items = [
+    ti >= 0 ? item(`Sign to the ${teams[ti].name}`, () => sign(ti)) : item('Sign to a Team…', () => ctx.pickTeam(`Sign ${p.first} ${p.last}: pick a team`, (i) => sign(i), back)),
+    ...(ti >= 0 ? [item('Sign to Another Team…', () => ctx.pickTeam(`Sign ${p.first} ${p.last}: pick a team`, (i) => sign(i), back))] : []),
+    item('Set Overall', async () => {
+      const v = parseInt(await ask(`${p.first} ${p.last}'s overall (25-99)`, p.ovr, { type: 'number', max: 2 }), 10);
+      if (v >= 25 && v <= 99) { setOverall(p, v); ctx.onChange(); }
+      back();
+    }),
+    item('Remove from Free Agents', async () => {
+      if (!await confirmBox(`Remove ${p.first} ${p.last} from the free agents for good?`, { danger: true })) return;
+      BOOK.freeAgents = (BOOK.freeAgents || []).filter((q) => q !== p);
+      ctx.onChange();
+      back();
+    }),
+  ];
+  screens.root.querySelector('.rx-actions')?.remove();
+  screens.root.append(el('div.rx-actions', {}, el('div.rx-acth', { text: 'Actions' }), el('div.rx-actlist', {}, items)));
   screens.extraButtons = null;
   screens.nav.set(items, { columns: 1, onBack: back });
 }

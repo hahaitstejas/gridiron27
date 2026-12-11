@@ -18,7 +18,7 @@ import { STEP } from './core/constants.js';
 import { defaultTeams } from './data/teams.js';
 import { generateLeagueRosters } from './data/generator.js';
 import { loadLocalLeague, loadBookExtras } from './data/localLeague.js';
-import { setBook } from './data/leagueBook.js';
+import { setBook, BOOK } from './data/leagueBook.js';
 import { setStarScope } from './data/starred.js';
 import { deserializeLeague } from './data/league.js';
 import { activeSlot, readSave, setActiveSlot } from './data/storage.js';
@@ -266,6 +266,8 @@ league.onSpreadsheets = () => spreadsheetScreen({ screens, teams, prefs, onBack:
 // Rosters hub (Manage Players, Create Player, Depth Chart, Trade, Spreadsheets); B goes back where it was opened from.
 league.onRosters = (back = () => league.menu(0)) => {
   const ctx = { ...rosterCtx, onBack: back,
+    // Outside a franchise a player released in the editor joins the league's free agents (Rosters → Free Agents).
+    onRelease: (p) => { if (!league.franchise) BOOK.freeAgents = [...(BOOK.freeAgents || []), p]; },
     onDepth: (b) => screens.teamPicker(teams, prefs.home, { title: 'Depth chart: pick a team', onPick: (i) => depthChartScreen(screens, teams[i], { onDone: b, onChange: () => league.changed() }), onBack: b }),
     onSpreadsheets: (b) => spreadsheetScreen({ screens, teams, prefs, onBack: b, onChange: () => { savePrefs(prefs); league.changed(); } }) };
   rosterHub(ctx);

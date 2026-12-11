@@ -1,6 +1,6 @@
-# Gridiron 27: handoff for a new Claude Code session (Dec 9 2026)
+# Gridiron 27: handoff for a new Claude Code session (Dec 11 2026)
 
-Start the new chat with: **"Read HANDOFF.md and CLAUDE.md in the repo first, then start on the next steps."**
+Start the new chat with: **"Read HANDOFF.md, CLAUDE.md and docs/plan-2026-12-11-overnight.md in the repo first, then keep working through the plan."**
 CLAUDE.md is the full developer guide (every system, file and tool); this file is the short version plus where we are.
 
 ## Who and how
@@ -8,6 +8,13 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   branch and merge to `main` as you go (test → commit → push branch → `git push origin <branch>:main`).
 - **Talk simply.** Short, plain words. Give every terminal command the owner should run as its own `bash` block.
 - **Work style:** keep going through the list without asking at every step; ask only when something is really the owner's call.
+  **Never stop on your own** in a long run: when one list is done, start the next batch of the plan (the owner asked "so why did
+  you stop" when a session ended early). Stop only when the owner says so.
+- **Batches (the owner's rule, Dec 11):** a cohesive group of changes → the gates that fit → read the diff → commit → push only
+  when the gates pass. Never force-push, never commit half-done work. After each batch add a line to the Log at the end of
+  `docs/plan-2026-12-11-overnight.md`. Push with
+  `git push -q origin HEAD:claude/remove-ref-game-name && git push -q origin HEAD:main`.
+- Owner requests that arrive mid-run come first: do them, commit, then go back to the plan.
   Send screenshots of every visual change (SendUserFile). Say plainly what you checked and what you didn't.
 - **The owner's Mac update routine:**
   ```bash
@@ -28,103 +35,54 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   for credit).
 - **Personal content** (real names, logos, photos) stays in git-ignored `public/local/` only. Never commit it.
 - **The sim is pure and deterministic:** `src/core`, `sim`, `ai`, `game`, `data` have no DOM / Three.js and no `Math.random()`.
-- **Before each commit:** `npx vitest run` (200 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
+- **Before each commit:** `npx vitest run` (227 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
   (fails on console errors). Gameplay changes also need `npm run sim -- --plays 2000` and `npm run bot` (targets in CLAUDE.md).
 - **Never touch the helmet** ("the helmet is good, stop touching it"). Confirm dialogs always start on No.
 - Update CLAUDE.md when you add or change a system.
 
-## Dec 10 2026 run (docs/plan-2026-12-10.md, all done and on main)
-Replays keep the ball's flight; shared draft classes (Community Files, My Draft Classes, New Franchise option; the owner runs
-`supabase/extras3.sql` once for uploads); black-flash fix (bad-pixel scrub before bloom + NaN pose guard: ask the owner whether
-Quick Play still flashes on their Mac); thrown penalty flags; HB screens (linemen release and wall); rally towels; breath vapor in
-snow; thicker arms; leather ball; sharper shadows; pylon replay angle; QB cadence gestures; new franchises reset depth charts best
-first; the player card's Overall tile scales every rating. Regression after it: sim 2000 plays and 8 full games clean, bot and fuzz
-clean, all three builds OK.
+## Where we are (Dec 11 2026, all on main, last commit `b459142` + this handoff)
+The overnight plan `docs/plan-2026-12-11-overnight.md` (~100 items, sections A tackles, B readable plays, C play art, then animation,
+camera, AI, graphics, modes / UI, robustness) is the work list. The owner reviewed it: foundations first, readability is a formal goal
+(the readability table in section B), items are done only when their acceptance criteria hold, 20 games for regression and 100-200
+seeded games for balance. Its Log section says what each batch did and measured.
 
-## Dec 10 2026 run, part 2 (docs/plan-2026-12-10b.md, all done and on main)
-Turf spray (grass / rubber pellets / snow / water off hard cuts and tackle landings); a kickoff tee that stays on the turf; camera
-flashes in the stands at night; depth chart Menu = Rebuild Best First; Team overall row in the team editor (`setTeamOverall`);
-sideline heaters steaming in snow. Owner requests in between: Community Files got a Type column and type tabs (All / Rosters /
-Playbooks / Draft Classes / Team Looks / My Uploads), draft classes now share even without `supabase/extras3.sql` (stored as kind
-'league' with a draft- file name, read back as draft classes; running extras3.sql is still nice but no longer needed); necks are
-wider and fill the gap under the helmet. Regression: sim 2000 plays clean, smoke clean, all three builds OK.
+Done in this run (details in the plan Log and CLAUDE.md):
+- A0 tackle system: one style picker in the sim (`sim/tackleStyle.js`) that the renderer and replays read; `node tools/tacklemix.mjs
+  --games 16` counts the mix (shoulder ~27%, wrap ~26%, form 13%, drag 13%, trip 8%, dive 8%, low 5%; ~1.0 yd after contact).
+- A1 wrap-ups, A2 shoestring trips, A6 stagger after a broken arm tackle, A8 reaching the ball out at the goal line / sticks, A10 piles
+  (bodies stack on each other, render only).
+- Nobody goes under the turf (`floorLift` / `fixLimb` in render/players.js).
+- The owner's notes: RT play-art camera wider (all 22 in frame), hard count never snaps the ball (a jump = dead-ball offsides), the
+  FB depth chart is honoured, backs really scan / chip / release in protection.
+- Also: Player of the Game card, defensive pressure view (hold RT on the defense play-call screen), 2-player returner camera, FG clock,
+  3-4 edge rushers, play art closer to the reference shots.
+- Owner asks at the end: Community Files → Menu → "A league.csv File" shares a CSV straight from disk (`shareCsv` in ui/online.js);
+  Edit League → Rosters has a 6th tile, Free Agents (`faActions` in ui/rosterEditor.js; the pool is `BOOK.freeAgents`).
 
-## Dec 10 2026 run, part 3 (docs/plan-2026-12-10c.md, all done and on main)
-Community Files share descriptions start with what's inside; water tables with team-color cups; grass / mud stains on knees, thighs,
-hips and jerseys (body shader, by game time / weather / position); Manage Players → Actions: Set Overall and Shift Every <POS>;
-stiff-arm locks onto the tackler's shoulder pad. Regression: sim 2000 clean, fuzz clean, smoke clean, all three builds OK.
+## Next steps (in order)
+1. **Finish B0** (film every play result and judge it against the readability table). Clear already: incomplete, deflection, catch.
+   Still to do: re-film **drop** (the last sheet caught the wrong moment), **interception** and **fumble** (their films broke because a
+   src edit reloaded the page). Script: `/tmp/.../scratchpad/b0b.sh` is gone with the container; the command is
+   `OUT=<dir> SEED=5 SPEED=8 node tools/shots/filmstrip.mjs <event> 8 0.45 0.15` (events: incomplete deflection drop interception
+   fumble catch), then tile the frames into one sheet and look. **Don't edit anything under src/ while a film or measurement runs**
+   (Vite reloads the page and the Playwright script dies).
+2. Fix whatever doesn't read (B1-B16 in the plan), e.g. a livelier bounce on incompletions (passing.js `incomplete()`, horizontal
+   speed x0.3).
+3. Remaining tackle items: A3 hip drag, A4 high wrap, A5 gang push, A7 fall forward, A9 push out of bounds, A11 missed-tackle dive,
+   A12 big-hit slow-down, A14 goal-line pile.
+4. G16 pass-rush retune, I6-I8, then the rest of the plan in its order. Camera moves matched to the owner's gameplay videos are an
+   open thread too.
 
-## Dec 10 2026 run, part 4 (the owner's new screenshots + franchise styles)
-Score banner at quarter ends / CPU halftime; Basic / Advanced franchise styles (chooser before the team pick); advanced franchises get
-personas, persona-driven morale with extension demands, and the deal room for re-signing and extensions (base, signing bonus, years,
-patience, interest). Features in the screenshots that the game doesn't have were listed for the owner to decide (see the chat).
+Gates used in this run: `npx vitest run` (227), `npm run -s sim -- --plays 2000 [--seed 9]` (~4.4-4.8 ypc, no invariant
+violations), `npm run -s games -- --games 20 --quarter 15` (~23-27 pts, ~370-390 yds, no violations), `npm run -s bot`,
+`node tools/smoke.mjs http://localhost:5173/ <dir>` (no console errors), `node tools/tacklemix.mjs --games 16`.
 
-## Dec 11 2026 run (the owner's feature list, docs/plan-2026-12-10e.md + plan-2026-12-10d.md, all on main)
-Substitutions at the line (D-pad ▼); ability goals (stars' traits switch on when they meet a game goal; Settings → Ability goals); the
-deal room got no-trade clauses, incentives and dealbreakers; a 48-hour free agent frenzy on a clock; Delegate to the GM (the Gameday
-FRONT OFFICE DESK + GM Delegation). Owner requests in between: a career backup QB no longer calls plays; in a career the game sims
-ahead (~2 s) to your next snap or the final whistle; every END OF / HALFTIME banner removed; in a career the club runs itself (no roster,
-depth, contract, trade or FA screens) and can trade or release you. Plus: reserves sit on the benches; measurements on very close
-spots (chains out, referee signals). Not checked in a browser end to end: a career trade / release (unit tests only).
-
-## Where we are (all merged to main, last commit `5e36b7c`)
-1. **New player model is the game's default body** (Dec 3). Built in Blender by script (`tools/blender/build_player.py` →
-   `art/model/`), exported to the game's body format by `tools/blender/export_game_body.py` → `src/assets/human_b.json`, sideline
-   copy by `node tools/lod-human-b.mjs`. `?model=a` in the URL = the old body. Same frame cost as the old body (~2.9M triangles).
-   Fixed since: thin legs (old shader trim off for it), legs slanted back (all limb bones straightened), studs at ground level,
-   flat number / name patches on the back (they were bent around the curved back).
-2. **Arm animation** (the owner: "hands don't move except the QB"): live-play ready stance with working hands, pass-set punches,
-   hand fighting in blocks, backpedal / shuffle arm pumps, hands fidget before the snap. Measured with `tools/shots/arm-motion.mjs`.
-3. **Cleats on the turf:** a ground-contact pass (`groundFeet` in render/players.js) keeps every upright pose's soles on the grass;
-   `tools/shots/feet.mjs` measures it (0% of frames under the turf now).
-4. **Between-play cut-scenes:** a TV huddle (QB / defensive signal caller out front, two rows), a real huddle break (clap, players run
-   out at real speeds, set; the line-up window is now 2.0 s), linemen wait hands-on-knees and go down together, help-ups from a bent
-   base, the kneel-down on the turf, a believable TD leap, teammates celebrate each in their own way.
-5. **Online:** the owner ran `supabase/extras2.sql` and `supabase/leagues.sql` and deleted the test accounts (verified Dec 9:
-   leagues tables, `league_role`, the `leagues` bucket all exist; only the owner's account is left). Online leagues with friends
-   (UPDATE 7.0) are ready for a first real two-computer test.
-6. **Captains ("C" badge):** stays as it is: the roster CSV `captain` column (Y / N), and a team that marks nobody gets the default
-   three (QB, best defender, best other offensive player). The owner is fine with that.
-
-## Next steps (the owner approved this list, in this order)
-1. **New touchdown graphic** from the owner's reference `IMG_3762.jpg` (Drive reference folder): one bottom-third for every
-   touchdown (either team; also PICK SIX / SAFETY) replacing both current ones (`hud.tdTitle` and `hud.tdBand` in src/ui/hud.js):
-   the scorer's photo (or drawn portrait) cut out over angled team-color panels on the left, a dark name tag with animated chevrons,
-   a huge chrome / grooved "TOUCHDOWN" with a dark outline and a light sweep across the bottom; slide in, hold ~3 s, wipe out; stat
-   strips / notes hide while it's up. Check it against every scorebug layout (standard + prime-time box / slim / shield), with and
-   without the league ticker, at 1280x720 and 1920x1080, then send screenshots.
-   Then the touchdown sequence from the owner's 2004-era game clips: ribbon board flashes TOUCHDOWN → scorer close-up (exists) →
-   **a new cut-away shot of fans celebrating in the stands** in front of the video board → the play call.
-2. **Patches back on the new body:** chest, sleeve and collar patches and the captain C badge vanished when the new body became the
-   default. Add them to `export_game_body.py` as flat decal patches (kinds 3..7, the same way as the number / name patches, see
-   `decal_patch` there and `tools/buildhuman.mjs` for the old body's layout).
-3. **Cut-scenes:** referees jog in and spot the ball (chain crew follows); teammates mob the scorer in the end zone; after a tackle
-   or sack players stay down a moment and get up at different times (the 2004-era sack clip).
-4. **Breakaway camera + speed check:** a lower chase camera from the sideline on long runs; check that fast players clearly pull away
-   (the Vick clip: speed gaps are huge there). Measure on long runs before changing anything.
-5. **More motion capture:** backpedal, shuffle, cuts, catches on the run (CMU library via `tools/mocap.mjs`; today only straight
-   running uses mocap).
-6. **Performance check on the owner's Mac** (60 fps target) after all of this.
-
-**Progress (Dec 10 2026, all merged to main):**
-- 1 done: `hud.tdGraphic` (every layout / ticker / size checked: `tools/shots/td-graphic.mjs`), the crowd cut-away
-  (`renderer.crowdShot`, `tools/shots/td-sequence.mjs`).
-- 2 done: chest / sleeve / collar patches and the captain C on the new body (`PATCHES=1 node tools/shots/pose-live.mjs ...`).
-- 3 done: the nearest official takes the ball from the carrier, jogs it to the spot and sets it down; a 3-man chain crew walks with
-  the gear (the back pole now marks where the series started); staggered get-ups; four teammates mob the scorer
-  (`tools/shots/between-plays.mjs`). Only shows in games with a human (CPU-only games wait 0.7 s between plays).
-- 4 done: breakaway camera (`tools/shots/breakaway-cam.mjs`). Speed check (`node tools/breakaway.mjs`): ratings already separate
-  players about right (a chaser 5+ SPD faster closes ~1 yd/s, a runner 20+ faster pulls away ~1.5 yd/s), so speeds are unchanged.
-- 5 tried, nothing shipped: CMU has no football backpedal / shuffle / cut clips (its backward and sideways walks barely move the
-  arms; details in `tools/mocap.mjs`). The 100STYLE set (CC BY 4.0, crouched walks / runs backwards and sideways) would fit, but
-  zenodo.org is blocked in the cloud container: allow that host for a session (or download it on the Mac) to try it.
-  `tools/shots/move-film.mjs` films one player moving in any animation, for judging this.
-- 5 follow-up: with zenodo.org allowed (gridiron27 environment), the backpedal / shuffle now layer 100STYLE motion (Neutral backward /
-  sideways runs, `node tools/mocap.mjs --add100 ...`). Subtle: every 100STYLE backward / sideways style keeps the arms nearly still.
-- 6 done by the owner: 60 fps on the Mac. The small black flash between plays is fixed (a resolution change cleared the canvas after
-  the frame was drawn; the 30 fps menus counted as slow frames).
-- After the list: elbow pads; players shade each other up close (`occluders`). Still needs the owner: FreeMoCap recordings (throws,
-  catches, jukes, tackles) and Sketchfab gear downloads (cleats, gloves, pads; CC BY / CC0).
+## Older history
+Dec 3-11 runs (new player body, arm animation, cleats on the turf, cut-scenes, touchdown graphic and crowd cut-away, patches on the new
+body, breakaway camera, 100STYLE backpedal / shuffle, franchise styles and the deal room, GM desk, free agent frenzy, substitutions,
+ability goals, career changes, snow / mud / stadium details): see `docs/plan-2026-12-10*.md`, `git log` and CLAUDE.md. Online: the owner
+ran `supabase/extras2.sql` and `supabase/leagues.sql`; online leagues with friends still want a first real two-computer test.
+The last itch.io upload is the Dec 11 build (`npm run build:itch` → `release/gridiron27-itch.zip`; the owner uploads it by hand).
 
 **The owner said NO to:** changing the field's green to match the old game ("it's just like that back then"), floating in-stadium
 callouts like "4TH DOWN!", a soundtrack / menu music (not for now). The 15 phone photos (IMG_3679-3696) in Drive are for something

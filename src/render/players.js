@@ -147,11 +147,20 @@ export class PlayerRenderer {
     this.bodyLod = part(buildBodyGeometry(), bodyMaterial(envMap, fabric, this.rowOff), MAX);
     this.bodyLod.customDepthMaterial = bodyDepthMaterial(this.rowOff);
     this.bodyLod.receiveShadow = true;
+    // Shadows (perf, Dec 2026: the owner's 40-45 fps): the field players cast their shadow from the light body (~7k tris
+    // instead of ~25k, drawn again in the shadow pass) once it loads. Its geometry shares the light body's buffers and has
+    // an empty draw range except inside the shadow pass (onBeforeShadow / onAfterShadow), so the main pass never draws it.
+    this.shadowBody = part(buildBodyGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), MAX);
+    this.shadowBody.customDepthMaterial = bodyDepthMaterial({ value: 0 });
+    this.shadowBody.visible = false;
+    this.shadowBody.onBeforeShadow = () => this.shadowBody.geometry.setDrawRange(0, Infinity);
+    this.shadowBody.onAfterShadow = () => this.shadowBody.geometry.setDrawRange(0, 0);
     const helmetMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.22, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08, envMap, envMapIntensity: 0.9 });
     this.parts = {
       body: this.body,
       bodyLod: this.bodyLod,
       shell: this.shell,
+      shadowBody: this.shadowBody,
       shoe: part(cleatGeometry(false), mat(0.62, 0, 0.45), MAX), // right foot
       shoeL: part(cleatGeometry(true), mat(0.62, 0, 0.45), MAX), // left foot (mirrored geometry: a negative-scale matrix would flip the faces)
       helmet: part(helmetPart(helmetData.shell, { color: true }), helmetMat, MAX),
@@ -306,7 +315,14 @@ export class PlayerRenderer {
       const old = this.body.geometry;
       this.body.geometry = buildHumanGeometry(h);
       old.dispose();
-      if (h.lodIndex) { const oldLod = this.bodyLod.geometry; this.bodyLod.geometry = buildHumanLodGeometry(this.body.geometry, h); oldLod.dispose(); this.lodReady = true; }
+      if (h.lodIndex) {
+        const oldLod = this.bodyLod.geometry; this.bodyLod.geometry = buildHumanLodGeometry(this.body.geometry, h); oldLod.dispose(); this.lodReady = true;
+        const lg = this.bodyLod.geometry, sg = new THREE.BufferGeometry();
+        for (const [k, a] of Object.entries(lg.attributes)) sg.setAttribute(k, a);
+        sg.setIndex(lg.index); sg.setDrawRange(0, 0);
+        this.shadowBody.geometry.dispose(); this.shadowBody.geometry = sg; this.shadowBody.visible = true;
+        this.body.castShadow = false; this.shell.castShadow = false;
+      }
       if (h.shellIndex) { const oldS = this.shell.geometry; this.shell.geometry = buildHumanShellGeometry(this.body.geometry, h); oldS.dispose(); this.shell.visible = true; }
       this.human = true;
       // The sole's heel / toe (relative to the foot bone, along +z) for groundFeet: from the shoe region's lowest points.
@@ -629,6 +645,7 @@ export class PlayerRenderer {
     P.body.count = nMain; P.bodyLod.count = n - nMain; this.rowOff.value = nMain;
     if (P.printed) P.printed.count = nMain;
     P.shell.count = nMain;
+    P.shadowBody.count = nMain;
     // A new play: poses start fresh (no crossfade from the last play's players).
     if (sim !== this.poseSim) { this.poseSim = sim; this.lastAnim.length = 0; this.fadeT.length = 0; this.fallAnim.length = 0; }
     const dt = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));

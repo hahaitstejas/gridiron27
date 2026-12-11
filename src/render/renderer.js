@@ -384,7 +384,10 @@ export class GameRenderer {
     const ms = q === 'high' ? 4096 : 2048;
     if (this.key.shadow.mapSize.x !== ms) { this.key.shadow.mapSize.set(ms, ms); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
     this.bloom.enabled = q === 'high';
-    if (this.dof) this.dof.enabled = q === 'high';
+    // Depth of field is off (perf, Dec 2026: the owner's 40-45 fps): ~21 texture reads a pixel over the stands for a
+    // softening few people notice. The pass stays built for a future toggle.
+    if (this.dof) this.dof.enabled = false;
+    this.shed = 0; // quality ladder (adapt) starts over
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
 
@@ -419,6 +422,9 @@ export class GameRenderer {
     // Every change reallocates the HDR / bloom targets (a visible hitch), so never step back up to a ratio that was
     // already too slow this session (it used to bounce between two ratios every 1.5 s), and wait a while before trying.
     const now = performance.now();
+    // Quality ladder (perf, Dec 2026): when frames still run long, shed what costs most for what it shows, one step per
+    // check, never back up in a session: the 4096 shadow map, then the pixel ratio steps (below), then bloom, then MSAA.
+    if (avg > 18.5 && this.shedStep(now)) return;
     if (avg > 18.5 && this.pixelRatio > 1) {
       this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
       this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
@@ -432,6 +438,20 @@ export class GameRenderer {
       this.renderer.setPixelRatio(this.pixelRatio);
       this.resize();
     }
+  }
+
+  /** One quality-ladder step that comes before / after the pixel ratio steps; true when it changed something. */
+  shedStep(now) {
+    const k = this.key.shadow;
+    if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; this._adaptAt = now; return true; }
+    if (this.pixelRatio > 1) return false; // the pixel ratio goes next (adapt)
+    if (this.bloom?.enabled) { this.bloom.enabled = false; this._adaptAt = now; return true; }
+    const rt = this.composer?.renderTarget1;
+    if (rt && rt.samples > 2) {
+      for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 2; t.dispose(); }
+      this._adaptAt = now; return true;
+    }
+    return false;
   }
 
   /** Draw a frame of a play simulation. */

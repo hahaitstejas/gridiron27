@@ -887,6 +887,14 @@ The jersey is its own layer: `parts.shell` draws the torso / upper-arm triangles
 ### Proportions (measured against the reference jersey / pants)
 Slim build, sole to head: shoulder width ~0.64 yd, chest depth ~0.30 and hip / thigh width ~0.40 on the CC BY reference; ours were 0.72 / 0.45 / 0.48, so cap width (0.055), plate depth (0.035) in tools/buildhuman.mjs and the hip take-in (0.3) in render/body.js `buildPos` were tightened.
 
+### Frame rate (Dec 2026, the owner's 40-45 fps)
+- Shadows: the field players cast their shadow from the light body (players.js `shadowBody`: its own geometry over the LOD body's
+  buffers, an empty draw range except inside the shadow pass via `onBeforeShadow`; three.js tests layers against the MAIN camera in the
+  shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.
+- Depth of field is off (`setQuality`): ~21 texture reads a pixel over the stands.
+- Quality ladder (`GameRenderer.adapt` / `shedStep`): while the median frame is over 18.5 ms, one step per check, never back up in a
+  session: 4096 -> 2048 shadow map, the pixel-ratio steps, bloom off, MSAA 4 -> 2.
+
 ### Sideline LOD
 `human.json` carries `lodIndex` (~4.2k tris, same vertices, `tools/buildhuman.mjs`). Instances after the 22 players + 7 officials (the bench and coaches) are drawn by `parts.bodyLod`, a second body mesh whose material reads the bone texture from row `rowOff` (shader uniform `uRowOff`); printed numbers are skipped for them. Measured: 2.6M triangles per frame in a live play (was 3.4M).
 

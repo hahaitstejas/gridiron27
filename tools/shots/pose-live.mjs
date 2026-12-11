@@ -1,6 +1,6 @@
 // node tools/shots/pose-live.mjs <prefix> anim[:t[:slot[:view]]] ... : like poses.mjs, but the game keeps animating (session.tick stubbed,
 // sim.state 'live'), so live-only poses and moving hands show; logs each pose's arm / leg angles and the foot bone's spot.
-// Env: URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot), PATCHES=1 (chest / sleeve patches on).
+// Env: PROPS (JSON fields set on him, e.g. '{"reachOut":true}'), CARRIER=1 (he has the ball), URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot), PATCHES=1 (chest / sleeve patches on).
 import { createRequire } from 'module';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('playwright');
@@ -10,6 +10,7 @@ const list = process.argv.slice(3);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const pg = await b.newPage({ viewport: { width: 520, height: 520 } });
 pg.on('pageerror', (e) => console.log('ERR', e.message));
+await pg.addInitScript(([pr, ca]) => { window.__props = pr ? JSON.parse(pr) : null; window.__carrier = !!ca; }, [process.env.PROPS || '', process.env.CARRIER || '']);
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'high', intro: false, time: 'day', weather: 'clear' })));
 await pg.goto(process.env.URL || 'http://localhost:5173/'); await pg.waitForTimeout(4000);
 await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
@@ -37,6 +38,9 @@ for (const item of list) {
     p.x = p.px = 0; p.z = p.pz = 20; p.vx = p.vz = 0; p.facing = p.pfacing = 0;
     p.anim = anim; p.animT = +t || 0; p.state = anim === 'down' ? 'down' : 'active';
     window.__poseP = p;
+    // PROPS='{"reachOut":true}' sets fields on him; CARRIER=1 gives him the ball.
+    if (window.__props) Object.assign(p, window.__props);
+    if (window.__carrier) { sim.ball.state = 'held'; sim.ball.carrier = p.id; }
     // OPP=dx,dz[,anim]: an opponent placed that far from him (yards, world x / z), facing him (stiff-arm / contact checks).
     if (window.__opp) { const [ox, oz, oa] = window.__opp; const q = sim.players.find((o) => o.team !== p.team);
       q.x = q.px = ox; q.z = q.pz = 20 + oz; q.vx = q.vz = 0; q.facing = q.pfacing = Math.atan2(-oz, -ox); q.anim = oa || 'idle'; q.animT = 0; }

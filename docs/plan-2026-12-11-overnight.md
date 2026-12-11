@@ -56,7 +56,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | A5 | Gang tackle push: a second defender into a wrap adds a shove (the pile moves 0.5-1 yd) | |
 | A6 | Stumble recovery: a glancing hit or a trip that does not finish makes the runner stagger and touch the turf with a hand, then carry on | done |
 | A7 | Runner falls forward for extra yards when tackled going downhill (lean, reach the ball out) | |
-| A8 | Ball reach over the goal line / first-down line while falling | |
+| A8 | Ball reach over the goal line / first-down line while falling | done |
 | A9 | Push out of bounds at the sideline: a shove, the runner stumbles out | |
 | A10 | Tackler / runner landing order: the tackler lands on top, not through him (no clipping into the body on the ground) | done |
 | A11 | Missed tackle animation: a defender who whiffs dives and lands past him | |
@@ -204,3 +204,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 5 (rest of the owner's notes): RT art camera 17.5 back / 9.6 up / look 5 / 62 deg: 22 of 22 in frame above the scorebug on offense and defense (seeds 5, 11, 23). Players under the turf: measured in a live CPU game (scratch sink.mjs, joints less body thickness and sole points): knees 0.36 yd under (face-down pose), feet 0.19 (falls), bench sitters 0.11. Fix: floorLift (torso lifts the body) + fixLimb (limbs bend out of the turf); the face-down knee goes out to the side. Now only torso lifts remain (heads in tackles, a forearm under a prone man). Gates: vitest 227/227, smoke clean, looked at down / smother / sit shots.
 - Batch 6: A2 trip (tackleStyle 'trip', tackling.js startTrip / updateTrip, play.js stumble drive, pose) and A6 stagger (broken arm tackles, pose). tacklemix gains a median and `post` (yards from the tackle starting): trip 1.7 vs dive 0.6, ~8% of tackles, all yac 0.9 -> 1.0. Gates: sim 2000 seeds default / 9 = 4.42 / 4.75 ypc (before 4.41 / 5.00: noise), no violations; games 20: 23.5 pts, 371 yds, sacks 1.7, no violations; bot unchanged; vitest 227/227 (measure test now tries seeds until close spots turn up: it broke on the moved random stream); smoke clean; looked at the trip / stagger poses.
 - Batch 7: A10 piles: stackLift (render) stacks downed bodies on the carrier / each other instead of through them; overlap frames 20 -> 4 of ~140 in a live CPU game (scratch clip.mjs). Gates: vitest 227/227, smoke clean.
+- Batch 8: A8 reach (sim spot + pose + ball in the hand), ~3 a game. pose-live takes PROPS / CARRIER. Gates: sim 2000 4.69 ypc, no violations; games 20: 26.5 pts / 392 yds, 3rd down 39%, no violations; vitest 227/227; smoke clean; looked at the reach pose.

@@ -882,7 +882,7 @@ export class PlaySim {
       } else {
         // Forward / to the side: the body pitches over by max(0.35, fwd) and rolls with `side` (players.js 'falling').
         const reach = 1.05 * Math.sin(a) * sc;
-        fwd = 0.15 + reach * Math.max(0.35, f.fwd);
+        fwd = 0.15 + reach * Math.max(0.35, f.fwd) + (c.reachOut ? 0.45 * k * sc : 0); // A8: the ball stretched out ahead
         side = reach * f.side * 0.8;
         y = 0.18 + 1.0 * Math.cos(a) * sc;
       }
@@ -965,6 +965,13 @@ export class PlaySim {
     }
     const a = Math.hypot(vx, vz) > 0.6 ? Math.atan2(vz, vx) - c.facing : 0;
     c.fallDir = { fwd: Math.cos(a), side: Math.sin(a) };
+    // Reach (plan A8): going down forward within reach of the goal line or the line to gain, he stretches the ball out ahead
+    // (carrierBallPos adds the arm, players.js draws it in his outstretched hand). Most runners do; the spot is where the ball is.
+    if (c.fallDir.fwd > 0.3 && !c.slideSpot && !c.kneeling && c.task?.type !== 'qb_pass' && this.ball.carrier === c.id) {
+      const td = this.teamDir(c.team), toGoal = GOAL_X - c.x * td;
+      const toLine = c.team === this.offIdx && this.firstDownX != null ? (this.firstDownX - c.x) * td : -1;
+      if ((toGoal > 0 && toGoal < 2.2) || (toLine > 0 && toLine < 1.8)) c.reachOut = this.rng.next() < 0.75;
+    }
     this.stats.tackler = tackler ? tackler.id : null;
     this.emit('tackle', { player: c.id, tackler: tackler?.id, power });
   }

@@ -1745,6 +1745,10 @@ onto him); a defender inside 1.15 yd finishes it first (`updateTrip`). anim `tri
 stride, the clipped leg kicked up behind, the free arm flung out ahead). Stagger (A6): a broken arm tackle with no move of his own from
 the side / behind (60%) sets anim `stagger` (`c.stag` = side, held 0.6 s): he lurches away from the hit, hips down, the free hand
 reaching for the turf, then runs on; visual only (the broken tackle's speed cap was already there).
+Reach (A8): play.js `tackleCarrier`: a ball carrier going down forward (`fallDir.fwd` > 0.3) with the goal line inside 2.2 yds or the
+line to gain inside 1.8 (offense only) stretches the ball out 75% of the time (`c.reachOut`): `carrierBallPos` adds 0.45 yd ahead
+(the spot and the goal-line plane use it), players.js lifts the ball arm out past his helmet and `carryPoint` puts the ball in that
+hand. ~3 a game. Check: `PROPS='{"reachOut":true}' CARRIER=1 node tools/shots/pose-live.mjs R falling:0.4:HB:side`. Not in replays.
 
 ### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
 offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):

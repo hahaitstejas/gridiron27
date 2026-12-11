@@ -1269,6 +1269,7 @@ export class PlayerRenderer {
       if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing);
       return out;
     }
+    if (hs && p.reachOut && (p.anim === 'falling' || p.anim === 'down') && sim.ball?.carrier === p.id) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // stretched out (A8)
     if (hs && p.taunting) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // held out in the hand
     if (cr) {
       const arm = p.ballArm === -1 ? 0 : 1;
@@ -2463,6 +2464,8 @@ function computePose(p, time, sim) {
     a.pitch = 0.55; a.elbow = 2.0; a.out = -0.2; a.twist = 0;
     pose.carryArm = left ? 0 : 1; // the gait's mocap leaves this arm alone
     if (p.protect) { const l = pose.arms[left ? 1 : 0]; l.pitch = 0.75; l.elbow = 1.9; l.out = -0.35; pose.carryArm = 2; }
+    // Reach (A8, sim play.js tackleCarrier): going down at the goal line / the sticks, the ball arm stretches out ahead of his head.
+    if (p.reachOut && (p.anim === 'falling' || p.anim === 'down')) { const k = p.anim === 'down' ? 1 : Math.min(1, (p.animT || 0) / 0.3); a.pitch = 0.55 + 2.35 * k; a.elbow = 2.0 - 1.85 * k; a.out = -0.2 + 0.3 * k; }
     // Taunting (LT): the ball held out at arm's length to the side, the other arm pointing back at the defense, chest up.
     if (p.taunting) {
       a.pitch = 1.05; a.elbow = 0.25; a.out = 0.75;

@@ -18,9 +18,10 @@ import { onUserChange } from '../online/backend.js';
 import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
-import { bookJSON } from '../data/leagueBook.js';
+import { bookJSON, isLeagueBook, importLeagueBook } from '../data/leagueBook.js';
+import { LEAGUE, leagueInfoJSON, setLeagueInfo } from '../data/leagueInfo.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
-import { listSaves, writeSave } from '../data/storage.js';
+import { listSaves, writeSave, pickFile } from '../data/storage.js';
 
 // A file from a stranger: no markup in any text (some screens build HTML from names). Image data URLs stay as they are.
 function clean(v, key = '') {
@@ -429,6 +430,53 @@ export class OnlineUI {
     this.community(0);
   }
 
+  /**
+   * Share a league.csv straight from disk (the owner's request): the file is applied to a copy of the current league (the same
+   * way Edit League → Spreadsheets → Import does, so a file with only some sections fills the rest from this league) and the
+   * result goes up as a league. Your own league and its info are left as they were.
+   */
+  async shareCsv() {
+    const L = this.ctx.league;
+    const f = await pickFile('.csv,text/csv');
+    if (!f) { this.community(0); return; }
+    if (!isLeagueBook(f.data)) {
+      await notice('That file isn\'t a league.csv (it needs the [TEAMS], [ROSTER]… section rows: Edit League → Spreadsheets → Export league.csv shows the layout). A draft class CSV goes through A Draft Class (Y imports a CSV).', { title: 'Not a league file' });
+      this.community(0); return;
+    }
+    const info = leagueInfoJSON(), img = LEAGUE.logo?._img, cimg = (LEAGUE.confLogos || []).map((c) => c?._img); // [LEAGUE] rows write the league info: put yours back after
+    let data, r;
+    try {
+      const { teams } = deserializeLeague(serializeLeague(L.teams));
+      r = importLeagueBook(teams, f.data, { league: LEAGUE });
+      const book = { freeAgents: r.freeAgents ?? bookJSON()?.freeAgents ?? null, schedule: r.schedule ?? bookJSON()?.schedule ?? null };
+      data = serializeLeague(teams, { name: f.name.replace(/\.csv$/i, ''), playAs: r.playAs ?? L.prefs.home, book: book.freeAgents || book.schedule ? book : undefined });
+    } catch (e) {
+      await notice(`Couldn't read it: ${e.message}`, { title: 'Not a league file' }); this.community(0); return;
+    } finally {
+      setLeagueInfo(info);
+      if (img) LEAGUE.logo._img = img;
+      cimg.forEach((m, i) => { if (m && LEAGUE.confLogos[i]) LEAGUE.confLogos[i]._img = m; });
+    }
+    const bad = notFull(data);
+    if (bad) { await notice(`Only full leagues can be shared: ${bad}.`, { title: "Can't share this" }); this.community(0); return; }
+    const title = await ask('File name (what players see in the list)', data.name, { max: 60 });
+    if (title === null || !title.trim()) { this.community(0); return; }
+    data.name = title.trim();
+    const players = data.teams.reduce((n, t) => n + t.roster.length, 0);
+    const desc = await ask('Description (optional): what makes it special?', `${data.teams.length} teams · ${players.toLocaleString('en-US')} players · from league.csv`, { max: 300 });
+    if (desc === null) { this.community(0); return; }
+    const text = JSON.stringify(data);
+    const probs = r.problems.length ? ` The file had ${r.problems.length} problem${r.problems.length > 1 ? 's' : ''} (rows skipped).` : '';
+    if (!await confirmBox(`Share "${data.name}" (${size(text.length)}, ${data.teams.length} teams) with everyone as ${currentUser().username}?${probs}`, { yes: 'Share' })) { this.community(0); return; }
+    busy(this.screens, 'Uploading…');
+    try {
+      await uploadCommunity({ title, description: desc, kind: 'league', data: text });
+      await notice('Shared! It\'s at the top of the list.', { title: 'Uploaded' });
+      this.sort = 0;
+    } catch (e) { await notice(`${e.message}${/limit|large|size/i.test(e.message) ? ` (max ${MAX_FILE_MB} MB)` : ''}`, { title: "Couldn't upload" }); }
+    this.community(0);
+  }
+
   /** Pick one of My Draft Classes and share it. */
   shareDraft() {
     draftClassesScreen(this.screens, {
@@ -539,9 +587,10 @@ export class OnlineUI {
   async share() {
     if (!currentUser()) { await notice('Sign in to share files (it shows your username on them).', { title: 'Sign in first' }); this.account(() => this.community(0)); return; }
     const L = this.ctx.league;
-    const what = await choose('What do you want to share?', [['This League', 'league'], ['My Playbook', 'playbook'], ['A Team Look', 'look'], ['A Draft Class', 'draft']], { title: 'Share' });
+    const what = await choose('What do you want to share?', [['This League', 'league'], ['A league.csv File', 'csv'], ['My Playbook', 'playbook'], ['A Team Look', 'look'], ['A Draft Class', 'draft']], { title: 'Share' });
     if (!what) { this.community(0); return; }
     if (what === 'draft') { this.shareDraft(); return; }
+    if (what === 'csv') { await this.shareCsv(); return; }
     if (what !== 'league') { await this.sharePack(what); return; }
     const title = await ask('File name (what players see in the list)', L.name, { max: 60 });
     if (title === null || !title.trim()) { this.community(0); return; }

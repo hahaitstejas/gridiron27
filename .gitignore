@@ -20,3 +20,6 @@ itch-update.zip
 *.blend1
 art/model/oswald700.ttf
 art/model/game/*.png
+
+# agent worktrees (local scratch copies of the repo)
+.claude/worktrees/

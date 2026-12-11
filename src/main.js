@@ -1442,7 +1442,10 @@ function frameBody(now) {
     renderer.rig.mode = artView ? 'art' : playerCam ? 'follow' : camMode();
     // A human returner sees the field from behind himself, facing the coverage coming at him.
     // From the line on (not once the return starts), and the stick follows the camera (sim.camDir) so up = upfield.
-    const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && session.humanSide === 'defense' && !session.watching && !session.online;
+    // Two players (Dec 2026, the owner's call): both share one camera, so once a kickoff / punt is away it turns around for the
+    // returner (camera and stick both), so he sees what's in front of him.
+    const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.online
+      && (session.humanSide === 'defense' || (session.twoPlayer && sim.kick?.launched));
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
     const flipped = sim && sim.turnCam && sim.state === 'live';
     const camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
@@ -1450,7 +1453,7 @@ function frameBody(now) {
     // down onto the marker), so he can choose to field it, back off or let it bounce.
     let camPhase = phase;
     if (humanReturn && phase === 'kick' && sim.ball.bounces === 0) {
-      const r = sim.players[sim.controlledId];
+      const r = sim.players[session.twoPlayer ? sim.controlled[sim.defIdx] ?? -1 : sim.controlledId];
       if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8 }; camPhase = 'return'; }
     }
     // Field goals and PATs (not fakes): low behind the kicker with the uprights ahead, from the line-up through the kick, like

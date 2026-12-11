@@ -1233,7 +1233,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   `fourthDecision` (playcaller.js; coach `aggr` shifts the margin) and penalty accept/decline (`stateVal` in penalties.js).
 - Clock: between plays the runoff ticks visibly (`session.runoffBudget()`, `realtimePresnap` fast-forwards); the CPU offense
   waits 5-7.5 s at the line vs a human defense (`cpuSnapAt`). A human returner (kickoffs / punts) gets the camera and the stick
-  turned upfield from the line (main.js `humanReturn` sets `sim.camDir = -sim.dir`). Kneel-downs use the `kneel` pose (`p.kneeling`). Timeouts send both teams back to the play call; both triggers
+  turned upfield from the line (main.js `humanReturn` sets `sim.camDir = -sim.dir`). In 2-player games (one shared camera) it turns around once the kickoff / punt
+  is away (`session.twoPlayer && sim.kick.launched`), camera and stick both; the kick-in-the-air shot follows the receiving team's man. Kneel-downs use the `kneel` pose (`p.kneeling`). Timeouts send both teams back to the play call; both triggers
   held = timeout (never twice by one team in the same dead ball: `match.toBreak`, cleared by `applyResult`). Trailing late, `fourthDecision`
   goes for it (or kicks a tying FG) when a punt would let the leader kneel it out; `hurryUp` starts once the clock is short of
   ~2:20 a needed score. Onside kicks: hands teams on both sides (WR/TE/HB), aimed at a sideline (`launchKick`), ~8% recovered.

@@ -7,14 +7,14 @@ A 3D American football game you play in your browser. Controller or keyboard. Al
 **[▶ hahaitstejas.github.io/gridiron27](https://hahaitstejas.github.io/gridiron27/)**: no install, no account.
 Also on **[itch.io](https://hahaitstejas.itch.io/gridiron-27)**. Desktop Chrome, Edge or Safari.
 
-Press any button, pick **Play Now**, choose two teams, play. Your first game shows the basic controls; press **H** in a
-game for all of them. Saves stay in your browser.
+Press any button, pick **Play Now**, choose two teams, play. New to it? **Quick Play → How to Play** has four short
+lessons. Your first game shows the basic controls; press **H** in a game for all of them. Saves stay in your browser.
 
 ## Your own league: one file
 
 The whole league is **one spreadsheet**, `league.csv`: teams, colors, logos, rosters, ratings, depth charts, coaches,
-uniforms, stadiums, schedule, free agents. Get it from **Edit League → Rosters → Spreadsheets → Export everything as one file**, fill it in,
-and import it back. The top of the file has a README section that explains every column, so you can hand the file to an
+uniforms, stadiums, schedule, free agents. Get it from **Edit League → Rosters → Spreadsheets → Export league.csv**, fill it in, and
+import it back the same way. The top of the file has a README section that explains every column, so you can hand the file to an
 AI (ChatGPT, Claude, …) and ask it to *"fill this in with my custom league"* or *"design uniforms for these teams"*.
 
 ## Controls (the essentials)
@@ -37,12 +37,27 @@ Settings → Controls (every control, by situation).
 ## Modes
 
 - **Quick Play**: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
-- **Franchise**: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Also a single
-  season, a tournament and **Career** (one player, earn your way up).
+  **This Week's Games** sets up a game from your league's real schedule.
+- **Franchise**: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
+  (mostly games) or **Advanced**: player personas, a deal room for contracts (signing bonus, no-trade clause, incentives,
+  dealbreakers), a 48-hour free agent frenzy, and a front office desk where you can hand jobs to your GM. Also a single
+  season, a tournament and a fantasy draft.
+- **Career**: one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
+  sideline the game sims ahead to your next snap.
 - **Practice**: any play from any spot, skills drills with medals, late-game scenarios.
-- **Edit League**: rosters, ratings, teams, logos, uniforms, depth charts, your own plays.
-- **Online**: Community Files (download leagues other players made, like them, share yours) and Cloud Saves (your leagues
-  and franchises on any computer). An account is optional: only these need one.
+- **Edit League**: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,
+  your own plays and draft classes.
+- **Online** (an account is optional: only these need one): play a friend online (with rematches and spectators),
+  online franchise leagues with friends, leaderboards for drills and scenarios, Community Files (leagues, playbooks,
+  team looks and draft classes other players made) and Cloud Saves.
+
+## In a game
+
+Call plays by what they do (quick passes, play action, screens, zone or man blitzes…) or by formation, star your
+favorites, and adjust at the line: audibles, hot routes, motion, pass protection, fronts and coverage, substitutions
+(D-pad ▼). Stars have abilities that switch on when they meet a goal in the game (hold RT to see them). Weather, night
+games, injuries, penalties you accept or decline, challenges and booth reviews, measurements on close spots, and
+broadcast touches like coordinator cuts, a touchdown crowd cut-away and prime-time scorebugs.
 
 ## Run it yourself
 
@@ -58,8 +73,8 @@ npm run dev
 Then open **http://localhost:5173**. No internet later? `npm run build:offline` makes one file,
 `dist-offline/Gridiron27.html`, that you can double-click anywhere.
 
-**Your own league (local copy):** `npm run export-league` writes `public/local/league.csv` (the same one file, plus the
-separate sheets); edit it in any spreadsheet app (or have an AI fill it in) and reload. That folder never leaves your computer.
+**Your own league (local copy):** `npm run export-league` writes `public/local/league.csv` (the same one file); edit it in
+any spreadsheet app (or have an AI fill it in) and reload. That folder never leaves your computer.
 
 Developers: see [CLAUDE.md](CLAUDE.md) for architecture, data formats and tests. Credits for third-party art and motion
 data are in Settings → Credits and [src/assets/CREDITS.md](src/assets/CREDITS.md).

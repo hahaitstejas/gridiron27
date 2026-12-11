@@ -811,6 +811,9 @@ height), a little bulk out along the normal, ribs and darker bound edges. The je
   (`reachForBall(..., contested)`): the receiver and the defender jump, highest as the ball arrives (`b.T - b.t`), scaled by how
   high it comes in (none for a ball at the chest). Replays show it too (the frames keep the flight). Checked by freezing a live pass and
   placing the ball and a defender by hand (docs/renders/jump-ball-2026-12-10.jpg): high CPU jump balls are rare.
+- Loose balls and skids (Dec 2026, render only, plan-f): `looseChase` (players.js) bends a man running at a fumble inside ~3.5 yds deep at
+  the waist, eyes down, arms reaching low to scoop it; a diving tackler who lands at speed skids on along his line up to ~0.9 yd
+  (`skid[i]`, eased back as he gets up). Gang tackles only take the sim's own players (between-play proxies used to stay drawn on the pile).
 - `limp()`: tacklers keep their arms wrapped (no arm kick), the ball arm keeps its cradle, joint limits (elbows / knees bend one way, <= 2.6 rad), overshoot clamp 0.9.
 - Tools: `tools/shots/anim-metrics.mjs [secs]` (ball-to-hand distances in a live CPU game; don't edit files while it runs: Vite reloads the page) and `tools/shots/filmstrip.mjs <event> [frames] [pre] [step]` (slow-motion replay frames around a catch / interception / tackle / sack). Measured: carry ball-to-hand median 0.32 -> 0.17 yd (the ball center sits along the forearm, ~0.15 from the hand by design).
 

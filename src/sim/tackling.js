@@ -144,6 +144,7 @@ export function updateTackles(sim, dt) {
   if (sim.state !== 'live') return;
   if (sim.kick && !sim.kick.launched) return; // nobody gets to the punter/holder before the kick
   if (updateWrap(sim, dt)) return;
+  if (updateTrip(sim, dt)) return;
   const c = sim.carrier();
   if (!c || c.state === 'tackled' || c.state === 'down') return;
   const air = moveActive(c, 'hurdle') && c.move.t > 0.1 && c.move.t < 0.45;
@@ -248,6 +249,7 @@ export function attemptTackle(sim, d, c, air) {
     const style = pickTackleStyle(sim, sit, { wrapOk, wrapP });
     setTackleStyle(sim, d, c, style, sit);
     if (style === 'wrap') { startWrap(sim, d, c, o, drive); return; }
+    if (style === 'trip') { startTrip(sim, d, c, o); return; }
     completeTackle(sim, d, c, o);
   } else {
     // Broken tackle.
@@ -259,6 +261,12 @@ export function attemptTackle(sim, d, c, air) {
     }
     c.speedCap = Math.min(c.speedCap, 0.8);
     c.recoverAt = sim.t + 0.35;
+    // A6: a glancing arm tackle he ran through (no move of his own) knocks him off balance: he lurches away from the hit and
+    // touches the turf with a hand, then carries on (render: 'stagger'; the speed cap above is the only gameplay effect).
+    if (!brokenBy && front < 0.4 && !c.wrap && c.task?.type !== 'qb_pass' && rng.next() < 0.6) {
+      const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz;
+      c.anim = 'stagger'; c.animT = 0; c.stag = right >= 0 ? -1 : 1; // lurches away from the tackler's side
+    }
     sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
   }
 }
@@ -267,8 +275,7 @@ export function attemptTackle(sim, d, c, air) {
 function completeTackle(sim, d, c, o) {
   const { bigHit, stick, front, rx, rz, power } = o;
     // Wrap and fall forward with momentum.
-    d.anim = 'tackle'; d.animT = 0;
-    d.state = 'down'; d.downT = 1.2;
+    if (!o.trip) { d.anim = 'tackle'; d.animT = 0; d.state = 'down'; d.downT = 1.2; } // a trip's tackler already lies behind him
     // Momentum: the pair moves together, weighted by size. A head-on hit stops the runner (or drives him back
     // on a big hit); from behind he keeps falling forward. Forward progress protects the spot either way.
     const mc = 1 + c.bulk * 0.6, md = 1 + d.bulk * 0.6;
@@ -296,7 +303,7 @@ function completeTackle(sim, d, c, o) {
         sim.emit('pileSurge', { player: c.id, yards: surge });
       }
     }
-    d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; // ...and lands on him
+    if (!o.trip) { d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; } // ...and lands on him
     if (bigHit) sim.emit('bigHit', { player: c.id, tackler: d.id });
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
     let pf = 0.008 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0);
@@ -380,6 +387,43 @@ export function updateWrap(sim, dt) {
       finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5; }
     // He falls the way he was driving (forward progress): a fresh read of the angle for the fall.
     completeTackle(sim, d, c, { ...w.o, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25) });
+  }
+  return true;
+}
+
+/**
+ * A2 shoestring trip: the diving tackler (from behind / the side) clips his feet and lies where he landed; the runner's next
+ * steps go out from under him: 0.3-0.55 s of stumbling on along his line, slowing, then he falls forward (completeTackle).
+ * A defender who gets there first finishes it.
+ */
+function startTrip(sim, d, c, o) {
+  const sp = Math.hypot(c.vx, c.vz) || 1;
+  c.trip = { by: d.id, t: 0, dur: 0.18 + sim.rng.next() * 0.14, dx: c.vx / sp, dz: c.vz / sp, speed: Math.min(sp, 7) * 0.35, o };
+  c.move = null; c.anim = 'trip'; c.animT = 0;
+  d.state = 'down'; d.downT = 1.3; d.move = null; d.anim = 'down'; d.animT = 0; d.tackleCd = 2;
+  d.vx *= 0.25; d.vz *= 0.25; // he lands on his belly behind him
+  sim.emit('trip', { player: c.id, tackler: d.id });
+}
+
+/** Per tick while a runner is tripping. True while a trip is running (the normal tackle loop waits). */
+export function updateTrip(sim, dt) {
+  const c = sim.carrier();
+  for (const p of sim.players) if (p.trip && p !== c) p.trip = null;
+  if (!c || !c.trip) return false;
+  const tr = c.trip, d = sim.players[tr.by];
+  if (sim.state !== 'live' || c.state !== 'active') { c.trip = null; return true; }
+  tr.t += dt;
+  c.anim = 'trip';
+  let finisher = null;
+  for (const o of sim.players) {
+    if (o === d || o.team === c.team || o.state !== 'active' || o.engagement || o.tackleCd > 0) continue;
+    if (Math.hypot(o.x - c.x, o.z - c.z) < 1.15) { finisher = o; break; }
+  }
+  if (finisher || tr.t >= tr.dur) {
+    c.trip = null;
+    if (finisher) { finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
+      finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5; }
+    completeTackle(sim, d, c, { ...tr.o, front: -0.6, power: Math.max(0.2, tr.o.power * 0.6), trip: true });
   }
   return true;
 }

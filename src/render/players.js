@@ -1399,7 +1399,7 @@ function unpackPose(a, p) {
 
 // ---------- Procedural poses ----------
 const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-tick position changes
-const BRACE_NO = new Set(['block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
+const BRACE_NO = new Set(['trip', 'stagger', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)
 let TSTYLE = null;
@@ -2010,6 +2010,32 @@ function computePose(p, time, sim) {
       runLegs(0.5);
       pose.lean = 0.7; pose.arms[0].out = pose.arms[1].out = 0.9; pose.rootRoll = Math.sin(t * 12) * 0.15;
       break;
+    case 'trip': {
+      // A2 shoestring trip (sim: tackling.js startTrip): his trailing foot is clipped, so each step lands further out in front
+      // of him: he pitches forward a little more every stride, the trailing leg kicks up behind, the free arm flings out ahead
+      // to break the fall (the ball arm keeps it covered). The fall itself is 'falling' (forward).
+      const k = Math.min(1, t / 0.45);
+      runLegs(0.55 - 0.2 * k);
+      const back = Math.sin(p.cycle || 0) > 0 ? 0 : 1; // the leg that was behind him when his foot was caught
+      pose.legs[back].hip -= 0.55 * k; pose.legs[back].knee += 0.9 * k;
+      pose.lean = 0.45 + 0.55 * k; pose.rootPitch = 0.22 * k; pose.crouch = -0.14 * k; pose.head = -0.25 * k;
+      const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free];
+      a.pitch = 1.1 + 0.7 * k; a.elbow = 0.35; a.out = 0.3;
+      pose.noGait = k > 0.6;
+      break;
+    }
+    case 'stagger': {
+      // A6: a glancing arm tackle he ran through knocks him off balance: he lurches away from the hit, the hip drops and the
+      // near hand touches the turf at the low point (~0.25 s), then he comes back up and runs on. p.stag = side (+1 right).
+      const sd = p.stag || ((p.id ?? 0) % 2 ? 1 : -1), u = Math.min(1, t / 0.6), k = Math.sin(u * Math.PI);
+      runLegs(0.55);
+      pose.rootRoll = -sd * 0.55 * k; pose.crouch = -0.42 * k; pose.lean = 0.3 + 0.5 * k; pose.head = -0.15 * k;
+      let hand = sd > 0 ? 1 : 0;
+      if ((p.ballArm === -1 ? 0 : 1) === hand) hand = 1 - hand; // never the ball arm: the other hand goes down
+      const a = pose.arms[hand];
+      a.pitch = 0.55 * k; a.elbow = 0.1; a.out = 0.3 * k;
+      break;
+    }
     case 'juke': {
       // A hard plant: the outside foot jabs wide, the hips drop and the shoulders snap the other way, arms out for balance.
       runLegs(0.35);
@@ -2599,7 +2625,7 @@ function qbCarriage(pose, p, sim, time) {
 }
 
 // Includes going down and getting up: a tackled runner keeps the ball cradled (drawn in his hand), so it never looks loose.
-const CARRY_ANIMS = new Set(['smother', 'drive', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
+const CARRY_ANIMS = new Set(['smother', 'drive', 'trip', 'stagger', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
 
 /** Per-player gear, stable by number: visors on ~35% (more for skill players), towels on QBs and some skill players. */
 function gearOf(p) {

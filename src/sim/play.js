@@ -612,6 +612,8 @@ export class PlaySim {
         if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) { p.desired.x *= 0.95; p.desired.z *= 0.95; }
         // Wrapped up (tackling.js startWrap): he churns forward along his drive line, slowing as the tackler drags.
         if (p.wrap) { const w = p.wrap, k = w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); p.desired.x = w.dx * k; p.desired.z = w.dz * k; }
+        // Tripped (tackling.js startTrip): his feet are gone, he stumbles on along his line, slowing, until he goes down.
+        else if (p.trip) { const tr = p.trip, k = tr.speed * (1 - 0.6 * Math.min(1, tr.t / tr.dur)); p.desired.x = tr.dx * k; p.desired.z = tr.dz * k; }
         const pvx = p.vx, pvz = p.vz;
         integrate(p, dt);
         if (this.slick) this.footing(p, pvx, pvz, dt);

@@ -16,6 +16,7 @@ export const STYLES = {
   dive: { render: 'low' },           // a diving tackle
   wrap: { render: 'form', wrap: true }, // hangs on while the runner drives (A1)
   gang: { render: 'form' },          // the second man finishing a wrap
+  trip: { render: 'low', trip: true }, // A2: a dive from behind / the side clips his feet; he stumbles a step or two, then falls
 };
 
 /** What the tackle looks like before anyone decides how it goes: angle, speeds, field position, help. */
@@ -47,7 +48,7 @@ export function tackleSituation(sim, d, c, o) {
  */
 export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   const rng = sim.rng;
-  if (sit.dive) return 'dive';
+  if (sit.dive) return sit.angle !== 'front' && sit.runSpeed > 3.5 && !sit.helpers && rng.next() < 0.6 ? 'trip' : 'dive';
   if (sit.hit) return 'shoulder';
   if (wrapOk && rng.next() < wrapP) return 'wrap';
   if (sit.angle === 'behind') return 'drag';
@@ -60,7 +61,7 @@ export function setTackleStyle(sim, d, c, style, sit) {
   c.tstyle = style; d.tstyle = style;
   if (!sim.tackleLog) sim.tackleLog = [];
   const x0 = c.contactX ?? c.x;
-  sim.tackleLog.push({ style, carrier: c.id, tackler: d.id, angle: sit?.angle, x0, yac: null });
+  sim.tackleLog.push({ style, carrier: c.id, tackler: d.id, angle: sit?.angle, x0, xs: c.x, yac: null, post: null });
 }
 
 /** First contact on this runner (a tackle attempt, made or broken): the start of yards after contact. */
@@ -69,5 +70,5 @@ export function noteContact(c) { if (c.contactX == null) c.contactX = c.x; }
 /** The runner is down (or scored): close his open log entry with the yards gained since first contact. */
 export function closeTackleLog(sim, c, x) {
   const e = sim.tackleLog?.findLast?.((q) => q.carrier === c.id && q.yac == null);
-  if (e) e.yac = (x - e.x0) * sim.teamDir(c.team);
+  if (e) { e.yac = (x - e.x0) * sim.teamDir(c.team); e.post = (x - e.xs) * sim.teamDir(c.team); } // post: since this tackle began
 }

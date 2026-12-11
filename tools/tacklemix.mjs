@@ -20,15 +20,16 @@ for (let g = 0; g < G; g++) {
 }
 const by = {};
 for (const e of log) {
-  const b = (by[e.style] ||= { n: 0, yac: 0, closed: 0, ang: {} });
-  b.n++; if (e.yac != null) { b.yac += e.yac; b.closed++; }
+  const b = (by[e.style] ||= { n: 0, yac: 0, closed: 0, ang: {}, all: [] });
+  b.n++; if (e.yac != null) { b.yac += e.yac; b.closed++; b.all.push(e.yac); b.post = (b.post || 0) + e.post; }
   b.ang[e.angle || '?'] = (b.ang[e.angle || '?'] || 0) + 1;
 }
 console.log(`${log.length} tackles in ${G} games (${(log.length / G).toFixed(1)} a game)`);
-console.log('style      share   yac   angles');
+console.log('style      share   yac   median  post  angles   (post = yards from this tackle starting to the spot)');
+const med = (a) => { const q = [...a].sort((x, y) => x - y); return q.length ? q[q.length >> 1] : 0; };
 for (const [k, b] of Object.entries(by).sort((a, c) => c[1].n - a[1].n)) {
   const ang = Object.entries(b.ang).map(([a, n]) => `${a} ${Math.round((n / b.n) * 100)}%`).join(' ');
-  console.log(`${k.padEnd(9)} ${((b.n / log.length) * 100).toFixed(1).padStart(5)}%  ${(b.closed ? b.yac / b.closed : 0).toFixed(2).padStart(5)}  ${ang}`);
+  console.log(`${k.padEnd(9)} ${((b.n / log.length) * 100).toFixed(1).padStart(5)}%  ${(b.closed ? b.yac / b.closed : 0).toFixed(2).padStart(5)}  ${med(b.all).toFixed(2).padStart(5)}  ${(b.closed ? b.post / b.closed : 0).toFixed(2).padStart(5)}  ${ang}`);
 }
 const all = log.filter((e) => e.yac != null);
 console.log(`all yac ${(all.reduce((a, e) => a + e.yac, 0) / (all.length || 1)).toFixed(2)} yd`);

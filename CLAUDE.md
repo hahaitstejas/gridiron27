@@ -1731,7 +1731,15 @@ collision at 10+ yd/s, wrap (A1's roll, odds unchanged), drag from behind, else 
 players (`tstyle`) and opens a `sim.tackleLog` entry; `noteContact` marks first contact (`contactX`), `closeTackleLog` (play.js, when he
 is down or scores) fills yards after contact. players.js `tackleStyle` / `impactFor` read `tstyle` (`STYLES[k].render`), the old guess is
 only a fallback; replays carry it (replay.js PF 12). New variations (trip, hip drag, push-out...) = a row in `STYLES` + a branch in
-`pickTackleStyle`. `node tools/tacklemix.mjs --games 6`: wrap 27%, shoulder 24%, dive 16%, form 15%, drag 13%, low 6%; ~0.9 yd after contact.
+`pickTackleStyle`. `node tools/tacklemix.mjs --games 16` (share, mean / median yards after first contact, `post` = yards from this tackle
+starting to the spot): shoulder 27%, wrap 26%, form 13%, drag 13%, trip 8% (post 1.7), dive 8% (post 0.6), low 5%; ~1.0 yd after contact.
+Trip (A2): a successful dive from behind / the side on a runner going 3.5+ yd/s with no other defender near (60%) clips his feet:
+`startTrip` (tackling.js) leaves the diver lying behind him and gives the runner `c.trip` (0.18-0.32 s stumbling on along his line at
+0.35 of his speed, slowing: play.js integrate), then `completeTackle(..., { trip: true })` drops him forward (the tackler isn't moved
+onto him); a defender inside 1.15 yd finishes it first (`updateTrip`). anim `trip` (players.js: pitching forward a little more each
+stride, the clipped leg kicked up behind, the free arm flung out ahead). Stagger (A6): a broken arm tackle with no move of his own from
+the side / behind (60%) sets anim `stagger` (`c.stag` = side, held 0.6 s): he lurches away from the hit, hips down, the free hand
+reaching for the turf, then runs on; visual only (the broken tackle's speed cap was already there).
 
 ### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
 offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):

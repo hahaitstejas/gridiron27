@@ -50,11 +50,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | # | Item | State |
 |---|------|-------|
 | A1 | Wrap-up tackles (runner drives on with the tackler hanging on) | done |
-| A2 | Ankle / shoestring trip: a diving tackler from behind clips the feet, runner stumbles 1-2 steps and falls forward | |
+| A2 | Ankle / shoestring trip: a diving tackler from behind clips the feet, runner stumbles 1-2 steps and falls forward | done |
 | A3 | Hip drag: from the side, the tackler swings the runner around by the hips (runner rotates as he falls) | |
 | A4 | High wrap / shoulder-pad yank on a runner in the open from behind (horse-collar look, no foul unless the rule fires) | |
 | A5 | Gang tackle push: a second defender into a wrap adds a shove (the pile moves 0.5-1 yd) | |
-| A6 | Stumble recovery: a glancing hit or a trip that does not finish makes the runner stagger and touch the turf with a hand, then carry on | |
+| A6 | Stumble recovery: a glancing hit or a trip that does not finish makes the runner stagger and touch the turf with a hand, then carry on | done |
 | A7 | Runner falls forward for extra yards when tackled going downhill (lean, reach the ball out) | |
 | A8 | Ball reach over the goal line / first-down line while falling | |
 | A9 | Push out of bounds at the sideline: a shove, the runner stumbles out | |
@@ -202,3 +202,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 3: A0 tackle system (tackleStyle.js: situation, one style picker, style on both players and in replays, tackle log with yards after contact; A13 counter tools/tacklemix.mjs). Gates: vitest 226/226; sim 2000 (seeds 3 / 9 within noise of before: 4.57 / 4.43 ypc vs 4.60 / 4.58), bot unchanged, games 20 clean (28.8 pts, 415 yds), smoke clean. Open: fall controller / stagger (A0 step 5) comes with A2 / A6.
 - Batch 4 (the owner's notes after the restart): hard count never snaps (jump = dead-ball offsides, no flinch); FB depth chart honoured when the roster has no FB (test fails on the old code); backs in protection scan / chip / release (idle 33% -> 14%; sacks lower, G16 added). Gates: vitest 227/227 (booth test limit 30 s: a known timeout under load), sim / bot / games 20 clean, smoke clean.
 - Batch 5 (rest of the owner's notes): RT art camera 17.5 back / 9.6 up / look 5 / 62 deg: 22 of 22 in frame above the scorebug on offense and defense (seeds 5, 11, 23). Players under the turf: measured in a live CPU game (scratch sink.mjs, joints less body thickness and sole points): knees 0.36 yd under (face-down pose), feet 0.19 (falls), bench sitters 0.11. Fix: floorLift (torso lifts the body) + fixLimb (limbs bend out of the turf); the face-down knee goes out to the side. Now only torso lifts remain (heads in tackles, a forearm under a prone man). Gates: vitest 227/227, smoke clean, looked at down / smother / sit shots.
+- Batch 6: A2 trip (tackleStyle 'trip', tackling.js startTrip / updateTrip, play.js stumble drive, pose) and A6 stagger (broken arm tackles, pose). tacklemix gains a median and `post` (yards from the tackle starting): trip 1.7 vs dive 0.6, ~8% of tackles, all yac 0.9 -> 1.0. Gates: sim 2000 seeds default / 9 = 4.42 / 4.75 ypc (before 4.41 / 5.00: noise), no violations; games 20: 23.5 pts, 371 yds, sacks 1.7, no violations; bot unchanged; vitest 227/227 (measure test now tries seeds until close spots turn up: it broke on the moved random stream); smoke clean; looked at the trip / stagger poses.

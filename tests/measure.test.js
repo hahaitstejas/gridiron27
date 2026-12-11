@@ -17,7 +17,9 @@ function play(fast, seed) {
 
 describe('measurements', () => {
   it('a spot very close to the line to gain brings the chains out and holds the play call', () => {
-    const all = [5, 6].flatMap((seed) => play(false, seed));
+    // Close spots are rare (~1-2 a game): play seeded games until some turn up (any change to the sim's random stream moves them).
+    const all = [];
+    for (let seed = 5; seed < 14 && all.length < 2; seed++) all.push(...play(false, seed));
     expect(all.length).toBeGreaterThan(0);
     for (const e of all) {
       expect(Math.abs(e.spot - e.x)).toBeLessThan(MEASURE_YDS);
@@ -26,7 +28,7 @@ describe('measurements', () => {
       // made = the spot is at or past the line to gain, going the offense's way
       expect(e.made).toBe((e.spot - e.x) * e.dir >= -1e-9);
     }
-  }, 240000);
+  }, 600000);
   it('never in fast (headless) games', () => {
     expect(play(true, 5).length).toBe(0);
   }, 60000);

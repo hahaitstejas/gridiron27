@@ -590,6 +590,13 @@ rounds}, history[], seed, offseason{step, …} }`.
   focused player's header, a running N / 53 count; A = practice squad / release / keep, going under a position's minimum asks first
   (starts on Keep Him), Y = auto-cut, X = continue at 53; the offseason cut-down uses it too). CPU depth
   charts are rebuilt every week (`advance`).
+- Delegate to the GM (Dec 2026, the owner's list; `franchise/gm.js`, our own design): the Gameday page shows a FRONT OFFICE DESK of up
+  to four story cards for your team (`gmCards`: a hurt starter still first on the depth chart, a position two healthy players short with
+  the best affordable free agent, a starter in the last year of his deal (advanced), a trade request). A on a card = Let the GM handle it
+  (`gmHandle`: rebuild the depth chart best first / sign that free agent, releasing spare depth if the roster is full / extend at his ask
+  if next season fits the cap / talk him round, +12 morale) · I'll do it (opens the depth chart, free agents, contracts or trade block) ·
+  Not now (`gmLater`, hidden for the week). Front Office → GM Delegation (`f.gmAuto`) hands whole kinds to him every week (`gmWeekly` from
+  `advance`). Not in a career (nobody manages a team there). `.gd-desk` / `.gd-card`; docs/renders/gm-desk-2026-12-11.jpg; tests/gm.test.js.
 - Free agent frenzy (Dec 2026, the owner's list; offseason.js `FA_HOURS` 48, `faClock`, `faAsk`, `advanceFreeAgency`): offseason free
   agency runs on a clock you advance (Y 1 hour, X 6 hours). Each hour every CPU team with needs may sign the best player at one of its
   short positions (stars go first: half the 78+ players are gone by hour 6, nearly all by hour 24), and every price drops (to 70% of the

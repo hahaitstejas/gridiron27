@@ -2506,3 +2506,22 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .fa-sign b { font: 600 14px var(--fo, var(--fd)); }
 .fa-sign em { font-style: normal; color: #aab6c8; font-size: 13px; }
 .fa-sign.star span { color: #ffd54a; }
+
+/* Front office desk (Dec 2026, gm.js): this week's story cards on the Gameday page. */
+.gd-desk { width: min(1300px, calc(100vw - 80px)); margin: 6px auto 0; }
+.gd-desk-h { font: 600 13px var(--fo); letter-spacing: 2px; color: var(--dim, #9fb0c8); margin-bottom: 4px; }
+.gd-cards { display: flex; gap: 10px; }
+.gd-card { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; background: rgba(255,255,255,0.06); border-left: 3px solid var(--accent, #4fc3ff); cursor: pointer; min-width: 0; }
+.gd-card b { font: 600 14px var(--fo); letter-spacing: 1px; }
+.gd-card span { font: 400 13px/1.25 var(--fb); color: rgba(255,255,255,0.85); }
+.gd-card small { font: 500 12px var(--fo); color: #8fd0ff; letter-spacing: 0.5px; }
+.screen .gd-card.focused { background: #fff; color: #000; }
+.screen .gd-card.focused span { color: #222; } .screen .gd-card.focused small { color: #0a5a9a; }
+/* With desk cards the matchup block gets smaller so the cards clear the news ticker. */
+.gd:has(.gd-desk) .gd-logo canvas { width: 128px !important; height: 128px !important; }
+.gd:has(.gd-desk) .gd-name b { font-size: 46px; }
+.gd:has(.gd-desk) .gd-at { font-size: 30px; }
+.gd:has(.gd-desk) .gd-btns { padding: 4px 0 2px; }
+.gd:has(.gd-desk) .gd-btn { padding: 7px 18px; font-size: 18px; }
+.gd-card span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gd-desk { margin-bottom: 44px; }

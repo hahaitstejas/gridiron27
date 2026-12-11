@@ -25,6 +25,7 @@ import { ensureDraftClass, weeklyScouting } from './draftClass.js';
 import { ensureCoaches } from '../data/extraCSV.js';
 import { selectHonors } from './honors.js';
 import { awardCareerGame, followCareer } from './career.js';
+import { gmWeekly } from './gm.js';
 import { managed, protectedCareer } from './manager.js';
 
 export const FRANCHISE_VERSION = 1;
@@ -380,6 +381,7 @@ export function matchToResult(match) {
 export function advance(f, teams) {
   const r = advanceWeek(f, teams);
   followCareer(f, teams); // career: traded or released this week? (f.userTeam follows the player)
+  if (r !== false && f.phase === 'regular') gmWeekly(f, teams); // the GM takes the cards you delegated (gm.js)
   return r;
 }
 

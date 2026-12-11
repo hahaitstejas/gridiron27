@@ -41,7 +41,8 @@ import { cutDownScreen, injuryReport, practiceSquadScreen, waiversScreen, player
 import { teamMorale, moraleOf } from '../franchise/development.js';
 import { money } from '../franchise/contracts.js';
 import { localBook } from '../data/localLeague.js';
-import { notice, confirmBox } from './dialog.js';
+import { notice, confirmBox, choose } from './dialog.js';
+import { gmCards, gmHandle, gmLater, GM_KINDS } from '../franchise/gm.js';
 
 async function loadLocalFreeAgents(f) {
   if (localBook.freeAgents?.length) { setFreeAgents(f, localBook.freeAgents.map((p) => ({ ...p, ratings: { ...p.ratings } }))); return; }
@@ -297,6 +298,7 @@ export class FranchiseUI {
       gm && f.phase === 'regular' ? tile('', 'list', 'Trade Block', `${me.roster.filter((p) => p.onBlock).length} on the block`, () => tradeBlockScreen(this)) : null,
       gm && tile('', 'news', 'Trade Offers', `${(f.offers || []).length} this week`, () => offersScreen(this)),
       gm && tile('', 'list', 'Waiver Wire', `${(f.waivers || []).length} on waivers`, () => waiversScreen(this)),
+      gm && tile('', 'clipboard', 'GM Delegation', (() => { const on = Object.entries(GM_KINDS).filter(([k]) => f.gmAuto?.[k]).map(([, v]) => v.label); return on.length ? `GM handles: ${on.join(', ')}` : 'You handle everything'; })(), () => this.gmScreen()),
       tile('', 'people', 'Player Search', 'Every player in the league', () => playerSearch(this)),
       tile('', 'swap', 'Transactions', 'Trades, signings, moves', () => transactionsScreen(this)),
     ].filter(Boolean);
@@ -421,8 +423,48 @@ export class FranchiseUI {
       while (f.phase === 'regular') { simOthers(f, teams); const ug = userGame(f); if (ug && !ug.score) simGame(f, teams, ug); advance(f, teams); }
       this.save(); this.hub();
     });
-    const body = el('div.gd', {}, el('div.gd-head', {}, el('div.gd-title', { text: 'GAMEDAY' }), el('div.gd-strip', {}, strip)), center, el('div.gd-btns', {}, items));
+    // Front office desk (gm.js): this week's story cards; A = hand it to the GM, do it yourself, or not now.
+    const btnCount = items.length;
+    const cards = gmCards(f, teams).map((c) => {
+      const d = el('div.gd-card', {}, el('b', { text: c.title.toUpperCase() }), el('span', { text: c.text }), el('small', { text: `GM: ${c.gm}` }));
+      d.key = c.id;
+      d.activate = async () => {
+        const pick = await choose(c.text, [['Let the GM handle it', 'gm'], ['I\'ll do it', 'me'], ['Not now', 'later']], { title: c.title });
+        if (pick === 'gm') { const r = gmHandle(f, teams, c); this.save(); await notice(r.text, { title: r.ok ? 'Done' : 'The GM couldn\'t do it' }); this.hub(c.id); }
+        else if (pick === 'later') { gmLater(f, c); this.save(); this.hub(); }
+        else if (pick === 'me') {
+          const back = () => this.hub();
+          if (c.kind === 'depth') this.ctx.depthScreen(f.userTeam, back);
+          else if (c.kind === 'need') freeAgentsScreen(this);
+          else if (c.kind === 'extend') contractsScreen(this);
+          else tradeBlockScreen(this);
+        }
+      };
+      items.push(d);
+      return d;
+    });
+    void btnCount;
+    const body = el('div.gd', {}, el('div.gd-head', {}, el('div.gd-title', { text: 'GAMEDAY' }), el('div.gd-strip', {}, strip)), center, el('div.gd-btns', {}, items.filter((x) => !cards.includes(x))),
+      cards.length ? el('div.gd-desk', {}, el('div.gd-desk-h', { text: 'FRONT OFFICE DESK' }), el('div.gd-cards', {}, cards)) : null);
     return { body, items };
+  }
+
+  /** GM Delegation (gm.js): which kinds of front-office cards the GM takes every week by himself. */
+  gmScreen(focus = 0) {
+    const { screens } = this.ctx;
+    const f = this.f;
+    screens.extraButtons = null;
+    const rows = Object.entries(GM_KINDS).map(([k, v]) => {
+      const on = !!f.gmAuto?.[k];
+      const r = el(`div.st-row${on ? '.mine' : ''}`, {}, el('span.st-name', {}, el('b', { text: v.label }), el('small', { text: ` ${v.desc}` })), el('span.st-num.wide', { text: on ? 'GM HANDLES IT' : 'YOU' }));
+      r.activate = () => { (f.gmAuto ||= {})[k] = !on; this.save(); this.gmScreen(screens.nav.index); };
+      return r;
+    });
+    screens.frame('stats-screen', el('h1', { text: 'GM Delegation' }),
+      el('div.st-team-filter', { text: 'Pick what your GM takes care of every week. The rest shows up as cards on the Gameday page for you to decide.' }),
+      el('div.st-table', {}, rows),
+      el('div.setup-help', { html: '<b class="btn A">A</b> switch &nbsp; <b class="btn B">B</b> back' }));
+    screens.nav.set(rows, { columns: 1, index: focus, onBack: () => this.hub('GM Delegation') });
   }
 
   /** One of the hub's boxes opened: its screens as tiles. */

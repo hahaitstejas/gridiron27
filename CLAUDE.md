@@ -179,6 +179,11 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   while a menu is open. Measured (1,500 CPU plays each, yds/play / deep cmp% / short cmp% / ypc / play action): base 6.44 / 8.9 / 57.2
   / 4.67 / 8.6; over 6.37 / 6.6 / 61.1 / 4.94 / 7.9; under 6.77 / 10.0 / 55.5 / 3.95 / 10.6; aggressive 6.11 / 8.9 / 57.9 / 4.00 / 11.0
   (INT 2.6 vs 1.5%); conservative 6.51 / 7.7 / 59.2 / 4.64 / 7.4.
+  Tell the defense what to expect (Dec 2026, the owner's reference; front menu D-pad, `FRONT_CALLS`, `defAdj.expect`, assignDefense):
+  ▲ scramble (`spy`: a backer spies the QB), ▼ screen (backers take the backs man to man, ends contain), ◀ short passes (= under +
+  aggressive), ▶ bring the house (every backer not spying blitzes). Measured (1,200 CPU plays, yds/play overall / vs screens / vs QB
+  runs; base 6.50 / 5.63 / 3.94, 4.1% sacks): scramble 7.59 / 6.19 / 4.30, but a human scrambling straight up 3.43 -> 1.94 and wide
+  5.33 -> 3.84; screen 6.57 / 3.99; short 6.89 / 4.94; house 7.29 / 9.71 / 3.43 with 7.4% sacks.
 - Coaching: the pause menu (games and practice) opens the depth chart editor for the human team. It edits
   `team.depth` in place (`placeInDepth` / `removeFromDepth` / `eligibleForSlot` in `data/depthChart.js`), so the
   next snap uses it; it shows each player's overall at that spot and his current energy. In-game edits are for that game

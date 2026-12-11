@@ -256,6 +256,18 @@ export function assignDefense(sim) {
     const lb = sim.defense().filter((d) => /MLB|OLB/.test(d.slot) && d.task?.type !== 'rush').sort((a, b) => (a.slot === 'MLB' ? -1 : 0) - (b.slot === 'MLB' ? -1 : 0))[0];
     if (lb) lb.task = { type: 'spy' };
   }
+  const ex = /^st_/.test(sim.defPlay.id || '') ? null : sim.defAdj?.expect;
+  if (ex === 'screen') {
+    // Backers take the backs man to man wherever they go (a screen to them is covered; the middle is open), ends stay home.
+    const backs = sim.offense().filter((o) => ['RB', 'HB', 'FB'].includes(o.slot) || o.slot === 'TE' && sim.toLocal(o.x, o.z).down < -0.5);
+    const lbs = sim.defense().filter((d) => BACKERS.has(d.slot) && d.task?.type !== 'rush');
+    for (const b of backs) {
+      const lb = lbs.sort((x, y) => Math.hypot(x.x - b.x, x.z - b.z) - Math.hypot(y.x - b.x, y.z - b.z)).shift();
+      if (lb) lb.task = { type: 'man', target: b.id, cushion: 2.5 };
+    }
+    for (const d of sim.defense()) if (ENDS.has(d.slot) && d.task?.type === 'rush') d.task.contain = true;
+  }
+  if (ex === 'house') for (const d of sim.defense()) if (BACKERS.has(d.slot) && d.task?.type !== 'rush' && d.task?.type !== 'spy') d.task = { type: 'rush', blitz: true };
   pressJams(sim);
   // Press-bail: the corners don't jam; they bail at the snap.
   if (sim.defAdj?.cover === 'bail') for (const d of sim.defense()) if (CB_SLOTS.has(d.slot) && (d.task?.type === 'man' || d.task?.type === 'zone')) d.task.bail = 0.5;

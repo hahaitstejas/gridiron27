@@ -137,7 +137,12 @@ export const FRONT_CALLS = [
   { btn: 'X', key: 'blitz', label: 'Show blitz (more sacks, weak outside)', set: { show: 'blitz' } },
   { btn: 'Y', key: 'crowd', label: 'Crowd the line (stop the run, thin coverage)', set: { show: 'crowd' } },
   { btn: 'RT', key: 'sim', label: 'Simulated pressure (show 7-8, rush 4-5 from anywhere)', set: { show: 'sim' } },
-  { btn: 'LT', key: 'reset', label: 'Reset front', set: { front: null, show: null } },
+  // Tell the defense what to expect (Dec 2026, the owner's reference): defense.js assignDefense `defAdj.expect`.
+  { btn: 'Up', glyph: '▲', key: 'scramble', label: 'Expect a scramble (a backer spies the QB)', set: { expect: 'scramble', spy: true } },
+  { btn: 'Down', glyph: '▼', key: 'screen', label: 'Expect a screen (backers on the backs, ends stay home)', set: { expect: 'screen' } },
+  { btn: 'Left', glyph: '◀', key: 'short', label: 'Expect short passes (sit underneath, jump routes)', set: { expect: 'short', depth: 'under', aggr: 'aggressive' } },
+  { btn: 'Right', glyph: '▶', key: 'house', label: 'Bring the house (every backer blitzes)', set: { expect: 'house' } },
+  { btn: 'LT', key: 'reset', label: 'Reset front', set: { front: null, show: null, expect: null, spy: null } },
 ];
 
 /** The CPU defense's coverage call for a play: man coverage presses more often than zone. */

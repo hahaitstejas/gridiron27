@@ -1087,7 +1087,7 @@ function protTag(play) {
 function coverageTag(adj) {
   if (!adj) return '';
   const parts = [adj.cover === 'press' ? 'Press' : adj.cover === 'off' ? 'Off' : '', adj.shade === 'in' ? 'inside' : adj.shade === 'out' ? 'outside' : '', adj.disguise ? 'disguised' : '',
-    adj.depth === 'over' ? 'over the top' : adj.depth === 'under' ? 'underneath' : '', adj.aggr || '', adj.front ? `${adj.front} line` : '', adj.show === 'blitz' ? 'showing blitz' : adj.show === 'crowd' ? 'crowding the line' : ''].filter(Boolean);
+    adj.depth === 'over' ? 'over the top' : adj.depth === 'under' ? 'underneath' : '', adj.aggr || '', adj.expect === 'house' ? 'bringing the house' : adj.expect ? `expecting ${adj.expect === 'short' ? 'short passes' : 'a ' + adj.expect}` : '', adj.front ? `${adj.front} line` : '', adj.show === 'blitz' ? 'showing blitz' : adj.show === 'crowd' ? 'crowding the line' : ''].filter(Boolean);
   return parts.length ? ` &nbsp; <small>${parts.join(', ')}</small>` : '';
 }
 

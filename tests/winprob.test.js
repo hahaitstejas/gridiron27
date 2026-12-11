@@ -18,6 +18,12 @@ describe('decision math', () => {
     expect(fourthDecision(mk({ yardLine: 20, toGo: 10 }), 0).choice).toBe('punt');
     expect(fourthDecision(mk({ yardLine: 99, toGo: 1 }), 0).choice).toBe('go');
     expect(fourthDecision(mk({ yardLine: 80, toGo: 7 }), 0).choice).toBe('fg');
+    // The owner's game: 4th & 6 at the 8, 4:07 left in the 2nd quarter, down 10 -> kick it, even an aggressive coach.
+    const q2 = { yardLine: 92, toGo: 6, quarter: 2, clock: 247, score: [6, 16] };
+    expect(fourthDecision(mk(q2), 0).choice).toBe('fg');
+    expect(fourthDecision(mk(q2), 0, 1).choice).toBe('fg');
+    expect(fourthDecision(mk({ ...q2, toGo: 4, yardLine: 85 }), 0).choice).toBe('fg');
+    expect(fourthDecision(mk({ yardLine: 50, toGo: 5 }), 0).choice).toBe('punt');
     expect(fourthDecision(mk({ yardLine: 30, toGo: 10, score: [7, 0], quarter: 4, clock: 60, timeouts: [3, 0] }), 0).choice).toBe('punt');
     // Down 4 with 30 seconds: a field goal doesn't help.
     expect(fourthDecision(mk({ yardLine: 75, toGo: 5, score: [0, 4], quarter: 4, clock: 30 }), 0).choice).toBe('go');

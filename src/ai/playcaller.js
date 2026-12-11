@@ -209,7 +209,10 @@ export function fourthDecision(m, team, aggr = 0) {
   const o = fourthOptions(toGo, yl, z.comfort, maxFG);
   let v = { go: o.go, punt: o.punt, fg: fgDist <= maxFG ? o.fg : null };
   // Coaches lean conservative: going has to look clearly better early, more so in their own territory.
-  let margin = 0.25 + (yl < 40 ? 0.8 : 0) - aggr * 0.35;
+  let margin = 0.25 + (yl < 40 ? 0.8 : 0) + (toGo >= 3 ? 0.4 : 0) + (toGo >= 5 ? 0.3 : 0) - aggr * 0.35;
+  // A short field goal is on the table: real coaches take the points unless it's very short yardage (the owner's
+  // 4th & 6 at the 8 in the 2nd quarter used to go for it).
+  if (v.fg !== null && fgMake(fgDist, z.comfort) > 0.85) margin += 0.6 + (toGo >= 6 ? 0.3 : 0);
   if (lateGame(m)) {
     // Win probability (x100) for each branch.
     const c = convRate(toGo, yl);

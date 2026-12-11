@@ -359,6 +359,7 @@ function mirrorTeam(t) {
 
 function startGame(p, opts = {}) {
   autoReplayPending = false;
+  hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
   // Franchise and online games don't touch the Play Now preferences (an online game's settings come from the invite).
   const cfg = opts.franchise || opts.online ? { ...prefs, ...p } : Object.assign(prefs, p);
@@ -948,7 +949,7 @@ function onSessionEvent(e) {
     if (e.kind === 'score' && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && !session.fast && !session.practice && speed <= 1.5)
       tdCut = { t: 3.0, side: Math.sign(session.sim?.ball.x || 1) || 1 };
     if (e.kind === 'score') { const w = session.match.lastScore?.what || ''; flashBoard(/touchdown|pick six/i.test(w) ? 'TOUCHDOWN!' : /field goal/i.test(w) ? 'FIELD GOAL' : /safety/i.test(w) ? 'SAFETY' : '', session.match.lastScore?.team ?? 0); if (!boardFlash.text) boardFlash = null; }
-    else if (e.kind === 'drive' && e.drive && /Touchdown|Field goal/.test(e.drive.result) && !session?.fast && !session?.practice) hud.pendingDrive = e.drive; // shown at the next kickoff call
+    else if (e.kind === 'drive' && e.drive && /Touchdown|Field goal/.test(e.drive.result) && !session?.fast && !session?.practice) hud.pendingDrive = { ...e.drive, match: session.match }; // shown at the next kickoff call of THIS game
     else if (e.kind === 'timeout') {
       flashBoard('TIMEOUT', e.team ?? 0);
       // Cut to the video board (not in sped-up / headless-like games), the board at the end the offense is going toward.

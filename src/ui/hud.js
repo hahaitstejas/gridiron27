@@ -732,6 +732,9 @@ export class Hud {
     // Scoring drive card (Game Play 9 reference): after a TD / FG, while the teams set up for the kickoff: team logo,
     // SCORING DRIVE, plays / yards / time, ~5 s.
     const dc = this.$('drivecard');
+    // Only a drive from THIS game that put points up (a card left over from an earlier game used to show at the
+    // opening kickoff).
+    if (this.pendingDrive && (this.pendingDrive.match !== m || !(m.score[this.pendingDrive.team] > 0))) this.pendingDrive = null;
     if (this.pendingDrive && m.phase === 'kickoff' && (session.state === 'playcall' || session.state === 'presnap')) {
       const d = this.pendingDrive, t = m.teams[d.team];
       this.pendingDrive = null;

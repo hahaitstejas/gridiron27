@@ -282,6 +282,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   runs with no timeouts 1 -> 0; trailing by 2 from its 30 with 1:40 and no timeouts scores ~40%. Penalty accept / decline was
   audited on 13 situations (all sound: e.g. 3rd & 4 no gain + holding -> decline for 4th & 4). `ai/difficulty.js`: Rookie / Pro / All-Pro / Legend — rating boosts per side
   plus CPU reaction, accuracy, tackling, fumbles, blitz rate and play-call smarts.
+  Retuned Dec 2026 (the owner's Legend game: CPU QB 87% / 406 yds, 3-4 lost fumbles): the Legend bonuses stacked to 9.8 yds a
+  play for the CPU (Pro 6.9) and 3.0 human fumbles per 100 touches (Pro 1.2). Now Legend = CPU +4 / human -2 ratings, react 0.78,
+  accuracy 0.8: 7.9 yds a play, 1.7 fumbles per 100 (the rating gap already raises fumbles, so `humanFumble` is 0.85). Measure with
+  `node tools/diffcheck.mjs 1600 pro,legend`.
 
 ### Play Now: Custom Game / This Week's Games (UPDATE 6.0, `ui/weekGames.js`)
 Quick Play → Play Now opens a two-tile chooser (`playNowChooser`): Custom Game = the team select; This Week's Games

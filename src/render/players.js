@@ -678,7 +678,9 @@ export class PlayerRenderer {
     const P = this.parts;
     // Gang tackles (render only): a defender who arrives while the runner is going down joins the tackle: drawn as a
     // second tackler (wraps, falls with the pile and lands on it) through a proxy, so the sim never sees it.
-    if (!official && sim?.players && sim.ball && sim.ball.carrier >= 0) {
+    // (Only the sim's own players: once the between-play proxies take over they walk off to the huddle; Dec 2026 fix, they
+    // used to stay drawn on the pile.)
+    if (!official && sim?.players && sim.ball && sim.ball.carrier >= 0 && p === sim.players[i]) {
       const c = sim.players[sim.ball.carrier], g = (this.gang[i] ||= { t: 0, on: false });
       const going = c && c !== p && c.team !== p.team && (c.state === 'tackled' || c.state === 'down' || c.anim === 'falling');
       const free = p.state === 'active' && !p.engagement && p.anim !== 'tackle' && p.anim !== 'tackle_dive' && !p.kneeling;
@@ -688,7 +690,7 @@ export class PlayerRenderer {
         const pp = Object.create(p); pp.anim = 'tackle'; pp.animT = g.t; pp.gang = true;
         p = pp;
       } else { g.on = false; g.t = 0; }
-    }
+    } else if (this.gang[i]) { this.gang[i].on = false; this.gang[i].t = 0; }
     let x = p.px + (p.x - p.px) * alpha;
     let z = p.pz + (p.z - p.pz) * alpha;
     let f = p.pfacing + angDiff(p.facing, p.pfacing) * alpha;

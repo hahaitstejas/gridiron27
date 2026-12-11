@@ -2433,3 +2433,10 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #coordlt.out > * { animation: crOut 0.32s ease-in both; }
 @keyframes crIn { from { transform: translateX(-3vw); opacity: 0; clip-path: inset(0 100% 0 0); } to { transform: none; opacity: 1; } }
 @keyframes crOut { to { transform: translateX(-2vw); opacity: 0; } }
+
+/* Substitutions at the line (Dec 2026): hud.js audible 'subs'. */
+#audible .su-row { opacity: 0.72; }
+#audible .su-row.on { opacity: 1; background: rgba(255,255,255,0.14); }
+#audible .su-row span { flex: 1; }
+#audible .su-leg { width: 54px; height: 5px; background: rgba(255,255,255,0.15); display: inline-block; position: relative; margin-left: 10px; }
+#audible .su-leg > i { position: absolute; left: 0; top: 0; bottom: 0; }

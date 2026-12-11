@@ -64,6 +64,19 @@ describe('career mode', () => {
     expect(watched).toBeGreaterThan(2);
   }, 60000);
 
+  it('a backup QB does not call plays until he is the starter', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 11);
+    const p = createCareerPlayer(teams[0], { first: 'Back', last: 'Up', pos: 'QB', number: 7 }, new RNG(3));
+    const qb = teams[0].depth.QB;
+    qb.splice(qb.indexOf(p.id), 1); qb.splice(1, 0, p.id); // QB2
+    const starter = qb[0];
+    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 2, lockPlayer: p.id, sliders: { injuries: 0 } }, humanTeam: 0, seed: 9 });
+    s.match.phase = 'scrimmage'; s.match.possession = 0;
+    expect(s.calls(0)).toBe(false);
+    s.settings.unavailable = [[starter], []];
+    expect(s.calls(0)).toBe(true);
+  });
+
   it('the offseason never retires or cuts the career player', async () => {
     const O = await import('../src/franchise/offseason.js');
     const teams = generateLeagueRosters(defaultTeams(), 14);

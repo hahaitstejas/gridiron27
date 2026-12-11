@@ -816,7 +816,7 @@ export class Screens {
         ['Motion (receiver button, then stick toward / away from the ball)', 'RB'],
         ['Pass protection (slide left / right, max protect, everyone out)', 'LB'], ['Hard count', 'LT'],
         ['Play art + names, coverage read', 'hold RT'], ['Spike the ball', 'B'], ['Timeout', 'View / Both triggers'],
-        ['Camera angle', 'D-pad ◀ / D-pad ▶'],
+        ['Substitution (pick a man, then who comes in; this snap only)', 'D-pad ▼'], ['Camera angle', 'D-pad ◀ / D-pad ▶'],
       ]],
       ['Passing', [
         ['Throw: tap = touch (lob), hold = bullet', 'Receiver button'], ['Lead the throw', 'Left stick'],
@@ -836,7 +836,9 @@ export class Screens {
         ['Switch player', 'B'], ['Move your player before the snap', 'Left stick'],
         ['Audible (A zone · B man · X blitz · Y deep shell)', 'X'],
         ['Defensive hot route (A blitz · X spy · Y hook · B deep middle · RB flat)', 'Y'],
-        ['Coverage: press / off, shade, disguise, bracket, bail', 'LB'], ['Front: pinch / spread, show blitz, simulated pressure', 'RB'],
+        ['Coverage: press / off, shade, disguise, bracket, bail; D-pad: over the top / underneath / aggressive / conservative', 'LB'],
+        ['Front: pinch / spread, show blitz, simulated pressure; D-pad: expect scramble / screen / short, bring the house', 'RB'],
+        ['Substitution (pick a man, then who comes in; this snap only)', 'D-pad ▼'],
         ['Play art', 'hold RT'], ['Timeout', 'View / Both triggers'],
       ]],
       ['Defense (live)', [

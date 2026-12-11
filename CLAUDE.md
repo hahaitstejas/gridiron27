@@ -184,6 +184,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   aggressive), ▶ bring the house (every backer not spying blitzes). Measured (1,200 CPU plays, yds/play overall / vs screens / vs QB
   runs; base 6.50 / 5.63 / 3.94, 4.1% sacks): scramble 7.59 / 6.19 / 4.30, but a human scrambling straight up 3.43 -> 1.94 and wide
   5.33 -> 3.84; screen 6.57 / 3.99; short 6.89 / 4.94; house 7.29 / 9.71 / 3.43 with 7.4% sacks.
+- Substitutions at the line (Dec 2026, the owner's list; D-pad ▼ at the line on offense or defense, `openAudible('subs')`): pick a man
+  on the field (slot, name, energy bar), A, then one of up to five healthy players at his position not on the field (`subsFor`: depth
+  order, then overall), A sends him in; `session.subs[team][slot] = rid` rides in `cfg.keep` (merged with the no-huddle lineup) and
+  `rebuildPresnap` lines him up. For this snap only (`enterPlaycall` clears it). HUD `.su-*`. docs/renders/subs-2026-12-11.jpg.
 - Coaching: the pause menu (games and practice) opens the depth chart editor for the human team. It edits
   `team.depth` in place (`placeInDepth` / `removeFromDepth` / `eligibleForSlot` in `data/depthChart.js`), so the
   next snap uses it; it shows each player's overall at that spot and his current energy. In-game edits are for that game
@@ -597,7 +601,8 @@ A franchise with `f.career = { rid, xp, points, spent, games[] }` (Franchise men
 CPU-traded or offered in your trades; re-signs himself; only age fades him, growth comes from points). Every game he
 plays or sims gives `gameXP(line)` (`awardCareerGame` from `recordGame`), `XP_PER_POINT` = 100; My Player (hub) spends
 points on `careerKeys(pos)` at `upgradeCost(v)`. In games `settings.lockPlayer = rid`: `session.calls(team)` — the human
-calls plays only as QB (offense) / MLB (defense) and the CPU snaps otherwise; `lockOn(sim)` sets `sim.lockId` (no B
+calls plays only as QB (offense) / MLB (defense) and only while he is the first healthy man there on the depth chart
+(`lockStarts`; Dec 2026 fix: a backup QB used to get the play call for snaps he watched), and the CPU snaps otherwise; `lockOn(sim)` sets `sim.lockId` (no B
 switch, no control change on catches/turnovers) or, when he isn't on the field (kicks: unless he's the kicker/returner),
 runs the snap CPU vs CPU (`session.watching`, main.js fast-forwards 4x). Camera: Settings → Career camera (`prefs.careerCam`,
 default behind your player = rig mode `follow` for non-QBs; a defender's stick is flipped to match via `settings.playerCam`

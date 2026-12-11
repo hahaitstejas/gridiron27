@@ -9,7 +9,7 @@ import { addFoul } from '../sim/fouls.js';
 import { STEP } from '../core/constants.js';
 import { PlaySim } from '../sim/play.js';
 import { Match, playStatLines, yardLineText } from './match.js';
-import { newEnergy, applyPlayFatigue, restAll } from './fatigue.js';
+import { newEnergy, applyPlayFatigue, restAll, energyOf } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
 import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
 import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHALLENGE_T, REVIEW_T } from './review.js';
@@ -102,7 +102,21 @@ export class GameSession {
   calls(team) {
     if (!this.isHuman(team)) return false;
     if (this.lock === null) return true;
-    return team === this.offTeam ? this.lockPos === 'QB' : this.lockPos === 'MLB';
+    const pos = team === this.offTeam ? 'QB' : 'MLB';
+    return this.lockPos === pos && this.lockStarts(team, pos);
+  }
+
+  /** Career: is the player the first healthy man at his spot on the depth chart (a backup QB doesn't call plays)? */
+  lockStarts(team, pos) {
+    const t = this.teams[team];
+    const out = this.outOf(team);
+    const first = (t.depth?.[pos] || []).find((id) => !out.has(id));
+    return first === undefined || first === this.lock;
+  }
+
+  /** Roster ids a team can't use this game (hurt before it or in it). */
+  outOf(team) {
+    return new Set([...(this.settings.unavailable?.[team] || []), ...this.injuries.filter((i) => i.team === team && i.status !== 'returned').map((i) => i.rid)]);
   }
 
   practiceReset() {
@@ -213,6 +227,7 @@ export class GameSession {
   }
 
   enterPlaycall() {
+    this.subs = null; // substitutions at the line last one snap
     const m = this.match;
     if (!m.over && this.state !== 'injury' && this.injuryCheck()) return;
     this.audible = null;
@@ -377,7 +392,12 @@ export class GameSession {
       coop: !!this.settings.coop,
       surface: /turf|artificial|synthetic/i.test(this.teams[0]?.stadium?.surface || '') ? 'turf' : 'grass',
       iced: !!this.iced,
-      keep: this.hurry && this.lastLineup?.poss === m.possession ? this.lastLineup.slots : null,
+      // No-huddle keeps the same eleven; substitutions made at the line (subs menu, D-pad ▼) put a player on a spot for this snap.
+      keep: (() => {
+        const base = this.hurry && this.lastLineup?.poss === m.possession ? this.lastLineup.slots : null;
+        if (!base && !this.subs) return null;
+        return [0, 1].map((t) => ({ ...(base?.[t] || {}), ...(this.subs?.[t] || {}) }));
+      })(),
       // Trick plays and fakes work once: a defense that has seen this one today reads it.
       trickSeen: (off.trick || off.fake) ? (this.tricksRun[`${m.possession}:${off.id}`] || 0) : 0,
       // The last play of a half (or a game you're losing by one score): laterals until somebody's down.
@@ -542,6 +562,10 @@ export class GameSession {
       this.audible = { mode: 'adjust', options: FRONT_CALLS, team, title: 'Front' };
     } else if (mode === 'protect') {
       if (this.sim.offPlay.type === 'pass' || this.twoPlayer) this.audible = { mode, options: PROTECTION_CALLS, team }; // 2P: on runs too (no tell)
+    } else if (mode === 'subs') {
+      // Substitutions at the line: pick a man on the field (D-pad ▲▼, A), then who comes in for him.
+      const rows = this.sim.players.filter((p) => p.team === team && p.rid !== undefined).map((p) => ({ id: p.id, rid: p.rid, slot: p.slot, pos: p.pos, name: p.name, energy: energyOf(this.energy, team, p.rid) }));
+      if (rows.length) this.audible = { mode, team, step: 'pick', idx: 0, rows };
     } else if (mode === 'dhot') {
       const me = this.sim.withHuman(team, () => this.sim.players[this.sim.controlledId]);
       if (me) this.audible = { mode, options: DEF_HOT, team, slot: me.slot, name: me.name };
@@ -560,6 +584,7 @@ export class GameSession {
     const a = this.audible;
     const humanOff = this.offTeam === a.team;
     if (input.pressed.LB || input.pressed.View) { this.closeAudible(); return; }
+    if (a.mode === 'subs') { this.subsInput(a, input); return; }
     if (a.mode === 'adjust') {
       const opt = a.options.find((o) => input.pressed[o.btn]);
       if (!opt) return;
@@ -648,6 +673,37 @@ export class GameSession {
   }
 
   /** Re-line up after an audible without restarting the CPU's snap count. */
+  /** The bench for a man on the field: healthy players at his position not on the field, best first (by depth chart, then overall). */
+  subsFor(team, row) {
+    const t = this.teams[team];
+    const onField = new Set(this.sim.players.filter((p) => p.team === team).map((p) => p.rid));
+    const out = this.outOf(team);
+    const depth = t.depth?.[row.pos] || [];
+    const rank = (p) => { const i = depth.indexOf(p.id); return i >= 0 ? i : 50 + (99 - p.ovr); };
+    return t.roster.filter((p) => p.pos === row.pos && !onField.has(p.id) && !out.has(p.id) && !p.injury?.weeks)
+      .sort((a, b) => rank(a) - rank(b)).slice(0, 5)
+      .map((p) => ({ rid: p.id, name: `${p.first[0]}. ${p.last}`, ovr: p.ovr, number: p.number, energy: energyOf(this.energy, team, p.id) }));
+  }
+
+  subsInput(a, f) {
+    const list = a.step === 'pick' ? a.rows : a.bench;
+    if (f.pressed.Up) a.idx = (a.idx - 1 + list.length) % list.length;
+    else if (f.pressed.Down) a.idx = (a.idx + 1) % list.length;
+    else if (f.pressed.B) { if (a.step === 'bench') { a.step = 'pick'; a.idx = a.pick; } else this.closeAudible(); }
+    else if (f.pressed.A && a.step === 'pick') {
+      const bench = this.subsFor(a.team, a.rows[a.idx]);
+      if (bench.length) { a.pick = a.idx; a.bench = bench; a.step = 'bench'; a.idx = 0; }
+    } else if (f.pressed.A && a.step === 'bench') {
+      const row = a.rows[a.pick], inn = a.bench[a.idx];
+      ((this.subs ||= [{}, {}])[a.team])[row.slot] = inn.rid;
+      this.audible = null;
+      this.rebuildPresnap();
+      this.emit('audible', { label: `${inn.name} in for ${row.name}`, play: 'Substitution', side: a.team === this.offTeam ? 'offense' : 'defense' });
+      return;
+    }
+    a.rev = (a.rev || 0) + 1; // the HUD redraws the menu
+  }
+
   rebuildPresnap() {
     const t = this.presnapT;
     this.startPresnap();
@@ -712,7 +768,8 @@ export class GameSession {
               : team === def && f.pressed.LB ? 'adjust'
                 : team === off && scrim && f.pressed.LB ? 'protect'
                   : team === def && scrim && f.pressed.RB ? 'front'
-                : team === def && scrim && f.pressed.Y ? 'dhot' : null;
+                : team === def && scrim && f.pressed.Y ? 'dhot'
+                  : scrim && f.pressed.Down ? 'subs' : null;
         if (mode) {
           this.openAudible(mode, team);
           this.sim.tick(dt, null);

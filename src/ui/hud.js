@@ -774,13 +774,21 @@ export class Hud {
     // 2 players: the menu's choices are covered unless the player holds D-pad ▲ (the other player looks away).
     au.classList.remove('secret'); // 2 players: menus are visible (UPDATE 5.5: no look-away, the user's call)
     if (a) {
-      const key = a.mode === 'menu' ? 'm' + a.options.map((o) => o.play.id).join() : a.mode + (a.slot || '');
+      const key = a.mode === 'menu' ? 'm' + a.options.map((o) => o.play.id).join() : a.mode === 'subs' ? `subs${a.step}${a.idx}` : a.mode + (a.slot || '');
       if (au.dataset.key !== key) {
         au.dataset.key = key;
         if (a.mode === 'menu') {
           au.innerHTML = `<div class="au-title">${session.humanSide === 'offense' ? 'Audible' : 'Defensive audible'}</div>` +
             a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span><small>${o.play.name}</small></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel${session.twoPlayer ? ' &nbsp; hold ▲ to see' : ''}</div>`;
+        } else if (a.mode === 'subs') {
+          // Substitutions at the line: the eleven with their legs, then the bench at that spot.
+          const bar = (e) => `<i class="su-leg"><i style="width:${Math.round(e * 100)}%;background:${e > 0.75 ? '#3fd07a' : e > 0.5 ? '#f2c94c' : '#f0645a'}"></i></i>`;
+          const rows = a.step === 'pick'
+            ? a.rows.map((r, i) => `<div class="au-row su-row${i === a.idx ? ' on' : ''}"><b class="key">${r.slot}</b><span>${r.name}</span>${bar(r.energy)}</div>`)
+            : a.bench.map((r, i) => `<div class="au-row su-row${i === a.idx ? ' on' : ''}"><b class="key">${r.ovr}</b><span>#${r.number} ${r.name}</span>${bar(r.energy)}</div>`);
+          au.innerHTML = `<div class="au-title">${a.step === 'pick' ? 'Substitution' : `In for ${a.rows[a.pick].name}`}</div>` + rows.join('') +
+            `<div class="au-foot"><b class="key">▲▼</b> pick &nbsp; <b class="btn A">A</b> ${a.step === 'pick' ? 'sub him out' : 'send him in'} &nbsp; <b class="btn B">B</b> back</div>`;
         } else if (a.mode === 'dhot') {
           au.innerHTML = `<div class="au-title">Hot route: ${a.name} (${a.slot})</div>` +
             a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span></div>`).join('') +

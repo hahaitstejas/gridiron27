@@ -14,7 +14,7 @@ import { POSITIONS, OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
 import { POS_TABS } from './sortable.js';
 import { startNextSeason } from '../franchise/franchise.js';
 import {
-  progressPlayers, expiring, resign, contractYears, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft,
+  progressPlayers, expiring, resign, contractYears, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS,
   makePick, simToUserPick, finishDraft, cutDown, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs,
 } from '../franchise/offseason.js';
 import { payroll, money } from '../franchise/contracts.js';
@@ -151,38 +151,56 @@ function talksPanel(ctx, ui, f, p, keep, i, msg = null) {
   ], () => back());
 }
 
-function freeagency(ctx, ui, f, filter = 0) {
+function freeagency(ctx, ui, f, filter = 0, focus = 0) {
   const team = ctx.teams[f.userTeam];
   const tabs = ['All', ...POSITIONS];
+  const fa = faClock(f);
   const pool = f.offseason.pool.filter((p) => filter === 0 || p.pos === tabs[filter]).slice(0, 60);
+  const redo = (i = ctx.screens.nav.index) => freeagency(ctx, ui, f, filter, i);
   const rows = pool.map((p) => {
-    const ask = askingSalary(p);
+    const ask = faAsk(f, p), full = askingSalary(p);
     const r = row([el('span.dc-pos', { text: p.pos }), el('span.st-name', { text: who(p) }), el('span.st-num', { text: `age ${p.age}` }), el('span.st-num', { text: String(p.ovr) }),
-      el(`span.st-num${payroll(team) + ask > f.cap ? '.down' : ''}`, { text: money(ask) })]);
+      el(`span.st-num${payroll(team) + ask > f.cap ? '.down' : ask < full ? '.up' : ''}`, { text: money(ask) })]);
     r.activate = () => {
       if (team.roster.length >= ROSTER_LIMIT + 8) { notice('Your roster is full: release someone in the Roster screen first.'); return; }
       if (!signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}.`); return; }
       if (p.ovr >= 72) logTransaction(f, `${team.abbr} signs free agent ${p.pos} ${who(p)} (${money(ask)})`);
       save(ctx);
-      const after = () => { save(ctx); freeagency(ctx, ui, f, filter); };
+      const after = () => { save(ctx); redo(); };
       if (ui.ctx?.prefs?.autoNumbers) after(); else numberPicker(ctx.screens, team, p, after); // you pick his number
     };
     return r;
   });
-  const done = button('Done: on to the draft', () => {
+  const leave = () => { ctx.screens.extraButtons = null; };
+  const advance = (h) => {
+    const out = advanceFreeAgency(f, ctx.teams, h);
+    for (const x of out) if (x.ovr >= 72) logTransaction(f, `${x.team} signs free agent ${x.pos} ${x.name} (${money(x.salary)})`);
+    save(ctx); redo();
+  };
+  const done = button(fa.hour >= FA_HOURS ? 'Done: on to the draft' : 'Finish free agency: on to the draft', () => {
+    leave();
+    advanceFreeAgency(f, ctx.teams, FA_HOURS);
     cpuFreeAgency(f, ctx.teams);
     makeDraft(f, ctx.teams);
     save(ctx);
     offseasonScreen(ctx, ui);
   });
+  const left = FA_HOURS - fa.hour;
+  const feed = fa.feed.slice(0, 14).map((x) => el(`div.fa-sign${x.ovr >= 80 ? '.star' : ''}`, {}, el('span.fa-h', { text: `H${x.hour}` }), el('b', { text: x.team }),
+    el('span', { text: `${x.pos} ${x.name}` }), el('em', { text: `${x.ovr} · ${money(x.salary)}` })));
   ctx.screens.frame('stats-screen', el('h1', { text: 'Free Agency' }),
-    el('div.league-status', { text: `Your roster: ${team.roster.length} players · ${capLine(f, team)} · A signs a player at his asking price` }),
+    el('div.fa-clock', {}, el('b', { text: left > 0 ? `HOUR ${fa.hour} OF ${FA_HOURS}` : 'FREE AGENCY IS OVER' }),
+      el('i', {}, el('u', { style: { width: `${(100 * fa.hour) / FA_HOURS}%` } })),
+      el('span', { text: left > 0 ? `Prices drop every hour (now ${Math.round(100 - (30 * fa.hour) / FA_HOURS)}% of the ask) · other teams sign the players they need while you wait` : 'The clock has run out: sign who is left, then on to the draft' })),
+    el('div.league-status', { text: `Your roster: ${team.roster.length} players · ${capLine(f, team)} · A signs a player at his price` }),
     el('div.pc-tabs', {}, tabs.map((t, i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: t }))),
     el('div.fr-sched', {}, el('div.st-table', {}, rows.length ? rows : el('div.st-empty', { text: 'Nobody available at this position.' })),
-      el('div.fr-week', {}, el('div.dc-head', { text: 'Your roster' }), needsPanel(team))),
+      el('div.fr-week', {}, el('div.dc-head', { text: 'Latest signings' }), el('div.fa-feed', {}, feed.length ? feed : el('div.st-empty', { text: 'Nobody has signed yet.' })),
+        el('div.dc-head', { text: 'Your roster' }), needsPanel(team))),
     el('div.over-buttons', {}, done),
-    el('div.setup-help', { html: '<b class="btn A">A</b> sign &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> position &nbsp; ▲▼ scroll' }));
-  ctx.screens.nav.set([...rows, done], { columns: 1, onBack: ctx.onExit, onTab: (d) => freeagency(ctx, ui, f, (filter + d + tabs.length) % tabs.length) });
+    el('div.setup-help', { html: `<b class="btn A">A</b> sign &nbsp; ${left > 0 ? '<b class="btn Y">Y</b> wait 1 hour &nbsp; <b class="btn X">X</b> wait 6 hours &nbsp; ' : ''}<b class="btn LB">LB</b>/<b class="btn RB">RB</b> position &nbsp; ▲▼ scroll` }));
+  ctx.screens.nav.set([...rows, done], { columns: 1, index: Math.min(focus, rows.length), onBack: () => { leave(); ctx.onExit(); }, onTab: (d) => freeagency(ctx, ui, f, (filter + d + tabs.length) % tabs.length) });
+  ctx.screens.extraButtons = left > 0 ? (fr) => { if (fr.pressed.Y) advance(1); else if (fr.pressed.X) advance(6); } : null;
 }
 
 /** Letter grade for a rating / overall (scouting report, draft board). */

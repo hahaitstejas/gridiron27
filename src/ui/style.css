@@ -2493,3 +2493,16 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .dr-talk { flex-direction: row; align-items: center; justify-content: space-between; gap: 30px; }
 .dr-him { flex: 1.3; } .dr-me { flex: 1; }
 .dr-quote q { font-size: 24px; }
+
+/* Free agent frenzy (Dec 2026): the free-agency clock and the latest signings. */
+.fa-clock { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; margin: 4px 0 8px; }
+.fa-clock b { font: 700 20px var(--fo, var(--fd)); letter-spacing: 0.1em; color: #fff; }
+.fa-clock i { height: 6px; background: rgba(255,255,255,0.12); }
+.fa-clock u { display: block; height: 100%; background: linear-gradient(90deg, #4fc3ff, #ffd54a); }
+.fa-clock span { grid-column: 1 / 3; margin-top: 4px; font-size: 14px; color: #9fb0c8; }
+.fa-feed { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.fa-sign { display: grid; grid-template-columns: 34px 42px 1fr auto; gap: 6px; align-items: baseline; font-size: 14px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.fa-sign .fa-h { color: #7d8aa0; font-size: 12px; }
+.fa-sign b { font: 600 14px var(--fo, var(--fd)); }
+.fa-sign em { font-style: normal; color: #aab6c8; font-size: 13px; }
+.fa-sign.star span { color: #ffd54a; }

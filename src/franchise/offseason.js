@@ -126,15 +126,52 @@ export function finishResigning(f, teams) {
     }
   }
   f.offseason.pool = pool.sort((a, b) => b.ovr - a.ovr);
+  f.offseason.fa = { hour: 0, feed: [] }; // the free-agency clock starts
   f.offseason.step = 'freeagency';
 }
 
-/** Sign a free agent to a team at his asking price; null if he isn't there or the team can't afford him. */
+// ---------- Free agent frenzy (Dec 2026, the owner's list) ----------
+// Free agency runs on a clock of FA_HOURS hours you advance (Y one hour, X six). Each hour CPU teams sign players
+// they need (the best at a position first, so stars go early) and every unsigned player's price drops a little
+// (down to FA_FLOOR of his ask by the last hour): wait for a bargain and someone else may sign him. `f.offseason.fa`
+// = { hour, feed[] } (the newest signings, shown on the screen).
+export const FA_HOURS = 48;
+const FA_FLOOR = 0.7;
+export const faClock = (f) => (f.offseason.fa ||= { hour: 0, feed: [] });
+/** What a free agent asks right now (his asking salary, cheaper as the clock runs). */
+export function faAsk(f, p) {
+  const h = f.offseason?.fa?.hour || 0;
+  return Math.round(askingSalary(p) * (1 - (1 - FA_FLOOR) * Math.min(1, h / FA_HOURS)) * 20) / 20;
+}
+
+/** Run the free-agency clock `hours` hours: CPU teams sign who they need; returns this stretch's signings. */
+export function advanceFreeAgency(f, teams, hours = 1) {
+  f.teamsRef = teams;
+  const fa = faClock(f), rng = rngOf(f), out = [];
+  for (let k = 0; k < hours && fa.hour < FA_HOURS; k++) {
+    fa.hour++;
+    const order = teams.map((t, ti) => ti).filter((ti) => ti !== f.userTeam).sort(() => rng.next() - 0.5);
+    for (const ti of order) {
+      const t = teams[ti];
+      const short = Object.entries(needs(t)).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+      if (!short.length || !rng.chance(0.06 + 0.04 * Math.min(4, short.length))) continue;
+      const [pos] = short[rng.int(0, Math.min(2, short.length - 1))];
+      const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, capOf(f) * 0.98));
+      if (!p) continue;
+      const ask = faAsk(f, p);
+      if (signFreeAgent(f, t, p.id)) out.push({ hour: fa.hour, team: t.abbr, ti, pos: p.pos, name: `${p.first[0]}. ${p.last}`, ovr: p.ovr, salary: ask, years: p.years });
+    }
+  }
+  fa.feed = [...out.reverse(), ...fa.feed].slice(0, 40);
+  return out;
+}
+
+/** Sign a free agent to a team at his asking price (`faAsk`: it drops as the clock runs); null if he isn't there or the team can't afford him. */
 export function signFreeAgent(f, team, id) {
   const pool = f.offseason.pool;
   const i = pool.findIndex((p) => p.id === id);
   if (i < 0) return null;
-  const ask = askingSalary(pool[i]);
+  const ask = faAsk(f, pool[i]);
   if (!fits(team, ask, 0, capOf(f))) return null;
   const [p] = pool.splice(i, 1);
   p.years = Math.min(3, contractYears(p));
@@ -159,7 +196,7 @@ export function cpuFreeAgency(f, teams) {
     if (ti === f.userTeam) return;
     for (const [pos, short] of Object.entries(needs(t))) {
       for (let k = 0; k < short; k++) {
-        const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, askingSalary(q), 0, capOf(f) * 0.98));
+        const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, capOf(f) * 0.98));
         if (p) signFreeAgent(f, t, p.id);
       }
     }

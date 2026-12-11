@@ -590,6 +590,11 @@ rounds}, history[], seed, offseason{step, …} }`.
   focused player's header, a running N / 53 count; A = practice squad / release / keep, going under a position's minimum asks first
   (starts on Keep Him), Y = auto-cut, X = continue at 53; the offseason cut-down uses it too). CPU depth
   charts are rebuilt every week (`advance`).
+- Free agent frenzy (Dec 2026, the owner's list; offseason.js `FA_HOURS` 48, `faClock`, `faAsk`, `advanceFreeAgency`): offseason free
+  agency runs on a clock you advance (Y 1 hour, X 6 hours). Each hour every CPU team with needs may sign the best player at one of its
+  short positions (stars go first: half the 78+ players are gone by hour 6, nearly all by hour 24), and every price drops (to 70% of the
+  ask by the last hour). The screen (`.fa-*`) shows the clock and the latest signings (`fa.feed`); Finish runs the rest of the clock,
+  then `cpuFreeAgency` and the draft. tests/faFrenzy.test.js.
 - `offseason.js`: steps summary → progression (`progressPlayers`: age +1, growth/decline by age and hidden `pot`,
   retirements, contract `years`--) → resign (`expiring`, `resign`, `finishResigning` → free-agent pool) →
   freeagency (`signFreeAgent`, `cpuFreeAgency` by `needs`) → draft (`makeDraft`: 224 picks, worst record first,

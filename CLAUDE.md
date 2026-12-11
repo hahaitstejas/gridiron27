@@ -1709,3 +1709,9 @@ Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a part
 - Help (UPDATE 5.7): H in a game = pause + the controls screen (`helpFromKey` in main.js; H again goes back to the game).
 - Player speed: `maxSpeed = 3.5 + SPD * 0.0718` yd/s (SPD 56 lineman ~7.5, 90 CB ~10.0); `accel = 3 + ACC * 0.11`.
   Ball carriers run at 95% of top speed. Ratings must create visible differences.
+
+### Player of the Game (plan H5)
+`src/game/potg.js` (`playerOfGame(match)`, pure, deterministic; `potgScore`, `potgLine`) picks the best individual line from `match.stats.players`
+(pass yds/25 + TD*4 - INT*2 + rush yds/10 + TD*6 + rec yds/10 + TD*6 + tackles + sacks*4 + defensive INT*5 + FF*3 + FG*2; winners x1.15) and
+returns `{ rid, team, name, pos, line, score }`. `Screens.gameOver` (src/ui/screens.js) shows it as a `.pg-potg` card (face via `faceImg`, team
+color bar, "PLAYER OF THE GAME") under the score banner on every final screen (not at halftime). Test: tests/potg.test.js.

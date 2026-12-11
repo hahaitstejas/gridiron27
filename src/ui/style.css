@@ -2556,3 +2556,12 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .pc-car .pcar-arrow { flex: 0 0 auto; }
 .screen .pc-car.nav-item.focused .pcar-card.k1 *, .screen .pc-car.nav-item.focused .pcar-card.k2 * { color: #cfd6e4 !important; }
 .screen .pc-car.nav-item.focused .pcar-keys i { color: #fff !important; }
+
+/* Player of the Game card (post-game screen, src/game/potg.js): team-color left bar, face, name, stat line. */
+.pg-potg { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 8px 14px; background: rgba(255,255,255,0.07); border-left: 6px solid var(--tc, #fff); }
+.pg-potg-face { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; border: 2px solid var(--tc, #fff); background: #111; flex: 0 0 auto; }
+.pg-potg-txt { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.pg-potg-txt small { font: 500 12px var(--fd); letter-spacing: 4px; color: #aaa; }
+.pg-potg-txt b { font: 600 26px var(--fd); letter-spacing: 1px; }
+.pg-potg-txt span { color: #ccc; font-size: 15px; letter-spacing: 1px; }
+.pg-potg-txt em { font-style: normal; font-size: 18px; color: #fff; }

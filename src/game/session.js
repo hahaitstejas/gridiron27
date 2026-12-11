@@ -3,6 +3,8 @@ import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
 export const LINEUP_T = 2.0; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
+export const MEASURE_T = 5.4; // a measurement (render/presentation.js measure): chains out, the referee looks, the signal, chains back
+export const MEASURE_YDS = 0.18; // how close to the line to gain a spot must be for a measurement (~2 a game)
 /** Both triggers held (one of them just pressed): the timeout shortcut. Bumpers page the play-call screen, so not them. */
 export const bothTriggers = (f) => f.down?.LT && f.down?.RT && (f.pressed.LT || f.pressed.RT);
 import { addFoul } from '../sim/fouls.js';
@@ -1109,10 +1111,16 @@ export class GameSession {
       }
     }
     this.emit('result', { result: r, outcome, statLines });
+    // A measurement (Dec 2026, render cut-scene): a spot within MEASURE_YDS of the line to gain on a play that kept the ball
+    // brings the chains out (presentation.js measure); the play call waits for it. Never in fast / practice games.
+    const close = !this.fast && !this.practice && scrimmage && !sim.isKick && !(outcome && outcome.accepted) && r.touchdown == null && !r.turnover
+      && r.offTeam === m.possession && m.phase === 'scrimmage' && sim.firstDownX !== null && Math.abs(m.xOf(m.possession, m.yardLine) - sim.firstDownX) < MEASURE_YDS;
+    if (close) this.emit('measure', { x: sim.firstDownX, spot: m.xOf(m.possession, m.yardLine), z: m.ballZ, made: m.down === 1, dir: m.dirOf(m.possession) });
     this.state = 'post';
     // A touchdown gets a few seconds for the celebration (render/presentation.js) and the crowd cut-away after it
     // (main.js tdCut, renderer.crowdShot); the clock is stopped anyway.
     this.wait = this.fast ? 0 : r.touchdown !== null && r.touchdown !== undefined && !this.practice ? 5.2 : 0.7;
+    if (close) this.wait = MEASURE_T;
   }
 }
 

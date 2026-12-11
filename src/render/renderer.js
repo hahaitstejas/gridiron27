@@ -443,8 +443,9 @@ export class GameRenderer {
     const dt = Math.min(0.1, Math.max(0, time - (this._presT ?? time)));
     this._presT = time;
     const ch = this.lines.chains;
-    this.presentation.chainAt = ch.group.visible ? { back: ch.back.position.x, front: ch.front.position.x, box: ch.box.position.x } : null;
+    this.presentation.chainAt = ch.group.visible ? { back: ch.back.position.x, front: ch.front.position.x, box: ch.box.position.x, z: ch.front.position.z } : null;
     const pr = session ? this.presentation.frame(session, sim, dt) : null;
+    this.lines.measure = session ? this.presentation.measureGear() : null;
     players.display = pr?.display || null;
     players.snapIn = session?.cpuSnapIn?.() ?? null; // QB cadence gestures just before a CPU snap
     players.atLine = session?.state === 'presnap' ? session.presnapT : null;
@@ -676,6 +677,18 @@ export class GameRenderer {
         cam.lookAt(sx * st.boardX, st.boardY - 2, 0);
       }
       this.rig.pos.copy(cam.position); // the game camera eases back from here
+      this.draw(cam);
+      return;
+    }
+    const mv = this.presentation.measureView?.();
+    if (mv) {
+      // The measurement (Dec 2026): low from the far side, looking straight down the line to gain at the front stake and the
+      // ball's nose; a slow push in, tilting up to the referee's signal.
+      const cam = this.rig.camera;
+      this.rig.setFov(36);
+      cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 5.2 - mv.k * 1.1);
+      cam.lookAt(mv.x, 0.3 + mv.up * 0.75, mv.z - 0.7);
+      this.rig.pos.copy(cam.position);
       this.draw(cam);
       return;
     }

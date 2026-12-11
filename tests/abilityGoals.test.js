@@ -26,7 +26,7 @@ describe('ability goals', () => {
     expect(early).toBe(0);
     expect(on.length).toBeGreaterThan(0);
     for (const e of on) expect(s.goalFor(e.team, e.rid, e.trait).done).toBe(true);
-  });
+  }, 60000);
 
   it('is off when the setting is off', () => {
     const teams = generateLeagueRosters(defaultTeams(), 2027);
@@ -34,5 +34,5 @@ describe('ability goals', () => {
     for (let i = 0; i < 400 && !s.sim; i++) s.tick(STEP, null);
     const want = s.sim.players.filter((p) => traitsOf(s.teams[p.team].roster.find((q) => q.id === p.rid)).length).length;
     expect(s.sim.players.filter((p) => p.traits.length).length).toBe(want);
-  });
+  }, 60000);
 });

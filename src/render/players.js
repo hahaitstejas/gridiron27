@@ -1490,7 +1490,7 @@ function stance2(pose, p, sim, time) {
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
-const GROUND_SKIP = new Set(['falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'hold', 'juke', 'spin']);
+const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'hold', 'juke', 'spin']);
 const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
@@ -2118,6 +2118,19 @@ function computePose(p, time, sim) {
         }
       }
       break;
+    case 'sit':
+      // A reserve on the bench (Dec 2026): hips on the seat (bench top 0.48 yd), thighs level, shins down, forearms on the
+      // thighs, leaning in to watch; a slow breath and now and then a look along the bench.
+      {
+        const sq = time * 0.5 + (p.id ?? 0) * 1.9;
+        pose.crouch = 0.53 - BIND.hipH; pose.lean = 0.32 + Math.sin(sq) * 0.03; pose.head = -0.25;
+        pose.legs[0].hip = pose.legs[1].hip = 1.5; pose.legs[0].knee = pose.legs[1].knee = 1.45;
+        pose.legs[0].out = 0.16; pose.legs[1].out = 0.2; pose.legs[0].flat = pose.legs[1].flat = 1;
+        pose.arms[0].pitch = pose.arms[1].pitch = 0.75; pose.arms[0].elbow = pose.arms[1].elbow = 1.1; pose.arms[0].out = pose.arms[1].out = 0.08;
+        pose.headYaw = Math.sin(sq * 0.37) > 0.8 ? Math.sin(sq * 2) * 0.5 : 0;
+        pose.noGait = true;
+      }
+      break;
     case 'playsheet':
       // Head coach calling the play: the sheet up over his mouth in the right hand, the left arm folded under it.
       pose.lean = 0.06; pose.head = 0.12;
@@ -2143,6 +2156,11 @@ function computePose(p, time, sim) {
     case 'sig_first':
       // Point downfield with the right arm.
       pose.lean = 0; pose.arms[1].pitch = 1.55; pose.arms[1].elbow = 0; pose.arms[1].out = 0.05;
+      break;
+    case 'sig_short':
+      // Short at the measurement: both hands out in front, a few inches apart.
+      pose.lean = 0.05; pose.arms[0].pitch = pose.arms[1].pitch = 1.45; pose.arms[0].elbow = pose.arms[1].elbow = 0.35;
+      pose.arms[0].out = pose.arms[1].out = -0.32;
       break;
     case 'sig_flag':
       // Throwing the flag.

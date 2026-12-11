@@ -969,6 +969,7 @@ function onSessionEvent(e) {
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
+  if (e.type === 'measure') hud.note('MEASUREMENT', session.match.possession, 4.6);
   if (e.type === 'defAuto') hud.note('DEFENSE OUT OF TIME', e.team, 2.4); // 2 players: the 15 s call clock ran out
   if (e.type === 'audible' && session?.twoPlayer) hud.ticker(`${e.side === 'defense' ? 'Defense' : 'Offense'}: adjustment at the line`); // no names: the other player is watching
   else if (e.type === 'audible') hud.ticker(['Coverage', 'Protection', 'Front'].includes(e.play) ? `${e.play}: ${e.label}` : e.play === 'Hot route' ? `Hot route: ${e.label}` : `Audible: ${e.play}`);

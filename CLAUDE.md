@@ -1045,6 +1045,13 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   lines.js moves the gear at a walking pace and the back pole now marks where the series started (10 behind the line to gain).
   Touchdowns: the four teammates nearest the scorer mob him (`cel.mob`: tight around his back and sides, jumping).
   Film it: `node tools/shots/between-plays.mjs <dir> [plays]` (a human side, so the play-call screen gives the huddle time).
+- Measurements (Dec 2026, plan-d item 4): a spot within `MEASURE_YDS` 0.18 yd of the line to gain on a play that kept the ball (no
+  TD, turnover, accepted flag or kick; never fast / practice) makes the session emit `measure` { x, spot, z, made, dir } and hold 'post'
+  `MEASURE_T` 5.4 s (~2 a game). presentation.js `measure`: at `M_CUT` 0.8 s the camera cuts (renderer.render `measureView`: low from the far
+  side, straight down the line to gain, tilting up for the signal), the ball is on its spot, the chains come in from the home sideline
+  (`measureGear` → lines.js `measure`: back stake at the series start, chain tight on the turf to the front stake beside the ball, the
+  pole men walk out with them: `chainAt.z`), the referee bends over the stake, then signals first down or short (`sig_short`: hands inches
+  apart); the scorebug note says MEASUREMENT. The cut back hides the chains' jump home. tests/measure.test.js.
 - After-play reactions (presentation.js `reacts` / `react`, poses `frustrated` / `hi5` / `walk_hips`): the target of an incompletion
   grabs his helmet (1.3 s); on a stop (a yard or less) the two standing defenders nearest the tackle meet for a high five; about a
   third of the players walk back to a close huddle with hands on hips (never in a hurry-up: `this.hurry`, no-huddle or under 2:00).
@@ -1100,7 +1107,9 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   CPU-only games get the quick `halfCard()` overlay.
 - Chain crew (`render/lines.js` `makeChains`): poles at the line and the line to gain, chain, down marker (`lines.set(los,
   first, down)`), on the home sideline between the officials and the bench. Sidelines: `Presentation.bench` (10 reserves +
-  a coach per team, colored by `PlayerRenderer.extra`). Replay angles: `REPLAY_ANGLES` in main.js (LB/RB).
+  a coach per team, colored by `PlayerRenderer.extra`; Dec 2026: two in five reserves sit on the benches (`sit` pose in players.js, hips on the
+  0.48-yd seat, forearms on the thighs; makeBench snaps them onto the nearest of sideline.js's three benches, they stand and cheer on
+  their team's touchdown)). Replay angles: `REPLAY_ANGLES` in main.js (LB/RB).
 - Video boards: `stadium.setBoardGame(h, a, { score, q, clock, down, flash })` from `boardFrame()` in main.js (repaints on
   change; flashes TOUCHDOWN / FIELD GOAL / INTERCEPTION in team color). Seats tint toward the home color. Names on jersey
   backs: `PlayerRenderer.nameCanvas` atlas (one row per instance). Loose balls bounce erratically (play.js `updateBall`).

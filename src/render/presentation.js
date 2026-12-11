@@ -4,11 +4,12 @@
 //    a human can snap),
 //  - a seven-man officiating crew works every play: positions by the ball, signals (touchdown, incomplete,
 //    first down, penalties) and the referee faces the camera to announce fouls.
-import { LINEUP_T } from '../game/session.js';
+import { LINEUP_T, MEASURE_T } from '../game/session.js';
 import { HALF_WIDTH } from '../core/constants.js';
 
 const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
+const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
 const CEL_T = 3.2; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
 const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap'];
 
@@ -57,9 +58,12 @@ export class Presentation {
       const side = team === 0 ? -1 : 1;
       const reserves = [...t.roster].sort((a, b) => a.ovr - b.ovr).slice(0, 10);
       reserves.forEach((rp, k) => {
-        const x = -16 + k * 3.4 + (k % 2) * 0.8, z = side * (HALF_WIDTH + 4.2 + (k % 3) * 1.3);
-        out.push({ id: 200 + out.length, team, number: rp.number, skin: rp.skin ?? k, height: 1.95 + (rp.height ? (rp.height - 74) * 0.02 : 0), bulk: ['T', 'G', 'C', 'DT', 'DE'].includes(rp.pos) ? 0.8 : 0.25,
-          state: 'active', move: null, x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: k * 0.37, cycle: 0 });
+        // About four in ten sit on the benches (sideline.js: three 11-yd benches at x -14 / 0 / 14, z 8.8 off the sideline); the rest stand.
+        const sit = k % 5 === 1 || k % 5 === 3;
+        let x = -16 + k * 3.4 + (k % 2) * 0.8, z = side * (HALF_WIDTH + 4.2 + (k % 3) * 1.3);
+        if (sit) { const bx = [-14, 0, 14].reduce((a, c) => (Math.abs(c - x) < Math.abs(a - x) ? c : a)); x = Math.max(bx - 4.8, Math.min(bx + 4.8, x)); z = side * (HALF_WIDTH + 8.75); }
+        out.push({ id: 200 + out.length, team, sit, number: rp.number, skin: rp.skin ?? k, height: 1.95 + (rp.height ? (rp.height - 74) * 0.02 : 0), bulk: ['T', 'G', 'C', 'DT', 'DE'].includes(rp.pos) ? 0.8 : 0.25,
+          state: 'active', move: null, x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: sit ? 'sit' : 'idle', animT: k * 0.37, cycle: 0 });
       });
       const x = 2 * side, z = side * (HALF_WIDTH + 3.4);
       out.push({ id: 200 + out.length, team, coach: true, number: 0, skin: team * 3 + 1, height: 1.9, bulk: 0.2, state: 'active', move: null,
@@ -86,6 +90,14 @@ export class Presentation {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
       if (p.crew) { this.chainMan(p, dt); continue; }
+      if (p.sit) {
+        // On the bench facing the field; up on his feet (and cheering) for his team's touchdown.
+        const party = this.cel && this.cel.team === p.team;
+        p.vx = 0; p.facing = -Math.sign(p.z) * Math.PI / 2;
+        const anim = party ? 'celebrate' : 'sit';
+        if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
+        continue;
+      }
       // The coach paces along his sideline with the ball; reserves shuffle within a couple of yards.
       const tx = p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) + (p.coord ? 2.2 : 0) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
       const dx = tx - p.x, dist = Math.abs(dx);
@@ -104,12 +116,17 @@ export class Presentation {
   chainMan(p, dt) {
     const at = this.chainAt?.[p.crew];
     if (at !== undefined && at !== null) p.hx = at + (p.crew === 'box' ? -0.35 : 0.35);
-    const dx = p.hx - p.x, dist = Math.abs(dx);
-    const v = dist > 0.15 ? Math.sign(dx) * Math.min(3.2, dist * 4) : 0;
-    p.vx = v; p.x += v * dt;
-    p.facing = turn(p.facing, Math.abs(v) > 0.3 ? (v > 0 ? 0 : Math.PI) : Math.PI / 2, dt * 6);
-    const anim = Math.abs(v) > 0.3 ? 'run' : 'idle';
-    if (anim === 'run') p.cycle += dt * (2.2 + Math.abs(v) * 1.05);
+    // At a measurement the pole men walk out with their poles (chainAt.z: the poles' z) and hold them; back after the cut.
+    const pz = p.crew !== 'box' ? this.chainAt?.z : null;
+    p.hz = pz !== null && pz !== undefined && pz > -(HALF_WIDTH + 1) ? pz - 0.4 : -(HALF_WIDTH + 2.75);
+    if (Math.abs(p.hz - p.z) > 7) { p.z = p.pz = p.hz; p.x = p.px = p.hx; } // the camera cut hides the jump
+    const dx = p.hx - p.x, dzz = p.hz - p.z, dist = Math.hypot(dx, dzz);
+    const sp = dist > 0.15 ? Math.min(3.6, dist * 4) : 0;
+    const v = dist > 0 ? (dx / dist) * sp : 0, vz = dist > 0 ? (dzz / dist) * sp : 0;
+    p.vx = v; p.vz = vz; p.x += v * dt; p.z += vz * dt;
+    p.facing = turn(p.facing, sp > 0.3 ? Math.atan2(vz, v) : Math.PI / 2, dt * 6);
+    const anim = sp > 0.3 ? 'run' : 'idle';
+    if (anim === 'run') p.cycle += dt * (2.2 + sp * 1.05);
     if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
   }
 
@@ -148,6 +165,8 @@ export class Presentation {
         const h = (e.foulType || '').length * 0.7 + (pl.id || 0) * 1.3;
         this.flagThrow = { r, tx: pl.x + Math.cos(h) * 0.9, tz: pl.z + Math.sin(h) * 0.9, at: 0.16 };
       }
+    } else if (e.type === 'measure' && !session.fast) {
+      this.measure = { x: e.x, spot: e.spot, z: e.z, made: e.made, dir: e.dir, t: 0 };
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };
@@ -160,6 +179,24 @@ export class Presentation {
       if (e.result.sack && e.result.tackler !== null && e.result.tackler !== undefined) this.moment = { idx: e.result.tackler, style: 'cel_sack', t: 0 };
       else if (e.result.interception && e.result.intBy !== null && e.result.intBy !== undefined && !e.result.touchdown) this.moment = { idx: e.result.intBy, style: 'cel_pick', t: 0 };
     }
+  }
+
+  /**
+   * The measurement's chains for lines.js: { x (line to gain), dir, z (the ball's), k (0 = still coming in, 1 = stretched) } from
+   * the camera cut until just before it cuts back; null otherwise.
+   */
+  measureGear() {
+    const ms = this.measure;
+    if (!ms || ms.t < M_CUT || ms.t > MEASURE_T - 0.45) return null;
+    return { x: ms.x, dir: ms.dir, z: ms.z, k: Math.min(1, (ms.t - M_CUT) / 1.3) };
+  }
+
+  /** The measurement camera (renderer.render): { x, z, k, up } while the cut is on, else null. */
+  measureView() {
+    const ms = this.measure;
+    if (!ms || ms.t < M_CUT || ms.t > MEASURE_T - 0.45) return null;
+    const mt = ms.t - M_CUT;
+    return { x: ms.x, z: ms.z, k: mt / (MEASURE_T - 0.45 - M_CUT), up: Math.min(1, Math.max(0, (mt - 2.3) / 0.6)) };
   }
 
   signal(r, sig, secs, faceAng = null) { if (r) { r.sig = sig; r.sigT = secs; r.animT = 0; r.sigFace = faceAng; } }
@@ -194,6 +231,17 @@ export class Presentation {
     else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt);
     else if (!mode && sim.state === 'presnap') this.spots.clear();
 
+    // ---- a measurement (session 'measure'): runs while the session holds 'post' ----
+    const ms = this.measure;
+    if (ms) {
+      ms.t += dt;
+      if (ms.t > MEASURE_T + 0.3 || (st !== 'post' && ms.t > 0.2)) this.measure = null;
+      else if (ms.t >= M_CUT && this.spotting && this.spotting.phase !== 'done') {
+        // The camera cuts to the spot: the ball is down already (the cut hides the jump).
+        for (const r of this.refs) r.refBall = r.bend = false;
+        this.spotting.phase = 'done';
+      }
+    }
     // ---- officials, sidelines ----
     this.officials(sim, session, dir, losX, ballZ, dt);
     if (!this.bench) this.bench = this.makeBench(session);
@@ -204,6 +252,7 @@ export class Presentation {
   /** Where the ball is drawn between plays: with the official carrying it ({ ref }), on its new spot, or (null) where the play left it. */
   ballShown(mode, losX, ballZ) {
     if (mode !== 'huddle') return null;
+    if (this.measure && this.measure.t >= M_CUT) return { x: this.measure.spot, z: this.measure.z };
     const s = this.spotting;
     if (!s) return this.modeT > HUDDLE_DELAY + 0.5 ? { x: losX, z: ballZ } : null;
     if (s.phase === 'carry') return { ref: s.i };
@@ -583,6 +632,7 @@ export class Presentation {
   }
 
   officials(sim, session, dir, losX, ballZ, dt) {
+    const ms = this.measure;
     const b = sim.ball;
     const live = sim.state === 'live';
     // Ball position the crew keys on (the dead-ball spot after the whistle).
@@ -636,6 +686,15 @@ export class Presentation {
         const away = Math.hypot(r.x - bx, r.z - bz);
         if (away < 5) { tx = r.x + (r.x - bx) / (away || 1) * 2; tz = r.z + (r.z - bz) / (away || 1) * 2; }
         face = { x: bx, z: bz };
+      } else if (ms && ms.t >= M_CUT && i === 0) {
+        // The referee at the measurement: behind the chain, facing the camera (the other sideline); he bends over the ball
+        // and the front stake, then stands and signals: first down (points the offense's way) or short (hands inches apart).
+        const mt = ms.t - M_CUT;
+        tx = ms.x - ms.dir * 0.25; tz = ms.z - 1.75;
+        if (!ms.placed) { ms.placed = true; r.x = r.px = tx; r.z = r.pz = tz; r.facing = r.pfacing = Math.PI / 2; }
+        face = { x: tx, z: tz + 5 };
+        r.bend = mt > 1.2 && mt < 2.3;
+        if (mt >= 2.4) { r.sig = ms.made ? 'sig_first' : 'sig_short'; r.sigT = 0.15; r.sigFace = ms.made ? (ms.dir > 0 ? 0 : Math.PI) : Math.PI / 2; }
       } else if (spot && spot.i === i && spot.phase !== 'done') {
         ({ tx, tz, face } = this.spotStep(spot, r, sim, losX, ballZ, dir));
       } else if (this.announce && i === 0 && this.announce.t < 4) {

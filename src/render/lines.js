@@ -27,6 +27,19 @@ export class FieldLines {
     this.first.visible = firstX !== null && Math.abs(firstX) < 50;
     if (firstX !== null) this.first.position.x = firstX;
     const c = this.chains;
+    const ms = this.measure; // presentation.js measureGear(): the chains are out on the field
+    if (ms) {
+      // A measurement: the back stake at the start of the series, the chain pulled tight along the turf to the front stake at
+      // the line to gain, beside the ball; they come in from the home sideline (k) with the crew.
+      c.group.visible = true;
+      const z = ms.z - 0.7 - (1 - ms.k) * 5;
+      c.bx = ms.x - ms.dir * 10; c.fx = ms.x;
+      c.back.position.set(c.bx, 0, z); c.front.position.set(c.fx, 0, z);
+      c.chain.position.set((c.bx + c.fx) / 2, 0.05, z); c.chain.scale.x = 10;
+      c.measuring = true; c.t = performance.now();
+      return;
+    }
+    if (c.measuring) { c.measuring = false; c.back.position.z = c.front.position.z = c.chain.position.z = CHAIN_Z; c.chain.position.y = 0.35; }
     c.group.visible = losX !== null && firstX !== null && Math.abs(firstX) < 50;
     if (!c.group.visible) return;
     // The back pole marks where the series started (10 yds behind the line to gain), the box the line of scrimmage. Each

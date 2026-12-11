@@ -59,6 +59,14 @@ Score banner at quarter ends / CPU halftime; Basic / Advanced franchise styles (
 personas, persona-driven morale with extension demands, and the deal room for re-signing and extensions (base, signing bonus, years,
 patience, interest). Features in the screenshots that the game doesn't have were listed for the owner to decide (see the chat).
 
+## Dec 11 2026 run (the owner's feature list, docs/plan-2026-12-10e.md + plan-2026-12-10d.md, all on main)
+Substitutions at the line (D-pad ▼); ability goals (stars' traits switch on when they meet a game goal; Settings → Ability goals); the
+deal room got no-trade clauses, incentives and dealbreakers; a 48-hour free agent frenzy on a clock; Delegate to the GM (the Gameday
+FRONT OFFICE DESK + GM Delegation). Owner requests in between: a career backup QB no longer calls plays; in a career the game sims
+ahead (~2 s) to your next snap or the final whistle; every END OF / HALFTIME banner removed; in a career the club runs itself (no roster,
+depth, contract, trade or FA screens) and can trade or release you. Plus: reserves sit on the benches; measurements on very close
+spots (chains out, referee signals). Not checked in a browser end to end: a career trade / release (unit tests only).
+
 ## Where we are (all merged to main, last commit `5e36b7c`)
 1. **New player model is the game's default body** (Dec 3). Built in Blender by script (`tools/blender/build_player.py` →
    `art/model/`), exported to the game's body format by `tools/blender/export_game_body.py` → `src/assets/human_b.json`, sideline

@@ -222,6 +222,56 @@ export function buildStadium(renderer, home, away) {
   standGeos.push(box((WALL_X + backOff) * 2 + 2, 6, 1, 0, topY + 3 - 1, -(WALL_Z + backOff + 0.5)));
   standGeos.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, WALL_X + backOff + 0.5, topY + 3 - 1, 0));
   standGeos.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, -(WALL_X + backOff + 0.5), topY + 3 - 1, 0));
+  // Suites (Dec 2026): a ring of glass boxes along both long sides between the top row and the rim, and a press box standing
+  // proud of the rim at midfield on the far (+z) side. One canvas of window bays (mullions, a ceiling light strip, a few people
+  // in each box) on a basic material: dark reflective glass by day, warm lit rooms at night (setDim).
+  const suiteCanvas = document.createElement('canvas');
+  suiteCanvas.width = 1024; suiteCanvas.height = 96;
+  {
+    const g = suiteCanvas.getContext('2d');
+    let sd = 777; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const bay = 1024 / 14;
+    for (let k = 0; k < 14; k++) {
+      const x0 = k * bay;
+      const room = g.createLinearGradient(0, 0, 0, 96);
+      room.addColorStop(0, '#d9c49a'); room.addColorStop(0.18, '#8f7a58'); room.addColorStop(1, '#2a2620');
+      g.fillStyle = room; g.fillRect(x0, 0, bay, 96);
+      g.fillStyle = '#fff4d8'; g.fillRect(x0 + 4, 6, bay - 8, 4); // ceiling light strip
+      const n = 1 + Math.floor(rnd() * 4);
+      for (let q = 0; q < n; q++) {
+        const px = x0 + 8 + rnd() * (bay - 16), h = 34 + rnd() * 12, w = 9 + rnd() * 4;
+        g.fillStyle = `rgb(${20 + rnd() * 40},${20 + rnd() * 30},${25 + rnd() * 40})`;
+        g.fillRect(px - w / 2, 96 - h, w, h - 14); // body (shirt)
+        g.beginPath(); g.arc(px, 96 - h - 5, 5.5, 0, Math.PI * 2); g.fill(); // head
+      }
+      g.fillStyle = '#1a1d22'; g.fillRect(x0, 0, 5, 96); g.fillRect(x0 + bay / 2 - 1.5, 0, 3, 96); // mullions
+      g.fillStyle = '#20242a'; g.fillRect(x0, 70, bay, 4); // the rail along the front of the box
+    }
+  }
+  const suiteTex = new THREE.CanvasTexture(suiteCanvas);
+  suiteTex.wrapS = THREE.RepeatWrapping; suiteTex.colorSpace = THREE.SRGBColorSpace; suiteTex.anisotropy = 4;
+  const suiteMat = new THREE.MeshBasicMaterial({ map: suiteTex, fog: true });
+  const pressBodyMat = new THREE.MeshLambertMaterial({ color: 0x2a2e36 });
+  const pressBandMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  {
+    const sy = WALL_H + ROWS * ROW_RISE + DECK_LIFT, sz = WALL_Z + backOff - 0.03, len = (WALL_X + backOff) * 2 - 4;
+    const PRESS_L = 36, PRESS_Y = sy + 5, PRESS_H = 3.4, PRESS_D = 3;
+    const glass = [];
+    const pane = (l, h, x, y, z, rotY) => {
+      const g = new THREE.PlaneGeometry(l, h); const uv = g.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * l / 24);
+      g.rotateY(rotY); g.translate(x, y, z); glass.push(g);
+    };
+    pane(len, 2.4, 0, sy + 1.5, sz, Math.PI); // near the far stands' rim, facing the field (-z)
+    pane(len, 2.4, 0, sy + 1.5, -sz, 0);
+    // Press box: glass front over a team-color band, a dark body, standing on the far rim at midfield.
+    pane(PRESS_L, PRESS_H - 1, 0, PRESS_Y + 0.5 + (PRESS_H - 1) / 2, sz - PRESS_D - 0.02, Math.PI);
+    group.add(new THREE.Mesh(mergeGeometries(glass), suiteMat));
+    const body = new THREE.Mesh(box(PRESS_L + 0.4, PRESS_H + 0.6, PRESS_D, 0, PRESS_Y + PRESS_H / 2 + 0.2, sz - PRESS_D / 2 + 0.03), pressBodyMat);
+    body.geometry.translate(0, 0, 0.02);
+    group.add(body);
+    group.add(new THREE.Mesh(box(PRESS_L + 0.5, 0.5, 0.1, 0, PRESS_Y + 0.25, sz - PRESS_D - 0.08), pressBandMat));
+  }
   // Seats take a dark tint of the home team's color (set in setTeams), so every stadium looks like home.
   const standMat = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
   // Seat treads in the seat color, darker risers (so the rows read), concrete stair aisles with light step edges, dark tunnels.
@@ -579,7 +629,7 @@ export function buildStadium(renderer, home, away) {
 
   let dim = 1;
   const seatBase = standMat.color.clone();
-  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); uStandDim.value = dim; };
+  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.42 + (1 - dim) * 1.6, 0.44 + (1 - dim) * 1.45, 0.5 + (1 - dim) * 1.2); };
   return {
     group,
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).
@@ -590,6 +640,7 @@ export function buildStadium(renderer, home, away) {
     snow,
     setTeams: (h, a, opts) => {
       setTeams(h, a, opts); fillCrowdColors(h, a); paintRibbon(h, a); sideline.setTeams(h, a);
+      pressBandMat.color.set(h.colors.primary);
       // Seats: the stadium creator's color, else a dark tint of the home color.
       if (h.stadium?.seats && !opts?.neutral) standMat.color.set(h.stadium.seats).multiplyScalar(0.85);
       else standMat.color.set(0x3a3f4a).lerp(new THREE.Color(h.colors.primary), 0.35).multiplyScalar(0.85);

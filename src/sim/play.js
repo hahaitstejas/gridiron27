@@ -7,6 +7,7 @@ import { integrate, resolveCollisions } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
+import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
 import { getOffFormation, getDefFormation } from '../data/playbook.js';
 import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
@@ -978,8 +979,9 @@ export class PlaySim {
     c.x += c.vx * dt; c.z += c.vz * dt;
     // Reaching the ball over the goal line while going down is a touchdown.
     const bp = this.carrierBallPos(c);
-    if (bp.x * this.teamDir(c.team) >= GOAL_X && Math.abs(bp.z) < HALF_WIDTH) { this.whistle('td'); return; }
+    if (bp.x * this.teamDir(c.team) >= GOAL_X && Math.abs(bp.z) < HALF_WIDTH) { closeTackleLog(this, c, bp.x); this.whistle('td'); return; }
     if (c.fallT <= 0) {
+      closeTackleLog(this, c, bp.x);
       c.state = 'down';
       c.downT = 2;
       c.anim = c.slideSpot ? 'slide' : c.smother ? 'smother' : 'down';

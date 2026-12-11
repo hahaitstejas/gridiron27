@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+// Tackle mix (plan A0 / A13): headless CPU games; every tackle's style (sim/tackleStyle.js) with its share, yards after
+// contact and approach angle. node tools/tacklemix.mjs [--games 6] [--quarter 15] [--seed 1]
+import { GameSession } from '../src/game/session.js';
+import { defaultTeams } from '../src/data/teams.js';
+import { generateLeagueRosters } from '../src/data/generator.js';
+
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +process.argv[i + 1] : d; };
+const G = arg('--games', 6), Q = arg('--quarter', 15), SEED = arg('--seed', 1);
+const teams = generateLeagueRosters(defaultTeams(), 7);
+const log = [];
+for (let g = 0; g < G; g++) {
+  const s = new GameSession({ teams: [teams[(g * 3) % 32], teams[(g * 3 + 7) % 32]], settings: { quarterMinutes: Q }, humanTeam: null, seed: SEED * 1000 + g, fast: true });
+  let last = null, ticks = 0;
+  while (s.state !== 'over' && ticks < 4e6) {
+    s.tick(1 / 60, null); ticks++;
+    if (s.sim !== last) { if (last?.tackleLog) log.push(...last.tackleLog); last = s.sim; }
+  }
+  if (last?.tackleLog) log.push(...last.tackleLog);
+}
+const by = {};
+for (const e of log) {
+  const b = (by[e.style] ||= { n: 0, yac: 0, closed: 0, ang: {} });
+  b.n++; if (e.yac != null) { b.yac += e.yac; b.closed++; }
+  b.ang[e.angle || '?'] = (b.ang[e.angle || '?'] || 0) + 1;
+}
+console.log(`${log.length} tackles in ${G} games (${(log.length / G).toFixed(1)} a game)`);
+console.log('style      share   yac   angles');
+for (const [k, b] of Object.entries(by).sort((a, c) => c[1].n - a[1].n)) {
+  const ang = Object.entries(b.ang).map(([a, n]) => `${a} ${Math.round((n / b.n) * 100)}%`).join(' ');
+  console.log(`${k.padEnd(9)} ${((b.n / log.length) * 100).toFixed(1).padStart(5)}%  ${(b.closed ? b.yac / b.closed : 0).toFixed(2).padStart(5)}  ${ang}`);
+}
+const all = log.filter((e) => e.yac != null);
+console.log(`all yac ${(all.reduce((a, e) => a + e.yac, 0) / (all.length || 1)).toFixed(2)} yd`);
+const open = log.filter((e) => e.yac == null).length;
+const perCarrier = new Map(); for (const e of log) { const k = e.x0 + ':' + e.carrier; perCarrier.set(k, (perCarrier.get(k) || 0) + 1); }
+console.log(`open entries ${open}, repeats ${[...perCarrier.values()].filter((n) => n > 1).length}`);

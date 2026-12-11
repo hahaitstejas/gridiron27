@@ -11,6 +11,7 @@ import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see sr
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_GLOVE, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { STYLES } from '../sim/tackleStyle.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -1054,7 +1055,7 @@ export class PlayerRenderer {
     const dx = src.x - p.x, dz = src.z - p.z, d = Math.hypot(dx, dz) || 1;
     const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
     const sk = sim.players.indexOf(src);
-    const style = runner ? (this.tst?.[sk]?.style || (src.anim === 'tackle_dive' ? 'low' : 'form')) : (this.tst?.[i]?.style || 'form');
+    const style = runner ? ((src.tstyle && TSTYLE_RENDER[src.tstyle]) || this.tst?.[sk]?.style || (src.anim === 'tackle_dive' ? 'low' : 'form')) : (this.tst?.[i]?.style || 'form');
     this.imp[i] = { a, power: Math.max(0, Math.min(1, (rel - 2.5) / 8)), front: (fx * dx + fz * dz) / d, right: (-fz * dx + fx * dz) / d, style };
     return this.imp[i];
   }
@@ -1086,6 +1087,9 @@ export class PlayerRenderer {
     const st = (this.tst ||= [])[i];
     if (st && p.animT >= st.t - 0.02) { st.t = p.animT; return st.style; }
     let style = 'form';
+    // The sim picks the style (sim/tackleStyle.js, plan A0); the guess below is only for old replays / proxies.
+    const sty = p.tstyle && TSTYLE_RENDER[p.tstyle];
+    if (sty) { this.tst[i] = { style: sty, t: p.animT }; return sty; }
     const c = sim?.ball?.carrier >= 0 ? sim.players[sim.ball.carrier] : null;
     const h = ((p.id || 0) * 2654435761 + Math.floor((sim?.t || 0) * 7)) >>> 0;
     if (p.gang) style = h % 2 ? 'low' : 'form';
@@ -1360,6 +1364,7 @@ const BRACE_NO = new Set(['block', 'tackle', 'tackle_dive', 'falling', 'down', '
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)
 let TSTYLE = null;
+const TSTYLE_RENDER = Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.render]));
 const HS = (t) => (t < 0.055 ? t * 0.2 : 0.011 + (t - 0.055)); // impact freeze: the hit lands, the first 55 ms barely move, then it goes
 let IMP = null; // the hit on the player being posed (PlayerRenderer.impactFor): { power 0..1, front, right, style }
 let KICKKIND = null; // the kick type for the kick pose (kickoff | punt | fg)

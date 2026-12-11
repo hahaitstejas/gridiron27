@@ -3,7 +3,7 @@
 // draw it. Pure logic (no Three.js/DOM): the app drives it and picks the camera.
 import { STEP } from '../core/constants.js';
 
-const PF = 11; // floats per player per frame: x z facing anim animT state vx vz move moveT cycle
+const PF = 12; // floats per player per frame: x z facing anim animT state vx vz move moveT cycle tstyle
 const BF = 17; // ball: x y z vx vy vz spin state carrier possTeam - | target x z, intended, T, t, resolved, kind
 
 export class ReplayRecorder {
@@ -38,7 +38,7 @@ export class ReplayRecorder {
       f[o] = p.x; f[o + 1] = p.z; f[o + 2] = p.facing;
       f[o + 3] = this.str(p.anim); f[o + 4] = p.animT || 0; f[o + 5] = this.str(p.state);
       f[o + 6] = p.vx; f[o + 7] = p.vz;
-      f[o + 8] = this.str(p.move?.type); f[o + 9] = p.move?.t || 0; f[o + 10] = p.cycle || 0;
+      f[o + 8] = this.str(p.move?.type); f[o + 9] = p.move?.t || 0; f[o + 10] = p.cycle || 0; f[o + 11] = this.str(p.tstyle);
     }
     const b = sim.ball, o = n * PF;
     f[o] = b.x; f[o + 1] = b.y; f[o + 2] = b.z; f[o + 3] = b.vx || 0; f[o + 4] = b.vy || 0; f[o + 5] = b.vz || 0;
@@ -95,7 +95,7 @@ export class ReplayPlayer {
       p.px = a[o]; p.pz = a[o + 1]; p.pfacing = a[o + 2];
       p.x = b[o]; p.z = b[o + 1]; p.facing = b[o + 2];
       p.anim = s(b[o + 3]); p.animT = b[o + 4]; p.state = s(b[o + 5]);
-      p.vx = b[o + 6]; p.vz = b[o + 7];
+      p.vx = b[o + 6]; p.vz = b[o + 7]; p.tstyle = s(b[o + 11]);
       const mv = s(b[o + 8]);
       p.move = mv ? { type: mv, t: b[o + 9], window: 99, dur: 99 } : null;
       p.cycle = b[o + 10];

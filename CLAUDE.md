@@ -1716,3 +1716,12 @@ Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a part
 (pass yds/25 + TD*4 - INT*2 + rush yds/10 + TD*6 + rec yds/10 + TD*6 + tackles + sacks*4 + defensive INT*5 + FF*3 + FG*2; winners x1.15) and
 returns `{ rid, team, name, pos, line, score }`. `Screens.gameOver` (src/ui/screens.js) shows it as a `.pg-potg` card (face via `faceImg`, team
 color bar, "PLAYER OF THE GAME") under the score banner on every final screen (not at halftime). Test: tests/potg.test.js.
+
+### Tackle system (plan A0, Dec 2026)
+`sim/tackleStyle.js` is the one place a tackle's look is decided: `tackleSituation(sim, d, c, o)` (angle front / side / behind, closing
+and runner speed, sideline / goal distance, helpers), `pickTackleStyle` (dive, shoulder for big hits / hit sticks / a true head-on
+collision at 10+ yd/s, wrap (A1's roll, odds unchanged), drag from behind, else low 30% / form), `setTackleStyle` puts it on both
+players (`tstyle`) and opens a `sim.tackleLog` entry; `noteContact` marks first contact (`contactX`), `closeTackleLog` (play.js, when he
+is down or scores) fills yards after contact. players.js `tackleStyle` / `impactFor` read `tstyle` (`STYLES[k].render`), the old guess is
+only a fallback; replays carry it (replay.js PF 12). New variations (trip, hip drag, push-out...) = a row in `STYLES` + a branch in
+`pickTackleStyle`. `node tools/tacklemix.mjs --games 6`: wrap 27%, shoulder 24%, dive 16%, form 15%, drag 13%, low 6%; ~0.9 yd after contact.

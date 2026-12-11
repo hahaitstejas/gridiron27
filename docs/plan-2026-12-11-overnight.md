@@ -61,7 +61,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | A10 | Tackler / runner landing order: the tackler lands on top, not through him (no clipping into the body on the ground) | |
 | A11 | Missed tackle animation: a defender who whiffs dives and lands past him | |
 | A12 | Big hit readability: a short slow-down of the animation clock on the hardest hits (render-side only) | |
-| A13 | Tackle variety stats: measure the share of each tackle style in CPU games, keep a mix | |
+| A13 | Tackle variety stats: measure the share of each tackle style in CPU games, keep a mix | done (tools/tacklemix.mjs) |
 | A14 | Goal-line pile: short-yardage plays end in a pile with bodies pushing | |
 
 ## B. Catching and reading the play
@@ -197,3 +197,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 ## Log
 - Batch 1 (before the review): A1 wrap-ups, C1 art look, G1 FG clock, G2 edge OLB, H1 2P return camera.
 - Batch 2: merged the two subagent branches. H5 Player of the Game card (fixed: the winner bonus read a `match.winner` that does not exist; now from the score; card made compact so the leader rows fit at 1280x720). H2 hold RT on defense = pressure view (checked by drawing the cards from the modules). Gates: vitest 226/226, smoke clean. Next: A0 tackle system.
+- Batch 3: A0 tackle system (tackleStyle.js: situation, one style picker, style on both players and in replays, tackle log with yards after contact; A13 counter tools/tacklemix.mjs). Gates: vitest 226/226; sim 2000 (seeds 3 / 9 within noise of before: 4.57 / 4.43 ypc vs 4.60 / 4.58), bot unchanged, games 20 clean (28.8 pts, 415 yds), smoke clean. Open: fall controller / stagger (A0 step 5) comes with A2 / A6.

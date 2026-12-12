@@ -1754,6 +1754,15 @@ function defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time) {
       }
     }
   }
+  // AE6: the QB's arm starts forward (before the ball is out): rushers within 8 yd get their hands up
+  if (defending && !sim.isKick && b?.state !== 'air' && p.task?.type === 'rush') {
+    const qb = sim.players.find((q) => q.team === sim.offIdx && q.slot === 'QB'); // (the replay ghost has no bySlot)
+    if (qb && qb.anim === 'throw' && Math.hypot(p.x - qb.x, p.z - qb.z) < 8) {
+      const k = Math.min(1, (qb.animT || 0) / 0.08) * 0.7;
+      for (const a of pose.arms) { a.pitch += (2.85 - a.pitch) * k; a.elbow += (0.2 - a.elbow) * k; a.out += (0.16 - a.out) * k; }
+      pose.head += (-0.35 - pose.head) * k;
+    }
+  }
   // AD7: a coverage man breaks on the ball the moment it leaves the QB's hand (within ~8 yd of the target): pitched forward, arms pumping
   if (defending && b?.state === 'air' && b.target && b.t < 0.7 && !sim.isKick && !p.engagement && p.anim !== 'swat'
       && ['zone', 'man'].includes(p.task?.type) && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 8) {
@@ -1928,6 +1937,16 @@ const OL_POS = new Set(['T', 'G', 'C']);
 const stanceLoc = (p, sim) => (sim && sim.toLocal ? sim.toLocal(p.x, p.z) : { down: 0, lat: 0 });
 const breathe = (time, p) => Math.sin(time * 1.6 + p.id * 0.7) * 0.012; // a little life while he waits
 
+/** Two-point rush stance (edge rusher on the line): staggered, outside foot back, hips sunk, hands up. */
+function twoPointEdge(pose, L) {
+  const out = L.lat > 0 ? 0 : 1; // the outside foot drops
+  pose.crouch = -0.26; pose.lean = 0.85; pose.head = -0.6;
+  pose.legs[1 - out].hip = 0.85; pose.legs[1 - out].knee = 1.15; pose.legs[out].hip = 0.2; pose.legs[out].knee = 0.95;
+  pose.legs[0].out = pose.legs[1].out = 0.16;
+  pose.arms[0].pitch = pose.arms[1].pitch = 1.05; pose.arms[0].elbow = pose.arms[1].elbow = 1.35;
+  pose.arms[0].out = pose.arms[1].out = -0.05;
+}
+
 /** Three- (and four-) point stances: linemen, inline tight ends. */
 function stance3(pose, p, sim, time) {
   const L = stanceLoc(p, sim);
@@ -1944,6 +1963,15 @@ function stance3(pose, p, sim, time) {
     return;
   }
   const dl = p.side === 'D';
+  if (dl && p.pos === 'DE' && p.id % 4 === 0) { twoPointEdge(pose, L); return; } // AE1: some ends stand up in a two-point stance
+  if (dl && (p.pos === 'DT' || p.slot === 'NT') && Math.abs(L.lat) < 0.8 && L.down > -2.5) {
+    // AE9: a nose tackle over the center: square two-gap stance, feet wide and even, hands up on the center's pads
+    pose.crouch = -0.3; pose.lean = 1.05; pose.head = -0.8;
+    pose.legs[0].hip = pose.legs[1].hip = 0.95; pose.legs[0].knee = pose.legs[1].knee = 1.45; pose.legs[0].out = pose.legs[1].out = 0.34;
+    for (const a of pose.arms) { a.pitch = 1.35; a.elbow = 0.55; a.out = 0.1; }
+    pose.rootY = breathe(time, p);
+    return;
+  }
   const four = dl && (p.slot === 'NT' || (p.pos === 'DT' && (p.id % 3) === 0)); // some interior linemen get in a four-point
   // Offensive linemen sit back a little (they may pass set), defensive linemen load up with the hips above the shoulders.
   pose.crouch = dl ? -0.33 : -0.37;
@@ -2011,16 +2039,8 @@ function stance2(pose, p, sim, time) {
   }
   if (p.side === 'D' && (p.pos === 'OLB' || p.pos === 'MLB')) {
     const edge = p.pos === 'OLB' && Math.abs(L.lat) > 3.5 && Math.abs(L.down) < 2; // a standing edge rusher on the line
-    if (edge) {
-      // Two-point rush stance: staggered, outside foot back, hips sunk, hands up and ready.
-      const out = L.lat > 0 ? 0 : 1; // the defense's frame: lat is the offense's, but either way the outside foot drops
-      pose.crouch = -0.26; pose.lean = 0.85; pose.head = -0.6;
-      pose.legs[1 - out].hip = 0.85; pose.legs[1 - out].knee = 1.15; pose.legs[out].hip = 0.2; pose.legs[out].knee = 0.95;
-      pose.legs[0].out = pose.legs[1].out = 0.16;
-      pose.arms[0].pitch = pose.arms[1].pitch = 1.05; pose.arms[0].elbow = pose.arms[1].elbow = 1.35;
-      pose.arms[0].out = pose.arms[1].out = -0.05;
-      return true;
-    }
+    if (edge && p.id % 3 === 0 && sim?.state === 'presnap') { stance3(pose, p, sim, time); return true; } // AE1: some edge backers put a hand down
+    if (edge) { twoPointEdge(pose, L); return true; }
     // Linebacker: square, hips down, hands up in front ready to take on a block, reading the backfield.
     pose.crouch = -0.22; pose.lean = 0.7; pose.head = -0.5;
     pose.legs[0].hip = pose.legs[1].hip = 0.7; pose.legs[0].knee = pose.legs[1].knee = 1.0;
@@ -3268,6 +3288,7 @@ function computePose(p, time, sim) {
   if (!p.coach) offenseCues(pose, p, sim, time, true); // K9 / K10 / K16 / K17: lower body (before the planted-feet IK)
   rushMoveOverlay(pose, p, sim);
   accents(pose, p, sim, time);
+  lineCues(pose, p, sim, time);
   releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
@@ -3525,6 +3546,55 @@ function rushMoveOverlay(pose, p, sim) {
       pose.legs[0].hip += (0.5 + Math.sin(sim.t * 22) * 0.2) * k; pose.legs[1].hip += (0.5 - Math.sin(sim.t * 22) * 0.2) * k;
       pose.legs[0].knee += 0.5 * k; pose.legs[1].knee += 0.5 * k;
       break;
+  }
+}
+
+// AE2 / AE3 / AE4 / AE10 (render only, plan AE): line and blitzer touches over the live pose.
+const LC = new WeakMap(); // per player: motion side seen last frame, when he re-set
+function lookAt(pose, p, q, k, max = 0.7) { // turn the head toward q (same sign convention as K17)
+  const rel = wrapAng(Math.atan2(q.z - p.z, q.x - p.x) - p.facing);
+  pose.headYaw = (pose.headYaw || 0) + Math.max(-max, Math.min(max, rel * 0.6)) * k;
+}
+function lineCues(pose, p, sim, time) {
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.isKick || !ONFIELD) return;
+  const st = LC.get(p) || (LC.set(p, {}), LC.get(p));
+  const eg = p.engagement;
+  // AE2: a man in motion crosses a lineman's spot: the lineman glances over, rises a touch, then sets again (~0.8 s)
+  const mo = sim.state === 'presnap' && p.side === 'O' && sim.motion && sim.players[sim.motion.id];
+  if (mo && LINE_SLOTS.has(p.slot)) {
+    const sg = Math.sign(sim.toLocal(mo.x, mo.z).lat - sim.toLocal(p.x, p.z).lat);
+    if (st.sg && sg && sg !== st.sg && Math.abs(mo.x - p.x) < 8) st.t0 = time;
+    st.sg = sg || st.sg; st.mo = mo;
+  } else st.sg = 0;
+  const r = st.t0 === undefined ? 9 : time - st.t0;
+  if (r >= 0 && r < 0.8 && sim.state === 'presnap') {
+    const u = r / 0.8, k = Math.sin(Math.PI * u);
+    if (st.mo) lookAt(pose, p, st.mo, k * (u < 0.5 ? 1 : 0.4));
+    pose.rootY += 0.025 * k; pose.crouch += 0.05 * k; pose.legs[0].hip -= 0.08 * k; pose.legs[1].hip -= 0.08 * k; // a settle: up a bit, then back down into the stance
+  }
+  if (sim.state === 'live' && p.team === sim.offIdx && p.task?.type === 'run_block') {
+    // AE3: a puller who has come through the hole turns up looking for the first defender
+    if (p.task.pull && p.task.pulled && !eg && sim.t < 2.2) {
+      let q = null, bd = 7;
+      for (const d of sim.players) if (d.team !== p.team && d.state === 'active') { const dd = Math.hypot(d.x - p.x, d.z - p.z); if (dd < bd) { bd = dd; q = d; } }
+      if (q) { lookAt(pose, p, q, 1, 0.8); pose.lean += 0.1; pose.crouch -= 0.04; }
+    }
+    // AE4: combo block: the second man of a double team starts to climb, shoulders and eyes to the nearest backer
+    if (eg && eg.helpers?.length && eg.helpers[0] === p && sim.offPlay?.type === 'run' && eg.t > 0.4) {
+      let q = null, bd = 7;
+      for (const d of sim.players) if (d.team !== p.team && d.state === 'active' && LB_SLOTS.has(d.slot)) { const dd = Math.hypot(d.x - p.x, d.z - p.z); if (dd < bd) { bd = dd; q = d; } }
+      if (q) { const k = Math.min(1, (eg.t - 0.4) / 0.3); lookAt(pose, p, q, k, 0.8); pose.twist += Math.sign(wrapAng(Math.atan2(q.z - p.z, q.x - p.x) - p.facing) || 1) * -0.25 * k; }
+    }
+  }
+  // AE10: a blitzing backer times the snap: weight rocks on the balls of his feet, then he cheats forward at the snap
+  if (p.team !== sim.offIdx && LB_SLOTS.has(p.slot) && p.task?.type === 'rush' && p.task.blitz) {
+    if (sim.state === 'presnap' && (p.animT || 0) > 0.4) {
+      const ph = time * 3.4 + p.id; // quicker rock than the usual LB bounce
+      pose.rootY += Math.abs(Math.sin(ph)) * 0.03; pose.lean += 0.12 + Math.sin(ph) * 0.05; pose.crouch -= 0.03;
+      const sw = Math.sin(ph * 1.3) * 0.12; pose.legs[0].hip += sw; pose.legs[1].hip -= sw;
+    } else if (sim.state === 'live' && sim.t < 0.25) {
+      const w = 1 - sim.t / 0.25; pose.lean += 0.22 * w; pose.crouch -= 0.05 * w; // jumps the count
+    }
   }
 }
 

@@ -19,7 +19,7 @@ import { STYLES } from '../sim/tackleStyle.js';
 const SKIN = SKIN_TONES;
 const WHITE = new THREE.Color('#ffffff');
 const MUD = new THREE.Color('#4a3a28'); // muddy / grass-stained uniforms (setColors, this.dirt)
-const MAX = 60; // 22 players + 7 officials + 24 on the sidelines (reserves, coaches, coordinators) + the chain crew (+ spare)
+const MAX = 64; // 22 players + 7 officials + 24 on the sidelines (reserves, coaches, coordinators) + the chain crew + 4 trainers (+ spare)
 
 // Proportions for a 6'2" player, in yards: the body's skeleton (render/body.js BIND, set from the MakeHuman asset at boot).
 const B = BIND;
@@ -568,17 +568,18 @@ export class PlayerRenderer {
       const u = team.uniform;
       const jersey = b.team === 1 ? '#f4f4f4' : pick(team, u.jersey), helmet = pick(team, u.helmet), pants = pick(team, u.pants);
       const skin = SKIN[b.skin % SKIN.length];
-      const top = b.coach ? team.colors.primary : jersey, bottom = b.coach ? '#b9a77c' : pants;
+      const tr = !!b.trainer; // athletic trainers: white polo, khaki pants, white cap (E10)
+      const top = tr ? '#f6f6f2' : b.coach ? team.colors.primary : jersey, bottom = b.coach || tr ? '#b9a77c' : pants;
       const numColor = isDark(top) ? (isDark(team.colors.secondary) ? '#ffffff' : team.colors.secondary) : (isDark(team.colors.primary) ? team.colors.primary : '#111111');
       this.region(i, REGION.jersey, top); this.region(i, REGION.sleeve, top); this.region(i, REGION.pants, bottom); this.region(i, REGION.stripe, bottom);
-      this.region(i, REGION.socks, b.coach ? '#b9a77c' : u.pants === 'white' ? team.colors.primary : '#f2f2f2');
+      this.region(i, REGION.socks, b.coach || tr ? '#b9a77c' : u.pants === 'white' ? team.colors.primary : '#f2f2f2');
       this.region(i, REGION.skin, skin); this.region(i, REGION.forearm, skin); this.region(i, REGION.gloves, skin);
-      this.number(i, b.coach ? -1 : b.number, numColor);
-      flags(i, false, b.coach ? 0.35 : 0.3, b.coach ? 0 : 1.3);
+      this.number(i, b.coach || tr ? -1 : b.number, numColor);
+      flags(i, false, b.coach || tr ? 0.35 : 0.3, b.coach || tr ? 0 : 1.3);
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin));
-      P.helmet.setColorAt(i, c.set(b.coach ? skin : helmet)); P.stripe.setColorAt(i, c.set(b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
-      P.towel.setColorAt(i, c.set(b.coach ? '#f1efe6' : '#f4f4f4')); P.capC.setColorAt(i, c.set(b.coach ? team.colors.primary : '#f4f4f4')); P.capB.setColorAt(i, c.set(b.coach ? team.colors.primary : '#f4f4f4')); P.visor.setColorAt(i, c.set('#1a1f2a'));
+      P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
+      P.towel.setColorAt(i, c.set(b.coach ? '#f1efe6' : '#f4f4f4')); P.capC.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : '#f4f4f4')); P.capB.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : '#f4f4f4')); P.visor.setColorAt(i, c.set('#1a1f2a'));
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
@@ -678,7 +679,7 @@ export class PlayerRenderer {
     this.lastTime = time;
     for (let i = 0; i < sim.players.length; i++) this.drawPlayer(sim, this.display?.[i] || sim.players[i], i, alpha, time, dt);
     this.updateStains(sim);
-    if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) this.drawPlayer(sim, refs[r], sim.players.length + r, alpha, time, dt, r < 7 || !!refs[r].coach || !!refs[r].crew);
+    if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) this.drawPlayer(sim, refs[r], sim.players.length + r, alpha, time, dt, r < 7 || !!refs[r].coach || !!refs[r].crew || !!refs[r].trainer);
     // Catch / interception pulse under the player with the ball.
     if (this.pulseT > 0) {
       this.pulseT -= dt;
@@ -1692,8 +1693,8 @@ function stance2(pose, p, sim, time) {
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
-const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'hold', 'juke', 'spin']);
-const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet']);
+const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
+const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
   const B = BIND, kz = B.kneeZ ?? 0, fz = (B.footZ ?? 0.06) - kz, ankH = B.hipH - B.thigh - B.shin - 0.01;
@@ -2751,6 +2752,46 @@ function computePose(p, time, sim) {
       pose.lean = 0.02; pose.head = 0.05;
       for (const a of pose.arms) { a.pitch = -0.15; a.out = 0.62; a.elbow = 1.75; }
       break;
+    case 'tend': {
+      // A trainer down on one knee beside an injured player (E10): leaning in, one hand on his shoulder, the other on his leg.
+      pose.crouch = 0.035 + BIND.thigh * Math.cos(0.08) - BIND.hipH; pose.lean = 0.42; pose.head = -0.3;
+      pose.legs[0].hip = 1.45; pose.legs[0].knee = 1.5; pose.legs[0].out = 0.08;
+      pose.legs[1].hip = -0.08; pose.legs[1].knee = 1.55; pose.legs[1].out = 0.05; pose.legs[1].flat = 0;
+      pose.arms[0].pitch = 1.15 + Math.sin(t * 1.6) * 0.04; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.1;
+      pose.arms[1].pitch = 1.0; pose.arms[1].elbow = 0.7; pose.arms[1].out = 0.18;
+      pose.noGait = true;
+      break;
+    }
+    case 'assist':
+      // A trainer walking an injured player off (E10): the arm next to him reaches across his back, the other swings a little.
+      runLegs(0.3);
+      pose.lean = 0.04; pose.head = 0.05;
+      pose.arms[p.assistSide > 0 ? 1 : 0].pitch = 0.5; pose.arms[p.assistSide > 0 ? 1 : 0].out = 0.2; pose.arms[p.assistSide > 0 ? 1 : 0].elbow = 1.0;
+      break;
+    case 'hobble': {
+      // The injured player on his feet between two trainers (E10): an arm over each one's shoulders, weight on them, head down,
+      // short stiff steps with the bad leg barely loaded.
+      runLegs(0.18);
+      const bad = (p.id ?? 0) % 2;
+      pose.lean = 0.12; pose.head = 0.42; pose.twist = 0; pose.rootY = -0.01;
+      for (const a of pose.arms) { a.pitch = 0.1; a.out = 1.32; a.elbow = 0.35; }
+      pose.legs[bad].hip *= 0.4; pose.legs[bad].knee = 0.3;
+      break;
+    }
+    case 'coinwait':
+      // The referee holding the coin (E10): right hand out, palm up, at the belt.
+      pose.lean = 0.0; pose.head = 0.12;
+      pose.arms[1].pitch = 0.6; pose.arms[1].elbow = 1.1; pose.arms[1].out = 0.12;
+      pose.arms[0].pitch = 0.1; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.3;
+      break;
+    case 'coinflip': {
+      // The toss (E10): the hand cocks in, flicks up (t 0.2-0.35), follows the coin up, then comes back down open to catch it.
+      const up = Math.max(0, Math.min(1, (t - 0.2) / 0.15)), down = Math.max(0, Math.min(1, (t - 0.9) / 0.5));
+      pose.lean = -0.04 * up; pose.head = -0.35 * Math.sin(Math.min(1, t / 0.9) * Math.PI);
+      pose.arms[1].pitch = 0.6 + up * 0.5 - down * 0.5; pose.arms[1].elbow = 1.1 - up * 0.7 + down * 0.7; pose.arms[1].out = 0.12;
+      pose.arms[0].pitch = 0.1; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.3;
+      break;
+    }
     case 'frustrated':
       // Hands on the helmet after a pass he couldn't get.
       pose.lean = -0.04; pose.head = 0.12 + Math.sin(t * 3) * 0.04;

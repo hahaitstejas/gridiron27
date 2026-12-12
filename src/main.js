@@ -46,7 +46,7 @@ import { unavailableFor, gameConditions, recordOf, simOthers, currentGames, matc
 import { resultFrom } from './franchise/onlineLeague.js';
 import { PLAYOFF_ROUND_NAMES } from './franchise/season.js';
 import { makeConditions, conditionsText } from './game/weather.js';
-import { introShot, INTRO_T, SHOTS, shotAt } from './render/intro.js';
+import { introShot, INTRO_T, SHOTS, shotAt, TOSS_T, TOSS_UP, TOSS_LAND, tossShot } from './render/intro.js';
 import { TRAITS } from './data/traits.js';
 import { RNG } from './core/rng.js';
 import { ensureCoaches } from './data/extraCSV.js';
@@ -434,6 +434,7 @@ function startGame(p, opts = {}) {
   lastSim = null;
   speed = opts.speed || 1;
   boothForGame(session);
+  const tossMsg = session.events.find((e) => e.type === 'message' && e.kind === 'toss') || null; // the match's own coin toss (E9 only reads it)
   for (const e of session.events.splice(0)) onSessionEvent(e);
   // Broadcast package (scorebug accent + intro badge) by time slot: franchise prime-time windows, holidays, night games.
   hud.pkg = broadcastPackage(opts.gameDay, conditions, !!opts.practice, championship);
@@ -445,6 +446,49 @@ function startGame(p, opts = {}) {
     const lg = championship ? `${LEAGUE.championship}` : opts.franchise && league.franchise ? `${LEAGUE.name} · ${league.franchise.year} season` : LEAGUE.name;
     hud.intro({ title: hud.pkg && hud.pkg.id !== 'title' ? `${hud.pkg.label} · ${lg.toUpperCase()}` : lg.toUpperCase(), home, away, recs: session.records, sub: conditionsText(conditions) });
   }
+  // Coin toss cut-scene (E9): human games only, before the opening kickoff (after the intro, or alone when the intro is off).
+  tossInfo = !opts.practice && !opts.noIntro && !opts.drill && !opts.scenario && speed <= 1 && !session.fast && !session.watching && !session.online && !session.practice
+    && !session.drill && session.humanTeam !== null && session.match.quarter === 1 && session.match.phase === 'kickoff' && session.plays === 0
+    ? { home, away, recs: session.records, sub: conditionsText(conditions), ...tossResult(session, tossMsg) } : null;
+  if (tossInfo && app === 'game') startToss();
+}
+
+let tossInfo = null; // set by startGame when this game gets a coin toss
+let toss = null; // the running cut-scene { t, sim, ... }
+/** What the match already decided at the toss (read from its 'toss' message; nothing here changes who kicks). */
+function tossResult(s, tossMsg) {
+  const m = s.match, msg = tossMsg || (m.messages || []).find((x) => x.kind === 'toss');
+  const text = msg?.text || '';
+  const open = m.openingReceiver ?? m.possession;
+  const winner = /will receive/.test(text) ? open : /defer/.test(text) ? m.secondHalfReceiver : /choose to kick/.test(text) ? 1 - open : open;
+  const what = /will receive/.test(text) ? 'will receive' : /defer/.test(text) ? 'defer to the second half' : /choose to kick/.test(text) ? 'choose to kick' : null;
+  return { winner, what, text };
+}
+function startToss() {
+  const sim = introLineup(session);
+  if (!sim) { tossInfo = null; return; }
+  app = 'toss';
+  toss = { t: 0, sim, caption: false };
+  hud.hideAll(); hud.quickstart(false);
+  hud.intro({ title: 'COIN TOSS', home: tossInfo.home, away: tossInfo.away, recs: tossInfo.recs, sub: tossInfo.sub });
+  for (const e of document.querySelectorAll('.in-shield')) e.remove(); // the package badge stood over the referee
+  renderer.presentation._tossInit = null; renderer.presentation._tossCaps = null;
+  renderer.presentation.tossT = 0;
+}
+function updateToss(f, dt) {
+  toss.t = toss.hold ?? toss.t + dt; // (hold: dev film checks pin the clock)
+  if (toss.t >= TOSS_T || f.pressed.A || f.pressed.B || f.pressed.Menu || f.pressed.X) endToss();
+}
+function endToss() {
+  toss = null; tossInfo = null;
+  renderer.presentation.tossT = null;
+  renderer.presentation.refsPlaced = false; renderer.presentation.placedFor = null;
+  renderer.setCoin(null);
+  hud.introCaption(null);
+  hud.intro(null);
+  if (firstHelp) hud.quickstart(true);
+  app = 'game';
+  snapCam = false;
 }
 
 let intro = null;
@@ -475,6 +519,7 @@ function endIntro() {
   hud.intro(null);
   app = 'game';
   snapCam = false; // the game camera eases in from the last intro shot
+  if (tossInfo) startToss();
 }
 
 /**
@@ -853,7 +898,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debug hooks for automated testing.
-window.__g27 = { screens, playcall, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
+window.__g27 = { screens, playcall, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get toss() { return toss; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
  get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..
@@ -1257,7 +1302,7 @@ function frameBody(now) {
   time += dt;
   // Resolution changes go BEFORE this frame's render: changing the canvas size clears it, and doing it after the render
   // showed one blank (black) frame. Only frames of 3D play count (menus run at 30 fps on purpose: not "slow").
-  if (app === 'game' || app === 'intro' || app === 'replay') renderer.adapt(frameMs); else renderer.frameTimes.length = 0;
+  if (app === 'game' || app === 'intro' || app === 'toss' || app === 'replay') renderer.adapt(frameMs); else renderer.frameTimes.length = 0;
   // Button mapping applies in games only (menus keep the standard A select / B back).
   const remap = app === 'game' && prefs.remap && Object.keys(prefs.remap).length ? prefs.remap : null;
   input.state.remap = remap; input2.state.remap = remap;
@@ -1283,6 +1328,9 @@ function frameBody(now) {
     consumed = true;
   } else if (app === 'intro' && intro) {
     updateIntro(f, dt);
+    consumed = true;
+  } else if (app === 'toss' && toss) {
+    updateToss(f, dt);
     consumed = true;
   } else if (app === 'replay' && replay) {
     updateReplay(f, dt);
@@ -1427,6 +1475,32 @@ function frameBody(now) {
       hud.introCard(cap === 'coach' ? 'coach' : cap === 'kickoff' ? 'qb' : null, h, cap === 'coach' ? coachInfo(h) : qbInfo(h));
     }
     renderer.renderShot(dt, sh.pos, sh.look, 0.6);
+  } else if (app === 'toss' && toss && session) {
+    const isim = sim || toss.sim;
+    if (isim && isim !== lastSim) { renderer.players.setColors(isim, session.teams); lastSim = isim; }
+    renderer.presentation.tossT = toss.t;
+    renderer.drawSim(isim, alpha, animTime, session);
+    renderer.lines.set(null, null);
+    renderer.setAim(null);
+    // The coin: held in the referee's right hand, flicked up at TOSS_UP, turning over and back into his hand at TOSS_LAND.
+    const hand = renderer.players.hands[isim.players.length]?.[1];
+    if (hand && toss.t > 0.9) {
+      toss.hand ||= hand.clone();
+      const live = hand.clone(); live.y += 0.05;
+      if (toss.t < TOSS_UP) { toss.hand.copy(live); renderer.setCoin(live, 0); }
+      else if (toss.t < TOSS_LAND) {
+        const u = (toss.t - TOSS_UP) / (TOSS_LAND - TOSS_UP);
+        const p = toss.hand.clone().lerp(live, u); p.y += 4 * 1.05 * u * (1 - u);
+        renderer.setCoin(p, Math.round(7) * u);
+      } else renderer.setCoin(live, 0);
+    } else renderer.setCoin(null);
+    if (!toss.caption && toss.t >= TOSS_LAND + 0.2) {
+      toss.caption = true;
+      const w = tossInfo?.winner, nm = w === undefined ? '' : `${session.teams[w].city} ${session.teams[w].name}`;
+      hud.introCaption(nm && tossInfo.what ? `${nm} win the toss and ${tossInfo.what}` : nm ? `${nm} win the toss` : null);
+    }
+    const sh = tossShot(toss.t);
+    renderer.renderShot(dt, sh.pos, sh.look, 0.4);
   } else if (app === 'replay' && replay) {
     renderer.drawSim(replay.player.ghost, replay.alpha ?? 0, animTime);
     renderer.lines.set(null, null);
@@ -1618,7 +1692,8 @@ function frameBody(now) {
     } else renderer.renderOrbit(dt, attract);
   }
   if (app !== 'game') SFX.setChant(0);
-  if (app === 'intro') crowdLevel = 0.75; // the crowd up for the run-out
+  if (app === 'intro') crowdLevel = 0.75;
+  else if (app === 'toss') crowdLevel = 0.45;
   else if (app === 'replay') crowdLevel = 0.25;
   if (Object.values(f.pressed).some(Boolean)) SFX.unlockAudio(); // pad buttons (browsers that count them as a gesture)
   SFX.updateAudio(dt, crowdLevel, app === 'paused' || app === 'halftime' || app === 'over');

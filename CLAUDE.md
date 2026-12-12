@@ -1527,6 +1527,15 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Celebrations (D7-D9): seven more TD celebrations (`cel_flexsky` / `cel_spin` / `cel_ballup` / `cel_bow` / `cel_heel` / `cel_salute` /
   `cel_chest`, presentation.js `pickStyle`), sack / pick celebrations, idle defensive linemen between plays, line-up strolls.
   Throws (D2 / D3, players.js `throwVariety` / `throwStyle`): throws on the run, fading away and sidearm, plus the release follow-through.
+- Cloth and dirt (F3 / F11): players.js `flex(i)` reads elbow / knee / hip bends from the posed bones into `COL_FLEX` and the body
+  shader creases the cloth there; `updateStains` counts each player's falls this game (`downs`) and grows his stains (COL_LOOK.w
+  spreads them to elbows, back, shoulders, hips; saturates at ~7 falls).
+- Coin toss (E9, main.js app state `toss`, after the intro or alone): the referee and a captain of each team at midfield (low
+  camera `tossShot` in intro.js, `TOSS_T` 5.8 s), the coin flicked up and caught (`renderer.setCoin`), the match's own toss result as
+  a caption; A / B / X / Menu skips. Human games only.
+- Injuries (E10): two trainers per team on the sideline (bench entries `trainer: true`); after a play with an injury the session
+  holds 'post' `INJURY_T` 6.5 s, the camera stays on him (`spotlight`) and the trainers come from the nearest sideline, kneel, lift
+  him and walk him off with an arm over each (presentation.js `startInjury` / `injTick`, poses `tend` / `assist` / `hobble`).
 - E1: after a sack or a short tackle the broadcast camera comes down onto the pile too (main.js sets `carrySim` after the whistle).
 
 ## File layout

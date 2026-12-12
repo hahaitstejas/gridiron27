@@ -6,6 +6,7 @@
 //    first down, penalties) and the referee faces the camera to announce fouls.
 import { LINEUP_T, MEASURE_T } from '../game/session.js';
 import { HALF_WIDTH } from '../core/constants.js';
+import { TOSS_FLIP } from './intro.js';
 
 const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
@@ -75,6 +76,13 @@ export class Presentation {
       const cx = x + 2.2, cz = z - side * 0.5;
       out.push({ id: 200 + out.length, team, coach: true, coord: true, number: 0, skin: team * 3 + 2, height: 1.88, bulk: 0.25, state: 'active', move: null,
         x: cx, z: cz, px: cx, pz: cz, hx: cx, hz: cz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0.6, cycle: 0 });
+      // Two athletic trainers per team (E10: white polo, khaki pants): they follow the ball along the sideline and jog out to a
+      // hurt player (`injury`). tk = how far from the ball's x they stand.
+      [-7, -4.6].forEach((tk) => {
+        const tx = tk, tz = side * (HALF_WIDTH + 2.6);
+        out.push({ id: 200 + out.length, team, trainer: true, tk, number: 0, skin: team * 3 + 4 + (tk < -5 ? 1 : 0), height: 1.86, bulk: 0.22, state: 'active', move: null,
+          x: tx, z: tz, px: tx, pz: tz, hx: tx, hz: tz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: tk, cycle: 0 });
+      });
     });
     // The chain crew (Dec 2026): one man on each pole and one on the down box, on the home sideline (lines.js CHAIN_Z), walking
     // with the gear between plays (renderer.js hands over where the gear is: `chainAt`).
@@ -95,6 +103,7 @@ export class Presentation {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
       if (p.crew) { this.chainMan(p, dt); continue; }
+      if (p.trainer) { this.trainerStep(p, dt, b); continue; }
       const react = this.sideReact(p);
       if (p.sit) {
         // On the bench facing the field; up on his feet (and cheering) for his team's touchdown.
@@ -260,14 +269,16 @@ export class Presentation {
     const huddling = !sim.isKick && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && sim.state !== 'presnap';
     const lining = !sim.isKick && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < LINEUP_T && this.spots.size;
     const mode = huddling ? 'huddle' : lining ? 'lineup' : null;
-    if (mode !== this.mode) { this.mode = mode; this.modeT = 0; if (mode === 'huddle') this.startHuddle(sim); }
+    if (mode !== this.mode) { this.mode = mode; this.modeT = 0; if (mode === 'huddle') { this.startHuddle(sim); this.startInjury(sim, session); } }
+    if (mode !== 'huddle') this.inj = null;
     this.modeT += dt;
     if (this.cel && mode === 'huddle') this.cel.t += dt;
     if (this.spot) { if (mode === 'huddle') this.spot.t += dt; else if (this.spot.t > 0) this.spot = null; }
     if (this.moment && mode !== 'huddle') this.moment = null;
     if (this.cel && (this.cel.t > CEL_T || (mode !== 'huddle' && sim.state === 'presnap'))) this.cel = null;
     this.hurry = !!session.hurry || (m.clock < 120 && (m.quarter === 2 || m.quarter >= 4)); // no strolling in a hurry-up
-    if (this.introT !== null && this.introT !== undefined) display = this.runout(sim, this.introT);
+    if (this.tossT !== null && this.tossT !== undefined) display = this.tossScene(sim, this.tossT, dt);
+    else if (this.introT !== null && this.introT !== undefined) display = this.runout(sim, this.introT);
     else if (mode === 'huddle') display = this.huddle(sim, m, dir, losX, ballZ, dt);
     else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt);
     else if (!mode && sim.state === 'presnap') this.spots.clear();
@@ -298,8 +309,10 @@ export class Presentation {
     }
     // ---- officials, sidelines ----
     this.officials(sim, session, dir, losX, ballZ, dt);
+    if (this.tossT !== null && this.tossT !== undefined) this.tossRef(sim, this.tossT, dt);
     if (!this.bench) this.bench = this.makeBench(session);
     this.sidelines(sim, dt);
+    this.injTick(sim, dt);
     return { display, refs: [...this.refs, ...this.bench], bench: this.bench, ballAt: this.ballShown(mode, losX, ballZ) };
   }
 
@@ -548,6 +561,171 @@ export class Presentation {
     return out;
   }
 
+
+  // ---- E10: an injury between plays ----
+  /**
+   * An injury on the play that just ended (sim.injuries, filled at the tackle; never in fast games): the hurt player stays on the
+   * turf, two trainers of his team jog out from their sideline, kneel beside him, and then help him walk to his own sideline with
+   * an arm over each one's shoulders. Render only: the session already decided everything about the injury.
+   */
+  startInjury(sim, session) {
+    this.inj = null;
+    const hurt = sim.injuries?.[sim.injuries.length - 1];
+    if (!hurt || !session || session.fast || session.practice || !this.bench) return;
+    const i = sim.players.findIndex((q) => q.id === hurt.id);
+    const d = this.disp[i];
+    const tr = this.bench.filter((b) => b.trainer && b.team === hurt.team);
+    if (i < 0 || !d || tr.length < 2) return;
+    this.helpers?.delete(i);
+    if (this.reacts) this.reacts.delete(i);
+    d.down = true; d.anim = 'down'; d.animT = 0; d.vx = d.vz = 0;
+    // The sideline of his own team (home team 0 on the -z side, as the benches are drawn).
+    // Real trainers cross the field to him; here they come from the sideline nearest him (the scene has ~6 s) and help
+    // him off that way.
+    const side = Math.sign(d.z) || (hurt.team === 0 ? -1 : 1);
+    tr.forEach((p, k) => { p.x = p.px = d.x + (k ? 2.5 : -2.5); p.z = p.pz = side * (HALF_WIDTH + 2.5); });
+    this.inj = { i, team: hurt.team, side, tr, t: 0, phase: 'run', pt: 0, wx: 0, wz: 0 };
+    this.spotlight(i, 5.5); // the camera stays on him while the trainers come out (the huddle shot used to hide it)
+  }
+
+  /** A trainer when nobody is hurt: stands a few yards off the ball's x along his sideline, back to his place after a scene. */
+  trainerStep(p, dt, ball) {
+    const s = this.inj;
+    if (s && s.tr.includes(p) && s.phase !== 'back') return; // on duty: injTick moves him
+    const tx = Math.max(-22, Math.min(22, ball.x * 0.75)) + p.tk, tz = p.hz;
+    const dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
+    if (dist > 0.35) {
+      const v = Math.min(dist > 4 ? 6 : 1.8, dist / dt);
+      p.vx = (dx / dist) * v; p.vz = (dz / dist) * v; p.x += p.vx * dt; p.z += p.vz * dt;
+      p.facing = turn(p.facing, Math.atan2(dz, dx), dt * 7);
+      p.cycle += dt * (2.2 + v * 1.05);
+      const a = v > 3 ? 'run' : 'walk_hips';
+      if (p.anim !== a) { p.anim = a; p.animT = 0; }
+    } else {
+      p.vx = p.vz = 0;
+      p.facing = turn(p.facing, -Math.sign(p.z || 1) * Math.PI / 2, dt * 4);
+      if (p.anim !== 'idle') { p.anim = 'idle'; p.animT = 0; }
+    }
+  }
+
+  /** Walk entity e toward (tx, tz) at speed v facing along its path (or at `face`); true when it has arrived. */
+  stepTo(e, tx, tz, v, dt, anim, face = null) {
+    const dx = tx - e.x, dz = tz - e.z, dist = Math.hypot(dx, dz);
+    if (dist < 0.12) { e.vx = e.vz = 0; return true; }
+    const sp = Math.min(v, dist / dt);
+    e.vx = (dx / dist) * sp; e.vz = (dz / dist) * sp; e.x += e.vx * dt; e.z += e.vz * dt;
+    e.facing = turn(e.facing, face ?? Math.atan2(dz, dx), dt * 8);
+    e.cycle = (e.cycle || 0) + dt * (2.2 + sp * 1.05);
+    if (e.anim !== anim) { e.anim = anim; e.animT = 0; }
+    return false;
+  }
+
+  injTick(sim, dt) {
+    const s = this.inj;
+    if (!s) return;
+    const d = this.disp[s.i];
+    if (!d) { this.inj = null; return; }
+    s.t += dt;
+    const [a, b] = s.tr;
+    const spots = [{ x: d.x - 0.9, z: d.z }, { x: d.x + 0.9, z: d.z }];
+    const face = (e, to) => turn(e.facing, Math.atan2(to.z - e.z, to.x - e.x), 1);
+    if (s.phase === 'run') {
+      // Sprint out (after a beat), the one nearer first; kneel when both are there.
+      let there = 0;
+      s.tr.forEach((p, k) => {
+        p.pfacing = p.facing; p.px = p.x; p.pz = p.z; // (sidelines() already stored these; harmless)
+        if (s.t < 0.35 + k * 0.15) return;
+        if (this.stepTo(p, spots[k].x, spots[k].z, 9.5, dt, 'run', null)) { there++; p.facing = face(p, d); }
+      });
+      if (there === 2) { s.phase = 'tend'; s.pt = 0; for (const p of s.tr) { p.anim = 'tend'; p.animT = 0; p.vx = p.vz = 0; } }
+    } else if (s.phase === 'tend') {
+      s.pt += dt;
+      s.tr.forEach((p, k) => { p.x = spots[k].x; p.z = spots[k].z; p.facing = face(p, d); p.vx = p.vz = 0; });
+      if (s.pt > 1.2) {
+        s.phase = 'lift'; s.pt = 0;
+        d.anim = 'getup'; d.animT = 0; d.down = false;
+        s.tr.forEach((p, k) => { p.anim = 'helpup'; p.animT = 0; p.facing = face(p, d); });
+      }
+    } else if (s.phase === 'lift') {
+      s.pt += dt;
+      s.tr.forEach((p, k) => { p.x = d.x + (k ? 0.8 : -0.8) * 1; p.z = d.z; p.facing = face(p, d); p.vx = p.vz = 0; });
+      if (s.pt > 0.8) { s.phase = 'walk'; s.pt = 0; s.wx = d.x; s.wz = d.z; }
+    } else if (s.phase === 'walk') {
+      // Arm over each trainer's shoulders, walking to the sideline in front of his bench.
+      const tx = Math.max(-18, Math.min(18, d.x)), tz = s.side * (HALF_WIDTH + 1.6);
+      const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist;
+      const arrived = this.stepTo(d, tx, tz, 3.1, dt, 'hobble');
+      d.down = false;
+      const ang = Math.atan2(uz, ux);
+      s.tr.forEach((p, k) => {
+        const sg = k ? 1 : -1;
+        p.x = d.x - uz * 0.66 * sg * -1; p.z = d.z + ux * 0.66 * sg * -1;
+        p.vx = d.vx; p.vz = d.vz; p.facing = ang; p.cycle = d.cycle + (k ? 0.25 : 0);
+        p.assistSide = sg;
+        if (p.anim !== 'assist') { p.anim = 'assist'; p.animT = 0; }
+      });
+      if (arrived) { s.phase = 'arrived'; s.pt = 0; }
+    } else if (s.phase === 'arrived') {
+      s.pt += dt;
+      d.vx = d.vz = 0; d.anim = 'idle';
+      s.tr.forEach((p) => { p.vx = p.vz = 0; p.anim = 'idle'; });
+      if (s.pt > 0.8) s.phase = 'back'; // the trainers walk back to their places; he stays on the sideline
+    }
+  }
+
+  // ---- E9: the coin toss ----
+  /** Where each man stands for the toss: a captain per team meets the referee at midfield, the rest wait along their own sideline. */
+  tossCaptains(sim) {
+    return [0, 1].map((t) => {
+      const mine = sim.players.map((q, i) => ({ q, i })).filter(({ q }) => q.team === t);
+      return (mine.find(({ q }) => q.captain && q.pos === 'QB') || mine.find(({ q }) => q.captain) || mine.find(({ q }) => q.pos === 'QB') || mine[0]).i;
+    });
+  }
+
+  tossScene(sim, t, dt) {
+    this.disp ||= sim.players.map((p) => ({ ...p }));
+    const caps = (this._tossCaps ||= this.tossCaptains(sim));
+    const out = [];
+    const marks = [{ x: -1.95, z: 0.55 }, { x: 1.95, z: 0.55 }];
+    sim.players.forEach((p, i) => {
+      const d = (this.disp[i] ||= { ...p });
+      d.px = d.x; d.pz = d.z; d.pfacing = d.facing; d.state = 'active'; d.down = false;
+      const side = p.team === 0 ? -1 : 1;
+      const k = sim.players.filter((q, j) => q.team === p.team && j < i).length;
+      const ci = caps.indexOf(i);
+      if (this._tossInit !== sim) { d.x = d.px = (k - 5) * 1.5; d.z = d.pz = side * (HALF_WIDTH + 1.15); d.facing = -side * Math.PI / 2; d.animT = k * 0.3; }
+      if (ci >= 0) {
+        // captain: jogs from his sideline to his mark by ~1.1 s, then stands facing the referee
+        const m = marks[ci], sx = ci === 0 ? -6 : 6, sz = side * (HALF_WIDTH + 1.15), run = Math.max(0, Math.min(1, (t - 0.1) / 1.0));
+        const e = run * run * (3 - 2 * run);
+        const x = sx + (m.x - sx) * e, z = sz + (m.z - sz) * e;
+        d.vx = (x - d.x) * 60; d.vz = (z - d.z) * 60;
+        const moving = run > 0 && run < 1;
+        d.x = x; d.z = z;
+        d.facing = turn(d.facing, moving ? Math.atan2(m.z - sz, m.x - sx) : Math.atan2(0.05 - m.z, -m.x * 0.15), moving ? 1 : dt * 6);
+        d.anim = moving ? 'run' : 'idle'; d.cycle = (d.cycle || 0) + (moving ? dt * 12 : 0);
+      } else { d.vx = d.vz = 0; d.anim = 'idle'; }
+      d.animT = (d.animT || 0) + dt;
+      out.push(d);
+    });
+    this._tossInit = sim;
+    return out;
+  }
+
+  /** The referee at the toss: waits at midfield facing the camera, holds the coin out, flips it at TOSS_FLIP. */
+  tossRef(sim, t, dt) {
+    const r = this.refs[0];
+    r.px = r.x = 0; r.pz = r.z = 0; r.pfacing = r.facing = -Math.PI / 2 + 0.25; r.vx = r.vz = 0; r.sigT = 0;
+    const a = t >= TOSS_FLIP ? 'coinflip' : t > 0.9 ? 'coinwait' : 'idle';
+    if (a !== r.anim) { r.anim = a; r.animT = 0; }
+    // the other six stand along the far sideline, out of the shot
+    this.refs.forEach((q, k) => {
+      if (k === 0) return;
+      q.x = q.px = (k - 3.5) * 9; q.z = q.pz = HALF_WIDTH + 1.4; q.pfacing = q.facing = -Math.PI / 2; q.vx = q.vz = 0; q.sigT = 0;
+      if (q.anim !== 'idle') { q.anim = 'idle'; q.animT = 0; }
+    });
+  }
+
   /** Where player k of a team stands in its huddle (a ring facing the middle). */
   /**
    * Where player k of a side stands in the huddle (Dec 3, a TV huddle instead of a ring): the caller (offense: the QB; defense:
@@ -584,7 +762,9 @@ export class Presentation {
       const off = p.team === m.possession;
       const s = this.huddleSpot(off, k, dir, losX, ballZ, callers[p.team], sim.players.filter((q) => q.team === p.team).length);
       d.animT += dt;
-      if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < 0.6) && this.celebrate(sim, i, d, dt)) {
+      if (this.inj && this.inj.i === i) {
+        // the hurt player: on the turf, then walked off by the trainers (injTick moves him)
+      } else if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < 0.6) && this.celebrate(sim, i, d, dt)) {
         // celebrating
       } else if (this.moment && this.moment.idx === i && this.modeT < HUDDLE_DELAY + 0.9 && !(d.down && d.anim === 'down' && this.modeT < 0.5)) {
         // A short celebration (first down point, sack, pick) before heading to the huddle.

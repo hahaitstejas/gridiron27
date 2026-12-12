@@ -3,6 +3,7 @@ import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
 export const LINEUP_T = 2.0; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
+export const INJURY_T = 6.5; // trainers out to a hurt player and back off with him (presentation.js startInjury)
 export const MEASURE_T = 5.4; // a measurement (render/presentation.js measure): chains out, the referee looks, the signal, chains back
 export const MEASURE_YDS = 0.18; // how close to the line to gain a spot must be for a measurement (~2 a game)
 /** Both triggers held (one of them just pressed): the timeout shortcut. Bumpers page the play-call screen, so not them. */
@@ -1133,6 +1134,8 @@ export class GameSession {
     // (main.js tdCut, renderer.crowdShot); the clock is stopped anyway.
     this.wait = this.fast ? 0 : r.touchdown !== null && r.touchdown !== undefined && !this.practice ? 5.2 : 0.7;
     if (close) this.wait = MEASURE_T;
+    // An injury: the trainers jog out and help him off (render/presentation.js startInjury); the clock is stopped for it.
+    else if (!this.fast && !this.practice && sim.injuries?.length) this.wait = Math.max(this.wait, INJURY_T);
   }
 }
 

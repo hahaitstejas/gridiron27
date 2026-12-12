@@ -44,3 +44,16 @@ export function introShot(t, kickX = 0, dir = 1, coach = null) {
   const k = ease(Math.min(1, (t - 10.4) / (INTRO_T - 10.4)));
   return { pos: [lerp(kickX + dir * 10, kickX - dir * 15, k), lerp(34, 7.2, k), lerp(-30, 0, k)], look: [kickX + dir * lerp(25, 8, k), 0.5, 0] };
 }
+
+// Coin toss (E9, after the intro or alone when it is off): midfield, the referee between a captain of each team, a low camera.
+export const TOSS_T = 5.8; // long enough to read the result
+export const TOSS_FLIP = 1.25; // the referee's hand flicks (the coin leaves ~0.3 s later and is back in his hand TOSS_LAND)
+export const TOSS_UP = TOSS_FLIP + 0.28;
+export const TOSS_LAND = TOSS_UP + 1.05;
+export function tossShot(t) {
+  const k = ease(Math.min(1, t / TOSS_T));
+  // follow the coin up a little while it is in the air
+  const air = t > TOSS_UP && t < TOSS_LAND ? Math.sin(((t - TOSS_UP) / (TOSS_LAND - TOSS_UP)) * Math.PI) : 0;
+  // looking low keeps the three of them above the lower-third card
+  return { pos: [lerp(-1.4, 0.6, k), 1.35 + air * 0.25, lerp(-7.6, -6.0, k)], look: [0, 0.15 + air * 0.9, 0] };
+}

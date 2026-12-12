@@ -105,6 +105,10 @@ export class GameRenderer {
     scene.add(this.ball);
     this.tee = makeTee(); // kickoff tee: stays on the turf after the kick until the play is over
     scene.add(this.tee);
+    // The coin for the pregame toss (E9): a small gold disc (a real one is 1.5 in; this one is a touch bigger so it reads from the camera).
+    this.coin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.018, 28), [new THREE.MeshBasicMaterial({ color: 0xb98a2a }), new THREE.MeshBasicMaterial({ color: 0xffd45e }), new THREE.MeshBasicMaterial({ color: 0xf0c040 })]); // unlit: the stadium has no scene environment for a metal to reflect
+    this.coin.visible = false;
+    scene.add(this.coin);
     this.ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
     this.ballShadow.rotation.x = -Math.PI / 2;
     this.ballShadow.position.y = 0.02;
@@ -291,6 +295,12 @@ export class GameRenderer {
   }
 
   /** Timeout cutaway: frame the video board on the side `side` (±1) for `secs`. */
+  /** The toss coin (E9): world position and the turns about x (null hides it). */
+  setCoin(pos, turns = 0) {
+    this.coin.visible = !!pos;
+    if (pos) { this.coin.position.set(pos.x, pos.y, pos.z); this.coin.rotation.set(turns * Math.PI * 2, 0.4, 0); }
+  }
+
   boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'board'; }
   /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
   /** Coordinator cut-away (Dec 2026): a tight sideline shot of a team's coordinator with his play sheet up, from the field side. */

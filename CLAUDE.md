@@ -1960,6 +1960,12 @@ sped up): drive summary after each drive (X2), 3rd-down record at the line (X3, 
 second big play (X4), timeouts left at the two-minute warning (X10). Halftime in a human game plays up to 3 first-half highlights from
 `session.highlights` before the halftime board (B skips). Every other human-game timeout cuts to the calling team's head coach (`coachShot`).
 
+### Locomotion touches (Dec 12 2026, batch 30, players.js, render only)
+`footwork` kinds `start` (first steps from under 1.2 yd/s: pads over the feet, arms drive), `stop` (braking > 11 yd/s² from 4.5+: hips sink,
+arms out), `burst` (a `plant` that ends at speed chains into 0.32 s of harder arm drive); `locoPost` after the gait: tired (< 0.5 energy)
+players jog heavy, linemen roll hip to hip walking to the line, receivers jogging back look to the sideline, a carrier on a sideline run
+glances back at the nearest pursuer. anim-qa unchanged (foot slide ~45-50 / 1000; the worst slides are still runs in replays).
+
 ### Light and crowd pass (Dec 13 2026, batch 29)
 renderer.js: a soft contact blob under each drawn body (`this.blobs`, one instanced draw, from `players.drawnAt`, lighter at night /
 snow); slow eye adaptation (exposure +-5% by how much stand vs turf is in view, ~1.5 s); the grade pass adds a dusk sun glare toward -x,

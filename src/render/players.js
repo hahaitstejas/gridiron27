@@ -908,7 +908,10 @@ export class PlayerRenderer {
     this._fwSim = sim;
     const fw = official ? null : this.footwork(i, p, dt, pose);
     this.gait.apply(p, i, pose, x, z, f, sc, official ? 1 : wide, dt, look);
+    const g1 = this.gait.s[i];
+    if (g1) pose._ph = g1.ph;
     if (fw) footworkPost(pose, fw);
+    if (!official) this.locoPost(i, p, sim, pose);
     if (!official) offensePost(pose, p, sim, time);
     if (!official) offenseCues(pose, p, sim, time, false); // K7 / K9 / K10 / K16 / K17: shoulders, arms, head
     if (p.glove > 0.02) gloveFix(pose, p.glove, p.animT, p.id);
@@ -3281,18 +3284,31 @@ PlayerRenderer.prototype.footwork = function (i, p, dt, pose) {
   }
   // A hard cut: lateral acceleration (speed x turn rate) well past a jog's.
   if (!st.kind && p.anim === 'run' && Math.abs(yawRate) * sp > 16 && st.cool <= 0) { st.kind = 'plant'; st.dir = Math.sign(yawRate); st.t = 0; st.cool = 0.45; FW_COUNT.plant++; }
+  // V1 start from a stance, V2 two-step stop (hard braking at speed), V11 burst out of the cut.
+  if (!st.kind && p.anim === 'run' && st.cool <= 0) {
+    const decel = dt > 0 ? (st.sp - sp) / dt : 0;
+    if (st.sp < 1.2 && sp > st.sp + 0.02 && sp < 4) { st.kind = 'start'; st.dir = 1; st.t = 0; st.cool = 0.6; }
+    else if (st.sp > 4.5 && decel > 11) { st.kind = 'stop'; st.dir = 1; st.t = 0; st.cool = 0.5; }
+  }
   if ((p.anim === 'backpedal' || p.anim === 'shuffle') && sp > 0.8) { st.hPed = h; st.fPed = p.facing; }
   st.h = sp > 0.5 ? h : st.h; st.sp = sp;
   if (!st.kind) return null;
-  const DUR = { flip: 0.38, drive: 0.32, plant: 0.28, cross: 0.3 };
+  const DUR = { flip: 0.38, drive: 0.32, plant: 0.28, cross: 0.3, start: 0.55, stop: 0.4, burst: 0.32 };
   st.t += dt;
   const u = st.t / DUR[st.kind];
-  if (u >= 1 || (p.anim !== 'run' && !(st.hold && (p.anim === 'backpedal' || p.anim === 'shuffle'))) || p.state !== 'active') { st.kind = null; st.hold = false; return null; }
+  if (u >= 1 || (p.anim !== 'run' && !(st.hold && (p.anim === 'backpedal' || p.anim === 'shuffle'))) || p.state !== 'active') {
+    const chain = u >= 1 && st.kind === 'plant' && p.anim === 'run' && sp > 4 && p.state === 'active'; // V11: the cut pays off in a burst
+    st.kind = chain ? 'burst' : null; st.t = 0; st.hold = false;
+    return chain ? { kind: 'burst', k: 0, u: 0, dir: st.dir } : null;
+  }
   const k = Math.sin(Math.PI * Math.min(1, u)); // in and out
   // Lower body now (the IK plants the feet under it).
   if (st.kind === 'drive') { pose.crouch -= 0.2 * k; pose.lean += 0.42 * k; pose.rootRoll += st.dir * 0.1 * k; }
   else if (st.kind === 'flip') { pose.crouch -= 0.09 * k; pose.lean += 0.08 * k; }
   else if (st.kind === 'plant') { pose.crouch -= 0.1 * k; pose.rootRoll += st.dir * -0.12 * k; }
+  else if (st.kind === 'start') { const e = 1 - u; pose.crouch -= 0.07 * e; pose.lean += 0.3 * e; } // short, powerful first steps, pads over the feet
+  else if (st.kind === 'stop') { pose.crouch -= 0.13 * k; pose.lean -= 0.12 * k; } // hips sink, weight back: the feet stay planted
+  else if (st.kind === 'burst') pose.lean += 0.06 * k;
   else pose.crouch -= 0.06 * k;
   return { kind: st.kind, k, u, dir: st.dir };
 };
@@ -3325,11 +3341,50 @@ function footworkPost(pose, fw) {
     pose.twist -= dir * 0.22 * k;
     pose.headYaw = (pose.headYaw || 0) + dir * 0.3 * k;
     if (pose.carryArm !== out && pose.carryArm !== 2) { blend(pose.arms[out], 'out', 0.55, k); blend(pose.arms[out], 'pitch', 0.6, k * 0.6); blend(pose.arms[out], 'elbow', 0.7, k); }
+  } else if (kind === 'start' || kind === 'burst') {
+    // Arms drive hard with the elbows tight; the mocap swing is kept and widened.
+    const w = kind === 'start' ? 1 - u : k, sw = Math.sin((pose._ph || 0) * 2 * Math.PI) * 0.45 * w;
+    if (pose.carryArm !== 0 && pose.carryArm !== 2) { blend(pose.arms[0], 'elbow', 1.6, w * 0.6); pose.arms[0].pitch += sw; }
+    if (pose.carryArm !== 1 && pose.carryArm !== 2) { blend(pose.arms[1], 'elbow', 1.6, w * 0.6); pose.arms[1].pitch -= sw; }
+  } else if (kind === 'stop') {
+    if (pose.carryArm !== 2) for (const a of pose.arms) { blend(a, 'out', 0.45, k); blend(a, 'pitch', 0.5, k); } // arms out for balance as he sits down
   } else {
     pose.twist -= dir * 0.3 * k;
     blend(pose.arms[1 - out], 'pitch', 0.9, k * 0.7);
   }
 }
+
+/**
+ * Locomotion touches after the gait (render only, plan V5 / V6 / V7 / V9): a spent player jogs heavier (head down, arms low),
+ * linemen walk to the line with a rolling hip sway, receivers jogging back look to the sideline for the call, and a runner on a
+ * sideline run glances back over his shoulder at the nearest pursuer.
+ */
+const OL_WALK = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
+PlayerRenderer.prototype.locoPost = function (i, p, sim, pose) {
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || p.anim !== 'run' || p.engagement) return;
+  const sp = Math.hypot(p.vx || 0, p.vz || 0), g = this.gait.s[i], live = sim.state === 'live';
+  const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  if (!live && sim.state !== 'presnap' && sp > 0.8 && (p.slot === 'X' || p.slot === 'Z' || p.slot === 'H')) { // V7
+    const da = wrap(Math.atan2(Math.sign(p.z || 1) * 30 - p.z, 0) - p.facing);
+    pose.headYaw = (pose.headYaw || 0) + Math.max(-0.9, Math.min(0.9, da)) * 0.7;
+  } else if (OL_WALK.has(p.slot) && !live && sp > 0.5 && sp < 3.2 && g) { // V6: weight shifts hip to hip with each step
+    pose.rootRoll += Math.sin(g.ph * 2 * Math.PI) * 0.06; pose.crouch -= 0.02;
+  }
+  if (live && (p.energy ?? 1) < 0.5 && sp > 1.5 && sp < 6.5) { // V5: a heavy jog
+    const w = Math.min(1, (0.5 - p.energy) * 4);
+    pose.crouch -= 0.03 * w; pose.lean += 0.05 * w; pose.head += 0.12 * w;
+    for (const a of pose.arms) a.pitch -= 0.15 * w;
+  }
+  const b = sim.ball; // V9
+  if (live && b?.state === 'held' && b.carrier === p.id && sp > 5.5 && Math.abs(p.z) > 12 && !p.diving) {
+    let best = null, bd = 9;
+    for (const q of sim.players) if (q.team !== p.team && q.state === 'active') {
+      const d = Math.hypot(q.x - p.x, q.z - p.z), da = wrap(Math.atan2(q.z - p.z, q.x - p.x) - p.facing);
+      if (d < bd && Math.abs(da) > 1.4) { bd = d; best = da; } // behind him
+    }
+    if (best != null) pose.headYaw = (pose.headYaw || 0) + Math.sign(best) * 0.95 * Math.min(1, (9 - bd) / 3);
+  }
+};
 
 /** A defender's hand-fight beat at this moment, or null: { kind: chop | swipe | longarm, k (in / out), f (0..1), side }. */
 function handBeat(d, time, sim) {

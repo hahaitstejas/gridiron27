@@ -1545,6 +1545,18 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   city / name, GRIDIRON 27, logo: no sponsors); day games get slow cloud shadows in the field shader (weaker in rain / snow, none
   at night). Safety (R11): the two nearest officials give `sig_safety` (palms together over the head). +6-10 draw calls.
   Shots: `node tools/shots/o-world.mjs`.
+- Special teams poses (M1-M4, M10; players.js): kickoff run-up with a long last stride (`kickWindup`), punter's two steps with the
+  ball dropped onto the foot, holder spins the laces and sets the ball point down (`carryPoint` branches), long snapper bent over
+  looking back between his legs (`snapperPose`), kicker fist pump on a 45+ yd make / hands on helmet on a miss (gesture `fist`,
+  main.js). Check: `node tools/shots/st-pose.mjs PREFIX snapper:0.1 holder:0.6 punter:1.1 kickoff:0.8 fair:0 fist:0.3`.
+- Defense poses (L4 / L6 / L7 / L9 / L11 / L12; players.js `defenseOverlays`): rushers' hands up at the release (a batted ball
+  leaps), press corners jam with both hands then run hip to hip, backpedalers plant and drive the moment the ball is thrown,
+  a fuller swat, teammates point the new direction after a pick / recovery (gesture `point`), a second defender punches at the
+  ball of a runner held in a wrap. Check: `node tools/shots/l-defense.mjs PREFIX dlhands:side press:front strip:side point:top`.
+- Offense poses (K2 / K3 / K5 / K6 / K8 / K12 / K13; players.js `pumpPose`, `pitchPose`, `offensePost`): a clear pump fake
+  (`sim._pumpT`), a scrambling QB carries the ball in one hand and points his free arm at the open man, the back opens a pocket at
+  the mesh, an underhand two-hand pitch, receivers wave when the QB scrambles, runners cover the ball in traffic, a visible ball
+  switch to the outside arm. Check: `node tools/shots/k-anim.mjs pump:0.45:front scramble:0 handoff:1.0 pitch:0.3 switch:330`.
 - E1: after a sack or a short tackle the broadcast camera comes down onto the pile too (main.js sets `carrySim` after the whistle).
 
 ## File layout

@@ -937,6 +937,11 @@ function passCallout(e) {
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
   else if ((e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch') && p) renderer.players.gesture(e.player, 'hands', sim, 0.75, 1.1);
+  // L11: after a pick / a fumble the defense recovers, the new offense's nearby men point the new way (render only).
+  if ((e.type === 'interception' || (e.type === 'recovery' && sim.stats.fumbleBy != null && sim.players[sim.stats.fumbleBy]?.team !== p?.team)) && p) {
+    const ang = sim.teamDir(p.team) > 0 ? 0 : Math.PI;
+    for (const q of sim.players) if (q !== p && q.team === p.team && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 14 && q.id !== sim.ball.carrier) renderer.players.gesture(q.id, 'point', sim, 0.25 + (q.id % 4) * 0.08, 1.3, ang);
+  }
   if (!prefs.resultText) return; // Settings → Play result text (default Off: a broadcast has no arcade callouts)
   const recent = hud.calloutAt && performance.now() - hud.calloutAt < 900;
   if (e.type === 'catch') { hud.callout('CAUGHT', who, '#3ddc84'); renderer.players.flash(e.player, col(p)); }
@@ -1047,6 +1052,14 @@ function onSessionEvent(e) {
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
+  if ((e.type === 'fieldGoal' || e.type === 'fgMiss') && session?.sim?.kick && !session.fast) { // M10: the kicker's reaction (render only)
+    const sm = session.sim, kk = sm.players[sm.kick.kickerId];
+    if (kk && kk.state === 'active') {
+      const far = Math.abs(Math.abs(sm.losX ?? 0) - 50) + 17 >= 45;
+      if (e.type === 'fgMiss') renderer.players.gesture(kk.id, 'hands', sm, 0.6, 1.4);
+      else if (far) renderer.players.gesture(kk.id, 'fist', sm, 0.5, 1.6);
+    }
+  }
   if (e.type === 'measure') hud.note('MEASUREMENT', session.match.possession, 4.6);
   if (e.type === 'defAuto') hud.note('DEFENSE OUT OF TIME', e.team, 2.4); // 2 players: the 15 s call clock ran out
   if (e.type === 'audible' && session?.twoPlayer) hud.ticker(`${e.side === 'defense' ? 'Defense' : 'Offense'}: adjustment at the line`); // no names: the other player is watching

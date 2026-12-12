@@ -444,7 +444,7 @@ function startGame(p, opts = {}) {
   if (prefs.intro !== false && !opts.practice && speed <= 1 && !opts.noIntro) {
     app = 'intro';
     intro = { t: 0, sim: introLineup(session) };
-    hud.hideAll();
+    hud.hideAll(); hud.quickstart(false); // Q7: on small screens the card covered the intro's lower third; back at endIntro
     const lg = championship ? `${LEAGUE.championship}` : opts.franchise && league.franchise ? `${LEAGUE.name} · ${league.franchise.year} season` : LEAGUE.name;
     hud.intro({ title: hud.pkg && hud.pkg.id !== 'title' ? `${hud.pkg.label} · ${lg.toUpperCase()}` : lg.toUpperCase(), home, away, recs: session.records, sub: conditionsText(conditions) });
   }
@@ -521,6 +521,7 @@ function endIntro() {
   hud.intro(null);
   app = 'game';
   snapCam = false; // the game camera eases in from the last intro shot
+  if (firstHelp) hud.quickstart(true);
   if (tossInfo) startToss();
 }
 
@@ -767,6 +768,14 @@ function leaveGame() {
 
 function pause() {
   app = 'paused';
+  // P6: copy the frozen 3D picture behind the pause tiles (a frame or two later, once it has been drawn)
+  setTimeout(() => requestAnimationFrame(() => {
+    const src = document.querySelector('#game canvas'), c = document.createElement('canvas');
+    if (app !== 'paused' || !src) return;
+    c.width = 320; c.height = 180;
+    c.getContext('2d').drawImage(src, 0, 0, 320, 180);
+    screens.root.style.setProperty('--snap', `url(${c.toDataURL('image/jpeg', 0.7)})`);
+  }), 300);
   helpFromKey = false;
   screens.pause({
     onResume: () => { screens.clear(); app = 'game'; },
@@ -916,6 +925,7 @@ window.__g27 = { screens, playcall, get onlineFlow() { return onlineFlow; }, onl
 const teamArg = (v) => (/^\d+$/.test(v) ? +v : teams.findIndex((t) => t.abbr.toUpperCase() === v.toUpperCase()));
 if (params.has('home')) prefs.home = teamArg(params.get('home'));
 if (params.has('away')) prefs.away = teamArg(params.get('away'));
+document.getElementById('boot')?.remove(); // P3: the loading screen from index.html
 if (params.has('auto')) startGame({ ...prefs, side: 'cpu', quarterMinutes: +(params.get('q') || prefs.quarterMinutes) }, { speed: Math.max(1, +(params.get('speed') || 1)), seed: +(params.get('seed') || 1) });
 else if (params.has('play')) startGame({ ...prefs, side: params.get('side') || 'home' }, { seed: +(params.get('seed') || Date.now() % 1e9) });
 else screens.title(padName, LEAGUE.logo);

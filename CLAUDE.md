@@ -1917,3 +1917,7 @@ a smear or two short stripes (`COL_LOOK.x` 1 / 2; `p.look.eyeBlack` true | 'stri
   and bailing, chasers coasting after the whistle, fair-catch wave, gunners vs jammers, coverage break-down near the returner, blocked-kick
   jump (`kick.blockedBy` / `blockedAt`, fields only), onside scrum; `rushMoveOverlay` gives swim / rip / spin / bull their own shapes and a
   beaten blocker skids back on a bull rush.
+- Menus (batch 22): play-call cards lift / glow on hover (P1); screens fade / slide in on open (`prefers-reduced-motion` off) (P2);
+  index.html `#boot` loading card (field SVG, progress, rotating tips; main.js removes it) (P3); post-game leader rows get photos (P5);
+  the pause menu shows a blurred 320x180 snapshot of the game (`--snap` on `.pz-screen`, taken ~300 ms after pausing) (P6).
+  Small windows: the quick-start card is hidden during the intro and shrinks under the hint bar below 900 px (Q7).

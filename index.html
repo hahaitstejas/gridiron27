@@ -10,6 +10,25 @@
     <div id="game"></div>
     <div id="hud"></div>
     <div id="screen" class="screen hidden"></div>
+    <div id="boot">
+      <svg viewBox="0 0 320 140" aria-hidden="true">
+        <rect x="2" y="2" width="316" height="136" rx="4" fill="#1d5a2c" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+        <rect x="2" y="2" width="30" height="136" fill="#123d1e"/><rect x="288" y="2" width="30" height="136" fill="#123d1e"/>
+        <g stroke="#fff" stroke-opacity=".55" stroke-width="1.5"><path d="M42 2v136M62 2v136M82 2v136M102 2v136M122 2v136M142 2v136M162 2v136M182 2v136M202 2v136M222 2v136M242 2v136M262 2v136M278 2v136"/></g>
+        <circle class="boot-ball" cx="30" cy="70" r="5" fill="#fff"/>
+      </svg>
+      <div class="boot-word">GRIDIRON <b>27</b></div>
+      <div class="boot-bar"><i></i></div>
+      <div class="boot-tip" id="boot-tip"></div>
+    </div>
+    <script>
+      (() => {
+        const tips = ['Hold RT at the line to see the play art.', 'A, X and Y pick the cards on the play call screen.', 'LT at the line calls a hard count.', 'Tap X to slide as a QB, hold it to dive.', 'On offense, B at the line spikes the ball.', 'View calls a timeout between plays.', 'Hold LB while throwing for a high, harder-to-defend pass.', 'LB and RB switch tabs on most screens.'];
+        const el = document.getElementById('boot-tip'); let i = Math.floor(Math.random() * tips.length);
+        const show = () => { if (el.isConnected) { el.textContent = 'TIP: ' + tips[i++ % tips.length]; setTimeout(show, 2600); } };
+        show();
+      })();
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

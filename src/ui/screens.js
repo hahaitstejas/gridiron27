@@ -284,9 +284,12 @@ export class Screens {
   clear() { this.root.innerHTML = ''; this.root.className = 'screen hidden'; this.nav.clear(); }
 
   frame(cls, ...kids) {
+    // P2: a short fade / slide in, only when a screen opens or changes (not when the same one redraws, e.g. a tab switch).
+    const fresh = this.root.classList.contains('hidden') || this.root.dataset.cls !== cls;
     this.root.innerHTML = '';
-    this.root.classList.remove('hidden');
-    this.root.className = 'screen ' + cls;
+    this.root.className = 'screen ' + cls + (fresh ? ' sc-in' : '');
+    this.root.dataset.cls = cls;
+    this.root.style.removeProperty('--snap');
     this.root.append(...kids.filter((k) => k !== null && k !== undefined && k !== false)); // optional pieces may be absent
     // Settings-style screens (rows of options): the focused row's name, value and what it does, in a panel on the
     // right (the reference's settings screens).
@@ -1150,7 +1153,7 @@ export class Screens {
       const rows = [['RUSH', top(team, 'rushYds'), (x) => `${x.rushAtt} car · ${Math.round(x.rushYds)} yds${x.rushTD ? ` · ${x.rushTD} TD` : ''}`],
         ['REC', top(team, 'recYds'), (x) => `${x.rec} rec · ${Math.round(x.recYds)} yds${x.recTD ? ` · ${x.recTD} TD` : ''}`],
         ['DEF', ps.filter((x) => x.team === team).sort((x, y) => (y.tackles + y.sacks * 3 + y.defInt * 4) - (x.tackles + x.sacks * 3 + x.defInt * 4))[0], (x) => [x.tackles ? `${x.tackles} tkl` : '', x.sacks ? `${x.sacks} sack` : '', x.defInt ? `${x.defInt} INT` : ''].filter(Boolean).join(' · ') || '—']];
-      return el('div.pg-leaders', {}, ...rows.map(([k, x, f]) => { const p = x && pl(team, x.rid); return el('div.pg-lead', {}, el('small', { text: k }), el('b', { text: p ? `${p.first[0]}. ${p.last}` : '—' }), el('span', { text: x ? f(x) : '' })); }));
+      return el('div.pg-leaders', {}, ...rows.map(([k, x, f]) => { const p = x && pl(team, x.rid); return el('div.pg-lead', { style: { '--tc': m.teams[team].colors.primary } }, el('div.pg-lphoto', {}, ...[p && faceImg(p, 'pg-lface')].filter(Boolean)), el('small', { text: k }), el('b', { text: p ? `${p.first[0]}. ${p.last}` : '—' }), el('span', { text: x ? f(x) : '' })); }));
     };
     // Player of the Game card (final screen only): face, team color, name, position and stat line.
     const potgCard = () => {

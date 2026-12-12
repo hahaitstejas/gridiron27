@@ -551,6 +551,8 @@ function startReplay(auto = false, reel = null) {
   hud.wipe(tc[1], tc[0]); // away color on top, home below
   replay = { player, playing: true, speed: 1, yaw: dir > 0 ? Math.PI - 0.55 : -0.55, pitch: 0.42, dist: 24, fresh: true, auto: auto || !!reel, endT: 0, dir, angle: 0, reel };
   replay.pylon = pylonSpot(replay);
+  // X13: auto replays of plays that went 15+ yds get a telestrator line along the ball's trip, drawn as the replay runs.
+  if (replay.auto) { const bp = player.ballPath(); if (bp.length > 2 && Math.abs(bp[bp.length - 1].x - bp[0].x) >= 15) replay.path = bp; }
   // A play that ends at the goal line (a touchdown run or catch) is shown from the pylon first.
   { player.seek(player.duration); const e = player.focus(); player.seek(0); if (Math.abs(e.x) > 47 && Math.abs(e.x) < 53) replay.angle = REPLAY_ANGLES.findIndex((a) => a.pylon); }
   if (reel) hud.ticker(`Highlight ${(reel.i ?? 0) + 1} of ${reel.items.length}: ${reel.items[reel.i ?? 0].label}`);
@@ -1646,7 +1648,8 @@ function frameBody(now) {
     renderer.drawSim(replay.player.ghost, replay.alpha ?? 0, animTime);
     renderer.lines.set(null, null);
     renderer.setAim(null);
-    renderer.playArt.update(null, 1);
+    const tp = replay.path?.filter((q) => q.t <= replay.player.t); if (tp?.length) tp.push(replay.player.focus()); // ends at the ball
+    renderer.playArt.update(tp?.length > 1 ? { lines: [{ pts: tp, color: '#ffd23a', head: true, width: 0.45 }], zones: [] } : null, tp?.length > 1 ? dt : 1);
     if (REPLAY_ANGLES[replay.angle].pylon) renderer.renderPylon(dt, replay.player.focus(), replay.pylon, replay.fresh);
     else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist * (1 - 0.3 * (replay.push || 0)), replay.fresh);
     replay.fresh = false;

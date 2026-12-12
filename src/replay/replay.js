@@ -116,6 +116,13 @@ export class ReplayPlayer {
     return fi - i;
   }
 
+  /** The ball's whole trip, sampled every `every` ticks: [{ x, z, t }] (the telestrator line in auto replays). */
+  ballPath(every = 6) {
+    const { frames } = this.rec, o = this.ghost.players.length * PF, out = [];
+    for (let i = 0; i < frames.length; i += every) out.push({ x: frames[i][o], z: frames[i][o + 2], t: i * STEP });
+    return out;
+  }
+
   /** The ball's (interpolated) position, for the camera. */
   focus() {
     const B = this.ghost.ball;

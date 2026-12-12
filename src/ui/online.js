@@ -88,6 +88,14 @@ function actionsPanelLite(screens, title, list, back) {
   screens.extraButtons = null;
   screens.nav.set(items, { columns: 1, onBack: back });
 }
+// Logos and photos go inside a shared league (files in public/local/ and relayed web links don't exist on other computers or on
+// the web build: the owner's itch download had names but no pictures). ui/embedImages.js.
+async function packImages(screens, data) {
+  busy(screens, 'Packing logos and photos into the file…');
+  const st = document.querySelector('.rx-status');
+  const { embedLeagueImages } = await import('./embedImages.js');
+  return embedLeagueImages(data, { onProgress: (i, n) => { if (st && (i % 20 === 0 || i === n)) st.textContent = `Packing logos and photos into the file… ${i} / ${n}`; } });
+}
 const busy = (screens, text) => { screens.frame('mono-screen rx-screen', el('h1', { text: 'Online' }), el('div.rx-status', { text })); screens.nav.set([], {}); };
 
 export class OnlineUI {
@@ -465,6 +473,7 @@ export class OnlineUI {
     const players = data.teams.reduce((n, t) => n + t.roster.length, 0);
     const desc = await ask('Description (optional): what makes it special?', `${data.teams.length} teams · ${players.toLocaleString('en-US')} players · from league.csv`, { max: 300 });
     if (desc === null) { this.community(0); return; }
+    await packImages(this.screens, data);
     const text = JSON.stringify(data);
     const probs = r.problems.length ? ` The file had ${r.problems.length} problem${r.problems.length > 1 ? 's' : ''} (rows skipped).` : '';
     if (!await confirmBox(`Share "${data.name}" (${size(text.length)}, ${data.teams.length} teams) with everyone as ${currentUser().username}?${probs}`, { yes: 'Share' })) { this.community(0); return; }
@@ -604,6 +613,7 @@ export class OnlineUI {
     const data = serializeLeague(L.teams, { name: title.trim(), playAs: L.prefs.home, book: bookJSON() }); // the league only: no franchise
     const bad = notFull(data);
     if (bad) { await notice(`Only full leagues can be shared: ${bad}. Fill out every team's roster and depth chart first.`, { title: "Can't share this" }); this.community(0); return; }
+    await packImages(this.screens, data);
     const text = JSON.stringify(data);
     if (!await confirmBox(`Share "${title.trim()}" (${size(text.length)}, ${L.teams.length} teams) with everyone as ${currentUser().username}?`, { yes: 'Share' })) { this.community(0); return; }
     busy(this.screens, 'Uploading…');

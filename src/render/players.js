@@ -814,6 +814,7 @@ export class PlayerRenderer {
     const fw = official ? null : this.footwork(i, p, dt, pose);
     this.gait.apply(p, i, pose, x, z, f, sc, official ? 1 : wide, dt, look);
     if (fw) footworkPost(pose, fw);
+    if (p.glove > 0.02) gloveFix(pose, p.glove, p.animT, p.id);
     // A jump ball: a pass with a man from each side within 1.5 yd of where it comes down (both go up for it).
     const jump = b && b.state === 'air' && b.target && !b.resolved && b.kind !== 'throwaway' && sim.players[b.intended]
       && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 1.5 && sim.players.some((q) => q.team !== p.team && q.state === 'active' && Math.hypot(q.x - b.target.x, q.z - b.target.z) < 1.5);
@@ -1550,7 +1551,16 @@ function stance3(pose, p, sim, time) {
     pose.arms[1 - hand].pitch = 0.62; pose.arms[1 - hand].elbow = 1.55; pose.arms[1 - hand].out = 0.12;
   }
   pose.rootY = breathe(time, p);
-  if (dl && sim?.state === 'presnap') pose.rootY += Math.max(0, Math.sin(time * 0.9 + p.id)) * 0.01; // coiled, rocking
+  if (dl && sim?.state === 'presnap') {
+    pose.rootY += Math.max(0, Math.sin(time * 0.9 + p.id)) * 0.01; // coiled, rocking
+    // D8: just set, he shifts his weight (a roll over the hips, the hand and feet adjusting) and settles over ~1.6 s into the stance.
+    const at = Math.max(0, p.animT || 0), shift = Math.exp(-at * 1.5);
+    pose.rootRoll += Math.sin(at * 4.2 + p.id) * 0.05 * shift;
+    pose.legs[front].hip += Math.sin(at * 5 + p.id * 0.7) * 0.07 * shift;
+    pose.legs[back].knee += Math.sin(at * 3.6 + p.id) * 0.1 * shift;
+    if (!four) pose.arms[1 - hand].elbow += Math.sin(at * 4 + p.id * 2) * 0.12 * shift; // the free hand finds his thigh
+    pose.head += Math.sin(at * 2.4 + p.id) * 0.06 * shift;
+  }
 }
 
 /** Two-point stances by position. Returns false to fall back to the generic stance. */
@@ -1610,7 +1620,8 @@ function stance2(pose, p, sim, time) {
     if (presnap) {
       const ph = time * 1.7 + p.id * 1.3;
       pose.rootY = Math.abs(Math.sin(ph * 2.2)) * 0.025;
-      if ((ph % 6) < 0.9) { pose.arms[1].pitch = 1.6; pose.arms[1].elbow = 0.1; pose.arms[1].out = Math.sin(p.id) * 0.5; pose.lean = 0.35; pose.head = -0.05; }
+      if (p.pos !== 'MLB' && (ph % 6) < 0.9) { pose.arms[1].pitch = 1.6; pose.arms[1].elbow = 0.1; pose.arms[1].out = Math.sin(p.id) * 0.5; pose.lean = 0.35; pose.head = -0.05; }
+      defLineIdle(pose, p, sim, time);
     }
     return true;
   }
@@ -1622,6 +1633,7 @@ function stance2(pose, p, sim, time) {
     pose.arms[0].pitch = pose.arms[1].pitch = 0.72; pose.arms[0].elbow = pose.arms[1].elbow = 0.35;
     pose.arms[0].out = pose.arms[1].out = 0.18;
     if (presnap && ((time * 1.7 + p.id * 1.3) % 6) < 0.9) { pose.arms[1].pitch = 1.6; pose.arms[1].elbow = 0.1; pose.arms[1].out = Math.sin(p.id) * 0.5; pose.lean = 0.25; pose.head = 0; }
+    defLineIdle(pose, p, sim, time);
     return true;
   }
   return false;
@@ -1661,8 +1673,113 @@ function presnapHands(pose, p, sim, time) {
   }
 }
 
+// Throw variety (D2, render only, read from the passer's motion and the nearest rusher when the throw starts, then kept):
+//   run  - on the move (> ~3 yd/s): shoulders stay square to the target, no planted stride, the legs keep running under the arm.
+//   fade - backing away or a man on top of him: weight on the back foot, leaning away, the front leg kicked out, short follow-through.
+//   side - a rusher within ~1.2 yd in front: the arm comes through low and wide (a side-arm slot) with the body tilted away.
+const _tv = new WeakMap();
+function throwStyle(p, sim, t) {
+  let st = _tv.get(p);
+  if (st && t > 0.05 && st.id === p.id) return st;
+  const sp = Math.hypot(p.vx || 0, p.vz || 0), fx = Math.cos(p.facing), fz = Math.sin(p.facing);
+  const along = sp > 0.3 ? (p.vx * fx + p.vz * fz) / sp : 0;
+  let near = 99, front = 0;
+  for (const q of sim?.players || []) {
+    if (q.team === p.team || q.state === 'down' || q.state === 'tackled' || q.side !== 'D') continue;
+    const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+    if (d < near) { near = d; front = (dx * fx + dz * fz) / (d || 1); }
+  }
+  const run = Math.max(0, Math.min(1, (sp - 3) / 2.5));
+  const back = Math.max(0, Math.min(1, (-along * sp - 1) / 2));
+  const close = near < 2.2 ? Math.max(0, Math.min(1, (2.2 - near) / 1.2)) : 0;
+  const side = near < 1.2 && front > 0.3 ? Math.min(1, (1.2 - near) / 0.4 + 0.4) : 0;
+  const fade = Math.max(back, close * (1 - side) * 0.8);
+  st = { id: p.id, run: run * (1 - fade * 0.7), fade, side };
+  _tv.set(p, st);
+  return st;
+}
+function throwVariety(pose, p, sim, t, e, fol, sw, cyc) {
+  if (!sim) return;
+  const { run, fade, side } = throwStyle(p, sim, t);
+  const mix = (a, b, k) => a + (b - a) * k;
+  if (run > 0) {
+    pose.twist *= 1 - 0.6 * run; // shoulders stay square to the target
+    const amp = 0.8 * Math.min(1, run + 0.2), drive = (x) => (x > 0 ? x * 1.25 : x * 0.75) * amp;
+    pose.legs[0].hip = mix(pose.legs[0].hip, drive(sw), run); pose.legs[1].hip = mix(pose.legs[1].hip, drive(-sw), run);
+    pose.legs[0].knee = mix(pose.legs[0].knee, 0.25 + Math.max(0, -Math.cos(cyc)) * amp * 1.75, run);
+    pose.legs[1].knee = mix(pose.legs[1].knee, 0.25 + Math.max(0, Math.cos(cyc)) * amp * 1.75, run);
+    pose.arms[0].pitch = mix(pose.arms[0].pitch, 0.5 - sw * 0.5, run * 0.7); // the off arm pumps instead of pointing
+    pose.lean = mix(pose.lean, 0.2 + 0.1 * e, run);
+    pose.rootY += Math.abs(Math.cos(cyc)) * 0.05 * run;
+  }
+  if (fade > 0) {
+    pose.lean = mix(pose.lean, -0.2 + 0.1 * (1 - e), fade); // away from the target, falling back
+    pose.crouch -= 0.07 * fade;
+    pose.legs[0].hip = mix(pose.legs[0].hip, 0.95, fade); pose.legs[0].knee = mix(pose.legs[0].knee, 0.9, fade); // front leg kicked out, no stride
+    pose.legs[1].hip = mix(pose.legs[1].hip, -0.35, fade); pose.legs[1].knee = mix(pose.legs[1].knee, 0.75, fade); // weight on the back foot
+    pose.arms[1].pitch -= 0.5 * fol * fade; // the arm falls off short
+    pose.head = mix(pose.head, -0.3, fade);
+  }
+  if (side > 0) {
+    const a = pose.arms[1], k = side * (1 - fol * 0.6);
+    a.pitch = mix(a.pitch, 1.5 - 0.35 * fol, k); a.out = mix(a.out, 1.35, k); a.elbow = mix(a.elbow, 0.5, k);
+    pose.twist += 0.3 * e * side;
+    pose.rootRoll += 0.22 * side * e; pose.lean *= 1 - 0.4 * side;
+    pose.crouch -= 0.05 * side;
+  }
+}
+
+/** Release off the line (D3, render only): in the first ~0.6 s of a route against a defender within ~1.5 yd, the receiver
+ *  chops the near hand down across the corner's reach while the other arm rips through, with a hip turn away. */
+function releaseMove(pose, p, sim) {
+  if (!sim || sim.state !== 'live' || p.side === 'D' || p.task?.type !== 'route' || typeof sim.t !== 'number' || sim.t > 0.62) return;
+  let q = null, best = 1.5;
+  for (const o of sim.players) {
+    if (o.team === p.team || o.state === 'down' || o.state === 'tackled') continue;
+    const d = Math.hypot(o.x - p.x, o.z - p.z);
+    if (d < best) { best = d; q = o; }
+  }
+  if (!q) return;
+  const near = Math.max(0, Math.min(1, (1.5 - best) / 0.7 + 0.35));
+  const k = near * Math.sin(Math.PI * Math.min(1, sim.t / 0.62)) ** 0.7; // in and out over the release
+  const s = sideOf(p, q.x, q.z), a = pose.arms[s], o = pose.arms[1 - s];
+  const beat = 0.5 + 0.5 * Math.sin(sim.t * 17); // the chop pumps
+  const mixp = (c, key, v, w) => { c[key] = c[key] + (v - c[key]) * w; };
+  mixp(a, 'pitch', 1.3 + 0.35 * beat, k); mixp(a, 'elbow', 0.7, k); mixp(a, 'out', -0.45, k); // near hand chops down across the corner's reach
+  mixp(o, 'pitch', 2.05, k); mixp(o, 'elbow', 0.9, k); mixp(o, 'out', 0.55, k); // far arm rips up and through
+  const away = s === 1 ? 1 : -1;
+  pose.twist += away * 0.45 * k; pose.rootRoll = (pose.rootRoll || 0) - away * 0.12 * k; // hips turn off him, shoulder drops in
+  pose.lean += 0.12 * k; pose.crouch -= 0.04 * k; pose.headYaw = (pose.headYaw || 0) + away * 0.2 * k;
+  pose.carryArm = 2; // the mocap sprint arms leave this beat alone
+}
+
 // Smooth 0..1..0 bump over [a, b] (zero outside).
 function bump(t, a, b) { return t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI) ** 2; }
+
+/**
+ * Idle at the line (D8, render only, from the presnap state): a defender shifts his weight (a slow roll over the hips with the knees
+ * trading bend), safeties rock side to side a little more, the middle linebacker now and then throws an arm out toward the offense
+ * and turns his head along it ("Mike is 54!"). Called on top of a stance2 pose, only while sim.state is presnap.
+ */
+function defLineIdle(pose, p, sim, time) {
+  if (sim?.state !== 'presnap' || !ONFIELD || p.side !== 'D') return;
+  const ph = time * 1.3 + p.id * 1.9;
+  const safety = p.pos === 'FS' || p.pos === 'SS', mike = p.pos === 'MLB';
+  const sway = Math.sin(ph) * (safety ? 0.07 : 0.045);
+  pose.rootRoll += sway; pose.twist += Math.sin(ph * 0.5 + 1) * 0.05;
+  pose.legs[0].knee += sway * 2.4; pose.legs[1].knee -= sway * 2.4; // the bent knee follows the weight
+  pose.legs[0].out += Math.max(0, -sway) * 1.5; pose.legs[1].out += Math.max(0, sway) * 1.5;
+  if (mike) {
+    const w = (time * 0.8 + p.id * 0.9) % 5.5, k = bump(w, 0.1, 2.2); // a call out about every 5 s, ~2 s long
+    if (k > 0) {
+      const sweep = Math.sin(w * 2.6);
+      pose.arms[1].pitch += (1.75 - pose.arms[1].pitch) * k; pose.arms[1].elbow *= 1 - k * 0.95; pose.arms[1].out += (0.12 + sweep * 0.3 - pose.arms[1].out) * k;
+      pose.arms[0].pitch += (0.5 - pose.arms[0].pitch) * k * 0.6; pose.arms[0].elbow += (1.0 - pose.arms[0].elbow) * k * 0.6; // the other hand on his thigh
+      pose.lean = Math.max(0.3, pose.lean - 0.3 * k); pose.head = -0.2 * k + pose.head * (1 - k);
+      pose.headYaw = (pose.headYaw || 0) + sweep * 0.6 * k;
+    }
+  }
+}
 
 /** Pass-set kick-slide (render only): null unless a lineman is pass blocking in the first KS_T s after the snap. Tackles kick the most,
  *  guards less, the center barely; the outside foot is the left leg for LT / LG, the right for RT / RG (the center alternates by id). */
@@ -1905,12 +2022,14 @@ function computePose(p, time, sim) {
       const load = Math.min(1, t / 0.1), rel = Math.max(0, Math.min(1, (t - 0.1) / 0.14)), fol = Math.max(0, Math.min(1, (t - 0.24) / 0.2));
       const e = rel * rel * (3 - 2 * rel);
       pose.twist = -0.75 * load + 1.3 * e - 0.15 * fol;
-      pose.arms[1].pitch = 2.25 + 0.45 * load - 0.6 * e - 1.4 * fol; // high and forward at release, down across the body after pose.arms[1].out = 0.85 - 0.35 * e; pose.arms[1].elbow = 1.7 - 1.45 * e + 0.5 * fol;
+      pose.arms[1].pitch = 2.25 + 0.45 * load - 0.6 * e - 1.4 * fol; // high and forward at release, down across the body after
+      pose.arms[1].out = 0.85 - 0.35 * e; pose.arms[1].elbow = 1.7 - 1.45 * e + 0.5 * fol;
       pose.arms[0].pitch = 1.45 - 1.0 * e; pose.arms[0].out = 0.25 + 0.2 * e; pose.arms[0].elbow = 1.1 + 0.4 * e;
       pose.legs[0].hip = 0.15 + 0.4 * load - 0.1 * e; pose.legs[0].knee = 0.25 + 0.15 * e; // front foot strides at the target
       pose.legs[1].hip = -0.1 - 0.3 * e; pose.legs[1].knee = 0.35 + 0.35 * e; // back foot pushes off
       pose.lean = 0.05 + 0.4 * e + 0.12 * fol; pose.crouch = -0.06 * e;
       pose.head = -0.15;
+      throwVariety(pose, p, sim, t, e, fol, sw, cyc);
       break;
     }
     case 'fair_catch':
@@ -2348,6 +2467,80 @@ function computePose(p, time, sim) {
       pose.lean = -0.1; pose.head = -0.35; pose.arms[1].pitch = 3.0; pose.arms[1].elbow = 0.05; pose.arms[0].pitch = 0.9; pose.arms[0].elbow = 1.3;
       pose.rootY = Math.abs(Math.sin(t * 4)) * 0.05;
       break;
+    // ---- more celebrations (D7): our own, picked per player / play count in presentation.js ----
+    case 'cel_flexsky': {
+      // Sack: both arms flexed, then both pointing to the sky.
+      const k = Math.min(1, Math.max(0, (t - 0.7) / 0.35)); // 0 flexed -> 1 pointing
+      pose.crouch = -0.08 * (1 - k); pose.legs[0].out = pose.legs[1].out = 0.28 * (1 - k) + 0.12; pose.legs[0].knee = pose.legs[1].knee = 0.3;
+      pose.lean = -0.1 - 0.15 * k; pose.head = -0.2 - 0.3 * k;
+      for (const a of pose.arms) {
+        a.pitch = 1.5 + (2.95 - 1.5) * k; a.elbow = 1.75 + (0.05 - 1.75) * k;
+        a.out = 0.85 + Math.sin(t * 7) * 0.06 * (1 - k) + (0.14 - 0.85) * k;
+      }
+      pose.rootY = k * Math.abs(Math.sin(t * 6)) * 0.04;
+      break;
+    }
+    case 'cel_spin': {
+      // A slow spin with the arms out (one full turn over ~1.6 s).
+      const u = Math.min(1, t / 1.6), e = u * u * (3 - 2 * u);
+      pose.rootYaw = e * Math.PI * 2; pose.crouch = -0.05; pose.legs[0].knee = pose.legs[1].knee = 0.3; pose.legs[0].out = pose.legs[1].out = 0.14;
+      pose.lean = -0.05; pose.head = -0.25; pose.rootRoll = Math.sin(e * Math.PI) * 0.06;
+      pose.arms[0].pitch = pose.arms[1].pitch = 1.45; pose.arms[0].out = pose.arms[1].out = 1.3; pose.arms[0].elbow = pose.arms[1].elbow = 0.15;
+      break;
+    }
+    case 'cel_ballup': {
+      // Interception: the ball held up high in one hand, backpedalling away from the play (presentation.js walks him back).
+      const sw = Math.sin(t * 8);
+      pose.lean = -0.18; pose.head = -0.4;
+      pose.arms[1].pitch = 3.0; pose.arms[1].elbow = 0.05; pose.arms[1].out = 0.2;
+      pose.arms[0].pitch = 0.5 + sw * 0.35; pose.arms[0].elbow = 1.2; pose.arms[0].out = 0.35;
+      pose.legs[0].hip = -0.2 + sw * 0.4; pose.legs[1].hip = -0.2 - sw * 0.4;
+      pose.legs[0].knee = 0.35 + Math.max(0, -sw) * 0.8; pose.legs[1].knee = 0.35 + Math.max(0, sw) * 0.8;
+      pose.rootY = Math.abs(Math.cos(t * 8)) * 0.04;
+      break;
+    }
+    case 'cel_bow': {
+      // Touchdown: a bow. One hand sweeps across the belly, the other behind his back; down, a hold, back up.
+      const dn = Math.min(1, Math.max(0, (t - 0.3) / 0.45)), up = Math.min(1, Math.max(0, (t - 1.3) / 0.5)), k = dn * (1 - up);
+      const e = k * k * (3 - 2 * k);
+      pose.lean = 0.95 * e; pose.head = -0.55 * e + -0.1; pose.crouch = -0.04 * e;
+      pose.legs[0].out = pose.legs[1].out = 0.05; pose.legs[0].hip = pose.legs[1].hip = 0.1 * e; pose.legs[0].knee = pose.legs[1].knee = 0.1 + 0.1 * e;
+      pose.arms[1].pitch = 0.9 + 0.2 * e; pose.arms[1].elbow = 1.7; pose.arms[1].out = -0.25;
+      pose.arms[0].pitch = -0.7; pose.arms[0].elbow = 1.4; pose.arms[0].out = 0.12;
+      break;
+    }
+    case 'cel_heel': {
+      // Touchdown: a jump with a heel click (legs wide on the way up, together with the heels kicked back at the top).
+      const c = (t % 1.0), air = c >= 0.15 && c < 0.7 ? Math.sin(((c - 0.15) / 0.55) * Math.PI) : 0;
+      const squat = c < 0.15 ? Math.sin((c / 0.15) * Math.PI * 0.5) : c >= 0.7 && c < 0.85 ? Math.sin(((c - 0.7) / 0.15) * Math.PI) * 0.7 : 0;
+      const click = Math.max(0, (air - 0.75) / 0.25); // 1 at the top of the jump
+      pose.rootY = air * 0.4; pose.crouch = -0.14 * squat;
+      pose.legs[0].hip = pose.legs[1].hip = 0.4 * squat - 0.15 * air; pose.legs[0].knee = pose.legs[1].knee = 0.8 * squat + air * (0.4 + 1.1 * click);
+      pose.legs[0].out = pose.legs[1].out = 0.45 * air * (1 - click) + 0.08;
+      pose.arms[0].pitch = pose.arms[1].pitch = 1.3 + 0.8 * air; pose.arms[0].out = pose.arms[1].out = 0.9; pose.arms[0].elbow = pose.arms[1].elbow = 0.3;
+      pose.lean = 0.05 * squat - 0.1 * air;
+      break;
+    }
+    case 'cel_salute': {
+      // Touchdown: a salute to the crowd (hand to the brow), then both arms up and swaying to the stands.
+      const w = Math.min(1, Math.max(0, (t - 0.9) / 0.4));
+      pose.lean = -0.08; pose.head = -0.25 * w - 0.05; pose.rootRoll = Math.sin(t * 3.2) * 0.05 * w;
+      pose.legs[0].out = pose.legs[1].out = 0.1;
+      pose.arms[1].pitch = 1.55 + (2.3 - 1.55) * w; pose.arms[1].out = 0.85 + (0.7 - 0.85) * w; pose.arms[1].elbow = 2.3 + (0.15 - 2.3) * w;
+      pose.arms[0].pitch = 0.1 + (2.3 - 0.1) * w; pose.arms[0].out = 0.2 + (0.7 - 0.2) * w; pose.arms[0].elbow = 0.3 + (0.15 - 0.3) * w;
+      if (w > 0.9) { const sw = Math.sin(t * 3.2); pose.arms[0].out += sw * 0.15; pose.arms[1].out -= sw * 0.15; }
+      break;
+    }
+    case 'cel_chest': {
+      // Touchdown: a leap chest first, elbows back, timed on the game clock so a teammate's jump meets his.
+      const c = (time % 1.1) / 1.1, air = c >= 0.2 && c < 0.62 ? Math.sin(((c - 0.2) / 0.42) * Math.PI) : 0;
+      const squat = c < 0.2 ? Math.sin((c / 0.2) * Math.PI * 0.5) : c >= 0.62 && c < 0.8 ? Math.sin(((c - 0.62) / 0.18) * Math.PI) * 0.7 : c >= 0.8 ? 1 - (c - 0.8) / 0.2 : 0;
+      pose.rootY = air * 0.38; pose.crouch = -0.16 * squat;
+      pose.legs[0].hip = pose.legs[1].hip = 0.5 * squat + air * 0.3; pose.legs[0].knee = pose.legs[1].knee = 0.9 * squat + air * 0.7;
+      pose.lean = 0.1 * squat - 0.3 * air; pose.head = -0.2 * air;
+      pose.arms[0].pitch = pose.arms[1].pitch = -0.2 - air * 0.7 + squat * 0.3; pose.arms[0].elbow = pose.arms[1].elbow = 1.3; pose.arms[0].out = pose.arms[1].out = 0.55 + air * 0.35;
+      break;
+    }
     case 'hold':
       // Field-goal holder: down on his right knee, leaning in, hands out low and forward for the snap, then the spot.
       pose.crouch = -0.48; pose.lean = 0.42; pose.head = 0.1;
@@ -2573,6 +2766,7 @@ function computePose(p, time, sim) {
   // back; on a handoff the arm on the back's side extends the ball into his belly. The back forms a pocket at the mesh.
   const qbDone = qbCarriage(pose, p, sim, time);
   rushMoveOverlay(pose, p, sim);
+  releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
   const sb = sim?.ball;
@@ -2652,6 +2846,16 @@ PlayerRenderer.prototype.footwork = function (i, p, dt, pose) {
   else pose.crouch -= 0.06 * k;
   return { kind: st.kind, k, u, dir: st.dir };
 };
+
+/** D9: a runner breaking the huddle fixes a glove: the left hand comes across to the right wrist and tugs it (k 0..1). */
+function gloveFix(pose, k, t, id) {
+  const tug = Math.sin(t * 11 + id) * 0.08;
+  const a = pose.arms[1], b = pose.arms[0];
+  a.pitch += (0.95 - a.pitch) * k; a.elbow += (1.45 - a.elbow) * k; a.out += (0.02 - a.out) * k;
+  b.pitch += (1.0 + tug - b.pitch) * k; b.elbow += (1.5 - b.elbow) * k; b.out += (-0.2 - b.out) * k;
+  pose.carryArm = 2; // the mocap arm swing stays off these two
+  pose.lean += 0.04 * k; pose.head += 0.25 * k; // eyes on the glove
+}
 
 function footworkPost(pose, fw) {
   const { kind, k, u, dir } = fw;

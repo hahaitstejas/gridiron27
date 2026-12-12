@@ -1514,6 +1514,21 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   motion (sample minus the cycle mean: bob, sway, arm pump) on the hand-made low poses, x up to 2.5 for game speed; a shuffle to the left
   is the mirror. The effect is subtle: every 100STYLE backward / sideways style keeps the arms nearly still (0.05-0.27 rad of swing).
 
+### Batch 13 (Dec 12 2026)
+- Punt coverage (the owner's video: "instantly like 6 guys on you"): only the gunners leave before the kick; the shield blocks until
+  the punt is away and releases a beat apart (kicking.js `releaseAt` = seconds after `kick.launchT`). The CPU returner fair-catches
+  when a cover man will be within ~8 yds at the catch. `node tools/puntcover.mjs [--n 300]`: cover men within 10 yds at the catch
+  6.2 -> 0.8, returns 4.4 -> 9.6 yds, 20+ yd returns 12%, fair catches 22%.
+- Shared leagues carry their pictures (the owner's itch download had names but no logos / photos): `ui/embedImages.js`
+  `embedLeagueImages(data)` turns every logo, alternate / league / conference logo, uniform patch image and player photo that is a
+  file in public/local/ or a web link into a data URL before a Community upload (faces 160 px JPEG, smaller until the file fits
+  the 10 MB bucket). Files shared before this still point at the sharer's computer: share them again. `viaRelay` skips the
+  /remote relay in the web / offline builds (it only exists in dev and the Mac app).
+- Celebrations (D7-D9): seven more TD celebrations (`cel_flexsky` / `cel_spin` / `cel_ballup` / `cel_bow` / `cel_heel` / `cel_salute` /
+  `cel_chest`, presentation.js `pickStyle`), sack / pick celebrations, idle defensive linemen between plays, line-up strolls.
+  Throws (D2 / D3, players.js `throwVariety` / `throwStyle`): throws on the run, fading away and sidearm, plus the release follow-through.
+- E1: after a sack or a short tackle the broadcast camera comes down onto the pile too (main.js sets `carrySim` after the whistle).
+
 ## File layout
 
 ```

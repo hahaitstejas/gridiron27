@@ -285,6 +285,7 @@ export function launchKick(sim, kicker, params) {
   b.T = T;
   b.target = { x: sx + b.vx * T + 0.5 * sim.wind.x * WIND_PUSH * T * T, z: sz + b.vz * T + 0.5 * sim.wind.z * WIND_PUSH * T * T };
   sim.kick.launched = true;
+  sim.kick.launchT = sim.t;
   sim.kick.style = type; // deep / squib / onside / punt / fg (kick.type stays kickoff/punt/fg)
   sim.possTeam = sim.defIdx; // ball belongs to nobody in the air; the receiving team blocks
   sim.emit('kick', { kind: type, power, kicker: kicker.id });
@@ -322,7 +323,7 @@ export function setupSpecialSnap(sim) {
       else if (p.slot === 'H') p.task = { type: 'hold_kick' };
       else if (type === 'kickoff') p.task = { type: 'cover_wait', safety: p.slot === 'L5' || p.slot === 'R5' };
       else if (p.slot === 'GL' || p.slot === 'GR') p.task = { type: 'cover' };
-      else p.task = { type: 'pass_block', releaseAt: type === 'punt' && p.slot !== 'C' ? 1.0 : 99 };
+      else p.task = { type: 'pass_block', releaseAt: type === 'punt' ? 0.15 + (p.slot === 'C' ? 0.35 : (p.id % 4) * 0.06) : 99 };
     } else {
       if (p.slot === 'KR' || p.slot === 'PR') p.task = { type: 'returner' };
       else if (type === 'punt' && sim.returnScheme === 'safe' && !/^V/.test(p.slot)) {
@@ -637,7 +638,10 @@ function runSpecialAI(sim, dt) {
   const k = sim.kick;
   for (const p of sim.players) {
     // Punt protection blocks briefly, then releases into coverage.
-    if (p.task?.type === 'pass_block' && p.task.releaseAt !== undefined && sim.t > p.task.releaseAt && !k.launched) {
+    // Only the gunners leave before the kick (the rule, and the owner's "6 guys on you at the catch": the shield used to
+    // release at 1.0 s, a second before the punt, and arrived with the ball). The rest block until the punt is away, then
+    // release a beat apart (releaseAt = seconds after the kick).
+    if (p.task?.type === 'pass_block' && p.task.releaseAt !== undefined && k.type === 'punt' && k.launched && !k.blocked && sim.t - k.launchT > p.task.releaseAt) {
       if (p.engagement) sim.breakEngagement(p.engagement);
       p.task = { type: 'cover' };
     }
@@ -696,7 +700,7 @@ function runSpecialAI(sim, dt) {
           // CPU fair catch when the coverage will be on him as the ball arrives.
           if (k.type === 'punt' && !p.fairCatch && !sim.isHumanControlled(p) && b.T - b.t < 1.2) {
             const left = Math.max(0, b.T - b.t);
-            const close = sim.players.some((q) => q.team === sim.offIdx && Math.hypot(q.x - b.target.x, q.z - b.target.z) < 5 + q.maxSpeed * left * 0.45);
+            const close = sim.players.some((q) => q.team === sim.offIdx && Math.hypot(q.x - b.target.x, q.z - b.target.z) < 8 + q.maxSpeed * left * 0.6);
             if (close) { p.fairCatch = true; sim.emit('fairCatchSignal', { player: p.id }); }
           }
         } else if (b.state === 'kick') stop(p);

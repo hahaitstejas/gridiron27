@@ -226,3 +226,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
   zone), crowd stands / jumps / waves on big plays (F6), sideline props (F7), juke / spin / stiff-arm reaction (D11 / D12), toe-tap and
   layout catches (B3 / B4), crane cut at the two-minute warning / quarter breaks and an end-of-game orbit (E6 / E11; crane moved over the
   end stands, the D&D tag hides during cuts). Gates: vitest 227/227, sim 2000 seed 9 67% / 6.6% sacks / 5.09 ypc, no violations; smoke.
+
+- Dec 12, batch 13: punt coverage fix (owner video: shield held to the kick, 6.2 -> 0.8 men within 10 yds at the catch), Community leagues carry their logos / photos (itch), D2/D3 throws, D7-D9 celebrations, E1 pile camera. Gates: vitest 227, sim 2000 clean, games 10 clean (27.6 pts), smoke clean.

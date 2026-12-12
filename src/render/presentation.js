@@ -11,7 +11,10 @@ const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
 const CEL_T = 3.2; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
-const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap'];
+const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap', 'cel_bow', 'cel_heel', 'cel_salute', 'cel_spin', 'cel_chest'];
+// D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
+const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
+const pickStyle = (list, p, session) => list[((p?.id ?? 0) + (p?.number ?? 0) + (session.match.playLog?.length ?? 0)) % list.length];
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
 const CREW = [
@@ -181,7 +184,7 @@ export class Presentation {
       // The scorer celebrates (style by player, so a star keeps his own) and his teammates join him.
       const idx = ball.carrier >= 0 ? ball.carrier : -1;
       const sp = sim.players[idx];
-      if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, style: CEL_STYLES[(sp.number + sp.id) % CEL_STYLES.length], x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
+      if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, style: pickStyle(CEL_STYLES, sp, session), x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
     } else if (e.type === 'incomplete' && e.why !== 'spike') this.signal(nearest(ball.x, ball.z), 'sig_incomplete', 1.8);
     else if (e.type === 'recovery' && e.team !== undefined) {
       // A loose ball recovered: the nearest official points the way the recovering team is going (whose ball it is).
@@ -214,8 +217,8 @@ export class Presentation {
     }
     // Big defensive plays get a moment too: the sacker and the interceptor celebrate after the whistle.
     if (e.type === 'result' && e.result && !session.fast) {
-      if (e.result.sack && e.result.tackler !== null && e.result.tackler !== undefined) this.moment = { idx: e.result.tackler, style: 'cel_sack', t: 0 };
-      else if (e.result.interception && e.result.intBy !== null && e.result.intBy !== undefined && !e.result.touchdown) this.moment = { idx: e.result.intBy, style: 'cel_pick', t: 0 };
+      if (e.result.sack && e.result.tackler !== null && e.result.tackler !== undefined) this.moment = { idx: e.result.tackler, style: pickStyle(SACK_STYLES, sim.players[e.result.tackler], session), t: 0 };
+      else if (e.result.interception && e.result.intBy !== null && e.result.intBy !== undefined && !e.result.touchdown) this.moment = { idx: e.result.intBy, style: pickStyle(PICK_STYLES, sim.players[e.result.intBy], session), t: 0 };
     }
   }
 
@@ -357,7 +360,8 @@ export class Presentation {
     const c = this.cel, p = sim.players[i];
     if (i === c.idx) {
       d.vx = d.vz = 0;
-      d.facing = turn(d.facing, c.dir > 0 ? Math.PI : 0, dt * 5); // back toward the field (and the camera)
+      const bump = c.style === 'cel_chest' && c.t > 1.1 && c.mob?.length ? this.disp[c.mob[0]] : null;
+      d.facing = turn(d.facing, bump ? Math.atan2(bump.z - d.z, bump.x - d.x) : c.dir > 0 ? Math.PI : 0, dt * 5); // back toward the field (and the camera); the chest bump faces his partner
       if (d.anim !== c.style) { d.anim = c.style; d.animT = 0; }
       c.x = d.x; c.z = d.z;
       return true;
@@ -385,7 +389,7 @@ export class Presentation {
     } else {
       d.vx = d.vz = 0;
       d.facing = turn(d.facing, Math.atan2(c.z - d.z, c.x - d.x), dt * 6);
-      const ca = close && mi % 2 === 0 ? 'cel_leap' : 'celebrate';
+      const ca = close && mi === 0 && c.style === 'cel_chest' ? 'cel_chest' : close && mi % 2 === 0 ? 'cel_leap' : 'celebrate';
       if (d.anim !== ca) { d.anim = ca; d.animT = 0; }
     }
     return true;
@@ -587,6 +591,9 @@ export class Presentation {
         d.vx = d.vz = 0; d.down = false;
         if (this.moment.dir) d.facing = turn(d.facing, this.moment.dir > 0 ? 0 : Math.PI, dt * 6);
         if (d.anim !== this.moment.style) { d.anim = this.moment.style; d.animT = 0; }
+        if (this.moment.style === 'cel_ballup' && d.animT < 1.5) { // backpedals away from where he faces (D7)
+          d.vx = -Math.cos(d.facing) * 1.5; d.vz = -Math.sin(d.facing) * 1.5; d.x += d.vx * dt; d.z += d.vz * dt;
+        }
       } else if (this.react(i, d, dt)) {
         // an after-play reaction (helmet grab, high five)
       } else if (this.helpUp(sim, i, d, dt)) {
@@ -654,8 +661,13 @@ export class Presentation {
         return;
       }
       // run time: a jog (6 yd/s) when it fits, quicker when it doesn't; a short trot never under 0.5 s
-      const T = Math.max(0.5, Math.min(dist / 6, END - t0));
+      // D9: variety in the break. Close spots (under ~4.5 yds) are strolled by about a third of the men (a slower pace, hands on the
+      // hips); receivers / backs / DBs fix a glove on the way (one hand to the wrist, `d.glove`); linemen clap once on arriving.
+      const sty = (p.id * 7 + p.number) % 6, line = p.pos === 'T' || p.pos === 'G' || p.pos === 'C' || p.pos === 'DE' || p.pos === 'DT';
+      const stroll = !line && sty <= 1 && dist < 4.5 && dist > 1.2 && !this.hurry;
+      const T = Math.max(0.5, Math.min(stroll ? dist / 2.4 : dist / 6, END - t0));
       const u = Math.min(1, (t - t0) / T);
+      d.glove = !line && sty >= 3 && sty <= 4 && dist > 5 && u < 1 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.6))) : 0;
       // accelerate out of the huddle, decelerate into the spot (sine ease: peak speed ~1.6x the average)
       const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
       const nx = from.x + (p.x - from.x) * ease, nz = from.z + (p.z - from.z) * ease;
@@ -667,7 +679,7 @@ export class Presentation {
         const head = sp > 0.3 ? Math.atan2(d.vz, d.vx) : d.facing;
         const want = u > 0.75 ? p.facing : head;
         d.facing = turn(d.facing, want, dt * (u > 0.75 ? 7 : 10));
-        const a = sp < 0.8 ? 'idle' : 'run';
+        const a = sp < 0.8 ? 'idle' : stroll ? 'walk_hips' : 'run';
         if (d.anim !== a) { d.anim = a; d.animT = 0; }
         d.cycle += dt * (2.2 + sp * 1.05);
       } else {
@@ -676,7 +688,8 @@ export class Presentation {
         d.facing = turn(d.facing, p.facing, dt * 10);
         d.vx = d.vz = 0;
         const OL = p.pos === 'T' || p.pos === 'G' || p.pos === 'C';
-        const a = OL && p.anim === 'stance3' && t < END - 0.3 ? 'huddle' : p.anim;
+        const clapT = t - (t0 + T);
+        const a = line && sty !== 0 && clapT < 0.42 && t0 + T < END - 0.55 ? 'clap' : OL && p.anim === 'stance3' && t < END - 0.3 ? 'huddle' : p.anim;
         if (d.anim !== a) { d.anim = a; d.animT = 0; }
       }
       d.animT += dt;

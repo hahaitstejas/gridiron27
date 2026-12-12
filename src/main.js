@@ -1533,6 +1533,9 @@ function frameBody(now) {
       const c = sim.players[sim.ball.carrier];
       if (c && c.task?.type !== 'qb_pass' && !sim.isKick && (c.x - sim.losX) * sim.dir > 0.5) carrySim = sim;
     }
+    // E1: a sack or a tackle behind / at the line never got the carry shot; after the whistle the camera still comes down and pushes
+    // in on the pile (settle framing), turned with the play.
+    if (sim && carrySim !== sim && renderer.rig.mode === 'broadcast' && camPhase === 'dead' && !sim.isKick && sim.result && sim.result.reason === 'tackle' && !sim.result.touchdown && !sim.result.turnover) carrySim = sim;
     if (carrySim === sim && sim && renderer.rig.mode === 'broadcast' && (camPhase === 'live' || camPhase === 'dead' || camPhase === 'return')) {
       const c = sim.ball.carrier >= 0 ? sim.players[sim.ball.carrier] : null;
       const settle = sim.state !== 'live' || !c;

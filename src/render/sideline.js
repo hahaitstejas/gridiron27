@@ -193,7 +193,7 @@ export function buildSideline(group) {
   const heat = new THREE.Group(); heat.add(heaters, glow, steam); heat.visible = false; group.add(heat);
   let sCur = 0, sNext = 0;
 
-  const col = new THREE.Color();
+  const col = new THREE.Color(), wind = { x: 0, z: 0 };
   const HAIR = [0x1a1512, 0x2e2118, 0x4a3524, 0x8a6a40, 0x9a9a9a, 0x0e0e0e];
   const SKIN = [0xe8c1a0, 0xc68e6a, 0x8d5a3b, 0x5b3a26, 0xf1d2b6];
   return {
@@ -216,6 +216,7 @@ export function buildSideline(group) {
     },
     /** Heaters out (snow games) or packed away. */
     setCold(on) { heat.visible = !!on; },
+    setWind(x, z) { wind.x = x; wind.z = z; },
     /** Steam off the heaters (render only, Math.random is fine here); scale = pixels per yd at 1 yd for the point size. */
     update(dt, scale) {
       if (!heat.visible || dt <= 0) return;
@@ -233,7 +234,7 @@ export function buildSideline(group) {
         if (sAge[i] < 0) continue;
         sAge[i] += dt; if (sAge[i] > 2.6) { sAge[i] = -1; continue; }
         const j = i * 3; sVel[j + 1] *= Math.exp(-0.6 * dt);
-        sPos[j] += sVel[j] * dt; sPos[j + 1] += sVel[j + 1] * dt; sPos[j + 2] += sVel[j + 2] * dt;
+        sPos[j] += (sVel[j] + wind.x * 0.35 * Math.min(1, sAge[i])) * dt; sPos[j + 1] += sVel[j + 1] * dt; sPos[j + 2] += (sVel[j + 2] + wind.z * 0.35 * Math.min(1, sAge[i])) * dt; // AG5: drifts downwind as it rises
       }
       sGeo.attributes.position.needsUpdate = true; sGeo.attributes.aAge.needsUpdate = true;
     },

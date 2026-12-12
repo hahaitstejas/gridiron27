@@ -1365,7 +1365,7 @@ export function buildStadium(renderer, home, away) {
     setFlashes(k) { flashK = k; },
     /** A ripple through the stands from (x, z) in yards (a score at that end). */
     /** T1: where the ball is (world x / z): fans' heads follow it. */
-    setWind(x, z) { windU.uWind.value.set(x, z); },
+    setWind(x, z) { windU.uWind.value.set(x, z); sideline.setWind(x, z); },
     setBall(x, z) { crowdUniforms.uBall.value.set(x, z); },
     crowdWave(x, z = 0) { crowdUniforms.uWave.value.set(x, z, 0, 1); },
     /** Rally towels out (1) or away (0): eased, fans join in one by one. */

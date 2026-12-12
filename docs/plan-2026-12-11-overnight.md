@@ -239,3 +239,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 22 (Dec 12): P1/P2/P3/P5/P6 menu polish, Q6 low quality checked, Q7 small-window quick-start fix. Smoke clean, vitest 228, offline file builds.
 - Batch 23 (Dec 12): next100 J uniform details + K4/K11/K15 poses (see next100 log).
 - Batch 24 (Dec 12): G8 illegal block in the back on returns (~0.2/game) + run holding, G9 CPU audibles vs shown blitz / crowd (~2.8/game), G13 2-pt calls ~60% pass, G14 10-second runoff + no kneel inside own 4, G15 stat check. G3 skipped. Games: 30 pts / 417 yds a team (high; was 27-28: needs a scoring pass), sim 66% / 7.2% sacks, vitest 237.
+- Batch 25 (Dec 12): scoring pass: catch base 0.545 -> 0.50 (games 30.3 -> 27.0 pts, 69% -> 63% cmp; sim 61%, 6.0% sacks, 2.6% INT). vitest 237, bot tap ~59%.

@@ -1609,7 +1609,16 @@ tests/                 Vitest unit tests
 - Frame cap (UPDATE 5.9, main.js `frame` / `nextRun`): games run at 60 fps and menus / pause / post-game at 30 on any refresh rate
   (a 120 Hz MacBook ran everything twice: a hot, slow laptop); pixel ratio max 1.5 (`maxPixelRatio`, was 2); depth of field 10 taps.
 - `GameRenderer.adapt()` lowers the pixel ratio if average frame time > 18.5 ms and raises it back when idle.
-- Measured: ~0.4 ms JS per frame (sim + pose), ~45 draw calls, ~240k triangles.
+- Measured (Dec 12 2026, quality high, 1280x720, swiftshader; per frame incl. the composer passes and shadow pass, median of ~40 live / 12 replay frames, `renderer.info` with `autoReset = false` reset around each `draw`):
+
+  | scene | draw calls live | triangles live | draw calls replay | triangles replay |
+  |---|---|---|---|---|
+  | day, clear | 96 | 2.93M | 96 | 1.74M |
+  | night, rain | 101 | 2.93M | 101 | 1.74M |
+  | night, snow | 105 | 2.93M | 105 | 1.74M |
+
+  Live is dominated by the 22 players + sideline bodies (replays have no bench / officials drawn). ~0.4 ms JS per frame (sim + pose). Frame ms can't be measured under software GL (~0.6 fps).
+- Memory over 5 full 1-minute-quarter CPU games in one page (`startGame` each time, after `gc()`): JS heap 54.5 -> 58.5 MB (+3 MB, mostly game 1), geometries 67 -> 68, textures 47 flat, one canvas: flat.
 
 ## Data formats
 

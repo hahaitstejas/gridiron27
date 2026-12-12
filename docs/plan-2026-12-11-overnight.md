@@ -77,38 +77,38 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | B8 | Interception: defender high-points / undercuts, then runs with it tucked | |
 | B9 | Contested catch: both players' hands on the ball, wrestle on the way down | |
 | B10 | Receiver reaction on a catch for a first down (points upfield) | |
-| B11 | QB reaction to a pick (hands on helmet) / to a TD (arms up) | |
+| B11 | QB reaction to a pick (hands on helmet) / to a TD (arms up) | done (see Log / CLAUDE.md) |
 | B12 | Official signals: incomplete wave timed with the ball landing; first-down point; TD arms | |
 | B13 | Out-of-bounds catch: the official's incomplete signal and the receiver's frustration | |
 | B14 | Camera holds a beat on the end of a play before the huddle walk | |
-| B15 | Ball spin / spiral visible in flight; wobble on a pressured throw | |
+| B15 | Ball spin / spiral visible in flight; wobble on a pressured throw | done (see Log / CLAUDE.md) |
 | B16 | Fumble readability: the ball pops out visibly, players dive on it, a pile, the official points | |
 
 ## C. Play art like the references
 | # | Item | State |
 |---|------|-------|
 | C1 | Block chevrons | done |
-| C2 | Zone strokes: comet-like partial arcs (bright head, fading tail), not full loops | |
+| C2 | Zone strokes: comet-like partial arcs (bright head, fading tail), not full loops | done (see Log / CLAUDE.md) |
 | C3 | Zone label placement: inside the ring, toward the back | done |
 | C4 | Route bands: sharper corners (miter joints), consistent thickness, a crisp dark edge | done (miter bands) |
 | C5 | Route colors by receiver button with the button icon at the route start (X / Y / A / B / RB circles) | done (button discs) |
 | C6 | Man coverage: thin line to the receiver with a small marker | done |
 | C7 | Blitz lines: thicker red with a head into the gap | done |
-| C8 | Play art fade in / out with a short grow from the player | |
+| C8 | Play art fade in / out with a short grow from the player | done (see Log / CLAUDE.md) |
 | C9 | Defensive hot route menu shows the new art | done (art stays up after a re-line-up) |
 
 ## D. Animation
 | # | Item | State |
 |---|------|-------|
 | D1 | QB dropback footwork: 3/5/7-step drops with a hitch | in (drop rhythm + set gather; true crossover steps not built) |
-| D2 | QB throw variety: on the run, fading, side-arm under pressure | |
-| D3 | Receiver release off the line: a hand swipe vs press | |
+| D2 | QB throw variety: on the run, fading, side-arm under pressure | done (see Log / CLAUDE.md) |
+| D3 | Receiver release off the line: a hand swipe vs press | done (see Log / CLAUDE.md) |
 | D4 | RB handoff mesh: arms open, ball placed, both arms close | |
 | D5 | OL pass set: kick slide steps, punch | in (seen at the snap) |
 | D6 | DL get-off: first step burst from the stance | in |
-| D7 | Celebrations: more variety after sacks / picks / TDs | |
-| D8 | Idle at the line: defenders shifting, pointing, calling out | |
-| D9 | Huddle break and walk-up variety | |
+| D7 | Celebrations: more variety after sacks / picks / TDs | done (see Log / CLAUDE.md) |
+| D8 | Idle at the line: defenders shifting, pointing, calling out | done (see Log / CLAUDE.md) |
+| D9 | Huddle break and walk-up variety | done (see Log / CLAUDE.md) |
 | D10 | Players getting up: roll over, push up, one knee, then stand | |
 | D11 | Juke / spin readability: a stronger plant and turn | done (shots) |
 | D12 | Stiff arm landing on the defender (contact pose for him too) | done (shots) |
@@ -119,7 +119,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 ## E. Camera / presentation
 | # | Item | State |
 |---|------|-------|
-| E1 | Carry / pass camera (done), more matching to gameplay1-8: push-in on tackles, swing on sacks | |
+| E1 | Carry / pass camera (done), more matching to gameplay1-8: push-in on tackles, swing on sacks | done (see Log / CLAUDE.md) |
 | E2 | TD camera follow through the end zone, then the celebration | in, TD film pending |
 | E3 | Replay angle presets that mirror broadcast (end zone high, sideline low) | done (next100 N2: End zone high / Skycam follow) |
 | E4 | Kickoff camera: high behind the kicker, then drop behind the returner | in (kickcam), check pending |
@@ -127,8 +127,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | E6 | Two-minute warning cut and quarter break cut | done (crane cut) |
 | E7 | First-down marker line pulse when a play gains the first down | in, film pending |
 | E8 | Down-and-distance tag: show "FIRST DOWN" style chip for 1 s after a first down | in (FIRST DOWN scorebug note) |
-| E9 | Coin toss cut-scene before kickoff | |
-| E10 | Injury cut-scene: trainers come out, player helped off | |
+| E9 | Coin toss cut-scene before kickoff | done (see Log / CLAUDE.md) |
+| E10 | Injury cut-scene: trainers come out, player helped off | done (see Log / CLAUDE.md) |
 | E11 | Halftime / end of game stadium shot | in (final orbit) |
 
 ## F. Graphics
@@ -136,7 +136,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | F1 | Turf wear / divots where plays happen (darker trampled grass) | done (late-game shot) |
 | F2 | Ball shadow / contact shadows under feet | done (already in players.js) |
-| F3 | Jersey cloth wrinkles moving with the pose | |
+| F3 | Jersey cloth wrinkles moving with the pose | done (see Log / CLAUDE.md) |
 | F4 | Helmet reflections / visor tint variety | |
 | F5 | Stadium lighting: night light pools on the field | done (stadium setPool floodlight pools) |
 | F6 | Crowd: more motion on big plays (standing / arms) | done |
@@ -144,8 +144,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | F8 | Field paint: logo at midfield crisper (mip bias), yard numbers | done (30 px/yd, mipmaps, anisotropy) |
 | F9 | Sky / weather: clouds in day games | in (sky dome clouds; mostly hidden by the bowl) |
 | F10 | Rain on the camera (drops), snow buildup on the field edges | lens drops done (shot); edge snow not built |
-| F11 | Sweat / dirt progression visible on uniforms | |
-| F12 | Player shadows softer at long range (shadow cascade tuning) | |
+| F11 | Sweat / dirt progression visible on uniforms | done (see Log / CLAUDE.md) |
+| F12 | Player shadows softer at long range (shadow cascade tuning) | already so: wide views use the +-26 yd shadow box (softer texels), close shots the crisp 12 yd box (renderer.js) |
 
 ## G. Gameplay
 | # | Item | State |
@@ -178,7 +178,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | H5 | Franchise: player of the game after each game | done |
 | H6 | Career: per-game grade for your player | |
 | H7 | Post-game: highlights reel of the top 3 plays | done (post-game View Highlights) |
-| H8 | Settings: camera height / zoom slider | |
+| H8 | Settings: camera height / zoom slider | done: Settings → Camera distance 80-130% (prefs.camZoom x the package zoom) |
 | H9 | Pause menu: instant replay of the last play directly | done (pause → Instant Replay) |
 | H10 | Online: rematch / reconnect checks | |
 | H11 | Drills: tackling drill | |
@@ -192,9 +192,9 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | I3 | Check the ball never sits outside a carrier's hands in replays | |
 | I4 | Long-session memory: 3 games in a row, heap flat | done (next100 Q5: heap flat over 3 games) |
 | I5 | Console errors across every menu (smoke extension) | |
-| I6 | Full-game regression after big gameplay changes: several games across teams, difficulties, weather and modes (CPU games, human fuzz, 2-player, career) | |
+| I6 | Full-game regression after big gameplay changes: several games across teams, difficulties, weather and modes (CPU games, human fuzz, 2-player, career) | done (see Log / CLAUDE.md) |
 | I7 | Animation regression: no foot sliding, clipping, wrong ball spot or broken transitions after new animations (a scripted check on film / metrics) | |
-| I8 | Performance regression: frame time, draw calls / triangles and memory over a long game (`?auto` at speed, read the FPS overlay / heap) | |
+| I8 | Performance regression: frame time, draw calls / triangles and memory over a long game (`?auto` at speed, read the FPS overlay / heap) | done (see Log / CLAUDE.md) |
 
 ## Log
 - Batch 1 (before the review): A1 wrap-ups, C1 art look, G1 FG clock, G2 edge OLB, H1 2P return camera.

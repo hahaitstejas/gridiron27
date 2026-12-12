@@ -17,7 +17,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
-  nameTags: true, abilityGoals: true, resultText: false, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', graphics: 'high', sliders: null,
+  nameTags: true, abilityGoals: true, resultText: false, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, voiceBooth: true, commentaryVolume: 0.9, commentarySubs: false };
 
@@ -52,6 +52,7 @@ export const OPTION_HELP = {
   'default difficulty': 'The difficulty new games start with. Rookie is the easiest; Legend is the toughest test of your skills.',
   'opponent difficulty': 'How good the CPU is in practice reps: reactions, accuracy, tackling and play calling.',
   'penalties': 'Flags on or off. With them on, holding, offsides, interference and the rest are called and enforced.',
+  'camera distance': 'Moves the game camera closer (under 100%) or farther back and higher (over 100%), on top of the camera package.',
   'camera': 'The broadcast angle during plays. D-pad left / right cycles cameras in a game.',
   'graphics': 'High adds bloom and color grading; Low is the fastest and sharpest on older machines.',
   'name tags': 'Names under the player you control and the ball carrier.',
@@ -997,6 +998,7 @@ export class Screens {
       option('Accelerated clock', [0, 10, 15, 20, 25], 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
+      option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
       option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: 'Low (fastest)' })[v]),
       option('Name tags', [true, false], 'nameTags', (v) => (v ? 'On' : 'Off')),
       option('Play result text', [true, false], 'resultText', (v) => (v ? 'On' : 'Off')),

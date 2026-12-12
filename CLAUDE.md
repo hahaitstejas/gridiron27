@@ -1031,7 +1031,7 @@ drawn off his sim spot). Its look (the user's reference): a thin solid teal hexa
 edge, points to the sides (canvas texture, `hexTex` in the PlayerRenderer constructor; player 2 orange).
 
 ### Settings
-Settings (prefs in localStorage `g27.settings`, `DEFAULT_PREFS` in `ui/screens.js`): camera (standard / wide /
+Settings (prefs in localStorage `g27.settings`, `DEFAULT_PREFS` in `ui/screens.js`): Camera distance (`camZoom` 0.8-1.3, multiplies the package zoom), camera (standard / wide /
 tight / high — `CameraRig.zoom` and the `sky` mode), name tags, post-play stat card, auto replay of big plays
 (touchdowns, interceptions, big hits, onside recoveries; not in practice).
 

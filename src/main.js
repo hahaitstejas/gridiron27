@@ -282,7 +282,7 @@ const CAM_MODE = { high: 'sky', all22: 'all22', skycam: 'skycam', endzone: 'endz
 const camMode = () => CAM_MODE[prefs.camera] || 'broadcast';
 const applyCamera = () => {
   renderer.rig.mode = camMode();
-  renderer.rig.zoom = { wide: 1.3, tight: 0.8 }[prefs.camera] || 1;
+  renderer.rig.zoom = ({ wide: 1.3, tight: 0.8 }[prefs.camera] || 1) * (prefs.camZoom || 1);
   renderer.setQuality(prefs.graphics || 'high');
 };
 applyCamera();

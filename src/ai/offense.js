@@ -241,6 +241,38 @@ function pitchTrail(sim, p) {
 }
 
 // ---------- Protection ----------
+/**
+ * A man walked up to the line before the snap (the owner, Dec 12: a human nickel / OLB / safety creeping up to the edge
+ * got a free run, sacks 7% -> 13%). The QB sees him: by awareness, a back or TE on that side stays in to block him
+ * instead of running his route, and the QB knows his hot read (`sim.creepRead` = the defender's id; qb.js).
+ */
+export function readCreep(sim) {
+  sim.creepRead = null;
+  sim.creepSlide = 0;
+  if (sim.offPlay.type !== 'pass' || sim.offPlay.screen) return;
+  const qb = sim.bySlot(sim.offIdx, 'QB');
+  if (!qb) return;
+  const awr = sim.R(qb, 'awareness');
+  for (const d of sim.players) {
+    if (d.team === sim.offIdx || !d.userMoved || d.pos === 'DE' || d.pos === 'DT') continue;
+    const l = sim.toLocal(d.x, d.z), ql = sim.toLocal(qb.x, qb.z);
+    if (l.down > 2.5 || Math.abs(l.lat - ql.lat) > 9) continue;
+    sim.creepRead = d.id;
+    sim.creepSlide = Math.sign(l.lat - ql.lat) * 1.9; // the line slides his way, backs take the other edge
+    if (sim.rng.next() > 0.35 + awr * 0.005) return; // missed it: the hot read is still his
+    let best = null, bd = 1e9;
+    for (const p of sim.players) {
+      if (p.team !== sim.offIdx || p.state !== 'active' || !(BACKS.has(p.pos) || p.pos === 'TE')) continue;
+      if (p.task?.type !== 'route' && p.task?.type !== 'pass_block') continue;
+      const pl = sim.toLocal(p.x, p.z);
+      const dd = Math.abs(pl.lat - l.lat) + (p.task.type === 'pass_block' ? -3 : 0) + (BACKS.has(p.pos) ? 0 : 1);
+      if (dd < bd) { bd = dd; best = p; }
+    }
+    if (best && bd < 8) best.task = { type: 'pass_block', target: d.id, creep: true, plan: 'stay' };
+    return;
+  }
+}
+
 function assignProtection(sim) {
   if (sim.offPlay.type !== 'pass' || sim.ballLiveRun) return;
   const qb = sim.bySlot(sim.offIdx, 'QB');
@@ -259,11 +291,16 @@ function assignProtection(sim) {
   const taken = new Map();
   // Keep blockers already engaged on their man.
   for (const b of blockers) if (b.engagement && b.engagement.b === b) { b.task.target = b.engagement.d.id; taken.set(b.engagement.d.id, b); }
-  const free = blockers.filter((b) => !(b.engagement && b.engagement.b === b));
+  // A back / TE kept in for the man who walked up (readCreep) stays on him.
+  for (const b of blockers) if (b.task.creep && !taken.has(b.task.creep === true ? b.task.target : -1)) {
+    const d = sim.players[b.task.target];
+    if (d && d.state === 'active') taken.set(d.id, b); else b.task.creep = false;
+  }
+  const free = blockers.filter((b) => !(b.engagement && b.engagement.b === b) && !b.task.creep);
   // Greedy: closest blocker-threat pairs first, OL before backs.
   const pairs = [];
   // Slide protection: the line works one gap toward the call, so the backs pick up the other edge.
-  const slide = sim.offPlay.prot === 'left' ? -1.9 : sim.offPlay.prot === 'right' ? 1.9 : 0;
+  const slide = sim.offPlay.prot === 'left' ? -1.9 : sim.offPlay.prot === 'right' ? 1.9 : sim.creepSlide || 0;
   for (const b of free) for (const d of threats) {
     if (taken.has(d.id)) continue;
     const ol = ['LT', 'LG', 'C', 'RG', 'RT'].includes(b.slot);

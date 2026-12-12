@@ -1869,3 +1869,11 @@ read). Measured: idle time 33% -> 14%. Sacks fell (2.5 -> ~1.6 a team per game, 
 QB holding the ball with no outlet until `plaster` collapsed the pocket. Retuning the rush for working backs is plan item G16.
 Fullback depth (same day): `place()` uses the FB depth chart whenever anyone healthy is on it; `fbFallback` only fills an empty chart
 (it used to ignore the owner's chart whenever the roster had no listed FB). Depth lists drop ids no longer on the roster.
+
+### Creep read (Dec 12 2026, the owner's exploit)
+A human who walks a non-lineman up to the line before the snap (LS, `p.userMoved`, within 2.5 yds of the line and 9 of the QB) used to
+get free sacks (nickel / safety on the edge: 13% sacks, 9-13% his own). offense.js `readCreep(sim)` at the snap (pass plays, no screens):
+`sim.creepRead` = his id, the line slides toward him (`sim.creepSlide`, used by `assignProtection` when no slide was called), and with
+chance 0.35 + QB AWR x 0.005 the nearest back / TE becomes a `pass_block` on him (`task.creep`, kept by assignProtection); qb.js goes hot
+the moment he comes free. `node tools/creepbot.mjs [--plays 150]`: his own sacks 1-3%, team sacks back near the 7% baseline. CPU games
+never set `userMoved`, so sim / games numbers are unchanged. tests/creep.test.js.

@@ -12,7 +12,7 @@ import { updateAnimations } from './anim.js';
 import { getOffFormation, getDefFormation } from '../data/playbook.js';
 import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
 import { ROUTES } from '../data/routes.js';
-import { runOffenseAI } from '../ai/offense.js';
+import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
 import { setupSpecialSnap, updateSpecial, newMeter } from './kicking.js';
@@ -500,6 +500,7 @@ export class PlaySim {
       }
     }
     assignDefense(this);
+    readCreep(this);
     // Ball: shotgun/pistol snaps fly to the QB, under center is immediate.
     if (qb && c) {
       const qd = this.toLocal(qb.x, qb.z).down;

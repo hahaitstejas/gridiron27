@@ -128,6 +128,13 @@ export function qbDecide(sim, qb, dt) {
     const blocked = sim.players.some((o) => o.team === qb.team && o !== qb && Math.hypot(o.x - d.x, o.z - d.z) < 2);
     if (closing > 3.5 && seen && !blocked && sim.rng.next() < 0.15 + awr * 0.006) { incoming = true; break; }
   }
+  // He saw a man walk up to the line before the snap (offense.js readCreep): once that man comes free, he goes hot at once.
+  const cr = sim.creepRead != null ? sim.players[sim.creepRead] : null;
+  if (!incoming && cr && !cr.engagement && cr.state === 'active' && t < 2.2) {
+    const dx = qb.x - cr.x, dz = qb.z - cr.z, dist = Math.hypot(dx, dz);
+    const blocked = sim.players.some((o) => o.team === qb.team && o !== qb && Math.hypot(o.x - cr.x, o.z - cr.z) < 1.6);
+    if (dist < 8.5 && !blocked && (dx * cr.vx + dz * cr.vz) / (dist || 1) > 2.5) incoming = true;
+  }
   if (incoming) threshold = Math.min(threshold, -0.3);
   const hot = pressure > 0.6 || incoming;
   let pick = null, best = null;

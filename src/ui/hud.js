@@ -329,7 +329,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); clearTimeout(this._hcT); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -1071,6 +1071,33 @@ export class Hud {
     tk.querySelector('.stk-run').style.animationDuration = `${Math.max(20, list.length * 5)}s`;
   }
 
+  /** A stat strip over a team's end of the scorebug (same look as the post-play lines): name in bold, then the line. */
+  stripNote(team, name, line, secs = 5) {
+    (this._strips ||= []).push({ team, name, line, until: performance.now() + secs * 1000, rid: null });
+    this._strips = this._strips.slice(-4); this._bugKey = null;
+  }
+
+  /** X1: starting lineup card (home / visitors, offense row over defense row) at the top of the pregame intro; null hides it. */
+  lineupCard(team, off, def) {
+    const el = (this._lu ||= (() => { const d = document.createElement('div'); d.id = 'lineup'; d.className = 'hidden'; this.root.append(d); return d; })());
+    if (!team) { el.classList.add('hidden'); return; }
+    el.style.setProperty('--tc', team.colors?.primary || '#1f3a8a'); el.style.setProperty('--tc2', team.colors?.secondary || '#111');
+    el.innerHTML = `<div class="lu-head"><img src="${this.logoFor(team)}" alt=""/><b>${`${team.city || ''} ${team.name || ''}`.trim().toUpperCase()}</b><span>STARTING LINEUP</span></div>`;
+    for (const [label, list] of [['OFFENSE', off], ['DEFENSE', def]]) {
+      const row = document.createElement('div'); row.className = 'lu-row';
+      const tag = document.createElement('i'); tag.textContent = label; row.append(tag);
+      for (const p of list) {
+        const c = document.createElement('div'); c.className = 'lu-p';
+        const ph = document.createElement('div'); ph.className = 'lu-ph'; const f = faceImg(p, 'lu-face'); if (f) ph.append(f);
+        const n = document.createElement('small'); n.textContent = `${p.pos} #${p.number ?? ''}`;
+        const b = document.createElement('b'); b.textContent = String(p.last || '').toUpperCase();
+        c.append(ph, n, b); row.append(c);
+      }
+      el.append(row);
+    }
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+  }
+
   /** Short scorebug note in the down & distance cell ("PLAY FLIPPED", "HOT ROUTE"...), in the team's color. */
   note(text, team, secs = 2.6) { this.bugNote = { text, team, until: performance.now() + secs * 1000 }; this._bugKey = null; }
 
@@ -1093,7 +1120,11 @@ export class Hud {
     if (session.state !== this._bugState) { this._bugState = session.state; this._bugSince = performance.now(); }
     const stat = !m.over && !take && (session.state === 'playcall' || session.state === 'post') && performance.now() - this._bugSince < 6000 && (m.playLog?.length || 0) >= 6
       && m.playLog.length % 3 === 0 ? bugStat(m) : null;
-    const post = this.postLines && performance.now() < this.postLines.until ? this.postLines.lines : null;
+    // X2 / X3 / X4 / X10: extra strips (drive summary, third-down record, a player's second big play, two-minute warning) ride with the post-play lines.
+    const now = performance.now();
+    this._strips = (this._strips || []).filter((x) => now < x.until);
+    const base = this.postLines && now < this.postLines.until ? this.postLines.lines : [];
+    const post = base.length || this._strips.length ? [...base, ...this._strips] : null;
     const ps = bugStrips(m, session.state, post);
     const key = [ps.key, stat?.label, m.score, m.quarter, Math.ceil(m.clock), Math.ceil(m.playClock), m.down, Math.round(m.toGo), Math.round(m.yardLine), m.timeouts, m.possession, m.phase, m.over, m.kicker, flag, recs, blink, take?.text, note?.text, this.pkg?.id].join('|');
     if (key === this._bugKey) return;

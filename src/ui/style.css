@@ -2612,3 +2612,19 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 /* Gameday game plan card (tendencies.js). */
 .gd-plan { width: min(1300px, calc(100vw - 80px)); margin: 4px auto 0; padding: 6px 12px; background: rgba(255,255,255,0.06); display: flex; gap: 12px; align-items: baseline; font: 400 13px/1.25 var(--fb); }
 .gd-plan b { font: 600 13px var(--fo); letter-spacing: 1.5px; color: #8fd0ff; white-space: nowrap; }
+
+/* X1: pregame starting lineup card (top of the intro, our own design) */
+#lineup { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 6; width: min(1180px, 94vw); background: rgba(6, 10, 22, 0.92); border-top: 4px solid var(--tc); box-shadow: 0 14px 40px rgba(0,0,0,0.55); padding: 8px 12px 10px; pointer-events: none; font-family: var(--fc, 'Saira Condensed', sans-serif); color: #fff; }
+#lineup.show { animation: luIn 0.4s ease-out; }
+@keyframes luIn { from { opacity: 0; transform: translateX(-50%) translateY(-18px); } to { opacity: 1; transform: translateX(-50%); } }
+#lineup .lu-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font-family: var(--fo, Oswald, sans-serif); }
+#lineup .lu-head img { height: 34px; }
+#lineup .lu-head b { font-size: 24px; letter-spacing: 0.04em; }
+#lineup .lu-head span { margin-left: auto; font-size: 14px; letter-spacing: 0.18em; opacity: 0.7; }
+#lineup .lu-row { display: flex; gap: 5px; align-items: stretch; margin-top: 4px; }
+#lineup .lu-row > i { writing-mode: vertical-rl; transform: rotate(180deg); font-style: normal; font-size: 11px; letter-spacing: 0.2em; background: var(--tc); padding: 2px 3px; text-align: center; font-family: var(--fo, Oswald, sans-serif); }
+#lineup .lu-p { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,0.07); display: flex; flex-direction: column; align-items: center; padding-bottom: 3px; }
+#lineup .lu-ph { width: 100%; height: 54px; background: linear-gradient(180deg, var(--tc), var(--tc2)); display: flex; justify-content: center; overflow: hidden; }
+#lineup .lu-face { height: 100%; width: auto; max-width: 100%; object-fit: cover; }
+#lineup small { font-size: 11px; opacity: 0.75; margin-top: 2px; }
+#lineup b { font-size: 14px; font-family: var(--fo, Oswald, sans-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

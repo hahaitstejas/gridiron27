@@ -1951,3 +1951,11 @@ burns a timeout. `shouldKneel` never inside the own 4. tests/g8g14.test.js.
 - Animation QA: `NODRAW=1 node tools/shots/anim-qa.mjs [secs] [url]` (default port 5193): frame time / draw calls / triangles, foot slide
   per 1000 planted foot-frames (fail > 100; ~50, worst: run in replays), torso clipping (fail > 3 per 1000; ~0.6, block + block), ball to
   hand p95 live / replay (fail > 0.45 yd; ~0.4). players.js keeps ankle joints in `_ft` for it.
+
+### Broadcast graphics II (Dec 13 2026, batch 28)
+Intro: `hud.lineupCard` shows each team's starting eleven on offense and defense with photos (home 3.2-6.2 s, visitors 6.4-9.4 s;
+main.js `lineupOf` from the depth chart, no repeats) after the weather card (`introCard('weather')`, first shot). `hud.stripNote(team, name,
+line, secs)` = a strip over that team's end of the scorebug (post-play strip look), only when `gfxOk()` (not fast / watched / practice /
+sped up): drive summary after each drive (X2), 3rd-down record at the line (X3, RED ZONE · inside the 20), a player's game line on his
+second big play (X4), timeouts left at the two-minute warning (X10). Halftime in a human game plays up to 3 first-half highlights from
+`session.highlights` before the halftime board (B skips). Every other human-game timeout cuts to the calling team's head coach (`coachShot`).

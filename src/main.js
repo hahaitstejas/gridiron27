@@ -529,6 +529,7 @@ function endIntro() {
   renderer.presentation.introT = null;
   hud.introCaption(null);
   hud.introCard(null);
+  hud.lineupCard(null);
   hud.intro(null);
   app = 'game';
   snapCam = false; // the game camera eases in from the last intro shot
@@ -643,6 +644,13 @@ function coachInfo(t) {
   const rec = session?.records?.[0];
   return { name, seasons, record: rec && rec !== '0-0' ? rec : '' };
 }
+/** X1: a team's starting eleven on each side from its depth chart (WR / CB / DT take the first two or three of their slot). */
+function lineupOf(t) {
+  const used = new Set();
+  const at = (slot, n) => (t.depth?.[slot] || []).filter((id) => !used.has(id)).slice(0, n).map((id) => (used.add(id), t.roster.find((p) => p.id === id))).filter(Boolean);
+  return { off: [...at('QB', 1), ...at('HB', 1), ...at('WR', 3), ...at('TE', 1), ...['LT', 'LG', 'C', 'RG', 'RT'].flatMap((s) => at(s, 1))],
+    def: [...at('LE', 1), ...at('DT', 2), ...at('RE', 1), ...at('LOLB', 1), ...at('MLB', 1), ...at('ROLB', 1), ...at('CB', 2), ...at('FS', 1), ...at('SS', 1)] };
+}
 function qbInfo(t) {
   const p = t.roster.find((q) => q.id === t.depth?.QB?.[0]) || t.roster.find((q) => q.pos === 'QB');
   const r = p?.ratings || {};
@@ -657,6 +665,9 @@ function careerAhead() {
   return s.state === 'presnap' || s.state === 'live' || s.state === 'post' ? s.watching : true;
 }
 function showHalftimeBoard() {
+  // X5: up to three first-half highlights (touchdowns and takeaways first) before the halftime board; B skips the reel.
+  const hl = (session.highlights || []).filter((h) => h.q <= 2).sort((a, b) => /Touchdown|Interception|Fumble/.test(b.label) - /Touchdown|Interception|Fumble/.test(a.label)).slice(0, 3);
+  if (hl.length && cutsOk() && !session.twoPlayer && speed <= 1) { app = 'replay'; startReplay(true, { items: hl, i: 0, onEnd: () => { app = 'halftime'; hud.hideAll(); hideCalls(); screens.halftimeBoard(session, showHalftime); } }); return; }
   app = 'halftime';
   hud.hideAll();
   hideCalls();
@@ -828,7 +839,9 @@ let tdCut = null;
 let breakCut = null, breakN = 0;
 // N3-N10 cut-aways: a turnover's bench shot waits a beat (`turnCut`), the aerials are shown once per half (`aerialKey`), the 3rd-down face cuts alternate (`faceN`).
 const BENCH_CUT = true; // N5: the close bench shot (staff now have heads, hair / caps, hands)
-let turnCut = null, aerialKey = null, faceN = 0, faceFor = null;
+let turnCut = null, aerialKey = null, faceN = 0, faceFor = null, thirdFor = null, bigPlays = null;
+/** Scorebug-strip graphics (drive summary, third-down record, second big play, two-minute warning): never in fast / watched / practice / sped-up games. */
+const gfxOk = () => !!session && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game';
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
 let finalCut = null;
 const FINAL_CUT = 3.0;
@@ -837,6 +850,7 @@ function cutsOk() {
   return !!session && !session.fast && !session.watching && !session.practice && !session.online && speed <= 1.5 && app === 'game'
     && (session.humanTeams?.length || session.humanTeam !== null);
 }
+let timeoutN = 0;
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
@@ -1083,12 +1097,24 @@ function onSessionEvent(e) {
     }
     if (e.kind === 'score' && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && !session.fast && !session.practice && speed <= 1.5)
       tdCut = { t: 3.0, side: Math.sign(session.sim?.ball.x || 1) || 1 };
+    if (e.kind === 'drive' && e.drive && gfxOk()) { // X2: the drive that just ended, over its team's end of the scorebug
+      const d = e.drive;
+      hud.stripNote(d.team, 'DRIVE', `${d.plays} PLAY${d.plays === 1 ? '' : 'S'}   ${d.yards} YDS   ${clockText(d.secs)}   ${String(d.result).toUpperCase()}`, 6.5);
+    }
+    if (e.kind === 'twoMinute' && gfxOk()) { // X10: both teams' timeouts left
+      const mt = session.match;
+      for (const i of [1, 0]) hud.stripNote(i, 'TWO-MINUTE WARNING', `${mt.timeouts[i]} TIMEOUT${mt.timeouts[i] === 1 ? '' : 'S'} LEFT`, 6);
+    }
     if (e.kind === 'score') { const w = session.match.lastScore?.what || ''; flashBoard(/touchdown|pick six/i.test(w) ? 'TOUCHDOWN!' : /field goal/i.test(w) ? 'FIELD GOAL' : /safety/i.test(w) ? 'SAFETY' : '', session.match.lastScore?.team ?? 0); if (!boardFlash.text) boardFlash = null; }
     else if (e.kind === 'drive' && e.drive && /Touchdown|Field goal/.test(e.drive.result) && !session?.fast && !session?.practice) hud.pendingDrive = { ...e.drive, match: session.match }; // shown at the next kickoff call of THIS game
     else if (e.kind === 'timeout') {
       flashBoard('TIMEOUT', e.team ?? 0);
-      // Cut to the video board (not in sped-up / headless-like games), the board at the end the offense is going toward.
-      if (session && !session.fast && speed <= 1.5 && !session.practice) renderer.boardShot(session.match.dirOf(session.match.possession) || 1);
+      // Cut to the video board (not in sped-up / headless-like games), the board at the end the offense is going toward;
+      // X8: every other timeout cuts to the head coach of the team that called it instead.
+      if (session && !session.fast && speed <= 1.5 && !session.practice) {
+        if (cutsOk() && !session.twoPlayer && e.team != null && (timeoutN++ % 2)) renderer.coachShot(e.team, 2.4);
+        else renderer.boardShot(session.match.dirOf(session.match.possession) || 1);
+      }
     }
     else if (e.kind === 'turnover') {
       if (BENCH_CUT && cutsOk() && !session.twoPlayer) turnCut = { t: 1.4 };
@@ -1116,6 +1142,15 @@ function onSessionEvent(e) {
       const p = idx != null ? sim.players[idx] : null;
       const line = p && (e.statLines || []).find((l) => l.rid === p.rid);
       if (p && line) renderer.presentation.spotlight(idx, 2.6, renderer.rig.camera.position.clone());
+      // X4: a player's second big play of the game: his game line in the scorebug strip.
+      if (p && gfxOk()) {
+        if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };
+        const n = (bigPlays.n.get(p.rid) || 0) + 1; bigPlays.n.set(p.rid, n);
+        const s = n === 2 && Object.values(session.match.stats.players).find((q) => q.rid === p.rid && q.team === p.team);
+        const txt = !s ? '' : s.recYds > 0 && s.recYds >= s.rushYds ? `${s.rec} CATCHES   ${Math.round(s.recYds)} YDS` : s.rushYds > 0 ? `${s.rushAtt} CARRIES   ${Math.round(s.rushYds)} YDS`
+          : s.sacks > 0 ? `${s.sacks} SACK${s.sacks === 1 ? '' : 'S'}` : s.defInt > 0 ? `${s.defInt} INT` : '';
+        if (txt) hud.stripNote(p.team, `${p.first?.[0] || ''}. ${p.last || p.name || ''}`.toUpperCase(), txt, 6);
+      }
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
@@ -1568,6 +1603,9 @@ function frameBody(now) {
       if (shot === 0) hud.introCard('weather', h, weatherInfo(h, session));
       else hud.introCard(cap === 'coach' ? 'coach' : cap === 'kickoff' ? 'qb' : null, h, cap === 'coach' ? coachInfo(h) : qbInfo(h));
     }
+    // X1: both teams' starting lineups, 3 s each, over the run-out and the coach shot (home first).
+    { const lk = intro.t >= 3.2 && intro.t < 6.2 ? 0 : intro.t >= 6.4 && intro.t < 9.4 ? 1 : -1;
+      if (lk !== intro.lu) { intro.lu = lk; if (lk < 0) hud.lineupCard(null); else { const t = session.teams[lk], L = lineupOf(t); hud.lineupCard(t, L.off, L.def); } } }
     renderer.renderShot(dt, sh.pos, sh.look, 0.6);
   } else if (app === 'toss' && toss && session) {
     const isim = sim || toss.sim;
@@ -1797,6 +1835,12 @@ function frameBody(now) {
         const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), mlb = sim.players.find((p) => p.slot === 'MLB' && p.team === sim.defIdx);
         if (faceN++ % 2 && mlb) renderer.faceShot(mlb, -sim.dir, 1.4); else if (qb) renderer.faceShot(qb, sim.dir, 1.4);
       }
+    }
+    // X3: third down, a beat after the line sets: that offense's third-down record today (and RED ZONE inside the 20) over its end of the bug.
+    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.isKick && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== sim && session.presnapT > 0.5 && gfxOk()) {
+      thirdFor = sim;
+      const T = m.stats?.team?.[m.possession];
+      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${Math.max(1, Math.round(m.toGo))}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }
     if (renderer.boardKind === 'face' && renderer.boardT > 0 && !(sim && sim.state === 'presnap' && session.state === 'presnap')) renderer.boardT = 0; // the snap, or the play call, comes first
     if (renderer.boardKind === 'coach' && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }

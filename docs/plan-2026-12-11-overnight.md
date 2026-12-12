@@ -121,7 +121,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | E1 | Carry / pass camera (done), more matching to gameplay1-8: push-in on tackles, swing on sacks | |
 | E2 | TD camera follow through the end zone, then the celebration | in, TD film pending |
-| E3 | Replay angle presets that mirror broadcast (end zone high, sideline low) | |
+| E3 | Replay angle presets that mirror broadcast (end zone high, sideline low) | done (next100 N2: End zone high / Skycam follow) |
 | E4 | Kickoff camera: high behind the kicker, then drop behind the returner | in (kickcam), check pending |
 | E5 | Punt camera similar | in (kickcam) |
 | E6 | Two-minute warning cut and quarter break cut | done (crane cut) |
@@ -138,7 +138,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | F2 | Ball shadow / contact shadows under feet | done (already in players.js) |
 | F3 | Jersey cloth wrinkles moving with the pose | |
 | F4 | Helmet reflections / visor tint variety | |
-| F5 | Stadium lighting: night light pools on the field | |
+| F5 | Stadium lighting: night light pools on the field | done (stadium setPool floodlight pools) |
 | F6 | Crowd: more motion on big plays (standing / arms) | done |
 | F7 | Sideline: more props (benches, heaters, tables, cameras) | done (cameras, cart, trunks, tent, kicking net) |
 | F8 | Field paint: logo at midfield crisper (mip bias), yard numbers | done (30 px/yd, mipmaps, anisotropy) |
@@ -156,11 +156,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | G4 | Pursuit angles: defenders don't run straight at the runner | |
 | G5 | Zone defenders break on the throw | |
 | G6 | QB scramble AI: throw on the run, slide | |
-| G7 | Fatigue visible: tired players hands on hips (exists?) and slower | in (half stand hands on hips) |
+| G7 | Fatigue visible: tired players hands on hips (exists?) and slower | done (tired pose, hands on hips) |
 | G8 | Penalty variety: holding on runs, illegal block in the back on returns | |
 | G9 | Audible AI for the CPU offense vs blitz looks | |
 | G10 | Kick return blocking lanes | |
-| G11 | Punt coverage: gunners, fair catch decisions | |
+| G11 | Punt coverage: gunners, fair catch decisions | done (batch 13 punt coverage) |
 | G12 | Onside kick realism | |
 | G13 | Two-point play calls by situation | |
 | G14 | Clock: spike / kneel edge cases, run-off after penalties in the last minute | |
@@ -177,9 +177,9 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | H4 | Franchise: weekly game plan / opponent tendencies card | |
 | H5 | Franchise: player of the game after each game | done |
 | H6 | Career: per-game grade for your player | |
-| H7 | Post-game: highlights reel of the top 3 plays | |
+| H7 | Post-game: highlights reel of the top 3 plays | done (post-game View Highlights) |
 | H8 | Settings: camera height / zoom slider | |
-| H9 | Pause menu: instant replay of the last play directly | |
+| H9 | Pause menu: instant replay of the last play directly | done (pause → Instant Replay) |
 | H10 | Online: rematch / reconnect checks | |
 | H11 | Drills: tackling drill | |
 | H12 | Scenario: new "goal line stand" variants | |
@@ -190,7 +190,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | I1 | Fuzz runs clean after each gameplay change | done Dec 12 (all modes clean, after batch 12) |
 | I2 | Check foot sliding on new poses (drive / wrap) | |
 | I3 | Check the ball never sits outside a carrier's hands in replays | |
-| I4 | Long-session memory: 3 games in a row, heap flat | |
+| I4 | Long-session memory: 3 games in a row, heap flat | done (next100 Q5: heap flat over 3 games) |
 | I5 | Console errors across every menu (smoke extension) | |
 | I6 | Full-game regression after big gameplay changes: several games across teams, difficulties, weather and modes (CPU games, human fuzz, 2-player, career) | |
 | I7 | Animation regression: no foot sliding, clipping, wrong ball spot or broken transitions after new animations (a scripted check on film / metrics) | |

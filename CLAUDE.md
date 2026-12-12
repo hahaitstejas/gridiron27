@@ -1539,6 +1539,12 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Overtime coin toss (R12): the 'Overtime!' message in a human game replays the toss scene (`tossInfo.title` OVERTIME · COIN TOSS,
   the receiving team from the message). Spikes (R10): `incomplete(sim, 'spike')` slams the ball down so it bounces high.
   Red zone camera (N7, camera.js): inside the 20 (as the camera faces) the broadcast shot is up to 12% closer and 16% lower.
+- Stadium (O2 / O3 / O6 / O7 / O16, stadium.js): night / dusk rain or snow gets a drifting mist layer over the field (`setAtmos`);
+  the eight light banks get a soft glow + streak when the camera faces them at night (one additive Points draw, kept under the
+  bloom threshold); pylons have a lit cap, goalpost bases a pad in the home color; a banner strip on the inside of the walls (home
+  city / name, GRIDIRON 27, logo: no sponsors); day games get slow cloud shadows in the field shader (weaker in rain / snow, none
+  at night). Safety (R11): the two nearest officials give `sig_safety` (palms together over the head). +6-10 draw calls.
+  Shots: `node tools/shots/o-world.mjs`.
 - E1: after a sack or a short tackle the broadcast camera comes down onto the pile too (main.js sets `carrySim` after the whistle).
 
 ## File layout

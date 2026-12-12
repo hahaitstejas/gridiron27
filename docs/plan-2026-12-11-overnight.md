@@ -229,3 +229,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Dec 12, batch 13: punt coverage fix (owner video: shield held to the kick, 6.2 -> 0.8 men within 10 yds at the catch), Community leagues carry their logos / photos (itch), D2/D3 throws, D7-D9 celebrations, E1 pile camera. Gates: vitest 227, sim 2000 clean, games 10 clean (27.6 pts), smoke clean.
 - Dec 12, batch 14: F3 cloth creases + F11 dirt by falls, E9 coin toss, E10 injury trainers (camera follows, nearest sideline). Gates: vitest, games 6 clean, smoke clean; filmed toss / injury / dirt.
+- Dec 12, batch 15: O2 mist, O3 glare, O6 pylons / post pads, O7 wall banners, O16 cloud shadows, R10 spike bounce, R11 safety signal, R12 OT toss, N7 red-zone camera. Gates: smoke clean, sim test file passes.

@@ -194,6 +194,9 @@ export class Presentation {
       const idx = ball.carrier >= 0 ? ball.carrier : -1;
       const sp = sim.players[idx];
       if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, style: pickStyle(CEL_STYLES, sp, session), x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
+    } else if (e.type === 'safety') {
+      const a = nearest(ball.x, ball.z), b = nearest(ball.x, ball.z, this.refs.indexOf(a));
+      for (const r of [a, b]) this.signal(r, 'sig_safety', 3);
     } else if (e.type === 'incomplete' && e.why !== 'spike') this.signal(nearest(ball.x, ball.z), 'sig_incomplete', 1.8);
     else if (e.type === 'recovery' && e.team !== undefined) {
       // A loose ball recovered: the nearest official points the way the recovering team is going (whose ball it is).

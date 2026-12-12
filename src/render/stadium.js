@@ -130,6 +130,8 @@ export function buildStadium(renderer, home, away) {
   // Floodlight pools (0 = flat daylight .. 1 = night): the field is brighter where the tower banks aim and falls off toward
   // the corners and end lines, so the turf has light and depth instead of one flat green.
   const uPool = { value: 0.5 };
+  // O16: soft cloud shadows drifting over the field by day (x = strength 0..1, y = clock). Set by setConditions / update.
+  const uCloudSh = { value: new THREE.Vector2(0, 0) };
   // Turf wear (F1): a field-sized, low-res canvas. R = trampled / scuffed amount, G = divots. Strokes add up ('lighter'), so a
   // path walked over and over gets darker, browner and flatter; the field shader samples it by world x / z.
   const TW_PX = 4, twC = document.createElement('canvas');
@@ -143,12 +145,12 @@ export function buildStadium(renderer, home, away) {
   let twDirty = false, twT = 0;
   fieldMat.onBeforeCompile = (sh) => {
     sh.uniforms.tDetail = { value: detail };
-    sh.uniforms.uPool = uPool;
+    sh.uniforms.uPool = uPool; sh.uniforms.uCloudSh = uCloudSh;
     sh.uniforms.tWear = uWear; sh.uniforms.uWearK = uWearK;
     sh.uniforms.uWearHalf = { value: new THREE.Vector2(FX, FZ) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform vec2 uWearHalf;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform vec2 uWearHalf;\nuniform vec2 uCloudSh;\nfloat cH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat cN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1.0, 0.0)), f.x), mix(cH(i + vec2(0.0, 1.0)), cH(i + vec2(1.0, 1.0)), f.x), f.y); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dGrain = texture2D(tDetail, vGW.xz * 0.45).r * 0.6 + texture2D(tDetail, vGW.xz * 0.11 + 0.37).r * 0.4;
         float onGrass = step(abs(vGW.z), 26.6) * step(abs(vGW.x), 49.9);
@@ -172,6 +174,10 @@ export function buildStadium(renderer, home, away) {
         }
         float edge = smoothstep(62.0, 40.0, abs(vGW.x)) * smoothstep(36.0, 22.0, abs(vGW.z));
         float light = mix(1.0, clamp(0.7 + pool * 0.22, 0.7, 1.0) * mix(0.8, 1.0, edge), uPool);
+        // Cloud shadows: two octaves of value noise in world space, drifting ~0.6 yd/s, soft-edged blotches ~40 yd across.
+        vec2 cp = vGW.xz * 0.04 + vec2(uCloudSh.y * 0.022, uCloudSh.y * 0.009);
+        float cn = cN(cp) * 0.62 + cN(cp * 2.4 + 7.3) * 0.38;
+        light *= 1.0 - uCloudSh.x * smoothstep(0.42, 0.62, (cn - 0.5) * 1.7 + 0.5) * 0.4;
         float grainK = mix(0.35, 1.0, step(0.32, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.8)); // less on paint
         // Patchy color over a few yards (real grass is never one flat green): darker clumps, lighter dry spots.
         float macro = texture2D(tDetail, vGW.xz * 0.018 + 0.11).r * 0.6 + texture2D(tDetail, vGW.xz * 0.043 + 0.53).r * 0.4;
@@ -226,6 +232,46 @@ export function buildStadium(renderer, home, away) {
   const walls = new THREE.Mesh(mergeGeometries(wallGeo), wallMat);
   group.add(walls);
   const paintWalls = (h) => wallMat.color.set(h.colors.primary).multiplyScalar(0.8);
+
+  // O7: field-level banners along the wall's inner face, original text only (the home team's city / name and the game's own mark).
+  // One tiled canvas (two 11.7-yd blocks), one merged mesh (4 quads), lit like the wall.
+  const BN_W = 2048, BN_H = 96, BN_YD = 23.5; // tile width in yards at height 1.1
+  const bnC = document.createElement('canvas'); bnC.width = BN_W; bnC.height = BN_H;
+  const bnTex = new THREE.CanvasTexture(bnC);
+  bnTex.wrapS = THREE.RepeatWrapping; bnTex.colorSpace = THREE.SRGBColorSpace; bnTex.anisotropy = 4;
+  const bnMat = new THREE.MeshLambertMaterial({ map: bnTex });
+  const paintBanners = (h) => {
+    const g = bnC.getContext('2d'), pc = new THREE.Color(h.colors.primary), sc = new THREE.Color(h.colors.secondary || '#ffffff');
+    const bg = pc.clone().multiplyScalar(0.55).getStyle(), hi = sc.getStyle();
+    g.fillStyle = bg; g.fillRect(0, 0, BN_W, BN_H);
+    g.fillStyle = hi; g.fillRect(0, 0, BN_W, 7); g.fillRect(0, BN_H - 7, BN_W, 7);
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    const lum = (c) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+    const ink = lum(pc.clone().multiplyScalar(0.55)) > 0.5 ? '#10141c' : '#ffffff';
+    const half = BN_W / 2;
+    // Block 1: logo and team name; block 2: the game's own mark.
+    drawLogo(g, h.logo, 90, BN_H / 2, 34);
+    g.fillStyle = ink; g.font = '800 52px "Saira Condensed", "Arial Narrow", sans-serif';
+    g.fillText(`${h.city} ${h.name}`.toUpperCase(), half / 2 + 40, BN_H / 2 + 2, half - 220);
+    g.fillStyle = hi; g.fillRect(half - 6, 14, 6, BN_H - 28);
+    g.fillStyle = ink; g.font = '700 46px "Saira Condensed", "Arial Narrow", sans-serif';
+    g.fillText('GRIDIRON 27', half + half / 2, BN_H / 2 + 2, half - 120);
+    g.fillStyle = hi; g.fillRect(BN_W - 6, 14, 6, BN_H - 28);
+    bnTex.needsUpdate = true;
+  };
+  {
+    const geos = [], bh = 1.1, by = 0.2 + bh / 2, off = 0.33;
+    const quad = (len, x, z, ry) => {
+      const g = new THREE.PlaneGeometry(len, bh), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / BN_YD);
+      g.rotateY(ry); g.translate(x, by, z); geos.push(g);
+    };
+    quad(WALL_X * 2, 0, -(WALL_Z - off), 0); // far / near long walls face inward (+z / -z)
+    quad(WALL_X * 2, 0, WALL_Z - off, Math.PI);
+    quad(WALL_Z * 2, -(WALL_X - off), 0, Math.PI / 2);
+    quad(WALL_Z * 2, WALL_X - off, 0, -Math.PI / 2);
+    group.add(new THREE.Mesh(mergeGeometries(geos), bnMat));
+  }
 
   // Stands: stepped rows on all four sides plus corner fills. Stair aisles every AISLE yds and tunnel mouths in the lower bowl
   // (the stand shader paints them; no seats there).
@@ -562,11 +608,81 @@ export function buildStadium(renderer, home, away) {
   const posts = new THREE.Mesh(mergeGeometries(postGeos), postMat);
   posts.castShadow = true;
   group.add(posts);
+  // O6: padded base of each goalpost's pole, in the home team's color (set in setTeams).
+  const padMat = new THREE.MeshLambertMaterial({ color: 0x224488 });
+  const padGeos = [];
+  for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(0.2, 0.2, 1.9, 12); g.translate(s * 62, 0.95, 0); padGeos.push(g); }
+  group.add(new THREE.Mesh(mergeGeometries(padGeos), padMat));
 
   // Pylons at the end-zone corners.
   const pyl = [];
   for (const sx of [-60, -50, 50, 60]) for (const sz of [-1, 1]) pyl.push(box(0.12, 0.6, 0.12, sx, 0.3, sz * (HALF_WIDTH + 0.06)));
   group.add(new THREE.Mesh(mergeGeometries(pyl), new THREE.MeshLambertMaterial({ color: 0xff6a00, emissive: 0x401800 })));
+  // O6: a lit cap on each pylon (the tip glows at night; kept just past 1 so the bloom only kisses it).
+  const tipGeos = [];
+  for (const sx of [-60, -50, 50, 60]) for (const sz of [-1, 1]) tipGeos.push(box(0.15, 0.1, 0.15, sx, 0.64, sz * (HALF_WIDTH + 0.06)));
+  const tipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.5, 0.1) });
+  group.add(new THREE.Mesh(mergeGeometries(tipGeos), tipMat));
+  const setTipLit = (k) => tipMat.color.setRGB(1, 0.5, 0.1).multiplyScalar(1 + 0.7 * k);
+
+  // O2: mist in the bowl (cold / wet games under the lights): two soft drifting noise sheets at 1.1 and 2.7 yd, one draw call.
+  const mistU = { uTime: { value: 0 }, uK: { value: 0 }, uCol: { value: new THREE.Color(0.3, 0.34, 0.42) } };
+  const mistGeo = (() => {
+    const gs = [], lv = [];
+    [1.1, 2.7].forEach((y, i) => { const g = new THREE.PlaneGeometry(190, 120); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); gs.push(g); lv.push(...Array(g.attributes.position.count).fill(i)); });
+    const m = mergeGeometries(gs); m.setAttribute('aLv', new THREE.Float32BufferAttribute(lv, 1)); return m;
+  })();
+  const mist = new THREE.Mesh(mistGeo, new THREE.ShaderMaterial({
+    uniforms: mistU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute float aLv; varying vec3 vW; varying float vL; void main() { vL = aLv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uTime, uK; uniform vec3 uCol; varying vec3 vW; varying float vL;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+      void main() {
+        vec2 p = vW.xz * (0.045 + 0.02 * vL) + vec2(uTime * (0.012 + 0.008 * vL), uTime * 0.005 * (1.0 + vL)) + vL * 11.0;
+        float d = n(p) * 0.6 + n(p * 2.3 + 5.0) * 0.4;
+        float a = smoothstep(0.3, 0.8, d) * uK * (vL < 0.5 ? 0.5 : 0.3);
+        a *= smoothstep(95.0, 55.0, abs(vW.x)) * smoothstep(60.0, 32.0, abs(vW.z));
+        a *= smoothstep(4.0, 22.0, distance(cameraPosition, vW)); // no veil right at the lens
+        gl_FragColor = vec4(uCol, a);
+      }`,
+  }));
+  mist.visible = false; mist.renderOrder = 2; mist.frustumCulled = false;
+  group.add(mist);
+
+  // O3: light-tower glare. When the camera looks toward a lamp bank a soft glow with a horizontal streak blooms over it (one
+  // additive Points draw; sizes in pixels, colors <= ~0.6 so the bloom threshold is never crossed).
+  const flareTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    let gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(255,248,230,0.9)'); gr.addColorStop(0.08, 'rgba(255,236,200,0.45)'); gr.addColorStop(0.4, 'rgba(255,225,190,0.1)'); gr.addColorStop(1, 'rgba(255,220,180,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.save(); g.translate(128, 128); g.scale(1, 0.035);
+    gr = g.createRadialGradient(0, 0, 0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,245,225,0.55)'); gr.addColorStop(1, 'rgba(255,230,200,0)');
+    g.fillStyle = gr; g.fillRect(-128, -128, 256, 256); g.restore();
+    return new THREE.CanvasTexture(c);
+  })();
+  const flarePts = (() => {
+    const pos = [];
+    for (const sx of [-1, -0.33, 0.33, 1]) for (const sz of [-1, 1]) pos.push(sx * tx, topY + 31, sz * (tz - 0.6));
+    return pos;
+  })();
+  const flareGeo = new THREE.BufferGeometry();
+  flareGeo.setAttribute('position', new THREE.Float32BufferAttribute(flarePts, 3));
+  const flareK = new Float32Array(flarePts.length / 3);
+  flareGeo.setAttribute('aK', new THREE.BufferAttribute(flareK, 1));
+  const flareU = { uTex: { value: flareTex }, uPx: { value: 400 } };
+  const flare = new THREE.Points(flareGeo, new THREE.ShaderMaterial({
+    uniforms: flareU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float aK; uniform float uPx; varying float vK; void main() { vK = aK; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aK > 0.001 ? min(uPx * (0.45 + 0.55 * aK), 480.0) : 0.0; }',
+    fragmentShader: 'uniform sampler2D uTex; varying float vK; void main() { vec4 t = texture2D(uTex, gl_PointCoord); gl_FragColor = vec4(t.rgb * t.a * vK * 0.7, 1.0); }',
+  }));
+  flare.frustumCulled = false; flare.visible = false;
+  group.add(flare);
+  let flareOn = 0;
+  const _fw = new THREE.Vector3(), _fd = new THREE.Vector3();
 
   let boardKey = ''; // last live-scoreboard text (setBoardGame)
   // Video boards above each end.
@@ -700,6 +816,7 @@ export function buildStadium(renderer, home, away) {
     setTeams: (h, a, opts) => {
       setTeams(h, a, opts); fillCrowdColors(h, a); paintRibbon(h, a); sideline.setTeams(h, a);
       pressBandMat.color.set(h.colors.primary);
+      padMat.color.set(h.colors.primary); paintBanners(h);
       // Seats: the stadium creator's color, else a dark tint of the home color.
       if (h.stadium?.seats && !opts?.neutral) standMat.color.set(h.stadium.seats).multiplyScalar(0.85);
       else standMat.color.set(0x3a3f4a).lerp(new THREE.Color(h.colors.primary), 0.35).multiplyScalar(0.85);
@@ -708,6 +825,26 @@ export function buildStadium(renderer, home, away) {
     /** Under the lights the field is lit and the bowl around it falls off (1 = day, ~0.6 = night). */
     setDim(k) { dim = k; applyDim(); },
     setPool(k) { uPool.value = k; },
+    /** Night atmosphere: mist (0..1: cold / wet games under the lights), glare (0..1 lamp flare), pylon tip lit, cloud shadows (0..1, by day). */
+    setAtmos({ mist: m = 0, glare = 0, lit = 0, clouds = 0 } = {}) {
+      mistU.uK.value = m; mist.visible = m > 0.01;
+      flareOn = glare; flare.visible = glare > 0.01;
+      setTipLit(lit); uCloudSh.value.x = clouds;
+    },
+    /** Per frame: the flare of each lamp bank follows how squarely the camera looks at it. */
+    flare(cam) {
+      if (flareOn <= 0.01) return;
+      cam.getWorldDirection(_fw);
+      for (let i = 0; i < flareK.length; i++) {
+        _fd.set(flarePts[i * 3], flarePts[i * 3 + 1], flarePts[i * 3 + 2]).sub(cam.position);
+        const dist = _fd.length(); _fd.multiplyScalar(1 / dist);
+        const c = _fd.dot(_fw);
+        flareK[i] = flareOn * Math.min(1, Math.max(0, (c - 0.82) / 0.17) ** 1.5) * Math.min(1, dist / 40);
+      }
+      flareGeo.attributes.aK.needsUpdate = true;
+      const h = cam.userData.drawH || 720;
+      flareU.uPx.value = 0.5 * h;
+    },
     /** Surface + weather for the wear look: artificial turf wears lightly (scuffs), rain / snow mud makes it dark and wet. */
     setTurfSurface(surface, wet) { const art = surface === 'turf' ? 1 : 0; uWearK.value.set(art ? 0.35 : 1, art, wet ? 1 : 0, 0); },
     /** Wear at world (x, z): r = radius (yd), k = trample (0..1), d = divot amount (0..1). Strokes add up. */
@@ -745,6 +882,7 @@ export function buildStadium(renderer, home, away) {
     },
     update(dt, excitement, scale = 600) {
       time += dt;
+      mistU.uTime.value = time; uCloudSh.value.y = time;
       if (twDirty && (twT += dt) > 0.4) { twT = 0; twDirty = false; twTex.needsUpdate = true; } // ~2.5 uploads a second
       if (wearDirty && (wearT += dt) > 0.25) { wearT = 0; wearDirty = false; wearTex.needsUpdate = true; } // re-upload ~4x a second
       sideline.update(dt, scale);

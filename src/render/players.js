@@ -2660,6 +2660,10 @@ function computePose(p, time, sim) {
       pose.arms[0].out = pose.arms[1].out = -0.25 + Math.max(0, Math.sin(t * 14)) * 0.2;
       break;
     // ---- officials' signals ----
+    case 'sig_safety':
+      // R11: palms together over the head (arms up, elbows bent in so the hands meet above the helmet).
+      pose.lean = 0; pose.arms[0].pitch = pose.arms[1].pitch = 2.9; pose.arms[0].elbow = pose.arms[1].elbow = 1.1; pose.arms[0].out = pose.arms[1].out = 0.45; pose.arms[0].twist = pose.arms[1].twist = -1.3;
+      break;
     case 'sig_td':
       pose.lean = 0; pose.arms[0].pitch = pose.arms[1].pitch = 3.1; pose.arms[0].elbow = pose.arms[1].elbow = 0; pose.arms[0].out = pose.arms[1].out = 0.08;
       break;

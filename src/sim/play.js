@@ -679,7 +679,8 @@ export class PlaySim {
           b.vy = Math.abs(b.vy) * this.rng.range(0.2, 0.6);
         } else { b.vy = 0; b.vx *= 0.92; b.vz *= 0.92; }
       }
-      b.tumble = (b.tumble || 0) + dt * Math.hypot(b.vx, b.vz) * 2.5;
+      b.tumble = (b.tumble || 0) + dt * (Math.hypot(b.vx, b.vz) * 2.5 + (b.y > 0.5 ? 9 : 0));
+      b.spin = b.tumble; // the replay keeps spin, not tumble
       if (this.state === 'live') this.updateLooseBall();
     }
   }
@@ -690,7 +691,7 @@ export class PlaySim {
     b.state = 'loose';
     const a = this.rng.range(0, Math.PI * 2);
     const sp = this.rng.range(1.5, 4.5);
-    b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(1, 3.5);
+    b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(2.6, 4.6); // B16: it pops out and up
     b.carrier = -1;
     b.looseFrom = this.possTeam;
     this.stats.fumbleBy = c.id;

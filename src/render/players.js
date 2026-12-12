@@ -2151,6 +2151,14 @@ function computePose(p, time, sim) {
       pose.legs[1].hip = -0.15 * up * hi + land * 0.45; pose.legs[1].knee = 0.5 * up * hi + land * 0.7;
       pose.crouch = -0.16 * land - 0.12 * (1 - hi) * (1 - pe); pose.lean = 0.1 * pe + 0.3 * (1 - hi) * (1 - pe);
       pose.head = (-0.6 * hi) * (1 - pe) + 0.15 * pe; // eyes up on a high ball, then down at the tuck
+      // B8: the undercut: a low ball is stepped in front of and scooped, a long stride into it, one hand reaching low across
+      // the lane, then tucked and off running.
+      const lo = 1 - hi, stride = Math.sin(Math.min(1, t / 0.32) * Math.PI) * lo;
+      if (lo > 0.01) {
+        pose.legs[0].hip += 0.8 * stride; pose.legs[0].knee += 0.4 * stride; pose.legs[1].hip -= 0.55 * stride;
+        pose.lean += 0.25 * stride; pose.crouch -= 0.1 * stride;
+        pose.arms[0].pitch -= 0.5 * stride * (1 - pe); pose.arms[1].out += 0.18 * stride * (1 - pe);
+      }
       break;
     }
     case 'falling': {

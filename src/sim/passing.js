@@ -439,6 +439,7 @@ function resolveCatch(sim, reach, late = false) {
       sim.emit('drop', { player: r.id });
       r.anim = 'drop'; r.animT = 0; // the ball pops off his hands (pose only)
       deflect(sim, r, 0.6);
+      sim.ball.vy += 2.4; // B7: it pops up off his hands before it falls (no rng; the ball is dead on an incompletion)
     }
   }
 }
@@ -466,6 +467,7 @@ function deflect(sim, p, mag = 1) {
   b.vz = b.vz * 0.15 + rng.gauss(0, 2.5) * mag;
   b.vy = Math.abs(b.vy) * 0.15 + rng.range(0.8, 2.6) * mag;
   b.tipped = true;
+  b.wobble = -1; // render only: a tipped / dropped ball tumbles end over end (the replay keeps wobble)
   b.resolved = true;
   if (p.team !== sim.possTeam) sim.stats.pdBy = p.id; // a pass defended (stats, ability goals)
   sim.emit('deflection', { player: p.id });

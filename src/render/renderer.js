@@ -622,7 +622,8 @@ export class GameRenderer {
         } else off.multiplyScalar(Math.exp(-dt * 12));
       } else off.multiplyScalar(Math.exp(-dt * 12));
       if (b.state === 'air' || b.state === 'loose') bm.position.add(off); else off.set(0, 0, 0);
-      if (b.state === 'loose') bm.rotation.set(b.tumble || 0, Math.atan2(-b.vz, b.vx), (b.tumble || 0) * 0.6, 'YZX'); // end over end
+      if (b.state === 'air' && b.wobble < 0) bm.rotation.set(0, Math.atan2(-b.vz, b.vx), (b.spin || 0) * 0.45, 'YZX'); // B7: tipped / dropped: end over end
+      else if (b.state === 'loose') bm.rotation.set(b.tumble ?? b.spin ?? 0, Math.atan2(-b.vz, b.vx), (b.tumble ?? b.spin ?? 0) * 0.6, 'YZX'); // end over end
       else if (b.state === 'air' || b.state === 'snap') {
         // Point along the velocity with a spiral.
         const yaw = Math.atan2(-(b.vz), b.vx);

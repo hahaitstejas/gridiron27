@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_GLOVE, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -119,6 +119,7 @@ export class PlayerRenderer {
     this.nameTex = new THREE.CanvasTexture(this.nameCanvas);
     this.nameTex.colorSpace = THREE.SRGBColorSpace; this.nameTex.anisotropy = 4;
     // The body: one skinned, instanced mesh (render/body.js); bones, colors and numbers live in boneTex.
+    this.downs = new Map(); this.countDowns = false; // times each player (by id) went to the ground this game (updateStains)
     this.boneData = new Float32Array(TEX_W * MAX * 4);
     this.boneTex = new THREE.DataTexture(this.boneData, TEX_W, MAX, THREE.RGBAFormat, THREE.FloatType);
     this.boneTex.needsUpdate = true;
@@ -497,7 +498,8 @@ export class PlayerRenderer {
       // Stains (body shader, COL_LOOK.y / .z): linemen and backs get dirtiest, kickers and QBs least; mud in rain / snow.
       const role = ['T', 'G', 'C', 'DT', 'DE', 'HB', 'FB', 'LB', 'MLB', 'OLB', 'TE'].includes(p.pos) ? 1 : ['K', 'P', 'QB'].includes(p.pos) ? 0.25 : 0.7;
       const stain = Math.min(1, (this.dirt || 0) * role * (0.7 + ((p.id * 2246822519 >>> 0) % 100) / 166));
-      this.texel(i, COL_LOOK, eyeBlack ? 1 : 0, stain, this.mud ? 1 : 0, 0);
+      (this._stain ||= [])[i] = stain;
+      this.texel(i, COL_LOOK, eyeBlack ? 1 : 0, stain, this.mud ? 1 : 0, 0); // update() adds what his falls did (downs)
       // Elbow pads (2016-look plan step 2): linemen mostly wear them, skill players and backers sometimes, QBs / kickers never.
       // Usually the arm sleeve's color, else black / white / the team color. p.look.elbow ('none' | color word) overrides.
       {
@@ -618,6 +620,29 @@ export class PlayerRenderer {
     }
   }
 
+  /**
+   * Dirt progression (Dec 2026, plan F11): every time a player goes to the ground (falling / tackled / diving / down) his count
+   * goes up (`downs`, by player id, cleared when a game starts; main.js sets `countDowns` off for replays, practice and menus).
+   * His stain amount (COL_LOOK.y) grows by a little per fall on top of the game-clock dirt and COL_LOOK.w (0..1, saturating at
+   * ~7 falls) makes the smears bigger and spreads them to the elbows, back, shoulders and hips (body shader).
+   */
+  updateStains(sim) {
+    const downs = this.downs, was = this._wasDown || (this._wasDown = new Map());
+    const n = Math.min(MAX, sim.players.length), d = this.boneData;
+    for (let i = 0; i < n; i++) {
+      const p = sim.players[i];
+      const on = p.anim === 'falling' || p.anim === 'down' || p.anim === 'tackle_dive' || p.anim === 'tackle' || p.state === 'tackled';
+      if (on && !was.get(p.id) && this.countDowns) downs.set(p.id, (downs.get(p.id) || 0) + 1);
+      was.set(p.id, on);
+      const c = downs.get(p.id) || 0, o = (i * TEX_W + COL_LOOK) * 4;
+      if (!c && !this._stainDirty?.[i]) continue;
+      (this._stainDirty ||= [])[i] = c > 0;
+      const base = this._stain?.[i] ?? 0;
+      d[o + 1] = Math.min(1, base + c * 0.07 * (this.mud ? 1.25 : 1));
+      d[o + 3] = Math.min(1, c / 7);
+    }
+  }
+
   occluders(n) {
     const d = this.boneData, W = TEX_W * 4, pts = this._occ || (this._occ = new Float32Array(MAX * 6));
     const at = (i, b, y, o) => { const c = i * W + b * 16; pts[o] = d[c + 4] * y + d[c + 12]; pts[o + 1] = d[c + 5] * y + d[c + 13]; pts[o + 2] = d[c + 6] * y + d[c + 14]; };
@@ -652,6 +677,7 @@ export class PlayerRenderer {
     const dt = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));
     this.lastTime = time;
     for (let i = 0; i < sim.players.length; i++) this.drawPlayer(sim, this.display?.[i] || sim.players[i], i, alpha, time, dt);
+    this.updateStains(sim);
     if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) this.drawPlayer(sim, refs[r], sim.players.length + r, alpha, time, dt, r < 7 || !!refs[r].coach || !!refs[r].crew);
     // Catch / interception pulse under the player with the ball.
     if (this.pulseT > 0) {
@@ -986,7 +1012,30 @@ export class PlayerRenderer {
         for (const zz of [this.sole.heel, this.sole.toe]) { const y = -e[5] * ankH + e[9] * zz + e[13]; if (y < this._low) this._low = y; }
       }
     }
+    this.flex(i);
     this.floorLift(i, this.stackLift(sim, p, i, dt));
+  }
+
+  /**
+   * Joint bends for the body shader's cloth wrinkles (plan F3): the angle between a bone's long (y) axis and its parent's, read from
+   * the posed bone matrices (so every animation, replays and the gait IK are covered), mapped to 0..1 past a resting bend.
+   * COL_FLEX: (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -).
+   */
+  flex(i) {
+    const d = this.boneData, o = i * TEX_W * 4, f = this._flex || (this._flex = new Float32Array(12));
+    const ang = (a, b) => {
+      const x = o + a * 16 + 4, y = o + b * 16 + 4;
+      const la = Math.hypot(d[x], d[x + 1], d[x + 2]), lb = Math.hypot(d[y], d[y + 1], d[y + 2]);
+      if (!(la > 1e-4 && lb > 1e-4)) return 0;
+      return Math.acos(Math.max(-1, Math.min(1, (d[x] * d[y] + d[x + 1] * d[y + 1] + d[x + 2] * d[y + 2]) / (la * lb))));
+    };
+    const k = (a, rest, span) => { const v = (a - rest) / span; return v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v); };
+    f[0] = k(ang(BONE.shL, BONE.elL), 0.6, 1.3); f[1] = k(ang(BONE.shR, BONE.elR), 0.6, 1.3);
+    f[2] = k(ang(BONE.hipL, BONE.kneeL), 0.35, 1.1); f[3] = k(ang(BONE.hipR, BONE.kneeR), 0.35, 1.1);
+    f[4] = k(ang(BONE.hips, BONE.hipL), 0.15, 0.9); f[5] = k(ang(BONE.hips, BONE.hipR), 0.15, 0.9);
+    f[6] = k(ang(BONE.hips, BONE.chest), 0.12, 0.45);
+    f[8] = k(ang(BONE.chest, BONE.shL), 0.6, 0.9); f[9] = k(ang(BONE.chest, BONE.shR), 0.6, 0.9);
+    d.set(f, (i * TEX_W + COL_FLEX) * 4);
   }
 
   /** Write bone b of instance i: the posed frame times the inverse bind (a translation back to the origin). */

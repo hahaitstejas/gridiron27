@@ -361,6 +361,7 @@ function mirrorTeam(t) {
 }
 
 function startGame(p, opts = {}) {
+  renderer.players.downs.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; // a new game: clean uniforms
   autoReplayPending = false;
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
@@ -1390,6 +1391,7 @@ function frameBody(now) {
   // ---- Render ----
   const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) : 0) : app === 'game' && session ? (turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
   animTime += dt * animRate;
+  renderer.players.countDowns = app === 'game' && !!session && !session.practice && !session.watching; // dirt progression: falls this game
   const sim = session?.sim || null;
   if (app !== 'replay' && sim !== lastSim) {
     // Uniforms get dirty over the game: mud in rain / snow, grass stains otherwise (repainted once per play).

@@ -19,9 +19,10 @@ export const COL_NUMCOL = 63; // number color
 export const COL_FLAGS = 64; // (officials' stripes, lineman bulk 0..1, shoulder pads 0..1, face photo)
 export const COL_GEAR = 65; // elbow pad (r, g, b, on 0/1)
 export const COL_OCC = 66; // 4 occluder spheres (world x, y, z, radius; radius 0 = none): the nearest neighbours' chests and hips
-export const COL_LOOK = 70; // (eye black 0/1, -, -, -)
+export const COL_LOOK = 70; // (eye black 0/1, stain amount, mud 0/1, times-down growth 0..1)
 export const COL_GLOVE = 71; // (palm r, g, b, flags: 1 = palm patch, 2 = taped fingers, 3 = both)
-export const TEX_W = 72;
+export const COL_FLEX = 72; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -)
+export const TEX_W = 75;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
@@ -496,7 +497,34 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           gFold -= 0.55 * edge * front;
         }
       }
-      col *= 1.0 + 0.12 * gFold; // creases read darker, ridges lighter
+      // Pose wrinkles (Dec 2026, plan F3): cloth bunches where a joint bends. COL_FLEX holds how far each joint is bent right now
+      // (players.js flex, 0..1, smooth): inside of the elbow, behind the knee, the front of the hips, across the belly when the
+      // chest leans forward, under the armpit when the arm is raised. Built from smooth bind-pose varyings only (no per-triangle
+      // jumps), added to gFold so the normal bends with the shading; the left bones carry the bind x < 0 side.
+      float wr = 0.0;
+      if (region <= 2 || region == 6) {
+        vec4 fa = tex(${COL_FLEX}), fb = tex(${COL_FLEX + 1}), fc = tex(${COL_FLEX + 2});
+        if (fa.x + fa.y + fa.z + fa.w + fb.x + fb.y + fb.z + fc.x + fc.y > 0.002) {
+          float sL = smoothstep(0.03, -0.03, vBindX);
+          vec3 bw = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
+          float wy = vBindY, wx = bw.x * 2.5 + vn(vec2(vBindY * 7.0 + bw.x * 3.0, vInst * 0.61)) * 1.6; // wx: phase, wobbled so the folds aren't ruler-straight
+          if (region == 2) {
+            float hip = mix(fb.y, fb.x, sL) * smoothstep(0.0, 0.5, bw.z) * smoothstep(0.17, 0.02, abs(wy - uRegY.w - 0.6));
+            float knee = mix(fa.w, fa.z, sL) * smoothstep(0.0, -0.45, bw.z) * smoothstep(0.13, 0.02, abs(wy - uRegY.w - 0.07));
+            wr += hip * (2.0 * abs(sin(wy * 62.0 + wx)) - 1.0) + knee * (2.0 * abs(sin(wy * 105.0 + wx * 1.4)) - 1.0);
+          } else if (region == 0) {
+            float belly = fb.z * smoothstep(0.1, 0.55, bw.z) * smoothstep(uRegY.x - 0.02, uRegY.x + 0.08, wy) * smoothstep(uRegY.x + 0.42, uRegY.x + 0.22, wy);
+            float pit = mix(fc.y, fc.x, sL) * smoothstep(0.35, 0.8, abs(bw.x)) * smoothstep(0.17, 0.04, abs(wy - uElbowY - 0.2));
+            wr += belly * (2.0 * abs(sin(wy * 70.0 + wx * 1.2)) - 1.0) + pit * (2.0 * abs(sin(wy * 58.0 - bw.z * 7.0)) - 1.0);
+          } else if (abs(vBindX) > 0.12) {
+            float el = mix(fa.y, fa.x, sL) * smoothstep(0.0, 0.5, bw.z) * smoothstep(0.1, 0.01, abs(wy - uElbowY + 0.01));
+            wr += el * (2.0 * abs(sin(wy * 95.0 + wx)) - 1.0);
+          }
+        }
+      }
+      gFold += wr;
+      col *= 1.0 + 0.08 * wr; // valleys a touch darker, ridges lighter (on top of the gFold shading below)
+            col *= 1.0 + 0.12 * gFold; // creases read darker, ridges lighter
       // Cleats: a dark molded sole and a welt line, a darker heel counter and toe so the foot reads as a shoe.
       if (region == 8) {
         float sy = vBindY;
@@ -578,21 +606,26 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       // .z = 0 grass (green-brown), 1 mud (brown). Value noise on the bind-pose surface breaks it into smears.
       {
         vec4 lk = tex(${COL_LOOK});
-        if (lk.y > 0.0 && region <= 3) {
-          float front = smoothstep(0.05, 0.6, vBindN.z);
-          float w = exp(-pow((vBindY - 0.62) / 0.1, 2.0)) * front                                    // knees
-            + smoothstep(0.7, 0.85, vBindY) * smoothstep(1.12, 0.95, vBindY) * front * 0.55               // thigh fronts
-            + smoothstep(0.45, 0.85, abs(vBindN.x)) * smoothstep(0.85, 1.0, vBindY) * smoothstep(1.3, 1.12, vBindY) * 0.5 // hips
-            + (region == 0 ? smoothstep(1.42, 1.2, vBindY) * front * 0.45 : 0.0)                         // belly
-            + (region == 1 ? 0.35 * smoothstep(0.2, 0.7, -vBindN.z) : 0.0);                              // sleeve backs
-          vec2 q = vec2(vBindX * 11.0 + vBindN.x * 2.0, vBindY * 11.0 + vBindN.z * 2.0) + vInst * 3.17;
+        if (lk.y > 0.0 && (region <= 3 || region == 6)) {
+          // lk.w = how often he has been on the ground this game (0..1, players.js downs): the stains spread (bigger smears, more
+          // of them) and reach the elbows, forearms, back, shoulders and hips as it grows.
+          float gr = lk.w;
+          float front = smoothstep(0.05, 0.6, vBindN.z), back = smoothstep(0.05, 0.6, -vBindN.z);
+          float w = region == 6 ? 0.0 : exp(-pow((vBindY - 0.62) / (0.1 + 0.07 * gr), 2.0)) * front * (1.0 + 0.4 * gr)   // knees
+            + (region == 6 ? 0.0 : smoothstep(0.7, 0.85, vBindY) * smoothstep(1.12, 0.95, vBindY) * front * (0.55 + 0.3 * gr))  // thigh fronts
+            + (region == 6 ? 0.0 : smoothstep(0.45, 0.85, abs(vBindN.x)) * smoothstep(0.85, 1.0, vBindY) * smoothstep(1.3, 1.12, vBindY) * (0.5 + 0.4 * gr)) // hips
+            + (region == 0 ? smoothstep(1.42, 1.2, vBindY) * front * (0.45 + 0.3 * gr) : 0.0)             // belly
+            + (region == 0 ? gr * (back * smoothstep(1.2, 1.4, vBindY) * smoothstep(1.7, 1.5, vBindY) * 0.55 + smoothstep(1.45, 1.6, vBindY) * 0.3) : 0.0) // back, shoulders
+            + (region == 1 ? (0.35 + 0.4 * gr) * smoothstep(0.2, 0.7, -vBindN.z) : 0.0)                  // sleeve backs
+            + ((region == 6 || region == 1) && abs(vBindX) > 0.12 ? gr * smoothstep(0.16, 0.02, abs(vBindY - uElbowY)) * 0.9 : 0.0); // elbows
+          vec2 q = vec2(vBindX * (11.0 - 3.5 * gr) + vBindN.x * 2.0, vBindY * (11.0 - 3.5 * gr) + vBindN.z * 2.0) + vInst * 3.17;
           vec2 i0 = floor(q), f0 = fract(q); f0 = f0 * f0 * (3.0 - 2.0 * f0);
           #define H2(v) fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453)
           float n = mix(mix(H2(i0), H2(i0 + vec2(1, 0)), f0.x), mix(H2(i0 + vec2(0, 1)), H2(i0 + vec2(1, 1)), f0.x), f0.y);
           vec2 q2 = q * 2.3; vec2 i1 = floor(q2), f1 = fract(q2); f1 = f1 * f1 * (3.0 - 2.0 * f1);
           n = n * 0.65 + 0.35 * mix(mix(H2(i1), H2(i1 + vec2(1, 0)), f1.x), mix(H2(i1 + vec2(0, 1)), H2(i1 + vec2(1, 1)), f1.x), f1.y);
           #undef H2
-          float m = clamp(w * lk.y * 1.8 - (1.0 - n) * 1.1, 0.0, 1.0);
+          float m = clamp(w * lk.y * (1.8 + 1.0 * gr) - (1.0 - n) * (1.1 - 0.3 * gr), 0.0, 1.0);
           vec3 stain = mix(vec3(0.24, 0.3, 0.13), vec3(0.27, 0.19, 0.11), lk.z);
           col = mix(col, stain * (0.8 + 0.4 * n), m * 0.85);
         }

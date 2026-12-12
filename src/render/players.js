@@ -817,7 +817,7 @@ export class PlayerRenderer {
     // A jump ball: a pass with a man from each side within 1.5 yd of where it comes down (both go up for it).
     const jump = b && b.state === 'air' && b.target && !b.resolved && b.kind !== 'throwaway' && sim.players[b.intended]
       && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 1.5 && sim.players.some((q) => q.team !== p.team && q.state === 'active' && Math.hypot(q.x - b.target.x, q.z - b.target.z) < 1.5);
-    if (b && REACH_ANIMS.has(p.anim) && (b.state === 'air' || b.state === 'kick')) { reachForBall(pose, p, b, x, z, f, sc, wide, alpha, null, jump); this.ballHand[i] = pose.ballHand ?? -1; }
+    if (b && REACH_ANIMS.has(p.anim) && (p.anim !== 'dive' || p.diving) && (b.state === 'air' || b.state === 'kick')) { reachForBall(pose, p, b, x, z, f, sc, wide, alpha, null, jump); this.ballHand[i] = pose.ballHand ?? -1; }
     else if (b && b.state === 'air' && b.target && !b.resolved && b.kind !== 'throwaway' && b.T - b.t < 0.55 && p.state === 'active' && !p.engagement
       && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 2.2 && sim.players[b.intended]) {
       // A contested ball: everyone at the catch point goes up for it, not just the man the sim picked to reach. Teammates of the
@@ -827,6 +827,7 @@ export class PlayerRenderer {
     // Stiff-arm (Dec 2026): the punching arm finds the nearest tackler in front and locks out on his shoulder pad (two-bone IK;
     // bent when he's inside arm's length), instead of punching the air at a fixed angle.
     if (!official && p.anim === 'stiffarm') stiffArmAim(pose, p, sim, x, z, f, sc, wide, alpha);
+    else if (!official && p.state !== 'down' && !p.engagement && !BRACE_NO.has(p.anim)) stiffArmed(pose, p, sim, x, z, alpha);
     // Blocks: hands on the other man's chest. Arms straighten or fold with the distance between them, both sides square up.
     const eg = p.engagement;
     if (!official && eg && p.anim === 'block' && eg.b && eg.d) {
@@ -1287,7 +1288,7 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
 
 // ---------- Arm IK: hands go to the ball ----------
-const REACH_ANIMS = new Set(['reach', 'swat', 'pick', 'catch', 'fair_catch']);
+const REACH_ANIMS = new Set(['reach', 'swat', 'pick', 'catch', 'fair_catch', 'dive']);
 /** Aim both arms (one for a swat) from the shoulders at the ball, more as it arrives; elbows nearly straight. */
 function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested = false) {
   const swat = mode ? mode === 'swat' : p.anim === 'swat';
@@ -1386,6 +1387,36 @@ function stiffArmAim(pose, p, sim, x, z, f, sc, w, alpha) {
   const k = punch * Math.min(1, (1.9 - best.d) / 0.5);
   a.pitch += (pitch - a.pitch) * k; a.out += (out - a.out) * k; a.elbow += (Math.max(0.05, bend) - a.elbow) * k; a.twist = 0;
   pose.head += (0.25 - pose.head) * k * 0.5; // eyes down the field past him, chin tucked
+}
+
+/** D12: the man being stiff-armed (render only, read from the carrier's anim and the distance): the head snaps back, the chest is
+ *  pushed up and back, the arms flail forward reaching. Same range test as stiffArmAim (the nearest opponent in front within 1.9). */
+function stiffArmed(pose, p, sim, x, z, alpha) {
+  for (const c of sim.players) {
+    if (c.team === p.team || c.anim !== 'stiffarm') continue;
+    const t = c.animT || 0, punch = Math.min(1, Math.max(0, (t - 0.08) / 0.12));
+    if (punch <= 0) continue;
+    const cx = c.px + (c.x - c.px) * alpha, cz = c.pz + (c.z - c.pz) * alpha, dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
+    if (d >= 1.9 || (dx * Math.cos(c.facing) + dz * Math.sin(c.facing)) / (d || 1) < -0.2) continue;
+    // Only the one stiffArmAim picked: nobody else is closer in front of him.
+    let nearer = false;
+    for (const q of sim.players) {
+      if (q === p || q.team === c.team || q.state === 'down' || q.anim === 'down') continue;
+      const qx = q.px + (q.x - q.px) * alpha, qz = q.pz + (q.z - q.pz) * alpha, qd = Math.hypot(qx - cx, qz - cz);
+      if (qd < d && (qx - cx) * Math.cos(c.facing) + (qz - cz) * Math.sin(c.facing) >= -0.2 * qd) { nearer = true; break; }
+    }
+    if (nearer) continue;
+    const k = punch * Math.min(1, (1.9 - d) / 0.5), u = Math.max(0, t - 0.12);
+    const snap = k * (1 + 0.6 * Math.exp(-u * 14)); // the head whips past and settles
+    const flail = Math.sin(u * 17 + (p.id ?? 0)) * 0.3 * k;
+    pose.lean += (-0.4 - pose.lean) * k; pose.head += (-0.7 - pose.head) * Math.min(1, snap);
+    pose.crouch += 0.04 * k; pose.rootPitch = (pose.rootPitch || 0) - 0.08 * k;
+    for (const [i, a] of pose.arms.entries()) {
+      a.pitch += (1.35 + flail - a.pitch) * k; a.elbow += (0.3 + 0.2 * (1 - k) - a.elbow) * k;
+      a.out += ((i ? 0.5 : -0.5) * 0.8 - flail * (i ? 1 : -1) * 0.5 - a.out) * k; a.twist = 0;
+    }
+    return;
+  }
 }
 
 // ---------- Gestures (render only, over the live pose) ----------
@@ -1908,6 +1939,21 @@ function computePose(p, time, sim) {
       pose.head = -0.3 + e * 0.45; pose.lean = 0.12 + e * 0.25; pose.crouch = -0.05 * give * (1 - e);
       break;
     }
+    case 'toetap': {
+      // Sideline catch (B3): ball secured high at the chest, upper body leaning out toward the line, one foot then the other
+      // dragged in with the toes pointed down (flat 0 = plantar-flexed) and the knee bent behind him.
+      const give = Math.min(1, t / 0.08), e = Math.min(1, t / 0.2);
+      const out = p.z >= 0 ? 1 : -1; // world z toward the sideline he is at
+      const lxs = -out * Math.cos(p.facing); // his lateral component of that direction (reachForBall's convention)
+      pose.noGait = true;
+      pose.rootRoll = -Math.sign(lxs || 1) * 0.3 * e * Math.min(1, Math.abs(lxs) * 2 + 0.2); pose.lean = 0.2 + 0.1 * e;
+      pose.arms[0].pitch = 1.65 - give * 0.1; pose.arms[1].pitch = 1.8 - give * 0.1; pose.arms[0].elbow = pose.arms[1].elbow = 1.2 + 0.3 * e;
+      pose.arms[0].out = pose.arms[1].out = 0.0; pose.head = -0.25;
+      const d1 = Math.sin(Math.min(1, t / 0.28) * Math.PI), d2 = Math.sin(Math.min(1, Math.max(0, (t - 0.22) / 0.28)) * Math.PI);
+      pose.legs[0].hip = 0.05 + 0.1 * d1; pose.legs[0].knee = 0.15 + 0.9 * d1; pose.legs[0].flat = 0;
+      pose.legs[1].hip = -0.05 + 0.1 * d2; pose.legs[1].knee = 0.25 + 0.9 * d2; pose.legs[1].flat = 0;
+      break;
+    }
     case 'drop': {
       // A drop: the ball pops off his hands (arms jolt up and apart, head snaps after it), he lunges once for it, then the
       // hands come down and slap the thighs.
@@ -2105,20 +2151,29 @@ function computePose(p, time, sim) {
     }
     case 'juke': {
       // A hard plant: the outside foot jabs wide, the hips drop and the shoulders snap the other way, arms out for balance.
-      runLegs(0.35);
+      // D11: first beat (0-0.22 s) the plant: outside leg wide, hips dropped, shoulders leaning hard the wrong way; second beat the cut back.
+      runLegs(0.3);
       const d = p.move?.dir || 1, k = Math.sin(Math.min(1, t / 0.45) * Math.PI);
+      const pl = Math.min(1, t / 0.2), cut = Math.min(1, Math.max(0, (t - 0.22) / 0.2));
       const plant = d > 0 ? 0 : 1; // the leg on the side he cuts away from takes the plant
-      pose.legs[plant].out = (pose.legs[plant].out || 0) + 0.3 * k; pose.legs[plant].knee += 0.4 * k; pose.legs[1 - plant].knee += 0.25 * k;
-      pose.rootRoll = d * -0.3 * k; pose.twist = d * 0.3 * k; pose.crouch = -0.16 * k; pose.lean = 0.2;
-      pose.arms[0].out = 0.45 * k; pose.arms[1].out = 0.45 * k; pose.head = -0.1;
+      pose.legs[plant].out = (pose.legs[plant].out || 0) + 0.62 * k; pose.legs[plant].hip += 0.25 * k; pose.legs[plant].knee += 0.6 * k; pose.legs[1 - plant].knee += 0.35 * k;
+      const lean = -d * 0.5 * pl * (1 - cut) + d * 0.35 * cut * k; // shoulders over the plant, then snapped the other way
+      pose.rootRoll = lean; pose.twist = -lean * 0.8; pose.crouch = -0.3 * k; pose.lean = 0.3;
+      pose.arms[0].out = 0.6 * k; pose.arms[1].out = 0.6 * k; pose.head = -0.12;
+      { const fa = pose.arms[p.ballArm === -1 ? 1 : 0]; fa.out = 0.9 * k; fa.pitch = 0.5 * k; }
       break;
     }
-    case 'spin':
+    case 'spin': {
       // Arms in tight to the chest so nothing is there to grab; low and turning.
+      // D11: the sim turns him 360 degrees (anim.js facing); here the ball is tucked and the free arm whips out as he comes round.
       runLegs(0.45);
       pose.arms[0].out = pose.arms[1].out = -0.2; pose.arms[0].elbow = pose.arms[1].elbow = 1.9; pose.arms[0].pitch = pose.arms[1].pitch = 0.7;
-      pose.crouch = -0.14; pose.lean = 0.3;
+      pose.crouch = -0.2; pose.lean = 0.3; pose.legs[0].knee += 0.3; pose.legs[1].knee += 0.3;
+      const fr = p.ballArm === -1 ? 1 : 0, sw = Math.sin(Math.min(1, t / ((p.move && p.move.dur) || 0.5)) * Math.PI);
+      const fa = pose.arms[fr]; fa.pitch = 0.5 + 0.5 * sw; fa.elbow = 1.9 - 1.7 * sw; fa.out = -0.2 + 1.3 * sw; // swings out, ball arm stays tucked
+      pose.rootRoll = (fr ? -1 : 1) * 0.15 * sw;
       break;
+    }
     case 'drive': {
       // Wrapped up but still going: short, fast, choppy steps, pads low and leaning into the tackler, the ball covered with both arms.
       const c = time * 10.5 + p.id * 1.7, s = Math.sin(c), k = Math.min(1, t / 0.15);
@@ -2173,6 +2228,15 @@ function computePose(p, time, sim) {
       break;
     }
     case 'dive':
+      if (p.diving) { // a receiver laying out for the ball (B4): flat out, both arms stretched at it, landing on the belly
+        const k = Math.min(1, t / 0.3), e = k * k * (3 - 2 * k);
+        pose.noGait = true;
+        pose.rootPitch = 1.45 * e; pose.rootY = Math.sin(k * Math.PI) * 0.3 - e * 0.25; pose.lean = 0; pose.head = -0.5 * e;
+        for (const a of pose.arms) { a.pitch = 2.55; a.elbow = 0.1 + 0.15 * (1 - e); a.out = 0.12; }
+        pose.legs[0].hip = -0.25; pose.legs[0].knee = 0.5 + 0.5 * e; pose.legs[1].hip = -0.35; pose.legs[1].knee = 0.25;
+        break;
+      }
+    // falls through
     case 'tackle_dive':
     case 'hitstick': {
       const k = Math.min(1, t / 0.35);

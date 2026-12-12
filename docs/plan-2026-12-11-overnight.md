@@ -69,8 +69,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | B1 | Incomplete passes: the ball keeps flying and bounces on the turf, so you see it fall | in, film pending |
 | B2 | Catch secured beat: the ball snaps into the hands, then a visible tuck to the chest before he turns | |
-| B3 | Sideline toe-tap pose (feet dragging in) on catches within a yard of the sideline | |
-| B4 | Diving catch for low / far balls (lay out, land on the belly with the ball) | |
+| B3 | Sideline toe-tap pose (feet dragging in) on catches within a yard of the sideline | done (toetap pose from the sim toeTap) |
+| B4 | Diving catch for low / far balls (lay out, land on the belly with the ball) | done (layout pose; the sim already dives) |
 | B5 | Over-the-shoulder catch on deep balls from behind | |
 | B6 | Pass breakup: the defender's hand hits the ball and the ball changes direction visibly | |
 | B7 | Drop: ball pops up off the hands and tumbles to the ground | |
@@ -89,13 +89,13 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | C1 | Block chevrons | done |
 | C2 | Zone strokes: comet-like partial arcs (bright head, fading tail), not full loops | |
-| C3 | Zone label placement: inside the ring, toward the back | |
-| C4 | Route bands: sharper corners (miter joints), consistent thickness, a crisp dark edge | |
-| C5 | Route colors by receiver button with the button icon at the route start (X / Y / A / B / RB circles) | |
-| C6 | Man coverage: thin line to the receiver with a small marker | |
-| C7 | Blitz lines: thicker red with a head into the gap | |
+| C3 | Zone label placement: inside the ring, toward the back | done |
+| C4 | Route bands: sharper corners (miter joints), consistent thickness, a crisp dark edge | done (miter bands) |
+| C5 | Route colors by receiver button with the button icon at the route start (X / Y / A / B / RB circles) | done (button discs) |
+| C6 | Man coverage: thin line to the receiver with a small marker | done |
+| C7 | Blitz lines: thicker red with a head into the gap | done |
 | C8 | Play art fade in / out with a short grow from the player | |
-| C9 | Defensive hot route menu shows the new art | |
+| C9 | Defensive hot route menu shows the new art | done (art stays up after a re-line-up) |
 
 ## D. Animation
 | # | Item | State |
@@ -110,11 +110,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | D8 | Idle at the line: defenders shifting, pointing, calling out | |
 | D9 | Huddle break and walk-up variety | |
 | D10 | Players getting up: roll over, push up, one knee, then stand | |
-| D11 | Juke / spin readability: a stronger plant and turn | |
-| D12 | Stiff arm landing on the defender (contact pose for him too) | |
+| D11 | Juke / spin readability: a stronger plant and turn | done (shots) |
+| D12 | Stiff arm landing on the defender (contact pose for him too) | done (shots) |
 | D13 | Kicker / punter approach steps | |
 | D14 | Referee positioning and walk-off of penalty yardage | in, film pending |
-| D15 | Coaches on the sideline reacting to big plays | in, film pending |
+| D15 | Coaches on the sideline reacting to big plays | done (forced shot) |
 
 ## E. Camera / presentation
 | # | Item | State |
@@ -124,24 +124,24 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | E3 | Replay angle presets that mirror broadcast (end zone high, sideline low) | |
 | E4 | Kickoff camera: high behind the kicker, then drop behind the returner | in (kickcam), check pending |
 | E5 | Punt camera similar | in (kickcam) |
-| E6 | Two-minute warning cut and quarter break cut | |
+| E6 | Two-minute warning cut and quarter break cut | done (crane cut) |
 | E7 | First-down marker line pulse when a play gains the first down | in, film pending |
 | E8 | Down-and-distance tag: show "FIRST DOWN" style chip for 1 s after a first down | in (FIRST DOWN scorebug note) |
 | E9 | Coin toss cut-scene before kickoff | |
 | E10 | Injury cut-scene: trainers come out, player helped off | |
-| E11 | Halftime / end of game stadium shot | |
+| E11 | Halftime / end of game stadium shot | in (final orbit) |
 
 ## F. Graphics
 | # | Item | State |
 |---|------|-------|
 | F1 | Turf wear / divots where plays happen (darker trampled grass) | done (late-game shot) |
-| F2 | Ball shadow / contact shadows under feet | |
+| F2 | Ball shadow / contact shadows under feet | done (already in players.js) |
 | F3 | Jersey cloth wrinkles moving with the pose | |
 | F4 | Helmet reflections / visor tint variety | |
 | F5 | Stadium lighting: night light pools on the field | |
-| F6 | Crowd: more motion on big plays (standing / arms) | |
-| F7 | Sideline: more props (benches, heaters, tables, cameras) | |
-| F8 | Field paint: logo at midfield crisper (mip bias), yard numbers | |
+| F6 | Crowd: more motion on big plays (standing / arms) | done |
+| F7 | Sideline: more props (benches, heaters, tables, cameras) | done (cameras, cart, trunks, tent, kicking net) |
+| F8 | Field paint: logo at midfield crisper (mip bias), yard numbers | done (30 px/yd, mipmaps, anisotropy) |
 | F9 | Sky / weather: clouds in day games | in (sky dome clouds; mostly hidden by the bowl) |
 | F10 | Rain on the camera (drops), snow buildup on the field edges | lens drops done (shot); edge snow not built |
 | F11 | Sweat / dirt progression visible on uniforms | |
@@ -222,3 +222,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
   F9 clouds in the sky dome, F10 rain drops on the lens (bead, rim, glint, slide), E7/E8 first-down line pulse + FIRST DOWN note, D14 penalty
   walk-off, D15 sideline reactions, D1/D5/D6/G7 line and QB poses, E2/E4/E5 kick / TD camera, G16 pass-block shed x1.45 (rising after 1.5 s).
   Gates: vitest 227/227, sim 2000 seed 3 clean, games 30 x 15 min: 26.1 pts / 389 yds / 2.0 sacks / 41% 3rd down, no violations; smoke.
+- Batch 12: play art C3-C7 / C9 (miter route bands, button discs, man lines with a dot, blitz arrows, labels toward the back of the
+  zone), crowd stands / jumps / waves on big plays (F6), sideline props (F7), juke / spin / stiff-arm reaction (D11 / D12), toe-tap and
+  layout catches (B3 / B4), crane cut at the two-minute warning / quarter breaks and an end-of-game orbit (E6 / E11; crane moved over the
+  end stands, the D&D tag hides during cuts). Gates: vitest 227/227, sim 2000 seed 9 67% / 6.6% sacks / 5.09 ypc, no violations; smoke.

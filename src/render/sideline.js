@@ -81,6 +81,72 @@ export function buildSideline(group) {
   tables.castShadow = true; group.add(tables);
   const coolers = coolerGeos.map((g) => { const c = new THREE.Mesh(mergeGeometries(g), new THREE.MeshLambertMaterial({ color: 0xffffff })); c.castShadow = true; group.add(c); return c; });
 
+  // More props (Dec 2026, plan F7): TV camera tripods and a camera cart with their operators along each sideline, equipment trunks,
+  // a kicking net and a pop-up medical tent per team. One merged mesh for the neutral gear (vertex colors), one per team for the
+  // team-color bits (tent roof, trunk lids), one for the nets. Original shapes, no marks.
+  const gear = [], teamBits = [[], []], netGeos = [];
+  const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
+  const put = (g, hex, x, y, z, ry = 0) => { gear.push(paint(g.rotateY(ry).translate(x, y, z), hex)); };
+  const operator = (x, z, ry) => { // a camera operator standing behind the viewfinder
+    put(new THREE.CylinderGeometry(0.2, 0.16, 0.7, 6).scale(1, 1, 0.65), 0x2c3a4e, x, 1.2, z, ry);
+    put(new THREE.CylinderGeometry(0.075, 0.065, 0.85, 5), 0x1e1f24, x, 0.43, z, ry);
+    put(new THREE.SphereGeometry(0.12, 7, 5), 0xc68e6a, x, 1.7, z, ry);
+  };
+  const tripodCam = (x, z, ry) => { // legs, head, a shoulder-style broadcast camera with a lens hood, and the operator behind it
+    const c = Math.cos(ry), sn = Math.sin(ry);
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.094 + 0.5, lx = Math.cos(a) * 0.38, lz = Math.sin(a) * 0.38;
+      const leg = new THREE.CylinderGeometry(0.018, 0.018, 1.45, 3);
+      leg.rotateZ(-lx * 0.9).rotateX(lz * 0.9).translate(lx * 0.5, 0.72, lz * 0.5);
+      put(leg, 0x15161a, x, 0, z);
+    }
+    put(new THREE.BoxGeometry(0.2, 0.18, 0.5), 0x15161a, x, 1.62, z, ry);
+    put(new THREE.CylinderGeometry(0.1, 0.13, 0.34, 6).rotateX(Math.PI / 2).translate(0, 0.02, 0.38), 0x2a2c32, x, 1.62, z, ry);
+    operator(x - sn * 0.55, z - c * 0.55, ry);
+  };
+  for (const s of [-1, 1]) {
+    const zc = s * (HALF_WIDTH + 4.3), face = s < 0 ? 0 : Math.PI; // lenses toward the field
+    for (const tx of [-12, 16]) { tripodCam(tx, zc, face); }
+    // camera cart: a low flat cart on four wheels with a pedestal camera and its operator
+    const cx = -29 * s;
+    put(new THREE.BoxGeometry(1.7, 0.16, 1.0), 0x3a3d44, cx, 0.3, zc);
+    for (const wx of [-0.7, 0.7]) for (const wz of [-0.4, 0.4]) put(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 8).rotateX(Math.PI / 2), 0x111214, cx + wx, 0.16, zc + wz);
+    put(new THREE.CylinderGeometry(0.05, 0.07, 1.1, 6), 0x2a2c32, cx, 0.9, zc);
+    put(new THREE.BoxGeometry(0.22, 0.2, 0.55), 0x15161a, cx, 1.55, zc, face);
+    operator(cx + 0.5, zc, face);
+  }
+  for (const team of [0, 1]) {
+    const s = team === 0 ? -1 : 1, zb = s * (HALF_WIDTH + 8.6);
+    // equipment trunks behind the bench, team-color lids, a stack on the end
+    for (const tx of [-18.5, -17.2, 17.2, 18.5]) {
+      put(new THREE.BoxGeometry(1.1, 0.62, 0.62), 0x1c1e23, tx, 0.31, zb + s * 0.4);
+      teamBits[team].push(new THREE.BoxGeometry(1.12, 0.08, 0.64).translate(tx, 0.66, zb + s * 0.4));
+    }
+    put(new THREE.BoxGeometry(1.1, 0.62, 0.62), 0x1c1e23, 17.85, 0.93, zb + s * 0.4);
+    teamBits[team].push(new THREE.BoxGeometry(1.12, 0.08, 0.64).translate(17.85, 1.28, zb + s * 0.4));
+    // medical tent: four legs, canopy and a cot with a bag under it
+    const tx = -32, tz = s * (HALF_WIDTH + 7.2);
+    for (const lx of [-1.3, 1.3]) for (const lz of [-1.3, 1.3]) put(new THREE.CylinderGeometry(0.035, 0.035, 2.3, 4), 0xcfd2d6, tx + lx, 1.15, tz + lz);
+    teamBits[team].push(new THREE.CylinderGeometry(0.1, 2.15, 0.62, 4, 1).rotateY(Math.PI / 4).translate(tx, 2.6, tz));
+    teamBits[team].push(new THREE.BoxGeometry(2.8, 0.28, 2.8).translate(tx, 2.25, tz));
+    put(new THREE.BoxGeometry(0.8, 0.1, 1.9), 0xe8e8ea, tx, 0.5, tz);
+    put(new THREE.BoxGeometry(0.7, 0.3, 0.5), 0xb02a2a, tx + 1.0, 0.15, tz - 0.8);
+    // kicking net: two poles and a taut net, plane along the sideline
+    const nx = 31, nz = s * (HALF_WIDTH + 7.9);
+    for (const px of [-2.6, 2.6]) put(new THREE.CylinderGeometry(0.04, 0.05, 3.2, 5), 0x3c4048, nx + px, 1.6, nz);
+    put(new THREE.BoxGeometry(5.3, 0.05, 0.05), 0x3c4048, nx, 3.18, nz);
+    netGeos.push(new THREE.PlaneGeometry(5.2, 3.0).translate(nx, 1.7, nz));
+  }
+  const netC = document.createElement('canvas'); netC.width = netC.height = 64;
+  { const g2 = netC.getContext('2d'); g2.strokeStyle = '#d8dce2'; g2.lineWidth = 7; g2.strokeRect(0, 0, 64, 64); }
+  const netTex = new THREE.CanvasTexture(netC); netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping; netTex.repeat.set(20, 12); netTex.anisotropy = 4;
+  const netMesh = new THREE.Mesh(mergeGeometries(netGeos), new THREE.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, depthWrite: false, color: 0xaab0b8 }));
+  group.add(netMesh);
+  const props = new THREE.Mesh(mergeGeometries(gear), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  props.castShadow = true; group.add(props);
+  const teamProps = teamBits.map((g) => { const t = new THREE.Mesh(mergeGeometries(g), new THREE.MeshLambertMaterial({ color: 0xffffff })); t.castShadow = true; group.add(t); return t; });
+  const propTris = [gear, ...teamBits, netGeos].flat().reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0);
+
   // Sideline heaters (Dec 2026, snow games): a big drum heater at each end of both benches and between them, its intake ring
   // glowing orange, with steam / warm air rising off the top (one Points pool). Hidden unless it's cold (setCold).
   const HEAT = [];
@@ -112,6 +178,7 @@ export function buildSideline(group) {
   const col = new THREE.Color();
   const SKIN = [0xe8c1a0, 0xc68e6a, 0x8d5a3b, 0x5b3a26, 0xf1d2b6];
   return {
+    propTris,
     setTeams(h, a) {
       const teams = [h, a];
       spots.forEach((p, i) => {
@@ -124,6 +191,7 @@ export function buildSideline(group) {
       });
       for (const m2 of [shirts, pants, heads]) m2.instanceColor.needsUpdate = true;
       coolers.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
+      teamProps.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
     },
     /** Heaters out (snow games) or packed away. */
     setCold(on) { heat.visible = !!on; },

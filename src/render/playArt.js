@@ -72,6 +72,45 @@ export class PlayArtOverlay {
         T([p.x, h, p.z, hi, a], [p.x + Math.cos(t0) * r, 0.012, p.z + Math.sin(t0) * r, lo, a], [p.x + Math.cos(t1) * r, 0.012, p.z + Math.sin(t1) * r, lo, a]);
       }
     };
+    // A flat disc with a darker ring (route-start button badges, the man-coverage marker).
+    const disc = (p, r, k, a) => {
+      const N = 16, ring = new THREE.Color().copy(k).multiplyScalar(0.45);
+      for (const [rr, kk, y, aa] of [[r * 1.18, dark, 0.014, 0.85 * a], [r, ring, 0.018, a], [r * 0.74, k, 0.022, a]]) {
+        for (let i = 0; i < N; i++) {
+          const t0 = (i / N) * Math.PI * 2, t1 = ((i + 1) / N) * Math.PI * 2;
+          T([p.x, y, p.z, kk, aa], [p.x + Math.cos(t0) * rr, y, p.z + Math.sin(t0) * rr, kk, aa], [p.x + Math.cos(t1) * rr, y, p.z + Math.sin(t1) * rr, kk, aa]);
+        }
+      }
+    };
+    // A constant-width ribbon through a polyline with miter joints (the miter is capped so a very sharp bend doesn't spike).
+    const strip = (P, A, w, h) => {
+      const r = w * 0.5, n = P.length, M = [];
+      const nrm = (i) => { const dx = P[i + 1].x - P[i].x, dz = P[i + 1].z - P[i].z, l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
+      for (let i = 0; i < n; i++) {
+        const a = i > 0 ? nrm(i - 1) : nrm(0), b = i < n - 1 ? nrm(i) : a;
+        let mx = a[0] + b[0], mz = a[1] + b[1];
+        const ml = Math.hypot(mx, mz);
+        if (ml < 1e-4) { M.push([a[0], a[1]]); continue; }
+        mx /= ml; mz /= ml;
+        const k = Math.min(1 / Math.max(0.01, mx * a[0] + mz * a[1]), 2.2);
+        M.push([mx * k, mz * k]);
+      }
+      const at = (i, s, y) => [P[i].x + M[i][0] * s, y, P[i].z + M[i][1] * s];
+      const quad = (i, s0, s1, y0, y1, k0, k1, am, bm) => { // between vertex i and i+1
+        const q = (j, s, y, kk, aa) => [...at(j, s, y), kk, aa];
+        T(q(i, s0, y0, k0, A[i] * am), q(i + 1, s0, y0, k0, A[i + 1] * am), q(i + 1, s1, y1, k1, A[i + 1] * bm));
+        T(q(i, s0, y0, k0, A[i] * am), q(i + 1, s1, y1, k1, A[i + 1] * bm), q(i, s1, y1, k1, A[i] * bm));
+      };
+      for (let i = 0; i < n - 1; i++) {
+        const so = w * 0.3;
+        // soft shadow, then a thin crisp dark edge
+        T([P[i].x + M[i][0] * r * 1.8 + so, 0.002, P[i].z + M[i][1] * r * 1.8 + so * 0.6, dark, 0.28 * A[i]], [P[i + 1].x + M[i + 1][0] * r * 1.8 + so, 0.002, P[i + 1].z + M[i + 1][1] * r * 1.8 + so * 0.6, dark, 0.28 * A[i + 1]], [P[i + 1].x - M[i + 1][0] * r * 1.8 + so, 0.002, P[i + 1].z - M[i + 1][1] * r * 1.8 + so * 0.6, dark, 0.28 * A[i + 1]]);
+        T([P[i].x + M[i][0] * r * 1.8 + so, 0.002, P[i].z + M[i][1] * r * 1.8 + so * 0.6, dark, 0.28 * A[i]], [P[i + 1].x - M[i + 1][0] * r * 1.8 + so, 0.002, P[i + 1].z - M[i + 1][1] * r * 1.8 + so * 0.6, dark, 0.28 * A[i + 1]], [P[i].x - M[i][0] * r * 1.8 + so, 0.002, P[i].z - M[i][1] * r * 1.8 + so * 0.6, dark, 0.28 * A[i]]);
+        quad(i, r * 1.14, -r * 1.14, 0.006, 0.006, dark, dark, 0.85, 0.85);
+        quad(i, r, 0, 0.012, h, lo, hi, 1, 1);
+        quad(i, 0, -r, h, 0.012, hi, lo, 1, 1);
+      }
+    };
     for (const z of art.zones) {
       // Several thin strokes around the ellipse (the reference's spun-ring look): each brightens and fades around its loop with
       // its own phase, a soft glow band under them, almost no fill.
@@ -132,9 +171,9 @@ export class PlayArtOverlay {
       if (pts.length < 2) continue;
       const showHead = L.head && (e >= 1 || e * total > 0.3);
       const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-      const hl = showHead ? Math.min(w * 3.2, Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
+      const hl = showHead ? Math.min(w * (L.bigHead ? 3.0 : 3.2), Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
       const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : L.alpha ?? 0.95);
-      if (!L.dashed) knob(pts[0], w * 1.1, h, alphaAt(0));
+      const segs = [];
       for (let i = 1; i < pts.length; i++) {
         let p = pts[i - 1], q = pts[i];
         const seglen = Math.hypot(q.x - p.x, q.z - p.z);
@@ -149,14 +188,24 @@ export class PlayArtOverlay {
             tube({ x: p.x + (dx / l) * s, z: p.z + (dz / l) * s }, { x: p.x + (dx / l) * e, z: p.z + (dz / l) * e }, w, h, 0.9);
           }
         } else {
-          tube(p, q, w, h, alphaAt(run), alphaAt(run + seglen));
-          if (i < pts.length - 1) knob(q, w, h, alphaAt(run + seglen));
+          if (!segs.length) segs.push(p);
+          segs.push(q);
         }
         run += seglen;
       }
+      if (segs.length > 1) {
+        // alpha per vertex along the (shortened) line
+        const al = []; let d = 0;
+        for (let i = 0; i < segs.length; i++) { if (i) d += Math.hypot(segs[i].x - segs[i - 1].x, segs[i].z - segs[i - 1].z); al.push(alphaAt(d)); }
+        strip(segs, al, w, h);
+      }
+      run = 0;
+      for (let i = 1; i < pts.length; i++) run += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+      if (L.dot) disc(last, L.dotSize || 0.4, c, 0.95);
+      if (L.badge) disc(pts[0], 0.62, new THREE.Color(L.badge), 1);
       if (showHead) {
         const dx = last.x - prev.x, dz = last.z - prev.z, l = Math.hypot(dx, dz) || 1;
-        const ux = dx / l, uz = dz / l, hw = w * 1.6, a = alphaAt(run);
+        const ux = dx / l, uz = dz / l, hw = w * (L.bigHead ? 1.45 : 1.6), a = alphaAt(run);
         const base = { x: last.x - ux * hl, z: last.z - uz * hl };
         const bl = [base.x - uz * hw, base.z + ux * hw], br = [base.x + uz * hw, base.z - ux * hw];
         const o = 1.3, tip = [last.x + ux * w * 0.4, last.z + uz * w * 0.4];

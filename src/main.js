@@ -751,8 +751,18 @@ let boardFlash = null;
 // Touchdown sequence (the user's reference clips): ribbon / video board flash -> the scorer close-up -> a cut-away to the fans
 // going wild under the video board (renderer.crowdShot) -> the play call. `tdCut` counts down to the cut-away.
 let tdCut = null;
+// Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
+let breakCut = null, breakN = 0;
+// End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
+let finalCut = null;
+const FINAL_CUT = 3.0;
+/** Cinematic cuts only in a game with a human at normal speed (never fast / sped-up / practice / watched / online). */
+function cutsOk() {
+  return !!session && !session.fast && !session.watching && !session.practice && !session.online && speed <= 1.5 && app === 'game'
+    && (session.humanTeams?.length || session.humanTeam !== null);
+}
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
-let towelT = 0, towelScore = null; // rally towels (stadium.setTowels)
+let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
   const ord = (q) => (q > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][q - 1]);
@@ -951,6 +961,7 @@ function onSessionEvent(e) {
   if (prefs.autoReplay && !session?.practice && session?.humanTeam !== null && ['touchdown', 'interception', 'bigHit', 'onsideRecovered'].includes(e.type)) autoReplayPending = true;
   if (e.type === 'message') {
     hud.message(e, session);
+    if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk()) breakCut = { t: e.kind === 'twoMinute' ? 0.5 : 1.1 };
     if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) showHalftimeBoard();
     if (e.kind === 'score' && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && !session.fast && !session.practice && speed <= 1.5)
       tdCut = { t: 3.0, side: Math.sign(session.sim?.ball.x || 1) || 1 };
@@ -1015,9 +1026,16 @@ function onSessionEvent(e) {
   else if (e.type === 'gameOver') {
     if (session?.online && !session.online.watch) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
+    finalCut = null;
+    if (cutsOk() && !session.drill && !session.scenario) {
+      const w = session.match.winner;
+      finalCut = { t: 0, excite: w === null || w === undefined ? 0.6 : session.humanTeams.includes(w) ? 1 : 0.4 };
+      renderer.lightShow(FINAL_CUT);
+    }
+    breakCut = null; tdCut = null;
     app = 'over';
     hideCalls();
-    setTimeout(() => { if (app === 'over' && session) { hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : 2500);
+    setTimeout(() => { if (app === 'over' && session) { finalCut = null; hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : finalCut ? FINAL_CUT * 1000 : 2500);
   } else if (e.type === 'tackle' && e.power > 0.9) renderer.rig.shake = Math.min(1, e.power * 0.5);
   else if (e.type === 'bigHit') { renderer.rig.shake = 1; input.rumble(0.9, 250); }
   else if (e.type === 'tackle' && (e.power || 0) > 0.7) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.5, (e.power - 0.55) * 0.6)); // every hard tackle thumps the camera a little
@@ -1426,7 +1444,10 @@ function frameBody(now) {
     // One player: hold RT at the line to see your play drawn on the field. It takes a fresh press at the line: a
     // trigger still held from the last play (sprinting) or one that never reads as released doesn't pull the camera.
     const rtNow = input.frame.rt || 0;
-    if (sim !== artSim) { artSim = sim; artReleased = false; }
+    if (sim !== artSim) { // a re-line-up (hot route, audible) keeps the art up if it was showing; a new play needs a fresh press
+      if (!(artView && sim?.state === 'presnap')) artReleased = false;
+      artSim = sim; renderer.playArt.t = 0;
+    }
     if (rtNow < 0.25) artReleased = true;
     const showArt = sim && artReleased && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap'
       && session.humanTeam !== null && session.humanTeam !== undefined && (input.frame.rt || 0) > 0.5 && !SPECIAL_ART.has(sim.offPlay.type);
@@ -1533,6 +1554,14 @@ function frameBody(now) {
     if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
     else if (tdCut && (tdCut.t -= dt) <= 0) { renderer.crowdShot(tdCut.side, 2.1); tdCut = null; }
     if (renderer.boardKind === 'crowd' && renderer.boardT > 0 && session.state !== 'post') renderer.boardT = 0;
+    if (breakCut) {
+      if (!cutsOk() || session.state === 'live') breakCut = null; // the next snap came first
+      else if ((breakCut.t -= dt) <= 0) {
+        breakCut = null;
+        if (!(renderer.boardT > 0) && !tdCut) renderer.craneShot(breakN % 2 ? -1 : 1, breakN % 3 === 1 ? -1 : 1, 2.5);
+        breakN++;
+      }
+    }
     // Coordinator cut (Dec 2026, the owner's reference): now and then at the play call, a sideline close-up of the offense's or the
     // defense's coordinator with his play sheet up and a name card (hud.coordCard). Never hurried, sped-up, practice or watched games.
     if (session.state === 'playcall' && coordLast !== 'playcall' && !session.fast && !session.practice && !session.watching && speed <= 1.5
@@ -1552,6 +1581,8 @@ function frameBody(now) {
     renderer.rig.wideView = !playerCam && (session.humanSide === 'defense' || session.humanSide === 'offense');
     // Rally towels (Dec 2026): the home crowd twirls them on the visitors' big downs and for ~9 s after a home score.
     if (m.score[0] > (towelScore ?? m.score[0])) towelT = 9;
+    if (towelScore != null && m.score[0] + m.score[1] > towelScore + (towelScoreAway ?? 0) && !session.fast && !session.practice) renderer.stadium.crowdWave(Math.sign(sim?.ball?.x || 0) * 55, 0); // the wave starts at the scoring end
+    towelScoreAway = m.score[1];
     towelScore = m.score[0];
     towelT = Math.max(0, towelT - dt);
     renderer.stadium.setTowels(session.practice || session.settings.neutral || session.fast ? 0 : towelT > 0 || noise > 0.3 ? 1 : 0);
@@ -1571,10 +1602,15 @@ function frameBody(now) {
     renderer.playArt.update(null, 1);
     renderer.lines.set(null, null);
     attract += dt * 0.05;
+    if (finalCut && app !== 'over') finalCut = null;
     // Main menu: the dark orbit over the featured player's home field (his team's end zones and midfield logo).
     const ft = app === 'menu' && screens.featured?.team;
     if (ft && ft !== menuFieldTeam) { menuFieldTeam = ft; renderer.setTeams(ft, ft); }
-    renderer.renderOrbit(dt, attract);
+    if (finalCut) {
+      finalCut.t += dt;
+      renderer.renderFinal(dt, Math.min(1, finalCut.t / FINAL_CUT), finalCut.excite);
+      crowdLevel = finalCut.excite;
+    } else renderer.renderOrbit(dt, attract);
   }
   if (app !== 'game') SFX.setChant(0);
   if (app === 'intro') crowdLevel = 0.75; // the crowd up for the run-out
@@ -1611,7 +1647,7 @@ window.addEventListener('unhandledrejection', (e) => reportCrash(e.reason));
 // Scheduled, not "skip if under N ms", so a 75 / 90 / 144 Hz screen still averages ~60 instead of halving.
 let nextRun = 0;
 function frame(now) {
-  const menuish = app === 'menu' || app === 'paused' || app === 'over' || app === 'title' || app === 'halftime';
+  const menuish = app === 'menu' || app === 'paused' || (app === 'over' && !finalCut) || app === 'title' || app === 'halftime';
   const step = menuish ? 1000 / 30 : 1000 / 60;
   if (now < nextRun - 2) { requestAnimationFrame(frame); return; }
   nextRun = Math.max(nextRun + step, now - step); // never builds a backlog after a stall

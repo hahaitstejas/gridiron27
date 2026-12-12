@@ -1,7 +1,7 @@
 import { wrapAngle } from '../core/math.js';
 // Chooses a high-level animation state for each player. The renderer turns these into poses.
-const HOLD = new Set(['throw', 'catch', 'tackle', 'getup', 'juke', 'spin', 'stiffarm', 'truck', 'hurdle', 'dive', 'slide', 'tackle_dive', 'hitstick', 'strip', 'stumble', 'stagger', 'shove', 'swat', 'celebrate', 'pick', 'kick', 'drop']);
-const HOLD_TIME = { throw: 0.45, catch: 0.35, pick: 0.5, getup: 0.6, stumble: 0.5, stagger: 0.6, shove: 0.45, swat: 0.5, tackle: 0.6, celebrate: 99, kick: 0.7, drop: 0.75 }; // kick: the follow-through plays out (render only)
+const HOLD = new Set(['throw', 'catch', 'tackle', 'getup', 'juke', 'spin', 'stiffarm', 'truck', 'hurdle', 'dive', 'slide', 'tackle_dive', 'hitstick', 'strip', 'stumble', 'stagger', 'shove', 'swat', 'celebrate', 'pick', 'kick', 'drop', 'toetap']);
+const HOLD_TIME = { throw: 0.45, catch: 0.35, pick: 0.5, getup: 0.6, stumble: 0.5, stagger: 0.6, shove: 0.45, swat: 0.5, tackle: 0.6, celebrate: 99, kick: 0.7, drop: 0.75, toetap: 0.7 }; // kick: the follow-through plays out (render only)
 
 export function updateAnimations(sim, dt) {
   for (const p of sim.players) {

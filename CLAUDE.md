@@ -1800,6 +1800,21 @@ now also prints the events below):
 `getOff` (first 0.35 s after the snap: low pads, long first step, arms ripping), QB drop rhythm in `qbCarriage` (hip / shoulder swing, a
 gather at the set), `tired`: odd ids stand with hands on hips. Pass rush (G16, blocking.js): pass-block shed rate x1.45, x1.7 after 1.5 s.
 
+### Batch 12 (Dec 12 2026)
+- Play art (render/playArt.js `strip`): routes are constant-width ribbons with miter joints (capped 2.2x), a thin dark edge and a crest; a
+  disc in the receiver's button color at each route start (`badge`); man coverage = a thin line with a dot on the receiver; blitzes are
+  thicker red with a bigger head (`bigHead`). Zone labels sit toward the deep side of the ring (`lx` / `lz`). A re-line-up (hot routes,
+  audibles) keeps the art up (main.js `artReleased`).
+- Crowd (stadium.js crowd shader): fans stand one by one past ~0.5 excitement, some jump past ~0.78, arms vary per fan; `crowdWave(x, z)`
+  sends a ripple out from a scoring end (main.js on every score). Sideline props (sideline.js, 4 draw calls, ~2.4k tris): tripod TV
+  cameras + operators, a camera cart, equipment trunks, a medical tent and a kicking net per team.
+- Poses (players.js): juke = two beats (plant wide and lean, then snap the other way), spin = deep crouch with the free arm out,
+  `stiffArmed` = the defender a stiff arm lands on snaps his head back and flails. `toetap` (passing.js sets it on a toe-tap catch,
+  held 0.7 s): ball high, leaning out, feet dragging. A diving receiver (`p.diving`) lays out flat with both arms out.
+- Cuts (main.js `breakCut` / `finalCut`, `cutsOk()`: a human game, not fast / watched / practice / online / sped up): the two-minute warning and
+  the end of Q1 / Q3 cut to `renderer.craneShot` (a crane over the end stands sweeping in toward midfield, 2.5 s; the D&D tag hides while
+  `boardT` runs); game over shows `renderFinal` (a high slow orbit of the bowl, light show, crowd by the result) for 3 s before the final screen.
+
 ### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
 offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):
 stay in all play (`STAY_IN` 60%: slides up to a yard to mirror the nearest unblocked defender in front, eyes on him, picks up anyone who

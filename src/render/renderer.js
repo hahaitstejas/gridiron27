@@ -295,6 +295,8 @@ export class GameRenderer {
   /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
   /** Coordinator cut-away (Dec 2026): a tight sideline shot of a team's coordinator with his play sheet up, from the field side. */
   coachShot(team, secs = 2.8) { this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; }
+  /** Break cut (E6, Dec 2026): a slow crane from a high corner of the bowl down over the field; `side` ±1 picks the end, `corner` ±1 the sideline. */
+  craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
   crowdShot(side = 1, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crowd'; }
 
   /** Touchdown light show: the stadium lights pulse for a couple of seconds. */
@@ -759,6 +761,18 @@ export class GameRenderer {
     this.draw(cam);
   }
 
+  /** End of the game (E11): a high, slow orbit round the lit bowl for `secs`; k = 0..1 through the shot, `excitement` for the crowd. */
+  renderFinal(dt, k, excitement = 0.6) {
+    this.precip.update(dt, this.rig.camera.position);
+    this.stadium.update(dt, excitement);
+    const cam = this.rig.camera, a = 0.5 + k * 1.1, e = k * k * (3 - 2 * k);
+    this.rig.setFov(46);
+    cam.position.set(Math.cos(a) * 112, 46 - e * 8, Math.sin(a) * 70);
+    cam.lookAt(0, 2, 0);
+    this.rig.pos.copy(cam.position);
+    this.draw(cam);
+  }
+
   render(dt, focus, dir, phase, snap, excitement = 0.2) {
     this.precip.update(dt, this.rig.camera.position);
     this.updateFlag(dt);
@@ -778,6 +792,12 @@ export class GameRenderer {
         this.rig.setFov(21);
         cam.position.set(co.x - 1.1 + k * 0.3, 1.85, co.z - s * (3.6 - k * 0.6));
         cam.lookAt(co.x + 0.15, 1.62, co.z);
+      } else if (this.boardKind === 'crane') {
+        // Sweeping in from above a corner of the rim, looking down the field at midfield.
+        const e = k * k * (3 - 2 * k), sz = this.craneZ || 1;
+        this.rig.setFov(40);
+        cam.position.set(sx * (96 - e * 30), 56 - e * 16, sz * (34 - e * 14)); // over the end stands, clear of the light towers on the long sides
+        cam.lookAt(-sx * (4 + e * 6), 0, 0);
       } else if (this.boardKind === 'crowd') {
         // Low on the end line, tilted up at the fans in the end-zone stands, the board above them; a slow drift across.
         this.rig.setFov(46);

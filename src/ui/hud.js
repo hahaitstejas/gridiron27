@@ -669,7 +669,7 @@ export class Hud {
     while (box.children.length < list.length) box.append(document.createElement('div'));
     [...box.children].forEach((d, i) => {
       const z = list[i];
-      const s = z && renderer.project(z.x, 0, z.z);
+      const s = z && renderer.project(z.lx ?? z.x, 0, z.lz ?? z.z);
       if (!z || !z.label || !s.visible) { d.style.display = 'none'; return; }
       if (d.textContent !== z.label) d.textContent = z.label;
       d.style.display = 'block';
@@ -949,7 +949,7 @@ export class Hud {
     this.placeTag(tagOther, carrier && carrier !== me ? carrier : null, renderer, session);
 
     // The slanted down & distance tag sits on the turf beside the ball before every scrimmage snap; holding RT adds the names.
-    const tagOn = sim && !playcallOpen && sim.state === 'presnap' && session.state === 'presnap' && session.match.phase === 'scrimmage' && !sim.isKick && !sim.offPlay.fake; // (fakes stay off it: a real punt shows none)
+    const tagOn = sim && !playcallOpen && !(renderer.boardT > 0) && sim.state === 'presnap' && session.state === 'presnap' && session.match.phase === 'scrimmage' && !sim.isKick && !sim.offPlay.fake; // (fakes stay off it: a real punt shows none)
     this.artOverlay((this.artOn || tagOn) && !playcallOpen ? sim : null, renderer, session, !!this.artOn);
 
     // Receiver icons while the human QB can still throw.

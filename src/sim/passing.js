@@ -382,6 +382,7 @@ function resolveCatch(sim, reach, late = false) {
     if (edge < 0.6 && sim.rng.next() < tap) {
       r.z = Math.sign(r.z) * (HALF_WIDTH - 0.1);
       r.anim = 'catch'; r.animT = 0;
+      r.toeTap = true; // render: the feet drag in (anim 'toetap' once he has it)
       sim.emit('toeTap', { player: r.id });
     } else {
       // Caught out of bounds.
@@ -395,7 +396,7 @@ function resolveCatch(sim, reach, late = false) {
     if (sure > 0.05 && catchRoll >= pCatch - sure) sim.emit('trait', { player: r.id, trait: 'sureHands' });
     sim.stats.receiver = r.id;
     sim.stats.catchX = r.x; sim.stats.catchZ = r.z;
-    r.anim = 'catch'; r.animT = 0;
+    r.anim = r.toeTap ? 'toetap' : 'catch'; r.animT = 0;
     sim.emit('catch', { player: r.id, contested: contest > 0.15 });
     // Securing the catch costs a step, more so in traffic: gives defenders a chance to close.
     r.speedCap = contest > 0.15 ? 0.5 : 0.66;

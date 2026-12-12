@@ -395,7 +395,7 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
@@ -403,8 +403,9 @@ export function buildStadium(renderer, home, away) {
     shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
     shader.uniforms.uFlash = crowdUniforms.uFlash;
     shader.uniforms.uWinter = crowdUniforms.uWinter;
+    shader.uniforms.uWave = crowdUniforms.uWave;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel;\nattribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform vec4 uWave;\nattribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = float(gl_InstanceID) * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
@@ -423,10 +424,20 @@ export function buildStadium(renderer, home, away) {
           o.xz = vec2(o.x * cs - o.z * sn, o.x * sn + o.z * cs);
           transformed = vec3(hand, 0.05) + o * tw;
         }
+        // Big moments (Dec 2026, plan F6): past ~0.55 excitement fans rise out of their seats one by one (each has its own threshold),
+        // the loudest jump on their own beat, and a ripple (uWave: centre x / z, age, strength) runs out from the end where it happened.
+        vec2 fp = instanceMatrix[3].xz;
+        float stand = smoothstep(0.5 + 0.32 * fract(h * 13.7), 0.62 + 0.32 * fract(h * 13.7), uExcite) * step(0.12, fract(h * 4.31));
+        float jb = sin(uTime * (3.5 + 3.0 * fract(h * 2.9)) + h * 50.0);
+        float jump = stand * smoothstep(0.78, 1.0, uExcite) * step(0.35, fract(h * 8.9)) * jb * jb * (0.12 + 0.22 * fract(h * 6.1)) * step(0.0, jb);
+        float wd = length(fp - uWave.xy) - uWave.z * 26.0;
+        float wv = uWave.w * exp(-wd * wd / 60.0) * step(0.0, wd + 14.0);
+        transformed.y += stand * 0.26 + jump + wv * (0.3 + 0.2 * fract(h * 3.3));
         // Arms: hanging, or thrown up (and pumping) by the fans who are into it right now (towel fans hold the right one up).
         if (abs(aArm) > 0.5) {
           float into = step(0.55 - uExcite * 0.5, fract(h * 5.77));
-          float th = mix(0.12, 2.75 + sin(uTime * (6.0 + h * 3.0) + h * 9.0) * 0.25, max(into * smoothstep(0.15, 0.6, uExcite), aArm > 0.5 ? tw : 0.0));
+          float pump = sin(uTime * (4.5 + h * 5.0) + h * 9.0 + (fract(h * 8.1) > 0.5 ? aArm * 1.6 : 0.0)); // varied rhythm, some alternate arms
+          float th = mix(0.12, 2.6 + pump * (0.12 + 0.4 * fract(h * 3.3) * smoothstep(0.55, 1.0, uExcite)), max(max(into * smoothstep(0.15, 0.6, uExcite), stand * 0.9 * step(0.4, fract(h * 2.3))), max(aArm > 0.5 ? tw : 0.0, wv)));
           vec2 piv = vec2(aArm * 0.235, 0.58);
           vec2 v = transformed.xy - piv;
           float a = th * aArm, c = cos(a), s2 = sin(a);
@@ -740,6 +751,9 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uTime.value = time;
       ribbonTex.offset.x = (time * 0.04) % 1;
       crowdUniforms.uExcite.value += (excitement - crowdUniforms.uExcite.value) * Math.min(1, dt * 3);
+      if (crowdUniforms.uWave.value.w > 0) { // the ripple spreads (about 3 s across the bowl) and fades
+        const w = crowdUniforms.uWave.value; w.z += dt / 3.2; w.w = Math.max(0, w.w - dt / 4.5);
+      }
       crowdUniforms.uTowel.value += (towelWant - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
       // Flashes: a trickle under the lights, a storm when the place goes wild (~flashBase .. ~70 a second over the bowl).
       const ex = crowdUniforms.uExcite.value;
@@ -748,6 +762,8 @@ export function buildStadium(renderer, home, away) {
     },
     /** Camera flashes in the crowd: 0 by day, 1 at night (dusk ~0.5); scaled by the crowd's excitement each frame. */
     setFlashes(k) { flashK = k; },
+    /** A ripple through the stands from (x, z) in yards (a score at that end). */
+    crowdWave(x, z = 0) { crowdUniforms.uWave.value.set(x, z, 0, 1); },
     /** Rally towels out (1) or away (0): eased, fans join in one by one. */
     setTowels(k) { towelWant = k; },
   };

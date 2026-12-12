@@ -1,7 +1,7 @@
 // node tools/shots/filmstrip.mjs <event> [frames] [pre] [step] : watch a CPU game until a play has <event> (catch |
 // interception | tackle | sack | drop | deflection | fumble), then open that play's instant replay in slow motion and
 // photograph `frames` frames from `pre` s before the event, `step` s of game time apart, with a tight camera on the ball.
-// Env: OUT (dir), SEED, SPEED (game speed while waiting), ANGLE (replay camera yaw offset), DIST.
+// Env: OUT (dir), SEED, SPEED (game speed while waiting), ANGLE (replay camera yaw offset), DIST. PUNT=1 (kickCaught: punts only).
 import { createRequire } from 'module';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('playwright');
@@ -11,6 +11,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 const pg = await b.newPage({ viewport: { width: +(process.env.W || 800), height: +(process.env.H || 600) } });
 pg.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'low', intro: false, time: 'day', weather: 'clear', stats: false })));
+await pg.addInitScript((p) => { window.__punt = p; }, !!process.env.PUNT);
 await pg.goto('http://localhost:5173/'); await pg.waitForTimeout(3500);
 await pg.keyboard.press('Enter'); await pg.waitForTimeout(600);
 await pg.evaluate(([speed, seed]) => {
@@ -43,7 +44,7 @@ const found = await pg.evaluate(async (type) => {
     if (hooked && sim && !window.__skip) {
       const mine = window.__ev.filter((e) => e.sim === sim);
       const snap = mine.find((e) => e.type === 'snap');
-      const want = type === 'sack' ? (sim.result?.sack ? mine.filter((e) => e.type === 'tackle').pop() : null) : mine.find((e) => e.type === type && (type !== 'incomplete' || (e.data?.why !== 'spike' && e.data?.why !== 'throwaway')));
+      const want = type === 'sack' ? (sim.result?.sack ? mine.filter((e) => e.type === 'tackle').pop() : null) : mine.find((e) => e.type === type && (type !== 'kickCaught' || !window.__punt || e.sim.kick?.type === 'punt') && (type !== 'incomplete' || (e.data?.why !== 'spike' && e.data?.why !== 'throwaway')));
       if (snap && want && sim.state === 'live' && __g27.speed > 1) __g27.speed = 1; // don't let the play end between two polls
       if (snap && want && (sim.state === 'dead' || sim.state === 'finished')) {
         const before = window.__rep0;

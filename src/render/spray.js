@@ -8,6 +8,7 @@ const KINDS = {
   grass: { cols: [[0.22, 0.36, 0.12], [0.3, 0.42, 0.15], [0.33, 0.25, 0.14]], size: 0.05, life: 1.0, up: 2.4, n: 1.4 },
   turf: { cols: [[0.05, 0.05, 0.05], [0.09, 0.09, 0.08], [0.18, 0.3, 0.1]], size: 0.04, life: 0.9, up: 2.2, n: 1.8 },
   snow: { cols: [[0.95, 0.96, 1.0], [0.88, 0.9, 0.95]], size: 0.08, life: 1.1, up: 1.8, n: 2 },
+  splash: { cols: [[0.86, 0.9, 0.95], [0.7, 0.78, 0.86]], size: 0.04, life: 0.5, up: 2.4, n: 0.5 }, // O14: a footstep through a puddle
   rain: { cols: [[0.75, 0.8, 0.85], [0.6, 0.66, 0.72]], size: 0.03, life: 0.55, up: 2.6, n: 1.4 },
 };
 
@@ -50,6 +51,8 @@ export class TurfSpray {
     this.kind = KINDS.grass;
     this.last = new Map(); // player id -> { vx, vz, anim, sim }
     this.count = 0; // bursts so far (dev checks)
+    this.puddleAt = null; // (x, z) -> 0..1 standing water, set by the renderer (O14)
+    this.splashes = 0; // footstep splashes so far (dev checks)
   }
 
   /** weather type + the field surface ('grass' | 'turf'); dome games stay dry. */
@@ -58,8 +61,8 @@ export class TurfSpray {
     this.kind = t === 'snow' ? KINDS.snow : t === 'rain' ? KINDS.rain : surface === 'turf' ? KINDS.turf : KINDS.grass;
   }
 
-  burst(x, z, dx, dz, power) {
-    const K = this.kind, n = Math.round((4 + power * 14) * K.n);
+  burst(x, z, dx, dz, power, kind) {
+    const K = kind || this.kind, n = Math.round((4 + power * 14) * K.n);
     for (let k = 0; k < n; k++) {
       const i = this.cursor; this.cursor = (this.cursor + 1) % N;
       const c = K.cols[(Math.random() * K.cols.length) | 0];
@@ -79,6 +82,7 @@ export class TurfSpray {
     if (!sim?.players || dt <= 0) return;
     if (this.lastSim !== sim) { this.last.clear(); this.lastSim = sim; }
     const inv = 60; // per sim tick (STEP = 1/60 s)
+    const wet = this.puddleAt && this.kind === KINDS.rain; let budget = 5; // footstep splashes this call: capped so it stays cheap
     for (const p of sim.players) {
       const vx = (p.x - (p.px ?? p.x)) * inv, vz = (p.z - (p.pz ?? p.z)) * inv;
       const L = this.last.get(p.id);
@@ -88,6 +92,11 @@ export class TurfSpray {
         if (sp > 4.5 && was > 4.5 && (L.cd -= dt) <= 0) {
           const cos = (vx * L.vx + vz * L.vz) / (sp * was);
           if (cos < 0.86) { this.burst(p.x, p.z, -vx / sp * 0.4 + L.vx / was * 0.6, -vz / sp * 0.4 + L.vz / was * 0.6, Math.min(1, (1 - cos) * 2)); L.cd = 0.35; }
+        }
+        // O14: a runner's foot through a puddle (about every 0.28 s at speed) throws a small fan of water up and out
+        if (wet && budget > 0 && sp > 3.2 && (L.sd = (L.sd ?? 0) - dt) <= 0 && this.puddleAt(p.x, p.z) > 0.3) {
+          L.sd = 0.34 - Math.min(0.12, sp * 0.012); budget--; this.splashes++;
+          this.burst(p.x, p.z, vx / sp * 0.5, vz / sp * 0.5, Math.min(0.6, 0.15 + sp * 0.04), KINDS.splash);
         }
         // landing: falling / tackled / diving into the turf
         if (p.anim === 'down' && L.anim && L.anim !== 'down' && L.anim !== 'getup') this.burst(p.x, p.z, L.vx * 0.1, L.vz * 0.1, Math.min(1, 0.5 + was * 0.06));

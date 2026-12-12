@@ -154,7 +154,10 @@ export class Presentation {
     p.hz = pz !== null && pz !== undefined && pz > -(HALF_WIDTH + 1) ? pz - 0.4 : -(HALF_WIDTH + 2.75);
     if (Math.abs(p.hz - p.z) > 7) { p.z = p.pz = p.hz; p.x = p.px = p.hx; } // the camera cut hides the jump
     const dx = p.hx - p.x, dzz = p.hz - p.z, dist = Math.hypot(dx, dzz);
-    const sp = dist > 0.15 ? Math.min(3.6, dist * 4) : 0;
+    // N15: keep up with a pole that is jogging to a far new spot (lines.js): follow its own speed, up to a run
+    const atV = at !== undefined && at !== null && p._at !== undefined && dt > 0 ? Math.abs(at - p._at) / dt : 0;
+    p._at = at ?? undefined;
+    const sp = dist > 0.15 ? Math.min(Math.max(3.6, Math.min(8, atV + 0.5)), dist * 4 + atV) : 0;
     const v = dist > 0 ? (dx / dist) * sp : 0, vz = dist > 0 ? (dzz / dist) * sp : 0;
     p.vx = v; p.vz = vz; p.x += v * dt; p.z += vz * dt;
     p.facing = turn(p.facing, sp > 0.3 ? Math.atan2(vz, v) : Math.PI / 2, dt * 6);

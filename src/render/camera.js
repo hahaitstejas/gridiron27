@@ -86,6 +86,14 @@ export class CameraRig {
           // through the line at the uprights.
           // (UPDATE 5.x, the user's reference video) Behind the kicker and a little to his side, high enough to see the whole line,
           // the holder and the posts; once the ball is away, ride behind it to the uprights.
+          if (focus.ball && focus.post) {
+            // N11: a long field goal's last stretch seen from behind the posts, low, looking back at the ball coming in.
+            const b = focus.ball, pd = Math.sign(focus.post.x) || 1;
+            p.set(focus.post.x + pd * 8, 3, b.z * 0.3);
+            l.set(b.x, Math.max(1.5, b.y), b.z);
+            fov = 42;
+            break;
+          }
           if (focus.ball) {
             const b = focus.ball;
             // Stops ~10 yds short of the goal line so the posts stay in front of the lens even on a long miss.
@@ -100,13 +108,21 @@ export class CameraRig {
           fov = 50;
           break;
         }
+        if (phase === 'goalline') {
+          // N8: goal-line snap: low in the end zone just behind the goal line, looking back out at the pile (eased by the rig).
+          const gd = focus.dir || dir;
+          p.set(gd * 53.5, 2.1, Math.max(-12, Math.min(12, focus.z * 0.5)));
+          l.set(focus.x - gd * 1.2, 1.0, focus.z);
+          fov = 50;
+          break;
+        }
         if (phase === 'breakaway') {
           // A runner in the open (main.js `breakaway`): a low chase shot from one side (the field side when he's near a sideline), about 9 yds behind and 6 to
           // the side, just over helmet height, looking a little ahead of him, so the pursuit behind him is in frame and you
           // can see whether he pulls away.
-          const side = focus.side || 1;
-          p.set(focus.x - dir * 9, 2.6, Math.max(-25.5, Math.min(25.5, focus.z + side * 6.5)));
-          l.set(focus.x + dir * 4, 1.0, focus.z * 0.9);
+          const side = focus.side || 1, bd = focus.dir || dir; // returns pass their own direction
+          p.set(focus.x - bd * 9, 2.6, Math.max(-25.5, Math.min(25.5, focus.z + side * 6.5)));
+          l.set(focus.x + bd * 4, 1.0, focus.z * 0.9);
           fov = 50;
           break;
         }

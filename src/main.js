@@ -292,6 +292,8 @@ let replay = null; // instant replay viewer state
 let celWheel = null; // the touchdown celebration picker (RS)
 let firstHelp = 0; // first game in this browser: session.plays count at which the quick-start card hides (0 = not shown)
 let artView = false;
+let goalSim = null; // N8: the goal-line snap whose carrier got within 4 yds of the goal line (renderer camera 'goalline')
+let retStart = null; // N12: { sim, x } where a kick return began (the catch), to see when the returner is 10+ yds upfield
 let breakSide = 1; // ...on the side of the field he was nearer when it started (kept, so the shot never swaps sides)
 let carrySim = null; // the PlaySim whose ball carrier got past the line (renderer camera 'carry')
 let breakaway = null; // the PlaySim whose ball carrier broke into the open (renderer camera 'breakaway': a low chase from the side)
@@ -1609,6 +1611,11 @@ function frameBody(now) {
       // Once the kick is away the camera rides behind the ball to the posts (the reference video's follow shot).
       const kb = sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'air') ? sim.ball : null;
       focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
+      // N11: a 45+ yd field goal (not a PAT / fake) cuts to a camera behind the posts for the last ~35% of the flight (camera.js).
+      if (kb && sim.offPlay?.type === 'fg' && !sim.fakeLook && cutsOk() && !session.twoPlayer) {
+        const px = 60 * sim.dir, x0 = kb.kickedFrom ? kb.kickedFrom.x : losX, len = Math.abs(px - x0), k = (kb.x - x0) / (px - x0);
+        if (len >= 45 && k >= 0.65 && k <= 1.15) focus.post = { x: px, dir: sim.dir };
+      }
     }
     // Breakaway (Dec 2026, HANDOFF step 4: the 2004-era clips): once a ball carrier on a scrimmage play is 12+ yds past the line with
     // nobody within 6 yds in front of him, the broadcast camera drops into a low chase shot from the side, behind him with the
@@ -1620,9 +1627,33 @@ function frameBody(now) {
       if (past > 12 && c.state === 'active' && !sim.players.some((d) => d.team !== c.team && d.state === 'active'
         && (d.x - c.x) * sim.dir > -0.5 && Math.hypot(d.x - c.x, d.z - c.z) < 6)) { breakaway = sim; breakSide = (c.z >= 0 ? 1 : -1) * (Math.abs(c.z) > 13 ? -1 : 1); } // near a sideline: from the field side (not among the bench)
     }
+    // N12: a punt / kickoff returner 10+ yds upfield of where the return began with nobody within 5 yds in front of him gets the
+    // same side-on chase shot (CPU or human returner; the stick keeps following `camDir`).
+    if (sim && sim.isKick && sim.offPlay.type !== 'fg' && sim.state === 'live' && sim.ballLiveRun && sim.ball.state === 'held' && sim.ball.carrier >= 0) {
+      const c = sim.players[sim.ball.carrier];
+      if (!retStart || retStart.sim !== sim) retStart = { sim, x: c.x };
+      const up = -sim.dir; // the returner runs toward the kicking team's end
+      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
+        && (c.x - retStart.x) * up >= 10 && !sim.players.some((d) => d.team !== c.team && d.state === 'active' && (d.x - c.x) * up > -0.5 && Math.hypot(d.x - c.x, d.z - c.z) < 5)) {
+        breakaway = sim; breakSide = (c.z >= 0 ? 1 : -1) * (Math.abs(c.z) > 13 ? -1 : 1);
+      }
+    }
     if (breakaway === sim && sim && (sim.state === 'live' || sim.state === 'dead') && renderer.rig.mode === 'broadcast' && camPhase !== 'fg') {
       camPhase = 'breakaway';
       focus = { x: b.x, z: b.z, side: breakSide };
+      if (sim.isKick) focus.dir = -sim.dir; // a return runs the other way
+    }
+    // N8: goal-line snaps (ball inside the 3) in a human game: once the carrier is within 4 yds of the goal line the camera drops to
+    // a low angle from the end zone, looking back out at the pile. Not when the human is carrying (his stick would turn around).
+    if (sim && !sim.isKick && sim.state === 'live' && goalSim !== sim && cutsOk() && !session.twoPlayer && renderer.rig.mode === 'broadcast'
+      && 50 - sim.losX * sim.dir <= 3 && sim.ball.state === 'held' && sim.ball.carrier >= 0) {
+      const c = sim.players[sim.ball.carrier];
+      if (c && 50 - c.x * sim.dir <= 4 && 50 - c.x * sim.dir > -2 && sim.controlledId !== c.id && !session.lock) goalSim = sim;
+    }
+    if (goalSim === sim && sim && (sim.state === 'live' || sim.state === 'dead') && renderer.rig.mode === 'broadcast' && !sim.result?.touchdown
+      && (camPhase === 'live' || camPhase === 'carry' || camPhase === 'dead')) {
+      camPhase = 'goalline';
+      focus = { x: b.x, z: b.z, dir: sim.dir };
     }
     // Carry shot (Dec 2026, the owner's reference clips): once a ball carrier is past the line (or any carrier who isn't the passer in
     // the pocket), the broadcast camera comes down behind him and swings with his path; after the whistle it holds on the pile.
@@ -1686,6 +1717,10 @@ function frameBody(now) {
     towelScore = m.score[0];
     towelT = Math.max(0, towelT - dt);
     renderer.stadium.setTowels(session.practice || session.settings.neutral || session.fast ? 0 : towelT > 0 || noise > 0.3 ? 1 : 0);
+    { // O9: a blowout late (Q4, a 21+ point margin, under 8:00): the upper deck thins out as the clock runs down and the margin grows
+      const mg = Math.abs(m.score[0] - m.score[1]);
+      renderer.stadium.setBlowout?.(session.practice || m.quarter !== 4 || mg < 21 || m.clock >= 480 ? 0 : Math.min(1, 0.3 + 0.7 * (1 - m.clock / 480) + (mg - 21) / 40));
+    }
     if (!skipping) renderer.render(dt, focus, camDir, camPhase, snapCam, excite); // career sim-ahead: the card covers a still frame
     // The QB's "Set!" once the line-up is done (then "hut" at the snap), once per play, scrimmage snaps only.
     if (sim && sim.state === 'presnap' && session.state === 'presnap' && !sim.isKick && !setCalled.has(sim) && session.presnapT > 1.8

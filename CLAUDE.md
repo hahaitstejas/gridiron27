@@ -1884,3 +1884,15 @@ pattern (`COL_STYLE`: rings / one stripe in a contrasting team color; `p.look.sl
 a smear or two short stripes (`COL_LOOK.x` 1 / 2; `p.look.eyeBlack` true | 'stripes'); rain games darken and gloss the cloth
 (`players.setWet(k)`, main.js 0.55 -> 1 over the game); each slide / dive adds a grass streak down the outside of one thigh and hip
 (`COL_STYLE2`, `players.slides`). `TEX_W` is 77. Check: `WET=1 SLIDES=3 node tools/shots/pose-live.mjs J stand:0:QB:thighL stand:0:QB:armC`.
+
+### Batch 18 (Dec 12 2026): weather on the field, crowd, cameras
+- Puddles (O14, stadium.js): in rain a noise mask (`PD_PX` 4 per yd, `PUD_LO` / `PUD_HI`, more between the hashes and by the sidelines)
+  makes dark, flat, glossy patches with a faint sky reflection (`setPuddles(k, sky)` from `setConditions`); `puddleAt(x, z)` feeds
+  footstep splashes in spray.js (`splash` kind, runners over 3.2 yd/s, capped). Snow (O15): yard lines, hashes and borders are brushed
+  to ~9% snow in the snow mask (`brushLines` in `clearWear`). Blowouts (O9): Q4, margin 21+, under 8:00 → `stadium.setBlowout(k)`
+  thins up to 80% of the upper deck (crowd attr `aUp`, `uThin`). Signs (O8): 303 fans hold original signs from one atlas repainted in
+  `setTeams` (home colors / city), raised with excitement (+1 draw call, ~1.2k tris).
+- Cameras: N8 `goalline` phase (snap inside the 3, CPU carrier within 4 yds of the goal: low in the end zone looking out; skipped
+  when the human carries, it would flip his stick); N11 long field goals (45+) cut behind the posts for the last 35% of the flight;
+  N12 kick returns use the `breakaway` side-on shot once the returner is 10+ yds upfield and clear (`retStart`, `focus.dir`); N15 the
+  chain crew jog to a far new spot (lines.js gear speed 3 -> 7.5 yd/s by distance). All behind `cutsOk()`, not in 2-player.

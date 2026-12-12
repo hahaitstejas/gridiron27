@@ -143,14 +143,38 @@ export function buildStadium(renderer, home, away) {
   const clearTurfWear = () => { twG.globalCompositeOperation = 'source-over'; twG.fillStyle = '#000'; twG.fillRect(0, 0, twC.width, twC.height); twTex.needsUpdate = true; };
   clearTurfWear();
   let twDirty = false, twT = 0;
+  // O14: puddles in rain. A low-res value-noise mask (4 px a yard, R = height of the water table; puddle where it passes PUD_LO..PUD_HI),
+  // biased toward the middle of the field (trampled, between the hashes) and the sidelines (the crown of the field drains there).
+  // The same array answers puddleAt(x, z) for the footstep splashes, so what splashes is what shows.
+  const PD_PX = 4, PD_W = Math.round(FX * 2 * PD_PX), PD_H = Math.round(FZ * 2 * PD_PX), PUD_LO = 0.625, PUD_HI = 0.67;
+  const pdData = new Uint8Array(PD_W * PD_H * 4), pdVal = new Float32Array(PD_W * PD_H);
+  const pdTex = new THREE.DataTexture(pdData, PD_W, PD_H, THREE.RGBAFormat);
+  pdTex.magFilter = pdTex.minFilter = THREE.LinearFilter; pdTex.colorSpace = THREE.NoColorSpace; pdTex.flipY = false; pdTex.needsUpdate = true;
+  const uPud = { value: 0 }, uPudSky = { value: new THREE.Color(0.55, 0.62, 0.7) };
+  let pdBuilt = false;
+  const buildPuddles = () => {
+    pdBuilt = true;
+    const hs = (x, y) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+    const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      return (hs(ix, iy) * (1 - u) + hs(ix + 1, iy) * u) * (1 - v) + (hs(ix, iy + 1) * (1 - u) + hs(ix + 1, iy + 1) * u) * v; };
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let j = 0; j < PD_H; j++) for (let i = 0; i < PD_W; i++) {
+      const x = (i + 0.5) / PD_PX - FX, z = (j + 0.5) / PD_PX - FZ, az = Math.abs(z);
+      let v = vn(x / 11 + 3.1, z / 11 + 7.7) * 0.6 + vn(x / 4.2 + 11.3, z / 4.2 + 2.9) * 0.28 + vn(x / 1.6 + 5.1, z / 1.6 + 9.3) * 0.12;
+      v += 0.09 * (1 - sm(0, 5, az)) + 0.13 * sm(15, 24, az); // between the hashes, near the sidelines
+      v = Math.min(1, Math.max(0, v));
+      pdVal[j * PD_W + i] = v; pdData[(j * PD_W + i) * 4] = Math.round(v * 255); pdData[(j * PD_W + i) * 4 + 3] = 255;
+    }
+    pdTex.needsUpdate = true;
+  };
   fieldMat.onBeforeCompile = (sh) => {
     sh.uniforms.tDetail = { value: detail };
     sh.uniforms.uPool = uPool; sh.uniforms.uCloudSh = uCloudSh;
-    sh.uniforms.tWear = uWear; sh.uniforms.uWearK = uWearK;
+    sh.uniforms.tWear = uWear; sh.uniforms.uWearK = uWearK; sh.uniforms.tPud = { value: pdTex }; sh.uniforms.uPud = uPud; sh.uniforms.uPudSky = uPudSky;
     sh.uniforms.uWearHalf = { value: new THREE.Vector2(FX, FZ) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform vec2 uWearHalf;\nuniform vec2 uCloudSh;\nfloat cH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat cN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1.0, 0.0)), f.x), mix(cH(i + vec2(0.0, 1.0)), cH(i + vec2(1.0, 1.0)), f.x), f.y); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform sampler2D tPud; uniform float uPud; uniform vec3 uPudSky;\nuniform vec2 uWearHalf;\nuniform vec2 uCloudSh;\nfloat cH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat cN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1.0, 0.0)), f.x), mix(cH(i + vec2(0.0, 1.0)), cH(i + vec2(1.0, 1.0)), f.x), f.y); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dGrain = texture2D(tDetail, vGW.xz * 0.45).r * 0.6 + texture2D(tDetail, vGW.xz * 0.11 + 0.37).r * 0.4;
         float onGrass = step(abs(vGW.z), 26.6) * step(abs(vGW.x), 49.9);
@@ -190,9 +214,27 @@ export function buildStadium(renderer, home, away) {
         vec3 wTint = mix(vec3(0.74, 0.66, 0.5), vec3(0.8, 0.82, 0.82), uWearK.y);
         wTint = mix(wTint, vec3(0.5, 0.4, 0.3), uWearK.z * (1.0 - uWearK.y));
         diffuseColor.rgb *= mix(vec3(1.0), wTint, clamp(wearK * 0.62 * (1.0 + 0.4 * uWearK.z), 0.0, 0.7) * grainK);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.13, 0.08) * (1.0 - 0.3 * uWearK.z), divK * 0.75 * grainK);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.13, 0.08) * (1.0 - 0.3 * uWearK.z), divK * 0.75 * grainK);
+        // O14 puddles: standing water is dark and still (see the normal / roughness / emissive chunks below).
+        float pud = 0.0;
+        if (uPud > 0.0) {
+          float pv = texture2D(tPud, vec2(wUv.x, 1.0 - wUv.y)).r + (texture2D(tDetail, vGW.xz * 0.33).r - 0.5) * 0.07;
+          pud = smoothstep(${PUD_LO.toFixed(2)}, ${PUD_HI.toFixed(2)}, pv) * uPud * step(abs(vGW.z), 26.6) * step(abs(vGW.x), 59.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.4, 0.45, 0.5), pud * 0.85);
+        }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor * (1.0 - 0.45 * uWearK.z * wearK) + 0.06 * wearK + 0.1 * divK, 0.2, 1.0);`);
+        roughnessFactor = clamp(roughnessFactor * (1.0 - 0.45 * uWearK.z * wearK) + 0.06 * wearK + 0.1 * divK, 0.2, 1.0);
+        roughnessFactor = mix(roughnessFactor, 0.045, pud);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(mix(normal, nonPerturbedNormal, pud * 0.92)); // the surface of the water is flat`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (pud > 0.0) {
+          // A fake mirror: the sky / lights show in the water more at grazing angles (the field has no environment map of its own).
+          vec3 pvd = normalize(cameraPosition - vGW);
+          float fres = 0.1 + 0.9 * pow(1.0 - clamp(pvd.y, 0.0, 1.0), 2.5);
+          float ripple = texture2D(tDetail, vGW.xz * 0.21 + uPud * 0.0).r;
+          totalEmissiveRadiance += uPudSky * pud * fres * (0.17 + 0.12 * ripple);
+        }`);
   };
   const field = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), fieldMat);
   field.rotation.x = -Math.PI / 2;
@@ -300,13 +342,13 @@ export function buildStadium(renderer, home, away) {
     if (r === RIBBON_ROW) continue;
     for (let x = -WALL_X - off + 1; x < WALL_X + off - 1; x += 0.95) {
       if (gap(x, r)) continue;
-      seatPositions.push([x, y, WALL_Z + off + 0.45, 0]);
-      seatPositions.push([x, y, -(WALL_Z + off + 0.45), Math.PI]);
+      seatPositions.push([x, y, WALL_Z + off + 0.45, 0, r]);
+      seatPositions.push([x, y, -(WALL_Z + off + 0.45), Math.PI, r]);
     }
     for (let z = -WALL_Z - off + 1; z < WALL_Z + off - 1; z += 0.95) {
       if (gap(z, r)) continue;
-      seatPositions.push([WALL_X + off + 0.45, y, z, Math.PI / 2]);
-      seatPositions.push([-(WALL_X + off + 0.45), y, z, -Math.PI / 2]);
+      seatPositions.push([WALL_X + off + 0.45, y, z, Math.PI / 2, r]);
+      seatPositions.push([-(WALL_X + off + 0.45), y, z, -Math.PI / 2, r]);
     }
   }
   // Back wall / rim of the bowl.
@@ -441,7 +483,7 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
@@ -449,9 +491,10 @@ export function buildStadium(renderer, home, away) {
     shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
     shader.uniforms.uFlash = crowdUniforms.uFlash;
     shader.uniforms.uWinter = crowdUniforms.uWinter;
+    shader.uniforms.uThin = crowdUniforms.uThin;
     shader.uniforms.uWave = crowdUniforms.uWave;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform vec4 uWave;\nattribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform vec4 uWave;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = float(gl_InstanceID) * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
@@ -491,7 +534,9 @@ export function buildStadium(renderer, home, away) {
         }
         transformed.y += bob * (0.05 + uExcite * 0.55) * step(0.35, h + uExcite * 0.6);
         // A little sway at the shoulders so rows don't move in lockstep.
-        transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;`);
+        transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;
+        // O9: in a late blowout the upper deck empties: each upper-deck fan has his own moment to leave (uThin = share gone, eased).
+        transformed *= 1.0 - aUp * smoothstep(0.0, 0.06, uThin * 0.8 - fract(h * 23.7));`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uTime; uniform float uWinter; varying float vHead; varying float vH;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -518,6 +563,9 @@ export function buildStadium(renderer, home, away) {
   const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, seatPositions.length);
   const homeAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1);
   crowdGeo.setAttribute('aHome', homeAttr);
+  const upAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1); // 1 = upper deck (O9)
+  crowdGeo.setAttribute('aUp', upAttr);
+  for (let i = 0; i < seatPositions.length; i++) upAttr.array[i] = seatPositions[i][4] > RIBBON_ROW ? 1 : 0;
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
@@ -555,8 +603,96 @@ export function buildStadium(renderer, home, away) {
   }
   crowd.frustumCulled = false;
   group.add(crowd);
-  let towelWant = 0, flashK = 0;
+  let towelWant = 0, flashK = 0, thinWant = 0;
   const fanCount = seatPositions.length;
+
+  // O8: hand-held signs. About 330 fans hold a poster board on a stick (one instanced mesh, one draw call, ~4 tris each); the pictures are
+  // cells of one canvas atlas (4 x 4 cells of 256 x 128, repainted with the home team's colors and city). Held low in front of the chest,
+  // thrown up as the crowd's excitement rises (each sign has its own moment); upper-deck signs go with their fans in a blowout (O9).
+  const SG_COLS = 4, SG_ROWS = 4, SG_W = 256, SG_H = 128;
+  const sgC = document.createElement('canvas'); sgC.width = SG_COLS * SG_W; sgC.height = SG_ROWS * SG_H;
+  const sgTex = new THREE.CanvasTexture(sgC);
+  sgTex.colorSpace = THREE.SRGBColorSpace; sgTex.anisotropy = 4;
+  const paintSigns = (h) => {
+    const g = sgC.getContext('2d');
+    const P = h.colors.primary, S = h.colors.secondary || '#f2f2f2', city = (h.city || 'HOME').toUpperCase(), nick = (h.name || 'TEAM').toUpperCase();
+    const font = (px) => `700 ${px}px Oswald, "Saira Condensed", Impact, sans-serif`;
+    const fit = (txt, cx, cy, w, hgt, fg) => { // one line of block letters shrunk to fit the cell
+      let px = hgt; g.font = font(px);
+      while (g.measureText(txt).width > w && px > 14) { px -= 4; g.font = font(px); }
+      g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cx, cy + px * 0.04);
+    };
+    // [background, text color, lines]
+    const dark = (c) => new THREE.Color(c).getHSL({}).l < 0.5;
+    const on = (bg) => (dark(bg) ? '#ffffff' : '#14161a');
+    const defs = [
+      ['#ffffff', P, ['DEFENSE']], ['#fff3a8', '#1b1d22', ["LET'S GO", nick]], ['#ffffff', P, ['#1']], 'fence',
+      [P, on(P), [city]], [S, on(S), ['GO ' + nick]], ['#ffffff', '#c8201e', ['TOUCHDOWN']], ['#1b1d22', '#ffd23a', ['LOUDER']],
+      ['#ffffff', P, ['HI MOM']], [P, on(P), ['WE BELIEVE']], ['#9fd3ff', '#10243d', ['RUN IT']], ['#ffffff', '#1b1d22', ['THROW IT']],
+      [S, on(S), [city, 'FOREVER']], ['#ffffff', '#c8201e', ['BLITZ']], ['#2b6cb0', '#ffffff', ['MAKE SOME', 'NOISE']], ['#ffe14a', '#1b1d22', ['HOME', 'TURF']],
+    ];
+    defs.forEach((d, i) => {
+      const x0 = (i % SG_COLS) * SG_W, y0 = Math.floor(i / SG_COLS) * SG_H;
+      g.save(); g.beginPath(); g.rect(x0, y0, SG_W, SG_H); g.clip();
+      if (d === 'fence') { // a big D and a picket fence: DE-FENCE
+        g.fillStyle = '#ffffff'; g.fillRect(x0, y0, SG_W, SG_H);
+        g.font = font(124); g.fillStyle = P; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('D', x0 + 62, y0 + 70);
+        g.fillStyle = '#2a2d33';
+        for (let k = 0; k < 5; k++) { const fx = x0 + 128 + k * 24; g.beginPath(); g.moveTo(fx, y0 + 30); g.lineTo(fx + 10, y0 + 18); g.lineTo(fx + 20, y0 + 30); g.lineTo(fx + 20, y0 + 112); g.lineTo(fx, y0 + 112); g.closePath(); g.fill(); }
+        g.fillRect(x0 + 124, y0 + 52, 122, 9); g.fillRect(x0 + 124, y0 + 86, 122, 9);
+      } else {
+        g.fillStyle = d[0]; g.fillRect(x0, y0, SG_W, SG_H);
+        g.strokeStyle = d[1]; g.lineWidth = 6; g.globalAlpha = 0.55; g.strokeRect(x0 + 5, y0 + 5, SG_W - 10, SG_H - 10); g.globalAlpha = 1;
+        const lines = d[2], lh = (SG_H - 24) / lines.length;
+        lines.forEach((t, k) => fit(t, x0 + SG_W / 2, y0 + 12 + lh * (k + 0.5), SG_W - 28, lh * 0.9, d[1]));
+      }
+      g.restore();
+    });
+    sgTex.needsUpdate = true;
+  };
+  const SG_SLOTS = 16;
+  const sgPlane = new THREE.PlaneGeometry(1.3, 0.65).rotateY(Math.PI).translate(0, 0.55, -0.26); // faces the field (the fans' local -z)
+  const sgStick = new THREE.PlaneGeometry(0.05, 0.9).translate(0, 0.0, -0.265);
+  const sgTag = (g, stick) => { g.setAttribute('aStick', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(stick), 1)); return g; };
+  const signGeo = mergeGeometries([sgTag(sgPlane, 0), sgTag(sgStick, 1)]);
+  const signMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  signMat.onBeforeCompile = (sh) => {
+    sh.uniforms.tSigns = { value: sgTex }; sh.uniforms.uTime = crowdUniforms.uTime; sh.uniforms.uExcite = crowdUniforms.uExcite; sh.uniforms.uThin = crowdUniforms.uThin;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uThin;\nattribute vec4 aRect; attribute vec2 aFan; attribute float aStick; varying vec2 vSg; varying float vStick;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vSg = aRect.xy + uv * aRect.zw; vStick = aStick;
+        float sh = fract(sin(aFan.x * 12.9898) * 43758.5453);         // the fan's own hash, as in the crowd shader
+        float sr = fract(sh * 7.7);
+        // Held low at the chest, thrown up as the crowd rises (each sign has its own moment), a little wave once up.
+        float up = smoothstep(0.22 + 0.32 * sr, 0.5 + 0.32 * sr, uExcite);
+        transformed.y += up * 0.62 + 0.05 * up * sin(uTime * (3.0 + 2.0 * sr) + sh * 40.0);
+        transformed.x += sin(uTime * (1.3 + sh) + sh * 20.0) * 0.03 + up * sin(uTime * (2.5 + sr) + sh * 9.0) * 0.06 * (transformed.y);
+        transformed *= 1.0 - aFan.y * smoothstep(0.0, 0.06, uThin * 0.8 - fract(sh * 23.7));`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tSigns; varying vec2 vSg; varying float vStick;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb *= vStick > 0.5 ? vec3(0.42, 0.32, 0.22) : texture2D(tSigns, vSg).rgb;`);
+  };
+  const signPick = [];
+  { let ss = 4242; const sr = () => ((ss = (ss * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < seatPositions.length; i++) {
+      const r = seatPositions[i][4];
+      const pr = r < 7 ? 0.039 : r > RIBBON_ROW ? 0.0155 : 0.0215; // thickest where the cameras look: the lower rows
+      if (sr() < pr && signPick.length < 400) signPick.push([i, Math.floor(sr() * SG_SLOTS)]);
+    } }
+  const signs = new THREE.InstancedMesh(signGeo, signMat, Math.max(1, signPick.length));
+  { const rect = new Float32Array(signPick.length * 4), fan = new Float32Array(signPick.length * 2), mm = new THREE.Matrix4();
+    signPick.forEach(([fi, slot], k) => {
+      crowd.getMatrixAt(fi, mm); signs.setMatrixAt(k, mm);
+      rect.set([(slot % SG_COLS) / SG_COLS, 1 - (Math.floor(slot / SG_COLS) + 1) / SG_ROWS, 1 / SG_COLS, 1 / SG_ROWS], k * 4);
+      fan.set([fi, seatPositions[fi][4] > RIBBON_ROW ? 1 : 0], k * 2);
+    });
+    signGeo.setAttribute('aRect', new THREE.InstancedBufferAttribute(rect, 4));
+    signGeo.setAttribute('aFan', new THREE.InstancedBufferAttribute(fan, 2)); }
+  signs.count = signPick.length;
+  signs.frustumCulled = false;
+  group.add(signs);
 
   // Light towers on the rim with emissive banks.
   const towerMat = new THREE.MeshLambertMaterial({ color: 0x555b66 });
@@ -790,7 +926,21 @@ export function buildStadium(renderer, home, away) {
   wearC.width = Math.round(FX * 2 * WEAR_PX); wearC.height = Math.round(FZ * 2 * WEAR_PX);
   const wearG = wearC.getContext('2d');
   const wearTex = new THREE.CanvasTexture(wearC);
-  const clearWear = () => { wearG.globalCompositeOperation = 'source-over'; wearG.fillStyle = '#fff'; wearG.fillRect(0, 0, wearC.width, wearC.height); wearTex.needsUpdate = true; };
+  // O15: the grounds crew has brushed the painted lines: the snow's alpha is low along every yard line, hash mark, goal line and
+  // sideline (a gray stripe just wider than the paint, ~9% of the snow left), so the lines read through a snowed-in field.
+  const brushLines = () => {
+    const X = (x) => (x + FX) * WEAR_PX, Z = (z) => (z + FZ) * WEAR_PX, HZ = 3.08, HW = 26.67;
+    wearG.fillStyle = '#181818';
+    for (let x = -50; x <= 50; x += 5) { const w = Math.abs(x) === 50 ? 0.42 : 0.26; wearG.fillRect(X(x) - (w * WEAR_PX) / 2, Z(-HW), w * WEAR_PX, HW * 2 * WEAR_PX); }
+    for (let x = -49; x <= 49; x++) {
+      if (x % 5 === 0) continue;
+      for (const zc of [-HZ, HZ, -(HW - 0.66), HW - 0.66]) wearG.fillRect(X(x) - 0.12 * WEAR_PX, Z(zc) - 0.42 * WEAR_PX, 0.24 * WEAR_PX, 0.84 * WEAR_PX);
+    }
+    // the 2-yd white border: sidelines and end lines (the paint is a solid band there)
+    wearG.fillRect(X(-62), Z(-HW - 2), 124 * WEAR_PX, 2 * WEAR_PX); wearG.fillRect(X(-62), Z(HW), 124 * WEAR_PX, 2 * WEAR_PX);
+    wearG.fillRect(X(-62), Z(-HW - 2), 2 * WEAR_PX, (HW * 2 + 4) * WEAR_PX); wearG.fillRect(X(60), Z(-HW - 2), 2 * WEAR_PX, (HW * 2 + 4) * WEAR_PX);
+  };
+  const clearWear = () => { wearG.globalCompositeOperation = 'source-over'; wearG.fillStyle = '#fff'; wearG.fillRect(0, 0, wearC.width, wearC.height); brushLines(); wearTex.needsUpdate = true; };
   clearWear();
   let wearDirty = false, wearT = 0;
   const snow = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), new THREE.MeshLambertMaterial({ map: snowTex, alphaMap: wearTex, transparent: true, opacity: 0.32, depthWrite: false }));
@@ -804,7 +954,7 @@ export function buildStadium(renderer, home, away) {
 
   let dim = 1;
   const seatBase = standMat.color.clone();
-  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); };
+  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); };
   return {
     group,
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).
@@ -814,7 +964,7 @@ export function buildStadium(renderer, home, away) {
     glow,
     snow,
     setTeams: (h, a, opts) => {
-      setTeams(h, a, opts); fillCrowdColors(h, a); paintRibbon(h, a); sideline.setTeams(h, a);
+      setTeams(h, a, opts); fillCrowdColors(h, a); paintSigns(h); paintRibbon(h, a); sideline.setTeams(h, a);
       pressBandMat.color.set(h.colors.primary);
       padMat.color.set(h.colors.primary); paintBanners(h);
       // Seats: the stadium creator's color, else a dark tint of the home color.
@@ -846,6 +996,15 @@ export function buildStadium(renderer, home, away) {
       flareU.uPx.value = 0.5 * h;
     },
     /** Surface + weather for the wear look: artificial turf wears lightly (scuffs), rain / snow mud makes it dark and wet. */
+    /** O14: puddles on / off (k 0..1) and the sky color they mirror. Built once, on the first wet game. */
+    setPuddles(k, sky) { if (k > 0 && !pdBuilt) buildPuddles(); uPud.value = k; if (sky) uPudSky.value.copy(sky); },
+    /** O14: how much standing water is at world (x, z), 0..1 (0 when it's dry); the splash code asks. */
+    puddleAt(x, z) {
+      if (uPud.value <= 0 || !pdBuilt || Math.abs(z) > 26.6 || Math.abs(x) > 59) return 0;
+      const i = Math.min(PD_W - 1, Math.max(0, Math.floor((x + FX) * PD_PX))), j = Math.min(PD_H - 1, Math.max(0, Math.floor((z + FZ) * PD_PX)));
+      const t = Math.min(1, Math.max(0, (pdVal[j * PD_W + i] - PUD_LO) / (PUD_HI - PUD_LO)));
+      return t * t * (3 - 2 * t) * uPud.value;
+    },
     setTurfSurface(surface, wet) { const art = surface === 'turf' ? 1 : 0; uWearK.value.set(art ? 0.35 : 1, art, wet ? 1 : 0, 0); },
     /** Wear at world (x, z): r = radius (yd), k = trample (0..1), d = divot amount (0..1). Strokes add up. */
     wearTurf(x, z, r = 0.8, k = 0.03, d = 0) {
@@ -892,6 +1051,7 @@ export function buildStadium(renderer, home, away) {
       if (crowdUniforms.uWave.value.w > 0) { // the ripple spreads (about 3 s across the bowl) and fades
         const w = crowdUniforms.uWave.value; w.z += dt / 3.2; w.w = Math.max(0, w.w - dt / 4.5);
       }
+      crowdUniforms.uThin.value += (thinWant - crowdUniforms.uThin.value) * Math.min(1, dt * 0.4);
       crowdUniforms.uTowel.value += (towelWant - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
       // Flashes: a trickle under the lights, a storm when the place goes wild (~flashBase .. ~70 a second over the bowl).
       const ex = crowdUniforms.uExcite.value;
@@ -904,5 +1064,9 @@ export function buildStadium(renderer, home, away) {
     crowdWave(x, z = 0) { crowdUniforms.uWave.value.set(x, z, 0, 1); },
     /** Rally towels out (1) or away (0): eased, fans join in one by one. */
     setTowels(k) { towelWant = k; },
+    /** O9: the upper deck thins out in a late blowout (0 = full .. 1 = most of the deck has gone home); eased. */
+    setBlowout(k) { thinWant = k; },
+    get thin() { return crowdUniforms.uThin.value; }, // dev check
+    get signCount() { return signs.count; },
   };
 }

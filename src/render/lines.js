@@ -63,11 +63,15 @@ export class FieldLines {
     c.group.visible = losX !== null && firstX !== null && Math.abs(firstX) < 50;
     if (!c.group.visible) return;
     // The back pole marks where the series started (10 yds behind the line to gain), the box the line of scrimmage. Each
-    // moves at a walking pace with its crew member (presentation.js chainMan), so a new set of downs is carried up the
+    // moves at a walking pace (a jog when far) with its crew member (presentation.js chainMan), so a new set of downs is carried up the
     // sideline; a jump of 30+ yds (a turnover, a kick) just appears there.
     const backX = firstX + Math.sign(losX - firstX || 1) * 10;
     const now = performance.now(), dt = Math.min(0.1, (now - (c.t ?? now)) / 1000); c.t = now;
-    const walk = (from, to) => (Math.abs(to - from) > 30 ? to : from + Math.max(-3 * dt, Math.min(3 * dt, (to - from) * (1 - Math.exp(-dt * 5)))));
+    // N15: a walk for a few yards, a jog (up to 7.5 yd/s) when the new spot is far (after a 10+ yd gain).
+    const walk = (from, to) => {
+      const d = to - from, cap = Math.min(7.5, Math.max(3, 3 + (Math.abs(d) - 4) * 0.8));
+      return Math.abs(d) > 30 ? to : from + Math.max(-cap * dt, Math.min(cap * dt, d * (1 - Math.exp(-dt * 5))));
+    };
     c.lx = walk(c.lx, losX); c.fx = walk(c.fx, firstX); c.bx = walk(c.bx ?? backX, backX);
     c.back.position.x = c.bx; c.front.position.x = c.fx; c.box.position.x = c.lx;
     c.chain.position.x = (c.bx + c.fx) / 2; c.chain.scale.x = Math.max(0.1, Math.abs(c.fx - c.bx));

@@ -98,7 +98,7 @@ export class GameRenderer {
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
     this.breath = new Breath(scene); // breath vapor in snow games
-    this.spray = new TurfSpray(scene); // turf kicked up by cuts and tackles
+    this.spray = new TurfSpray(scene); this.spray.puddleAt = (x, z) => this.stadium?.puddleAt?.(x, z) || 0; // turf kicked up by cuts and tackles
 
     this.ball = makeBall(); // pointed leather ball with laces (render/ball.js)
     this.ball.castShadow = true;
@@ -283,6 +283,7 @@ export class GameRenderer {
     this.stadium.clearSnowWear?.(); this._wear?.clear();
     this.stadium.clearTurfWear?.(); this._twear?.clear(); this._twSim = null; // and fresh turf
     this.stadium.setTurfSurface?.(this._surface, c.type === 'rain' || c.type === 'snow'); // a fresh, untouched snow field each game
+    this.stadium.setPuddles?.(c.type === 'rain' ? 1 : 0, this.scene.fog?.color && this.scene.fog.color.clone().lerp(new THREE.Color(1, 1, 1), 0.3)); // O14: standing water in rain games, mirroring the (grey) sky
     this.stadium.setFlashes?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.45 : 0); // camera flashes in the stands
     // Shadow look per time: [key elevation (rad), PCF blur radius, darkness]. A midday sun is high (short shadows) and soft-edged
     // through the haze; dusk is low and crisper; night floodlights from many banks give short, soft, lighter shadows.

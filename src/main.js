@@ -845,6 +845,8 @@ let turnCut = null, aerialKey = null, faceN = 0, faceFor = null, thirdFor = null
 const gfxOk = () => !!session && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game';
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
 let finalCut = null;
+// Pyro only after dark, at a home stadium, in a game someone is watching at normal speed.
+const pyroOk = () => renderer.cond?.time && renderer.cond.time !== 'day' && !session?.settings?.neutral && !session?.fast && !session?.practice && speed <= 1.5;
 const FINAL_CUT = 3.0;
 /** Cinematic cuts only in a game with a human at normal speed (never fast / sped-up / practice / watched / online). */
 function cutsOk() {
@@ -987,8 +989,9 @@ function flagGestures(e) {
   if (t === 'dpi') o = sim.players[sim.ball.intended]?.team !== p.team ? sim.players[sim.ball.intended] : near(3);
   else if (t === 'holding_off' || t === 'holding_def') o = eg ? (eg.b === p ? eg.d : eg.b) : near(2.5);
   else if (t === 'roughing') o = near(4);
+  else if (t === 'facemask_def' || t === 'facemask_off') o = near(2.2);
   if (!o || o.team === p.team) return;
-  G(p.id, t === 'roughing' ? 'shove' : t === 'dpi' ? 'grab' : 'wrap', o.id);
+  G(p.id, t === 'roughing' ? 'shove' : t === 'dpi' ? 'grab' : t.startsWith('facemask') ? 'mask' : 'wrap', o.id);
   if (t !== 'holding_off' && t !== 'holding_def') G(o.id, 'jolt');
 }
 
@@ -1098,6 +1101,9 @@ function onSessionEvent(e) {
     }
     if (e.kind === 'score' && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && !session.fast && !session.practice && speed <= 1.5)
       tdCut = { t: 3.0, side: Math.sign(session.sim?.ball.x || 1) || 1 };
+    // T4: home touchdowns after dark fire the flame cannons on the end-zone wall the score came at.
+    if (e.kind === 'score' && session.match.lastScore?.team === 0 && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && pyroOk())
+      renderer.pyro.flames(Math.sign(session.sim?.ball.x || 1) || 1);
     if (e.kind === 'drive' && e.drive && gfxOk()) { // X2: the drive that just ended, over its team's end of the scorebug
       const d = e.drive;
       hud.stripNote(d.team, 'DRIVE', `${d.plays} PLAY${d.plays === 1 ? '' : 'S'}   ${d.yards} YDS   ${clockText(d.secs)}   ${String(d.result).toUpperCase()}`, 6.5);
@@ -1204,6 +1210,8 @@ function onSessionEvent(e) {
       const w = session.match.winner;
       finalCut = { t: 0, excite: w === null || w === undefined ? 0.6 : session.humanTeams.includes(w) ? 1 : 0.4 };
       renderer.lightShow(FINAL_CUT);
+      // T6: a home win at night ends under fireworks in the home colors (not in a dome).
+      if (w === 0 && pyroOk() && session.teams[0].stadium?.roof !== 'dome') renderer.pyro.fireworks([session.teams[0].primary, session.teams[0].secondary, '#ffffff'], FINAL_CUT + 3);
     }
     breakCut = null; tdCut = null;
     app = 'over';

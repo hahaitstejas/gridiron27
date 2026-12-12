@@ -25,7 +25,8 @@ export const COL_FLEX = 72; // 3 texels of joint bend (players.js `flex`, 0..1):
 export const COL_STYLE = 75; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
 export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
 export const COL_STYLE3 = 77; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
-export const TEX_W = 78;
+export const COL_STYLE4 = 78; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
+export const TEX_W = 79;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
@@ -268,12 +269,20 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       vec2 d = q.xz - vec2(0.0, 0.07);
       d.x *= 1.0 + 0.32 * nw;
       if (d.y < 0.0) d.y *= 1.0 + 0.85 * nw;
+      // Neck roll / cowboy collar (plan U6): a padded ring round the back and sides of the neck, just above the collar.
+      float nr = mod(floor(texelFetch(boneTex, ivec2(${COL_STYLE4}, gl_InstanceID + uRowOff), 0).x / 2.0), 2.0);
+      d *= 1.0 + 0.3 * nr * step(4.5, aRegion) * step(aRegion, 5.5) * step(uShell, 0.0) * smoothstep(0.035, 0.0, abs(p.y - 1.845)) * smoothstep(0.03, -0.04, d.y) * smoothstep(0.12, 0.09, length(d));
       q.xz = vec2(0.0, 0.07) + d;
     }
     // Elbow pad: a padded sleeve around the elbow (a little bulk on the arm tube) for players who wear one.
     if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
       float gear = texelFetch(boneTex, ivec2(${COL_GEAR}, gl_InstanceID + uRowOff), 0).w;
       if (gear > 0.0) q += nrm * inversesqrt(max(dot(nrm, nrm), 1e-8)) * 0.011 * gear * smoothstep(0.075, 0.05, abs(p.y - uElbowY + 0.01));
+    }
+    // Knee brace (plan U8): a hinged sleeve over the pants at the knee, a centimetre of bulk.
+    if (aRegion > 1.5 && aRegion < 2.5 && uShell <= 0.0) {
+      float kb = mod(floor(texelFetch(boneTex, ivec2(${COL_STYLE4}, gl_InstanceID + uRowOff), 0).x / 4.0), 2.0);
+      if (kb > 0.5) q += nrm * inversesqrt(max(dot(nrm, nrm), 1e-8)) * 0.011 * smoothstep(0.085, 0.06, abs(p.y - uRegY.w - 0.07));
     }
     if (aRegion < 1.5) {
       // Shoulder pads (plan J8): the pad's outer edge lifts and swings out when the arm is raised (COL_FLEX + 2: arm raise L, R).
@@ -295,6 +304,11 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       // The jersey is tucked in: a little fuller over the chest, snug at the belt (looseness at the hem flared it into a skirt).
       if (aPart < 0.5) cl = 0.007 + 0.005 * smoothstep(uRegY.x + 0.12, uRegY.x + 0.35, p.y);
       else if (aPart < 1.5) cl = 0.010 + 0.009 * smoothstep(uRegY.y + 0.18, uRegY.y - 0.02, p.y);
+      // Shoulder pad tops are stretched tight (plan U1): thinner cloth there.
+      cl *= 1.0 - 0.5 * smoothstep(1.55, 1.65, p.y) * smoothstep(0.3, 0.7, normalize(nrm).y);
+      // Rib protector (plan U9): a stiff plate under one side of the jersey below the arm.
+      vec4 s4 = texelFetch(boneTex, ivec2(${COL_STYLE4}, gl_InstanceID + uRowOff), 0);
+      if (mod(floor(s4.x / 8.0), 2.0) > 0.5 && aRegion < 0.5) cl += 0.014 * smoothstep(0.1, 0.16, p.x * s4.y) * smoothstep(1.16, 1.24, p.y) * smoothstep(1.44, 1.36, p.y);
       q += normalize(nrm) * cl * uShell;
     }
     return q;
@@ -355,6 +369,11 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         else if (part == 2) { region = y > uRegY.w ? 2 : (y > uShoeY ? 4 : 8); float d = uRegY.w - y; band = region == 4 && ((d > 0.05 && d < 0.066) || (d > 0.08 && d < 0.096)); }
         else region = y > uCollarY - 0.03 ? 5 : 0; // the head part's lowest ring is the collar
       }
+      // Per-player extras (COL_STYLE4): bit 1 sagging socks (plan U4): the sock top rolled down, bare shin above it.
+      vec4 s4 = tex(${COL_STYLE4});
+      float sag = mod(floor(s4.x), 2.0) * 0.11;
+      bool sagRim = sag > 0.0 && region == 4 && vBindY < uRegY.w - sag + 0.012 && vBindY > uRegY.w - sag - 0.004;
+      if (sag > 0.0 && region == 4 && vBindY > uRegY.w - sag) region = 5;
       // Layers: the shell is only the jersey and sleeves (cut per pixel at the real hem, cuff and neck); the plain body hides
       // those zones behind a dark undershirt, so the arm shows inside the sleeve and a gap at the hem reads as depth.
       bool underLayer = false;
@@ -363,6 +382,21 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       vec3 col = tex(${COL_COLORS} + region).rgb;
       if (underLayer) col *= 0.5;
       // Sleeve and sock stripes in the trim color (the pants stripe's), when it differs from the base.
+      if (sagRim) col *= 0.55;
+      // Jersey cloth stretched tight over the shoulder-pad tops (plan U1): a lighter, glossier sheen there.
+      if ((region == 0 || region == 1) && !underLayer) col *= 1.0 + 0.09 * smoothstep(1.56, 1.64, vBindY) * smoothstep(0.35, 0.75, vBindN.y * inversesqrt(max(dot(vBindN, vBindN), 1e-8)));
+      // Neck roll (plan U6): dark padded collar round the back and sides of the neck.
+      if (region == 5 && mod(floor(s4.x / 2.0), 2.0) > 0.5 && abs(vBindY - 1.845) < 0.045 && abs(vBindX) < 0.14 && vBindN.z * inversesqrt(max(dot(vBindN, vBindN), 1e-8)) < 0.3) col = tex(${COL_COLORS}).rgb * 0.12 + 0.06;
+      // Knee brace (plan U8): dark sleeve with straps top and bottom and a metal hinge on each side of the knee.
+      if (region == 2 && mod(floor(s4.x / 4.0), 2.0) > 0.5) {
+        float ky = vBindY - uRegY.w - 0.07;
+        if (abs(ky) < 0.072) {
+          col = vec3(0.09);
+          col = mix(col, vec3(0.3), step(0.05, abs(ky)) * 0.8);
+          float hinge = step(0.85, abs(vBindN.x) * inversesqrt(max(dot(vBindN, vBindN), 1e-8))) * step(abs(ky), 0.04);
+          col = mix(col, vec3(0.62), hinge);
+        }
+      }
       if (band) { vec3 tc = tex(${COL_COLORS} + 3).rgb; if (distance(tc, col) > 0.08) col = tc; }
       // Arm sleeve with a printed pattern (Dec 2026, plan J7): some players who wear a sleeve (the wristband's color) have it run up the
       // forearm to just under the elbow, in that color, with a dark hem and a team-color design (COL_STYLE.w 1 = three thin rings,
@@ -419,7 +453,13 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           else if (depth < vee || depth < 0.022) col = trimC;
         }
         // Wrist tape: nearly everyone (not officials / coaches) wears a white band above the glove or bare hand, QBs included.
-        if (region == 6 && tex(${COL_FLAGS}).x < 0.5) { float d = y - uRegY.z; if (d > 0.004 && d < 0.05) col = vec3(0.92); }
+        if (region == 6 && tex(${COL_FLAGS}).x < 0.5) {
+          float d = y - uRegY.z, tp = s4.z; // plan U10: 0 plain, 1 pencilled marks, 2 two thin bands, 3 black tape
+          if (d > 0.004 && d < 0.05 && !(tp > 1.5 && tp < 2.5 && abs(d - 0.027) < 0.005)) {
+            col = tp > 2.5 ? vec3(0.07) : vec3(0.92);
+            if (tp > 0.5 && tp < 1.5) col = mix(col, vec3(0.1, 0.1, 0.16), 0.85 * step(0.62, fract(atan(vBindN.z, vBindN.x * sign(vBindX + 1e-5)) * 1.1 + d * 36.0)) * step(0.01, d) * step(d, 0.044));
+          }
+        }
         // Jersey mesh: a fine punched-hole pattern on the lower torso and sides (fades out where the holes are under a pixel).
         if (region == 0 && vBody.y > 0.0 && vBody.y < 0.5) {
           vec2 mp = vec2(vBody.x * 26.0, vBody.y * 70.0);

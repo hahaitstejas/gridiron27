@@ -15,6 +15,7 @@ import { CameraRig } from './camera.js';
 import { FieldLines } from './lines.js';
 import { Precipitation } from './weather.js';
 import { Breath } from './breath.js';
+import { Pyro } from './pyro.js';
 import { TurfSpray } from './spray.js';
 import { makeBall, makeTee } from './ball.js';
 import { Presentation } from './presentation.js';
@@ -99,6 +100,7 @@ export class GameRenderer {
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
     this.breath = new Breath(scene); // breath vapor in snow games
+    this.pyro = new Pyro(scene); // flame cannons / fireworks (T4-T6)
     this.spray = new TurfSpray(scene); this.spray.puddleAt = (x, z) => this.stadium?.puddleAt?.(x, z) || 0; // turf kicked up by cuts and tackles
 
     this.ball = makeBall(); // pointed leather ball with laces (render/ball.js)
@@ -304,6 +306,7 @@ export class GameRenderer {
     this.renderer.toneMappingExposure = look.exposure * EXPOSURE_K;
     this.precip.set(c.type, c.wind, c.holiday || null);
     this.breath.set(c);
+    this.pyro.clear(); this.pyro.setWind(c.wind);
     this.stadium.setWind?.(c.wind?.x || 0, c.wind?.z || 0);
     this.cond = c; this.spray.set(c, this._surface);
     this.baseExposure = look.exposure * EXPOSURE_K;
@@ -564,6 +567,8 @@ export class GameRenderer {
       u.uMax.value = 5.2 * (this.container.clientHeight * this.pixelRatio) / 1080;
     }
     const now = performance.now() / 1000;
+    if (this.pyro.live) { this.pyro.resize(this.renderer.domElement.height, cam.fov); this.pyro.update(Math.min(0.1, now - (this._pyT ?? now))); }
+    this._pyT = now;
     this.grade.uniforms.uTime.value = now;
     this.cameraFx(cam, now);
     this.stadium.sky.uTime.value = now % 100000; // cloud drift

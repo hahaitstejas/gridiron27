@@ -1974,3 +1974,10 @@ main.js tints prime / holiday packages; the ball's shadow shrinks and darkens as
 light banks as streaks; end zones keep more of the light pool; crowd heads turn toward the ball (`setBall`, `uBall`); a visiting-fans block
 in the +x/+z low corner (away colors, no towels); blowout fans walk up the steps before they vanish; rim flags and goalpost streamers
 flap with the wind (`setWind`, one cloth ShaderMaterial + one pole mesh).
+
+### Pyro and gear extras (Dec 12 2026, T4-T6 / U / W13)
+render/pyro.js `Pyro` (one Points pool, glow adds light, smoke is see-through grey; updated from `renderer.draw` only while live): `flames(side)`
+on the end-zone wall after a home touchdown, `fireworks(colors, secs)` over the bowl after a home win (not in domes); both only after dark,
+not neutral / fast / practice / sped up (main.js `pyroOk`). Check: `node tools/shots/pyro.mjs <dir>`. Gear (body.js `COL_STYLE4`, TEX_W 79):
+sagging socks, neck rolls, knee braces, rib protectors, wrist tape patterns; linemen's back towel (the towel part); `p.look.socks / neckRoll /
+kneeBrace / ribs / backTowel / tape` override. Face-mask fouls: the fouler's `mask` hold gesture, the target's `jolt` (main.js `flagGestures`).

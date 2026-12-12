@@ -34,6 +34,12 @@ await pg.evaluate(() => {
   setInterval(() => { for (const [p, x, z] of K.pins) { p.x = p.px = x; p.z = p.pz = z; } }, 4);
 });
 const SC = {
+  // mask:u (W13, u = seconds into the face-mask yank): a defender takes a runner's mask, the runner jolts back
+  mask: async (u) => pg.evaluate((u) => { const sim = __g27.session.sim; K.park(); const off = sim.offIdx; const W = (a, l) => sim.toWorld(a, l);
+    const rb = sim.players.find((q) => q.team === off && q.slot === 'RB'), d = sim.players.find((q) => q.team !== off && q.slot === 'MLB');
+    K.put(rb, 3, 0, 0); K.put(d, 4.2, 0, Math.PI); d.facing = d.pfacing = sim.dir > 0 ? Math.PI : 0; rb.anim = 'run'; d.anim = 'idle'; sim.state = 'live';
+    const G = (id, kind, tgt = -1) => { __g27.renderer.players.gesture(id, kind, sim, 0, 99, 0, tgt); __g27.renderer.players.gestures.get(id).t = u + 0.01; };
+    G(d.id, 'mask', rb.id); G(rb.id, 'jolt'); K.camL([4.7, 2.4, 1.6], [3.6, 0, 1.4]); }, u),
   // pump: u = progress through the 0.6 s fake
   pump: async (u) => pg.evaluate((u) => { const sim = __g27.session.sim; K.park(); const off = sim.offIdx; const qb = K.at('QB', 0, 20, 0, off); qb.task = { type: 'qb_pass', phase: 'set' };
     sim.ball.state = 'held'; sim.ball.carrier = qb.id; sim.passThrown = false; sim._pumpT = sim.t - u * 0.6; qb.anim = 'throw'; qb.animT = 0.12 + u * 0.6; K.cam([2.2, 1.7, 22.6], [0, 1.4, 20]); }, u),

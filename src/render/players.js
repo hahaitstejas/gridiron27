@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -438,7 +438,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_STYLE3, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_STYLE3, 0, 0, 0, 0); this.texel(i, COL_STYLE4, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -539,6 +539,17 @@ export class PlayerRenderer {
         if (ch < 55) { ac.set(cands[ch % cands.length]); any = Math.abs(ac.r + ac.g + ac.b - shoeC.r - shoeC.g - shoeC.b) > 0.45; }
         const tape = line && ch >= 55 && ch < 85;
         this.texel(i, COL_STYLE3, any ? ac.r : 0, any ? ac.g : 0, any ? ac.b : 0, (tape ? 1 : 0) + (p.pos === 'QB' || p.pos === 'C' ? 2 : 0));
+      }
+      // Extras (plan U4 / U6 / U8 / U9 / U10; body.js COL_STYLE4): sagging socks, neck roll, knee braces, rib protector, wrist tape pattern.
+      {
+        const xh = (n) => ((p.id * n) >>> 0) % 100, lk = p.look || {};
+        const backer = ['LB', 'OLB', 'MLB'].includes(p.pos), skillPos = ['WR', 'HB', 'TE', 'CB', 'FS', 'SS'].includes(p.pos);
+        const sag = lk.socks ? lk.socks === 'sag' : xh(2891336453) < (skillPos ? 30 : 10);
+        const roll = lk.neckRoll ?? ((line || backer) && xh(1911520717) < (line ? 20 : 30));
+        const brace = lk.kneeBrace ?? (line && xh(2654435769) < 25);
+        const rib = lk.ribs ?? (p.pos === 'QB' ? xh(1540483477) < 50 : ['HB', 'FB'].includes(p.pos) && xh(1540483477) < 30);
+        const tp = lk.tape ?? (xh(3039177861) < 55 ? 0 : 1 + xh(668265263) % 3);
+        this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (roll ? 2 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
       }
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(helmet));
@@ -1059,6 +1070,11 @@ export class PlayerRenderer {
         const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0)), dtn = Math.atan2(Math.sin(p.facing - (p.pfacing ?? p.facing)), Math.cos(p.facing - (p.pfacing ?? p.facing)));
         tw = cl(hips).multiply(trans(-0.13 * wide, 0.04, 0.165 * wide)).multiply(rotY(-0.55)).multiply(rotZ(-0.12 + Math.max(-0.7, Math.min(0.7, dtn * 6)) + Math.sin(time * 11 + i) * spd * 0.012))
           .multiply(rotX(0.08 - spd * 0.05 + Math.sin(time * 9 + i * 2) * spd * 0.02)).multiply(scaleM(0.85, 1.05, 1)); // on the front of the hip, not across the fly
+      }
+      // Hand towel hanging from the back of the belt (plan U7): about a third of the linemen; sways a little with speed.
+      else if ((p.look?.backTowel ?? (['T', 'G', 'C', 'DT', 'DE'].includes(p.pos) && ((p.id * 2654435761) >>> 0) % 100 < 35))) {
+        const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0));
+        tw = cl(hips).multiply(trans(0.07 * wide, 0.03, -0.2 * wide)).multiply(rotX(-0.12 - spd * 0.04 + Math.sin(time * 9 + i) * spd * 0.01)).multiply(rotY(Math.PI)).multiply(scaleM(1.0, 1.3, 1));
       }
       P.towel.setMatrixAt(i, tw);
       // Decals on both sides (the left one mirrored through x), a little behind the ear hole.
@@ -1658,11 +1674,15 @@ function applyGesture(pose, kind, t, dur, ang = 0, facing = 0) {
  *  hooked on his arm, tugging), 'wrap' (holding: both arms round him), 'shove' (roughing: a late two-hand push). */
 function holdGesture(pose, kind, t, dur, lx, lz) {
   const w = Math.min(1, t / 0.15, (dur - t) / 0.2);
-  if (w <= 0 || !(kind === 'grab' || kind === 'wrap' || kind === 'shove')) return;
+  if (w <= 0 || !(kind === 'grab' || kind === 'wrap' || kind === 'shove' || kind === 'mask')) return;
   const s = lx >= 0 ? 1 : 0, z = Math.max(0.25, lz);
   if (kind === 'grab') {
     pointArm(pose, s, lx, -0.25, z, 0.35 + Math.sin(t * 14) * 0.2, w);
     pose.lean += 0.15 * w; pose.twist += -Math.sign(lx || 1) * 0.2 * w;
+  } else if (kind === 'mask') { // W13: a hand hooks his face mask (head height), then yanks it down and back
+    const yank = Math.min(1, Math.max(0, (t - 0.25) / 0.3));
+    pointArm(pose, s, lx, 0.45 - 0.75 * yank, z - 0.45 * yank, 0.3 + 0.8 * yank, w);
+    pose.lean += (0.2 - 0.5 * yank) * w; pose.head += 0.25 * yank * w;
   } else if (kind === 'wrap') {
     for (let k = 0; k < 2; k++) pointArm(pose, k, lx + (k ? 0.3 : -0.3), -0.35, z * 0.8, 0.9, w);
     pose.lean += 0.18 * w; pose.crouch -= 0.05 * w;

@@ -1986,3 +1986,15 @@ orbit never showed): ~3 s orbit, then `POTG_CUT` 2.4 s pushing in on the player 
 Stadium (Dec 12): drum line (+x low stands, `drumTick`), sideline LED boards (`ledTex` = a clone of the ribbon canvas), rain sheets under the
 light banks at night (`setAtmos({ rain })`, faded when seen edge-on). Contact poses in players.js `accents`: pancake (run-block `eg.bal` 5+),
 backside cut block, stiff-armed defender falling back, a wider spin.
+
+### Batch 31 (Dec 12 2026, plan AA-AJ in docs/plan-2026-12-14-next100c.md)
+- Replays: auto replays freeze 0.7 s at the catch (`ReplayPlayer.catchTime`, AF1), draw a yellow telestrator line along the ball's trip on
+  15+ yd plays (`ballPath`, X13), and a play that opened on the pylon runs a second time from the Reverse angle (AF2, `r.second`).
+- Camera: a long count at the line eases the presnap shot up to 8% closer (`focus.count` = `presnapT - LINEUP_T`, AF6).
+- Stadium: team tunnels in each end wall (`tunnels`, the run-out starts at x = +-69.5; the open end of a horseshoe has none, AG1); a plain
+  airship circling day games (`airship`, hidden at night / in domes, AG3); plowed snowbanks against the walls in snow games (`snowbanks`,
+  `setCold`, AG9); heater steam drifts downwind (`sideline.setWind`, AG5).
+- Rookie difficulty: CPU -5 / human +3, CPU tackle -0.04 (AI1; human 9.5 yds/play vs Pro 6.6). `npm run sim` prints sacks after 4 s (~15-19%).
+- Poses: QB eyes through the read order, ball high stepping up, flat throwaways, defenders drive on the throw, QB cheers his TD pass, a clap
+  after a drop (AD / AB8); shoulder into contact, wrap churn, ball reached forward, head snap, wet skids, ankle grab, out-of-bounds high
+  step, look back near the end zone (AC); line fire-out, double-team squeeze, deeper rip, arm-over shed, screen stalk drive (W).

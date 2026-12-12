@@ -965,6 +965,13 @@ function onSessionEvent(e) {
   }
   else if (e.type === 'result') {
     hud.statCard(e.statLines, session.teams);
+    // E7 / E8: a first down (same test as presentation.js): the yellow line pulses at its old spot, FIRST DOWN in the bug.
+    { const r = e.result, mt = session.match;
+      if (r && !r.touchdown && !r.turnover && r.offTeam === mt.possession && mt.down === 1 && mt.phase === 'scrimmage' && !session.sim?.isKick && (r.yards || 0) > 0
+          && !r.kickType && !r.penalty && !session.fast && !session.practice && !session.watching && app !== 'replay') {
+        renderer.lines.pulse();
+        hud.note('FIRST DOWN', r.offTeam, 1.4);
+      } }
     // Big plays get a spotlight (gameplay 8 reference): the camera close on the player. (UPDATE 6.0: the photo lower third
     // that came with it is gone, the user's call; his line shows in the scorebug's stat strips like every play.)
     const r = e.result, sim = session.sim;
@@ -1465,6 +1472,18 @@ function frameBody(now) {
       const r = sim.players[session.twoPlayer ? sim.controlled[sim.defIdx] ?? -1 : sim.controlledId];
       if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8 }; camPhase = 'return'; }
     }
+    // Kickoffs / punts (Dec 2026, E4 / E5): a high camera behind the kicking team that follows the ball, then drops behind the returner
+    // (eased in camera.js). Not for a human returner (his own camera above), 2-player (one shared camera), watched snaps or replays.
+    if (kickOn && !humanReturn && !session.twoPlayer && !session.watching && renderer.rig.mode === 'broadcast'
+      && (phase === 'kick' || phase === 'air' || phase === 'return' || phase === 'dead' || sim.offPlay.type === 'punt') && (sim.state === 'live' || sim.state === 'dead')) {
+      const rc = sim.ballLiveRun && sim.ball.carrier >= 0 ? sim.players[sim.ball.carrier] : null;
+      const settle = sim.state !== 'live';
+      if (rc || !settle || sim.ball.state === 'kick' || sim.ball.state === 'air' || sim.ball.state === 'held') {
+        camPhase = 'kickcam';
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rc,
+          rx: rc ? rc.x : undefined, rz: rc ? rc.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
+      }
+    }
     // Field goals and PATs (not fakes): low behind the kicker with the uprights ahead, from the line-up through the kick, like
     // a TV game's kick shot. A block or a fumble (the ball comes loose) goes back to the broadcast view for the rest of the play.
     if (sim && sim.offPlay?.type === 'fg' && sim.ball.state === 'loose') fgBroke = sim;
@@ -1499,6 +1518,7 @@ function frameBody(now) {
       camPhase = 'carry';
       focus = { x: b.x, z: b.z, vx: settle ? 0 : c.vx, vz: settle ? 0 : c.vz, settle };
     }
+    if (focus && sim?.result?.touchdown != null && (camPhase === 'carry' || camPhase === 'breakaway' || camPhase === 'kickcam')) focus.td = true; // camera.js holds the follow a beat before the celebration shot
     if (camPhase === 'air' && sim?.ball.target && sim.ball.T > 0 && !sim.isKick) {
       const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), bt = sim.ball.target, ox = qb ? qb.x : sim.losX, oz = qb ? qb.z : sim.ballZ;
       focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir) };

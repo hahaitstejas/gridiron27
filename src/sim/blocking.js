@@ -159,6 +159,8 @@ function updateEngagement(sim, e, dt) {
   let rate = (pass ? 0.2 : 0.055) * Math.exp((dPow - bPow) / 13);
   if (!pass && carrier && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 2) rate *= 4;
   if (pass && sim.passThrown) rate *= 0.5;
+  // Backs now help in protection (backProtect), so sacks fell; rushers win a bit more as the down wears on (blockers tire, QBs hold it).
+  if (pass && !sim.kick) rate *= 1.45 + 0.25 * Math.min(1, Math.max(0, e.t - 1.5));
   // Sliders: blockers hold longer, rushers/defenders shed faster.
   rate *= (1 - 0.45 * sim.sl(b.team, pass ? 'passBlocking' : 'runBlocking')) * (1 + 0.45 * sim.sl(d.team, pass ? 'passRush' : 'runDefense'));
   // Field goal / punt protection is a wall of big bodies for ~1.3 s: rushers rarely get clean through.

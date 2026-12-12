@@ -69,6 +69,9 @@ export function buildStadium(renderer, home, away) {
     uTop: { value: new THREE.Color(0.015, 0.03, 0.08) },
     uMid: { value: new THREE.Color(0.06, 0.09, 0.2) },
     uHor: { value: new THREE.Color(0.22, 0.2, 0.3) },
+    // Clouds (F9): coverage 0..1, light / shadow colors, drift velocity (wind), clock.
+    uCover: { value: 0 }, uCloudLit: { value: new THREE.Color(1, 1, 1) }, uCloudDark: { value: new THREE.Color(0.6, 0.65, 0.75) },
+    uDrift: { value: new THREE.Vector2(0.004, 0.0015) }, uTime: { value: 0 }, uFlat: { value: 0 },
   };
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(900, 24, 12),
@@ -77,10 +80,29 @@ export function buildStadium(renderer, home, away) {
       depthWrite: false,
       uniforms: skyUniforms,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; varying vec3 vP; void main(){
-        float h = normalize(vP).y;
+      fragmentShader: `uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uCloudLit; uniform vec3 uCloudDark;
+      uniform float uCover, uTime, uFlat; uniform vec2 uDrift; varying vec3 vP;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
+      void main(){
+        vec3 dir = normalize(vP + vec3(0.0, 1e-4, 0.0));
+        float h = dir.y;
         vec3 top = uTop, mid = uMid, hor = uHor;
         vec3 c = h > 0.08 ? mix(mid, top, smoothstep(0.08, 0.6, h)) : mix(hor, mid, smoothstep(-0.05, 0.08, h));
+        if (uCover > 0.001 && h > 0.0) {
+          // Project onto a flat cloud layer (stretches toward the horizon), drift with the wind.
+          vec2 q = dir.xz / (h + 0.18) * 0.9 + uDrift * uTime;
+          float n = fbm(q * 1.3);
+          float body = mix(n, 0.62, uFlat); // overcast = flat grey, little structure
+          float t = 1.0 - uCover;
+          float m = smoothstep(t * 0.75, t * 0.75 + 0.28, body);
+          m *= smoothstep(0.0, 0.12, h); // fade into the haze at the horizon
+          float shade = clamp(fbm(q * 1.3 + vec2(0.07, 0.11)) - n + 0.5, 0.0, 1.0); // sun side lighter
+          vec3 cc = mix(uCloudDark, uCloudLit, mix(shade, 0.5, uFlat));
+          c = mix(c, cc, clamp(m, 0.0, 1.0) * mix(0.85, 1.0, uFlat));
+        }
         gl_FragColor = vec4(c, 1.0);
       }`,
     }),
@@ -108,19 +130,38 @@ export function buildStadium(renderer, home, away) {
   // Floodlight pools (0 = flat daylight .. 1 = night): the field is brighter where the tower banks aim and falls off toward
   // the corners and end lines, so the turf has light and depth instead of one flat green.
   const uPool = { value: 0.5 };
+  // Turf wear (F1): a field-sized, low-res canvas. R = trampled / scuffed amount, G = divots. Strokes add up ('lighter'), so a
+  // path walked over and over gets darker, browner and flatter; the field shader samples it by world x / z.
+  const TW_PX = 4, twC = document.createElement('canvas');
+  twC.width = Math.round(FX * 2 * TW_PX); twC.height = Math.round(FZ * 2 * TW_PX);
+  const twG = twC.getContext('2d');
+  const twTex = new THREE.CanvasTexture(twC);
+  twTex.colorSpace = THREE.NoColorSpace;
+  const uWear = { value: twTex }, uWearK = { value: new THREE.Vector4(1, 0, 0, 0) }; // x strength (1 grass, ~0.3 artificial), y artificial, z wet / mud
+  const clearTurfWear = () => { twG.globalCompositeOperation = 'source-over'; twG.fillStyle = '#000'; twG.fillRect(0, 0, twC.width, twC.height); twTex.needsUpdate = true; };
+  clearTurfWear();
+  let twDirty = false, twT = 0;
   fieldMat.onBeforeCompile = (sh) => {
     sh.uniforms.tDetail = { value: detail };
     sh.uniforms.uPool = uPool;
+    sh.uniforms.tWear = uWear; sh.uniforms.uWearK = uWearK;
+    sh.uniforms.uWearHalf = { value: new THREE.Vector2(FX, FZ) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform vec2 uWearHalf;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dGrain = texture2D(tDetail, vGW.xz * 0.45).r * 0.6 + texture2D(tDetail, vGW.xz * 0.11 + 0.37).r * 0.4;
         float onGrass = step(abs(vGW.z), 26.6) * step(abs(vGW.x), 49.9);
         // Mowing sheen: 5-yard bands, brighter when you look along the cut, darker against it.
         float band = mod(floor((vGW.x + 50.0) / 5.0), 2.0) * 2.0 - 1.0;
         float look = clamp((cameraPosition.x - vGW.x) / 25.0, -1.0, 1.0);
-        float sheen = 1.0 + band * look * 0.24 * onGrass;
+        // Turf wear: trampled grass loses its sheen, goes darker and browner; divots are dark brown chunks (grass only).
+        vec2 wUv = vec2((vGW.x + uWearHalf.x) / (2.0 * uWearHalf.x), 1.0 - (vGW.z + uWearHalf.y) / (2.0 * uWearHalf.y));
+        vec2 wS = texture2D(tWear, wUv).rg;
+        float wNoise = texture2D(tDetail, vGW.xz * 0.9).r;
+        float wearK = clamp(wS.r * uWearK.x * (0.75 + 0.5 * wNoise), 0.0, 1.0) * onGrass * (1.0 - 0.45 * smoothstep(14.0, 25.0, abs(vGW.z)));
+        float divK = smoothstep(0.35, 0.7, wS.g * (0.55 + 0.9 * texture2D(tDetail, vGW.xz * 2.3 + 0.2).r)) * onGrass * (1.0 - uWearK.y);
+        float sheen = mix(1.0 + band * look * 0.24 * onGrass, 1.0, wearK);
         // Light pools from the eight tower banks (sidelines at x = +-12, +-36), aimed a little inside the near hash.
         float pool = 0.0;
         for (int i = 0; i < 8; i++) {
@@ -138,7 +179,14 @@ export function buildStadium(renderer, home, away) {
         diffuseColor.rgb *= sheen * light * gPatch * mix(1.0, 0.76 + dGrain * 0.44, grainK);
         // Broadcast turf is a deeper, warmer, sun-yellowed olive green than the paint chart: pull the grass (not the paint) down a touch.
         float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(gl), diffuseColor.rgb, 0.78) * vec3(1.02, 0.92, 0.72), grainK * onGrass);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(gl), diffuseColor.rgb, 0.78) * vec3(1.02, 0.92, 0.72), grainK * onGrass);
+        // Wear tint: grass goes toward a dull brown-olive (never fully brown); artificial turf scuffs darker and grey; mud is dark and wet.
+        vec3 wTint = mix(vec3(0.74, 0.66, 0.5), vec3(0.8, 0.82, 0.82), uWearK.y);
+        wTint = mix(wTint, vec3(0.5, 0.4, 0.3), uWearK.z * (1.0 - uWearK.y));
+        diffuseColor.rgb *= mix(vec3(1.0), wTint, clamp(wearK * 0.62 * (1.0 + 0.4 * uWearK.z), 0.0, 0.7) * grainK);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.13, 0.08) * (1.0 - 0.3 * uWearK.z), divK * 0.75 * grainK);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor * (1.0 - 0.45 * uWearK.z * wearK) + 0.06 * wearK + 0.1 * divK, 0.2, 1.0);`);
   };
   const field = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), fieldMat);
   field.rotation.x = -Math.PI / 2;
@@ -649,6 +697,20 @@ export function buildStadium(renderer, home, away) {
     /** Under the lights the field is lit and the bowl around it falls off (1 = day, ~0.6 = night). */
     setDim(k) { dim = k; applyDim(); },
     setPool(k) { uPool.value = k; },
+    /** Surface + weather for the wear look: artificial turf wears lightly (scuffs), rain / snow mud makes it dark and wet. */
+    setTurfSurface(surface, wet) { const art = surface === 'turf' ? 1 : 0; uWearK.value.set(art ? 0.35 : 1, art, wet ? 1 : 0, 0); },
+    /** Wear at world (x, z): r = radius (yd), k = trample (0..1), d = divot amount (0..1). Strokes add up. */
+    wearTurf(x, z, r = 0.8, k = 0.03, d = 0) {
+      const px = (x + FX) * TW_PX, py = (z + FZ) * TW_PX, rr = Math.max(1.5, r * TW_PX);
+      if (px < -rr || py < -rr || px > twC.width + rr || py > twC.height + rr) return;
+      twG.globalCompositeOperation = 'lighter';
+      const g = twG.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, `rgba(${Math.round(255 * k)},${Math.round(255 * d)},0,1)`); g.addColorStop(1, 'rgba(0,0,0,1)');
+      twG.fillStyle = g; twG.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+      twDirty = true;
+    },
+    clearTurfWear,
+    turfWearCanvas: twC,
     setBoardText,
     setBoardGame,
     /** Snow depth 0..1 over a snow game (main.js, by game time): a thin dusting to a nearly white field. */
@@ -672,6 +734,7 @@ export function buildStadium(renderer, home, away) {
     },
     update(dt, excitement, scale = 600) {
       time += dt;
+      if (twDirty && (twT += dt) > 0.4) { twT = 0; twDirty = false; twTex.needsUpdate = true; } // ~2.5 uploads a second
       if (wearDirty && (wearT += dt) > 0.25) { wearT = 0; wearDirty = false; wearTex.needsUpdate = true; } // re-upload ~4x a second
       sideline.update(dt, scale);
       crowdUniforms.uTime.value = time;

@@ -86,30 +86,49 @@ export class Presentation {
   /** The sidelines: reserves drift a little and watch the ball; they celebrate their team's touchdowns. */
   sidelines(sim, dt) {
     const b = sim.ball;
+    const bp = this.bigPlay;
+    if (bp) { bp.t += dt; if (bp.t > 3) this.bigPlay = null; }
     for (const p of this.bench) {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
       if (p.crew) { this.chainMan(p, dt); continue; }
+      const react = this.sideReact(p);
       if (p.sit) {
         // On the bench facing the field; up on his feet (and cheering) for his team's touchdown.
-        const party = this.cel && this.cel.team === p.team;
+        const party = (this.cel && this.cel.team === p.team) || react === 'celebrate';
         p.vx = 0; p.facing = -Math.sign(p.z) * Math.PI / 2;
         const anim = party ? 'celebrate' : 'sit';
         if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
         continue;
       }
       // The coach paces along his sideline with the ball; reserves shuffle within a couple of yards.
-      const tx = p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) + (p.coord ? 2.2 : 0) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
+      const tx = react && p.coach ? p.x : p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) + (p.coord ? 2.2 : 0) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
       const dx = tx - p.x, dist = Math.abs(dx);
       const v = dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
       p.vx = v; p.x += v * dt;
       const look = Math.atan2(b.z - p.z, b.x - p.x);
       p.facing = turn(p.facing, Math.abs(v) > 0.4 ? Math.atan2(0, v) : look, dt * 3);
       const party = this.cel && this.cel.team === p.team && !p.coach;
-      const anim = party ? 'celebrate' : Math.abs(v) > 0.4 ? 'run' : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
+      const anim = react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? 'run' : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
     }
+  }
+
+  /**
+   * Sideline reaction to a big play (D15, render only, deterministic from ids): the pose a coach / reserve holds right now, or null.
+   * The team that made it: head coach claps (a touchdown: cheers), the coordinator raises a fist, a few reserves stand and cheer;
+   * the other team's head coach is frustrated, his coordinator covers his mouth with the play sheet. Each man holds 1.5-3 s.
+   */
+  sideReact(p) {
+    const bp = this.bigPlay;
+    if (!bp || bp.t > 3 || (!p.coach && p.team !== bp.team)) return null;
+    if (bp.t > 1.5 + ((p.id * 7) % 4) * 0.4) return null;
+    if (p.coach) {
+      if (p.team === bp.team) return p.coord ? 'cel_first' : bp.td ? 'celebrate' : 'clap';
+      return p.coord ? 'playsheet' : 'frustrated';
+    }
+    return (bp.td ? true : p.sit ? p.id % 3 === 0 : p.id % 2 === 0) ? 'celebrate' : null;
   }
 
   /** A chain crew member: beside his pole (or the down box), facing the field, walking along when it moves. */
@@ -142,6 +161,17 @@ export class Presentation {
       return best;
     };
     const ball = sim.ball;
+    // Sideline reactions to big plays (D15): a stronger one (touchdown) is never cut short by a lesser one.
+    if (!session.fast) {
+      const big = (team, td = false) => { if (!(this.bigPlay && this.bigPlay.td && !td && this.bigPlay.t < 2)) this.bigPlay = { team, t: 0, td }; };
+      if (e.type === 'touchdown' && e.team !== undefined) big(e.team, true);
+      else if (e.type === 'bigHit') { const tk = sim.players.find((q) => q.id === e.tackler); if (tk) big(tk.team); }
+      else if (e.type === 'result' && e.result && !e.result.touchdown) {
+        const r = e.result;
+        if (r.sack || r.interception) big(1 - r.offTeam);
+        else if (!sim.isKick && !r.turnover && (r.yards || 0) >= 20 && !(sim.fouls || []).length) big(r.offTeam);
+      }
+    }
     if (e.type === 'message' && e.kind === 'timeout') { this.signal(this.refs[0], 'sig_timeout', 2.4); return; }
     if (e.type === 'touchdown') {
       // The two officials nearest the goal line signal it.
@@ -172,6 +202,12 @@ export class Presentation {
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };
+      // D14: remember where the ball was and where it goes; an official walks the yardage off if it's accepted and 5+ yards.
+      const m = session.match, o = e.outcome;
+      this.penWalk = null;
+      if (!session.fast && !e.presnap && o && !o.offsetting && !o.dead && o.newYL !== undefined && Math.abs(o.newYL - m.yardLine) >= 5 && m.phase === 'scrimmage') {
+        this.penWalk = { outcome: o, x: m.xOf(m.possession, m.yardLine), z: m.ballZ || 0 };
+      }
     } else if (e.type === 'result' && e.result && !e.result.touchdown && !e.result.turnover && e.result.offTeam === session.match.possession && session.match.down === 1 && session.match.phase === 'scrimmage' && !sim.isKick && (e.result.yards || 0) > 0) {
       this.signal(nearest(ball.x, ball.z), 'sig_first', 1.6);
       if ((e.result.yards || 0) >= 4 && e.result.carrierId !== undefined) this.moment = { idx: e.result.carrierId, style: 'cel_first', t: 0, dir: session.match.dirOf(e.result.offTeam) };
@@ -209,7 +245,7 @@ export class Presentation {
    */
   frame(session, sim, dt) {
     const m = session.match;
-    if (sim !== this.lastSim) { this.lastSim = sim; this.mode = null; }
+    if (sim !== this.lastSim) { this.lastSim = sim; this.mode = null; this.penWalk = null; }
     const scrim = m.phase === 'scrimmage' || m.phase === 'try';
     const dir = m.dirOf(m.possession);
     const losX = m.xOf(m.possession, m.yardLine);
@@ -683,6 +719,14 @@ export class Presentation {
         if (dd < bd) { bd = dd; best = i; }
       });
       this.spotting = { i: best, phase: far ? 'relay' : 'fetch', from: far ? -1 : from, t: 0 };
+      // D14: an accepted penalty of 5+ yards: he goes to the old spot, picks the ball up and walks it to the new one.
+      const pw = this.penWalk;
+      if (pw) {
+        this.penWalk = null;
+        if (pw.outcome.accepted && !this.hurry && !session.fast && Math.abs(losX - pw.x) >= 4.5) {
+          this.spotting = { i: best, phase: 'old', from: -1, t: 0, walk: true, ox: pw.x, oz: pw.z };
+        }
+      }
     }
     const spot = this.spotting;
     if (spot) spot.t += dt;
@@ -730,7 +774,7 @@ export class Presentation {
       const signaling = r.sigT > 0 && r.sig !== 'sig_flag';
       if (dist > 0.3 && !signaling) {
         // Officials run at a real stride (no creeping at a few inches a second when nearly there).
-        const v = Math.min(live ? 7.5 : spot?.i === i && spot.phase !== 'done' ? 6 : 4.5, Math.max(dist * 2.5, Math.min(1.6, dist / dt)), dist / dt);
+        const v = Math.min(live ? 7.5 : spot?.i === i && spot.phase !== 'done' ? (spot.walk && spot.phase === 'carry' ? 2.6 : 6) : 4.5, Math.max(dist * 2.5, Math.min(1.6, dist / dt)), dist / dt);
         r.vx = (dx / dist) * v; r.vz = (dz / dist) * v;
         r.x += r.vx * dt; r.z += r.vz * dt;
         const moveF = Math.atan2(r.vz, r.vx);
@@ -760,6 +804,11 @@ export class Presentation {
  */
 Presentation.prototype.spotStep = function spotStep(s, r, sim, losX, ballZ, dir) {
   r.bend = false;
+  if (s.phase === 'old') {
+    // Penalty walk-off (D14): to the old spot, take the ball (it is drawn in his hands from there), then walk it off.
+    if (Math.hypot(s.ox - r.x, s.oz - r.z) < 0.9 || s.t > 6) { s.phase = 'carry'; r.refBall = true; }
+    else return { tx: s.ox, tz: s.oz, face: { x: s.ox, z: s.oz } };
+  }
   if (s.phase === 'fetch' || s.phase === 'relay') {
     const d = s.from >= 0 ? this.disp[s.from] : null;
     const at = d || (s.phase === 'relay' ? r : sim.ball);
@@ -779,7 +828,7 @@ Presentation.prototype.spotStep = function spotStep(s, r, sim, losX, ballZ, dir)
   const ox = r.x - losX, oz = r.z - ballZ, od = Math.hypot(ox, oz) || 1;
   const tx = losX + (ox / od) * 0.55, tz = ballZ + (oz / od) * 0.55;
   if (s.phase === 'carry') {
-    if (od < 0.95 || s.t > 9) { s.phase = 'set'; s.setT = s.t; r.refBall = false; }
+    if (od < 0.95 || s.t > (s.walk ? 16 : 9)) { s.phase = 'set'; s.setT = s.t; r.refBall = false; }
     else return { tx, tz, face: { x: losX, z: ballZ } };
   }
   // set: bend over the ball for a beat, then back to his place

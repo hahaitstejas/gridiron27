@@ -100,12 +100,12 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 ## D. Animation
 | # | Item | State |
 |---|------|-------|
-| D1 | QB dropback footwork: 3/5/7-step drops with a hitch | |
+| D1 | QB dropback footwork: 3/5/7-step drops with a hitch | in (drop rhythm + set gather; true crossover steps not built) |
 | D2 | QB throw variety: on the run, fading, side-arm under pressure | |
 | D3 | Receiver release off the line: a hand swipe vs press | |
 | D4 | RB handoff mesh: arms open, ball placed, both arms close | |
-| D5 | OL pass set: kick slide steps, punch | |
-| D6 | DL get-off: first step burst from the stance | |
+| D5 | OL pass set: kick slide steps, punch | in (seen at the snap) |
+| D6 | DL get-off: first step burst from the stance | in |
 | D7 | Celebrations: more variety after sacks / picks / TDs | |
 | D8 | Idle at the line: defenders shifting, pointing, calling out | |
 | D9 | Huddle break and walk-up variety | |
@@ -113,20 +113,20 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | D11 | Juke / spin readability: a stronger plant and turn | |
 | D12 | Stiff arm landing on the defender (contact pose for him too) | |
 | D13 | Kicker / punter approach steps | |
-| D14 | Referee positioning and walk-off of penalty yardage | |
-| D15 | Coaches on the sideline reacting to big plays | |
+| D14 | Referee positioning and walk-off of penalty yardage | in, film pending |
+| D15 | Coaches on the sideline reacting to big plays | in, film pending |
 
 ## E. Camera / presentation
 | # | Item | State |
 |---|------|-------|
 | E1 | Carry / pass camera (done), more matching to gameplay1-8: push-in on tackles, swing on sacks | |
-| E2 | TD camera follow through the end zone, then the celebration | |
+| E2 | TD camera follow through the end zone, then the celebration | in, TD film pending |
 | E3 | Replay angle presets that mirror broadcast (end zone high, sideline low) | |
-| E4 | Kickoff camera: high behind the kicker, then drop behind the returner | |
-| E5 | Punt camera similar | |
+| E4 | Kickoff camera: high behind the kicker, then drop behind the returner | in (kickcam), check pending |
+| E5 | Punt camera similar | in (kickcam) |
 | E6 | Two-minute warning cut and quarter break cut | |
-| E7 | First-down marker line pulse when a play gains the first down | |
-| E8 | Down-and-distance tag: show "FIRST DOWN" style chip for 1 s after a first down | |
+| E7 | First-down marker line pulse when a play gains the first down | in, film pending |
+| E8 | Down-and-distance tag: show "FIRST DOWN" style chip for 1 s after a first down | in (FIRST DOWN scorebug note) |
 | E9 | Coin toss cut-scene before kickoff | |
 | E10 | Injury cut-scene: trainers come out, player helped off | |
 | E11 | Halftime / end of game stadium shot | |
@@ -134,7 +134,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 ## F. Graphics
 | # | Item | State |
 |---|------|-------|
-| F1 | Turf wear / divots where plays happen (darker trampled grass) | |
+| F1 | Turf wear / divots where plays happen (darker trampled grass) | done (late-game shot) |
 | F2 | Ball shadow / contact shadows under feet | |
 | F3 | Jersey cloth wrinkles moving with the pose | |
 | F4 | Helmet reflections / visor tint variety | |
@@ -142,8 +142,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | F6 | Crowd: more motion on big plays (standing / arms) | |
 | F7 | Sideline: more props (benches, heaters, tables, cameras) | |
 | F8 | Field paint: logo at midfield crisper (mip bias), yard numbers | |
-| F9 | Sky / weather: clouds in day games | |
-| F10 | Rain on the camera (drops), snow buildup on the field edges | |
+| F9 | Sky / weather: clouds in day games | in (sky dome clouds; mostly hidden by the bowl) |
+| F10 | Rain on the camera (drops), snow buildup on the field edges | lens drops done (shot); edge snow not built |
 | F11 | Sweat / dirt progression visible on uniforms | |
 | F12 | Player shadows softer at long range (shadow cascade tuning) | |
 
@@ -156,7 +156,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | G4 | Pursuit angles: defenders don't run straight at the runner | |
 | G5 | Zone defenders break on the throw | |
 | G6 | QB scramble AI: throw on the run, slide | |
-| G7 | Fatigue visible: tired players hands on hips (exists?) and slower | |
+| G7 | Fatigue visible: tired players hands on hips (exists?) and slower | in (half stand hands on hips) |
 | G8 | Penalty variety: holding on runs, illegal block in the back on returns | |
 | G9 | Audible AI for the CPU offense vs blitz looks | |
 | G10 | Kick return blocking lanes | |
@@ -166,7 +166,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | G14 | Clock: spike / kneel edge cases, run-off after penalties in the last minute | |
 | G15 | Stat sanity check across 20 games (yards, comp %, sacks, INTs, penalties vs NFL averages) | |
 
-| G16 | Retune the pass rush now that backs protect / release (sacks ~1.6 a team-game vs NFL ~2.4) without idle backs | |
+| G16 | Retune the pass rush now that backs protect / release (sacks ~1.6 a team-game vs NFL ~2.4) without idle backs | done: 2.0 sacks a team (30 games 26.1 pts) |
 
 ## H. Modes and UI
 | # | Item | State |
@@ -218,4 +218,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
   5.01), no violations; games 20: 25.6 pts / 391 yds, no violations; games 40 seed 4: 27.4 pts / 42% 3rd down vs main 28.6 / 43%; bot
   within ~0.4 yd of main; smoke clean. Filmed hip drag and push-out (both read). Next: film A5 / A7 / A11 / A14 / B1, check A12 at 1x,
   then B2-B16.
-
+- Batch 11: helpers back (sub-agents on again): F1 turf wear (trampled grass + divots on a field canvas, every 3rd frame from the players' paths),
+  F9 clouds in the sky dome, F10 rain drops on the lens (bead, rim, glint, slide), E7/E8 first-down line pulse + FIRST DOWN note, D14 penalty
+  walk-off, D15 sideline reactions, D1/D5/D6/G7 line and QB poses, E2/E4/E5 kick / TD camera, G16 pass-block shed x1.45 (rising after 1.5 s).
+  Gates: vitest 227/227, sim 2000 seed 3 clean, games 30 x 15 min: 26.1 pts / 389 yds / 2.0 sacks / 41% 3rd down, no violations; smoke.

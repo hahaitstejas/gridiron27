@@ -25,7 +25,15 @@ export class CameraRig {
     const fz = focus.z;
     let fov = 54; // lens per shot, eased below
     // A presentation shot (touchdown celebration) overrides the mode: low, in front of the subject.
-    const shot = extra.shot;
+    // Touchdown (Dec 2026, E2): keep following the scorer through the end zone a beat before the celebration close-up takes over,
+    // then ease into it (slower look-at) instead of cutting.
+    let shot = extra.shot;
+    if (shot) {
+      if (this._shotAge === undefined) { this._shotAge = 0; this._shotHold = focus.td && /^(carry|breakaway|kickcam)$/.test(this._lastPhase || '') ? 0.8 : 0; }
+      this._shotAge += dt;
+      if (this._shotAge < this._shotHold) shot = null;
+    } else { this._shotAge = undefined; }
+    const shotEase = shot && this._shotAge < this._shotHold + 1.2;
     if (this.debug) { p.set(...this.debug.p); l.set(...this.debug.l); } // dev screenshots (window.__g27.renderer.rig.debug)
     else if (shot) {
       const fx = Math.cos(shot.facing), fz2 = Math.sin(shot.facing);
@@ -102,6 +110,30 @@ export class CameraRig {
           fov = 50;
           break;
         }
+        if (phase === 'kickcam' && focus.kc) {
+          // Kickoffs / punts (Dec 2026, E4 / E5): high behind the kicking team, rising as the ball goes up and following its flight;
+          // when a returner has it live the camera drops and swings (eased ~0.8 s) behind him, facing upfield like the carry shot.
+          const kc = focus.kc, kd = kc.kd;
+          this._kr = Math.max(0, Math.min(1, (this._kr || 0) + (kc.run ? dt : -dt) * 1.25));
+          const e = this._kr * this._kr * (3 - 2 * this._kr), z0 = this.zoom;
+          // A: behind the kicker
+          const ay = Math.min(1, (focus.y || 0) / 25);
+          const aBack = (kc.punt && !kc.launched ? 16 : 22 + 12 * ay) * z0, aUp = (kc.punt && !kc.launched ? 9 : 12 + 12 * ay) * z0;
+          const ax = focus.x - kd * aBack, az = focus.z * 0.5;
+          // B: behind the returner, facing upfield (-kd)
+          const sp = Math.hypot(kc.vx || 0, kc.vz || 0), w = Math.min(1, Math.max(0, (sp - 1.5) / 4));
+          let want = sp > 0.5 ? Math.atan2(kc.vz, kc.vx * -kd) : this.yaw;
+          if (Math.abs(want) > Math.PI / 2) want = Math.sign(want) * (Math.PI - Math.abs(want)) * 0.5;
+          want = Math.max(-0.62, Math.min(0.62, want)) * w + this.yaw * (1 - w);
+          this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (kc.settle ? 0.6 : 1.5)));
+          const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 6.5 : 7.8) * z0, ru = (kc.settle ? 3.2 : 3.7) * z0;
+          const rx = (kc.rx ?? focus.x), rz = (kc.rz ?? focus.z);
+          const bx = rx - fx * rb, by = ru, bz = Math.max(-34, Math.min(34, rz - fzz * rb));
+          p.set(ax + (bx - ax) * e, aUp + (by - aUp) * e, az + (bz - az) * e);
+          l.set((focus.x + kd * 6) + ((rx + fx * 4.5) - (focus.x + kd * 6)) * e, 1 * e + 0.8 * (1 - e), (focus.z * 0.9) + ((rz + fzz * 4.5) - focus.z * 0.9) * e);
+          fov = 54 - 6 * e;
+          break;
+        }
         if (phase === 'carry') {
           // Ball carrier past the line (Dec 2026, the owner's reference clips): the camera comes down and in behind him and swings
           // with his path, so a run to the sideline is seen along his line (the yard lines go diagonal), not straight upfield.
@@ -153,7 +185,7 @@ export class CameraRig {
       this.look.copy(l);
     } else {
       const k = 1 - Math.exp(-dt * (shot ? (shot.close >= 0.6 ? 4 : 2.2) : phase === 'presnap' ? 3 : 4.2));
-      const kl = 1 - Math.exp(-dt * 6);
+      const kl = 1 - Math.exp(-dt * (shotEase ? 2.5 : 6));
       this.pos.lerp(p, k);
       this.look.lerp(l, kl);
     }
@@ -169,6 +201,8 @@ export class CameraRig {
       this.camera.position.y += (Math.random() - 0.5) * s;
     }
     this.camera.lookAt(this.look);
+    if (phase !== 'kickcam') this._kr = 0;
+    this._lastPhase = shot ? this._lastPhase : phase;
   }
 
   /** Scripted shots (replay orbit, intro, menu) use the standard lens. */

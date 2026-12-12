@@ -217,6 +217,32 @@ export class GameRenderer {
     }
   }
 
+  /** Grass / artificial turf wear (F1), every 3rd draw: paths and falls wear the field between the hashes, the line of scrimmage and the
+   *  goal-post ends wear faster, hard cuts and landings leave divots. Rates: a 0.9-yd stride stamps 0.02 trample (r 0.8), x1.6 at the
+   *  ball's spot, x2 inside 12 yd of the goal posts; a body on the ground 0.07 + a 0.5 divot (r 0.45); a cut of 35+ deg at 5+ yd/s a 0.35 divot. */
+  wearTurf(sim) {
+    this._twN = ((this._twN || 0) + 1) % 3; if (this._twN) return;
+    const T = (this._twear ||= new Map());
+    if (this._twSim !== sim) { T.clear(); this._twSim = sim; this._twSpot = false; }
+    const st = this.stadium, bx = sim.ball?.x;
+    if (!this._twSpot && Number.isFinite(bx)) { this._twSpot = true; st.wearTurf(bx, sim.ball.z || 0, 2.2, 0.05); } // a new play: the spot gets stood on
+    for (const p of sim.players || []) {
+      const w = T.get(p.id), down = p.anim === 'down';
+      if (!w) { T.set(p.id, { x: p.x, z: p.z, ang: 0, down }); continue; }
+      const dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
+      const goal = Math.abs(p.x) > 48 ? 2 : 1;
+      if (d > 0.9 && d < 10) {
+        const ang = Math.atan2(dz, dx), sp = d / (3 / 60);
+        for (let k = 0.9; k <= d + 0.01; k += 0.9) st.wearTurf(w.x + dx * (k / d), w.z + dz * (k / d), 0.8, 0.03 * goal * (Number.isFinite(bx) && Math.abs(p.x - bx) < 6 ? 1.6 : 1));
+        let da = Math.abs(ang - w.ang); if (da > Math.PI) da = 2 * Math.PI - da;
+        if (w.ang !== 0 && da > 0.61 && sp > 5) st.wearTurf(p.x, p.z, 0.35, 0.03, 0.35); // a hard cut digs in
+        w.ang = ang; w.x = p.x; w.z = p.z;
+      } else if (d >= 10) { w.x = p.x; w.z = p.z; w.ang = 0; }
+      if (down && !w.down) st.wearTurf(p.x, p.z, 0.45, 0.07 * goal, 0.5);
+      w.down = down;
+    }
+  }
+
   setConditions(c = {}) {
     const look = TIME_LOOKS[c.time] || TIME_LOOKS.night;
     this.useEnvFor(c.time);
@@ -232,13 +258,25 @@ export class GameRenderer {
     this.scene.fog.far = wet ? look.fog[2] * 0.6 : look.fog[2];
     const sky = this.stadium.sky;
     [sky.uTop, sky.uMid, sky.uHor].forEach((u, i) => { u.value.setRGB(...look.sky[i]); if (wet) u.value.lerp(grey, 0.75); });
+    // Clouds (F9): fair-weather scatter ~25%, rain overcast ~85%, snow flat overcast, night barely there.
+    const dark = c.time === 'night', cl = c.type === 'rain' ? 0.85 : c.type === 'snow' ? 1 : 0.25;
+    sky.uCover.value = dark ? (c.type === 'clear' || !c.type ? 0.1 : cl * 0.5) : cl;
+    sky.uFlat.value = c.type === 'snow' ? 1 : c.type === 'rain' ? 0.6 : 0;
+    sky.uCloudLit.value.setRGB(...(dark ? [0.05, 0.06, 0.1] : c.time === 'dusk' ? [1.0, 0.62, 0.45] : [1, 1, 1]));
+    sky.uCloudDark.value.setRGB(...(dark ? [0.02, 0.025, 0.05] : c.time === 'dusk' ? [0.38, 0.3, 0.42] : [0.62, 0.68, 0.78]));
+    if (wet) { sky.uCloudLit.value.lerp(grey, dark ? 0.3 : 0.85).multiplyScalar(dark ? 1 : 1.15); sky.uCloudDark.value.lerp(grey, 0.9).multiplyScalar(0.75); }
+    const wx = c.wind?.x || 0, wz = c.wind?.z || 0;
+    sky.uDrift.value.set(0.004 + wx * 0.0015, 0.0015 + wz * 0.0015); // slow drift along the wind
+    this.setLensRain?.(c.type === 'rain' ? 1 : 0); // F10: droplets on the lens in rain games
     this.stadium.lampMat.color.set(look.lamps);
     this.stadium.glow.material.opacity = c.time === 'night' ? 0.9 : c.time === 'dusk' ? 0.55 : 0;
     this.stadium.snow.visible = c.type === 'snow';
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
     this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
-    this.stadium.clearSnowWear?.(); this._wear?.clear(); // a fresh, untouched snow field each game
+    this.stadium.clearSnowWear?.(); this._wear?.clear();
+    this.stadium.clearTurfWear?.(); this._twear?.clear(); this._twSim = null; // and fresh turf
+    this.stadium.setTurfSurface?.(this._surface, c.type === 'rain' || c.type === 'snow'); // a fresh, untouched snow field each game
     this.stadium.setFlashes?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.45 : 0); // camera flashes in the stands
     // Shadow look per time: [key elevation (rad), PCF blur radius, darkness]. A midday sun is high (short shadows) and soft-edged
     // through the haze; dusk is low and crisper; night floodlights from many banks give short, soft, lighter shadows.
@@ -352,6 +390,43 @@ export class GameRenderer {
     this.dof.uniforms.uTexel.value.set(1 / (w * this.pixelRatio), 1 / (h * this.pixelRatio));
     c.addPass(this.dof);
     c.addPass(new OutputPass());
+    // Rain on the lens (F10): a few beads of water that refract the picture and slide down. Off (pass disabled) unless
+    // setLensRain(k > 0); after tone mapping so the refracted picture is the final one. No-op on 'low' (no post chain).
+    this.lens = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uStr: { value: 0 }, uAspect: { value: w / Math.max(1, h) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uStr, uAspect; varying vec2 vUv;
+        float h11(float n){ return fract(sin(n * 91.345 + 17.13) * 43758.5453); }
+        void main(){
+          vec2 off = vec2(0.0); float shade = 0.0;
+          for (int i = 0; i < 14; i++) {
+            float fi = float(i);
+            float per = 4.5 + h11(fi + 3.0) * 3.5;               // life of this drop, s
+            float tt = uTime / per + h11(fi + 7.0);
+            float cyc = floor(tt), ph = fract(tt);
+            float sd = fi * 13.0 + cyc * 5.0;
+            vec2 p0 = vec2(h11(sd + 1.0) * uAspect, 0.15 + h11(sd + 2.0) * 0.8);
+            float r = 0.012 + h11(sd + 4.0) * 0.016;              // bead radius (screen height units)
+            float slide = smoothstep(0.35, 1.0, ph);               // beads for a while, then runs down
+            vec2 p = p0 + vec2(sin(ph * 9.0 + sd) * 0.004 * slide, -slide * slide * (0.12 + h11(sd + 5.0) * 0.18));
+            float life = smoothstep(0.0, 0.06, ph) * (1.0 - smoothstep(0.88, 1.0, ph));
+            vec2 d = vec2(vUv.x * uAspect, vUv.y) - p;
+            d.y *= 0.8;                                            // slightly tall drop
+            float l = length(d);
+            float m = (1.0 - smoothstep(r * 0.8, r, l)) * life;
+            // a lens: the picture inside is flipped / magnified, so look the opposite way from the center
+            off += -d * 0.9 * m;
+            float rim = smoothstep(r * 0.55, r * 0.95, l) * m; shade -= rim * 0.12;            // a thin dark edge (the drop bends light away)
+            shade += (1.0 - smoothstep(0.0, r * 0.22, length(d - vec2(-0.3, 0.35) * r))) * life * 0.35; // a small specular glint
+          }
+          off.x /= uAspect;
+          vec3 c = texture2D(tDiffuse, clamp(vUv + off * uStr, 0.001, 0.999)).rgb;
+          c = max(c + vec3(shade * uStr), vec3(0.0));
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+    this.lens.enabled = (this._lensK || 0) > 0;
+    c.addPass(this.lens);
     this.grade = new ShaderPass({
       uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.1 }, uCon: { value: 1.1 }, uTime: { value: 0 }, uGrain: { value: 0.02 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -377,6 +452,12 @@ export class GameRenderer {
     this.composer = c;
   }
 
+  /** Rain on the lens strength (0 = off, 1 = a light shower of drops); set from setConditions. Needs the post chain (not 'low'). */
+  setLensRain(k = 0) {
+    this._lensK = Math.max(0, Math.min(1, +k || 0));
+    if (this.lens) { this.lens.uniforms.uStr.value = this._lensK; this.lens.enabled = this._lensK > 0 && this.quality !== 'low'; }
+  }
+
   /** Graphics quality: 'high' (post + bloom), 'medium' (post, no bloom), 'low' (no post, lower pixel ratio cap). */
   setQuality(q) {
     this.quality = q;
@@ -387,6 +468,7 @@ export class GameRenderer {
     // Depth of field is off (perf, Dec 2026: the owner's 40-45 fps): ~21 texture reads a pixel over the stands for a
     // softening few people notice. The pass stays built for a future toggle.
     if (this.dof) this.dof.enabled = false;
+    if (this.lens) this.lens.enabled = this._lensK > 0 && q !== 'low';
     this.shed = 0; // quality ladder (adapt) starts over
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
@@ -404,7 +486,15 @@ export class GameRenderer {
       u.uFocus.value += (Math.max(4, Math.min(80, f)) - u.uFocus.value) * 0.25; // racks focus smoothly when the camera cuts
       u.uMax.value = 5.2 * (this.container.clientHeight * this.pixelRatio) / 1080;
     }
-    this.grade.uniforms.uTime.value = performance.now() / 1000;
+    const now = performance.now() / 1000;
+    this.grade.uniforms.uTime.value = now;
+    this.stadium.sky.uTime.value = now % 100000; // cloud drift
+    if (this.lens?.enabled) {
+      // Only on live / broadcast framings (the replay orbit and scripted close-ups still get it; menus never draw here in rain).
+      this.lens.uniforms.uTime.value = now % 10000;
+      this.lens.uniforms.uStr.value = this._lensK * (this.lensCamera === false ? 0 : 1);
+      this.lens.uniforms.uAspect.value = this.container.clientWidth / Math.max(1, this.container.clientHeight);
+    }
     this.composer.render();
   }
 
@@ -473,7 +563,7 @@ export class GameRenderer {
     if (pr?.bench && players.extra !== pr.bench) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); }
     players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
     { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
-    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0) this.spray.watch(sim, sdt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
+    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); this.stadium.setTurfSurface?.(sim.surface, this.cond?.type === 'rain' || this.cond?.type === 'snow'); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0) this.spray.watch(sim, sdt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); else if (sdt > 0) this.wearTurf(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
     // Ball
     const b = sim.ball;
     const bm = this.ball;

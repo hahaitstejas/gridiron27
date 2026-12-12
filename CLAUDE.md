@@ -1776,6 +1776,30 @@ now also prints the events below):
 - Incompletions (B1): a pass that hits the turf (or a throwaway) skips on at half its speed and kicks up (vy >= 1.4) before the
   loose-ball bounces take over (passing.js `incomplete`).
 
+### Field and sky (Dec 11 2026, plan F1 / F9 / F10)
+- Turf wear (F1): stadium.js keeps a field-sized canvas (`TW_PX` 4 per yd; R = trampled, G = divots, strokes add up) that the field shader
+  reads: trampled grass loses its mowing sheen and goes a dull brown-olive, divots are dark brown chunks (grass only; artificial turf scuffs
+  grey at ~0.35 strength, rain / snow make it dark and wet: `setTurfSurface`). renderer.js `wearTurf(sim)` (every 3rd draw, not in snow:
+  snow has its own tracks) stamps each player's path every 0.9 yd (x1.6 near the ball, x2 near the goal posts), a divot on hard cuts and
+  where a body lands. Cleared on `setConditions`. Uploads ~2.5x a second.
+- Clouds (F9): the sky dome shader draws a 4-octave value-noise layer (`uCover` 0.25 clear / 0.85 rain / 1 snow / 0.1 clear night, dusk lit
+  orange-pink, drifting with the wind; set in `setConditions`).
+- Rain on the lens (F10): `renderer.lens` ShaderPass after OutputPass: up to 14 drops bead, refract, slide down and respawn (dark rim, a
+  small glint); `setLensRain(k)` (1 in rain games), off on 'low' quality; `renderer.lensCamera = false` mutes it.
+### Broadcast bits (Dec 11 2026, plan E2 / E4 / E5 / E7 / E8 / D14 / D15)
+- First down (E7 / E8): main.js `result` → `renderer.lines.pulse()` (a pale band widening at the line's old spot over 0.8 s, lines.js
+  `pulseMesh`) and `hud.note('FIRST DOWN', team)`.
+- Kick camera (E4 / E5, camera.js phase `kickcam`, broadcast mode, CPU returner): high behind the kicking team rising with the ball, then
+  eased down behind the returner looking upfield. E2: on a score from carry / breakaway / kickcam the camera follows the scorer 0.8 s more
+  (`focus.td`) and eases into the celebration.
+- Penalty walk-off (D14, presentation.js `penWalk`, spotting phase `old`): an accepted foul of 5+ yds: an official walks to the old spot,
+  picks up the ball and walks it off at 2.6 yd/s. Sideline reactions (D15, `bigPlay` / `sideReact`): touchdowns, big hits, sacks, picks and
+  20+ yd gains: the team's head coach claps / cheers, coordinator fists up, reserves cheer; the other side's coach is frustrated (1.5-3 s).
+### Line and QB poses (Dec 11 2026, plan D1 / D5 / D6 / G7, players.js)
+`kickSlide` (pass-blocking linemen, first 0.62 s: outside foot back and out, punch at ~0.4 s; tackles full, guards 0.6, center 0.3),
+`getOff` (first 0.35 s after the snap: low pads, long first step, arms ripping), QB drop rhythm in `qbCarriage` (hip / shoulder swing, a
+gather at the set), `tired`: odd ids stand with hands on hips. Pass rush (G16, blocking.js): pass-block shed rate x1.45, x1.7 after 1.5 s.
+
 ### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
 offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):
 stay in all play (`STAY_IN` 60%: slides up to a yard to mirror the nearest unblocked defender in front, eyes on him, picks up anyone who

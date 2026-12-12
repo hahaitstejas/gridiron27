@@ -1630,6 +1630,31 @@ function presnapHands(pose, p, sim, time) {
   }
 }
 
+// Smooth 0..1..0 bump over [a, b] (zero outside).
+function bump(t, a, b) { return t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI) ** 2; }
+
+/** Pass-set kick-slide (render only): null unless a lineman is pass blocking in the first KS_T s after the snap. Tackles kick the most,
+ *  guards less, the center barely; the outside foot is the left leg for LT / LG, the right for RT / RG (the center alternates by id). */
+const KS_T = 0.62;
+function kickSlide(p, sim) {
+  if (!sim || sim.state !== 'live' || typeof sim.t !== 'number' || sim.t > KS_T || p.side !== 'O') return null;
+  const k = { LT: 1, RT: 1, LG: 0.6, RG: 0.6, C: 0.3 }[p.slot];
+  if (!k) return null;
+  const t = sim.t;
+  const out = p.slot === 'LT' || p.slot === 'LG' ? 0 : p.slot === 'C' ? (p.id || 0) % 2 : 1;
+  const w = Math.min(1, (KS_T - t) / 0.12); // fades back into the normal set
+  return { out, k, w, a: bump(t, 0, 0.3), b: bump(t, 0.12, 0.5), punch: bump(t, 0.28, 0.62) };
+}
+
+/** 0..1 explosion out of the stance for a defender who is rushing, strongest at the snap (render only). */
+function getOff(p, sim) {
+  if (!sim || sim.state !== 'live' || typeof sim.t !== 'number' || sim.t > 0.35) return 0;
+  const dl = p.side === 'D' ? (['LE', 'RE', 'LDT', 'RDT', 'DT', 'NT'].includes(p.slot) || p.task?.type === 'rush') : p.pos !== 'QB'; // offense: run blockers / routes, lighter
+  if (!dl) return 0;
+  const k = sim.t / 0.35;
+  return Math.min(1, sim.t / 0.04) * (1 - k * k) * (p.side === 'D' ? 1 : 0.7);
+}
+
 // The QB's cadence (set each frame from the session by PlayerRenderer.update): time at the line, time to a CPU snap.
 const CADENCE = { atLine: null, snapIn: null };
 
@@ -1758,10 +1783,21 @@ function computePose(p, time, sim) {
       pose.legs[0].out = pose.legs[1].out = 0.32;
       pose.legs[0].knee += 0.85; pose.legs[1].knee += 0.85;
       pose.legs[0].hip += 0.55; pose.legs[1].hip += 0.55;
+      // Kick-slide (D5): the first ~0.6 s after the snap a pass-blocking lineman kicks his outside foot back and out, slides
+      // the inside foot after it, hips low and square, and punches both hands at ~0.4 s before the loop re-fits them.
+      const ks = kickSlide(p, sim);
+      if (ks) {
+        const o = ks.out, i = 1 - ks.out;
+        pose.crouch -= 0.06 * ks.k * ks.w; pose.lean = 0.2; pose.twist *= 1 - ks.w; // square to the line, not turned
+        pose.legs[o].hip -= 0.55 * ks.a * ks.k; pose.legs[o].knee += 0.25 * ks.a * ks.k; pose.legs[o].out += 0.4 * ks.a * ks.k;
+        pose.legs[i].hip += 0.15 * ks.b * ks.k; pose.legs[i].out += 0.3 * ks.b * ks.k - 0.1 * ks.a * ks.k;
+        pose.rootY += 0.012 * ks.a; // stays low through the slide
+      }
       // hands cocked and punching: each hand fires out and resets on its own beat (the user: hands that move)
       for (const [k, a] of pose.arms.entries()) {
         const q = time * (4.3 + k * 0.7) + p.id * 1.3 + k * 2.4;
-        const punch = Math.max(0, Math.sin(q)) ** 2;
+        let punch = Math.max(0, Math.sin(q)) ** 2;
+        if (ks) punch = punch * (1 - ks.w) + ks.punch * ks.w; // both hands fire together at ~0.4 s
         // hands cocked at the chest (elbows in, forearms up), the punch extends them out and back
         a.pitch = 0.12 + 0.55 * punch + Math.sin(q * 0.5) * 0.04;
         a.elbow = 1.75 - 1.0 * punch;
@@ -2433,6 +2469,14 @@ function computePose(p, time, sim) {
       break;
     }
     case 'tired':
+      // Spent: half the players (by id) stand with hands on hips, chest heaving, the rest bend over with hands on knees (G7).
+      if ((p.id ?? 0) % 2 === 1) {
+        const br = Math.sin(t * 5 + p.id);
+        pose.crouch = -0.04; pose.lean = -0.06 + br * 0.03; pose.head = 0.12 + br * 0.04; // head back, gulping air
+        for (const a of pose.arms) { a.pitch = -0.15; a.out = 0.62; a.elbow = 1.75; }
+        pose.rootY = br * 0.008;
+        break;
+      }
       // Hands on knees, breathing hard.
       pose.crouch = -0.12; pose.lean = 0.75 + Math.sin(t * 5) * 0.04; pose.head = -0.3; // (crouch was +0.22: a raised, stiff-legged bow)
       pose.arms[0].pitch = pose.arms[1].pitch = 1.05; pose.arms[0].elbow = pose.arms[1].elbow = 0.25;
@@ -2449,6 +2493,16 @@ function computePose(p, time, sim) {
       break;
     default: // run
       runLegs(Math.min(1.05, 0.25 + run * 0.85));
+      {
+        // Get-off (D6): a rusher fires out of his stance in the first ~0.35 s: pad level low, a long first step, arms ripping forward.
+        const g = getOff(p, sim);
+        if (g > 0) {
+          pose.crouch -= 0.2 * g; pose.lean += 0.4 * g; pose.head = -0.2 * g + pose.head * (1 - g);
+          pose.legs[0].hip += 0.45 * g; pose.legs[1].hip -= 0.15 * g; // lead leg drives out, the back leg pushes
+          pose.arms[0].pitch += 1.1 * g; pose.arms[1].pitch += 1.0 * g; // hands ripping up into the blocker
+          pose.arms[0].elbow *= 1 - 0.55 * g; pose.arms[1].elbow *= 1 - 0.55 * g;
+        }
+      }
   }
   // Quarterback before the throw / handoff (UPDATE 5.0): the ball rides high at the chest in both hands; on a drop his
   // shoulders turn side-on (throwing shoulder back); a play-action fake reaches the ball out toward the back and pulls it
@@ -2645,6 +2699,18 @@ function qbCarriage(pose, p, sim, time) {
     // Dropping back: side-on, throwing shoulder away from the line (more on a straight drop than on a rollout).
     if (tk.phase === 'drop' && along < -0.2) pose.twist += -0.55 * Math.min(1, sp / 3);
     else if (tk.phase === 'set') pose.rootY += Math.abs(Math.sin(time * 6.5 + p.id)) * 0.012; // light feet in the pocket
+    // Drop steps (D1): crossover-style, hips and shoulders swing with each step, the hips sunk a little on the plant.
+    if (tk.phase === 'drop' && along < -0.2) {
+      const kk = Math.min(1, sp / 3);
+      pose.twist += Math.sin(p.cycle) * 0.1 * kk; pose.crouch -= 0.03 * kk; pose.rootY += Math.abs(Math.cos(p.cycle)) * 0.012 * kk;
+    }
+    // The hitch (D1): as the drop ends he gathers, a short knee bend with the ball up at the chest, then he's set.
+    if (tk.phase === 'set' && tk.setT != null && sim.t - tk.setT < 0.4 && sim.t - tk.setT >= 0 && tk.drop !== 0) {
+      const h = bump(sim.t - tk.setT, 0, 0.4);
+      pose.crouch -= 0.08 * h; pose.lean += 0.05 * h;
+      pose.legs[0].knee += 0.3 * h; pose.legs[1].knee += 0.3 * h;
+      for (const a of pose.arms) { a.pitch += 0.15 * h; a.elbow -= 0.15 * h; } // ball up to the chest
+    }
     if (tk.fake && sim.t < tk.fake.until + 0.15) {
       const k = Math.sin(Math.PI * Math.min(1, sim.t / (tk.fake.until + 0.15)));
       const s = sideOf(p, tk.fake.x, tk.fake.z), a = pose.arms[s];

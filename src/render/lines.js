@@ -18,9 +18,29 @@ export class FieldLines {
     this.los = mk(0x2a7bff);
     this.first = mk(0xffd400);
     this.chains = makeChains(scene);
+    // First-down pulse: a pale flash that widens at the line's OLD spot (colors <= 1: bloom must not blow it out).
+    this.pulseMesh = mk(0xfff2a8);
+    this.pulseMesh.material.opacity = 0; this.pulseMesh.visible = false; this.pulseMesh.renderOrder = 2;
+    this.pulseAt = null;
+  }
+  /** Flash the yellow line where it stands now (call before set() moves it to the new spot). */
+  pulse() {
+    if (!this.first.visible) return;
+    this.pulseMesh.position.x = this.first.position.x;
+    this.pulseAt = performance.now();
+  }
+  _pulseStep() {
+    const pm = this.pulseMesh;
+    if (this.pulseAt === null) return;
+    const k = (performance.now() - this.pulseAt) / 800;
+    if (k >= 1) { this.pulseAt = null; pm.visible = false; return; }
+    pm.visible = true;
+    pm.scale.x = 1 + 6 * (1 - (1 - k) * (1 - k)); // widens fast, then settles
+    pm.material.opacity = 0.9 * (1 - k) * (k < 0.1 ? k / 0.1 : 1);
   }
   /** down (1-4) shows on the chain crew's down marker; the chains follow the lines on the near-home sideline. */
   set(losX, firstX, down = null) {
+    this._pulseStep();
     this.los.position.x = losX;
     this.los.visible = losX !== null;
     this.first.material.color.setHex(down === 4 ? 0xff3b2f : 0xffd400); // 4th down: the line to gain turns red (the scrimmage line stays blue)

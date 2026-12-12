@@ -39,6 +39,8 @@ for (let g = 0; g < N; g++) {
   while (s.state !== 'over' && ticks < 60 * 60 * 60 * 2) {
     s.tick(STEP, null);
     ticks++;
+    for (const e of s.events) if (e.type === 'audible' && e.side === 'offense') add(`audible:${e.label}`);
+    for (const e of s.events) if (e.type === 'flag') { if (e.foulType) add(`foul:${e.foulType}${e.run ? '_run' : ''}`); if (e.outcome?.accepted && !e.pending) add(`acc:${e.foul?.type}`); }
     if (m.quarter < lastQ) fail('quarter went backwards');
     if (m.quarter === lastQ && m.clock > lastClock + 1e-6) fail(`clock went up ${lastClock.toFixed(2)} -> ${m.clock.toFixed(2)}`);
     if (m.quarter > lastQ + 1) fail('skipped a quarter');
@@ -70,3 +72,5 @@ console.log(`  3rd down ${(100 * (tot.thirdConv || 0) / Math.max(1, tot.thirdAtt
 console.log('Scoring plays:', Object.entries(tot).filter(([k]) => k.startsWith('score:')).map(([k, v]) => `${k.slice(6)}=${v}`).join(', '));
 if (errors.length) { console.log(`\n${errors.length} ERRORS`); for (const e of errors.slice(0, 25)) console.log(' -', e); process.exit(1); }
 console.log('\nNo invariant violations.');
+console.log('CPU audibles per game:', Object.entries(tot).filter(([k]) => k.startsWith('audible:')).map(([k, v]) => `${k.slice(8)}=${(v / N).toFixed(2)}`).join(' '));
+console.log('Fouls per game (live flags / accepted):', Object.entries(tot).filter(([k]) => k.startsWith('foul:') || k.startsWith('acc:')).map(([k, v]) => `${k}=${(v / N).toFixed(2)}`).join(' '));

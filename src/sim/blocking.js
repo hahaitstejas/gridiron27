@@ -1,7 +1,7 @@
 import { frontBonus } from '../ai/defense.js';
 // Offensive line blocking, pass rush and block shedding.
 import { has } from '../data/traits.js';
-import { addFoul, foulRate } from './fouls.js';
+import { addFoul, foulRate, rollReturnFoul } from './fouls.js';
 const ENGAGE_DIST = 1.05;
 const CONTACT_DIST = 0.85;
 
@@ -152,9 +152,10 @@ function updateEngagement(sim, e, dt) {
   if (e.bal > 6 && !sim.kick) {
     const target = pass ? qb : carrier;
     if (target && Math.hypot(target.x - d.x, target.z - d.z) < 4 && rng.next() < 0.05 * foulRate(sim) * dt * (e.bal / 8)) {
-      addFoul(sim, 'holding_off', b.team, b, { spotX: b.x });
+      addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: !pass });
     }
   }
+  if (b.task?.type === 'kr_block' && sim.ballLiveRun) rollReturnFoul(sim, b, d, e, dt);
   // Shed chance.
   let rate = (pass ? 0.2 : 0.055) * Math.exp((dPow - bPow) / 13);
   if (!pass && carrier && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 2) rate *= 4;

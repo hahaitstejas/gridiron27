@@ -18,7 +18,7 @@ import { applyHuman } from './human.js';
 import { setupSpecialSnap, updateSpecial, newMeter } from './kicking.js';
 import { startMove } from './tackling.js';
 import { incomplete } from './passing.js';
-import { addFoul, foulRate } from './fouls.js';
+import { addFoul, foulRate, applyReturnFoul } from './fouls.js';
 import { WEATHER_MODS } from '../game/weather.js';
 
 export const KICK_PLAYS = new Set(['kickoff', 'punt', 'fg']);
@@ -1071,6 +1071,7 @@ export class PlaySim {
     this.state = 'dead';
     this.deadT = 0;
     this.result = this.buildResult(reason);
+    applyReturnFoul(this, this.result);
     this.emit('whistle', { reason });
     if (this.result.touchdown !== null) this.emit('touchdown', { team: this.result.touchdown });
     if (this.result.safety) this.emit('safety', {});

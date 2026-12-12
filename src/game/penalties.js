@@ -21,6 +21,7 @@ export const PENALTIES = {
   unr_def: { name: 'Unnecessary roughness', side: 'def', yards: 15, autoFirst: true },
   unr_off: { name: 'Unnecessary roughness', side: 'off', yards: 15 },
   running_into_kicker: { name: 'Running into the kicker', side: 'def', yards: 5 },
+  ibb: { name: 'Illegal block in the back', side: 'def', yards: 10 }, // a return team's foul, applied to the result inside the sim (fouls.js returnFoul)
   roughing_kicker: { name: 'Roughing the kicker', side: 'def', yards: 15, autoFirst: true },
 };
 

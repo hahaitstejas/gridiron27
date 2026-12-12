@@ -152,19 +152,19 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | G1 | Edge rushers at OLB (done) | done |
 | G2 | Field goal clock (done) | done |
-| G3 | Run blocking: second-level blocks on linebackers | |
+| G3 | Run blocking: second-level blocks on linebackers | skipped: tried, no gain |
 | G4 | Pursuit angles: defenders don't run straight at the runner | |
 | G5 | Zone defenders break on the throw | |
 | G6 | QB scramble AI: throw on the run, slide | |
 | G7 | Fatigue visible: tired players hands on hips (exists?) and slower | done (tired pose, hands on hips) |
-| G8 | Penalty variety: holding on runs, illegal block in the back on returns | |
-| G9 | Audible AI for the CPU offense vs blitz looks | |
+| G8 | Penalty variety: holding on runs, illegal block in the back on returns | done (batch 24) |
+| G9 | Audible AI for the CPU offense vs blitz looks | done (batch 24) |
 | G10 | Kick return blocking lanes | |
 | G11 | Punt coverage: gunners, fair catch decisions | done (batch 13 punt coverage) |
 | G12 | Onside kick realism | |
-| G13 | Two-point play calls by situation | |
-| G14 | Clock: spike / kneel edge cases, run-off after penalties in the last minute | |
-| G15 | Stat sanity check across 20 games (yards, comp %, sacks, INTs, penalties vs NFL averages) | |
+| G13 | Two-point play calls by situation | done (batch 24) |
+| G14 | Clock: spike / kneel edge cases, run-off after penalties in the last minute | done (batch 24) |
+| G15 | Stat sanity check across 20 games (yards, comp %, sacks, INTs, penalties vs NFL averages) | done (batch 24) |
 
 | G16 | Retune the pass rush now that backs protect / release (sacks ~1.6 a team-game vs NFL ~2.4) without idle backs | done: 2.0 sacks a team (30 games 26.1 pts) |
 
@@ -238,3 +238,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 21 (Dec 12): L2/L3/L5/L8/L10 defense poses, M5-M9 special-teams poses (players.js accents()), Q5 heap flat over 3 games. L1 skipped (no sim stunts). sim 65% / 7.1% sacks, smoke clean, vitest 228.
 - Batch 22 (Dec 12): P1/P2/P3/P5/P6 menu polish, Q6 low quality checked, Q7 small-window quick-start fix. Smoke clean, vitest 228, offline file builds.
 - Batch 23 (Dec 12): next100 J uniform details + K4/K11/K15 poses (see next100 log).
+- Batch 24 (Dec 12): G8 illegal block in the back on returns (~0.2/game) + run holding, G9 CPU audibles vs shown blitz / crowd (~2.8/game), G13 2-pt calls ~60% pass, G14 10-second runoff + no kneel inside own 4, G15 stat check. G3 skipped. Games: 30 pts / 417 yds a team (high; was 27-28: needs a scoring pass), sim 66% / 7.2% sacks, vitest 237.

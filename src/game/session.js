@@ -20,7 +20,7 @@ import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS,
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
-import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce } from '../ai/playcaller.js';
+import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags } from '../ai/playcaller.js';
 import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
 import { traitsOf, goalProgress } from '../data/traits.js';
@@ -253,6 +253,7 @@ export class GameSession {
 
   enterPlaycall() {
     this.subs = null; // substitutions at the line last one snap
+    this.audibled = false;
     const m = this.match;
     if (!m.over && this.state !== 'injury' && this.injuryCheck()) return;
     this.audible = null;
@@ -551,6 +552,7 @@ export class GameSession {
     m.clockRunning = false;
     this.emit('flag', { foul, outcome: out, presnap: true });
     this.flushMessages();
+    if (m.clock <= 0) { m.afterPlay(true); this.flushMessages(); } // the runoff ended the half
     this.enterPlaycall();
   }
 
@@ -691,6 +693,27 @@ export class GameSession {
     this.audible = null;
     this.rebuildPresnap();
     this.emit('hotRoute', { slot: a.slot, route, player: this.sim.players.find((p) => p.team === this.offTeam && p.slot === a.slot)?.name });
+  }
+
+  /**
+   * A CPU quarterback reads the front at the line (G9): vs a shown blitz he checks a deep / slow pass to the quick game or
+   * slides the protection; vs a crowded box a run becomes a quick pass. Smarter QBs (awareness) check more often.
+   */
+  cpuAudible() {
+    const sim = this.sim, adj = this.defAdj, m = this.match;
+    const show = adj?.show;
+    if (!sim || sim.isKick || m.phase !== 'scrimmage' || this.audibled || (show !== 'blitz' && show !== 'sim' && show !== 'crowd')) return;
+    this.audibled = true; // once per snap (enterPlaycall clears it)
+    const qb = sim.offense().find((p) => p.slot === 'QB');
+    const play = sim.offPlay;
+    if (!qb || (play.type !== 'pass' && show !== 'crowd') || this.rng.next() >= 0.1 + Math.max(0, qb.r.awareness - 55) * 0.007) return;
+    let next = null, label = 'Quick pass';
+    if (play.type === 'run' || !playTags(play).quick) next = offenseAudibles(play).find((o) => o.btn === 'A')?.play || null;
+    else if (show !== 'crowd') { next = protectCall(play, 'max'); label = 'Max protect'; if (Object.keys(next.routes).every((k) => next.routes[k] === play.routes[k])) next = null; }
+    if (!next || next === play) return;
+    this.choice.off = next;
+    this.rebuildPresnap();
+    this.emit('audible', { label, play: next.name, side: 'offense' });
   }
 
   /** Seconds until a CPU offense snaps (read by the renderer for the QB's cadence gestures); null if a human snaps it. */
@@ -847,7 +870,7 @@ export class GameSession {
         if (this.rng.next() < 0.7) sim.creep = true;
       }
       // CPU offense snaps after a short beat at the line (instantly in fast mode).
-      if (!humanOff && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { this.snap(); return; }
+      if (!humanOff && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { this.cpuAudible(); this.snap(); return; }
       sim.tick(dt, input);
       return;
     }
@@ -1075,6 +1098,11 @@ export class GameSession {
     if (outcome && outcome.accepted && !outcome.offsetting) {
       m.stats.team[outcome.team].penalties++;
       m.stats.team[outcome.team].penYds += Math.round(Math.abs(outcome.newYL - m.yardLine));
+    }
+    if (r.ibb) { // return foul already applied to the result (sim/fouls.js)
+      m.stats.team[r.ibb.team].penalties++;
+      m.stats.team[r.ibb.team].penYds += r.ibb.yards;
+      m.say(`Illegal block in the back, ${this.teams[r.ibb.team].abbr}. 10 yard penalty from the spot of the foul`, 'penalty');
     }
     const scrimmage = m.phase === 'scrimmage';
     const isTry = m.phase === 'try';

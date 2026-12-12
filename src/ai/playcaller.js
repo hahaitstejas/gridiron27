@@ -75,7 +75,12 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
     const trailingLate = m.quarter >= 4 && m.clock < 150 && s.lead < 0 && s.lead >= -16;
     return getOffPlay(trailingLate && rng.chance(0.8) ? 'st_onside' : 'st_kickoff');
   }
-  if (m.phase === 'try') return chooseTry(m, team) === '2pt' ? pickPlay(m, rng, { goalLine: true, shortYardage: true }) : getOffPlay('st_fg');
+  if (m.phase === 'try') {
+    if (chooseTry(m, team) !== '2pt') return getOffPlay('st_fg');
+    // Two-point tries: ~60% passes (quick game from the 2), the rest short runs from the goal-line set (G13).
+    const wantRun = rng.chance(0.4);
+    return pickPlay(m, rng, { run: wantRun, quick: !wantRun, goalLine: true, shortYardage: wantRun });
+  }
   const lead = s.lead;
   const q4 = m.quarter >= 4;
   // Victory formation.
@@ -177,7 +182,7 @@ function pickPlay(m, rng, want) {
 
 export function shouldKneel(m, team) {
   const lead = m.score[team] - m.score[1 - team];
-  if (lead <= 0) return false;
+  if (lead <= 0 || m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
   const oppTO = m.timeouts[1 - team];
   // Snaps left before a turnover on downs, each burning ~40s, minus opponent timeouts.
   // Snaps left before a turnover on downs: each kneel takes ~2 s and the play clock runs ~40 s before the next one,

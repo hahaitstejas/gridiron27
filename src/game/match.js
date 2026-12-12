@@ -412,6 +412,7 @@ export class Match {
     // p: { team (offending), yards (+ = against offense means toward offense goal), spotYL, replayDown,
     //      autoFirst, lossOfDown, text, newYL }
     const off = r.offTeam;
+    const wasRunning = this.clockRunning;
     // Any enforced foul resets the play clock (otherwise a delay of game would repeat forever at 0:00).
     this.playClock = 25;
     if (this.phase === 'try' && p.replay) { this.yardLine = clamp(p.newYL, 1, 99); this.say(p.text, 'penalty'); return; }
@@ -428,6 +429,24 @@ export class Match {
       else this.toGo = this.firstYL - this.yardLine;
     }
     if (this.firstYL >= 100) this.toGo = 100 - this.yardLine;
+    this.penaltyRunoff(p, off, wasRunning);
+  }
+
+  /**
+   * NFL 10-second runoff (G14): an offensive foul inside the last minute of a half, with the clock running, lets a
+   * defense that is ahead take 10 seconds off, unless the trailing offense spends a timeout to save them.
+   */
+  penaltyRunoff(p, off, wasRunning) {
+    if (!wasRunning || p.team !== off || this.phase !== 'scrimmage' || this.over) return;
+    if (!(this.quarter === 2 || this.quarter === 4) || this.clock > 60 || this.clock <= 0) return;
+    if (this.score[1 - off] <= this.score[off]) return; // only a defense that leads wants the clock to run
+    if (this.timeouts[off] > 0) {
+      this.timeouts[off]--;
+      this.say(`Timeout, ${this.teams[off].city} ${this.teams[off].name} (${this.timeouts[off]} left), to save the clock`, 'timeout', { team: off, left: this.timeouts[off] });
+      return;
+    }
+    this.tickClock(10);
+    this.say('10-second runoff', 'info');
   }
 
   addScore(team, pts, what) {

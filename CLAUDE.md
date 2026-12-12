@@ -1928,3 +1928,11 @@ some linemen; some skill players wear a towel on the front of the hip that sways
 pouch; the shoulder-pad edge lifts with a raised arm; hard falls untuck the jersey hem a little (`COL_STYLE3`, `TEX_W` 78, `players.tuckAll()`
 at halftime / new game); a warm skin rim at arm / neck edges; snow sticks to the back of a player who lay in it. Poses: QB head-first dive
 near the line, a rare hurdle over a low diver, the TE / back chip punch (`p.chipT` from offense.js).
+
+### Game rules pass (Dec 12 2026, batch 24, plan G8 / G9 / G13 / G14)
+Illegal block in the back (`ibb`, fouls.js `rollReturnFoul` from blocking.js while a `kr_block` blocker is beaten behind the coverage
+man, `applyReturnFoul` puts it on the result: 10 back from the spot, a return TD wiped out, declined if the play ended farther back;
+`r.ibb` → session stats + message). Holding flags carry `run`. CPU audibles (`session.cpuAudible()` right before a CPU snap): vs a shown
+blitz / sim / crowd look the QB checks to a quick pass or max protect (0.1 + 0.007·(AWR-55)). Two-point tries ~60% quick passes. Match
+`penaltyRunoff`: an offensive foul with the clock running in the last minute of a half, defense ahead = 10-second runoff unless the offense
+burns a timeout. `shouldKneel` never inside the own 4. tests/g8g14.test.js.

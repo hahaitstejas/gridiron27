@@ -1913,3 +1913,7 @@ a smear or two short stripes (`COL_LOOK.x` 1 / 2; `p.look.eyeBlack` true | 'stri
   end, `uOpen`) / steep, default from the team id; dome ceiling with light rings (`roof: 'dome'`); the video board shows a mini field
   with the last play's arrow (`match.lastPlayPath`); ribbon chevrons on scores and a team-color 3rd-down message; artificial turf rows +
   pellets; end-zone patterns at 80-90% alpha (fieldTexture.js).
+- Batch 21: players.js `accents()` (run beside `rushMoveOverlay`, before the feet IK): linebacker scrape / fill, disguised safeties creeping
+  and bailing, chasers coasting after the whistle, fair-catch wave, gunners vs jammers, coverage break-down near the returner, blocked-kick
+  jump (`kick.blockedBy` / `blockedAt`, fields only), onside scrum; `rushMoveOverlay` gives swim / rip / spin / bull their own shapes and a
+  beaten blocker skids back on a bull rush.

@@ -120,7 +120,7 @@ function blockCheck(sim, kicker, type, range) {
       b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
       b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };
       b.T = 0.8;
-      sim.kick.blocked = true;
+      sim.kick.blocked = true; sim.kick.blockedBy = d.id; sim.kick.blockedAt = sim.t; // (render: his arms stay up)
       sim.emit('kickBlocked', { player: d.id, kind: type });
       return true;
     }
@@ -154,7 +154,7 @@ function flightBlock(sim) {
       b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
       b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };
       b.T = 0.8;
-      k.blocked = true;
+      k.blocked = true; k.blockedBy = d.id; k.blockedAt = sim.t;
       sim.emit('kickBlocked', { player: d.id, kind: k.type });
       return;
     }

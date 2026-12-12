@@ -187,7 +187,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 ## I. Bugs / robustness
 | # | Item | State |
 |---|------|-------|
-| I1 | Fuzz runs clean after each gameplay change | |
+| I1 | Fuzz runs clean after each gameplay change | done Dec 12 (all modes clean, after batch 12) |
 | I2 | Check foot sliding on new poses (drive / wrap) | |
 | I3 | Check the ball never sits outside a carrier's hands in replays | |
 | I4 | Long-session memory: 3 games in a row, heap flat | |

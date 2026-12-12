@@ -361,7 +361,7 @@ function mirrorTeam(t) {
 }
 
 function startGame(p, opts = {}) {
-  renderer.players.downs.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; // a new game: clean uniforms
+  renderer.players.downs.clear(); renderer.players.slides?.clear(); renderer.players._slid?.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; // a new game: clean uniforms
   autoReplayPending = false;
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
@@ -1470,6 +1470,7 @@ function frameBody(now) {
     renderer.players.setSnow(wt === 'snow' && !session.practice ? 0.25 + 0.55 * prog : 0); // snow settling on the players
     renderer.stadium.setSnowDepth?.(wt === 'snow' ? 0.35 + 0.65 * (session.practice ? 0.5 : prog) : 0); // the field whitens as it keeps coming down
     // Sweat: skin gets glossier as the game wears on (and right away in the rain).
+    renderer.players.setWet(wt === 'rain' ? 0.55 + 0.45 * prog : 0); // soaked uniforms in the rain
     renderer.players.setSweat(session.practice ? 0.2 : Math.min(1, prog * 0.9 + (wt === 'rain' ? 0.5 : 0)));
     if (sim) renderer.players.setColors(sim, session.teams);
     lastSim = sim;

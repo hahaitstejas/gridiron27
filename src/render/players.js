@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -354,6 +354,8 @@ export class PlayerRenderer {
   setSnow(k) { BODY_UNIFORMS.snow.value = k; }
   /** Sweat sheen on skin and jerseys, 0..1 (main.js: game progress, rain). */
   setSweat(k) { BODY_UNIFORMS.sweat.value = k; }
+  /** Wet uniforms (plan J12): 0 dry .. 1 soaked; main.js sets it in rain. */
+  setWet(k) { BODY_UNIFORMS.wet.value = k; }
 
   /** Body texel helpers: region color, number, flags (row i of the bone texture). */
   texel(i, col, x, y, z, w) { const o = (i * TEX_W + col) * 4, d = this.boneData; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = w; }
@@ -436,7 +438,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -499,7 +501,21 @@ export class PlayerRenderer {
       const role = ['T', 'G', 'C', 'DT', 'DE', 'HB', 'FB', 'LB', 'MLB', 'OLB', 'TE'].includes(p.pos) ? 1 : ['K', 'P', 'QB'].includes(p.pos) ? 0.25 : 0.7;
       const stain = Math.min(1, (this.dirt || 0) * role * (0.7 + ((p.id * 2246822519 >>> 0) % 100) / 166));
       (this._stain ||= [])[i] = stain;
-      this.texel(i, COL_LOOK, eyeBlack ? 1 : 0, stain, this.mud ? 1 : 0, 0); // update() adds what his falls did (downs)
+      // Variants (plan J10): a smear (most), two thin stripes under each eye, or (not listed) none; p.look.eyeBlack 'stripes' forces the stripes.
+      const eyeVar = !eyeBlack ? 0 : p.look?.eyeBlack === 'stripes' || (p.look?.eyeBlack !== true && ebh % 10 < 4 && (p.id * 2246822519 >>> 0) % 7 < 3) ? 2 : 1;
+      this.texel(i, COL_LOOK, eyeVar, stain, this.mud ? 1 : 0, 0); // update() adds what his falls did (downs)
+      // Printed arm-sleeve pattern (plan J7): ~40% of the players in a colored sleeve (not bare, not a plain skin-tone one): rings or a
+      // length stripe in a team color that contrasts with the sleeve.
+      if (sl) {
+        const ph = (p.id * 1597334677 >>> 0) % 100;
+        const want = p.look?.sleevePattern ? p.look.sleevePattern !== 'none' : ph < 40;
+        if (want) {
+          const sc = new THREE.Color(sl === 'white' ? '#f2f2f2' : sl === 'black' ? '#141414' : team.colors.primary);
+          const cands = [team.colors.secondary, team.colors.primary, team.colors.accent, '#c8c8c8'].filter(Boolean);
+          const pc = new THREE.Color(cands.find((cc) => { const t = new THREE.Color(cc); return Math.abs(t.r + t.g + t.b - sc.r - sc.g - sc.b) > 0.7; }) || (sl === 'black' ? '#ffffff' : '#141414'));
+          this.texel(i, COL_STYLE, pc.r, pc.g, pc.b, p.look?.sleevePattern === 'stripe' ? 2 : p.look?.sleevePattern === 'rings' ? 1 : ph < 22 ? 1 : 2);
+        }
+      }
       // Elbow pads (2016-look plan step 2): linemen mostly wear them, skill players and backers sometimes, QBs / kickers never.
       // Usually the arm sleeve's color, else black / white / the team color. p.look.elbow ('none' | color word) overrides.
       {
@@ -628,13 +644,20 @@ export class PlayerRenderer {
    * ~7 falls) makes the smears bigger and spreads them to the elbows, back, shoulders and hips (body shader).
    */
   updateStains(sim) {
-    const downs = this.downs, was = this._wasDown || (this._wasDown = new Map());
+    const downs = this.downs, slides = this.slides || (this.slides = new Map()), was = this._wasDown || (this._wasDown = new Map());
     const n = Math.min(MAX, sim.players.length), d = this.boneData;
     for (let i = 0; i < n; i++) {
       const p = sim.players[i];
       const on = p.anim === 'falling' || p.anim === 'down' || p.anim === 'tackle_dive' || p.anim === 'tackle' || p.state === 'tackled';
       if (on && !was.get(p.id) && this.countDowns) downs.set(p.id, (downs.get(p.id) || 0) + 1);
       was.set(p.id, on);
+      // Slides and dives (plan J14): a grass streak down one side of the thigh / hip, growing with each one this game.
+      if (p.anim === 'slide' || p.anim === 'tackle_dive' || p.anim === 'dive' || p.diving || p.slideSpot) {
+        if (!(this._slid ||= new Map()).get(p.id) && this.countDowns) slides.set(p.id, (slides.get(p.id) || 0) + 1);
+        this._slid.set(p.id, true);
+      } else if (this._slid) this._slid.set(p.id, false);
+      const sc = slides.get(p.id) || 0, so = (i * TEX_W + COL_STYLE2) * 4;
+      if (sc || d[so] > 0) { d[so] = Math.min(1, sc * 0.45); d[so + 1] = (p.id * 2654435761 >>> 0) % 2 ? 1 : -1; }
       const c = downs.get(p.id) || 0, o = (i * TEX_W + COL_LOOK) * 4;
       if (!c && !this._stainDirty?.[i]) continue;
       (this._stainDirty ||= [])[i] = c > 0;

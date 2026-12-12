@@ -1877,3 +1877,10 @@ get free sacks (nickel / safety on the edge: 13% sacks, 9-13% his own). offense.
 chance 0.35 + QB AWR x 0.005 the nearest back / TE becomes a `pass_block` on him (`task.creep`, kept by assignProtection); qb.js goes hot
 the moment he comes free. `node tools/creepbot.mjs [--plays 150]`: his own sacks 1-3%, team sacks back near the 7% baseline. CPU games
 never set `userMoved`, so sim / games numbers are unchanged. tests/creep.test.js.
+
+### Uniform details II (Dec 12 2026, plan J3 / J7 / J10 / J12 / J14; body.js + players.js)
+Socks get fine knit ribs and ankle creases; about 40% of sleeve wearers get a compression sleeve on the forearm with a printed
+pattern (`COL_STYLE`: rings / one stripe in a contrasting team color; `p.look.sleevePattern` 'rings' | 'stripe' | 'none'); eye black is
+a smear or two short stripes (`COL_LOOK.x` 1 / 2; `p.look.eyeBlack` true | 'stripes'); rain games darken and gloss the cloth
+(`players.setWet(k)`, main.js 0.55 -> 1 over the game); each slide / dive adds a grass streak down the outside of one thigh and hip
+(`COL_STYLE2`, `players.slides`). `TEX_W` is 77. Check: `WET=1 SLIDES=3 node tools/shots/pose-live.mjs J stand:0:QB:thighL stand:0:QB:armC`.

@@ -22,7 +22,9 @@ export const COL_OCC = 66; // 4 occluder spheres (world x, y, z, radius; radius 
 export const COL_LOOK = 70; // (eye black 0/1, stain amount, mud 0/1, times-down growth 0..1)
 export const COL_GLOVE = 71; // (palm r, g, b, flags: 1 = palm patch, 2 = taped fingers, 3 = both)
 export const COL_FLEX = 72; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -)
-export const TEX_W = 75;
+export const COL_STYLE = 75; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
+export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), -, -)
+export const TEX_W = 77;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
@@ -301,7 +303,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.vertexShader = v;
 }
 
-export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 },
+export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 },
   regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, elbowY: { value: 1.36 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */
@@ -316,9 +318,9 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
   m.onBeforeCompile = (sh) => {
     patchVertex(sh, true, rowOff, uShell);
     sh.uniforms.uUnder = uUnder;
-    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow;
+    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow; sh.uniforms.uWet = BODY_UNIFORMS.wet;
     sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
-    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat; uniform float uSnowCov;
+    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat; uniform float uSnowCov; uniform float uWet;
 uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
@@ -348,6 +350,21 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       if (underLayer) col *= 0.5;
       // Sleeve and sock stripes in the trim color (the pants stripe's), when it differs from the base.
       if (band) { vec3 tc = tex(${COL_COLORS} + 3).rgb; if (distance(tc, col) > 0.08) col = tc; }
+      // Arm sleeve with a printed pattern (Dec 2026, plan J7): some players who wear a sleeve (the wristband's color) have it run up the
+      // forearm to just under the elbow, in that color, with a dark hem and a team-color design (COL_STYLE.w 1 = three thin rings,
+      // 2 = a stripe down the outside of the arm between two rings). Drawn before the elbow pad so the pad still sits on top.
+      if (region == 5 && abs(vBindX) > 0.17 && vBindY > uRegY.z + 0.045 && vBindY < uElbowY + 0.06) {
+        vec4 sp = tex(${COL_STYLE});
+        if (sp.w > 0.5) {
+          float fy = vBindY - (uRegY.z + 0.17); // up from where the glove strap ends
+          vec3 sc = tex(${COL_COLORS} + 6).rgb;
+          float pat = 0.0;
+          if (sp.w < 1.5) pat = step(abs(fy - 0.03), 0.0075) + step(abs(fy - 0.065), 0.0075) + step(abs(fy - 0.1), 0.0075) + step(abs(fy - 0.135), 0.0075);
+          else pat = max(step(0.55, vBindN.x * sign(vBindX) * inversesqrt(max(dot(vBindN, vBindN), 1e-8))) * step(0.03, fy) * step(fy, 0.13), step(abs(fy - 0.012), 0.007) + step(abs(fy - 0.15), 0.007));
+          col = mix(sc, sp.rgb, clamp(pat, 0.0, 1.0));
+          col *= 1.0 - 0.3 * smoothstep(0.0, 0.01, 0.01 - abs(vBindY - (uRegY.z + 0.17) - 0.168)); // the sleeve's top edge, a seam darker
+        }
+      }
       // Elbow pad: a band of padded fabric over the elbow, quilted ribs across it and a darker bound edge top and bottom.
       // Arms: part 1 on the old body; the new body has no parts, so its bare-arm / arm-sleeve regions at elbow height.
       if ((vPart > 0.5 && vPart < 1.5 && (region == 6 || region == 1)) || (vPart < -0.5 && (region == 5 || region == 6))) {
@@ -522,7 +539,21 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           }
         }
       }
+      wr *= 1.0 - 0.5 * uWet; gFold *= 1.0 - 0.4 * uWet; // wet cloth clings: fewer, softer folds
       gFold += wr;
+      // Socks (Dec 2026, plan J3): fine vertical ribs of a knit (a rib every ~1.5 cm around the leg, from the normal's angle so it is
+      // smooth over the whole leg; faded where a rib is under a pixel) and a soft crease where the sock bunches at the ankle.
+      if (region == 4) {
+        float sa = atan(vBindN.z, vBindN.x * sign(vBindX + 1e-5));
+        float ph = sa * 30.0, rw = fwidth(ph);
+        float rib = (sin(ph) * 0.5 + 0.5) * (1.0 - smoothstep(1.0, 2.2, rw));
+        col *= 1.0 - 0.26 * rib;
+        gFold += 0.5 * (rib - 0.5 * (1.0 - smoothstep(1.0, 2.2, rw)));
+        float ay = vBindY - uShoeY;
+        float crease = smoothstep(0.022, 0.0, abs(ay - 0.07)) + 0.7 * smoothstep(0.02, 0.0, abs(ay - 0.115)) + 0.4 * smoothstep(0.02, 0.0, abs(ay - 0.155));
+        col *= 1.0 - 0.2 * crease;
+        gFold -= 0.9 * crease;
+      }
       col *= 1.0 + 0.08 * wr; // valleys a touch darker, ridges lighter (on top of the gFold shading below)
             col *= 1.0 + 0.12 * gFold; // creases read darker, ridges lighter
       // Cleats: a dark molded sole and a welt line, a darker heel counter and toe so the foot reads as a shoe.
@@ -632,7 +663,23 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       }
       // Eye black (some players): a matte smear under each eye, on the photo or the painted face alike (both put the eyes at
       // 0.31 / 0.69 across, 0.585 up the face).
-      if (region == 5 && vBody.y > 5.0 && tex(${COL_LOOK}).x > 0.5) {
+      // COL_LOOK.x: 1 = a smear under each eye, 2 = two thin stripes under each eye (plan J10), 0 = none.
+      if (region == 5 && vBody.y > 5.0 && tex(${COL_LOOK}).x > 1.5) {
+        vec2 st = vec2(vBody.x, vBody.y - 10.0);
+        for (int e = 0; e < 2; e++) {
+          float sx = e == 0 ? 1.0 : -1.0;
+          vec2 b = st - vec2(e == 0 ? 0.3 : 0.7, 0.49 + (st.x - 0.5) * (e == 0 ? 0.06 : -0.06));
+          // two short strokes, slanted a little outward, 0.045 apart, rounded ends
+          float m = 0.0;
+          for (int k = 0; k < 2; k++) {
+            vec2 d = b - vec2(k == 0 ? -0.025 : 0.025, 0.0);
+            d.x += d.y * sx * 0.35;
+            m = max(m, smoothstep(0.011, 0.007, abs(d.x)) * smoothstep(0.03, 0.022, abs(d.y - 0.008)));
+          }
+          col = mix(col, vec3(0.025, 0.023, 0.022), m * 0.92);
+        }
+      }
+      if (region == 5 && vBody.y > 5.0 && tex(${COL_LOOK}).x > 0.5 && tex(${COL_LOOK}).x < 1.5) {
         vec2 st = vec2(vBody.x, vBody.y - 10.0);
         for (int e = 0; e < 2; e++) {
           vec2 d = (st - vec2(e == 0 ? 0.3 : 0.7, 0.49 + (st.x - 0.5) * (e == 0 ? 0.06 : -0.06))) / vec2(0.085, 0.03);
@@ -640,9 +687,32 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           col = mix(col, vec3(0.025, 0.023, 0.022), m * 0.92);
         }
       }
+      // Slide / dive stain (plan J14): a long grass streak down the outside of the thigh and the hip, on the side he slid or dove on
+      // (COL_STYLE2: amount, side). Smears are stretched along the leg.
+      {
+        vec4 sl = tex(${COL_STYLE2});
+        if (sl.x > 0.0 && (region == 0 || region == 2 || region == 3)) {
+          float sd = sl.y;
+          vec3 bn = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
+          float sideM = smoothstep(0.3, 0.8, bn.x * sd) * step(0.0, vBindX * sd);
+          float along = smoothstep(0.42, 0.62, vBindY) * smoothstep(1.34, 1.1, vBindY);
+          vec2 q = vec2(bn.z * 7.0 + bn.x * 3.0, vBindY * 5.0) + vInst * 1.7;
+          vec2 i0 = floor(q), f0 = fract(q); f0 = f0 * f0 * (3.0 - 2.0 * f0);
+          #define H3(v) fract(sin(dot(v, vec2(127.1, 311.7))) * 43758.5453)
+          float n = mix(mix(H3(i0), H3(i0 + vec2(1, 0)), f0.x), mix(H3(i0 + vec2(0, 1)), H3(i0 + vec2(1, 1)), f0.x), f0.y);
+          #undef H3
+          float m = clamp(sideM * along * sl.x * 1.7 - (1.0 - n) * 0.75, 0.0, 1.0);
+          col = mix(col, mix(vec3(0.19, 0.29, 0.09), vec3(0.26, 0.18, 0.1), tex(${COL_LOOK}).z) * (0.8 + 0.4 * n), m * 0.88);
+        }
+      }
+      // Wet uniforms (plan J12, rain): darker, a bit more saturated cloth; the sheen comes from the lower roughness below.
+      if (uWet > 0.0 && (region <= 4 || region == 6)) {
+        float wl = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(wl), col, 1.0 + 0.12 * uWet) * (1.0 - 0.24 * uWet);
+      }
       diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 : region == 8 ? 0.35 : region == 2 || region == 3 ? 0.62 : 0.78 - uSweat * 0.08;`)
+      roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 : region == 8 ? 0.35 : region == 2 || region == 3 ? 0.62 - 0.2 * uWet : 0.78 - uSweat * 0.08 - 0.28 * uWet;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       // Cheap occlusion: surfaces facing the turf (under the arms, the undersides of the pads, inside the legs) and the
       // lower legs get less of the sky; whites are cloth, not paint (a touch under pure white so folds and shading read).

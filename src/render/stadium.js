@@ -135,6 +135,16 @@ export function buildStadium(renderer, home, away) {
   const skyline = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 90, 64, 1, true), skylineMat);
   skyline.position.y = 38; // tops ~83 yds up at 420 out: a low band just over the rim, not a wall
   group.add(skyline);
+  // AG9: plowed snowbanks against the walls in snow games (lumpy white mounds; one merged mesh, shown by setCold).
+  const snowbanks = (() => {
+    const gs = []; let k = 7;
+    const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+    const lump = (x, z, rx, rz) => { const s = 0.9 + r() * 0.8; gs.push(new THREE.IcosahedronGeometry(1, 1).scale(rx * s, 0.38 * s, rz * s).translate(x, 0, z)); };
+    for (let x = -66; x <= 66; x += 1.3) for (const sg of [-1, 1]) lump(x + r(), sg * (WALL_Z - 0.9), 1.6, 1);
+    for (let z = -32; z <= 32; z += 1.3) if (Math.abs(z) > 5) for (const sg of [-1, 1]) lump(sg * (WALL_X - 0.9), z + r(), 1, 1.6);
+    const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ color: 0xcfd6de, roughness: 1 }));
+    m.receiveShadow = true; m.visible = false; group.add(m); return m;
+  })();
   // AG3: an airship circling high over day games (plain grey and white, a dark band, no marks). One merged mesh, hidden at night / in domes.
   const airship = (() => {
     const env = new THREE.SphereGeometry(1, 24, 12).scale(15, 4, 4); env.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(env.attributes.position.count * 3).map((_, i) => { const y = env.attributes.position.getY((i / 3) | 0); return Math.abs(y + 0.3) < 0.9 ? 0.18 : 0.86; }), 3));
@@ -1324,7 +1334,7 @@ export function buildStadium(renderer, home, away) {
     clearSnowWear: clearWear,
     snowWearCanvas: wearC,
     setCold(on) {
-      sideline.setCold(on);
+      sideline.setCold(on); snowbanks.visible = !!on && skyline.visible;
       crowdUniforms.uWinter.value = on ? 1 : 0;
       if (!!on !== winter) { winter = !!on; if (lastH) fillCrowdColors(lastH, lastA); }
     },

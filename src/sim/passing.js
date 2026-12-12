@@ -481,6 +481,8 @@ export function incomplete(sim, why) {
   const turf = why === 'ground' || why === 'throwaway';
   b.vx *= turf ? 0.5 : 0.3; b.vz *= turf ? 0.5 : 0.3; b.vy = Math.max(turf ? 1.4 : 0.5, Math.abs(b.vy) * (turf ? 0.42 : 0.3));
   if (b.y < 0.12) b.y = 0.12;
+  // R10: a spike is slammed into the turf and bounces high (the loose-ball bounce in play.js sends it back up).
+  if (why === 'spike') { b.vy = -11; b.vx = sim.dir * 0.8; b.vz = 0.3; }
   sim.emit('incomplete', { why });
   sim.whistle('incomplete');
 }

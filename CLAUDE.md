@@ -1536,6 +1536,9 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Injuries (E10): two trainers per team on the sideline (bench entries `trainer: true`); after a play with an injury the session
   holds 'post' `INJURY_T` 6.5 s, the camera stays on him (`spotlight`) and the trainers come from the nearest sideline, kneel, lift
   him and walk him off with an arm over each (presentation.js `startInjury` / `injTick`, poses `tend` / `assist` / `hobble`).
+- Overtime coin toss (R12): the 'Overtime!' message in a human game replays the toss scene (`tossInfo.title` OVERTIME · COIN TOSS,
+  the receiving team from the message). Spikes (R10): `incomplete(sim, 'spike')` slams the ball down so it bounces high.
+  Red zone camera (N7, camera.js): inside the 20 (as the camera faces) the broadcast shot is up to 12% closer and 16% lower.
 - E1: after a sack or a short tackle the broadcast camera comes down onto the pile too (main.js sets `carrySim` after the whistle).
 
 ## File layout

@@ -470,7 +470,7 @@ function startToss() {
   app = 'toss';
   toss = { t: 0, sim, caption: false };
   hud.hideAll(); hud.quickstart(false);
-  hud.intro({ title: 'COIN TOSS', home: tossInfo.home, away: tossInfo.away, recs: tossInfo.recs, sub: tossInfo.sub });
+  hud.intro({ title: tossInfo.title || 'COIN TOSS', home: tossInfo.home, away: tossInfo.away, recs: tossInfo.recs, sub: tossInfo.sub });
   for (const e of document.querySelectorAll('.in-shield')) e.remove(); // the package badge stood over the referee
   renderer.presentation._tossInit = null; renderer.presentation._tossCaps = null;
   renderer.presentation.tossT = 0;
@@ -1009,6 +1009,13 @@ function onSessionEvent(e) {
     hud.message(e, session);
     if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk()) breakCut = { t: e.kind === 'twoMinute' ? 0.5 : 1.1 };
     if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) showHalftimeBoard();
+    // R12: overtime starts with its own coin toss (the E9 cut-scene; the match already decided who receives).
+    if (e.kind === 'half' && /^Overtime!/.test(e.text) && cutsOk() && speed <= 1) {
+      const recv = session.teams.findIndex((t) => e.text.includes(`${t.name} will receive`));
+      tossInfo = { home: session.teams[0], away: session.teams[1], recs: session.records, sub: 'Overtime · both teams get the ball', title: 'OVERTIME · COIN TOSS',
+        winner: recv < 0 ? undefined : recv, what: 'will receive', text: e.text };
+      startToss();
+    }
     if (e.kind === 'score' && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && !session.fast && !session.practice && speed <= 1.5)
       tdCut = { t: 3.0, side: Math.sign(session.sim?.ball.x || 1) || 1 };
     if (e.kind === 'score') { const w = session.match.lastScore?.what || ''; flashBoard(/touchdown|pick six/i.test(w) ? 'TOUCHDOWN!' : /field goal/i.test(w) ? 'FIELD GOAL' : /safety/i.test(w) ? 'SAFETY' : '', session.match.lastScore?.team ?? 0); if (!boardFlash.text) boardFlash = null; }

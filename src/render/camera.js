@@ -165,6 +165,11 @@ export class CameraRig {
         if (this.wideView && (phase === 'presnap' || phase === 'live')) {
           back = phase === 'presnap' ? 23 : 20; height = phase === 'presnap' ? 10.2 : 9.4; ahead = phase === 'presnap' ? 8 : 7; fov = phase === 'presnap' ? 46 : 48;
         }
+        // N7: in the red zone the shot comes a little lower and tighter (eased by distance to the goal line; the rig smooths it).
+        if (phase === 'presnap' || phase === 'live') {
+          const toGoal = 50 - focus.x * dir, rz = Math.min(1, Math.max(0, (20 - toGoal) / 14));
+          back *= 1 - 0.12 * rz; height *= 1 - 0.16 * rz;
+        }
         // A pass in the air (the reference clips): the shot turns toward where it's going and comes down and in as it arrives, so
         // the catch is already framed the way the run after it will be.
         let want = 0;

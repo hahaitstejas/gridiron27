@@ -26,7 +26,9 @@ export const COL_STYLE = 75; // (arm-sleeve pattern color r, g, b; pattern 0 non
 export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
 export const COL_STYLE3 = 77; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
 export const COL_STYLE4 = 78; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
-export const TEX_W = 79;
+export const COL_STYLE5 = 79; // (bicep band r, g, b (0 = none); torn sleeve edge 0..1 after many falls)
+export const COL_STYLE6 = 80; // per frame: (jersey hem flap 0..1 by speed on skill players, blink 0 / 1, -, animation clock for the flap phase)
+export const TEX_W = 81;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
@@ -296,6 +298,11 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     if (ut > 0.0 && aRegion < 0.5 && uShell >= 0.0) {
       float hm = (1.0 - smoothstep(uRegY.x, uRegY.x + 0.14, p.y)) * (0.65 + 0.35 * sin(atan(p.x, p.z) * 5.0 + float(gl_InstanceID) * 1.7));
       q += normalize(nrm) * 0.018 * ut * hm; q.y -= 0.02 * ut * hm;
+    }
+    // Hem flap (plan AH1): the loose jersey tail wobbles with speed (COL_STYLE6.x, skill players), on the cloth shell only.
+    if (uShell > 0.0 && aRegion < 0.5 && aPart < 0.5) {
+      vec4 s6 = texelFetch(boneTex, ivec2(${COL_STYLE6}, gl_InstanceID + uRowOff), 0);
+      if (s6.x > 0.0) q += normalize(nrm) * 0.016 * s6.x * (1.0 - smoothstep(uRegY.x, uRegY.x + 0.16, p.y)) * (0.6 + 0.4 * sin(atan(p.x, p.z) * 4.0 + s6.w * 13.0));
     }
     if (uShell < 0.0 && aRegion < 1.5 && aPart < 1.5) q -= normalize(nrm) * 0.013; // under the shell: tucked inside it
     if (uShell > 0.0) {
@@ -582,7 +589,8 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           if (region == 2) {
             float hip = mix(fb.y, fb.x, sL) * smoothstep(0.0, 0.5, bw.z) * smoothstep(0.17, 0.02, abs(wy - uRegY.w - 0.6));
             float knee = mix(fa.w, fa.z, sL) * smoothstep(0.0, -0.45, bw.z) * smoothstep(0.13, 0.02, abs(wy - uRegY.w - 0.07));
-            wr += hip * (2.0 * abs(sin(wy * 62.0 + wx)) - 1.0) + knee * (2.0 * abs(sin(wy * 105.0 + wx * 1.4)) - 1.0);
+            float waist = fb.z * smoothstep(-0.3, 0.3, bw.z) * smoothstep(0.1, 0.02, abs(wy - uRegY.x + 0.05)); // bent over in a stance: the belt gathers (plan AH3)
+            wr += waist * (2.0 * abs(sin(wy * 120.0 + wx * 0.8)) - 1.0) + hip * (2.0 * abs(sin(wy * 62.0 + wx)) - 1.0) + knee * (2.0 * abs(sin(wy * 105.0 + wx * 1.4)) - 1.0);
           } else if (region == 0) {
             float belly = fb.z * smoothstep(0.1, 0.55, bw.z) * smoothstep(uRegY.x - 0.02, uRegY.x + 0.08, wy) * smoothstep(uRegY.x + 0.42, uRegY.x + 0.22, wy);
             float pit = mix(fc.y, fc.x, sL) * smoothstep(0.35, 0.8, abs(bw.x)) * smoothstep(0.17, 0.04, abs(wy - uElbowY - 0.2));
@@ -607,6 +615,17 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         float crease = smoothstep(0.022, 0.0, abs(ay - 0.07)) + 0.7 * smoothstep(0.02, 0.0, abs(ay - 0.115)) + 0.4 * smoothstep(0.02, 0.0, abs(ay - 0.155));
         col *= 1.0 - 0.2 * crease;
         gFold -= 0.9 * crease;
+      }
+      // Bicep band (plan AH6) and a torn sleeve edge after many falls (plan AH8), both from COL_STYLE5.
+      vec4 s5 = tex(${COL_STYLE5});
+      if (s5.r + s5.g + s5.b > 0.0 && abs(vBindX) > 0.12 && (region == 1 || region == 5 || region == 6)) {
+        float by = mix(uElbowY, uRegY.y, 0.5);
+        col = mix(col, s5.rgb, 0.93 * (1.0 - smoothstep(0.026, 0.032, abs(vBindY - by))));
+      }
+      if (s5.w > 0.0 && region == 1 && uShell > 0.5) {
+        float ed = vBindY - uRegY.y, cl = s5.w * (0.008 + 0.04 * vn(vec2(atan(vBindN.x, vBindN.z) * 11.0, vInst * 3.1)));
+        if (ed < cl) discard;
+        col *= 1.0 - 0.45 * smoothstep(cl + 0.012, cl, ed); // frayed, darker edge
       }
       col *= 1.0 + 0.08 * wr; // valleys a touch darker, ridges lighter (on top of the gFold shading below)
             col *= 1.0 + 0.12 * gFold; // creases read darker, ridges lighter
@@ -636,7 +655,9 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         vec3 skinC = col;
         vec3 dark = skinC * 0.55;
         // Beard / stubble on the jaw and upper lip for about a third of the players, a lighter shadow for most of the rest.
-        float jaw = smoothstep(0.34, 0.14, st.y) * smoothstep(0.62, 0.4, abs(st.x - 0.5)) + 0.7 * smoothstep(0.015, 0.0, abs(st.y - 0.285)) * smoothstep(0.2, 0.1, abs(st.x - 0.5));
+        float h3 = fract(sin(vInst * 39.346) * 24634.6345), h4 = fract(sin(vInst * 91.17) * 31415.9265); // jaw / brow variety (plan AA2)
+        vec4 s6 = tex(${COL_STYLE6});
+        float jaw = smoothstep(0.34, 0.14, st.y) * smoothstep(0.62 - 0.1 * h3, 0.4 - 0.08 * h3, abs(st.x - 0.5)) + 0.7 * smoothstep(0.015, 0.0, abs(st.y - 0.285)) * smoothstep(0.2, 0.1, abs(st.x - 0.5));
         float beard = hh < 0.33 ? 0.85 : hh < 0.7 ? 0.22 : 0.0;
         col = mix(col, skinC * 0.28, clamp(jaw, 0.0, 1.0) * beard * fm);
         // Eyes: white, a dark-brown / hazel iris, pupil, upper lid shadow.
@@ -651,8 +672,10 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           col = mix(col, iris, ir * eye);
           col = mix(col, vec3(0.02), pu * eye);
           col = mix(col, dark * 0.7, smoothstep(0.07, 0.0, abs(st.y - (ec.y + 0.042))) * smoothstep(1.15, 0.7, abs(d.x)) * 0.8); // lid line
+          // Blink (plan AA1): for ~0.1 s the eye is a lid: skin and a dark lash line.
+          col = mix(col, mix(skinC * 0.9, dark * 0.45, smoothstep(0.014, 0.0, abs(st.y - ec.y + 0.008))), s6.y * eye);
           // Brow: a thick dark arc above the eye.
-          vec2 bd = (st - ec - vec2(0.0, 0.115 - (e == 0 ? -0.012 : 0.012) * 0.0)) / vec2(0.14, 0.022);
+          vec2 bd = (st - ec - vec2(0.0, 0.115 + (h4 - 0.5) * 0.03 + (e == 0 ? -1.0 : 1.0) * (h3 - 0.5) * 0.02 + (st.x - ec.x) * (h4 - 0.5) * (e == 0 ? 0.5 : -0.5))) / vec2(0.14, 0.016 + 0.014 * h3 + 0.01 * h4);
           col = mix(col, skinC * 0.22, smoothstep(1.0, 0.6, length(bd)) * 0.85 * fm);
         }
         // Nose: soft shadow on either side of the bridge and the nostrils.
@@ -661,6 +684,8 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         // Mouth: a darker lip band with the line between the lips.
         float lip = smoothstep(1.0, 0.7, length((st - vec2(0.5, 0.215)) / vec2(0.15, 0.038)));
         col = mix(col, mix(skinC, vec3(0.45, 0.2, 0.2), 0.55) * 0.9, lip * 0.75 * fm);
+        // Officials / coaches (no pads): the cap brim throws a soft shadow over the brow (plan AA7).
+        col *= 1.0 - 0.38 * smoothstep(0.02, 0.2, flg.z < 0.01 ? st.y - 0.64 : 0.0) * fm;
         col = mix(col, vec3(0.1, 0.03, 0.03), smoothstep(0.012, 0.0, abs(st.y - 0.215)) * smoothstep(0.14, 0.09, abs(st.x - 0.5)) * 0.85 * fm);
       }
       // Skin life: mottled tone, and on a painted face a flush on the cheeks, shadow under the eyes and a warmer nose tip.

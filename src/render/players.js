@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -438,7 +438,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_STYLE3, 0, 0, 0, 0); this.texel(i, COL_STYLE4, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_STYLE3, 0, 0, 0, 0); this.texel(i, COL_STYLE4, 0, 0, 0, 0); this.texel(i, COL_STYLE5, 0, 0, 0, 0); this.texel(i, COL_STYLE6, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -549,6 +549,12 @@ export class PlayerRenderer {
         const brace = lk.kneeBrace ?? (line && xh(2654435769) < 25);
         const rib = lk.ribs ?? (p.pos === 'QB' ? xh(1540483477) < 50 : ['HB', 'FB'].includes(p.pos) && xh(1540483477) < 30);
         const tp = lk.tape ?? (xh(3039177861) < 55 ? 0 : 1 + xh(668265263) % 3);
+        // Bicep band (plan AH6): ~12% of the players wear a team-colored band on the upper arm; p.look.bicep ('none' | color) overrides.
+        const bw = lk.bicep ? lk.bicep !== 'none' : xh(3323198485) < 12;
+        if (bw) {
+          const bc = this._col.set(lk.bicep && lk.bicep !== 'none' ? lk.bicep : [team.colors.secondary, team.colors.accent, '#f2f2f2'][xh(374761393) % 3] || '#f2f2f2');
+          this.texel(i, COL_STYLE5, Math.max(bc.r, 0.01), Math.max(bc.g, 0.01), Math.max(bc.b, 0.01), 0);
+        }
         this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (roll ? 2 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
       }
       P.face.setColorAt(i, c.set(skin));
@@ -688,6 +694,8 @@ export class PlayerRenderer {
       // Both reset with the game's counts (a new game / halftime clears `downs`).
       d[so + 2] = Math.min(1, Math.max(0, (c - (this.tuckAt?.get(p.id) || 0) - 2) / 5));
       d[so + 3] = BODY_UNIFORMS.snow.value > 0 ? Math.min(0.85, c / 5) : 0;
+      // Torn sleeve edge (plan AH8): rare (~1 in 4), after 9+ falls this game, tearing a bit more with each.
+      d[(i * TEX_W + COL_STYLE5) * 4 + 3] = (p.id * 2246822519 >>> 0) % 4 === 0 ? Math.min(1, Math.max(0, (c - 8) / 4)) : 0;
       if (!c && !this._stainDirty?.[i]) continue;
       (this._stainDirty ||= [])[i] = c > 0;
       const base = this._stain?.[i] ?? 0;
@@ -1137,6 +1145,11 @@ export class PlayerRenderer {
         const e = foot.elements, ankH = B.hipH - B.thigh - B.shin - 0.01;
         for (const zz of [this.sole.heel, this.sole.toe]) { const y = -e[5] * ankH + e[9] * zz + e[13]; if (y < this._low) this._low = y; }
       }
+    }
+    // Per-frame cloth / face bits (COL_STYLE6): hem flap by speed on skill players (AH1), a ~0.12 s blink every ~4 s (AA1).
+    {
+      const sp = Math.hypot(p.vx || 0, p.vz || 0), skill = ['WR', 'HB', 'TE', 'CB', 'FS', 'SS', 'QB', 'FB'].includes(p.pos);
+      this.texel(i, COL_STYLE6, skill ? Math.min(1, Math.max(0, (sp - 2.5) / 6)) : 0, (time + (p.id || i) * 1.37) % 4.1 < 0.12 ? 1 : 0, 0, time);
     }
     this.flex(i);
     this.floorLift(i, this.stackLift(sim, p, i, dt));

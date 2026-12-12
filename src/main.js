@@ -572,6 +572,8 @@ const REPLAY_ANGLES = [
   { name: 'Sideline', yaw: -Math.PI / 2, pitch: 0.3, dist: 26 },
   { name: 'Reverse', yaw: Math.PI, pitch: 0.28, dist: 24 },
   { name: 'Sky cam', yaw: -0.2, pitch: 1.25, dist: 30 },
+  { name: 'End zone high', yaw: 0, pitch: 0.62, dist: 38 }, // N2: high behind the offense, follows the ball up the field
+  { name: 'Skycam follow', yaw: -1.1, pitch: 0.95, dist: 20 }, // N2: a skycam on the side, follows the ball
   { name: 'Tight', yaw: -0.9, pitch: 0.16, dist: 9 },
   { name: 'Pylon', pylon: true }, // a low camera in the front pylon at the goal line the offense attacks, looking up the field
 ];
@@ -604,8 +606,11 @@ function updateReplay(f, dt) {
     r.fresh = true;
   }
   let t = r.player.t;
+  // N1: the last second or so (the catch / tackle) slows down and the camera pushes in.
+  const left = r.player.duration - t;
+  r.push = r.playing ? Math.max(0, Math.min(1, (1.4 - left) / 1.4)) : r.push || 0;
   if (Math.abs(f.lx) > 0.2) { t += f.lx * dt * 3; r.playing = false; }
-  else if (r.playing) t += dt * r.speed;
+  else if (r.playing) t += dt * r.speed * (1 - 0.55 * r.push);
   if (t >= r.player.duration) { t = r.player.duration; r.playing = false; }
   // An automatic replay closes itself shortly after the end.
   if (r.auto && t >= r.player.duration && (r.endT += dt) > 1) { endReplay(); return; }
@@ -801,6 +806,9 @@ let boardFlash = null;
 let tdCut = null;
 // Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
 let breakCut = null, breakN = 0;
+// N3-N10 cut-aways: a turnover's bench shot waits a beat (`turnCut`), the aerials are shown once per half (`aerialKey`), the 3rd-down face cuts alternate (`faceN`).
+const BENCH_CUT = false; // N5 off: the close bench shot shows the low-detail sideline staff; back on once they are full bodies
+let turnCut = null, aerialKey = null, faceN = 0, faceFor = null;
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
 let finalCut = null;
 const FINAL_CUT = 3.0;
@@ -815,7 +823,8 @@ function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
   const ord = (q) => (q > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][q - 1]);
   renderer.stadium.setBoardGame(m.teams[0], m.teams[1], { score: m.score, q: m.over ? 'FINAL' : ord(m.quarter), clock: m.over ? '' : clockText(m.clock),
-    down: m.phase === 'scrimmage' && !m.over ? downText(m).toUpperCase() : '', flash: boardFlash });
+    down: m.phase === 'scrimmage' && !m.over ? downText(m).toUpperCase() : '', flash: boardFlash,
+    last: m.lastPlayPath || null, third: m.phase === 'scrimmage' && !m.over && m.down >= 3, possession: m.possession });
 }
 function flashBoard(text, team) { boardFlash = { text, color: session?.teams[team]?.colors.primary || '#c8102e', t: /TOUCHDOWN/.test(text) ? 6 : 4 }; }
 
@@ -929,6 +938,24 @@ function bugNote(e) {
   return hud.note(team === off ? 'AUDIBLE' : 'DEFENSE AUDIBLE', team);
 }
 
+/** R1-R4: a live flag shows on the field: the pass interference tug, the holder's wrap, the late shove on the passer, the
+ *  offsides jumper's lunge (render only; the other man gets yanked / shoved back). */
+function flagGestures(e) {
+  const sim = session?.sim, p = e.live && sim?.players[e.player];
+  if (!p || session.fast) return;
+  const G = (id, kind, tgt = -1) => renderer.players.gesture(id, kind, sim, 0, 1.6, 0, tgt);
+  const near = (r) => { let b = null, bd = r; for (const q of sim.players) if (q.team !== p.team && q.state === 'active') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q; } } return b; };
+  const eg = p.engagement, t = e.foulType;
+  let o = null;
+  if (t === 'offsides_live') return G(p.id, 'lunge');
+  if (t === 'dpi') o = sim.players[sim.ball.intended]?.team !== p.team ? sim.players[sim.ball.intended] : near(3);
+  else if (t === 'holding_off' || t === 'holding_def') o = eg ? (eg.b === p ? eg.d : eg.b) : near(2.5);
+  else if (t === 'roughing') o = near(4);
+  if (!o || o.team === p.team) return;
+  G(p.id, t === 'roughing' ? 'shove' : t === 'dpi' ? 'grab' : 'wrap', o.id);
+  if (t !== 'holding_off' && t !== 'holding_def') G(o.id, 'jolt');
+}
+
 function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
@@ -1032,7 +1059,9 @@ function onSessionEvent(e) {
       // Cut to the video board (not in sped-up / headless-like games), the board at the end the offense is going toward.
       if (session && !session.fast && speed <= 1.5 && !session.practice) renderer.boardShot(session.match.dirOf(session.match.possession) || 1);
     }
-    else if (e.kind === 'turnover') flashBoard(/Intercept/.test(e.text) ? 'INTERCEPTION!' : /downs/.test(e.text) ? 'STOPPED!' : 'TAKEAWAY!', session.match.possession);
+    else if (e.kind === 'turnover') {
+      if (BENCH_CUT && cutsOk() && !session.twoPlayer) turnCut = { t: 1.4 };
+      flashBoard(/Intercept/.test(e.text) ? 'INTERCEPTION!' : /downs/.test(e.text) ? 'STOPPED!' : 'TAKEAWAY!', session.match.possession); }
   }
   else if (e.type === 'result') {
     hud.statCard(e.statLines, session.teams);
@@ -1043,6 +1072,11 @@ function onSessionEvent(e) {
         renderer.lines.pulse();
         hud.note('FIRST DOWN', r.offTeam, 1.4);
       } }
+    // R8: a two-point try: the side that got it cheers, the other puts its hands on its helmets (render only).
+    if (e.isTry && e.result && !e.result.kickType && session.sim && !session.fast && !(e.outcome && e.outcome.accepted)) {
+      const sm = session.sim, good = e.result.touchdown === e.result.offTeam;
+      for (const q of sm.players) if (q.state === 'active') renderer.players.gesture(q.id, (q.team === e.result.offTeam) === good ? 'cheer' : 'dismay', sm, 0.5 + (q.id % 5) * 0.06, 1.8);
+    }
     // Big plays get a spotlight (gameplay 8 reference): the camera close on the player. (UPDATE 6.0: the photo lower third
     // that came with it is gone, the user's call; his line shows in the scorebug's stat strips like every play.)
     const r = e.result, sim = session.sim;
@@ -1070,7 +1104,7 @@ function onSessionEvent(e) {
   else if (e.type === 'reviewDone') hud.banner(e.reversed ? 'REVERSED' : 'CALL STANDS', e.text.replace(/^After review, /, ''), 2.6, e.reversed ? 'score' : 'miss');
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
-  else if (e.type === 'flag' && e.presnap) hud.flag(e.outcome.text);
+  else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
@@ -1108,7 +1142,7 @@ function onSessionEvent(e) {
   else if (e.type === 'bigHit') { renderer.rig.shake = 1; input.rumble(0.9, 250); }
   else if (e.type === 'tackle' && (e.power || 0) > 0.7) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.5, (e.power - 0.55) * 0.6)); // every hard tackle thumps the camera a little
   else if (e.type === 'tackle') input.rumble(0.35, 110);
-  else if (e.type === 'flag') renderer.showFlag?.(e);
+  else if (e.type === 'flag') { renderer.showFlag?.(e); flagGestures(e); }
   else if (e.type === 'trait') { const p = session?.sim?.players[e.player]; if (p) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait}: ${p.name}`); }
   else if (e.type === 'hardCount') hud.ticker(e.result === 'jump' ? 'Hard count: the defense jumped! Free play' : e.result === 'flinch' ? 'Hard count: your line flinched' : 'Hard count: nobody bit');
   else if (e.type === 'abilityOn' && session?.humanTeam === e.team) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait} is ON: ${e.name}`);
@@ -1459,7 +1493,7 @@ function frameBody(now) {
   }
 
   // ---- Render ----
-  const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) : 0) : app === 'game' && session ? (turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
+  const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) * (1 - 0.55 * (replay.push || 0)) : 0) : app === 'game' && session ? (turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
   animTime += dt * animRate;
   renderer.players.countDowns = app === 'game' && !!session && !session.practice && !session.watching; // dirt progression: falls this game
   const sim = session?.sim || null;
@@ -1530,7 +1564,7 @@ function frameBody(now) {
     renderer.setAim(null);
     renderer.playArt.update(null, 1);
     if (REPLAY_ANGLES[replay.angle].pylon) renderer.renderPylon(dt, replay.player.focus(), replay.pylon, replay.fresh);
-    else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist, replay.fresh);
+    else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist * (1 - 0.3 * (replay.push || 0)), replay.fresh);
     replay.fresh = false;
     hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name });
   } else if (session && app !== 'menu') {
@@ -1704,6 +1738,30 @@ function frameBody(now) {
         if (name) { renderer.coachShot(ti, 2.8); hud.coordCard(t, name, off ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 2.8); }
       }
     }
+    // N5: after a turnover, a beat later, the team that gave it up on its bench (never over a touchdown cut-away or a replay-worthy hold).
+    if (turnCut && (!cutsOk() || session.twoPlayer || session.state === 'live' || session.state === 'presnap')) turnCut = null;
+    else if (turnCut && session.state === 'post' && (turnCut.t -= dt) <= 0) { if (!(renderer.boardT > 0) && !tdCut) renderer.benchShot(1 - m.possession, 2.2); turnCut = null; }
+    // N9 / N10: the first kickoff of each half: a weather establishing shot in rain / snow (first half), a blimp aerial at night.
+    if (cutsOk() && !session.twoPlayer && m.phase === 'kickoff' && (m.quarter === 1 || m.quarter === 3) && (session.state === 'playcall' || session.state === 'presnap') && !(renderer.boardT > 0)) {
+      const w = session.settings.weather || {};
+      if (aerialKey?.s !== session || aerialKey.q !== m.quarter) {
+        aerialKey = { s: session, q: m.quarter };
+        if (m.quarter === 1 && (w.type === 'rain' || w.type === 'snow')) renderer.aerialShot(1, true, 2.2);
+        else if (w.time === 'night') renderer.aerialShot(m.quarter === 1 ? 1 : -1, false, 2.2);
+      }
+    }
+    // N3 / N4: 3rd down in a big moment (Q4 within a score, or the red zone): once the line is set, ~1.4 s on the QB's face, then
+    // (alternating) the defense's signal caller. Camera only: the play clock, the line-up window and the snap carry on.
+    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.isKick && m.phase === 'scrimmage' && m.down === 3 && faceFor !== sim && session.presnapT > 0.5
+      && cutsOk() && !session.twoPlayer && !(renderer.boardT > 0) && !session.practice && !artView) {
+      faceFor = sim;
+      const big = (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) || m.yardLine >= 80;
+      if (big) {
+        const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), mlb = sim.players.find((p) => p.slot === 'MLB' && p.team === sim.defIdx);
+        if (faceN++ % 2 && mlb) renderer.faceShot(mlb, -sim.dir, 1.4); else if (qb) renderer.faceShot(qb, sim.dir, 1.4);
+      }
+    }
+    if (renderer.boardKind === 'face' && renderer.boardT > 0 && !(sim && sim.state === 'presnap' && session.state === 'presnap')) renderer.boardT = 0; // the snap, or the play call, comes first
     if (renderer.boardKind === 'coach' && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }
     coordLast = session.state;
     boardFrame(m, dt);

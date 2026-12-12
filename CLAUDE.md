@@ -1896,3 +1896,20 @@ a smear or two short stripes (`COL_LOOK.x` 1 / 2; `p.look.eyeBlack` true | 'stri
   when the human carries, it would flip his stick); N11 long field goals (45+) cut behind the posts for the last 35% of the flight;
   N12 kick returns use the `breakaway` side-on shot once the returner is 10+ yds upfield and clear (`retStart`, `focus.dir`); N15 the
   chain crew jog to a far new spot (lines.js gear speed 3 -> 7.5 yd/s by distance). All behind `cutsOk()`, not in 2-player.
+
+### Batch 20 (Dec 12 2026): offense poses, penalty visuals, cuts, stadium variety
+- Offense (players.js, render only): play-action ride and pull (K1), receiver jab before a break (K7), stalk-block crouch (K9), cut-back
+  plant (K10), fullback lead shoulder (K16), pulling guard square along the line (K17), double team hip to hip (K18); renderer.js snaps:
+  under center the ball rises and turns into the hands, shotgun snaps spiral (K14). Check: `node tools/shots/k-anim.mjs fake route stalk ...`.
+- Penalties made visible (main.js `flagGestures` → players.js `gesture(id, kind, sim, target)` / `holdGesture`): DPI `grab` + receiver
+  `jolt`, holding `wrap`, roughing `shove`, offsides `lunge`; delay of game = folded-arms signal + DELAY OF GAME on the board; 2-point
+  results `cheer` / `dismay` (session `result` event carries `isTry`). Kneels: the defense gets task `stand` (play.js, the only sim
+  change). Hail Mary: everyone within 5.5 yds of the spot leaps; sneak linemen churn; the fake-FG holder kneels, then stands at the snap.
+- Cuts (all behind `cutsOk()` and not 2-player): replays end with 1.4 s at 0.45x and a push-in; replay presets End zone high / Skycam
+  follow; 3rd down in a big moment (Q4 within 8, red zone) cuts 1.4 s to the QB's face / the MLB (`renderer.faceShot`); rain / snow
+  first kickoff and night half starts get an aerial (`renderer.aerialShot`); the home-TD crowd shot is tighter. `renderer.benchShot`
+  after turnovers exists but is off (`BENCH_CUT` in main.js) until the sideline staff are real bodies.
+- Stadium (stadium.js): night skyline band (one cylinder, `skylineMat`, hidden in domes); `team.stadium.bowl` oval / horseshoe (open -x
+  end, `uOpen`) / steep, default from the team id; dome ceiling with light rings (`roof: 'dome'`); the video board shows a mini field
+  with the last play's arrow (`match.lastPlayPath`); ribbon chevrons on scores and a team-color 3rd-down message; artificial turf rows +
+  pellets; end-zone patterns at 80-90% alpha (fieldTexture.js).

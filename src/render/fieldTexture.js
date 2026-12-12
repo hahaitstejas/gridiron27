@@ -72,18 +72,18 @@ export function makeFieldCanvas(home, away, opts = {}) {
     if (style === 'stripes') {
       // Diagonal stripes in the second color behind the lettering.
       clipEZ();
-      g.strokeStyle = c2; g.globalAlpha = 0.35; g.lineWidth = 1.1 * S;
+      g.strokeStyle = c2; g.globalAlpha = 0.85; g.lineWidth = 1.1 * S;
       for (let z = -HALF_WIDTH - 12; z < HALF_WIDTH + 12; z += 3.2) { g.beginPath(); g.moveTo(X0, pz(z)); g.lineTo(X0 + EW, pz(z + 10)); g.stroke(); }
       g.restore();
     } else if (style === 'checker') {
       clipEZ();
-      g.fillStyle = c2; g.globalAlpha = 0.3;
+      g.fillStyle = c2; g.globalAlpha = 0.8;
       const q = 1.25 * S;
       for (let yy = 0; yy * q < EH; yy++) for (let xx = 0; xx * q < EW; xx++) if ((xx + yy) % 2 === 0) g.fillRect(X0 + xx * q, Y0 + yy * q, q, q);
       g.restore();
     } else if (style === 'chevron') {
       clipEZ();
-      g.fillStyle = c2; g.globalAlpha = 0.55;
+      g.fillStyle = c2; g.globalAlpha = 0.9;
       // Chevrons (arrow heads) pointing at the goal line, repeated along the end zone and across.
       const w = 0.9 * S, step = 2.2 * S, hh = 3 * S;
       for (let yy = Y0 - hh; yy < Y0 + EH + hh; yy += 2 * hh + 0.8 * S) for (let k = 0; k < 6; k++) {
@@ -101,7 +101,7 @@ export function makeFieldCanvas(home, away, opts = {}) {
       g.fillStyle = c2; g.fillRect(goalDir > 0 ? X0 : X0 + EW / 2, Y0, EW / 2, EH);
     } else if (style === 'hoops') {
       clipEZ();
-      g.fillStyle = c2; g.globalAlpha = 0.5;
+      g.fillStyle = c2; g.globalAlpha = 0.85;
       for (let xx = X0 + 0.6 * S; xx < X0 + EW; xx += 2.5 * S) g.fillRect(xx, Y0, 0.9 * S, EH);
       g.restore();
     }

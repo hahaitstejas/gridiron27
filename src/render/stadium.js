@@ -115,6 +115,49 @@ export function buildStadium(renderer, home, away) {
   ground.position.y = -0.02;
   group.add(ground);
 
+  // O1: a city skyline ringing the bowl beyond the rim: dark towers with lit windows and red beacons on one 2048 x 256 canvas wrapped on an
+  // open cylinder (1 draw call, ~100 tris). By day it is a faint blue-grey haze (opacity 0.3), under the lights it is fully there (applyDim).
+  const skylineMat = (() => {
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 256;
+    const g = c.getContext('2d');
+    let sd = 99; const r = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let x = 0; x < 2048;) {
+      const w = Math.min(2048 - x, 12 + Math.floor(r() * 26)), h = (r() < 0.35 ? 150 : 50) + r() * (r() < 0.35 ? 95 : 70);
+      g.fillStyle = `rgb(${12 + Math.floor(r() * 10)},${16 + Math.floor(r() * 10)},${26 + Math.floor(r() * 14)})`;
+      g.fillRect(x, 256 - h, w, h);
+      for (let wy = 256 - h + 8; wy < 250; wy += 9) for (let wx = x + 4; wx < x + w - 4; wx += 7) if (r() < 0.38) { g.fillStyle = r() < 0.8 ? '#ffd98a' : '#bcd6ff'; g.fillRect(wx, wy, 3, 4); }
+      if (h > 170) { g.fillStyle = '#ff3030'; g.fillRect(x + w / 2 - 2, 256 - h - 6, 4, 4); }
+      x += w + (r() < 0.3 ? 6 : 0);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 3; t.anisotropy = 4; // x3: towers 5-17 yds wide, not slabs
+    return new THREE.MeshBasicMaterial({ map: t, color: 0xb0b0b0, transparent: true, opacity: 0.3, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false });
+  })();
+  const skyline = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 90, 64, 1, true), skylineMat);
+  skyline.position.y = 38; // tops ~83 yds up at 420 out: a low band just over the rim, not a wall
+  group.add(skyline);
+
+  // O11: a dome's ceiling. An ellipsoid cap over the bowl (steel panels, truss ribs, four rings of warm lamps), only shown for roof 'dome'.
+  const dome = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#323a48'); gr.addColorStop(1, '#171b24');
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+    g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 4;
+    for (let x = 0; x < 1024; x += 1024 / 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+    g.strokeStyle = 'rgba(120,135,160,0.25)'; g.lineWidth = 2;
+    for (let x = 0; x < 1024; x += 1024 / 32) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x + 16, 512); g.stroke(); }
+    for (const [y, th] of [[70, 9], [170, 11], [280, 13], [390, 15]]) {
+      g.fillStyle = 'rgba(255,244,214,0.35)'; g.fillRect(0, y - th, 1024, th * 2); // glow
+      g.fillStyle = '#fff3d0'; g.fillRect(0, y - th / 3, 1024, th * 0.66);
+      g.fillStyle = '#ffffff'; for (let x = 0; x < 1024; x += 16) g.fillRect(x, y - th * 0.75, 6, th * 1.5); // the lamps
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false, color: 0xcfcfcf }));
+    m.scale.set(125, 80, 90); m.position.y = 20; m.visible = false;
+    return m;
+  })();
+  group.add(dome);
+
   // The field. A tiled blade-detail texture adds grain up close, and the mowing stripes catch the light
   // depending on which way you look along the field (cut grass leans one way per stripe).
   const detailCanvas = grassDetailCanvas();
@@ -205,11 +248,16 @@ export function buildStadium(renderer, home, away) {
         float grainK = mix(0.35, 1.0, step(0.32, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.8)); // less on paint
         // Patchy color over a few yards (real grass is never one flat green): darker clumps, lighter dry spots.
         float macro = texture2D(tDetail, vGW.xz * 0.018 + 0.11).r * 0.6 + texture2D(tDetail, vGW.xz * 0.043 + 0.53).r * 0.4;
-        float gPatch = mix(1.0, 0.86 + macro * 0.3, grainK * onGrass);
+        float gPatch = mix(1.0, 0.86 + macro * 0.3, grainK * onGrass * (1.0 - 0.8 * uWearK.y)); // artificial turf is even
         diffuseColor.rgb *= sheen * light * gPatch * mix(1.0, 0.76 + dGrain * 0.44, grainK);
         // Broadcast turf is a deeper, warmer, sun-yellowed olive green than the paint chart: pull the grass (not the paint) down a touch.
         float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(gl), diffuseColor.rgb, 0.78) * vec3(1.02, 0.92, 0.72), grainK * onGrass);
+        // O12 artificial turf up close: tufted rows, black rubber infill speckle, a brighter plastic green (no olive pull); fades past ~16 yds.
+        float artK = uWearK.y * grainK * onGrass * (1.0 - smoothstep(5.0, 16.0, distance(cameraPosition, vGW)));
+        float pel = step(0.82, cH(floor(vGW.xz * 24.0)));
+        diffuseColor.rgb *= 1.0 - artK * (0.4 * pel + 0.16 * (0.5 + 0.5 * sin(vGW.z * 30.0)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.1, 0.92) + vec3(0.0, 0.015, 0.0), uWearK.y * grainK * onGrass * 0.5);
         // Wear tint: grass goes toward a dull brown-olive (never fully brown); artificial turf scuffs darker and grey; mud is dark and wet.
         vec3 wTint = mix(vec3(0.74, 0.66, 0.5), vec3(0.8, 0.82, 0.82), uWearK.y);
         wTint = mix(wTint, vec3(0.5, 0.4, 0.3), uWearK.z * (1.0 - uWearK.y));
@@ -320,7 +368,9 @@ export function buildStadium(renderer, home, away) {
   const mod = (v, m) => ((v % m) + m) % m;
   const gap = (along, r) => Math.abs(mod(along + AISLE / 2, AISLE) - AISLE / 2) < AISLE_W / 2 + 0.3
     || (r < TUNNEL_ROWS && Math.abs(mod(along - AISLE / 2 + AISLE, AISLE * 2) - AISLE) < TUNNEL_W / 2 + 0.3);
-  const standGeos = [];
+  const standGeos = [], endP = [], endM = []; // long sides, +x end stands, -x end stands (O10: the horseshoe leaves the -x end open)
+  const bowl = new THREE.Group(); // stands, fans, suites, ribbon: the steep bowl stretches it (O10)
+  group.add(bowl);
   const seatPositions = [];
   for (let r = 0; r < ROWS; r++) {
     const y = rowY(r);
@@ -330,13 +380,13 @@ export function buildStadium(renderer, home, away) {
     const lenZ = (WALL_Z + off) * 2;
     standGeos.push(box(lenX, ROW_RISE, dep, 0, y - ROW_RISE / 2 + 0.01, WALL_Z + off + dep / 2));
     standGeos.push(box(lenX, ROW_RISE, dep, 0, y - ROW_RISE / 2 + 0.01, -(WALL_Z + off + dep / 2)));
-    standGeos.push(box(dep, ROW_RISE, lenZ, WALL_X + off + dep / 2, y - ROW_RISE / 2 + 0.01, 0));
-    standGeos.push(box(dep, ROW_RISE, lenZ, -(WALL_X + off + dep / 2), y - ROW_RISE / 2 + 0.01, 0));
+    endP.push(box(dep, ROW_RISE, lenZ, WALL_X + off + dep / 2, y - ROW_RISE / 2 + 0.01, 0));
+    endM.push(box(dep, ROW_RISE, lenZ, -(WALL_X + off + dep / 2), y - ROW_RISE / 2 + 0.01, 0));
     if (r === RIBBON_ROW) {
       // Upper deck fascia: from the walkway up to the first upper row, at the upper deck's front edge.
       const fo = rowOff(r + 1), fy = WALL_H + r * ROW_RISE + DECK_LIFT / 2, fl = (WALL_X + fo) * 2, fw = (WALL_Z + fo) * 2;
       standGeos.push(box(fl, DECK_LIFT, 0.4, 0, fy, WALL_Z + fo + 0.2), box(fl, DECK_LIFT, 0.4, 0, fy, -(WALL_Z + fo + 0.2)));
-      standGeos.push(box(0.4, DECK_LIFT, fw, WALL_X + fo + 0.2, fy, 0), box(0.4, DECK_LIFT, fw, -(WALL_X + fo + 0.2), fy, 0));
+      endP.push(box(0.4, DECK_LIFT, fw, WALL_X + fo + 0.2, fy, 0)); endM.push(box(0.4, DECK_LIFT, fw, -(WALL_X + fo + 0.2), fy, 0));
     }
     // Spectator spots along each row (1 per ~0.95 yards), skipping aisles and the ribbon-board row.
     if (r === RIBBON_ROW) continue;
@@ -356,8 +406,8 @@ export function buildStadium(renderer, home, away) {
   const backOff = ROWS * ROW_DEPTH + DECK_SET;
   standGeos.push(box((WALL_X + backOff) * 2 + 2, 6, 1, 0, topY + 3 - 1, WALL_Z + backOff + 0.5));
   standGeos.push(box((WALL_X + backOff) * 2 + 2, 6, 1, 0, topY + 3 - 1, -(WALL_Z + backOff + 0.5)));
-  standGeos.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, WALL_X + backOff + 0.5, topY + 3 - 1, 0));
-  standGeos.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, -(WALL_X + backOff + 0.5), topY + 3 - 1, 0));
+  endP.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, WALL_X + backOff + 0.5, topY + 3 - 1, 0));
+  endM.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, -(WALL_X + backOff + 0.5), topY + 3 - 1, 0));
   // Suites (Dec 2026): a ring of glass boxes along both long sides between the top row and the rim, and a press box standing
   // proud of the rim at midfield on the far (+z) side. One canvas of window bays (mullions, a ceiling light strip, a few people
   // in each box) on a basic material: dark reflective glass by day, warm lit rooms at night (setDim).
@@ -402,11 +452,11 @@ export function buildStadium(renderer, home, away) {
     pane(len, 2.4, 0, sy + 1.5, -sz, 0);
     // Press box: glass front over a team-color band, a dark body, standing on the far rim at midfield.
     pane(PRESS_L, PRESS_H - 1, 0, PRESS_Y + 0.5 + (PRESS_H - 1) / 2, sz - PRESS_D - 0.02, Math.PI);
-    group.add(new THREE.Mesh(mergeGeometries(glass), suiteMat));
+    bowl.add(new THREE.Mesh(mergeGeometries(glass), suiteMat));
     const body = new THREE.Mesh(box(PRESS_L + 0.4, PRESS_H + 0.6, PRESS_D, 0, PRESS_Y + PRESS_H / 2 + 0.2, sz - PRESS_D / 2 + 0.03), pressBodyMat);
     body.geometry.translate(0, 0, 0.02);
-    group.add(body);
-    group.add(new THREE.Mesh(box(PRESS_L + 0.5, 0.5, 0.1, 0, PRESS_Y + 0.25, sz - PRESS_D - 0.08), pressBandMat));
+    bowl.add(body);
+    bowl.add(new THREE.Mesh(box(PRESS_L + 0.5, 0.5, 0.1, 0, PRESS_Y + 0.25, sz - PRESS_D - 0.08), pressBandMat));
   }
   // Seats take a dark tint of the home team's color (set in setTeams), so every stadium looks like home.
   const standMat = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
@@ -431,8 +481,11 @@ export function buildStadium(renderer, home, away) {
         diffuseColor.rgb = mix(seat, stair, aisle);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), tunnel * (1.0 - aisle));`);
   };
-  const stands = new THREE.Mesh(mergeGeometries(standGeos), standMat);
-  group.add(stands);
+  // One merged mesh, ordered long sides / +x end / -x end, so a draw range hides the -x end (horseshoe) with no extra draw call.
+  const idxN = (a) => a.reduce((n, g) => n + g.index.count, 0);
+  const standOpen = idxN(standGeos) + idxN(endP);
+  const stands = new THREE.Mesh(mergeGeometries([...standGeos, ...endP, ...endM]), standMat);
+  bowl.add(stands);
 
   // LED ribbon board between the lower and upper rows, all the way around: scrolling team / league messages.
   const ribbonCanvas = document.createElement('canvas');
@@ -440,6 +493,7 @@ export function buildStadium(renderer, home, away) {
   const ribbonTex = new THREE.CanvasTexture(ribbonCanvas);
   ribbonTex.wrapS = THREE.RepeatWrapping; ribbonTex.colorSpace = THREE.SRGBColorSpace; ribbonTex.anisotropy = 4;
   const ribbonMat = new THREE.MeshBasicMaterial({ map: ribbonTex, toneMapped: false, fog: false });
+  let ribbonOpen = 0, ribbonMesh = null, ribbonKey = '';
   {
     const ry = WALL_H + RIBBON_ROW * ROW_RISE + DECK_LIFT / 2, ro = rowOff(RIBBON_ROW + 1); // on the upper deck's fascia
     const geos = [];
@@ -448,15 +502,27 @@ export function buildStadium(renderer, home, away) {
     strip((WALL_X + ro) * 2, 0, -(WALL_Z + ro - 0.02), 0);
     strip((WALL_Z + ro) * 2, WALL_X + ro - 0.02, 0, -Math.PI / 2);
     strip((WALL_Z + ro) * 2, -(WALL_X + ro - 0.02), 0, Math.PI / 2);
-    group.add(new THREE.Mesh(mergeGeometries(geos), ribbonMat));
+    const ribbon = new THREE.Mesh(mergeGeometries(geos), ribbonMat); // far, near, +x end, -x end: index range hides the -x end
+    ribbonOpen = geos[0].index.count * 3;
+    ribbonMesh = ribbon;
+    bowl.add(ribbon);
   }
-  const paintRibbon = (h, a, flash = null) => {
+  // O5: scores flash the scoring team's color with running chevrons (the board scrolls, so they move); 3rd / 4th down gets its own
+  // team-color message with a logo.
+  const paintRibbon = (h, a, flash = null, third = false) => {
+    ribbonKey = flash ? flash.text : third ? 'third' : '';
     const g = ribbonCanvas.getContext('2d');
-    const segs = flash ? Array(4).fill(flash.text) : [h.name.toUpperCase(), 'GRIDIRON 27', h.city.toUpperCase(), 'GAME DAY'];
+    const segs = flash ? Array(4).fill(flash.text) : third ? ['MAKE SOME NOISE', 'DE-FENSE', 'MAKE SOME NOISE', 'DE-FENSE'] : [h.name.toUpperCase(), 'GRIDIRON 27', h.city.toUpperCase(), 'GAME DAY'];
     const W = 2048 / segs.length;
     segs.forEach((t, k) => {
-      const bg = flash ? flash.color : k % 2 ? '#0c0f16' : h.colors.primary;
+      const lit = flash || third;
+      const bg = flash ? flash.color : third ? (k % 2 ? '#0c0f16' : h.colors.primary) : k % 2 ? '#0c0f16' : h.colors.primary;
       g.fillStyle = bg; g.fillRect(k * W, 0, W, 64);
+      if (lit) { // slanted chevron bars across the segment
+        g.fillStyle = 'rgba(255,255,255,0.16)';
+        for (let x = k * W - 40; x < (k + 1) * W; x += 56) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 18, 0); g.lineTo(x + 38, 32); g.lineTo(x + 18, 64); g.lineTo(x, 64); g.lineTo(x + 20, 32); g.closePath(); g.fill(); }
+        if (third) drawLogo(g, h.logo, k * W + 44, 32, 24);
+      }
       g.fillStyle = k % 2 && !flash ? h.colors.secondary : '#ffffff';
       g.font = '800 44px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(t, k * W + W / 2, 34, W - 20);
@@ -483,18 +549,18 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uOpen: { value: 0 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
-    shader.uniforms.uTowel = crowdUniforms.uTowel;
+    shader.uniforms.uTowel = crowdUniforms.uTowel; shader.uniforms.uOpen = crowdUniforms.uOpen;
     shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
     shader.uniforms.uFlash = crowdUniforms.uFlash;
     shader.uniforms.uWinter = crowdUniforms.uWinter;
     shader.uniforms.uThin = crowdUniforms.uThin;
     shader.uniforms.uWave = crowdUniforms.uWave;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform vec4 uWave;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = float(gl_InstanceID) * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
@@ -536,7 +602,9 @@ export function buildStadium(renderer, home, away) {
         // A little sway at the shoulders so rows don't move in lockstep.
         transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;
         // O9: in a late blowout the upper deck empties: each upper-deck fan has his own moment to leave (uThin = share gone, eased).
-        transformed *= 1.0 - aUp * smoothstep(0.0, 0.06, uThin * 0.8 - fract(h * 23.7));`);
+        transformed *= 1.0 - aUp * smoothstep(0.0, 0.06, uThin * 0.8 - fract(h * 23.7));
+        transformed *= 1.0 - uOpen * step(abs(instanceMatrix[0][0]), abs(instanceMatrix[0][2])) * step(instanceMatrix[3].x, 0.0); // horseshoe: no fans at the open -x end
+`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uTime; uniform float uWinter; varying float vHead; varying float vH;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -602,7 +670,7 @@ export function buildStadium(renderer, home, away) {
     crowd.setColorAt(i, col.set(0x888888));
   }
   crowd.frustumCulled = false;
-  group.add(crowd);
+  bowl.add(crowd);
   let towelWant = 0, flashK = 0, thinWant = 0;
   const fanCount = seatPositions.length;
 
@@ -657,9 +725,9 @@ export function buildStadium(renderer, home, away) {
   const signGeo = mergeGeometries([sgTag(sgPlane, 0), sgTag(sgStick, 1)]);
   const signMat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   signMat.onBeforeCompile = (sh) => {
-    sh.uniforms.tSigns = { value: sgTex }; sh.uniforms.uTime = crowdUniforms.uTime; sh.uniforms.uExcite = crowdUniforms.uExcite; sh.uniforms.uThin = crowdUniforms.uThin;
+    sh.uniforms.tSigns = { value: sgTex }; sh.uniforms.uTime = crowdUniforms.uTime; sh.uniforms.uExcite = crowdUniforms.uExcite; sh.uniforms.uThin = crowdUniforms.uThin; sh.uniforms.uOpen = crowdUniforms.uOpen;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uThin;\nattribute vec4 aRect; attribute vec2 aFan; attribute float aStick; varying vec2 vSg; varying float vStick;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uThin; uniform float uOpen;\nattribute vec4 aRect; attribute vec2 aFan; attribute float aStick; varying vec2 vSg; varying float vStick;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vSg = aRect.xy + uv * aRect.zw; vStick = aStick;
         float sh = fract(sin(aFan.x * 12.9898) * 43758.5453);         // the fan's own hash, as in the crowd shader
@@ -668,7 +736,9 @@ export function buildStadium(renderer, home, away) {
         float up = smoothstep(0.22 + 0.32 * sr, 0.5 + 0.32 * sr, uExcite);
         transformed.y += up * 0.62 + 0.05 * up * sin(uTime * (3.0 + 2.0 * sr) + sh * 40.0);
         transformed.x += sin(uTime * (1.3 + sh) + sh * 20.0) * 0.03 + up * sin(uTime * (2.5 + sr) + sh * 9.0) * 0.06 * (transformed.y);
-        transformed *= 1.0 - aFan.y * smoothstep(0.0, 0.06, uThin * 0.8 - fract(sh * 23.7));`);
+        transformed *= 1.0 - aFan.y * smoothstep(0.0, 0.06, uThin * 0.8 - fract(sh * 23.7));
+        transformed *= 1.0 - uOpen * step(abs(instanceMatrix[0][0]), abs(instanceMatrix[0][2])) * step(instanceMatrix[3].x, 0.0); // horseshoe: no fans at the open -x end
+`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D tSigns; varying vec2 vSg; varying float vStick;')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -692,7 +762,7 @@ export function buildStadium(renderer, home, away) {
     signGeo.setAttribute('aFan', new THREE.InstancedBufferAttribute(fan, 2)); }
   signs.count = signPick.length;
   signs.frustumCulled = false;
-  group.add(signs);
+  bowl.add(signs);
 
   // Light towers on the rim with emissive banks.
   const towerMat = new THREE.MeshLambertMaterial({ color: 0x555b66 });
@@ -853,6 +923,25 @@ export function buildStadium(renderer, home, away) {
     g.fillText(line, 512, 340);
     boardTex.needsUpdate = true;
   }
+  // O4: the last play on a mini field (the cheap honest replay): both end zones in team color, yard ticks, a curved arrow from where the
+  // play started to where it ended (dashed for a pass).
+  function miniField(g, h, a, L) {
+    const X0 = 112, X1 = 912, Y0 = 322, Y1 = 372, px = (x) => X0 + (x + 60) / 120 * (X1 - X0), pz = (z) => (Y0 + Y1) / 2 + z / 26.67 * (Y1 - Y0) / 2;
+    g.fillStyle = '#1f5a2c'; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    g.fillStyle = h.colors.primary; g.fillRect(px(-60), Y0, px(-50) - px(-60), Y1 - Y0);
+    g.fillStyle = a.colors.primary; g.fillRect(px(50), Y0, px(60) - px(50), Y1 - Y0);
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let x = -50; x <= 50; x += 10) g.fillRect(px(x) - 1, Y0, 2, Y1 - Y0);
+    const tc = (L.off === 0 ? h : a).colors, x0 = px(L.x0), x1 = px(L.x1), zc = pz(L.z), ym = (Y0 + Y1) / 2;
+    g.strokeStyle = '#ffd34d'; g.fillStyle = '#ffd34d'; g.lineWidth = 5; g.lineCap = 'round';
+    if (L.pass) g.setLineDash([9, 7]);
+    g.beginPath(); g.moveTo(x0, ym); g.quadraticCurveTo((x0 + x1) / 2, L.pass ? Y0 - 8 : (ym + zc) / 2, x1, zc); g.stroke();
+    g.setLineDash([]);
+    const dx = Math.sign(x1 - x0) || 1;
+    g.beginPath(); g.moveTo(x1 + dx * 9, zc); g.lineTo(x1 - dx * 5, zc - 8); g.lineTo(x1 - dx * 5, zc + 8); g.closePath(); g.fill();
+    g.fillStyle = tc.primary; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x0, ym, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
   const setBoardText = (h, a, text) => updateBoards(h, a, text);
 
   /**
@@ -860,10 +949,12 @@ export function buildStadium(renderer, home, away) {
    * distance, or a big flash ("TOUCHDOWN") in the scoring team's color. Repaints only when the text changes.
    */
   const setBoardGame = (h, a, info) => {
-    const key = [info.score, info.q, info.clock, info.down, info.flash?.text].join('|');
+    const L = info.last, lk = L ? [Math.round(L.x0), Math.round(L.x1), Math.round(L.z)].join() : '';
+    const key = [info.score, info.q, info.clock, info.down, info.flash?.text, lk].join('|');
     if (key === boardKey) return;
-    // The ribbon boards flash with the video board (TOUCHDOWN, FIELD GOAL…) in the scoring team's color.
-    if ((info.flash?.text || null) !== (boardKey.split('|')[4] || null)) paintRibbon(h, a, info.flash || null);
+    // The ribbon boards flash with the video board (TOUCHDOWN, FIELD GOAL…) in the scoring team's color; 3rd / 4th down has its own.
+    const want = info.flash ? info.flash.text : info.third ? 'third' : '';
+    if (want !== ribbonKey) paintRibbon(h, a, info.flash || null, !!info.third && !info.flash);
     boardKey = key;
     const g = boardCanvas.getContext('2d');
     const grd = g.createLinearGradient(0, 0, 0, 384);
@@ -884,14 +975,32 @@ export function buildStadium(renderer, home, away) {
     g.font = '800 54px "Saira Condensed", "Arial Narrow", sans-serif'; g.fillStyle = '#ffd34d';
     g.fillText(info.q, 512, 110); g.fillStyle = '#fff'; g.fillText(info.clock, 512, 190);
     g.font = '700 46px "Saira Condensed", "Arial Narrow", sans-serif'; g.fillStyle = '#9fb3d9';
-    g.fillText(`${a.abbr}        ${h.abbr}`, 512, 290);
-    g.fillStyle = '#ffd34d'; g.fillText(info.down || '', 512, 345);
+    g.fillText(`${a.abbr}        ${h.abbr}`, 512, L ? 255 : 290);
+    g.fillStyle = '#ffd34d'; g.fillText(info.down || '', 512, L ? 300 : 345);
+    if (L) miniField(g, h, a, L);
     boardTex.needsUpdate = true;
   };
 
+  // O10: three bowls: classic oval, horseshoe (the -x end open: stands, fans and ribbon there are skipped by draw range / shader), steep
+  // (the whole bowl stretched 30% taller, same footprint). team.stadium.bowl picks one, else by team index. O11: dome roof = ceiling cap.
+  const BOWLS = ['oval', 'horseshoe', 'steep'];
+  const bowlOf = (h) => (BOWLS.includes(h.stadium?.bowl) ? h.stadium.bowl : ['oval', 'horseshoe', 'oval', 'steep', 'oval', 'horseshoe'][(((h.id ?? 0) % 6) + 6) % 6]);
+  let bowlNow = '';
+  const setBowl = (h, opts = {}) => {
+    const kind = bowlOf(h), isDome = !opts.neutral && h.stadium?.roof === 'dome';
+    if (kind !== bowlNow) {
+      bowlNow = kind;
+      stands.geometry.setDrawRange(0, kind === 'horseshoe' ? standOpen : Infinity);
+      ribbonMesh.geometry.setDrawRange(0, kind === 'horseshoe' ? ribbonOpen : Infinity);
+      crowdUniforms.uOpen.value = kind === 'horseshoe' ? 1 : 0;
+      bowl.scale.y = kind === 'steep' ? 1.3 : 1; bowl.position.y = kind === 'steep' ? -0.3 * WALL_H : 0;
+    }
+    dome.visible = isDome; skyline.visible = !isDome;
+  };
   setTeams(home, away);
   fillCrowdColors(home, away);
   paintRibbon(home, away);
+  setBowl(home, {});
 
   let time = 0;
   // Snow cover: a white, slightly patchy layer over the field (shown in snow games).
@@ -954,7 +1063,7 @@ export function buildStadium(renderer, home, away) {
 
   let dim = 1;
   const seatBase = standMat.color.clone();
-  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); };
+  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); skylineMat.opacity = 0.3 + 0.7 * Math.min(1, (1 - dim) / 0.3); };
   return {
     group,
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).
@@ -971,6 +1080,7 @@ export function buildStadium(renderer, home, away) {
       if (h.stadium?.seats && !opts?.neutral) standMat.color.set(h.stadium.seats).multiplyScalar(0.85);
       else standMat.color.set(0x3a3f4a).lerp(new THREE.Color(h.colors.primary), 0.35).multiplyScalar(0.85);
       seatBase.copy(standMat.color); applyDim();
+      setBowl(h, opts);
     },
     /** Under the lights the field is lit and the bowl around it falls off (1 = day, ~0.6 = night). */
     setDim(k) { dim = k; applyDim(); },

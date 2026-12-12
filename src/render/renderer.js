@@ -310,6 +310,12 @@ export class GameRenderer {
   coachShot(team, secs = 2.8) { this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; }
   /** Break cut (E6, Dec 2026): a slow crane from a high corner of the bowl down over the field; `side` ±1 picks the end, `corner` ±1 the sideline. */
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
+  /** N3 / N4: a close-up of a player at the line (`p` = the sim player, `dir` = the way his face points: +1 / -1 along x). */
+  faceShot(p, dir, secs = 1.4) { this.shotP = p; this.shotDir = dir >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'face'; }
+  /** N5: the team's sideline group (bench) from the field. */
+  benchShot(team, secs = 2.2) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'bench'; }
+  /** N9 / N10: a high wide aerial over the bowl; `low` = the weather establishing shot (closer, over the near sideline), else the blimp. */
+  aerialShot(side = 1, low = false, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.aerialLow = low; this.boardT = this.boardDur = secs; this.boardKind = 'aerial'; }
   crowdShot(side = 1, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crowd'; }
 
   /** Touchdown light show: the stadium lights pulse for a couple of seconds. */
@@ -585,7 +591,7 @@ export class GameRenderer {
     const bm = this.ball;
     if ((b.state === 'held' || b.state === 'presnap') && b.carrier >= 0) {
       const cp = sim.players[b.carrier];
-      if (b.state === 'presnap') { bm.position.set(b.x, 0.12, b.z); bm.rotation.set(0, Math.PI - cp.facing, 0); }
+      if (b.state === 'presnap') { bm.position.set(b.x, 0.12, b.z); bm.rotation.set(0, Math.PI - cp.facing, 0); this._snapFrom = { sim, x: b.x, y: 0.12, z: b.z, q: bm.quaternion.clone() }; }
       else {
         // In the posed arm (cradled along the forearm, or in the hands), also going down and on the ground: not at the sim's
         // spotting point, which runs ahead of a sideways or backward fall and made every tackle look like a fumble.
@@ -603,6 +609,16 @@ export class GameRenderer {
         if (prev.rel.distanceTo(rel) < 0.12) prev.rel.copy(rel); else prev.rel.lerp(rel, 1 - Math.exp(-dt * 16));
         prev.id = b.carrier;
         bm.position.set(rx + prev.rel.x, Math.max(0.1, prev.rel.y), rz + prev.rel.z);
+        // K14: under center the snap is a motion: the ball leaves the turf, turns a quarter turn about its long axis (laces to the
+        // fingers) and rises into the quarterback's hands over ~0.2 s instead of appearing there.
+        const sf = this._snapFrom;
+        if (sf && sf.sim === sim && sim.state === 'live' && sim.t < 0.2 && cp.slot === 'QB' && !b.pitch && Math.hypot(sf.x - rx, sf.z - rz) < 2.2) {
+          const u = Math.max(0, sim.t) / 0.2, k = u * u * (3 - 2 * u);
+          bm.position.x = sf.x + (bm.position.x - sf.x) * k; bm.position.z = sf.z + (bm.position.z - sf.z) * k;
+          bm.position.y = sf.y + (bm.position.y - sf.y) * k + Math.sin(Math.PI * k) * 0.06;
+          const qc = bm.quaternion.clone(), qt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0).applyQuaternion(sf.q), (1 - k) * Math.PI * 0.5);
+          bm.quaternion.copy(sf.q).premultiply(qt).slerp(qc, k);
+        }
       }
     } else {
       if (this._held) this._held.id = -1;
@@ -635,6 +651,11 @@ export class GameRenderer {
         // B15: a hurried / hit throw wobbles (the nose circles around the flight line) instead of a tight spiral.
         const w = b.state === 'air' ? (b.wobble || 0) * 0.32 : 0, ph = (b.spin || 0) * 0.45;
         bm.rotation.set(b.spin || 0, yaw + w * Math.cos(ph), pitch + w * Math.sin(ph), 'YZX');
+        if (b.state === 'snap' && b.from && sim.players[b.carrier]) {
+          // K14: a shotgun snap flies back nose first, spiralling about its long axis, along the line from the center to the QB.
+          const qb = sim.players[b.carrier], dx = qb.x - b.from.x, dz = qb.z - b.from.z;
+          bm.rotation.set(b.t * 26, Math.atan2(-dz, dx), Math.atan2(0.9 * (1 - 2 * Math.min(1, b.t / (b.T || 0.3))), Math.hypot(dx, dz) || 1) * 0.5, 'YZX');
+        }
       }
     }
     // Kickoff tee: the ball stands on it (tilted back a touch), and it stays where it was after the kick until the next play.
@@ -801,7 +822,31 @@ export class GameRenderer {
       const cam = this.rig.camera;
       const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coord && b.team === this.coachTeam);
       if (this.boardKind === 'coach' && !co) this.boardT = 0;
-      if (co) {
+      if (this.boardKind === 'face' || this.boardKind === 'bench') {
+        let x, z, ty = 1.6;
+        if (this.boardKind === 'face') { const p = this.shotP; x = p.x; z = p.z; ty = 1.75; }
+        else {
+          const g = (this.presentation.bench || []).filter((b) => b.team === this.coachTeam && !b.coach && !b.trainer && !b.crew);
+          if (!g.length) this.boardT = 0;
+          x = g.reduce((a, b) => a + b.x, 0) / (g.length || 1); z = g.reduce((a, b) => a + b.z, 0) / (g.length || 1);
+        }
+        if (this.boardKind === 'face') {
+          // In front of him, a little to the side and low, a slow push in on the face under the helmet.
+          this.rig.setFov(24);
+          cam.position.set(x + this.shotDir * (4.2 - k * 0.7), 1.9, z + 1.7);
+        } else {
+          const s = Math.sign(z) || 1;
+          this.rig.setFov(32);
+          cam.position.set(x - 4 + k * 2, 3.4, z - s * (12 - k * 1.5));
+        }
+        cam.lookAt(x, ty, z);
+      } else if (this.boardKind === 'aerial') {
+        // The blimp: far above the end stands, drifting sideways while it looks down on the field; the weather shot is lower and nearer.
+        const sx = this.boardSide, low = this.aerialLow;
+        this.rig.setFov(low ? 50 : 38);
+        cam.position.set(sx * (low ? 70 : 118) - sx * k * 8, low ? 38 : 82, (low ? -52 : -70) + k * (low ? 16 : 40));
+        cam.lookAt(0, 0, 0);
+      } else if (co) {
         // From the field, a little in front of him and to the side, a slow push in on his face and the sheet.
         const s = Math.sign(co.z) || 1;
         this.rig.setFov(21);
@@ -815,9 +860,10 @@ export class GameRenderer {
         cam.lookAt(-sx * (4 + e * 6), 0, 0);
       } else if (this.boardKind === 'crowd') {
         // Low on the end line, tilted up at the fans in the end-zone stands, the board above them; a slow drift across.
-        this.rig.setFov(46);
+        // N6: tighter than before (a group of fans, not the whole end), still a slow drift across.
+        this.rig.setFov(32);
         cam.position.set(sx * (st.endLineX - 7 - k * 1.5), 1.6 + k * 0.5, 17 - k * 7);
-        cam.lookAt(sx * (st.endLineX + 30), st.boardY * 0.4, 9 - k * 8);
+        cam.lookAt(sx * (st.endLineX + 22), st.boardY * 0.3, 9 - k * 8);
       } else {
         this.rig.setFov(34);
         cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);

@@ -1077,6 +1077,7 @@ export class GameSession {
       m.stats.team[outcome.team].penYds += Math.round(Math.abs(outcome.newYL - m.yardLine));
     }
     const scrimmage = m.phase === 'scrimmage';
+    const isTry = m.phase === 'try';
     const quarter = m.quarter;
     if (!this.fast) {
       this.lastReplay = this.recorder.take();
@@ -1123,7 +1124,7 @@ export class GameSession {
         cs.n++; cs.yds += r.yards || 0;
       }
     }
-    this.emit('result', { result: r, outcome, statLines });
+    this.emit('result', { result: r, outcome, statLines, isTry });
     // A measurement (Dec 2026, render cut-scene): a spot within MEASURE_YDS of the line to gain on a play that kept the ball
     // brings the chains out (presentation.js measure); the play call waits for it. Never in fast / practice games.
     const close = !this.fast && !this.practice && scrimmage && !sim.isKick && !(outcome && outcome.accepted) && r.touchdown == null && !r.turnover

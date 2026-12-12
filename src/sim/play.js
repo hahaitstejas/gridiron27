@@ -500,6 +500,7 @@ export class PlaySim {
       }
     }
     assignDefense(this);
+    if (play.type === 'kneel') for (const d of this.players) if (d.team !== this.offIdx) d.task = { type: 'stand' }; // victory formation: the defense stays put (R9)
     readCreep(this);
     // Ball: shotgun/pistol snaps fly to the QB, under center is immediate.
     if (qb && c) {

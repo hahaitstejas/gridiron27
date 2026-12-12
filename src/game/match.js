@@ -212,6 +212,9 @@ export class Match {
     else if (b.phase === 'scrimmage' && this.phase === 'scrimmage' && this.possession === off && this.down === 1 && !r.kickType && (r.yards || 0) > 0 && r.touchdown === null) line += ' · FIRST DOWN';
     this.lastPlayText = b.sit ? `${b.sit}: ${line}` : line;
     this.logWinProb(this.lastPlayText);
+    // The video board draws this on a mini field (O4): where the play started and ended, along the field (world x).
+    if (!r.kickType && r.spotX != null) this.lastPlayPath = { x0: (r.dir ?? this.dirOf(off)) * (b.yardLine - 50), x1: r.spotX, z: r.spotZ || 0, pass: r.passer != null, off };
+    else this.lastPlayPath = null;
     // Play history (pause menu): every play with when it started and who had the ball; scores and turnovers flagged.
     const log = (this.playLog ||= []);
     const pts = this.score[off] - b.score[off], other = this.score[1 - off] - b.score[1 - off];

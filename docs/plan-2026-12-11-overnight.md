@@ -52,7 +52,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | A1 | Wrap-up tackles (runner drives on with the tackler hanging on) | done |
 | A2 | Ankle / shoestring trip: a diving tackler from behind clips the feet, runner stumbles 1-2 steps and falls forward | done |
 | A3 | Hip drag: from the side, the tackler swings the runner around by the hips (runner rotates as he falls) | done (filmed) |
-| A4 | High wrap / shoulder-pad yank on a runner in the open from behind (horse-collar look, no foul unless the rule fires) | |
+| A4 | High wrap / shoulder-pad yank on a runner in the open from behind (horse-collar look, no foul unless the rule fires) | done (batch 26: drag-from-behind snap back, render only) |
 | A5 | Gang tackle push: a second defender into a wrap adds a shove (the pile moves 0.5-1 yd) | in, film pending |
 | A6 | Stumble recovery: a glancing hit or a trip that does not finish makes the runner stagger and touch the turf with a hand, then carry on | done |
 | A7 | Runner falls forward for extra yards when tackled going downhill (lean, reach the ball out) | in, film pending |
@@ -68,21 +68,21 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | # | Item | State |
 |---|------|-------|
 | B1 | Incomplete passes: the ball keeps flying and bounces on the turf, so you see it fall | in, film pending |
-| B2 | Catch secured beat: the ball snaps into the hands, then a visible tuck to the chest before he turns | |
+| B2 | Catch secured beat: the ball snaps into the hands, then a visible tuck to the chest before he turns | already in (checked Dec 13) |
 | B3 | Sideline toe-tap pose (feet dragging in) on catches within a yard of the sideline | done (toetap pose from the sim toeTap) |
 | B4 | Diving catch for low / far balls (lay out, land on the belly with the ball) | done (layout pose; the sim already dives) |
-| B5 | Over-the-shoulder catch on deep balls from behind | |
-| B6 | Pass breakup: the defender's hand hits the ball and the ball changes direction visibly | |
-| B7 | Drop: ball pops up off the hands and tumbles to the ground | |
-| B8 | Interception: defender high-points / undercuts, then runs with it tucked | |
-| B9 | Contested catch: both players' hands on the ball, wrestle on the way down | |
-| B10 | Receiver reaction on a catch for a first down (points upfield) | |
+| B5 | Over-the-shoulder catch on deep balls from behind | already in (checked Dec 13) |
+| B6 | Pass breakup: the defender's hand hits the ball and the ball changes direction visibly | already in (checked Dec 13) |
+| B7 | Drop: ball pops up off the hands and tumbles to the ground | already in (checked Dec 13) |
+| B8 | Interception: defender high-points / undercuts, then runs with it tucked | already in (checked Dec 13) |
+| B9 | Contested catch: both players' hands on the ball, wrestle on the way down | done (batch 26: grab + jolt gestures / point upfield) |
+| B10 | Receiver reaction on a catch for a first down (points upfield) | done (batch 26: grab + jolt gestures / point upfield) |
 | B11 | QB reaction to a pick (hands on helmet) / to a TD (arms up) | done (see Log / CLAUDE.md) |
-| B12 | Official signals: incomplete wave timed with the ball landing; first-down point; TD arms | |
-| B13 | Out-of-bounds catch: the official's incomplete signal and the receiver's frustration | |
-| B14 | Camera holds a beat on the end of a play before the huddle walk | |
+| B12 | Official signals: incomplete wave timed with the ball landing; first-down point; TD arms | already in (checked Dec 13) |
+| B13 | Out-of-bounds catch: the official's incomplete signal and the receiver's frustration | already in (checked Dec 13) |
+| B14 | Camera holds a beat on the end of a play before the huddle walk | already in (checked Dec 13) |
 | B15 | Ball spin / spiral visible in flight; wobble on a pressured throw | done (see Log / CLAUDE.md) |
-| B16 | Fumble readability: the ball pops out visibly, players dive on it, a pile, the official points | |
+| B16 | Fumble readability: the ball pops out visibly, players dive on it, a pile, the official points | already in (checked Dec 13) |
 
 ## C. Play art like the references
 | # | Item | State |
@@ -103,16 +103,16 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | D1 | QB dropback footwork: 3/5/7-step drops with a hitch | in (drop rhythm + set gather; true crossover steps not built) |
 | D2 | QB throw variety: on the run, fading, side-arm under pressure | done (see Log / CLAUDE.md) |
 | D3 | Receiver release off the line: a hand swipe vs press | done (see Log / CLAUDE.md) |
-| D4 | RB handoff mesh: arms open, ball placed, both arms close | |
+| D4 | RB handoff mesh: arms open, ball placed, both arms close | already in (checked Dec 13) |
 | D5 | OL pass set: kick slide steps, punch | in (seen at the snap) |
 | D6 | DL get-off: first step burst from the stance | in |
 | D7 | Celebrations: more variety after sacks / picks / TDs | done (see Log / CLAUDE.md) |
 | D8 | Idle at the line: defenders shifting, pointing, calling out | done (see Log / CLAUDE.md) |
 | D9 | Huddle break and walk-up variety | done (see Log / CLAUDE.md) |
-| D10 | Players getting up: roll over, push up, one knee, then stand | |
+| D10 | Players getting up: roll over, push up, one knee, then stand | already in (checked Dec 13) |
 | D11 | Juke / spin readability: a stronger plant and turn | done (shots) |
 | D12 | Stiff arm landing on the defender (contact pose for him too) | done (shots) |
-| D13 | Kicker / punter approach steps | |
+| D13 | Kicker / punter approach steps | already in (checked Dec 13) |
 | D14 | Referee positioning and walk-off of penalty yardage | in, film pending |
 | D15 | Coaches on the sideline reacting to big plays | done (forced shot) |
 
@@ -240,3 +240,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 23 (Dec 12): next100 J uniform details + K4/K11/K15 poses (see next100 log).
 - Batch 24 (Dec 12): G8 illegal block in the back on returns (~0.2/game) + run holding, G9 CPU audibles vs shown blitz / crowd (~2.8/game), G13 2-pt calls ~60% pass, G14 10-second runoff + no kneel inside own 4, G15 stat check. G3 skipped. Games: 30 pts / 417 yds a team (high; was 27-28: needs a scoring pass), sim 66% / 7.2% sacks, vitest 237.
 - Batch 25 (Dec 12): scoring pass: catch base 0.545 -> 0.50 (games 30.3 -> 27.0 pts, 69% -> 63% cmp; sim 61%, 6.0% sacks, 2.6% INT). vitest 237, bot tap ~59%.
+- Batch 26 (Dec 13): B9 contested-catch grab / jolt, B10 point upfield after a first-down catch, A4 drag-from-behind snap back, X7 pregame weather card, X9 challenge note on the scorebug, X12 kicker's kicks today on the FG panel; B2/B5-B8/B12-B14/B16/D4/D10/D13/R14 found already in. Smoke waits for boot (was flaky under load). Smoke clean.

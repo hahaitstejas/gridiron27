@@ -19,6 +19,7 @@ async function open(query) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${query}: ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`${query}: ${e.message}`));
   await page.goto(base + query);
+  await page.waitForFunction(() => window.__g27, null, { timeout: 120000 }); // boot can take several seconds on a loaded machine
   await page.waitForTimeout(1500);
   return page;
 }

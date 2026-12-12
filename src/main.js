@@ -987,6 +987,15 @@ function passCallout(e) {
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
   else if ((e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch') && p) renderer.players.gesture(e.player, 'hands', sim, 0.75, 1.1);
+  // B9: a contested catch: the nearest defender's hand hooks the receiver's arm, the receiver is jostled (render only).
+  if (e.type === 'catch' && e.contested && p) {
+    let d = null, dd = 2.2;
+    for (const q of sim.players) if (q.team !== p.team && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < dd) { d = q; dd = Math.hypot(q.x - p.x, q.z - p.z); }
+    if (d) { renderer.players.gesture(d.id, 'grab', sim, 0, 0.7, 0, p.id); renderer.players.gesture(p.id, 'jolt', sim, 0, 0.7); }
+  }
+  // B10: a catch past the line to gain: the receiver points upfield with his free arm (the one without the ball).
+  if (e.type === 'catch' && p && sim.firstDownX != null && p.team === sim.offIdx && (p.x - sim.firstDownX) * sim.dir >= 0)
+    renderer.players.gesture(p.id, 'point', sim, 0.55, 0.9, sim.dir > 0 ? 0 : Math.PI); // same world-angle convention as L11 below
   // L11: after a pick / a fumble the defense recovers, the new offense's nearby men point the new way (render only).
   if ((e.type === 'interception' || (e.type === 'recovery' && sim.stats.fumbleBy != null && sim.players[sim.stats.fumbleBy]?.team !== p?.team)) && p) {
     const ang = sim.teamDir(p.team) > 0 ? 0 : Math.PI;
@@ -1122,7 +1131,10 @@ function onSessionEvent(e) {
   if (e.type === 'defAuto') hud.note('DEFENSE OUT OF TIME', e.team, 2.4); // 2 players: the 15 s call clock ran out
   if (e.type === 'audible' && session?.twoPlayer) hud.ticker(`${e.side === 'defense' ? 'Defense' : 'Offense'}: adjustment at the line`); // no names: the other player is watching
   else if (e.type === 'audible') hud.ticker(['Coverage', 'Protection', 'Front'].includes(e.play) ? `${e.play}: ${e.label}` : e.play === 'Hot route' ? `Hot route: ${e.label}` : `Audible: ${e.play}`);
-  else if (e.type === 'review' && e.phase === 'review') hud.ticker(e.booth ? 'The booth is reviewing the play' : `${session.teams[e.by].abbr} challenges the ruling`);
+  else if (e.type === 'review' && e.phase === 'review') {
+    hud.ticker(e.booth ? 'The booth is reviewing the play' : `${session.teams[e.by].abbr} challenges the ruling`);
+    hud.note(e.booth ? 'UNDER REVIEW' : '⚑ CHALLENGE', e.booth ? session.match.possession : e.by, 6); // X9: on the scorebug while it's reviewed
+  }
   else if (e.type === 'reviewDone') hud.banner(e.reversed ? 'REVERSED' : 'CALL STANDS', e.text.replace(/^After review, /, ''), 2.6, e.reversed ? 'score' : 'miss');
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);

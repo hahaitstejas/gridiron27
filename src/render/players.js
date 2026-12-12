@@ -2505,6 +2505,11 @@ function computePose(p, time, sim) {
       // out, a hit from the side twists him, and a tackle at the ankles trips him into a forward dive with the legs trailing.
       const snap = im.power * Math.exp(-tt * 8), air = Math.sin(Math.PI * Math.min(1, tt / 0.5));
       pose.lean += (im.front > 0.2 ? -0.55 : -0.2) * snap; pose.head += 0.6 * snap;
+      if (im.style === 'drag' && !back) { // A4 (look only): hauled back by the shoulder pads, chest and head snap back, arms flung out
+        const y = Math.sin(Math.min(1, tt / 0.3) * Math.PI);
+        pose.lean -= 0.5 * y; pose.head -= 0.35 * y;
+        pose.arms.forEach((q, a) => { if (pose.carryArm !== 2 && pose.carryArm !== a) { q.out += 0.5 * y; q.pitch += 0.3 * y; } }); // the ball arm keeps its cradle
+      }
       pose.twist += -im.right * 0.7 * snap;
       pose.legs[0].hip += 0.55 * snap; pose.legs[1].hip -= 0.45 * snap;
       pose.rootY += (0.04 + 0.34 * im.power) * air * (im.style === 'low' ? 0.5 : 1);

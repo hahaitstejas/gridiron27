@@ -559,6 +559,44 @@ export function buildStadium(renderer, home, away) {
     ribbonTex.needsUpdate = true;
   };
 
+  // T10: field-level LED boards above the sideline banners on both long walls: the ribbon's own messages (shared canvas), scrolling the other way.
+  const ledTex = ribbonTex.clone(); // same image source: paintRibbon repaints both (flashes, 3rd-down message)
+  ledTex.wrapS = THREE.RepeatWrapping; ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.needsUpdate = true;
+  {
+    const geos = [];
+    for (const sg of [1, -1]) {
+      const g = new THREE.PlaneGeometry(WALL_X * 2, 0.7), uv = g.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * WALL_X * 2 / 40);
+      g.rotateY(sg > 0 ? Math.PI : 0); g.translate(0, 1.6, sg * (WALL_Z - 0.34)); geos.push(g);
+    }
+    group.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false, fog: false })));
+  }
+  // T7: a drum line (10 figures, one instanced draw) in the low +x end stands; they bounce on the beat, higher the louder the crowd.
+  const DRUMS = 10, drumRow = 2;
+  const drumMesh = (() => {
+    const part = (g, r, gr, b) => { g = g.toNonIndexed(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, k) => [r, gr, b][k % 3]), 3)); g.deleteAttribute('uv'); return g; };
+    const gs = [
+      part(new THREE.CylinderGeometry(0.2, 0.17, 0.6, 6).translate(0, 0.3, 0), 0.8, 0.12, 0.1), // jacket
+      part(new THREE.IcosahedronGeometry(0.12, 0).translate(0, 0.74, 0), 0.8, 0.6, 0.45), // head
+      part(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.38, -0.27), 0.92, 0.92, 0.95), // drum on his front (faces -z)
+    ];
+    const m = new THREE.InstancedMesh(mergeGeometries(gs), new THREE.MeshLambertMaterial({ vertexColors: true }), DRUMS);
+    m.frustumCulled = false; bowl.add(m); return m;
+  })();
+  const drumDummy = new THREE.Object3D();
+  const drumTick = (t, ex) => {
+    const amp = 0.03 + 0.2 * ex, beat = Math.abs(Math.sin(t * Math.PI * 2.1)); // ~126 bpm
+    for (let i = 0; i < DRUMS; i++) {
+      const z = (i - (DRUMS - 1) / 2) * 1.1, y = rowY(drumRow) + amp * Math.abs(Math.sin(t * Math.PI * 2.1 + (i % 3) * 0.25));
+      drumDummy.position.set(WALL_X + rowOff(drumRow) + 0.1, y, z);
+      drumDummy.rotation.set(0, Math.PI / 2, 0); // drum side (-z) toward the field (-x)
+      drumDummy.scale.set(1.5, 1.4 + 0.1 * beat * ex, 1.5);
+      drumDummy.updateMatrix(); drumMesh.setMatrixAt(i, drumDummy.matrix);
+    }
+    drumMesh.instanceMatrix.needsUpdate = true;
+  };
+  drumTick(0, 0);
+
   // Crowd: one instanced mesh, bobbing in the vertex shader. Excitement drives the motion.
   // Each fan: a torso (shirt = instance color) and a head (skin tone, sometimes a cap) from one merged
   // geometry; aHead marks the head's vertices so the shader colors it.
@@ -973,6 +1011,41 @@ export function buildStadium(renderer, home, away) {
   }));
   flare.frustumCulled = false; flare.visible = false;
   group.add(flare);
+
+  // T13: rain sheets in the light cones: from each lamp bank toward the field two crossed sheets of falling additive streaks (one draw).
+  const rainU = { uTime: { value: 0 }, uK: { value: 0 } };
+  const rain = (() => {
+    const pos = [], uvs = [], idx = [];
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let b = 0; b < flarePts.length / 3; b++) {
+      const P = new THREE.Vector3(flarePts[b * 3], flarePts[b * 3 + 1] - 1.5, flarePts[b * 3 + 2]);
+      const T = new THREE.Vector3(P.x * 0.3, 0, P.z * 0.25), ax = T.clone().sub(P).normalize();
+      const w1 = new THREE.Vector3().crossVectors(ax, up).normalize(), w2 = new THREE.Vector3().crossVectors(ax, w1).normalize();
+      for (const w of [w1, w2]) {
+        const o = pos.length / 3;
+        for (const [pt, hw, v] of [[P, 3, 0], [T, 17, 1]]) for (const sg of [-1, 1]) { pos.push(pt.x + w.x * hw * sg, pt.y + w.y * hw * sg, pt.z + w.z * hw * sg); uvs.push(sg * 0.5 + 0.5, v); }
+        idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: rainU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vU; varying vec3 vW; void main() { vU = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float uTime, uK; varying vec2 vU; varying vec3 vW;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main() {
+          float c = vU.x * 40.0 + vW.x * 0.9 + vW.z * 1.1, col = floor(c), fc = fract(c);
+          float y = vW.y * 0.12 + uTime * (1.6 + 1.2 * h(vec2(col, 1.0))) + h(vec2(col, 2.0)) * 20.0;
+          float streak = smoothstep(0.7, 1.0, fract(y)) * step(0.5, h(vec2(col, 3.0))) * smoothstep(0.3, 0.45, fc) * smoothstep(0.7, 0.55, fc);
+          float edge = pow(sin(vU.x * 3.14159), 3.0); float along = smoothstep(0.0, 0.25, vU.y) * (1.0 - vU.y * 0.55);
+          // a sheet seen edge-on packs its streaks into one solid slab: fade it as it turns side-on to the camera
+          vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); edge *= smoothstep(0.15, 0.6, abs(dot(N, normalize(cameraPosition - vW))));
+          gl_FragColor = vec4(vec3(0.55, 0.58, 0.6) * streak * edge * along * uK, 1.0);
+        }`,
+    }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 3; group.add(m); return m;
+  })();
   let flareOn = 0;
   const _fw = new THREE.Vector3(), _fd = new THREE.Vector3();
 
@@ -1172,8 +1245,9 @@ export function buildStadium(renderer, home, away) {
     setDim(k) { dim = k; applyDim(); },
     setPool(k) { uPool.value = k; },
     /** Night atmosphere: mist (0..1: cold / wet games under the lights), glare (0..1 lamp flare), pylon tip lit, cloud shadows (0..1, by day). */
-    setAtmos({ mist: m = 0, glare = 0, lit = 0, clouds = 0 } = {}) {
+    setAtmos({ mist: m = 0, glare = 0, lit = 0, clouds = 0, rain: rn = 0 } = {}) {
       mistU.uK.value = m; mist.visible = m > 0.01;
+      rainU.uK.value = 0.45 * rn; rain.visible = rn > 0.01; // T13
       flareOn = glare; flare.visible = glare > 0.01;
       setTipLit(lit); uCloudSh.value.x = clouds;
     },
@@ -1242,7 +1316,9 @@ export function buildStadium(renderer, home, away) {
       if (wearDirty && (wearT += dt) > 0.25) { wearT = 0; wearDirty = false; wearTex.needsUpdate = true; } // re-upload ~4x a second
       sideline.update(dt, scale);
       crowdUniforms.uTime.value = time; windU.uTime.value = time;
-      ribbonTex.offset.x = (time * 0.04) % 1;
+      ribbonTex.offset.x = (time * 0.04) % 1; ledTex.offset.x = (-time * 0.06) % 1;
+      drumTick(time, crowdUniforms.uExcite.value);
+      rainU.uTime.value = time;
       crowdUniforms.uExcite.value += (excitement - crowdUniforms.uExcite.value) * Math.min(1, dt * 3);
       if (crowdUniforms.uWave.value.w > 0) { // the ripple spreads (about 3 s across the bowl) and fades
         const w = crowdUniforms.uWave.value; w.z += dt / 3.2; w.w = Math.max(0, w.w - dt / 4.5);

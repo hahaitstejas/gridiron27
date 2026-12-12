@@ -942,6 +942,11 @@ export class PlayerRenderer {
     // bent when he's inside arm's length), instead of punching the air at a fixed angle.
     if (!official && p.anim === 'stiffarm') stiffArmAim(pose, p, sim, x, z, f, sc, wide, alpha);
     else if (!official && p.state !== 'down' && !p.engagement && !BRACE_NO.has(p.anim)) stiffArmed(pose, p, sim, x, z, alpha);
+    else if (!official && (p.anim === 'falling' || p.anim === 'down') && (p.animT || 0) < 0.8) {
+      // W8: a man put on the ground by a stiff arm goes down backwards (head back, arms flung up), read from the runner's anim.
+      const c = sim.players.find((q) => q.team !== p.team && q.anim === 'stiffarm' && Math.hypot(q.x - p.x, q.z - p.z) < 2.2);
+      if (c) { const w = Math.max(0, 1 - (p.animT || 0) / 0.8); pose.rootPitch = (pose.rootPitch || 0) - 0.35 * w; pose.head += -0.5 * w; for (const a of pose.arms) { lerpTo(a, 'pitch', 2.2, w); lerpTo(a, 'out', 0.8, w * 0.6); } }
+    }
     // Blocks: hands on the other man's chest. Arms straighten or fold with the distance between them, both sides square up.
     const eg = p.engagement;
     if (!official && eg && p.anim === 'block' && eg.b && eg.d) {
@@ -2691,6 +2696,7 @@ function computePose(p, time, sim) {
       const fr = p.ballArm === -1 ? 1 : 0, sw = Math.sin(Math.min(1, t / ((p.move && p.move.dur) || 0.5)) * Math.PI);
       const fa = pose.arms[fr]; fa.pitch = 0.5 + 0.5 * sw; fa.elbow = 1.9 - 1.7 * sw; fa.out = -0.2 + 1.3 * sw; // swings out, ball arm stays tucked
       pose.rootRoll = (fr ? -1 : 1) * 0.15 * sw;
+      pose.rootYaw = (pose.rootYaw || 0) + (fr ? -1 : 1) * 0.3 * sw; // W9: wraps a touch further round the man he's spinning off
       break;
     }
     case 'drive': {
@@ -3487,6 +3493,22 @@ function accents(pose, p, sim, time) {
       pose.legs[0].hip += (0.55 + sk) * kk; pose.legs[1].hip += (0.4 - sk) * kk; pose.legs[0].knee = Math.max(0.05, pose.legs[0].knee * (1 - 0.7 * kk)); pose.legs[1].knee = Math.max(0.05, pose.legs[1].knee * (1 - 0.6 * kk));
       pose.legs[0].out += 0.28 * kk; pose.legs[1].out += 0.28 * kk;
       for (const a of pose.arms) { lerpTo(a, 'elbow', 1.25, kk); lerpTo(a, 'pitch', 1.05, kk); }
+    }
+  }
+  // W2 / W3: run blocks that win big or go low (upper body only: the planted-feet IK owns the legs).
+  if (eg && p.anim === 'block' && eg.b && eg.d && eg.mode !== 'pass' && sim.offPlay?.type === 'run') {
+    const win = eg.d === p ? Math.max(0, Math.min(1, ((eg.bal || 0) - 5) / 4)) : eg.b === p ? Math.max(0, Math.min(1, ((eg.bal || 0) - 5) / 4)) : 0;
+    if (win > 0) { // W2 pancake: the beaten man is driven flat onto his back, the winner leans over him
+      const sgn = eg.d === p ? -1 : 1;
+      pose.lean += (sgn < 0 ? -0.6 : 0.35) * win; pose.head += (sgn < 0 ? -0.5 : 0.2) * win; pose.rootPitch = (pose.rootPitch || 0) + (sgn < 0 ? -0.2 : 0.12) * win;
+      if (sgn < 0) for (const [k, a] of pose.arms.entries()) { lerpTo(a, 'pitch', 2.3, win); lerpTo(a, 'out', k ? 0.9 : -0.9, win); lerpTo(a, 'elbow', 0.3, win); }
+    } else if (eg.b === p && p.id % 3 === 0) {
+      // W3 cut block: a backside blocker on an outside run dives low at the knees (deterministic from his id)
+      const c = sim.players[sim.ball?.carrier];
+      if (c && Math.abs(c.z - p.z) > 2.5 && Math.abs(sim.offPlay.run?.aim?.[1] ?? 0) >= 2) {
+        pose.lean += 0.55; pose.crouch += 0.18; pose.head += 0.25; pose.rootPitch = (pose.rootPitch || 0) + 0.16;
+        for (const a of pose.arms) { lerpTo(a, 'pitch', 1.9, 0.9); lerpTo(a, 'elbow', 0.2, 0.9); }
+      }
     }
   }
   // L5: a linebacker scrapes along the line (square, hips low, quick chop), then triggers downhill on the runner.

@@ -292,7 +292,7 @@ export class GameRenderer {
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
     const wetNight = wet ? (c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0) : 0;
-    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
+    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
     this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
     this.stadium.clearSnowWear?.(); this._wear?.clear();
     this.stadium.clearTurfWear?.(); this._twear?.clear(); this._twSim = null; // and fresh turf

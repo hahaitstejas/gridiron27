@@ -1981,3 +1981,8 @@ on the end-zone wall after a home touchdown, `fireworks(colors, secs)` over the 
 not neutral / fast / practice / sped up (main.js `pyroOk`). Check: `node tools/shots/pyro.mjs <dir>`. Gear (body.js `COL_STYLE4`, TEX_W 79):
 sagging socks, neck rolls, knee braces, rib protectors, wrist tape patterns; linemen's back towel (the towel part); `p.look.socks / neckRoll /
 kneeBrace / ribs / backTowel / tape` override. Face-mask fouls: the fouler's `mask` hold gesture, the target's `jolt` (main.js `flagGestures`).
+Final cut (E11 / X6): main.js `finalCut` draws in the menu branch (the game branch now skips `app === 'over' && finalCut`; before that the
+orbit never showed): ~3 s orbit, then `POTG_CUT` 2.4 s pushing in on the player of the game (`playerOfGame`) if he was on the field, HUD hidden.
+Stadium (Dec 12): drum line (+x low stands, `drumTick`), sideline LED boards (`ledTex` = a clone of the ribbon canvas), rain sheets under the
+light banks at night (`setAtmos({ rain })`, faded when seen edge-on). Contact poses in players.js `accents`: pancake (run-block `eg.bal` 5+),
+backside cut block, stiff-armed defender falling back, a wider spin.

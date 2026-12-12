@@ -72,6 +72,7 @@ import { registerCustomPlays, loadSpecs } from './data/customPlays.js';
 import { statsScreen } from './ui/statsScreen.js';
 import { energyOf } from './game/fatigue.js';
 import { playArt } from './game/playArt.js';
+import { playerOfGame } from './game/potg.js';
 import { scenarioById, scenarioFinal } from './game/scenarios.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
 import { crowdNoise } from './game/penalties.js';
@@ -849,7 +850,7 @@ const gfxOk = () => !!session && !session.fast && !session.watching && !session.
 let finalCut = null;
 // Pyro only after dark, at a home stadium, in a game someone is watching at normal speed.
 const pyroOk = () => renderer.cond?.time && renderer.cond.time !== 'day' && !session?.settings?.neutral && !session?.fast && !session?.practice && speed <= 1.5;
-const FINAL_CUT = 3.0;
+const FINAL_CUT = 3.0, POTG_CUT = 2.4;
 /** Cinematic cuts only in a game with a human at normal speed (never fast / sped-up / practice / watched / online). */
 function cutsOk() {
   return !!session && !session.fast && !session.watching && !session.practice && !session.online && speed <= 1.5 && app === 'game'
@@ -1211,6 +1212,10 @@ function onSessionEvent(e) {
     if (cutsOk() && !session.drill && !session.scenario) {
       const w = session.match.winner;
       finalCut = { t: 0, excite: w === null || w === undefined ? 0.6 : session.humanTeams.includes(w) ? 1 : 0.4 };
+      // X6: then a close-up of the player of the game, if he was on the field for the last snap (camera only, no text).
+      const g = playerOfGame(session.match), pl = g && session.sim?.players.find((q) => q.rid === g.rid);
+      if (pl) finalCut.potg = { sim: session.sim, p: pl };
+      hud.hideAll(); hud.quickstart(false); // the cut is clean: no scorebug or tags over it
       renderer.lightShow(FINAL_CUT);
       // T6: a home win at night ends under fireworks in the home colors (not in a dome).
       if (w === 0 && pyroOk() && session.teams[0].stadium?.roof !== 'dome') renderer.pyro.fireworks([session.teams[0].primary, session.teams[0].secondary, '#ffffff'], FINAL_CUT + 3);
@@ -1218,7 +1223,7 @@ function onSessionEvent(e) {
     breakCut = null; tdCut = null;
     app = 'over';
     hideCalls();
-    setTimeout(() => { if (app === 'over' && session) { finalCut = null; hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : finalCut ? FINAL_CUT * 1000 : 2500);
+    setTimeout(() => { if (app === 'over' && session) { finalCut = null; hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : finalCut ? (FINAL_CUT + (finalCut.potg ? POTG_CUT : 0)) * 1000 : 2500);
   } else if (e.type === 'tackle' && e.power > 0.9) renderer.rig.shake = Math.min(1, e.power * 0.5);
   else if (e.type === 'bigHit') { renderer.rig.shake = 1; input.rumble(0.9, 250); }
   else if (e.type === 'tackle' && (e.power || 0) > 0.7) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.5, (e.power - 0.55) * 0.6)); // every hard tackle thumps the camera a little
@@ -1654,7 +1659,7 @@ function frameBody(now) {
     else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist * (1 - 0.3 * (replay.push || 0)), replay.fresh);
     replay.fresh = false;
     hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name });
-  } else if (session && app !== 'menu') {
+  } else if (session && app !== 'menu' && !(app === 'over' && finalCut)) { // the final cut draws in the branch below
     const m = session.match;
     if (sim) renderer.drawSim(sim, alpha, animTime, session); else renderer.hidePlayers();
     const scrim = m.phase === 'scrimmage';
@@ -1894,7 +1899,12 @@ function frameBody(now) {
     if (ft && ft !== menuFieldTeam) { menuFieldTeam = ft; renderer.setTeams(ft, ft); }
     if (finalCut) {
       finalCut.t += dt;
-      renderer.renderFinal(dt, Math.min(1, finalCut.t / FINAL_CUT), finalCut.excite);
+      const pg = finalCut.t > FINAL_CUT && finalCut.potg;
+      if (pg) { // slow push-in on his face from in front of him
+        const { p } = pg, k = Math.min(1, (finalCut.t - FINAL_CUT) / POTG_CUT), d = 3.4 - 1.2 * k;
+        renderer.drawSim(pg.sim, 1, animTime, session);
+        renderer.renderShot(dt, [p.x + Math.cos(p.facing) * d, 2.35 - 0.4 * k, p.z + Math.sin(p.facing) * d], [p.x, 1.55, p.z], finalCut.excite);
+      } else renderer.renderFinal(dt, Math.min(1, finalCut.t / FINAL_CUT), finalCut.excite);
       crowdLevel = finalCut.excite;
     } else renderer.renderOrbit(dt, attract);
   }

@@ -1643,6 +1643,11 @@ function applyGesture(pose, kind, t, dur, ang = 0, facing = 0) {
     // Hands up to the helmet after a drop.
     for (const a of pose.arms) { mix(a, 'pitch', 2.7); mix(a, 'elbow', 2.0); mix(a, 'out', 0.35); }
     pose.head += (0.25 - pose.head) * w;
+  } else if (kind === 'clap') {
+    // AB8: one frustrated clap after a drop: hands out in front, snapping together once, then the head drops.
+    const c = Math.max(0, Math.sin(Math.min(1, t / 0.35) * Math.PI)); // 0 -> 1 -> 0 over the clap
+    for (const a of pose.arms) { mix(a, 'pitch', 1.35); mix(a, 'elbow', 1.2 - 0.25 * c); mix(a, 'out', 0.5 - 0.62 * c); }
+    pose.head += (0.3 - pose.head) * w; pose.lean += (0.06 - pose.lean) * w;
   } else if (kind === 'jolt') {
     // R1 / R3: yanked or shoved late: the chest snaps back, head back, arms flung out.
     const k = Math.sin(Math.min(1, t / 0.35) * Math.PI) * w;
@@ -1735,6 +1740,13 @@ function defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time) {
         else if (b.t < 0.4) { const j = Math.sin(Math.min(1, b.t / 0.4) * Math.PI) * 0.12; pose.rootY += j; }
       }
     }
+  }
+  // AD7: a coverage man breaks on the ball the moment it leaves the QB's hand (within ~8 yd of the target): pitched forward, arms pumping
+  if (defending && b?.state === 'air' && b.target && b.t < 0.7 && !sim.isKick && !p.engagement && p.anim !== 'swat'
+      && ['zone', 'man'].includes(p.task?.type) && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 8) {
+    const k = Math.min(1, b.t / 0.12), q = time * 13 + p.id;
+    pose.lean += (0.3 - pose.lean) * k; pose.crouch -= 0.04 * k; pose.head += (-0.12 - pose.head) * k;
+    for (let s = 0; s < 2; s++) { const a = pose.arms[s], sw = Math.sin(q + s * Math.PI); a.pitch += (0.9 + 0.7 * sw - a.pitch) * k * 0.8; a.elbow += (1.5 - a.elbow) * k * 0.8; a.out += (-0.1 - a.out) * k * 0.8; }
   }
   // L9: the swat sweeps across the receiver's hands
   if (p.anim === 'swat' && !(b?.batted) && b && (b.state === 'air' || b.tipped || p.animT < 0.5)) {
@@ -2104,6 +2116,11 @@ function throwVariety(pose, p, sim, t, e, fol, sw, cyc) {
     pose.legs[1].hip = mix(pose.legs[1].hip, -0.35, fade); pose.legs[1].knee = mix(pose.legs[1].knee, 0.75, fade); // weight on the back foot
     pose.arms[1].pitch -= 0.5 * fol * fade; // the arm falls off short
     pose.head = mix(pose.head, -0.3, fade);
+  }
+  if (sim.ball?.kind === 'throwaway' && sim.ball.thrower === p.id) { // AD3: a flat fling, the arm stops short, no follow-through look
+    const k = Math.min(1, t / 0.1), a = pose.arms[1];
+    a.pitch = mix(a.pitch, 1.55 + 0.1 * e, k); a.elbow = mix(a.elbow, 0.9 - 0.4 * e, k); a.out = mix(a.out, 0.5, k);
+    pose.lean = mix(pose.lean, 0.05, k); pose.head = mix(pose.head, 0.1, k); pose.twist *= 1 - 0.4 * k; // eyes off the target
   }
   if (side > 0) {
     const a = pose.arms[1], k = side * (1 - fol * 0.6);
@@ -3989,6 +4006,22 @@ function qbCarriage(pose, p, sim, time) {
     // Dropping back: side-on, throwing shoulder away from the line (more on a straight drop than on a rollout).
     if (tk.phase === 'drop' && along < -0.2) pose.twist += -0.55 * Math.min(1, sp / 3);
     else if (tk.phase === 'set') pose.rootY += Math.abs(Math.sin(time * 6.5 + p.id)) * 0.012; // light feet in the pocket
+    // AD2: stepping up in the pocket (set, moving) the ball rides high at the chest in both hands.
+    if (tk.phase === 'set') {
+      const st = cueState(p, time), up = Math.min(1, Math.max(0, (Math.hypot(p.vx, p.vz) - 0.6) / 1.2));
+      st.up = (st.up || 0) + (up - (st.up || 0)) * Math.min(1, (st.dt || 0) * 10);
+      for (const a of pose.arms) { a.pitch += 0.3 * st.up; a.elbow -= 0.3 * st.up; }
+      // AD1: the eyes snap from receiver to receiver in the play's read order, ~0.45 s on each, before the throw.
+      const rd = (sim.offPlay?.read || []).map((sl) => sim.bySlot?.(p.team, sl)).filter((r) => r && r !== p);
+      let want = 0;
+      if (rd.length > 1 && tk.setT != null && sim.t >= tk.setT) {
+        const r = rd[Math.floor((sim.t - tk.setT) / 0.45) % rd.length];
+        const fwd = Math.cos(p.facing) * (r.x - p.x) + Math.sin(p.facing) * (r.z - p.z), lat = Math.cos(p.facing) * (r.z - p.z) - Math.sin(p.facing) * (r.x - p.x);
+        want = Math.max(-0.9, Math.min(0.9, Math.atan2(lat, Math.max(0.5, fwd)) * 0.8));
+      }
+      st.hy = (st.hy || 0) + (want - (st.hy || 0)) * Math.min(1, (st.dt || 0) * 22); // a quick snap, not a slide
+      pose.headYaw = (pose.headYaw || 0) + st.hy;
+    }
     // Drop steps (D1): crossover-style, hips and shoulders swing with each step, the hips sunk a little on the plant.
     if (tk.phase === 'drop' && along < -0.2) {
       const kk = Math.min(1, sp / 3);

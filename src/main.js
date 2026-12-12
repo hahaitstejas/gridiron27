@@ -1016,7 +1016,8 @@ function passCallout(e) {
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
-  else if ((e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch') && p) renderer.players.gesture(e.player, 'hands', sim, 0.75, 1.1);
+  else if (e.type === 'drop' && p) renderer.players.gesture(e.player, 'clap', sim, 0.75, 1.1); // AB8
+  else if ((e.type === 'fingertips' || e.type === 'oobCatch') && p) renderer.players.gesture(e.player, 'hands', sim, 0.75, 1.1);
   // B9: a contested catch: the nearest defender's hand hooks the receiver's arm, the receiver is jostled (render only).
   if (e.type === 'catch' && e.contested && p) {
     let d = null, dd = 2.2;
@@ -1093,6 +1094,8 @@ function onSessionEvent(e) {
     hitSlow = { sim: tsim, t: 0 };
   renderer.presentation.onEvent(e, session);
   if (e.type === 'touchdown' && session && !session.fast) renderer.lightShow();
+  { const ts = session?.sim, qb = ts && ts.passThrown && ts.ball?.thrower >= 0 ? ts.players[ts.ball.thrower] : null; // AD10: both arms up after his TD throw
+    if (e.type === 'touchdown' && qb && qb.team === e.team && qb.slot === 'QB' && !session.fast) renderer.players.gesture(qb.id, 'cheer', ts, 0.5, 2.2); }
   // Your touchdown: the celebration wheel (RS: up Dance, left Flex, right Spike, down Team) for a couple of seconds.
   if (e.type === 'touchdown' && session && !session.fast && speed <= 1) {
     const sc = session.sim?.players[session.sim.ball.carrier];

@@ -3454,7 +3454,7 @@ function rushMoveOverlay(pose, p, sim) {
     case 'rip': // L2: low and under: the arm drives up through his armpit, the hips sink, the shoulder follows
       a.pitch = a.pitch + (0.1 + 1.9 * Math.min(1, dt / 0.28) - a.pitch) * k; a.elbow = a.elbow + (1.9 - a.elbow) * k; a.out = -0.3;
       o.pitch = o.pitch + (-0.3 - o.pitch) * k; o.elbow = o.elbow + (0.6 - o.elbow) * k; o.out = 0.4; // free arm swept back out of the way
-      pose.twist += sg * 0.7 * k; pose.lean += 0.4 * k; pose.crouch -= 0.16 * k; pose.rootRoll += sg * 0.2 * k; pose.head += 0.2 * k;
+      pose.twist += sg * 0.7 * k; pose.lean += 0.55 * k; pose.crouch -= 0.16 * k; pose.rootRoll += sg * 0.75 * k; pose.head += 0.2 * k; // W5: dip under the tackle's arm, torso ~45 deg inside
       break;
     case 'spin': { // L2: plant, turn the back to him, coil tight (arms folded in), then uncoil out of it
       pose.rootYaw += (s ? -1 : 1) * Math.PI * 2 * Math.min(1, dt / 0.42) * (dt < 0.42 ? 1 : 0);
@@ -3472,6 +3472,7 @@ function rushMoveOverlay(pose, p, sim) {
 }
 
 // ---------- Plan L / M accents (Dec 12 2026, render only, all in the lower body / arms before the planted-feet IK) ----------
+const LINE_SLOTS = new Set(['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'LDT', 'RDT', 'RE', 'NT', 'DT', 'DT1', 'DT2']);
 const LB_SLOTS = new Set(['LOLB', 'MLB', 'ROLB']);
 const SAFE_SLOTS = new Set(['FS', 'SS']);
 const ACC = new WeakMap(); // per player: when he last scraped
@@ -3511,6 +3512,30 @@ function accents(pose, p, sim, time) {
       }
     }
   }
+  // W1: both lines fire out at the snap: pitched forward, hands punching into the man across (upper body only).
+  if (live && sim.t < 0.3 && !sim.isKick && LINE_SLOTS.has(p.slot)) {
+    const w = Math.min(1, sim.t / 0.07) * Math.min(1, (0.3 - sim.t) / 0.1), pu = Math.min(1, sim.t / 0.18);
+    pose.lean += 0.4 * w; pose.head -= 0.2 * w; pose.rootPitch = (pose.rootPitch || 0) + 0.1 * w;
+    for (const a of pose.arms) { lerpTo(a, 'pitch', pose.lean + 0.8 + 0.5 * pu, w); lerpTo(a, 'elbow', 0.9 - 0.8 * pu, w); lerpTo(a, 'out', 0.12, w); }
+  }
+  // W4: a defender in a double team squeezes: shoulders turned, one arm driving between the two blockers.
+  if (eg && eg.d === p && eg.helpers?.length && live) {
+    const h = eg.helpers[0], sgn = Math.sign((h.z - eg.b.z) * dirv) || 1, s = sgn > 0 ? 1 : 0;
+    pose.twist += sgn * 0.5; pose.lean += 0.12; pose.crouch -= 0.04;
+    lerpTo(pose.arms[s], 'pitch', pose.lean + 1.0, 0.85); lerpTo(pose.arms[s], 'elbow', 0.15, 0.85); lerpTo(pose.arms[s], 'out', -0.12, 0.85);
+    lerpTo(pose.arms[1 - s], 'elbow', 1.3, 0.7);
+  }
+  // W7: a defender who just shed his block: the arm swings over the beaten man, then a forward burst lean (~0.3 s).
+  if (live && p.team !== sim.offIdx) {
+    if (eg && eg.d === p) st.engT = sim.t;
+    else if (!eg && st.engT !== undefined && sim.t >= st.engT && sim.t - st.engT < 0.2) { st.shedT = sim.t; st.engT = undefined; }
+    const dt = sim.t - (st.shedT ?? -9);
+    if (dt >= 0 && dt < 0.3 && !BRACE_NO.has(p.anim)) {
+      const w = Math.min(1, dt / 0.06) * Math.min(1, (0.3 - dt) / 0.1), a = pose.arms[p.id % 2];
+      pose.lean += 0.35 * w; pose.crouch -= 0.05 * w; pose.head -= 0.15 * w;
+      lerpTo(a, 'pitch', 2.4 - 1.2 * (dt / 0.3), w); lerpTo(a, 'out', 0.55, w); lerpTo(a, 'elbow', 0.5, w);
+    }
+  } else if (!live) { st.engT = undefined; st.shedT = undefined; }
   // L5: a linebacker scrapes along the line (square, hips low, quick chop), then triggers downhill on the runner.
   if (live && defending && LB_SLOTS.has(p.slot) && !eg && b?.state === 'held' && sim.offPlay?.type === 'run' && !BRACE_NO.has(p.anim)) {
     const c = sim.players[b.carrier];
@@ -3865,9 +3890,10 @@ function offenseCues(pose, p, sim, time, lower) {
   st.stalk = (st.stalk || 0) + (stalkK - (st.stalk || 0)) * Math.min(1, dt * 8);
   if (st.stalk > 0.02) {
     const k = st.stalk, sway = Math.sin(time * 7.5 + p.id * 1.3);
-    if (lower) { pose.crouch -= 0.13 * k; pose.lean += (0.48 - pose.lean) * 0.6 * k; pose.legs[0].knee += 0.3 * k; pose.legs[1].knee += 0.3 * k; }
+    const drive = sim.offPlay?.screen && b?.state === 'held' && sim.players[b.carrier]?.team === p.team ? 1 : 0; // W12: screen caught: drive, don't wait
+    if (lower) { pose.crouch -= 0.13 * k; pose.lean += ((0.48 + 0.3 * drive) - pose.lean) * 0.6 * k; pose.legs[0].knee += 0.3 * k; pose.legs[1].knee += 0.3 * k; }
     else {
-      for (const [i, a] of pose.arms.entries()) mixArm(a, pose.lean + 0.7 + (i ? sway : -sway) * 0.08, 0.55 + 0.1 * (i ? -sway : sway), -0.14, k); // hands up at his chest
+      for (const [i, a] of pose.arms.entries()) mixArm(a, pose.lean + 0.7 + 0.5 * drive + (i ? sway : -sway) * 0.08 * (1 - drive), 0.55 - 0.3 * drive + 0.1 * (i ? -sway : sway), -0.14, k); // hands up at his chest
       pose.rootRoll = (pose.rootRoll || 0) + sway * 0.05 * k; pose.twist += sway * 0.07 * k; pose.head = -0.25 * k + pose.head * (1 - k);
     }
   }

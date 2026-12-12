@@ -933,7 +933,7 @@ export function buildStadium(renderer, home, away) {
       void main() {
         vec2 p = vW.xz * (0.045 + 0.02 * vL) + vec2(uTime * (0.012 + 0.008 * vL), uTime * 0.005 * (1.0 + vL)) + vL * 11.0;
         float d = n(p) * 0.6 + n(p * 2.3 + 5.0) * 0.4;
-        float a = smoothstep(0.3, 0.8, d) * uK * (vL < 0.5 ? 0.5 : 0.3);
+        float a = smoothstep(0.3, 0.8, d) * uK * (vL < 0.5 ? 0.28 : 0.18);
         a *= smoothstep(95.0, 55.0, abs(vW.x)) * smoothstep(60.0, 32.0, abs(vW.z));
         a *= smoothstep(4.0, 22.0, distance(cameraPosition, vW)); // no veil right at the lens
         gl_FragColor = vec4(uCol, a);

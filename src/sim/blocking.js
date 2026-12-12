@@ -155,6 +155,9 @@ function updateEngagement(sim, e, dt) {
       addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: !pass });
     }
   }
+  // AI9: on a long run the officials see the block the runner went by (a blocker still tied up with a man near the runner's path).
+  if (!pass && carrier && !sim.kick && e.bal > 2 && (carrier.x - sim.losX) * sim.dir > 8 && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 6
+    && rng.next() < 0.1 * foulRate(sim) * dt) addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: true }); // ~0.4 a game
   if (b.task?.type === 'kr_block' && sim.ballLiveRun) rollReturnFoul(sim, b, d, e, dt);
   // Shed chance.
   let rate = (pass ? 0.2 : 0.064) * Math.exp((dPow - bPow) / 13);

@@ -276,6 +276,10 @@ function resolveCatch(sim, reach, late = false) {
       pPlay += under ? -0.1 : 0.03;
     }
     if (late) pPlay -= 0.1;
+    // Y7: on a 30+ yd throw a safety who got there plays the ball in the air (deep help over the top).
+    const qbT = sim.players[b.thrower];
+    if (qbT && Math.hypot(b.target.x - qbT.x, b.target.z - qbT.z) >= 30) pPlay += (d.slot === 'FS' || d.slot === 'SS') ? 0.08 : 0.02;
+    if (50 - sim.losX * sim.dir <= 20) pPlay += 0.04; // Y1: a short field, less room to throw into (red-zone TDs were ~65%)
     // A screen thrown on time arrives with the blockers already out front: much harder to get a hand on.
     if (sim.offPlay.screen && b.intended === sim.bySlot(sim.possTeam, sim.offPlay.screen.target)?.id) pPlay -= 0.14;
     // Placement keeps the ball away from defenders: high over the underneath ones, low away from all of them.

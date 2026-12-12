@@ -88,7 +88,7 @@ console.log(`Pass: ${stats['pass:cmp'] || 0}/${stats['pass:att'] || 0} (${(100 *
   `${((stats['pass:yds'] || 0) / Math.max(1, stats['pass:cmp'] || 0)).toFixed(1)} yds/cmp, INT ${stats['pass:int'] || 0}, sacks ${stats['pass:sack'] || 0} of ${passPlays} dropbacks`);
 console.log(`  time to throw ${((stats['pass:tthrow'] || 0) / Math.max(1, stats['pass:thrown'] || 0)).toFixed(2)}s, pressure ${(100 * (stats['pass:pressured'] || 0) / Math.max(1, passPlays)).toFixed(0)}%, sack ${(100 * (stats['pass:sack'] || 0) / Math.max(1, passPlays)).toFixed(1)}%, INT ${(100 * (stats['pass:int'] || 0) / Math.max(1, stats['pass:att'] || 0)).toFixed(1)}%`);
 console.log(`  air yds/cmp ${((stats['pass:air'] || 0) / Math.max(1, stats['pass:cmp'] || 0)).toFixed(1)}`);
-console.log(`Run: ${((stats['run:yds'] || 0) / Math.max(1, runPlays)).toFixed(2)} yds/carry over ${runPlays} runs`);
+console.log(`Run: ${((stats['run:yds'] || 0) / Math.max(1, runPlays)).toFixed(2)} yds/carry over ${runPlays} runs, ${(100 * runList.filter((y) => y < 0).length / Math.max(1, runList.length)).toFixed(1)}% for a loss`);
 console.log(`TDs ${stats.td || 0}, safeties ${stats.safety || 0}, turnovers ${stats.turnover || 0}, avg play ${(stats.time / stats.plays).toFixed(1)}s`);
 console.log('Reasons:', Object.entries(stats).filter(([k]) => k.startsWith('reason:')).map(([k, v]) => `${k.slice(7)}=${v}`).join(' '));
 console.log('Events:', Object.entries(stats).filter(([k]) => k.startsWith('ev:')).map(([k, v]) => `${k.slice(3)}=${v}`).join(' '));

@@ -222,6 +222,7 @@ export function attemptTackle(sim, d, c, air) {
     p = moveActive(d, 'tackle_dive') ? 0.05 : p + 0.08;
   }
   if (moveActive(d, 'tackle_dive')) p += 0.05;
+  if (sim.stats.catchX != null && sim.stats.receiver === c.id) p += 0.04; // Y1: trims run-after-catch (median YAC was 5+ yds)
   // Hit stick: high risk, high reward. Lead with the shoulder instead of wrapping up: more whiffs, but the ones
   // that land are big hits that jar the ball loose.
   const stick = moveActive(d, 'hitstick');
@@ -322,7 +323,7 @@ function completeTackle(sim, d, c, o) {
     if (!o.trip) { d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; } // ...and lands on him
     if (bigHit) sim.emit('bigHit', { player: c.id, tackler: d.id });
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
-    let pf = 0.008 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0);
+    let pf = 0.010 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0);
     if (front < -0.2) pf += 0.01;
     if (c.protect) pf *= 0.3;
     // Ball security: hit on the side he carries it = likelier to come out; on the other side, his body shields it.

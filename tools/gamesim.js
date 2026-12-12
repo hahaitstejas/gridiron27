@@ -60,6 +60,7 @@ for (let g = 0; g < N; g++) {
     add('rushAtt', st.rushAtt); add('passAtt', st.passAtt); add('passCmp', st.passCmp); add('sacks', st.sacks); add('turnovers', st.turnovers);
     add('penalties', st.penalties); add('penYds', st.penYds); add('firstDowns', st.firstDowns); add('thirdAtt', st.thirdAtt); add('thirdConv', st.thirdConv);
   }
+  for (const d of m.drives || []) { add('drives'); add('dr:' + d.result); add('drStart', d.start); }
   add('ot', m.ot ? 1 : 0); add('ties', m.winner === null ? 1 : 0);
   if (verbose) console.log(`game ${g}: ${home.abbr} ${m.score[0]} - ${away.abbr} ${m.score[1]}${m.ot ? ' (OT)' : ''}  plays ${s.plays}`);
 }
@@ -69,6 +70,7 @@ console.log(`\n${N} games (${quarter}-min quarters) in ${((Date.now() - t0) / 10
 console.log(`Per team per game: ${per('points')} pts, ${per('plays')} plays, ${per('yards')} yds (${per('passYds')} pass / ${per('rushYds')} rush), ${per('firstDowns')} 1st downs`);
 console.log(`  passing ${per('passCmp')}/${per('passAtt')}, rushing ${per('rushAtt')} att, sacks ${per('sacks')}, turnovers ${per('turnovers')}, penalties ${per('penalties')} for ${per('penYds')} yds`);
 console.log(`  3rd down ${(100 * (tot.thirdConv || 0) / Math.max(1, tot.thirdAtt || 0)).toFixed(0)}%, OT games ${tot.ot || 0}, ties ${tot.ties || 0}`);
+console.log('Drives per team:', (tot.drives / T).toFixed(1), 'avg start', ((tot.drStart || 0) / Math.max(1, tot.drives || 1)).toFixed(0), Object.entries(tot).filter(([k]) => k.startsWith('dr:')).map(([k, v]) => `${k.slice(3)}=${(100 * v / tot.drives).toFixed(0)}%`).join(' '));
 console.log('Scoring plays:', Object.entries(tot).filter(([k]) => k.startsWith('score:')).map(([k, v]) => `${k.slice(6)}=${v}`).join(', '));
 if (errors.length) { console.log(`\n${errors.length} ERRORS`); for (const e of errors.slice(0, 25)) console.log(' -', e); process.exit(1); }
 console.log('\nNo invariant violations.');

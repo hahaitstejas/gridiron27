@@ -454,6 +454,13 @@ function rush(sim, p) {
     p.task = { type: 'pursue', at: sim.t, hunt: true }; return;
   }
   let tx = goal.x, tz = goal.z;
+  // Y6: a lineman who reads the screen (awareness) peels off after ~0.7 s and sniffs out the target.
+  const scr = sim.offPlay.screen;
+  if (scr && goal === qb && !p.task.blitz && /^(LE|RE|LDT|RDT|DT)/.test(p.slot) && sim.t > 0.7) {
+    p.sniff ??= sim.rng.next() < clamp((sim.R(p, 'awareness') - 60) / 50, 0, 0.8) ? 1 : 0;
+    const tr = p.sniff && sim.bySlot(sim.possTeam, scr.target);
+    if (tr) { tx = tr.x; tz = tr.z; }
+  }
   // Edge rushers keep contain early in the down.
   if (((p.slot === 'LE' || p.slot === 'RE') && sim.t < 1.6 && !p.task.blitz) || (p.task.contain && sim.t < 2.2)) {
     const side = p.task.contain ? Math.sign(sim.toLocal(p.x, p.z).lat) || 1 : p.slot === 'LE' ? -1 : 1;

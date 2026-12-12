@@ -827,7 +827,7 @@ let tdCut = null;
 // Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
 let breakCut = null, breakN = 0;
 // N3-N10 cut-aways: a turnover's bench shot waits a beat (`turnCut`), the aerials are shown once per half (`aerialKey`), the 3rd-down face cuts alternate (`faceN`).
-const BENCH_CUT = false; // N5 off: the close bench shot shows the low-detail sideline staff; back on once they are full bodies
+const BENCH_CUT = true; // N5: the close bench shot (staff now have heads, hair / caps, hands)
 let turnCut = null, aerialKey = null, faceN = 0, faceFor = null;
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
 let finalCut = null;
@@ -1134,6 +1134,7 @@ function onSessionEvent(e) {
   else if (e.type === 'review' && e.phase === 'review') {
     hud.ticker(e.booth ? 'The booth is reviewing the play' : `${session.teams[e.by].abbr} challenges the ruling`);
     hud.note(e.booth ? 'UNDER REVIEW' : '⚑ CHALLENGE', e.booth ? session.match.possession : e.by, 6); // X9: on the scorebug while it's reviewed
+    renderer.challengeFlag?.(e); // R6: the coach's red flag on the turf
   }
   else if (e.type === 'reviewDone') hud.banner(e.reversed ? 'REVERSED' : 'CALL STANDS', e.text.replace(/^After review, /, ''), 2.6, e.reversed ? 'score' : 'miss');
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
@@ -1463,7 +1464,8 @@ function frameBody(now) {
         if (pc.open) pc.update(fr, dt);
       }
     } else {
-      if (session.needsHumanCall && !playcall.open) playcall.show(session, (play) => session.humanChoose(play));
+      const opp = session.oppPhase === 1; // practice: now picking the opponent's play
+      if (session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : {}); playcall.opp = opp; }
       if (playcall.open && !session.needsHumanCall) playcall.hide();
       if (playcall.open) playcall.update(f, dt);
     }

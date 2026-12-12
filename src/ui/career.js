@@ -8,7 +8,7 @@ import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
 import { createFranchise } from '../franchise/franchise.js';
 import { SEASON_LENGTHS } from '../franchise/season.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
-import { CAREER_POSITIONS, createCareerPlayer, startCareer, careerPlayer, careerKeys, upgradeCost, trainRating, lineText, XP_PER_POINT } from '../franchise/career.js';
+import { CAREER_POSITIONS, createCareerPlayer, startCareer, careerPlayer, careerKeys, upgradeCost, trainRating, lineText, gradeLetter, XP_PER_POINT } from '../franchise/career.js';
 import { ask } from './dialog.js';
 
 const POS_NAMES = { QB: 'Quarterback (calls the offense)', HB: 'Running back', WR: 'Wide receiver', TE: 'Tight end', DE: 'Defensive end', OLB: 'Outside linebacker',
@@ -127,7 +127,7 @@ export function careerScreen(ui, focus = 0) {
   const back = el('div.start-btn', { text: 'Back to the Hub' });
   back.activate = () => ui.hub();
   const log = c.games.slice(0, 8).map((g) => el('div.cr-game', {}, el('b', { text: `${g.year}${g.week ? ` · Wk ${g.week}` : ' · Playoffs'} vs ${ui.teams[g.opp]?.abbr || '?'}` }),
-    el('span', { text: lineText(g.line) }), el('em', { text: `+${g.xp} XP` })));
+    el('span', { text: lineText(g.line) }), el('em', { text: `${gradeLetter(p.pos, g.line)} · +${g.xp} XP` })));
   screens.frame('setup-screen career-screen',
     el('div.cr-head', { style: { '--tc': team?.colors.primary || '#333' } },
       el('div.cr-num', { text: `#${p.number}` }),

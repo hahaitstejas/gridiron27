@@ -1936,3 +1936,18 @@ man, `applyReturnFoul` puts it on the result: 10 back from the spot, a return TD
 blitz / sim / crowd look the QB checks to a quick pass or max protect (0.1 + 0.007·(AWR-55)). Two-point tries ~60% quick passes. Match
 `penaltyRunoff`: an offensive foul with the clock running in the last minute of a half, defense ahead = 10-second runoff unless the offense
 burns a timeout. `shouldKneel` never inside the own 4. tests/g8g14.test.js.
+
+### Batch 27 (Dec 13 2026)
+- Sideline staff (sideline.js): wider torsos with arms and hands, a neck and skin-tone head, hair or a team-color cap with a brim, shoes;
+  one more instanced draw, ~240 tris a figure. `BENCH_CUT` (main.js) is on again. A review booth (`MONITOR`: pedestal, screen, hood) on
+  the visitors' sideline: while `session.state === 'review'` the referee walks over and bends under the hood (presentation.js).
+- Horseshoe bowls (stadium.js `openEnd`): a plaza, lamp posts and a far skyline plane past the open -x end (ground plane 900 x 700).
+- Officials (presentation.js): after a TD the nearest free official jogs to the scorer and takes the ball (`ballAt.ref`, N13); an
+  accepted flag first gathers the referee and three officials in a ring at the spot for `HUDDLE_T` 3 s (N14). A coach's challenge
+  throws a red flag (renderer `challengeFlag`, `flagRed`, coach pose `sig_flag`); the scorebug note says ⚑ CHALLENGE / UNDER REVIEW.
+- Modes: practice "Opponent's play: You pick it too" (`practice.pickOpp`, session `oppPhase`), Gameday GAME PLAN VS card
+  (`franchise/tendencies.js` `opponentTendencies`), career game log letter grades (`gradeLetter`), drill Open-Field Tackling (MLB vs runs,
+  medals 300 / 600 / 900), scenarios Goal-Line Stand: Inches / Fourth and Goal. Onside recovery ~10% (`recoverTry` 0.26; `node tools/onside.mjs --n 600`).
+- Animation QA: `NODRAW=1 node tools/shots/anim-qa.mjs [secs] [url]` (default port 5193): frame time / draw calls / triangles, foot slide
+  per 1000 planted foot-frames (fail > 100; ~50, worst: run in replays), torso clipping (fail > 3 per 1000; ~0.6, block + block), ball to
+  hand p95 live / replay (fail > 0.45 yd; ~0.4). players.js keeps ankle joints in `_ft` for it.

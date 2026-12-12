@@ -43,6 +43,12 @@ export const DRILLS = {
     medals: [300, 650, 1000],
     plays: (i) => ({ off: pick(passPlays(), i + 4), def: pick(manDefs(), i) }),
   },
+  tackling: {
+    name: 'Open-Field Tackling', side: 'defense', reps: 8, yardLine: 35, control: ['MLB'],
+    desc: 'You are the middle linebacker. A back gets the ball in space: make the tackle and hold the gain down. Yards allowed cost you.',
+    medals: [300, 600, 900],
+    plays: (i) => ({ off: pick(runPlays(), i + 2), def: pick(baseDefs(), i + 1) }),
+  },
 };
 
 export const DRILL_IDS = Object.keys(DRILLS);
@@ -166,6 +172,12 @@ export function drillScore(drill, r, sim) {
       else if (w.pressure) { pts = r.complete ? 100 : 200; text = r.complete ? 'Pressure' : 'Pressure, incomplete'; }
       else if (r.interception) { pts = 150; text = 'Interception'; }
       else { pts = r.complete ? 0 : 50; text = r.complete ? `Completed, ${yds} yds` : 'Incomplete'; }
+      break;
+    }
+    case 'tackling': {
+      const mine = r.tackler === drill.me;
+      pts = td ? -150 : Math.max(-100, 150 - Math.max(0, yds) * 20 + (yds < 0 ? -yds * 20 : 0)) + (mine ? 60 : 0);
+      text = td ? `Touchdown allowed, ${yds} yds` : `${mine ? 'Your tackle' : 'Team tackle'}, ${yds} yds`;
       break;
     }
     case 'coverage': {

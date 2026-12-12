@@ -5,6 +5,7 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 import { GameSession } from '../src/game/session.js';
 import { DRILLS, DRILL_IDS, medalFor } from '../src/game/drills.js';
 import { LESSONS, LESSON_IDS } from '../src/game/drills.js';
+import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 44);
 
@@ -62,4 +63,21 @@ describe('skills drills', () => {
     }
     expect(passed).toBeGreaterThanOrEqual(3); // the CPU passes nearly all of them: the goals are fair
   }, 120000);
+});
+
+describe('practice: pick the opponent\'s play too', () => {
+  it('after your call the screen asks for the other side, then the snap sequence starts', () => {
+    const s = new GameSession({ teams: [teams[1], teams[2]], settings: { quarterMinutes: 5, practice: { side: 'offense', yardLine: 25, down: 1, toGo: 10, after: 'reset', pickOpp: true }, penalties: false }, humanTeam: 0, seed: 5 });
+    for (let i = 0; i < 600 && !s.needsHumanCall; i++) s.tick(STEP, null);
+    expect(s.needsHumanCall).toBe(true);
+    s.humanChoose(listOffPlays().find((p) => p.type === 'run'));
+    for (let i = 0; i < 30; i++) s.tick(STEP, null);
+    expect(s.state).toBe('playcall'); // still waiting for the defense call
+    expect(s.needsHumanCall).toBe(true);
+    const d = listDefPlays().find((p) => p.coverage === 'man');
+    s.humanChoose(d);
+    expect(s.choice.def).toBe(d);
+    s.tick(STEP, null);
+    expect(s.state).toBe('presnap');
+  });
 });

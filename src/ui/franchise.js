@@ -37,6 +37,7 @@ import { careerPlayer } from '../franchise/career.js';
 import { scheduleFromRows, exportSchedule } from '../data/extraCSV.js';
 import { setSchedule } from '../franchise/franchise.js';
 import { pickFile, downloadFile } from '../data/storage.js';
+import { opponentTendencies } from '../franchise/tendencies.js';
 import { cutDownScreen, injuryReport, practiceSquadScreen, waiversScreen, playerSearch, gamePreview, scoutingScreen } from './franchiseMore.js';
 import { teamMorale, moraleOf } from '../franchise/development.js';
 import { money } from '../franchise/contracts.js';
@@ -444,7 +445,14 @@ export class FranchiseUI {
       return d;
     });
     void btnCount;
-    const body = el('div.gd', {}, el('div.gd-head', {}, el('div.gd-title', { text: 'GAMEDAY' }), el('div.gd-strip', {}, strip)), center, el('div.gd-btns', {}, items.filter((x) => !cards.includes(x))),
+    let plan = null;
+    if (g && !g.score) {
+      const oi = g.home === f.userTeam ? g.away : g.home, t = opponentTendencies(f, teams, oi);
+      const bit = (x, w) => (x ? `${w} ${x.name} ${x.yds} yds` : '');
+      plan = el('div.gd-plan', {}, el('b', { text: `GAME PLAN VS ${teams[oi].abbr}` }),
+        el('span', { text: [t.gp ? `${t.pf.toFixed(1)} PF / ${t.pa.toFixed(1)} PA a game` : '', t.passPct === null ? '' : `${t.passPct}% pass / ${100 - t.passPct}% run`, bit(t.passer, 'QB'), bit(t.rusher, 'RB'), t.plan].filter(Boolean).join(' · ') }));
+    }
+    const body = el('div.gd', {}, el('div.gd-head', {}, el('div.gd-title', { text: 'GAMEDAY' }), el('div.gd-strip', {}, strip)), center, plan, el('div.gd-btns', {}, items.filter((x) => !cards.includes(x))),
       cards.length ? el('div.gd-desk', {}, el('div.gd-desk-h', { text: 'FRONT OFFICE DESK' }), el('div.gd-cards', {}, cards)) : null);
     return { body, items };
   }

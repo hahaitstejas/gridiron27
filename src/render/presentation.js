@@ -7,10 +7,12 @@
 import { LINEUP_T, MEASURE_T } from '../game/session.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { TOSS_FLIP } from './intro.js';
+import { MONITOR } from './sideline.js';
 
 const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
+const HUDDLE_T = 3; // N14: officials' huddle before the referee announces a foul
 const CEL_T = 3.2; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
 const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap', 'cel_bow', 'cel_heel', 'cel_salute', 'cel_spin', 'cel_chest'];
 // D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
@@ -121,7 +123,8 @@ export class Presentation {
       const look = Math.atan2(b.z - p.z, b.x - p.x);
       p.facing = turn(p.facing, Math.abs(v) > 0.4 ? Math.atan2(0, v) : look, dt * 3);
       const party = this.cel && this.cel.team === p.team && !p.coach;
-      const anim = react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? 'run' : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
+      if (p.redT > 0) p.redT -= dt;
+      const anim = p.redT > 0 ? 'sig_flag' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? 'run' : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
     }
@@ -220,6 +223,11 @@ export class Presentation {
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };
+      // N14: the referee and the three officials nearest the spot meet there for a beat before he announces it.
+      if (!session.fast && this.refsPlaced) {
+        const ids = this.refs.map((r, k) => ({ k, d: Math.hypot(r.x - ball.x, r.z - ball.z) })).filter((o) => o.k > 0).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => o.k);
+        this.announce.hud = { x: ball.x, z: ball.z, ids: [0, ...ids] };
+      }
       // D14: remember where the ball was and where it goes; an official walks the yardage off if it's accepted and 5+ yards.
       const m = session.match, o = e.outcome;
       this.penWalk = null;
@@ -326,6 +334,7 @@ export class Presentation {
   ballShown(mode, losX, ballZ) {
     if (mode !== 'huddle') return null;
     if (this.measure && this.measure.t >= M_CUT) return { x: this.measure.spot, z: this.measure.z };
+    if (this.tdHand?.has) return { ref: this.tdHand.i };
     const s = this.spotting;
     if (!s) return this.modeT > HUDDLE_DELAY + 0.5 ? { x: losX, z: ballZ } : null;
     if (s.phase === 'carry') return { ref: s.i };
@@ -901,12 +910,20 @@ export class Presentation {
       this.refsPlaced = true;
     }
     this.placedFor = sim.state !== 'presnap' ? null : this.placedFor;
+    // N13: after a touchdown the nearest official comes in for the ball once the scorer's celebration has started.
+    if (this.cel && !this.tdHand && this.cel.t > 0.05 && !session.fast) {
+      let bi = -1, bd = 1e9;
+      this.refs.forEach((r, k) => { const dd = Math.hypot(r.x - this.cel.x, r.z - this.cel.z); if (k > 0 && !(r.sigT > 0) && dd < bd) { bd = dd; bi = k; } });
+      if (bi >= 0) this.tdHand = { i: bi, idx: this.cel.idx, has: false };
+    }
+    if (this.tdHand && !(this.mode === 'huddle' || this.cel)) { this.refs.forEach((r) => { r.refBall = false; }); this.tdHand = null; }
+    const th = this.tdHand;
     if (this.announce) this.announce.t += dt;
     // Spotting the ball (Dec 2026, the user's cut-scene list): after the whistle the official nearest the ball runs in, takes it
     // from the ball carrier (or picks it up), jogs it to the next spot and sets it down. When the new spot is far from where the
     // play ended (a long gain, an incompletion) the official nearest the new spot brings a ball in from there. Not on touchdowns.
     if (this.mode !== 'huddle' || this.cel) { if (this.spotting) for (const r of this.refs) r.refBall = r.bend = false; this.spotting = null; }
-    else if (!this.spotting) {
+    else if (!this.spotting && !th) {
       const c = sim.ball.carrier, from = c >= 0 && this.disp[c] ? c : -1;
       const at = from >= 0 ? this.disp[from] : sim.ball;
       const far = Math.hypot(at.x - losX, at.z - ballZ) > 12;
@@ -955,9 +972,25 @@ export class Presentation {
         face = { x: tx, z: tz + 5 };
         r.bend = mt > 1.2 && mt < 2.3;
         if (mt >= 2.4) { r.sig = ms.made ? 'sig_first' : 'sig_short'; r.sigT = 0.15; r.sigFace = ms.made ? (ms.dir > 0 ? 0 : Math.PI) : Math.PI / 2; }
+      } else if (this.announce?.hud && this.announce.t < HUDDLE_T && this.announce.hud.ids.includes(i)) {
+        // N14: a tight ring round the spot, facing in.
+        const h = this.announce.hud, a = h.ids.indexOf(i) * 1.571 + 0.5;
+        tx = h.x + Math.cos(a) * 1.0; tz = h.z + Math.sin(a) * 1.0; face = { x: h.x, z: h.z };
+      } else if (i === 0 && session.state === 'review' && session.review?.phase === 'review') {
+        // R7: the referee goes to the sideline monitor and bends under the hood while the review runs.
+        tx = MONITOR.x; tz = MONITOR.z - 0.95; face = { x: MONITOR.x, z: MONITOR.z };
+        r.bend = Math.hypot(tx - r.x, tz - r.z) < 0.5;
+      } else if (th && th.i === i) {
+        // N13: the nearest official takes the ball from the scorer (a short jog in, then a hand-over), then carries it out.
+        const sc = this.disp[th.idx] || sim.players[th.idx];
+        if (!th.has) {
+          const dd = Math.hypot(sc.x - r.x, sc.z - r.z);
+          tx = sc.x + (r.x - sc.x) / (dd || 1) * 0.9; tz = sc.z + (r.z - sc.z) / (dd || 1) * 0.9; face = sc;
+          if (dd < 1.3 && (!this.cel || this.cel.t > 0.9)) { th.has = true; r.refBall = true; if (this.disp[th.idx]) this.disp[th.idx].noBall = true; }
+        } else { const p2 = place(spec); tx = p2.x; tz = p2.z; face = { x: tx, z: tz }; }
       } else if (spot && spot.i === i && spot.phase !== 'done') {
         ({ tx, tz, face } = this.spotStep(spot, r, sim, losX, ballZ, dir));
-      } else if (this.announce && i === 0 && this.announce.t < 4) {
+      } else if (this.announce && i === 0 && this.announce.t < HUDDLE_T + 4) {
         // Referee announces the penalty from the middle of the field, facing the offense's backfield (camera).
         tx = losX - dir * 6; tz = ballZ;
         face = { x: losX - dir * 30, z: ballZ };
@@ -968,12 +1001,12 @@ export class Presentation {
         tx = p.x; tz = p.z;
         face = { x: losX, z: ballZ };
       }
-      if (!live && this.announce && this.announce.t >= 4) this.announce = null;
+      if (!live && this.announce && this.announce.t >= HUDDLE_T + 4) this.announce = null;
       const dx = tx - r.x, dz = tz - r.z, dist = Math.hypot(dx, dz);
       const signaling = r.sigT > 0 && r.sig !== 'sig_flag';
       if (dist > 0.3 && !signaling) {
         // Officials run at a real stride (no creeping at a few inches a second when nearly there).
-        const v = Math.min(live ? 7.5 : spot?.i === i && spot.phase !== 'done' ? (spot.walk && spot.phase === 'carry' ? 2.6 : 6) : 4.5, Math.max(dist * 2.5, Math.min(1.6, dist / dt)), dist / dt);
+        const v = Math.min(live ? 7.5 : th?.i === i ? 6.5 : spot?.i === i && spot.phase !== 'done' ? (spot.walk && spot.phase === 'carry' ? 2.6 : 6) : 4.5, Math.max(dist * 2.5, Math.min(1.6, dist / dt)), dist / dt);
         r.vx = (dx / dist) * v; r.vz = (dz / dist) * v;
         r.x += r.vx * dt; r.z += r.vz * dt;
         const moveF = Math.atan2(r.vz, r.vx);

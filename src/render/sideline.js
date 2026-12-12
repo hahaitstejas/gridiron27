@@ -7,6 +7,8 @@ import { HALF_WIDTH } from '../core/constants.js';
 // sidelines read as busy like a TV broadcast without adding full player bodies. Home (team 0) is on the -z sideline, as the
 // reserves in presentation.js.
 
+// R7: the replay-review monitor under a hood on the visitors' sideline; the referee stands at `MONITOR.x, MONITOR.z - 0.9` (presentation.js).
+export const MONITOR = { x: -6, z: HALF_WIDTH + 2.9 };
 const STAFF = 32; // per team
 const PHOTOGS = 8 * 4 + 10 * 2; // four sideline stretches past the 30s, both end lines
 
@@ -15,12 +17,18 @@ export function buildSideline(group) {
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // cosmetic, not sim randomness
 
   // One standing figure in three parts sharing a matrix: shirt (torso + arms, instance color), pants, head.
-  const torso = new THREE.CylinderGeometry(0.21, 0.17, 0.62, 6, 1).scale(1, 1, 0.62).translate(0, 1.18, 0);
-  const arm = (s) => new THREE.CylinderGeometry(0.055, 0.05, 0.6, 4, 1).translate(s * 0.25, 1.15, 0);
-  const shirtGeo = mergeGeometries([torso, arm(-1), arm(1)]);
-  const leg = (s) => new THREE.CylinderGeometry(0.075, 0.06, 0.86, 5, 1).translate(s * 0.095, 0.43, 0);
-  const pantsGeo = mergeGeometries([leg(-1), leg(1)]);
-  const headGeo = new THREE.SphereGeometry(0.12, 8, 6).scale(1, 1.15, 1).translate(0, 1.66, 0.01);
+  const torso = new THREE.CylinderGeometry(0.2, 0.15, 0.6, 8, 1).scale(1.12, 1, 0.62).translate(0, 1.2, 0);
+  const shoulders = new THREE.SphereGeometry(0.2, 8, 4, 0, 6.283, 0, 1.2).scale(1.2, 0.55, 0.64).translate(0, 1.47, 0);
+  const arm = (s) => new THREE.CylinderGeometry(0.058, 0.048, 0.58, 5, 1).translate(s * 0.265, 1.2, 0);
+  const shirtGeo = mergeGeometries([torso, shoulders, arm(-1), arm(1)]);
+  const leg = (s) => new THREE.CylinderGeometry(0.085, 0.06, 0.88, 6, 1).translate(s * 0.095, 0.44, 0);
+  const shoe = (s) => new THREE.BoxGeometry(0.11, 0.07, 0.25).translate(s * 0.095, 0.035, 0.05);
+  const pantsGeo = mergeGeometries([leg(-1), leg(1), shoe(-1), shoe(1)]);
+  // skin parts share the instance color: head, neck, hands
+  const hand = (s) => new THREE.SphereGeometry(0.05, 5, 4).translate(s * 0.265, 0.88, 0.02);
+  const headGeo = mergeGeometries([new THREE.SphereGeometry(0.115, 10, 8).scale(0.9, 1.2, 1).translate(0, 1.69, 0.01), new THREE.CylinderGeometry(0.05, 0.055, 0.1, 5).translate(0, 1.56, 0), hand(-1), hand(1)]);
+  // hair or cap: a shell over the top of the head, with a short brim in front (cap color = instance color)
+  const hairGeo = mergeGeometries([new THREE.SphereGeometry(0.128, 10, 5, 0, 6.283, 0, 1.45).scale(0.92, 1.2, 1.05).translate(0, 1.71, 0), new THREE.BoxGeometry(0.17, 0.014, 0.1).translate(0, 1.72, 0.14)]);
   const camGeo = new THREE.BoxGeometry(0.16, 0.14, 0.34).translate(0.05, 1.58, 0.24); // photographers' camera + lens
   const N = STAFF * 2 + PHOTOGS;
   const mk = (geo, color, n = N) => {
@@ -29,7 +37,7 @@ export function buildSideline(group) {
     group.add(m);
     return m;
   };
-  const shirts = mk(shirtGeo, 0xffffff), pants = mk(pantsGeo, 0xffffff), heads = mk(headGeo, 0xffffff), cams = mk(camGeo, 0x15161a, PHOTOGS);
+  const shirts = mk(shirtGeo, 0xffffff), pants = mk(pantsGeo, 0xffffff), heads = mk(headGeo, 0xffffff), hairs = mk(hairGeo, 0xffffff), cams = mk(camGeo, 0x15161a, PHOTOGS);
 
   const spots = []; // { x, z, yaw, team (-1 = photographer), k }
   for (const team of [0, 1]) {
@@ -47,15 +55,17 @@ export function buildSideline(group) {
     const x = sx * (61.2 + rnd() * 1.6), z = -19 + k * 4.2 + rnd() * 1.5;
     spots.push({ x, z, yaw: Math.atan2(0, -sx), team: -1, k });
   }
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pos = new THREE.Vector3();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), qt = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
   let ci = 0;
   spots.forEach((p, i) => {
     // Three.js yaw 0 faces +z: turn the figure toward its look direction (yaw = atan2(dz, dx) in field terms).
     q.setFromAxisAngle(up, Math.PI / 2 - p.yaw);
     const h = 0.95 + rnd() * 0.1;
-    sc.set(1, h, 1); pos.set(p.x, 0, p.z);
+    // slight per-figure lean (weight on one leg, head forward) and build
+    q.multiply(qt.setFromEuler(eu.set((rnd() - 0.4) * 0.08, 0, (rnd() - 0.5) * 0.1)));
+    sc.set(0.92 + rnd() * 0.2, h, 0.95 + rnd() * 0.12); pos.set(p.x, 0, p.z);
     m.compose(pos, q, sc);
-    shirts.setMatrixAt(i, m); pants.setMatrixAt(i, m); heads.setMatrixAt(i, m);
+    shirts.setMatrixAt(i, m); pants.setMatrixAt(i, m); heads.setMatrixAt(i, m); hairs.setMatrixAt(i, m);
     if (p.team < 0) cams.setMatrixAt(ci++, m);
   });
   cams.count = ci;
@@ -104,6 +114,14 @@ export function buildSideline(group) {
     put(new THREE.CylinderGeometry(0.1, 0.13, 0.34, 6).rotateX(Math.PI / 2).translate(0, 0.02, 0.38), 0x2a2c32, x, 1.62, z, ry);
     operator(x - sn * 0.55, z - c * 0.55, ry);
   };
+  { // review booth: a pedestal with a glowing screen under a three-sided hood open toward the field (-z)
+    const { x, z } = MONITOR;
+    put(new THREE.BoxGeometry(0.9, 1.0, 0.7), 0x23262b, x, 0.5, z);
+    put(new THREE.BoxGeometry(0.66, 0.46, 0.04).rotateX(-0.35), 0x7fb4ff, x, 1.22, z - 0.2); // HDR-ish blue screen (vertex color)
+    put(new THREE.BoxGeometry(1.2, 0.05, 1.0), 0x111214, x, 1.9, z - 0.15); // hood: roof, back and two sides
+    put(new THREE.BoxGeometry(1.2, 0.75, 0.05), 0x111214, x, 1.5, z + 0.35);
+    for (const sx of [-0.58, 0.58]) put(new THREE.BoxGeometry(0.05, 0.75, 1.0), 0x111214, x + sx, 1.5, z - 0.15);
+  }
   for (const s of [-1, 1]) {
     const zc = s * (HALF_WIDTH + 4.3), face = s < 0 ? 0 : Math.PI; // lenses toward the field
     for (const tx of [-12, 16]) { tripodCam(tx, zc, face); }
@@ -176,6 +194,7 @@ export function buildSideline(group) {
   let sCur = 0, sNext = 0;
 
   const col = new THREE.Color();
+  const HAIR = [0x1a1512, 0x2e2118, 0x4a3524, 0x8a6a40, 0x9a9a9a, 0x0e0e0e];
   const SKIN = [0xe8c1a0, 0xc68e6a, 0x8d5a3b, 0x5b3a26, 0xf1d2b6];
   return {
     propTris,
@@ -188,8 +207,10 @@ export function buildSideline(group) {
         shirts.setColorAt(i, col);
         pants.setColorAt(i, col.set(p.team < 0 || r > 0.2 ? (r > 0.6 ? 0x1e1f24 : 0x3a3c42) : 0x9c8c6c)); // dark, a few in khakis
         heads.setColorAt(i, col.set(SKIN[(p.k + i) % SKIN.length]));
+        const r2 = (p.k * 104729 + i * 17) % 100 / 100; // cap in the team color, a visor, or hair
+        hairs.setColorAt(i, col.set(p.team >= 0 && r2 < 0.5 ? teams[p.team].colors.primary : p.team < 0 && r2 < 0.5 ? 0x15161a : HAIR[(p.k + i * 3) % HAIR.length]));
       });
-      for (const m2 of [shirts, pants, heads]) m2.instanceColor.needsUpdate = true;
+      for (const m2 of [shirts, pants, heads, hairs]) m2.instanceColor.needsUpdate = true;
       coolers.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
       teamProps.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
     },

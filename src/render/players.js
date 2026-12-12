@@ -1156,6 +1156,7 @@ export class PlayerRenderer {
     this.boneData.set(k, (i * TEX_W + b * 4) * 4);
     const r = FLOOR_R[b];
     if (r !== undefined) { const y = m.elements[13] - r; if (y < this._low) this._low = y; }
+    if (b >= BONE.footL) { const e = m.elements, ft = ((this._ft ||= [])[i] ||= [[0, 0, 0], [0, 0, 0]])[b - BONE.footL]; ft[0] = e[12]; ft[1] = e[13]; ft[2] = e[14]; } // ankle joints, read by tools/shots/anim-qa.mjs
     if (b <= BONE.head) { const e = m.elements, jt = ((this._jt ||= [])[i] ||= [[0, 0, 0], [0, 0, 0], [0, 0, 0]])[b]; jt[0] = e[12]; jt[1] = e[13]; jt[2] = e[14]; }
   }
 

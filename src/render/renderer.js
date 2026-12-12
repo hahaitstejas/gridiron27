@@ -141,6 +141,9 @@ export class GameRenderer {
     }
     this.flag.visible = false;
     scene.add(this.flag);
+    // R6: the head coach's challenge flag, a red twin of the yellow one (own group, same shapes).
+    this.flagRed = this.flag.clone(); this.flagRed.traverse((o) => { if (o.material) o.material = o.material.clone(), o.material.color.set(0xd01818), o.material.emissive.set(0x300404); });
+    this.flagRed.visible = false; scene.add(this.flagRed);
     this.playArt = new PlayArtOverlay(scene);
     this.kickAim = new KickAim(scene); // field goal beam, kickoff landing zone + target (render/kickAim.js)
 
@@ -727,21 +730,42 @@ export class GameRenderer {
     this.flagT = 6;
   }
 
+  /** R6: a challenge was thrown (session 'review' event): the challenging team's head coach tosses the red flag onto the turf. */
+  challengeFlag(e) {
+    if (e.booth || e.by === null || e.by === undefined) return;
+    const c = this.presentation.bench?.find((b) => b.coach && !b.coord && b.team === e.by);
+    if (!c) return;
+    const b = this._lastSim?.ball, s = Math.sign(c.z) || 1;
+    c.redT = 1.1; // the coach's arm comes up (presentation.sidelines)
+    this.showRedFlag(c, (b?.x ?? c.x) + 2, s * (26.67 - 2.4));
+  }
+
+  /** R6: the head coach (a bench entry) throws the red flag onto the turf near (x, z). */
+  showRedFlag(coach, x, z) {
+    this.flagFlyR = { r: coach, tx: x, tz: z, wait: 0.35, t: -1, dur: 0.9, fy: 1.9 };
+    this.flagRedT = 7;
+  }
+
   /** Penalty flag flight (see showFlag): a lob from the official's raised hand that tumbles and lands flat. */
   updateFlag(dt) {
-    const f = this.flagFly;
+    this.flyFlag(dt, this.flag, 'flagFly');
+    this.flyFlag(dt, this.flagRed, 'flagFlyR');
+  }
+
+  flyFlag(dt, flag, key) {
+    const f = this[key];
     if (!f) return;
     if (f.t < 0) {
-      if ((f.wait -= dt) > 0) { this.flag.visible = false; return; }
-      f.t = 0; f.fx = f.r.x; f.fz = f.r.z; f.fy = 2.15;
-      this.flag.visible = true;
+      if ((f.wait -= dt) > 0) { flag.visible = false; return; }
+      f.t = 0; f.fx = f.r.x; f.fz = f.r.z; f.fy ??= 2.15;
+      flag.visible = true;
     }
     f.t += dt;
     const k = Math.min(1, f.t / f.dur), peak = 1.2 + Math.hypot(f.tx - f.fx, f.tz - f.fz) * 0.12;
     const y = f.fy + (0.02 - f.fy) * k + 4 * peak * k * (1 - k);
-    this.flag.position.set(f.fx + (f.tx - f.fx) * k, Math.max(0.02, y), f.fz + (f.tz - f.fz) * k);
-    if (k < 1) this.flag.rotation.set(f.t * 9, f.t * 4, f.t * 6);
-    else { this.flag.rotation.set(0, 0.7, 0); this.flagFly = null; }
+    flag.position.set(f.fx + (f.tx - f.fx) * k, Math.max(0.02, y), f.fz + (f.tz - f.fz) * k);
+    if (k < 1) flag.rotation.set(f.t * 9, f.t * 4, f.t * 6);
+    else { flag.rotation.set(0, 0.7, 0); this[key] = null; }
   }
 
   /** Replay camera: orbit (yaw/pitch/dist) around a focus point that it eases toward. */
@@ -813,6 +837,7 @@ export class GameRenderer {
     this.precip.update(dt, this.rig.camera.position);
     this.updateFlag(dt);
     if (this.flagT > 0 && (this.flagT -= dt) <= 0) { this.flag.visible = false; this.flagFly = null; }
+    if (this.flagRedT > 0 && (this.flagRedT -= dt) <= 0) { this.flagRed.visible = false; this.flagFlyR = null; }
     this.stadium.update(dt, excitement);
     if (this.boardT > 0) {
       // Timeout cutaway (the user's reference video): a high wide shot across the bowl to the big video board flashing TIMEOUT,

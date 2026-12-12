@@ -2608,3 +2608,7 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 /* P6: pause menu over a blurred copy of the frozen game (main.js sets --snap from the canvas) */
 .screen.pz-screen[style*="--snap"] { isolation: isolate; }
 .screen.pz-screen[style*="--snap"]::before { content: ''; position: fixed; inset: -20px; z-index: -1; background: var(--snap) center / cover; filter: blur(8px) brightness(0.42); }
+
+/* Gameday game plan card (tendencies.js). */
+.gd-plan { width: min(1300px, calc(100vw - 80px)); margin: 4px auto 0; padding: 6px 12px; background: rgba(255,255,255,0.06); display: flex; gap: 12px; align-items: baseline; font: 400 13px/1.25 var(--fb); }
+.gd-plan b { font: 600 13px var(--fo); letter-spacing: 1.5px; color: #8fd0ff; white-space: nowrap; }

@@ -18,7 +18,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
   nameTags: true, abilityGoals: true, resultText: false, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: 'high', sliders: null,
-  practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', autoNumbers: false,
+  practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, voiceBooth: true, commentaryVolume: 0.9, commentarySubs: false };
 
 const VOL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -615,13 +615,14 @@ export class Screens {
       option('Ball on', FIELD_SPOTS.map((f) => f[0]), 'practiceYL', (v) => FIELD_SPOTS.find((f) => f[0] === v)?.[1] || v),
       option('Situation', SITUATIONS.map((s) => s[0]), 'practiceSit', (v) => SITUATIONS.find((s) => s[0] === v)?.[1] || v),
       option('After each play', ['reset', 'continue'], 'practiceAfter', (v) => (v === 'reset' ? 'Back to the same spot' : 'Keep the drive going')),
+      option('Opponent\'s play', [false, true], 'practiceBoth', (v) => (v ? 'You pick it too' : 'CPU picks')),
       option('Opponent difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
     ];
     const start = el('div.start-btn', { text: 'Start Practice' });
     start.activate = () => {
       if (p.home === p.away) p.away = (p.home + 1) % teams.length;
       const [down, toGo] = p.practiceSit.split('-').map(Number);
-      onStart(p, { side: p.practiceSide, yardLine: p.practiceYL, down, toGo, after: p.practiceAfter });
+      onStart(p, { side: p.practiceSide, yardLine: p.practiceYL, down, toGo, after: p.practiceAfter, pickOpp: !!p.practiceBoth });
     };
     const drills = el('div.start-btn', { text: 'Skills Drills' });
     drills.activate = () => { if (p.home === p.away) p.away = (p.home + 1) % teams.length; onDrills(p); };
@@ -634,7 +635,7 @@ export class Screens {
 
   /** Skills drills: one tile per drill with your best score and medal. bests = { id: score }. */
   drills(bests, teamName, { onStart, onBack }) {
-    const icons = { passing: 'ball', rushing: 'cone', kicking: 'trophy', passRush: 'shield', coverage: 'people' };
+    const icons = { passing: 'ball', rushing: 'cone', kicking: 'trophy', passRush: 'shield', coverage: 'people', tackling: 'shield' };
     const tiles = DRILL_IDS.map((id, i) => {
       const d = DRILLS[id], best = bests[id];
       const medal = best !== undefined ? medalFor(id, best) : -1;

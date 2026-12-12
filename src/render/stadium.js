@@ -110,7 +110,7 @@ export function buildStadium(renderer, home, away) {
   group.add(sky);
 
   // Ground outside the field.
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshLambertMaterial({ color: 0x1d3d1a }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 700), new THREE.MeshLambertMaterial({ color: 0x1d3d1a }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.02;
   group.add(ground);
@@ -135,6 +135,26 @@ export function buildStadium(renderer, home, away) {
   const skyline = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 90, 64, 1, true), skylineMat);
   skyline.position.y = 38; // tops ~83 yds up at 420 out: a low band just over the rim, not a wall
   group.add(skyline);
+
+  // The horseshoe's open end (-x): a concrete plaza, a row of lit lamp posts and a low skyline wall behind it (the skyline cylinder
+  // is 420 out, so the gap showed bare ground). One merged mesh + one glow mesh + a plane sharing skylineMat; hidden for closed bowls.
+  const openEnd = new THREE.Group();
+  {
+    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(80, 120).rotateX(-Math.PI / 2).translate(-108, 0.02, 0), new THREE.MeshLambertMaterial({ color: 0x3a3d42 }));
+    const posts = [], heads = [];
+    for (const px of [-82, -104, -126]) for (let k = -4; k <= 4; k++) {
+      posts.push(new THREE.CylinderGeometry(0.18, 0.28, 11, 5).translate(px, 5.5, k * 11));
+      heads.push(new THREE.BoxGeometry(0.45, 0.25, 0.9).translate(px, 11.25, k * 11)); // small lamp heads: long bars read as white dashes from the far end
+    }
+    const lowWall = new THREE.BoxGeometry(2, 3.2, 120).translate(-146, 1.6, 0);
+    const post = new THREE.Mesh(mergeGeometries([...posts, lowWall]), new THREE.MeshLambertMaterial({ color: 0x5a5e66 })); // concrete grey: darker read as a black bar across the end
+    const glowH = new THREE.Mesh(mergeGeometries(heads), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.55, 1.2), fog: false })); // HDR: a soft bloom
+    const backMat = skylineMat.clone(); backMat.map = skylineMat.map.clone(); backMat.map.repeat.set(1.6, 1); backMat.map.needsUpdate = true; // unstretched: 420 x 40 yds
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(420, 40).rotateY(-Math.PI / 2).translate(-380, 17, 0), backMat); // far off (it was 100 yds out and filled the end): back face toward the field
+    openEnd.userData.backMat = backMat;
+    openEnd.add(plaza, post, glowH, back);
+    openEnd.visible = false; group.add(openEnd);
+  }
 
   // O11: a dome's ceiling. An ellipsoid cap over the bowl (steel panels, truss ribs, four rings of warm lamps), only shown for roof 'dome'.
   const dome = (() => {
@@ -995,7 +1015,7 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uOpen.value = kind === 'horseshoe' ? 1 : 0;
       bowl.scale.y = kind === 'steep' ? 1.3 : 1; bowl.position.y = kind === 'steep' ? -0.3 * WALL_H : 0;
     }
-    dome.visible = isDome; skyline.visible = !isDome;
+    dome.visible = isDome; skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome;
   };
   setTeams(home, away);
   fillCrowdColors(home, away);
@@ -1063,7 +1083,7 @@ export function buildStadium(renderer, home, away) {
 
   let dim = 1;
   const seatBase = standMat.color.clone();
-  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); skylineMat.opacity = 0.3 + 0.7 * Math.min(1, (1 - dim) / 0.3); };
+  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); skylineMat.opacity = 0.3 + 0.7 * Math.min(1, (1 - dim) / 0.3); openEnd.userData.backMat.opacity = skylineMat.opacity; };
   return {
     group,
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).

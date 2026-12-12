@@ -7,6 +7,7 @@ import { overall, OVERALL_WEIGHTS } from '../data/positions.js';
 import { addPlayer } from '../data/rosterOps.js';
 import { DEPTH_SLOTS, placeInDepth } from '../data/depthChart.js';
 import { addNews } from './extras.js';
+import { gameGrade } from './development.js';
 
 export const CAREER_POSITIONS = ['QB', 'HB', 'WR', 'TE', 'DE', 'OLB', 'MLB', 'CB', 'SS'];
 export const XP_PER_POINT = 100;
@@ -112,6 +113,12 @@ export function trainRating(f, p, key, team = null) {
 }
 
 /** One-line summary of a stat line for the career log. */
+/** Letter grade for one game line (development.js gameGrade: ~1 = a very good game). */
+export function gradeLetter(pos, line) {
+  const g = gameGrade({ pos }, line);
+  return [[1.1, 'A+'], [0.9, 'A'], [0.75, 'B+'], [0.6, 'B'], [0.45, 'C+'], [0.3, 'C'], [0.15, 'D']].find(([min]) => g >= min)?.[1] || 'F';
+}
+
 export function lineText(line = {}) {
   const parts = [];
   if (line.passAtt) parts.push(`${line.passCmp}/${line.passAtt}, ${Math.round(line.passYds)} yds, ${line.passTD} TD, ${line.int} INT`);

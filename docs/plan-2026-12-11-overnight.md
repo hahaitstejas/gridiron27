@@ -153,15 +153,15 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 | G1 | Edge rushers at OLB (done) | done |
 | G2 | Field goal clock (done) | done |
 | G3 | Run blocking: second-level blocks on linebackers | skipped: tried, no gain |
-| G4 | Pursuit angles: defenders don't run straight at the runner | |
-| G5 | Zone defenders break on the throw | |
-| G6 | QB scramble AI: throw on the run, slide | |
+| G4 | Pursuit angles: defenders don't run straight at the runner | already in (checked Dec 13) |
+| G5 | Zone defenders break on the throw | already in (checked Dec 13) |
+| G6 | QB scramble AI: throw on the run, slide | already in (checked Dec 13) |
 | G7 | Fatigue visible: tired players hands on hips (exists?) and slower | done (tired pose, hands on hips) |
 | G8 | Penalty variety: holding on runs, illegal block in the back on returns | done (batch 24) |
 | G9 | Audible AI for the CPU offense vs blitz looks | done (batch 24) |
-| G10 | Kick return blocking lanes | |
+| G10 | Kick return blocking lanes | already in (checked Dec 13) |
 | G11 | Punt coverage: gunners, fair catch decisions | done (batch 13 punt coverage) |
-| G12 | Onside kick realism | |
+| G12 | Onside kick realism | done (batch 27: recovery 6-8% -> ~10%, tools/onside.mjs) |
 | G13 | Two-point play calls by situation | done (batch 24) |
 | G14 | Clock: spike / kneel edge cases, run-off after penalties in the last minute | done (batch 24) |
 | G15 | Stat sanity check across 20 games (yards, comp %, sacks, INTs, penalties vs NFL averages) | done (batch 24) |
@@ -173,27 +173,27 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 |---|------|-------|
 | H1 | Two-player kickoff camera (done) | done |
 | H2 | Hold-to-show stunts / blitz on play-call cards | done |
-| H3 | Practice mode: pick any play for both sides | |
-| H4 | Franchise: weekly game plan / opponent tendencies card | |
+| H3 | Practice mode: pick any play for both sides | done (batch 27) |
+| H4 | Franchise: weekly game plan / opponent tendencies card | done (batch 27) |
 | H5 | Franchise: player of the game after each game | done |
-| H6 | Career: per-game grade for your player | |
+| H6 | Career: per-game grade for your player | done: letter grade in the career game log (batch 27) |
 | H7 | Post-game: highlights reel of the top 3 plays | done (post-game View Highlights) |
 | H8 | Settings: camera height / zoom slider | done: Settings → Camera distance 80-130% (prefs.camZoom x the package zoom) |
 | H9 | Pause menu: instant replay of the last play directly | done (pause → Instant Replay) |
 | H10 | Online: rematch / reconnect checks | |
-| H11 | Drills: tackling drill | |
-| H12 | Scenario: new "goal line stand" variants | |
+| H11 | Drills: tackling drill | done (batch 27) |
+| H12 | Scenario: new "goal line stand" variants | done (batch 27) |
 
 ## I. Bugs / robustness
 | # | Item | State |
 |---|------|-------|
 | I1 | Fuzz runs clean after each gameplay change | done Dec 12 (all modes clean, after batch 12) |
-| I2 | Check foot sliding on new poses (drive / wrap) | |
-| I3 | Check the ball never sits outside a carrier's hands in replays | |
+| I2 | Check foot sliding on new poses (drive / wrap) | measured: tools/shots/anim-qa.mjs (foot slide) |
+| I3 | Check the ball never sits outside a carrier's hands in replays | measured: anim-qa.mjs Q4 (replay p95 0.375 yd) |
 | I4 | Long-session memory: 3 games in a row, heap flat | done (next100 Q5: heap flat over 3 games) |
 | I5 | Console errors across every menu (smoke extension) | |
 | I6 | Full-game regression after big gameplay changes: several games across teams, difficulties, weather and modes (CPU games, human fuzz, 2-player, career) | done (see Log / CLAUDE.md) |
-| I7 | Animation regression: no foot sliding, clipping, wrong ball spot or broken transitions after new animations (a scripted check on film / metrics) | |
+| I7 | Animation regression: no foot sliding, clipping, wrong ball spot or broken transitions after new animations (a scripted check on film / metrics) | done: tools/shots/anim-qa.mjs |
 | I8 | Performance regression: frame time, draw calls / triangles and memory over a long game (`?auto` at speed, read the FPS overlay / heap) | done (see Log / CLAUDE.md) |
 
 ## Log
@@ -241,3 +241,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 24 (Dec 12): G8 illegal block in the back on returns (~0.2/game) + run holding, G9 CPU audibles vs shown blitz / crowd (~2.8/game), G13 2-pt calls ~60% pass, G14 10-second runoff + no kneel inside own 4, G15 stat check. G3 skipped. Games: 30 pts / 417 yds a team (high; was 27-28: needs a scoring pass), sim 66% / 7.2% sacks, vitest 237.
 - Batch 25 (Dec 12): scoring pass: catch base 0.545 -> 0.50 (games 30.3 -> 27.0 pts, 69% -> 63% cmp; sim 61%, 6.0% sacks, 2.6% INT). vitest 237, bot tap ~59%.
 - Batch 26 (Dec 13): B9 contested-catch grab / jolt, B10 point upfield after a first-down catch, A4 drag-from-behind snap back, X7 pregame weather card, X9 challenge note on the scorebug, X12 kicker's kicks today on the FG panel; B2/B5-B8/B12-B14/B16/D4/D10/D13/R14 found already in. Smoke waits for boot (was flaky under load). Smoke clean.
+- Batch 27 (Dec 13): sideline staff with heads / caps / hands (bench cut back on), horseshoe open end (plaza, lamps, far skyline), N13 TD ball to the official, N14 officials' huddle on flags, R6 red challenge flag, R7 referee at the review hood; H3 practice: pick both sides, H4 game plan card, H6 career grades, H11 tackling drill, H12 two goal-line scenarios; G12 onside ~10%; tools/shots/anim-qa.mjs (Q1-Q4: slide 50/1000, clip 0.6/1000, ball p95 0.4 yd). vitest 240, sim 61% / 6.0% sacks, games 26.8 pts, smoke clean.

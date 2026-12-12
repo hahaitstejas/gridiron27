@@ -222,7 +222,7 @@ export class GameSession {
   /** True when the play-call screen should be open for the human. */
   get needsHumanCall() {
     if (this.state !== 'playcall' || !this.humanTeams.length) return false;
-    return (this.calls(this.offTeam) && !this.choice.off) || (this.calls(this.defTeam) && !this.choice.def);
+    return this.oppPhase === 1 || (this.calls(this.offTeam) && !this.choice.off) || (this.calls(this.defTeam) && !this.choice.def);
   }
 
   emit(type, data = {}) { this.events.push({ type, ...data }); }
@@ -271,6 +271,7 @@ export class GameSession {
     // CPU timeouts (stopping the clock between plays).
     for (const t of [0, 1]) if (!this.isHuman(t) && cpuTimeout(m, t) && m.callTimeout(t)) restAll(this.energy, 0.06);
     const off = this.offTeam, def = this.defTeam;
+    this.oppPhase = this.practice?.pickOpp && !this.drill && m.phase === 'scrimmage' && this.humanTeam !== null ? 0 : 2;
     if (this.drill) { const d = drillPlays(this.drill); this.choice = { off: this.drill.pick ? null : d.off, def: d.def }; this.flushMessages(); this.emit('playcall', { human: this.humanSide }); return; }
     if (!this.calls(off)) {
       this.choice.off = chooseOffense(m, off, this.rng, this.smart);
@@ -304,7 +305,12 @@ export class GameSession {
   }
 
   /** The human picked a play on the play-call screen. */
-  humanChoose(play) { this.humanChooseFor(this.humanTeam, play); }
+  humanChoose(play) {
+    // Practice "pick both sides": after your own call, the same screen asks for the opponent's (oppPhase 1 -> 2).
+    if (this.oppPhase === 1) { if (this.humanTeam === this.offTeam) this.choice.def = play; else this.choice.off = play; this.oppPhase = 2; return; }
+    this.humanChooseFor(this.humanTeam, play);
+    if (this.oppPhase === 0) this.oppPhase = 1;
+  }
 
   /** True while `team` (a human) still has to call this play (2 players: both play-call panels are open at once). */
   needsCallFrom(team) {
@@ -777,7 +783,7 @@ export class GameSession {
         this.defClock = null;
         this.emit('defAuto', { team: this.defTeam });
       }
-      if (this.choice.off && this.choice.def) this.startPresnap();
+      if (this.choice.off && this.choice.def && this.oppPhase !== 1) this.startPresnap();
       return;
     }
 

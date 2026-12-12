@@ -567,7 +567,7 @@ function securesLooseKick(sim, p) {
   const hands = sim.R(p, 'catching') * 0.002;
   let chance;
   // An onside kick skips hard and sideways off the turf: hard to field cleanly while it's still moving fast.
-  const skid = sim.kick?.style === 'onside' && Math.hypot(b.vx, b.vz) > 3 ? 0.32 : 1;
+  const skid = sim.kick?.style === 'onside' && Math.hypot(b.vx, b.vz) > 3 ? 0.26 : 1;
   if (p.team === sim.defIdx) chance = (0.5 + hands) * skid;
   else {
     const crowd = sim.players.filter((q) => q.team === sim.defIdx && q.state === 'active' && Math.hypot(q.x - b.x, q.z - b.z) < 2.2).length;

@@ -54,7 +54,7 @@ import { getOffPlay, getDefPlay } from './data/playbook.js';
 import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
 import { GameRenderer } from './render/renderer.js';
-import { GameSession } from './game/session.js';
+import { GameSession, LINEUP_T } from './game/session.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
@@ -633,6 +633,12 @@ function updateReplay(f, dt) {
   if (r.freezeAt != null && t >= r.freezeAt && r.playing) { t = r.freezeAt; r.freezeAt = null; r.hold = 0.7; }
   if (t >= r.player.duration) { t = r.player.duration; r.playing = false; }
   // An automatic replay closes itself shortly after the end.
+  // AF2: a goal-line play (opened on the pylon) gets a second look from the reverse angle before closing.
+  if (r.auto && !r.reel && !r.second && REPLAY_ANGLES[r.angle].pylon && t >= r.player.duration && r.endT + dt > 0.6) {
+    const a = REPLAY_ANGLES.find((x) => x.name === 'Reverse');
+    Object.assign(r, { second: true, angle: REPLAY_ANGLES.indexOf(a), yaw: (r.dir > 0 ? Math.PI : 0) + a.yaw * r.dir, pitch: a.pitch, dist: a.dist, fresh: true, endT: 0, playing: true, path: null, freezeAt: r.player.catchTime() });
+    t = 0;
+  }
   if (r.auto && t >= r.player.duration && (r.endT += dt) > 1) { endReplay(); return; }
   r.alpha = r.player.seek(t);
   r.yaw += (f.rx || 0) * dt * 2;
@@ -1692,7 +1698,7 @@ function frameBody(now) {
       : sim.ball.state === 'air' || sim.ball.state === 'kick' ? 'air' : sim.state === 'dead' ? 'dead' : 'live';
     let focus;
     if (session.state === 'playcall' || session.state === 'post' || (session.state === 'penalty' && !sim)) focus = { x: m.xOf(m.possession, m.yardLine), z: m.phase === 'scrimmage' ? m.ballZ : 0 };
-    else if (!live) focus = { x: losX, z: sim.ballZ };
+    else if (!live) focus = { x: losX, z: sim.ballZ, count: session.state === 'presnap' && !sim.isKick ? session.presnapT - LINEUP_T : 0 };
     else focus = { x: b.x, z: b.z };
     // Career: keep your player in the shot until the ball comes to him (QBs already are).
     const me = live && sim.lockId >= 0 && !session.watching ? sim.players[sim.lockId] : null;

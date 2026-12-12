@@ -135,6 +135,14 @@ export function buildStadium(renderer, home, away) {
   const skyline = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 90, 64, 1, true), skylineMat);
   skyline.position.y = 38; // tops ~83 yds up at 420 out: a low band just over the rim, not a wall
   group.add(skyline);
+  // AG3: an airship circling high over day games (plain grey and white, a dark band, no marks). One merged mesh, hidden at night / in domes.
+  const airship = (() => {
+    const env = new THREE.SphereGeometry(1, 24, 12).scale(15, 4, 4); env.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(env.attributes.position.count * 3).map((_, i) => { const y = env.attributes.position.getY((i / 3) | 0); return Math.abs(y + 0.3) < 0.9 ? 0.18 : 0.86; }), 3));
+    const fin = (y, z, w, h) => { const g = new THREE.BoxGeometry(4, h, w).translate(-13, y, z); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.7), 3)); return g; };
+    const gon = new THREE.BoxGeometry(4.5, 1.4, 1.6).translate(1, -4.4, 0); gon.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(gon.attributes.position.count * 3).fill(0.3), 3));
+    const m = new THREE.Mesh(mergeGeometries([env, fin(0, 0, 0.3, 7), fin(0, 0, 7, 0.3), gon]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+    group.add(m); return m;
+  })();
 
   // The horseshoe's open end (-x): a concrete plaza, a row of lit lamp posts and a low skyline wall behind it (the skyline cylinder
   // is 420 out, so the gap showed bare ground). One merged mesh + one glow mesh + a plane sharing skylineMat; hidden for closed bowls.
@@ -1326,6 +1334,8 @@ export function buildStadium(renderer, home, away) {
       if (twDirty && (twT += dt) > 0.4) { twT = 0; twDirty = false; twTex.needsUpdate = true; } // ~2.5 uploads a second
       if (wearDirty && (wearT += dt) > 0.25) { wearT = 0; wearDirty = false; wearTex.needsUpdate = true; } // re-upload ~4x a second
       sideline.update(dt, scale);
+      airship.visible = flashK === 0 && skyline.visible;
+      if (airship.visible) { const a = time * 0.012; airship.position.set(Math.cos(a) * 190, 105, Math.sin(a) * 150); airship.rotation.y = -a - Math.PI / 2; }
       crowdUniforms.uTime.value = time; windU.uTime.value = time;
       ribbonTex.offset.x = (time * 0.04) % 1; ledTex.offset.x = (-time * 0.06) % 1;
       drumTick(time, crowdUniforms.uExcite.value);

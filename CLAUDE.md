@@ -1959,3 +1959,12 @@ line, secs)` = a strip over that team's end of the scorebug (post-play strip loo
 sped up): drive summary after each drive (X2), 3rd-down record at the line (X3, RED ZONE · inside the 20), a player's game line on his
 second big play (X4), timeouts left at the two-minute warning (X10). Halftime in a human game plays up to 3 first-half highlights from
 `session.highlights` before the halftime board (B skips). Every other human-game timeout cuts to the calling team's head coach (`coachShot`).
+
+### Light and crowd pass (Dec 13 2026, batch 29)
+renderer.js: a soft contact blob under each drawn body (`this.blobs`, one instanced draw, from `players.drawnAt`, lighter at night /
+snow); slow eye adaptation (exposure +-5% by how much stand vs turf is in view, ~1.5 s); the grade pass adds a dusk sun glare toward -x,
+a tiny chromatic fringe in replays (not on low), a 9-tap whip blur when the camera turns > 1.6 rad/s (high only); `setPackage(id)` from
+main.js tints prime / holiday packages; the ball's shadow shrinks and darkens as it comes down. stadium.js: puddles at night reflect the
+light banks as streaks; end zones keep more of the light pool; crowd heads turn toward the ball (`setBall`, `uBall`); a visiting-fans block
+in the +x/+z low corner (away colors, no towels); blowout fans walk up the steps before they vanish; rim flags and goalpost streamers
+flap with the wind (`setWind`, one cloth ShaderMaterial + one pole mesh).

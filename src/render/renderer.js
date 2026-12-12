@@ -32,6 +32,8 @@ const TIME_LOOKS = {
 };
 
 /** Owns the WebGL renderer, scene, lights and all visual sub-systems. */
+const _fxv = new THREE.Vector3(), _fxs = new THREE.Vector3();
+const _bm = new THREE.Matrix4();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis along the forearm
 
 export class GameRenderer {
@@ -113,6 +115,14 @@ export class GameRenderer {
     this.ballShadow.rotation.x = -Math.PI / 2;
     this.ballShadow.position.y = 0.02;
     scene.add(this.ballShadow);
+    // S1 contact shadows: one soft dark blob under every drawn body (a single instanced draw; ambient occlusion where the cleats meet the turf).
+    const bc = document.createElement('canvas'); bc.width = bc.height = 64;
+    const bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    bg.addColorStop(0, 'rgba(0,0,0,0.85)'); bg.addColorStop(0.55, 'rgba(0,0,0,0.4)'); bg.addColorStop(1, 'rgba(0,0,0,0)');
+    bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64);
+    this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 64);
+    this.blobs.count = 0; this.blobs.frustumCulled = false; this.blobs.renderOrder = 1;
+    scene.add(this.blobs);
 
     // Kick aim arrow and penalty flag.
     const aimGeo = new THREE.ConeGeometry(0.5, 1.6, 3);
@@ -295,6 +305,7 @@ export class GameRenderer {
     this.renderer.toneMappingExposure = look.exposure * EXPOSURE_K;
     this.precip.set(c.type, c.wind, c.holiday || null);
     this.breath.set(c);
+    this.stadium.setWind?.(c.wind?.x || 0, c.wind?.z || 0);
     this.cond = c; this.spray.set(c, this._surface);
     this.baseExposure = look.exposure * EXPOSURE_K;
     this.cond = c;
@@ -335,7 +346,7 @@ export class GameRenderer {
       this.flashT -= dt;
       exp *= 1 + 0.28 * Math.max(0, Math.sin(this.flashT * 22)) * Math.min(1, this.flashT);
     }
-    this.renderer.toneMappingExposure = exp;
+    this.renderer.toneMappingExposure = exp * (this._adapt ?? 1); // S3: eye adaptation (cameraFx)
   }
 
   resize() {
@@ -452,12 +463,19 @@ export class GameRenderer {
     this.lens.enabled = (this._lensK || 0) > 0;
     c.addPass(this.lens);
     this.grade = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.1 }, uCon: { value: 1.1 }, uTime: { value: 0 }, uGrain: { value: 0.02 } },
+      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.1 }, uCon: { value: 1.1 }, uTime: { value: 0 }, uGrain: { value: 0.02 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uCA: { value: 0 }, uBlur: { value: new THREE.Vector2() }, uSun: { value: new THREE.Vector3() }, uAsp: { value: 1.78 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon, uTime, uGrain; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon, uTime, uGrain, uCA, uAsp; uniform vec3 uTint, uSun; uniform vec2 uBlur; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
+          vec2 rd = vUv - 0.5;
+          // S9: tiny chromatic aberration toward the edges (replays only); S10: a short directional blur on fast camera whips (high only).
+          if (uCA > 0.0) { vec2 o = rd * dot(rd, rd) * uCA; c = vec3(texture2D(tDiffuse, vUv + o).r, c.g, texture2D(tDiffuse, vUv - o).b); }
+          if (dot(uBlur, uBlur) > 0.0) { for (int i = 1; i <= 4; i++) c += texture2D(tDiffuse, vUv + uBlur * float(i) * 0.25).rgb + texture2D(tDiffuse, vUv - uBlur * float(i) * 0.25).rgb; c /= 9.0; }
+          // S5: low sun glare (dusk, camera facing it): a warm halo with a faint horizontal streak at the sun's screen spot.
+          if (uSun.z > 0.0) { vec2 sd = (vUv - uSun.xy) * vec2(uAsp, 1.0); float sr = length(sd); c += vec3(1.0, 0.62, 0.3) * uSun.z * (0.5 * exp(-sr * 5.0) + 0.9 * exp(-sr * sr * 120.0) + 0.25 * exp(-abs(sd.y) * 45.0) * exp(-abs(sd.x) * 2.5)); }
+          c *= uTint; // S8: per broadcast package
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(l), c, uSat);
           c = (c - 0.5) * uCon + 0.5;
@@ -497,6 +515,41 @@ export class GameRenderer {
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
 
+  /** Per-frame camera-driven looks in the grade pass: S3 eye adaptation, S5 dusk sun glare, S9 replay fringing, S10 whip blur. */
+  cameraFx(cam, now) {
+    const u = this.grade.uniforms, hi = this.quality === 'high', prev = this._fx;
+    cam.getWorldDirection(_fxv);
+    const yaw = Math.atan2(_fxv.z, _fxv.x), dt = prev ? Math.min(0.1, Math.max(1e-3, now - prev.t)) : 0.016;
+    let rate = 0;
+    if (prev) { let dy = yaw - prev.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); rate = Math.abs(dy) / dt; }
+    this._fx = { t: now, yaw };
+    // S10: only a real whip (> 1.6 rad/s) blurs, smoothly; the blur runs along the screen's x axis.
+    const wh = Math.min(1, Math.max(0, (rate - 1.6) / 2.2));
+    this._whip = (this._whip || 0) + (wh - (this._whip || 0)) * Math.min(1, dt * 10);
+    const bl = hi ? this._whip * 0.012 : 0;
+    u.uBlur.value.set(bl, 0);
+    u.uCA.value = this._ca && this.quality !== 'low' ? 0.012 : 0; this._ca = false;
+    // S3: looking up at the dark stands opens the exposure a little, the bright turf closes it (about a 1.5 s ease).
+    const tgt = 1 + Math.max(-1, Math.min(1, (_fxv.y + 0.12) * 4)) * 0.05;
+    this._adapt = (this._adapt ?? 1) + (tgt - (this._adapt ?? 1)) * Math.min(1, dt * 0.7);
+    // S5: the dusk sun sits low in the west (-x); project it and fade the glare in when it is within ~50 deg of the view axis.
+    let sk = 0;
+    if (this.cond?.time === 'dusk') {
+      _fxs.set(-1, 0.1, 0.25).normalize();
+      const fac = _fxs.dot(_fxv);
+      if (fac > 0.55) { _fxs.multiplyScalar(500).add(cam.position).project(cam); u.uSun.value.set(_fxs.x * 0.5 + 0.5, _fxs.y * 0.5 + 0.5, 0.28 * Math.min(1, (fac - 0.55) / 0.3)); sk = 1; }
+    }
+    if (!sk) u.uSun.value.z = 0;
+    u.uAsp.value = this.container.clientWidth / Math.max(1, this.container.clientHeight);
+  }
+
+  /** S8: the grade follows the broadcast package: prime time a touch cooler and contrastier, holidays warmer. */
+  setPackage(id) {
+    const T = { night: [0.985, 1, 1.025, 1.05], thu: [0.98, 0.995, 1.03, 1.06], sun: [0.985, 1, 1.025, 1.05], mon: [1, 0.995, 1.015, 1.05], title: [1.02, 1.005, 0.98, 1.05], holiday: [1.02, 1, 0.97, 1.0], intl: [0.99, 1.005, 1.01, 1.03] }[id] || [1, 1, 1, 1];
+    this.grade.uniforms.uTint.value.set(T[0], T[1], T[2]);
+    this.grade.uniforms.uCon.value = 1.1 * T[3];
+  }
+
   /** Draw the scene through the post chain (or straight to the screen on low). */
   draw(cam) {
     if (this.stadium.flare) { cam.userData.drawH = this.renderer.domElement.height; this.stadium.flare(cam); }
@@ -513,6 +566,7 @@ export class GameRenderer {
     }
     const now = performance.now() / 1000;
     this.grade.uniforms.uTime.value = now;
+    this.cameraFx(cam, now);
     this.stadium.sky.uTime.value = now % 100000; // cloud drift
     if (this.lens?.enabled) {
       // Only on live / broadcast framings (the replay orbit and scripted close-ups still get it; menus never draw here in rain).
@@ -677,6 +731,17 @@ export class GameRenderer {
     this.ballShadow.position.x = bm.position.x;
     this.ballShadow.position.z = bm.position.z;
     this.ballShadow.visible = bm.position.y > 0.3;
+    // S11: the ball's shadow grows small, dark and sharp as it comes down (a catch cue); high up it is a big faint smudge.
+    { const k = Math.min(1, bm.position.y / 7); this.ballShadow.scale.setScalar(0.7 + 1.5 * k); this.ballShadow.material.opacity = 0.62 - 0.4 * k; }
+    { // S1 blobs under drawn bodies (this frame's only: between plays the array holds stale rows)
+      const da = players.drawnAt, bl = this.blobs, fr = players.frameNo, ground = this.cond?.type === 'snow' ? 0.5 : 1;
+      let n = 0;
+      if (da) for (let i = 0; i < da.length && n < 64; i++) {
+        const d = da[i]; if (!d || d.frame !== fr) continue;
+        _bm.makeScale(0.62, 1, 0.62).setPosition(d.x, 0.025, d.z); bl.setMatrixAt(n++, _bm);
+      }
+      bl.count = n; bl.instanceMatrix.needsUpdate = true; bl.material.opacity = 0.4 * ground * (this.cond?.time === 'night' ? 0.7 : 1);
+    }
     // Shadow camera follows the action. The key light comes from above and a little to one side of the camera (as a TV
     // broadcast lights the field), so the faces of the players the camera sees are lit and shaped instead of backlit.
     const cp = this.rig.camera.position, kx = cp.x - bm.position.x, kz = cp.z - bm.position.z, kd = Math.hypot(kx, kz) || 1;
@@ -698,6 +763,7 @@ export class GameRenderer {
     this.players.ring2.visible = false;
     this.ball.visible = false;
     this.ballShadow.visible = false;
+    this.blobs.count = 0;
     this.aim.visible = false;
     this.kickAim.group.visible = false;
   }
@@ -771,7 +837,7 @@ export class GameRenderer {
   /** Replay camera: orbit (yaw/pitch/dist) around a focus point that it eases toward. */
   renderReplay(dt, focus, yaw, pitch, dist, snap = false) {
     this.precip.update(dt, this.rig.camera.position);
-    this.stadium.update(dt, 0.4);
+    this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, 0.4);
     const cam = this.rig.camera;
     this.rig.setFov();
     const f = this._replayFocus || (this._replayFocus = { x: focus.x, y: focus.y, z: focus.z });
@@ -779,13 +845,14 @@ export class GameRenderer {
     f.x += (focus.x - f.x) * k; f.y += (focus.y - f.y) * k; f.z += (focus.z - f.z) * k;
     cam.position.set(f.x + Math.cos(yaw) * Math.cos(pitch) * dist, f.y + Math.sin(pitch) * dist, f.z + Math.sin(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(f.x, f.y, f.z);
+    this._ca = true; // S9
     this.draw(cam);
   }
 
   /** Pylon camera (replays): fixed low at `at`, turning to follow the eased focus, zooming in as the play gets farther away. */
   renderPylon(dt, focus, at, snap = false) {
     this.precip.update(dt, this.rig.camera.position);
-    this.stadium.update(dt, 0.4);
+    this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, 0.4);
     const cam = this.rig.camera;
     const f = this._replayFocus || (this._replayFocus = { x: focus.x, y: focus.y, z: focus.z });
     const k = snap ? 1 : 1 - Math.exp(-dt * 5);
@@ -800,7 +867,7 @@ export class GameRenderer {
   /** A scripted camera shot (pregame intro): pos/look arrays. Also parks the game camera there for a smooth hand-off. */
   renderShot(dt, pos, look, excitement = 0.5) {
     this.precip.update(dt, this.rig.camera.position);
-    this.stadium.update(dt, excitement);
+    this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
     const cam = this.rig.camera;
     this.rig.setFov();
     cam.position.set(...pos);
@@ -813,7 +880,7 @@ export class GameRenderer {
   /** Slow orbit over the empty stadium for menus. */
   renderOrbit(dt, t) {
     this.precip.update(dt, this.rig.camera.position);
-    this.stadium.update(dt, 0.2);
+    this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, 0.2);
     const cam = this.rig.camera;
     this.rig.setFov();
     cam.position.set(Math.cos(t) * 70, 28, Math.sin(t) * 45);
@@ -824,7 +891,7 @@ export class GameRenderer {
   /** End of the game (E11): a high, slow orbit round the lit bowl for `secs`; k = 0..1 through the shot, `excitement` for the crowd. */
   renderFinal(dt, k, excitement = 0.6) {
     this.precip.update(dt, this.rig.camera.position);
-    this.stadium.update(dt, excitement);
+    this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
     const cam = this.rig.camera, a = 0.5 + k * 1.1, e = k * k * (3 - 2 * k);
     this.rig.setFov(46);
     cam.position.set(Math.cos(a) * 112, 46 - e * 8, Math.sin(a) * 70);
@@ -838,7 +905,7 @@ export class GameRenderer {
     this.updateFlag(dt);
     if (this.flagT > 0 && (this.flagT -= dt) <= 0) { this.flag.visible = false; this.flagFly = null; }
     if (this.flagRedT > 0 && (this.flagRedT -= dt) <= 0) { this.flagRed.visible = false; this.flagFlyR = null; }
-    this.stadium.update(dt, excitement);
+    this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
     if (this.boardT > 0) {
       // Timeout cutaway (the user's reference video): a high wide shot across the bowl to the big video board flashing TIMEOUT,
       // with a slow push in; then back to the game camera.

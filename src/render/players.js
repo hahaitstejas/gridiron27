@@ -852,7 +852,7 @@ export class PlayerRenderer {
       const sk = ((this.skid ||= [])[i] ||= { ox: 0, oz: 0, tx: 0, tz: 0, vx: 0, vz: 0, was: null });
       if (p.anim === 'tackle_dive') { sk.vx = p.vx || 0; sk.vz = p.vz || 0; }
       if (p.anim === 'down' && sk.was === 'tackle_dive') {
-        const sp = Math.hypot(sk.vx, sk.vz), len = Math.min(0.9, sp * 0.11);
+        const sp = Math.hypot(sk.vx, sk.vz), wet = sim?.weather?.type === 'rain' ? 1.6 : sim?.weather?.type === 'snow' ? 1.9 : 1, len = Math.min(0.9 * wet, sp * 0.11 * wet); // AC6: wet turf slides further
         if (sp > 3) { sk.tx = (sk.vx / sp) * len; sk.tz = (sk.vz / sp) * len; }
       }
       if (p.anim !== 'down') { sk.tx = 0; sk.tz = 0; }
@@ -922,7 +922,7 @@ export class PlayerRenderer {
     const g1 = this.gait.s[i];
     if (g1) pose._ph = g1.ph;
     if (fw) footworkPost(pose, fw);
-    if (!official) this.locoPost(i, p, sim, pose);
+    if (!official) this.locoPost(i, p, sim, pose, time);
     if (!official) offensePost(pose, p, sim, time);
     if (!official) offenseCues(pose, p, sim, time, false); // K7 / K9 / K10 / K16 / K17: shoulders, arms, head
     if (p.glove > 0.02) gloveFix(pose, p.glove, p.animT, p.id);
@@ -2551,6 +2551,7 @@ function computePose(p, time, sim) {
       // out, a hit from the side twists him, and a tackle at the ankles trips him into a forward dive with the legs trailing.
       const snap = im.power * Math.exp(-tt * 8), air = Math.sin(Math.PI * Math.min(1, tt / 0.5));
       pose.lean += (im.front > 0.2 ? -0.55 : -0.2) * snap; pose.head += 0.6 * snap;
+      if (im.front > 0.5) pose.head -= 1.5 * snap; // AC4: head-on, the helmet snaps back
       if (im.style === 'drag' && !back) { // A4 (look only): hauled back by the shoulder pads, chest and head snap back, arms flung out
         const y = Math.sin(Math.min(1, tt / 0.3) * Math.PI);
         pose.lean -= 0.5 * y; pose.head -= 0.35 * y;
@@ -2579,6 +2580,7 @@ function computePose(p, time, sim) {
         pose.rootPitch = e * 1.5; pose.rootRoll = -e * f.side * 0.4; pose.rootY = -e * 0.3; pose.lean = 0.6;
         pose.arms[0].pitch = pose.arms[1].pitch = 2.3; pose.arms[0].elbow = pose.arms[1].elbow = 0.9;
         pose.arms[0].out = pose.arms[1].out = -0.25;
+        pose.arms[0].pitch = 2.75; pose.arms[0].elbow = 0.2; pose.arms[0].out = 0.05; // AC7: one hand reaches down for the foot
         pose.legs[0].hip = -0.7; pose.legs[1].hip = -0.45; pose.legs[0].knee = 0.25; pose.legs[1].knee = 0.5;
         pose.head = 0.1;
       } else if (style === 'drag') {
@@ -2725,11 +2727,13 @@ function computePose(p, time, sim) {
       pose.rootY = Math.abs(Math.cos(c)) * 0.03;
       const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free];
       a.pitch = 0.95; a.elbow = 1.95; a.out = -0.28; a.twist = 0;
+      const ba = pose.arms[1 - free], rch = 0.5 + 0.5 * Math.sin(c * 0.5); // AC3: the ball arm stretches out ahead, then pulls back
+      ba.pitch += 0.7 * rch; ba.elbow = Math.max(0.5, ba.elbow - 1.2 * rch); pose.lean += 0.12 * rch;
       break;
     }
     case 'wrap': {
       // Hanging on: arms locked around the runner's hips, head across his body, legs trailing and pumping to drag him down.
-      const c = time * 7 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), sink = Math.min(1, t / 0.7);
+      const c = time * 13 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), sink = Math.min(1, t / 0.7); // AC2: quick churning feet
       pose.lean = 0.6 + 0.7 * k; pose.crouch = -0.32 - 0.16 * sink; pose.head = 0.15;
       for (const [i, a] of pose.arms.entries()) { a.pitch = 0.75 + 0.25 * k; a.elbow = 1.75; a.out = -0.45; a.twist = i ? 0.2 : -0.2; }
       pose.legs[0].hip = -0.25 + s * 0.3; pose.legs[1].hip = -0.25 - s * 0.3;
@@ -3403,7 +3407,7 @@ function footworkPost(pose, fw) {
  * sideline run glances back over his shoulder at the nearest pursuer.
  */
 const OL_WALK = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
-PlayerRenderer.prototype.locoPost = function (i, p, sim, pose) {
+PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
   if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || p.anim !== 'run' || p.engagement) return;
   const sp = Math.hypot(p.vx || 0, p.vz || 0), g = this.gait.s[i], live = sim.state === 'live';
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -3426,6 +3430,29 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose) {
       if (d < bd && Math.abs(da) > 1.4) { bd = d; best = da; } // behind him
     }
     if (best != null) pose.headYaw = (pose.headYaw || 0) + Math.sign(best) * 0.95 * Math.min(1, (9 - bd) / 3);
+  }
+  if (live && b?.state === 'held' && b.carrier === p.id) {
+    let near = 99, nx = 0, nz = 0, ahead = 99;
+    for (const q of sim.players) if (q.team !== p.team && q.state === 'active') {
+      const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+      if (d < near) { near = d; nx = dx; nz = dz; }
+      if (dx * (sim.dir || 1) > -2 && d < ahead) ahead = d;
+    }
+    const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
+    if (near < 1.4 && near > 0.3 && sp > 3 && (nx * fx + nz * fz) / near > 0.5) { // AC1: drops the shoulder (on the side of the hit) into contact
+      const w = Math.min(1, (1.4 - near) / 0.9), side = Math.sign(-fz * nx + fx * nz) || 1;
+      pose.lean += 0.3 * w; pose.crouch -= 0.07 * w; pose.twist = (pose.twist || 0) + side * 0.3 * w; pose.head -= 0.15 * w;
+    }
+    const goal = 50 - p.x * (sim.dir || 1); // yards to the goal line he is running at
+    if (goal > 0 && goal < 15 && ahead > 6 && sp > 6 && !p.diving) { // AC10: breakaway near the end zone, checks over his shoulder
+      pose.headYaw = (pose.headYaw || 0) + (p.z >= 0 ? -1 : 1) * 0.8 * Math.sin(Math.min(1, (15 - goal) / 4) * Math.PI / 2) * (0.5 + 0.5 * Math.sin(time * 3 + p.id));
+    }
+    const edge = 26.67 - Math.abs(p.z), outward = p.vz * Math.sign(p.z) > 0.5;
+    if (edge < 1.2 && outward && sp > 1) { // AC8: steps out: high steps over the line, head and shoulders turning back to the field
+      const w = Math.min(1, (1.2 - edge) / 1.2), c = Math.sin(time * 14 + p.id);
+      pose.legs[0].hip += (0.5 + 0.4 * c) * w; pose.legs[0].knee += 0.7 * w * Math.max(0, c); pose.legs[1].hip += (0.5 - 0.4 * c) * w; pose.legs[1].knee += 0.7 * w * Math.max(0, -c);
+      pose.lean -= 0.2 * w; pose.headYaw = (pose.headYaw || 0) + Math.sign(p.z) * 0.6 * w; pose.rootRoll += Math.sign(p.z) * 0.1 * w;
+    }
   }
 };
 

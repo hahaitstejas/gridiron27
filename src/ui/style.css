@@ -2570,3 +2570,12 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .pg-center:has(.pg-potg) { gap: 8px; }
 .pg-center:has(.pg-potg) .pg-qbs { padding-top: 8px; }
 .pg-center:has(.pg-potg) .pg-qbstats { margin-top: 2px; }
+
+/* P7: a perfect accuracy press: the line and needle flare */
+#kickmeter.perfect .km-zone, #kickmeter.perfect .km-needle { stroke: #fff6a0; animation: km-perfect 0.6s ease-out 1; filter: drop-shadow(0 0 6px #ffe94d) drop-shadow(0 0 14px #ffd000); }
+#kickmeter.perfect .km-label::after { content: ' · PERFECT'; color: #ffe94d; }
+@keyframes km-perfect { 0% { stroke-width: 12; } 100% { stroke-width: 4.5; } }
+/* P8: possession change: the dot / arrow / wedge pops twice */
+#scorebug.swap .sb3-dot.on, #scorebug.swap .bx-arrow, #scorebug.swap .sh-ab i { display: inline-block; animation: poss-pop 0.6s ease-out 2; }
+#scorebug.swap .sl-pos { animation: poss-pop 0.6s ease-out 2; }
+@keyframes poss-pop { 0% { transform: scale(2.2); filter: brightness(2.2); } 100% { transform: scale(1); filter: none; } }

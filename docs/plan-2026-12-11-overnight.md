@@ -233,3 +233,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 12, batch 16: K2/K3/K5/K6/K8/K12/K13 offense poses, L4/L6/L7/L9/L11/L12 defense poses, M1-M4/M10 special-teams poses. Gates: vitest 227, smoke clean.
 - Dec 12, batch 17: R17 creep-blitz exploit fixed (readCreep); J3 socks, J7 sleeve patterns, J10 eye black stripes, J12 wet uniforms, J14 slide streaks. Gates: vitest (load timeouts only), sim 2000 clean, bots, smoke clean.
 - Dec 12, batch 18: O8 signs, O9 blowout thinning, O14 puddles + splashes (toned down), O15 snow lines; N8 goal-line cam, N11 behind-the-posts FG, N12 side-on returns, N15 chain jog. Punt fix filmed (coverage 10+ yds off at the catch). Gates: vitest 228, smoke clean.
+- Batch 19 (Dec 12): P7 perfect kick press glows gold (+ PERFECT on the label), P8 possession mark pops when the ball changes hands; Q8 offline file builds (8.8 MB), Q9 itch zip 13.9 MB / 136 files, Q10 fuzz clean (6 games). vitest 228.

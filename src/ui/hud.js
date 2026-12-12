@@ -1004,6 +1004,7 @@ export class Hud {
       st.style.display = ph === 'accuracy' || ph === 'done' ? '' : 'none';
       if (st.style.display === '') setTick(st, meterU(meter.power), 15);
       // The button sits where the next press belongs: the start to begin, the top while power rises, the start for accuracy.
+      km.classList.toggle('perfect', ph === 'done' && Math.abs(meter.accuracy) < 0.025); // P7: a press right on the line glows
       const btn = km.querySelector('.km-btn');
       btn.style.display = ph === 'done' ? 'none' : '';
       setAt(btn, ph === 'power' ? 1 : ph === 'accuracy' ? meterU(METER.accLine) : 0);
@@ -1070,6 +1071,10 @@ export class Hud {
     const m = session.match;
     const bug = this.$('scorebug');
     bug.classList.remove('hidden');
+    // P8: the possession mark pops for a moment when the ball changes hands (not the kickoff that opens a half).
+    if (this._possWas !== undefined && m.possession !== this._possWas && !m.over) this._possAt = performance.now();
+    this._possWas = m.possession;
+    bug.classList.toggle('swap', performance.now() - (this._possAt || -9e9) < 1400);
     // A foul on the field shows right away (free play!); the call is explained after the whistle.
     const sim = session.sim;
     const flag = !m.over && (session.state === 'penalty' || ((session.state === 'live') && sim?.fouls?.length > 0));

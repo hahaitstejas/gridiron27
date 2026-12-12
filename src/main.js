@@ -363,7 +363,7 @@ function mirrorTeam(t) {
 }
 
 function startGame(p, opts = {}) {
-  renderer.players.downs.clear(); renderer.players.slides?.clear(); renderer.players._slid?.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; // a new game: clean uniforms
+  renderer.players.downs.clear(); renderer.players.slides?.clear(); renderer.players._slid?.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; renderer.players.tuckAt = null; // a new game: clean uniforms
   autoReplayPending = false;
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
@@ -1052,6 +1052,7 @@ function onSessionEvent(e) {
   if (e.type === 'message') {
     hud.message(e, session);
     if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk()) breakCut = { t: e.kind === 'twoMinute' ? 0.5 : 1.1 };
+    if (e.kind === 'half' && /half/i.test(e.text)) renderer.players.tuckAll();
     if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) showHalftimeBoard();
     // R12: overtime starts with its own coin toss (the E9 cut-scene; the match already decided who receives).
     if (e.kind === 'half' && /^Overtime!/.test(e.text) && cutsOk() && speed <= 1) {

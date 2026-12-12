@@ -237,3 +237,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Batch 20 (Dec 12): K1/K7/K9/K10/K14/K16/K17/K18 offense poses, R1-R5/R8/R9/R13/R15/R16 penalty + special-play visuals, N1-N4/N6/N9/N10 cuts (N5 built, off), O1/O4/O5/O10-O13 stadium. Skyline shrunk after review. sim 66% / 7.2% sacks / 2.6% INT, no violations; smoke clean; vitest 228.
 - Batch 21 (Dec 12): L2/L3/L5/L8/L10 defense poses, M5-M9 special-teams poses (players.js accents()), Q5 heap flat over 3 games. L1 skipped (no sim stunts). sim 65% / 7.1% sacks, smoke clean, vitest 228.
 - Batch 22 (Dec 12): P1/P2/P3/P5/P6 menu polish, Q6 low quality checked, Q7 small-window quick-start fix. Smoke clean, vitest 228, offline file builds.
+- Batch 23 (Dec 12): next100 J uniform details + K4/K11/K15 poses (see next100 log).

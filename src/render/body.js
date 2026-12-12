@@ -23,8 +23,9 @@ export const COL_LOOK = 70; // (eye black 0/1, stain amount, mud 0/1, times-down
 export const COL_GLOVE = 71; // (palm r, g, b, flags: 1 = palm patch, 2 = taped fingers, 3 = both)
 export const COL_FLEX = 72; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -)
 export const COL_STYLE = 75; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
-export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), -, -)
-export const TEX_W = 77;
+export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
+export const COL_STYLE3 = 77; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
+export const TEX_W = 78;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
@@ -273,6 +274,19 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
       float gear = texelFetch(boneTex, ivec2(${COL_GEAR}, gl_InstanceID + uRowOff), 0).w;
       if (gear > 0.0) q += nrm * inversesqrt(max(dot(nrm, nrm), 1e-8)) * 0.011 * gear * smoothstep(0.075, 0.05, abs(p.y - uElbowY + 0.01));
+    }
+    if (aRegion < 1.5) {
+      // Shoulder pads (plan J8): the pad's outer edge lifts and swings out when the arm is raised (COL_FLEX + 2: arm raise L, R).
+      vec4 fx = texelFetch(boneTex, ivec2(${COL_FLEX + 2}, gl_InstanceID + uRowOff), 0);
+      float rz = p.x < 0.0 ? fx.x : fx.y;
+      float shy = uElbowY + 0.315, pe = smoothstep(0.15, 0.26, abs(p.x)) * smoothstep(shy - 0.2, shy - 0.05, p.y) * (1.0 - smoothstep(shy, shy + 0.1, p.y));
+      q.y += rz * 0.03 * pe; q.x += sign(p.x) * rz * 0.012 * pe;
+    }
+    // Untucked hem (plan J9): after hard falls the jersey tail rides out and down over the belt, a little uneven around the waist.
+    float ut = texelFetch(boneTex, ivec2(${COL_STYLE2}, gl_InstanceID + uRowOff), 0).z;
+    if (ut > 0.0 && aRegion < 0.5 && uShell >= 0.0) {
+      float hm = (1.0 - smoothstep(uRegY.x, uRegY.x + 0.14, p.y)) * (0.65 + 0.35 * sin(atan(p.x, p.z) * 5.0 + float(gl_InstanceID) * 1.7));
+      q += normalize(nrm) * 0.018 * ut * hm; q.y -= 0.02 * ut * hm;
     }
     if (uShell < 0.0 && aRegion < 1.5 && aPart < 1.5) q -= normalize(nrm) * 0.013; // under the shell: tucked inside it
     if (uShell > 0.0) {
@@ -563,6 +577,16 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         if (sy < 0.034) col = mix(col, vec3(0.05), 0.85);
         else if (sy < 0.042) col *= 0.55;
         col *= 1.0 - 0.25 * smoothstep(0.4, 0.9, -sn.z) - 0.15 * smoothstep(0.5, 0.95, sn.z) * step(sy, 0.06);
+        // Plan J4: a second accent color on the welt and up the side, and white tape wrapped over the ankle of some linemen's cleats.
+        vec4 cs = tex(${COL_STYLE3});
+        if (cs.r + cs.g + cs.b > 0.0) {
+          float side = smoothstep(0.3, 0.8, abs(sn.x));
+          col = mix(col, cs.rgb, 0.9 * (smoothstep(0.042, 0.05, sy) * (1.0 - smoothstep(0.058, 0.066, sy)) + side * smoothstep(0.07, 0.078, sy) * (1.0 - smoothstep(0.087, 0.095, sy)) * 0.8));
+        }
+        if (mod(floor(cs.w + 0.5), 2.0) > 0.5 && sy > 0.05) {
+          float tape = (step(0.058, sy) - step(0.07, sy)) + (step(0.076, sy) - step(0.088, sy)) + (step(0.094, sy) - step(0.108, sy));
+          col = mix(col, vec3(0.92, 0.91, 0.88), tape * 0.95);
+        }
       }
       // No photo: a painted face (eyes, brows, nose, mouth, and stubble or a beard on some players), so the helmet opening isn't a blank mask.
       if (region == 5 && vBody.y > 5.0 && flg.w < 0.5) {
@@ -705,6 +729,26 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           col = mix(col, mix(vec3(0.19, 0.29, 0.09), vec3(0.26, 0.18, 0.1), tex(${COL_LOOK}).z) * (0.8 + 0.4 * n), m * 0.88);
         }
       }
+      // Hand-warmer pouch (plan J6): QBs and centers in cold games wear one at the waist: a dark muff on the belly with a slit and seams
+      // (heights relative to the hem, uRegY.x).
+      if (uSnowCov > 0.0 && region == 0 && vBindN.z > 0.2 && mod(floor(tex(${COL_STYLE3}).w * 0.5), 2.0) > 0.5) {
+        float px = abs(vBindX), hy = vBindY - uRegY.x;
+        float pm = (1.0 - smoothstep(0.135, 0.15, px)) * smoothstep(0.03, 0.045, hy) * (1.0 - smoothstep(0.15, 0.165, hy));
+        float edge = (1.0 - smoothstep(0.0, 0.011, abs(px - 0.138))) + (1.0 - smoothstep(0.0, 0.011, abs(hy - 0.158))) * (1.0 - smoothstep(0.13, 0.15, px));
+        float slit = (1.0 - smoothstep(0.0, 0.009, abs(hy - 0.1))) * (1.0 - smoothstep(0.08, 0.1, px));
+        col = mix(col, (col * 0.36 + 0.015) * (1.0 - 0.5 * slit) * (1.0 + 0.9 * edge), pm * 0.96);
+      }
+      // Snow on the back (plan J13): after lying in the snow, flakes cling to the back of the jersey, the shoulders and the seat
+      // (COL_STYLE2.w, from his falls in a snow game), thickest at the shoulder blades, in soft patches.
+      {
+        float sb = tex(${COL_STYLE2}).w;
+        if (sb > 0.0 && region <= 3) {
+          float hy = vBindY - uRegY.x, back = (1.0 - smoothstep(-0.5, 0.0, vBindN.z)) * (smoothstep(0.05, 0.25, hy) * (1.0 - smoothstep(uCollarY - uRegY.x - 0.2, uCollarY - uRegY.x - 0.02, hy)) + (region == 2 ? smoothstep(-0.5, -0.38, hy) * (1.0 - smoothstep(-0.12, 0.0, hy)) * 0.7 : 0.0));
+          float n = vn(vAOP.xz * 55.0 + vAOP.y * 23.0) * 0.5 + 0.5, n2 = vn(vAOP.xz * 9.0 + vAOP.y * 7.0) * 0.5 + 0.5;
+          float m = clamp((back * sb * 1.3 - (1.0 - n * 0.6 - n2 * 0.4) * 0.9), 0.0, 1.0);
+          col = mix(col, vec3(0.9, 0.92, 0.96), m * 0.9);
+        }
+      }
       // Wet uniforms (plan J12, rain): darker, a bit more saturated cloth; the sheen comes from the lower roughness below.
       if (uWet > 0.0 && (region <= 4 || region == 6)) {
         float wl = dot(col, vec3(0.299, 0.587, 0.114));
@@ -712,7 +756,19 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       }
       diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 : region == 8 ? 0.35 : region == 2 || region == 3 ? 0.62 - 0.2 * uWet : 0.78 - uSweat * 0.08 - 0.28 * uWet;`)
+      roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 : region == 8 ? 0.35 : region == 2 || region == 3 ? 0.62 - 0.2 * uWet : 0.78 - uSweat * 0.08 - 0.28 * uWet;
+      // Shiny pants (plan J2): metallic gold and silver (bright yellow, mid-bright grey; not white) read as satin: lower roughness, a little metal.
+      float pantsShine = 0.0;
+      if (region == 2 || region == 3) {
+        vec3 pc = diffuseColor.rgb;
+        float mx = max(pc.r, max(pc.g, pc.b)), mn = min(pc.r, min(pc.g, pc.b)), pl = dot(pc, vec3(0.299, 0.587, 0.114)), ps = (mx - mn) / max(mx, 1e-3);
+        float silver = smoothstep(0.28, 0.45, pl) * (1.0 - smoothstep(0.68, 0.82, pl)) * (1.0 - smoothstep(0.1, 0.25, ps));
+        float gold = smoothstep(0.4, 0.6, pc.r) * smoothstep(0.25, 0.4, pc.g) * (1.0 - smoothstep(0.3, 0.55, pc.b / max(pc.r, 1e-3))) * smoothstep(0.1, 0.5, ps);
+        pantsShine = max(silver, gold);
+        roughnessFactor = mix(roughnessFactor, 0.3, pantsShine);
+      }`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      metalnessFactor = pantsShine * 0.35;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       // Cheap occlusion: surfaces facing the turf (under the arms, the undersides of the pads, inside the legs) and the
       // lower legs get less of the sky; whites are cloth, not paint (a touch under pure white so folds and shading read).
@@ -759,6 +815,8 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       if (region == 5) { // skin: a little warmth where the surface turns away from the light (cheap subsurface scatter)
         float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 0.82, 0.7), rim * 0.55);
+        // Plan J11: thin edges (arm and neck silhouettes) glow warm where light scatters through them: a redder, brighter band right at the rim.
+        diffuseColor.rgb += diffuseColor.rgb * vec3(0.5, 0.14, 0.05) * smoothstep(0.55, 0.95, rim) * 0.6;
       }
       float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
       diffuseColor.rgb *= ao * mix(1.0, 0.85, smoothstep(0.7, 0.95, lum));`);
@@ -921,6 +979,12 @@ vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
           // Only inside the digits' box: keeps mip bleed from the neighbouring cells off the shirt.
           alpha *= step(0.0, st.x) * step(st.x, 1.0) * step(0.02, st.y) * step(st.y, 0.98);
           col = mix(edge, ncol, smoothstep(0.35, 0.75, t.r));
+          // Twill (plan J1): the outline is a shade darker toward the outer rim and a row of tiny stitch dashes runs along the fill's edge.
+          float inner = smoothstep(0.35, 0.75, t.r);
+          col *= 1.0 - 0.28 * (1.0 - inner) * (1.0 - smoothstep(0.5, 0.95, alpha));
+          float rim = smoothstep(0.55, 0.72, t.r) * (1.0 - smoothstep(0.8, 0.95, t.r)); // the thin band where fill meets outline
+          float dash = step(0.5, fract((st.x * 1.0 + st.y * 1.37) * 60.0));
+          col = mix(col, col * (0.45 + 0.7 * dash), rim * 0.9);
         } else if (nb.z >= 0.0) {
           vec4 t = texture2D(nameTex, vec2(st.x, 1.0 - (nb.z + 1.0 - st.y) / nameRows));
           alpha = smoothstep(0.3, 0.65, t.a);

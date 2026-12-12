@@ -1921,3 +1921,10 @@ a smear or two short stripes (`COL_LOOK.x` 1 / 2; `p.look.eyeBlack` true | 'stri
   index.html `#boot` loading card (field SVG, progress, rotating tips; main.js removes it) (P3); post-game leader rows get photos (P5);
   the pause menu shows a blurred 320x180 snapshot of the game (`--snap` on `.pz-screen`, taken ~300 ms after pausing) (P6).
   Small windows: the quick-start card is hidden during the intro and shrinks under the hint bar below 900 px (Q7).
+
+### Uniform details III (Dec 12 2026, batch 23; body.js + players.js, render only)
+Printed numbers get a stitched twill edge; shiny pants (metallic / satin colors) get a sheen; cleats a second accent color, white tape on
+some linemen; some skill players wear a towel on the front of the hip that sways with the run; QBs / centers in cold games wear a hand-warmer
+pouch; the shoulder-pad edge lifts with a raised arm; hard falls untuck the jersey hem a little (`COL_STYLE3`, `TEX_W` 78, `players.tuckAll()`
+at halftime / new game); a warm skin rim at arm / neck edges; snow sticks to the back of a player who lay in it. Poses: QB head-first dive
+near the line, a rare hurdle over a low diver, the TE / back chip punch (`p.chipT` from offense.js).

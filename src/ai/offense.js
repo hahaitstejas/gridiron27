@@ -410,7 +410,7 @@ function backProtect(sim, p, qb) {
       p.face = { x: best.x, z: best.z };
       if (bd < 1.15) { // the chip: a shove that knocks him back a step
         best.vx *= 0.35; best.vz *= 0.35;
-        t.chipDone = true; t.chipAt = sim.t;
+        t.chipDone = true; t.chipAt = sim.t; p.chipT = sim.t; // (chipT: the renderer's punch pose, K15)
         sim.emit('chip', { player: p.id, rusher: best.id });
       }
       if (sim.t < 1.6) return;

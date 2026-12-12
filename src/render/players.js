@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -438,7 +438,7 @@ export class PlayerRenderer {
     this._facesDirty = false;
     const pick = (team, which) => (which === 'white' ? '#f4f4f4' : which === 'secondary' ? team.colors.secondary : which === 'accent' ? team.colors.accent : team.colors.primary);
     // Flags: officials' stripes, lineman build (MakeHuman bulk delta), shoulder pads, face photo.
-    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
+    const flags = (i, stripes, bulk = 0, pads = 1, photo = 0) => { this.texel(i, COL_FLAGS, stripes ? 1 : 0, bulk, pads, photo); this.texel(i, COL_GEAR, 0, 0, 0, 0); this.texel(i, COL_LOOK, 0, 0, 0, 0); this.texel(i, COL_STYLE, 0, 0, 0, 0); this.texel(i, COL_STYLE2, 0, 0, 0, 0); this.texel(i, COL_STYLE3, 0, 0, 0, 0); this.texel(i, COL_GLOVE, 0, 0, 0, 0); };
     sim.players.forEach((p, i) => {
       const team = teams[p.team];
       const u = team.uniform;
@@ -529,6 +529,17 @@ export class PlayerRenderer {
         }
       }
       this.region(i, REGION.shoe, uni.cleats || (i % 3 ? '#151515' : '#f0f0f0'));
+      // Cleat variety (plan J4): ~55% get a second accent color (a team color that isn't the shoe's), some linemen tape their ankles;
+      // hand-warmer pouch (plan J6, shown only in snow games by the shader) for QBs and centers.
+      {
+        const ch = (p.id * 2654435761 >>> 0) % 100, shoeC = new THREE.Color().fromArray(this.boneData, (i * TEX_W + COL_COLORS + REGION.shoe) * 4);
+        const ac = this._col2 || (this._col2 = new THREE.Color());
+        const cands = [team.colors.secondary, team.colors.accent, team.colors.primary, '#f0f0f0'].filter(Boolean);
+        let any = false;
+        if (ch < 55) { ac.set(cands[ch % cands.length]); any = Math.abs(ac.r + ac.g + ac.b - shoeC.r - shoeC.g - shoeC.b) > 0.45; }
+        const tape = line && ch >= 55 && ch < 85;
+        this.texel(i, COL_STYLE3, any ? ac.r : 0, any ? ac.g : 0, any ? ac.b : 0, (tape ? 1 : 0) + (p.pos === 'QB' || p.pos === 'C' ? 2 : 0));
+      }
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(helmet));
       const hstripe = uni.stripe === 'none' ? helmet : uni.stripe || (u.helmetStripe ? team.colors.secondary : helmet);
@@ -643,6 +654,9 @@ export class PlayerRenderer {
    * His stain amount (COL_LOOK.y) grows by a little per fall on top of the game-clock dirt and COL_LOOK.w (0..1, saturating at
    * ~7 falls) makes the smears bigger and spreads them to the elbows, back, shoulders and hips (body shader).
    */
+  /** Halftime: everyone tucks his jersey back in (plan J9; the fall counts themselves keep growing the stains). */
+  tuckAll() { this.tuckAt = new Map(this.downs); }
+
   updateStains(sim) {
     const downs = this.downs, slides = this.slides || (this.slides = new Map()), was = this._wasDown || (this._wasDown = new Map());
     const n = Math.min(MAX, sim.players.length), d = this.boneData;
@@ -659,6 +673,10 @@ export class PlayerRenderer {
       const sc = slides.get(p.id) || 0, so = (i * TEX_W + COL_STYLE2) * 4;
       if (sc || d[so] > 0) { d[so] = Math.min(1, sc * 0.45); d[so + 1] = (p.id * 2654435761 >>> 0) % 2 ? 1 : -1; }
       const c = downs.get(p.id) || 0, o = (i * TEX_W + COL_LOOK) * 4;
+      // Untucked hem (plan J9): the jersey tail works loose after ~3-8 falls; snow stuck on his back (plan J13): after he lies in the snow.
+      // Both reset with the game's counts (a new game / halftime clears `downs`).
+      d[so + 2] = Math.min(1, Math.max(0, (c - (this.tuckAt?.get(p.id) || 0) - 2) / 5));
+      d[so + 3] = BODY_UNIFORMS.snow.value > 0 ? Math.min(0.85, c / 5) : 0;
       if (!c && !this._stainDirty?.[i]) continue;
       (this._stainDirty ||= [])[i] = c > 0;
       const base = this._stain?.[i] ?? 0;
@@ -760,6 +778,25 @@ export class PlayerRenderer {
         p = pp;
       } else { g.on = false; g.t = 0; }
     } else if (this.gang[i]) { this.gang[i].on = false; this.gang[i].t = 0; }
+    // Render-only pose overrides through a proxy (like the gang tackle above).
+    if (!official && sim?.players && p === sim.players[i]) {
+      // Hurdle (plan K11): a runner at speed with a defender diving low right in front of him sometimes hops it (about 1 in 3 such dives,
+      // picked from the two ids so a replay of the play does the same; the sim knows nothing: he is still tackled or not as before).
+      const h = (this.hurdles ||= [])[i] ||= { t: -1, cd: 0, seen: -1 };
+      h.cd = Math.max(0, h.cd - dt);
+      if (h.t >= 0) { h.t += dt; if (h.t > 0.6) { h.t = -1; h.cd = 3; } }
+      else if (h.cd <= 0 && sim.ball?.carrier === p.id && p.anim === 'run' && Math.hypot(p.vx || 0, p.vz || 0) > 5) {
+        const sp = Math.hypot(p.vx, p.vz);
+        for (const q of sim.players) {
+          if (q.team === p.team || q.anim !== 'tackle_dive' || q.state === 'down') continue;
+          const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+          if (d > 0.5 && d < 2.4 && (dx * p.vx + dz * p.vz) / (d * sp) > 0.8 && (p.id * 7 + q.id * 13) % 3 === 0) { h.t = 0; break; }
+        }
+      }
+      if (h.t >= 0) { const pp = Object.create(p); pp.anim = 'hurdle'; pp.animT = h.t; p = pp; }
+      // Chip and release (plan K15): the punch of a back / tight end who shoves a rusher before releasing (offense.js sets chipT).
+      else if (p.chipT !== undefined && sim.t - p.chipT >= 0 && sim.t - p.chipT < 0.32) { const pp = Object.create(p); pp.anim = 'chip'; pp.animT = sim.t - p.chipT; p = pp; }
+    }
     let x = p.px + (p.x - p.px) * alpha;
     let z = p.pz + (p.z - p.pz) * alpha;
     let f = p.pfacing + angDiff(p.facing, p.pfacing) * alpha;
@@ -1012,7 +1049,15 @@ export class PlayerRenderer {
       P.face.setMatrixAt(i, this.human ? ZERO : cl(head).multiply(trans(0, -0.04, 0.075)));
       const g = gearOf(p);
       P.visor.setMatrixAt(i, g.visor ? cl(hg2).multiply(scaleM(0.33 * 0.97, 0.33 * 0.97, 0.33 * 1.1)) : ZERO);
-      P.towel.setMatrixAt(i, g.towel ? cl(hips).multiply(trans(-0.12, 0.05, 0.1 * wide)).multiply(rotY(-0.5)).multiply(rotX(0.08 + Math.sin(time * 9 + i) * Math.min(0.5, Math.hypot(p.vx || 0, p.vz || 0) * 0.05))) : ZERO);
+      // Towel (plan J5): tucked in the belt at the front of the hip, hanging down the thigh; it streams back and flutters with speed and swings
+      // out when he turns (facing change this tick).
+      let tw = ZERO;
+      if (g.towel) {
+        const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0)), dtn = Math.atan2(Math.sin(p.facing - (p.pfacing ?? p.facing)), Math.cos(p.facing - (p.pfacing ?? p.facing)));
+        tw = cl(hips).multiply(trans(-0.13 * wide, 0.04, 0.165 * wide)).multiply(rotY(-0.55)).multiply(rotZ(-0.12 + Math.max(-0.7, Math.min(0.7, dtn * 6)) + Math.sin(time * 11 + i) * spd * 0.012))
+          .multiply(rotX(0.08 - spd * 0.05 + Math.sin(time * 9 + i * 2) * spd * 0.02)).multiply(scaleM(0.85, 1.05, 1)); // on the front of the hip, not across the fly
+      }
+      P.towel.setMatrixAt(i, tw);
       // Decals on both sides (the left one mirrored through x), a little behind the ear hole.
       P.decal.setMatrixAt(i * 2, hg2);
       P.decal.setMatrixAt(i * 2 + 1, cl(hg2).multiply(scaleM(-1, 1, 1)));
@@ -2665,6 +2710,14 @@ function computePose(p, time, sim) {
       a.pitch = 1.25; a.elbow = 1.85; a.out = -0.3; a.twist = 0;
       break;
     }
+    case 'chip': {
+      // Both hands punch at the rusher's pads (fast out, a slower recoil), pads over the knees, a short step into it.
+      const k = t < 0.12 ? t / 0.12 : Math.max(0, 1 - (t - 0.12) / 0.2), e = k * k * (3 - 2 * k);
+      pose.noGait = true; pose.lean = 0.3 + 0.15 * e; pose.crouch = 0.12; pose.head = -0.3;
+      for (const a of pose.arms) { a.pitch = 1.0 + 0.55 * e; a.elbow = 1.5 - 1.25 * e; a.out = 0.18 - 0.08 * e; }
+      pose.legs[0].hip = 0.45 * e; pose.legs[0].knee = 0.45; pose.legs[1].hip = -0.3 * e; pose.legs[1].knee = 0.3;
+      break;
+    }
     case 'hurdle': {
       const k = Math.min(1, t / 0.6);
       pose.rootY = Math.sin(k * Math.PI) * 0.75;
@@ -2673,9 +2726,16 @@ function computePose(p, time, sim) {
       break;
     }
     case 'dive':
-      if (p.diving) { // a receiver laying out for the ball (B4): flat out, both arms stretched at it, landing on the belly
+      if (p.diving || p.pos === 'QB') { // a receiver laying out for the ball (B4) / a QB diving for the sticks (K4, head first): flat out, landing on the belly
         const k = Math.min(1, t / 0.3), e = k * k * (3 - 2 * k);
         pose.noGait = true;
+        if (!p.diving) { // the QB keeps the ball: both hands on it, pushed out ahead of him, chin up
+          pose.carryArm = 2;
+          pose.rootPitch = 1.4 * e; pose.rootY = Math.sin(k * Math.PI) * 0.35 - e * 0.25; pose.lean = 0; pose.head = -0.45 * e;
+          for (const a of pose.arms) { a.pitch = 2.2; a.elbow = 0.55; a.out = -0.12; }
+          pose.legs[0].hip = -0.3; pose.legs[0].knee = 0.5 + 0.5 * e; pose.legs[1].hip = -0.4; pose.legs[1].knee = 0.3;
+          break;
+        }
         pose.rootPitch = 1.45 * e; pose.rootY = Math.sin(k * Math.PI) * 0.3 - e * 0.25; pose.lean = 0; pose.head = -0.5 * e;
         for (const a of pose.arms) { a.pitch = 2.55; a.elbow = 0.1 + 0.15 * (1 - e); a.out = 0.12; }
         pose.legs[0].hip = -0.25; pose.legs[0].knee = 0.5 + 0.5 * e; pose.legs[1].hip = -0.35; pose.legs[1].knee = 0.25;

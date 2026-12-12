@@ -82,6 +82,19 @@ for (let i = 0; i < 30; i++) {
 await page.waitForTimeout(3500);
 await page.screenshot({ path: `${out}/final.png` });
 console.log('auto game:', JSON.stringify(await state(page)));
+await page.close();
+
+// 3) Other menus (Z7): drills, scenarios, franchise, league editor; each opened straight through the dev hooks, then a screenshot.
+page = await open('');
+await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+for (const [name, fn] of [['drills', 'g.showDrills(g.prefs)'], ['scenarios', 'g.showScenarios(g.prefs)'], ['franchise', 'g.franchiseUI.open()'], ['league', 'g.league.menu()']]) {
+  await page.evaluate((f) => { const g = window.__g27; return new Function('g', `return ${f}`)(g); }, fn).catch((e) => errors.push(`${name}: ${e.message}`));
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${out}/menu-${name}.png` });
+  await page.evaluate(() => window.__g27.toMenu());
+  await page.waitForTimeout(500);
+}
+console.log('menus: drills, scenarios, franchise, league opened');
 await browser.close();
 if (errors.length) { console.log('ERRORS:\n' + errors.slice(0, 20).join('\n')); process.exit(1); }
 console.log('No console errors.');

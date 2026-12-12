@@ -34,6 +34,21 @@ describe('instant replay', () => {
     expect(pl.ghost.ball.x).toBeCloseTo(snapshots[0].bx, 3);
     pl.seek(1e9);
     expect(pl.t).toBeCloseTo(r.duration, 6);
+    expect(pl.ballPath().length).toBe(Math.ceil(r.frames.length / 6));
+    expect(pl.catchTime()).toBe(null); // this one falls incomplete
+  });
+
+  it('finds the moment of a catch (auto replay freeze frame)', () => {
+    let found = null;
+    for (let seed = 1; seed < 30 && found === null; seed++) {
+      const sim = new PlaySim({ rng: new RNG(seed), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: listOffPlays()[0], defPlay: listDefPlays()[0], humanTeam: null });
+      const rec = new ReplayRecorder();
+      sim.snap(); rec.capture(sim);
+      for (let n = 0; !sim.finished && n < 4000; n++) { sim.tick(STEP, null); rec.capture(sim); }
+      const pl = new ReplayPlayer(rec.take()), ct = pl.catchTime();
+      if (ct !== null) { found = ct; pl.seek(ct); expect(pl.ghost.ball.state).toBe('held'); pl.seek(ct - 2 * STEP); expect(pl.ghost.ball.state).toBe('air'); }
+    }
+    expect(found).not.toBe(null);
   });
 
   it('the replay ghost offers every sim method the render code calls', async () => {

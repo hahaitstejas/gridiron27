@@ -553,6 +553,7 @@ function startReplay(auto = false, reel = null) {
   replay = { player, playing: true, speed: 1, yaw: dir > 0 ? Math.PI - 0.55 : -0.55, pitch: 0.42, dist: 24, fresh: true, auto: auto || !!reel, endT: 0, dir, angle: 0, reel };
   replay.pylon = pylonSpot(replay);
   // X13: auto replays of plays that went 15+ yds get a telestrator line along the ball's trip, drawn as the replay runs.
+  if (replay.auto) replay.freezeAt = player.catchTime(); // AF1: a beat of freeze frame at the catch
   if (replay.auto) { const bp = player.ballPath(); if (bp.length > 2 && Math.abs(bp[bp.length - 1].x - bp[0].x) >= 15) replay.path = bp; }
   // A play that ends at the goal line (a touchdown run or catch) is shown from the pylon first.
   { player.seek(player.duration); const e = player.focus(); player.seek(0); if (Math.abs(e.x) > 47 && Math.abs(e.x) < 53) replay.angle = REPLAY_ANGLES.findIndex((a) => a.pylon); }
@@ -627,7 +628,9 @@ function updateReplay(f, dt) {
   const left = r.player.duration - t;
   r.push = r.playing ? Math.max(0, Math.min(1, (1.4 - left) / 1.4)) : r.push || 0;
   if (Math.abs(f.lx) > 0.2) { t += f.lx * dt * 3; r.playing = false; }
+  else if (r.hold > 0) r.hold -= dt; // freeze frame (AF1)
   else if (r.playing) t += dt * r.speed * (1 - 0.55 * r.push);
+  if (r.freezeAt != null && t >= r.freezeAt && r.playing) { t = r.freezeAt; r.freezeAt = null; r.hold = 0.7; }
   if (t >= r.player.duration) { t = r.player.duration; r.playing = false; }
   // An automatic replay closes itself shortly after the end.
   if (r.auto && t >= r.player.duration && (r.endT += dt) > 1) { endReplay(); return; }

@@ -123,6 +123,15 @@ export class ReplayPlayer {
     return out;
   }
 
+  /** Seconds into the play when a pass was caught or picked (the ball going from 'air' to 'held'), or null. */
+  catchTime() {
+    const { frames, strings } = this.rec, o = this.ghost.players.length * PF;
+    const air = strings.indexOf('air'), held = strings.indexOf('held');
+    if (air < 0 || held < 0) return null;
+    for (let i = 1; i < frames.length; i++) if (frames[i - 1][o + 7] === air && frames[i][o + 7] === held) return i * STEP;
+    return null;
+  }
+
   /** The ball's (interpolated) position, for the camera. */
   focus() {
     const B = this.ghost.ball;

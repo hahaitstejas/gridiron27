@@ -352,6 +352,17 @@ export function buildStadium(renderer, home, away) {
   group.add(walls);
   const paintWalls = (h) => wallMat.color.set(h.colors.primary).multiplyScalar(0.8);
 
+  // AG1: a team tunnel in the middle of each end wall (the run-out starts in it): a frame in the wall's padding color around a
+  // dark mouth with a warm light at the far end. Two meshes per end, so the horseshoe's open end can drop its tunnel.
+  const tunnels = [-1, 1].map((sg) => {
+    const D = 3.2, X = sg * (WALL_X - D / 2), g = new THREE.Group();
+    g.add(new THREE.Mesh(mergeGeometries([box(D, 3.8, 0.6, X, 1.9, -2.9), box(D, 3.8, 0.6, X, 1.9, 2.9), box(D, 0.6, 6.4, X, 3.5, 0)]), wallMat));
+    const back = (w, h, col, dx) => { const q = new THREE.PlaneGeometry(w, h); q.rotateY(sg > 0 ? -Math.PI / 2 : Math.PI / 2); q.translate(sg * (WALL_X - dx), h / 2, 0);
+      const c = new THREE.Color(col), a = []; for (let k = 0; k < 4; k++) a.push(c.r, c.g, c.b); q.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return q; };
+    g.add(new THREE.Mesh(mergeGeometries([back(5.2, 3.2, 0x07080a, 0.35), back(1.9, 2.5, 0x8a6e4c, 0.4)]), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
+    group.add(g); return g;
+  });
+
   // O7: field-level banners along the wall's inner face, original text only (the home team's city / name and the game's own mark).
   // One tiled canvas (two 11.7-yd blocks), one merged mesh (4 quads), lit like the wall.
   const BN_W = 2048, BN_H = 96, BN_YD = 23.5; // tile width in yards at height 1.1
@@ -1154,7 +1165,7 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uOpen.value = kind === 'horseshoe' ? 1 : 0;
       bowl.scale.y = kind === 'steep' ? 1.3 : 1; bowl.position.y = kind === 'steep' ? -0.3 * WALL_H : 0;
     }
-    dome.visible = isDome; skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome;
+    dome.visible = isDome; skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome; tunnels[0].visible = kind !== 'horseshoe' || isDome;
   };
   setTeams(home, away);
   fillCrowdColors(home, away);

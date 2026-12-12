@@ -560,7 +560,7 @@ export class Presentation {
       const k = sim.players.filter((q, j) => q.team === p.team && j < i).length;
       const start = 3.0 + (p.team === 0 ? 0 : 0.6) + k * 0.16;
       const run = Math.max(0, Math.min(1, (t - start) / 4.2));
-      const sx = end * 61, sz = (k % 3 - 1) * 1.2;
+      const sx = end * 69.5, sz = (k % 3 - 1) * 1.2; // out of the tunnel in the end wall (stadium.js AG1)
       const tx = p.x, tz = p.z;
       const x = sx + (tx - sx) * run, z = sz + (tz - sz) * run;
       d.vx = (x - d.x) * 60; d.vz = (z - d.z) * 60;

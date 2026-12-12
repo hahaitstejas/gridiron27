@@ -277,6 +277,17 @@ league.onDepth = () => {
   const pick = (i) => depthChartScreen(screens, teams[i], { onDone: () => league.menu(2), onChange: () => league.changed() });
   screens.teamPicker(teams, prefs.home, { title: 'Depth chart: pick a team', onPick: pick, onBack: () => league.menu(2) });
 };
+/** X7: the pregame conditions card. Temperature isn't simulated: a plausible one from the sky, time and game seed. */
+function weatherInfo(team, ses) {
+  const c = ses.settings.weather || {}, dome = team.stadium?.roof === 'dome';
+  const n = (Math.imul((ses.rng?.seed ?? 7) + 1, 2654435761) >>> 0) % 1000 / 1000;
+  const base = dome ? 72 : c.type === 'snow' ? 24 : c.type === 'rain' ? 48 : 66;
+  const temp = Math.round(base + (dome ? 0 : (n - 0.5) * 14 - (c.time === 'night' ? 6 : c.time === 'dusk' ? 3 : 0)));
+  const sky = dome ? 'Indoors' : c.type === 'snow' ? 'Snow' : c.type === 'rain' ? 'Rain' : c.time === 'night' ? 'Clear night' : c.time === 'dusk' ? 'Clear, sunset' : 'Sunny';
+  const mph = dome ? 0 : Math.round(Math.hypot(c.wind?.x || 0, c.wind?.z || 0) * 2.045);
+  return { venue: team.stadium?.name, temp, sky, wind: mph ? `Wind ${mph} mph` : 'No wind' };
+}
+
 // Broadcast camera packages (Settings → Camera, or D-pad ▲ in a game to cycle).
 const CAM_MODE = { high: 'sky', all22: 'all22', skycam: 'skycam', endzone: 'endzone', cable: 'cable' };
 const camMode = () => CAM_MODE[prefs.camera] || 'broadcast';
@@ -1540,7 +1551,8 @@ function frameBody(now) {
       const cap = SHOTS[shot]?.caption;
       hud.introCaption(cap === 'runout' ? `Here come the ${h.name}` : cap === 'crowd' ? `${h.stadium?.name || `${h.city} Stadium`} is rocking` : null);
       if (cap === 'runout') hud.logoCard(h);
-      hud.introCard(cap === 'coach' ? 'coach' : cap === 'kickoff' ? 'qb' : null, h, cap === 'coach' ? coachInfo(h) : qbInfo(h));
+      if (shot === 0) hud.introCard('weather', h, weatherInfo(h, session));
+      else hud.introCard(cap === 'coach' ? 'coach' : cap === 'kickoff' ? 'qb' : null, h, cap === 'coach' ? coachInfo(h) : qbInfo(h));
     }
     renderer.renderShot(dt, sh.pos, sh.look, 0.6);
   } else if (app === 'toss' && toss && session) {

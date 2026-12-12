@@ -277,7 +277,12 @@ export class Hud {
     const logo = document.createElement('img'); logo.src = this.logoFor(team); logo.className = 'ic-logo';
     const txt = document.createElement('div'); txt.className = 'ic-txt';
     const line = (tag, text) => { const e = document.createElement(tag); e.textContent = text; txt.append(e); };
-    if (kind === 'coach') {
+    if (kind === 'weather') { // X7: the conditions before kickoff (info = { venue, sky, temp, wind })
+      line('small', `${info.venue || `${team.city} Stadium`} · GAME TIME`.toUpperCase());
+      line('b', `${info.temp}°  ${info.sky}`.toUpperCase());
+      line('span', info.wind);
+      c.append(logo, txt);
+    } else if (kind === 'coach') {
       line('small', `${team.city} ${team.name} · HEAD COACH`.toUpperCase());
       line('b', (info.name || 'Head Coach').toUpperCase());
       line('span', [info.seasons ? `${ordinal(info.seasons)} season as head coach` : '', info.record ? `Record ${info.record}` : ''].filter(Boolean).join(' · '));

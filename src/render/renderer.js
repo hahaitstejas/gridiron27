@@ -7,7 +7,6 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { PlayArtOverlay } from './playArt.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import envUrl from '../assets/env/hochsal_field_1k.hdr?url'; // CC0, Poly Haven (see src/assets/CREDITS.md)
 import envDayUrl from '../assets/env/orlando_stadium_1k.hdr?url'; // CC0, Poly Haven: midday inside a stadium (stands in the reflections)
 import envDuskUrl from '../assets/env/stadium_01_1k.hdr?url'; // CC0, Poly Haven: a stadium at sunset
 import { buildStadium } from './stadium.js';
@@ -95,7 +94,7 @@ export class GameRenderer {
     // midday = a real stadium HDRI, dusk = a stadium at sunset, night = our own lit stadium captured into a cube map.
     this.envs = {};
     this.envKey = null;
-    this.loadEnv('field', envUrl);
+    this.loadEnv('day', envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
@@ -177,7 +176,7 @@ export class GameRenderer {
       const pm = new THREE.PMREMGenerator(this.renderer);
       this.envs[key] = pm.fromEquirectangular(tex).texture;
       pm.dispose(); tex.dispose();
-      if (this.envKey === key || (key === 'field' && !this.envKey)) this.players.setEnvMap(this.envs[key]);
+      if (this.envKey === key || (key === 'day' && !this.envKey)) this.players.setEnvMap(this.envs[key]);
     }, undefined, () => { this.envs[key] = null; /* keep what we have */ });
   }
 

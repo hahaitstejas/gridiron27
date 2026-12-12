@@ -1388,7 +1388,7 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Image-based light per time of day (UPDATE 6.1, research plan step 1): renderer.js `useEnvFor(time)` from `setConditions`: day = Poly
   Haven "Orlando Stadium" HDRI (stands in the helmet reflections), dusk = "Stadium 01" (sunset), night = our own lit stadium captured
   from midfield into a cube map (`captureNightEnv`: PMREM `fromScene` with the players / rings / weather hidden); cached in `envs`,
-  the outdoor "Hochsal Field" HDRI until the right one loads. Screen-space AO (GTAOPass) was tried on paper and left out: it
+  the day stadium (also the menus; Z3 dropped the old outdoor HDRI, 1.5 MB) until the right one loads. Screen-space AO (GTAOPass) was tried on paper and left out: it
   re-renders the scene (~2.6M tris) and its normal pass doesn't run our GPU skinning. Instead (Dec 2026) players darken each other up close:
   `PlayerRenderer.occluders(n)` puts each full-body figure's two nearest neighbours (within 2.4 yd) in `COL_OCC` (4 spheres: chest r 0.3,
   hips r 0.27, world space from the posed bone matrices) and the body shader multiplies its `ao` by analytic sphere occlusion (the side

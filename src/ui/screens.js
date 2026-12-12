@@ -954,7 +954,7 @@ export class Screens {
       ['Player body', 'MakeHuman base mesh and skeleton (makehumancommunity), CC0 1.0.'],
       ['Helmet', '"American Football Helmet" by Noseferrit (BlendSwap), CC0 1.0.'],
       ['Uniform reference', '"American Football Uniform" by ds89 (BlendSwap), CC0 1.0.'],
-      ['Sky lighting', '"Hochsal Field" by Greg Zaal (Poly Haven), CC0 1.0.'],
+      ['Sky lighting', '"Orlando Stadium" and "Stadium 01" (Poly Haven), CC0 1.0.'],
       ['Fabric', '"Fabric030" from ambientCG, CC0 1.0.'],
       ['Fonts', 'Oswald, Saira Condensed and the uniform fonts via Fontsource, SIL Open Font License 1.1.'],
       ['Face fitting', 'Google MediaPipe Face Landmarker (model and @mediapipe/tasks-vision), Apache License 2.0.'],

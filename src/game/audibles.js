@@ -167,6 +167,9 @@ export function cpuCoverageCall(defPlay, rng, m = null) {
     // Their best receiver on a passing down: double him now and then; corners sometimes show press and bail.
     if (m.down >= 2 && m.toGo >= 6 && rng.next() < 0.12) call = { ...call, bracket: true };
     if (call?.cover === 'press' && rng.next() < 0.25) call = { ...call, cover: 'bail' };
+    // FE8: protecting a lead in the two-minute drill (playcaller.js `prevent`) keeps everything in front: deep over the top,
+    // no squatting on routes, no press.
+    if (/prevent/i.test(defPlay.id) || (m.inTwoMinutes && m.score[1 - m.possession] - m.score[m.possession] >= 4)) call = { ...call, depth: 'over', aggr: 'conservative', cover: 'off', show: null, front: 'spread' };
   }
   return call;
 }

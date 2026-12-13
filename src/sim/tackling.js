@@ -405,6 +405,13 @@ function completeTackle(sim, d, c, o) {
       if (c.tstyle === 'lift') { c.vx = -td * 1.0; c.vz *= 0.3; c.lifted = 1; sim.emit('lift', { player: c.id, tackler: d.id }); }
       if (c.tstyle === 'sandwich') { c.vx *= 0.3; c.vz *= 0.3; }
     }
+    // GA5: at the goal line a stronger man meeting him head-on stands him up and twists him back, so he can't fall over the plane.
+    else if (front > 0.3 && c.state === 'tackled' && !c.slideSpot && (GOAL_X - c.x * sim.teamDir(c.team)) > 0 && (GOAL_X - c.x * sim.teamDir(c.team)) < 2
+      && sim.R(d, 'strength') + d.bulk * 15 - sim.R(c, 'strength') - c.bulk * 15 > 0 && sim.rng.next() < 0.6) {
+      c.fallDir = { fwd: -0.3, side: c.fallDir?.side ?? 0 }; c.reachOut = false;
+      c.vx = -sim.teamDir(c.team) * 0.6; c.vz *= 0.3;
+      sim.emit('goalStop', { player: c.id, tackler: d.id });
+    }
     // DB3: a wrap he churned all the way through (nobody came to finish it) gets the same second effort.
     // A7: a runner going downhill who is stronger than the man in front of him falls forward through the tackle for a little
     // extra (lean, pads over the ball): a soft head-on / angled tackle, not a big hit. The spot follows the fall.

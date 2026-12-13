@@ -502,7 +502,14 @@ function updateKickFlight(sim, dt) {
     const plane = (GOAL_X + 10) * sim.dir;
     if (!k.resolved && (px - plane) * (b.x - plane) <= 0) {
       k.resolved = true;
-      const good = Math.abs(b.z) < GOALPOST_HALF_WIDTH && b.y > CROSSBAR;
+      let good = Math.abs(b.z) < GOALPOST_HALF_WIDTH && b.y > CROSSBAR;
+      // DG7: a ball that reaches the plane right on an upright or the crossbar clangs off it (mostly back out: no good).
+      const onPost = Math.abs(Math.abs(b.z) - GOALPOST_HALF_WIDTH) < 0.18 && b.y > CROSSBAR - 0.1, onBar = Math.abs(b.y - CROSSBAR) < 0.15 && Math.abs(b.z) < GOALPOST_HALF_WIDTH;
+      if ((onPost || onBar) && sim.rng.next() < 0.6) {
+        good = onBar && sim.rng.next() < 0.35; // off the crossbar it sometimes drops over
+        b.vx *= good ? 0.2 : -0.25; b.vz = onPost ? -Math.sign(b.z) * (1 + sim.rng.next()) : b.vz * 0.3; b.vy = Math.min(b.vy, 0) * 0.3;
+        b.hop = 1; k.doink = true; sim.emit('fgDoink', { post: onPost });
+      }
       k.fgGood = good;
       sim.emit(good ? 'fieldGoal' : 'fgMiss', { wide: Math.abs(b.z) >= GOALPOST_HALF_WIDTH, short: b.y <= CROSSBAR });
       sim.whistle('fg');
@@ -576,7 +583,9 @@ function updateKickFlight(sim, dt) {
       let yaw = Math.atan2(b.vz, b.vx) + (point ? clamp(sim.rng.gauss(0, 0.22), -0.35, 0.35) : sim.rng.gauss(0, 0.06));
       let dy = yaw - b.line; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       yaw = b.line + clamp(dy, -0.3, 0.3);
-      const keep = point ? 0.4 + sim.rng.next() * 0.15 : 0.6 + sim.rng.next() * 0.12;
+      let keep = point ? 0.4 + sim.rng.next() * 0.15 : 0.6 + sim.rng.next() * 0.12;
+      // DC1: an end-over-end punt landing nose first sometimes checks up and kicks back toward the kicker (backspin).
+      if (k.type === 'punt' && b.bounces === 1 && point && sim.rng.next() < 0.3) { b.line += Math.PI; yaw = b.line + sim.rng.gauss(0, 0.15); keep = 0.15 + sim.rng.next() * 0.12; sim.emit('puntCheck', {}); }
       b.vx = Math.cos(yaw) * sp * keep; b.vz = Math.sin(yaw) * sp * keep;
       b.vy = Math.abs(b.vy) * (point ? 0.45 + sim.rng.next() * 0.3 : 0.2 + sim.rng.next() * 0.15);
       b.hop = point ? 1 : 0; // render: end over end on a point bounce
@@ -676,7 +685,9 @@ function catchKick(sim, p) {
   p.caughtInEZ = deep > 0;
   sim.setRunner(p, 'return');
   // Securing a kick costs a beat before the return gets going.
-  p.speedCap = 0.55; p.recoverAt = sim.t + 0.45; p.vx *= 0.4; p.vz *= 0.4;
+  // DG3: one already moving upfield at the catch takes it in stride (catch and go in one motion).
+  const inStride = -p.vx * sim.dir > 2;
+  p.speedCap = inStride ? 0.6 : 0.55; p.recoverAt = sim.t + (inStride ? 0.4 : 0.45); const keepV = inStride ? 0.55 : 0.4; p.vx *= keepV; p.vz *= keepV;
 }
 
 /** Kick play ends without a live return. */
@@ -852,4 +863,15 @@ function runSpecialAI(sim, dt) {
         break;
     }
   }
+}
+
+/** DG6: after a field goal is decided the ball carries on (the play is dead): into the net behind the posts, or down to the turf. */
+export function fgCoast(sim, dt) {
+  const b = sim.ball, k = sim.kick;
+  if (b.state !== 'kick' || k?.type !== 'fg' || sim.deadT > 1.5) return;
+  const past = (b.x - (GOAL_X + 10) * sim.dir) * sim.dir;
+  b.vy -= GRAVITY * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.spin += dt * 12;
+  if (past > 9 && b.vx * sim.dir > 0) { b.vx *= -0.1; b.vz *= 0.3; } // the net behind the posts catches it
+  if (b.y <= 0.12) { b.y = 0.12; b.vy = Math.abs(b.vy) > 1.5 ? -b.vy * 0.3 : 0; b.vx *= 0.6; b.vz *= 0.6; }
 }

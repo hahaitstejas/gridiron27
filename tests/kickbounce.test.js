@@ -26,4 +26,23 @@ describe('kick bounces', () => {
     expect(hops).toBeGreaterThan(3);
     expect(worst).toBeLessThanOrEqual(0.31);
   }, 120000);
+
+  it('fumbles stay near where they came loose (DC10)', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 7);
+    let n = 0, worst = 0;
+    for (let g = 0; g < 4; g++) {
+      const s = new GameSession({ teams: [teams[g + 2], teams[g + 14]], settings: { quarterMinutes: 6 }, humanTeam: null, seed: 70 + g, fast: true });
+      let from = null;
+      for (let t = 0; t < 3e6 && s.state !== 'over'; t++) {
+        s.tick(1 / 60, null);
+        const sim = s.sim, b = sim?.ball;
+        if (b?.state === 'loose' && !sim.kick && sim.stats.fumbleBy !== undefined) {
+          if (!from || from.sim !== sim) { from = { sim, x: b.x, z: b.z }; n++; }
+          worst = Math.max(worst, Math.hypot(b.x - from.x, b.z - from.z));
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(0);
+    expect(worst).toBeLessThan(15);
+  }, 120000);
 });

@@ -15,7 +15,7 @@ import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
-import { setupSpecialSnap, updateSpecial, newMeter } from './kicking.js';
+import { setupSpecialSnap, updateSpecial, newMeter, fgCoast } from './kicking.js';
 import { startMove } from './tackling.js';
 import { incomplete } from './passing.js';
 import { addFoul, foulRate, applyReturnFoul } from './fouls.js';
@@ -638,6 +638,7 @@ export class PlaySim {
       this.engagements.length = 0;
       resolveCollisions(this.players);
       if (b.state === 'air' || b.state === 'loose') this.updateBall(dt);
+      if (this.kick) fgCoast(this, dt);
     }
     this.syncBall();
     updateAnimations(this, dt);
@@ -736,6 +737,15 @@ export class PlaySim {
         // He dives on it (render pose 'smother': face down, curled over the ball); a short dive toward where it lay.
         best.facing = Math.atan2(b.z - best.z, b.x - best.x) || best.facing;
         best.state = 'tackled'; best.anim = 'smother'; best.animT = 0; best.smother = true; best.fallT = 0.3; best.vx *= 0.35; best.vz *= 0.35; best.fallDir = { fwd: 1, side: 0 };
+      }
+    } else if (best && bd < 0.45 && b.y < 0.6 && b.lastTouch !== best.id) {
+      // DC4: a rolling ball he doesn't get a hand on caroms off his legs, away from him (once per man).
+      b.lastTouch = best.id;
+      const sp = Math.hypot(b.vx, b.vz);
+      if (sp > 1.5) {
+        const a = Math.atan2(b.z - best.z, b.x - best.x) + this.rng.gauss(0, 0.4);
+        b.vx = Math.cos(a) * sp * 0.6 + best.vx * 0.3; b.vz = Math.sin(a) * sp * 0.6 + best.vz * 0.3; b.vy = Math.max(b.vy, 0.8 + this.rng.next());
+        b.hop = 1; this.emit('ballKicked', { player: best.id });
       }
     }
   }

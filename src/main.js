@@ -1068,6 +1068,8 @@ function soundFor(e) {
     case 'tackle': SFX.hit(Math.min(1.2, 0.35 + (e.power || 0) * 0.6)); if (sim?.result?.sack) cheer(1 - sim.offIdx, 0.6); break;
     case 'bigHit': SFX.hit(1.3); cheer(teamOf(e.tackler), 0.45); break;
     case 'brokenTackle': SFX.hit(0.6); cheer(teamOf(e.player), 0.35); break;
+    case 'ballKicked': case 'puntCheck': SFX.ballBounce(1, 0.7); break;
+    case 'fgDoink': SFX.hit(0.5); SFX.ballBounce(2, 0.8); break;
     case 'fumble': SFX.ballBounce(3, 1); cheer(sim ? 1 - sim.offIdx : 1, 0.6); break;
     case 'kick': SFX.kick(e.kind === 'fg' ? 0.9 : 1); break;
     case 'kickBlocked': SFX.hit(0.8); if (sim) cheer(1 - sim.offIdx, 0.8); break;

@@ -18,6 +18,11 @@ for (let g = 0; g < G; g++) {
     s.tick(1 / 60, null); ticks++;
     const sim = s.sim, b = sim?.ball, k = sim?.kick;
     if (SQUIB && sim?.offPlay?.type === 'kickoff' && sim.offPlay.kick !== 'onside' && sim.offPlay.kick !== 'squib' && !k?.launched) sim.offPlay = { ...sim.offPlay, kick: 'squib' };
+    // DC10: loose balls (fumbles, muffs) too: from where it came loose to where someone fell on it.
+    if (b?.state === 'loose' && !k && sim.stats.fumbleBy !== undefined) {
+      if (!cur || cur.sim !== sim || cur.style !== 'loose') { done(); cur = { sim, style: 'loose', land: { x: b.x, z: b.z, line: Math.atan2(b.vz, b.vx) } }; }
+      cur.end = { x: b.x, z: b.z }; continue;
+    }
     if (!k || !b || b.state !== 'kick') { if (cur) done(); continue; }
     if (!cur || cur.sim !== sim) { done(); cur = { sim, style: k.style || k.type }; }
     if (b.bounces > 0 && !cur.land) cur.land = { x: b.x, z: b.z, line: cur.line };

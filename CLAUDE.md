@@ -2101,3 +2101,11 @@ down 0.8 s at 0.1/s (`pancake` event, `sim.stats.pancakes` -> player stat `pan`,
 points (gating on the runner being past matters: without it games went to 29 pts). players.js `eventCues` (after `qbCues2`) shows the sim's
 trucks, hurdles (`c.hurdleT`), stiff-arm wins / losses (`c.stiffLost`), blocker knock-downs, safety wrestles (`c.ezTried`), timed dives,
 stunts (`task.stunt`) and kicker dives, plus a roll after a hard fall, a three-point stance weight shift and backpedalers' eyes on the QB.
+
+### Ball physics II (Dec 13 2026, plan DC / DG3 / DG6 / DG7)
+kicking.js: a punt whose first bounce is a point hop checks up and kicks back toward the kicker 30% of the time (`b.line` flips,
+`puntCheck`); field goals that reach the plane within 0.18 yd of an upright or 0.15 of the crossbar clang 60% (`fgDoink`: back out, or
+over the bar 35% of crossbar hits; ~0.2 a game); `fgCoast` (from play.js in the dead state) keeps a decided field goal flying into the net
+9 yd behind the posts or down to the turf. A returner already moving upfield at the catch starts quicker (`inStride`). play.js
+`updateLooseBall`: a rolling fumble that a man fails to grab caroms off his legs once per man (`ballKicked`). Render: the punt spiral
+wobbles in a crosswind, the ball shadow stays on while it rolls. `node tools/kickbounce.mjs` reports fumbles (`loose`) too.

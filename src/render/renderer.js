@@ -740,7 +740,10 @@ export class GameRenderer {
         // CK5 / CK6: kickoffs and field goals turn end over end, punts spiral nose along the flight; on the turf it tumbles with
         // its speed (a point hop flips it faster) and settles lying on its side.
         const yaw = Math.atan2(-b.vz, b.vx), sp = Math.hypot(b.vx, b.vz), st = sim.kick?.style;
-        if (!b.bounces && st === 'punt') bm.rotation.set(b.spin || 0, yaw, Math.atan2(b.vy, sp || 1), 'YZX');
+        if (!b.bounces && st === 'punt') { // DC7: a crosswind makes the spiral's nose wobble
+          const w = sim.wind || { x: 0, z: 0 }, cw = sp ? Math.min(0.35, Math.abs(w.x * b.vz - w.z * b.vx) / sp * 0.05) : 0, ph = (b.spin || 0) * 0.3;
+          bm.rotation.set(b.spin || 0, yaw + Math.cos(ph) * cw, Math.atan2(b.vy, sp || 1) + Math.sin(ph) * cw, 'YZX');
+        }
         else {
           if (this._kickT?.b !== b || this._kickT.sim !== sim) this._kickT = { b, sim, a: 0 };
           const kt = this._kickT;
@@ -779,7 +782,7 @@ export class GameRenderer {
     }
     this.ballShadow.position.x = bm.position.x;
     this.ballShadow.position.z = bm.position.z;
-    this.ballShadow.visible = bm.position.y > 0.3;
+    this.ballShadow.visible = bm.position.y > 0.3 || sim?.ball?.state === 'kick' || sim?.ball?.state === 'loose'; // DC8: rolling on the turf too
     // S11: the ball's shadow grows small, dark and sharp as it comes down (a catch cue); high up it is a big faint smudge.
     { const k = Math.min(1, bm.position.y / 7); this.ballShadow.scale.setScalar(0.7 + 1.5 * k); this.ballShadow.material.opacity = 0.62 - 0.4 * k; }
     { // S1 blobs under drawn bodies (this frame's only: between plays the array holds stale rows)

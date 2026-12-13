@@ -11,6 +11,7 @@ import { HALF_WIDTH } from '../core/constants.js';
 export const MONITOR = { x: -6, z: HALF_WIDTH + 2.9 };
 const STAFF = 32; // per team
 const PHOTOGS = 8 * 4 + 10 * 2; // four sideline stretches past the 30s, both end lines
+const DANCERS = 7; // AG6: per team, a squad at the +x end of each team area
 const BOYS = [-30, 30]; // AG7: a ball boy at each end of each team area, holding a spare ball
 
 export function buildSideline(group) {
@@ -31,7 +32,7 @@ export function buildSideline(group) {
   // hair or cap: a shell over the top of the head, with a short brim in front (cap color = instance color)
   const hairGeo = mergeGeometries([new THREE.SphereGeometry(0.128, 10, 5, 0, 6.283, 0, 1.45).scale(0.92, 1.2, 1.05).translate(0, 1.71, 0), new THREE.BoxGeometry(0.17, 0.014, 0.1).translate(0, 1.72, 0.14)]);
   const camGeo = new THREE.BoxGeometry(0.16, 0.14, 0.34).translate(0.05, 1.58, 0.24); // photographers' camera + lens
-  const N = STAFF * 2 + PHOTOGS + BOYS.length * 2;
+  const N = STAFF * 2 + PHOTOGS + BOYS.length * 2 + DANCERS * 2;
   const mk = (geo, color, n = N) => {
     const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), n);
     m.castShadow = true; m.frustumCulled = false;
@@ -49,6 +50,11 @@ export function buildSideline(group) {
     }
   }
   for (const team of [0, 1]) for (const x of BOYS) spots.push({ x, z: (team === 0 ? -1 : 1) * (HALF_WIDTH + 4.6), yaw: Math.atan2(team === 0 ? 1 : -1, 0), team, k: 3 });
+  const dancers = []; // AG6: plain team-color tops, white bottoms, pom-poms; matrices rewritten each frame in update()
+  for (const team of [0, 1]) for (let k = 0; k < DANCERS; k++) {
+    const s = team === 0 ? -1 : 1, d = { x: 36 + k * 1.1, z: s * (HALF_WIDTH + 5.5), yaw: Math.atan2(-s, 0), team, k, dn: true, i: spots.length };
+    spots.push(d); dancers.push(d);
+  }
   for (const sx of [-1, 1]) for (const s of [-1, 1]) for (let k = 0; k < 8; k++) {
     const x = sx * (31 + rnd() * 17), z = s * (HALF_WIDTH + 2.2 + rnd() * 1.2);
     spots.push({ x, z, yaw: Math.atan2(-s, -sx * 0.6), team: -1, k });
@@ -57,6 +63,9 @@ export function buildSideline(group) {
     const x = sx * (61.2 + rnd() * 1.6), z = -19 + k * 4.2 + rnd() * 1.5;
     spots.push({ x, z, yaw: Math.atan2(0, -sx), team: -1, k });
   }
+  const pomGeo = new THREE.IcosahedronGeometry(0.11, 0);
+  const poms = new THREE.InstancedMesh(pomGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), dancers.length * 2);
+  poms.frustumCulled = false; group.add(poms);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), qt = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
   let ci = 0;
   spots.forEach((p, i) => {
@@ -199,6 +208,26 @@ export function buildSideline(group) {
   const heat = new THREE.Group(); heat.add(heaters, glow, steam); heat.visible = false; group.add(heat);
   let sCur = 0, sNext = 0;
 
+  let dt0 = 0;
+  const dq = new THREE.Quaternion(), dl = new THREE.Quaternion(), de = new THREE.Euler(), dp = new THREE.Vector3(), ds = new THREE.Vector3(1, 1, 1), dm = new THREE.Matrix4(), dv = new THREE.Vector3();
+  function dance(dt, excite) {
+    dt0 += dt;
+    const e = Math.min(1, Math.max(0, (excite - 0.25) / 0.6));
+    for (const d of dancers) {
+      const ph = d.k * 0.9 + d.team * 2, beat = dt0 * (2.4 + 2.2 * e) * 3 + ph;
+      dp.set(d.x, Math.abs(Math.sin(beat)) * 0.14 * e, d.z + Math.sin(dt0 * 0.7 + ph) * 0.2 * e);
+      dq.setFromAxisAngle(up, Math.PI / 2 - d.yaw + Math.sin(beat * 0.5) * 0.25 * e);
+      dq.multiply(dl.setFromEuler(de.set(0, 0, Math.sin(beat * 0.5) * (0.04 + 0.14 * e))));
+      dm.compose(dp, dq, ds);
+      for (const mm of [shirts, pants, heads, hairs]) mm.setMatrixAt(d.i, dm);
+      for (const sd of [-1, 1]) { // pom-poms: at the hips when idle, overhead and shaking when the crowd is up
+        const up2 = 0.9 + e * (0.65 + 0.2 * Math.sin(beat * 2 + sd));
+        dm.compose(dv.set(sd * (0.3 + 0.28 * e), up2, 0.05).applyQuaternion(dq).add(dp), dq, ds);
+        poms.setMatrixAt((d.team * DANCERS + d.k) * 2 + (sd > 0 ? 1 : 0), dm);
+      }
+    }
+    for (const mm of [shirts, pants, heads, hairs, poms]) mm.instanceMatrix.needsUpdate = true;
+  }
   const col = new THREE.Color(), wind = { x: 0, z: 0 };
   const HAIR = [0x1a1512, 0x2e2118, 0x4a3524, 0x8a6a40, 0x9a9a9a, 0x0e0e0e];
   const SKIN = [0xe8c1a0, 0xc68e6a, 0x8d5a3b, 0x5b3a26, 0xf1d2b6];
@@ -207,7 +236,9 @@ export function buildSideline(group) {
     setTeams(h, a) {
       const teams = [h, a];
       spots.forEach((p, i) => {
+        const t0 = teams[p.team]; // (dancers use it)
         const r = (p.k * 7919 + i * 31) % 100 / 100;
+        if (p.dn) { shirts.setColorAt(i, col.set(t0.colors.primary)); pants.setColorAt(i, col.set(0xf2f2f2)); heads.setColorAt(i, col.set(SKIN[(p.k * 2 + p.team) % SKIN.length])); hairs.setColorAt(i, col.set(HAIR[(p.k + p.team * 3) % HAIR.length])); return; }
         if (p.team < 0) col.set(r < 0.5 ? 0x1c1d21 : r < 0.8 ? 0x4a4d55 : 0xd8d8d0); // photographers: dark gear, a few in white vests
         else { const t = teams[p.team]; col.set(r < 0.45 ? t.colors.primary : r < 0.7 ? t.colors.secondary : r < 0.85 ? 0xeeeeee : 0x8a8d94); }
         shirts.setColorAt(i, col);
@@ -217,6 +248,8 @@ export function buildSideline(group) {
         hairs.setColorAt(i, col.set(p.team >= 0 && r2 < 0.5 ? teams[p.team].colors.primary : p.team < 0 && r2 < 0.5 ? 0x15161a : HAIR[(p.k + i * 3) % HAIR.length]));
       });
       for (const m2 of [shirts, pants, heads, hairs]) m2.instanceColor.needsUpdate = true;
+      dancers.forEach((d) => poms.setColorAt((d.team * DANCERS + d.k) * 2, col.set(teams[d.team].colors.secondary)) || poms.setColorAt((d.team * DANCERS + d.k) * 2 + 1, col));
+      poms.instanceColor.needsUpdate = true;
       coolers.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
       teamProps.forEach((c, k) => c.material.color.set(teams[k].colors.primary));
     },
@@ -224,7 +257,8 @@ export function buildSideline(group) {
     setCold(on) { heat.visible = !!on; },
     setWind(x, z) { wind.x = x; wind.z = z; },
     /** Steam off the heaters (render only, Math.random is fine here); scale = pixels per yd at 1 yd for the point size. */
-    update(dt, scale) {
+    update(dt, scale, excite = 0.2) {
+      if (dt > 0) dance(dt, excite);
       if (!heat.visible || dt <= 0) return;
       steam.material.uniforms.uScale.value = scale;
       sNext -= dt;

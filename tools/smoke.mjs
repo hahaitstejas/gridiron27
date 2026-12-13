@@ -39,7 +39,7 @@ await page.screenshot({ path: `${out}/setup.png` });
 // Team Select (side menu → READY) → Game Settings (Start Game). Software GL is slow: keep pressing A until the game starts.
 for (let i = 0; i < 8 && (await state(page)).app === 'menu'; i++) { await page.keyboard.press('KeyK'); await page.waitForTimeout(1100); }
 await page.screenshot({ path: `${out}/intro.png` });
-for (let i = 0; i < 10 && (await state(page)).app === 'intro'; i++) { await page.keyboard.press('KeyK'); await page.waitForTimeout(600); } // skip the pregame intro
+for (let i = 0; i < 10 && ['intro', 'toss'].includes((await state(page)).app); i++) { await page.keyboard.press('KeyK'); await page.waitForTimeout(600); } // skip the pregame intro and the coin toss
 for (let i = 0; i < 40; i++) {
   const s = await state(page);
   if (s.app !== 'game') break;

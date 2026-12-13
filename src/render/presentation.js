@@ -297,6 +297,7 @@ export class Presentation {
     else if (mode === 'huddle') display = this.huddle(sim, m, dir, losX, ballZ, dt);
     else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt);
     else if (!mode && sim.state === 'presnap') this.spots.clear();
+    if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
     // ---- a measurement (session 'measure'): runs while the session holds 'post' ----
     const ms = this.measure;
@@ -578,6 +579,25 @@ export class Presentation {
     return out;
   }
 
+
+  /** AF10: end of the half, both teams jog to their own tunnel (home -x, away +x); `base` = what was drawn, the start spots. */
+  tunnelWalk(sim, t, base) {
+    this.disp ||= sim.players.map((p) => ({ ...p }));
+    if (!this.walkFrom) this.walkFrom = sim.players.map((p, i) => { const d = base?.[i] || this.disp[i] || p; return [d.x, d.z]; });
+    const out = [], run = Math.min(1, t / 3.4);
+    sim.players.forEach((p, i) => {
+      const d = (this.disp[i] ||= { ...p }), [fx, fz] = this.walkFrom[i];
+      const tx = (p.team === 0 ? -1 : 1) * 69.5, e = Math.min(1, Math.max(0, run - (i % 11) * 0.02));
+      const x = fx + (tx - fx) * e, z = fz * (1 - e);
+      d.px = d.x; d.pz = d.z; d.pfacing = d.facing;
+      d.vx = (x - d.x) * 60; d.vz = (z - d.z) * 60;
+      d.x = x; d.z = z; d.facing = Math.atan2(-fz, tx - fx); // toward the tunnel
+      d.anim = e > 0 && e < 1 ? 'run' : 'idle'; d.cycle = (d.cycle || 0) + (d.anim === 'run' ? 0.2 : 0);
+      d.animT = (d.animT || 0) + 1 / 60; d.state = 'active'; d.down = false;
+      out.push(d);
+    });
+    return out;
+  }
 
   // ---- E10: an injury between plays ----
   /**

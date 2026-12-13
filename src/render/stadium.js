@@ -1343,7 +1343,7 @@ export function buildStadium(renderer, home, away) {
       mistU.uTime.value = time; uCloudSh.value.y = time;
       if (twDirty && (twT += dt) > 0.4) { twT = 0; twDirty = false; twTex.needsUpdate = true; } // ~2.5 uploads a second
       if (wearDirty && (wearT += dt) > 0.25) { wearT = 0; wearDirty = false; wearTex.needsUpdate = true; } // re-upload ~4x a second
-      sideline.update(dt, scale);
+      sideline.update(dt, scale, excitement);
       airship.visible = flashK === 0 && skyline.visible;
       if (airship.visible) { const a = time * 0.012; airship.position.set(Math.cos(a) * 190, 105, Math.sin(a) * 150); airship.rotation.y = -a - Math.PI / 2; }
       crowdUniforms.uTime.value = time; windU.uTime.value = time;

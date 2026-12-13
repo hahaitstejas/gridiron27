@@ -1106,7 +1106,10 @@ function onSessionEvent(e) {
     hud.message(e, session);
     if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk()) breakCut = { t: e.kind === 'twoMinute' ? 0.5 : 1.1 };
     if (e.kind === 'half' && /half/i.test(e.text)) renderer.players.tuckAll();
-    if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) showHalftimeBoard();
+    if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) {
+      if (cutsOk() && !session.twoPlayer) { halfWalk = 3.4; renderer.presentation.walkT = 0; renderer.presentation.walkFrom = null; } // AF10: jog to the tunnels first
+      else showHalftimeBoard();
+    }
     // R12: overtime starts with its own coin toss (the E9 cut-scene; the match already decided who receives).
     if (e.kind === 'half' && /^Overtime!/.test(e.text) && cutsOk() && speed <= 1) {
       const recv = session.teams.findIndex((t) => e.text.includes(`${t.name} will receive`));
@@ -1258,6 +1261,7 @@ let animTime = 0;
 // a human freezes ~1.8 s while the camera swings around behind the new ball carrier (the field he runs at in front of him,
 // the stick turned to match), then play goes on from that frame.
 let turnFreeze = null; // { sim, t }
+let halfWalk = 0; // AF10: seconds left of the jog to the tunnels before the halftime board
 let hitSlow = null; // A12: { sim, t } a big hit's slow-motion beat
 const HIT_SLOW = 0.6; // s of real time: drops to 0.3x at once, eases back to full speed
 const slowK = () => (hitSlow ? 0.3 + 0.7 * Math.min(1, hitSlow.t / HIT_SLOW) ** 2 : 1);
@@ -1556,7 +1560,9 @@ function frameBody(now) {
     } else if (skipping) { skipping = false; session.fast = false; hud.skipCard(null); }
     if (turnFreeze && (turnFreeze.sim !== session.sim || (turnFreeze.t -= dt) <= 0)) turnFreeze = null;
     if (hitSlow && (hitSlow.sim !== session.sim || (hitSlow.t += dt) >= HIT_SLOW)) hitSlow = null;
-    const sp = turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK();
+    if (halfWalk > 0 && (halfWalk -= dt) <= 0) showHalftimeBoard();
+    if (halfWalk <= 0 && renderer.presentation.walkT != null) renderer.presentation.walkT = null;
+    const sp = turnFreeze || halfWalk > 0 ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK();
     acc += dt * sp;
     let steps = 0;
     // Events raised between ticks (a timeout from the play-call screen, audibles, the hard count) would otherwise be

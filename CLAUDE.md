@@ -2020,3 +2020,6 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Ball (renderer.js): one-frame squash at a kick, a fumble leaves from the hand, the official turns the ball in his hands; players.js:
   the carrier switches arms only away from defenders (`armShut`), `goalleap` dive at the goal line, pile bounce in `stackLift`.
 - sideline.js: a ball boy holding a ball at each end of each team area (`BOYS`).
+- Catches: back-shoulder reach (AD5), toe drag in the end-zone corners (AD9). End of half in a human game: both teams jog to their
+  tunnels for 3.4 s before the halftime board (main.js `halfWalk`, presentation.js `tunnelWalk`; the sim waits). Sideline dancers
+  (sideline.js `DANCERS` 7 a team, pom-poms, `dance(dt, excitement)` from `stadium.update`).

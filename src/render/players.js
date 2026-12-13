@@ -1560,14 +1560,17 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   const vv = Math.hypot(b.vx || 0, b.vz || 0);
   const fromBehind = !swat && !mode && vv > 1 && ((b.vx * cos + b.vz * sin) / vv) > 0.55 && lz < 0.6 && Math.hypot(p.vx, p.vz) > 3;
   const oneHand = !swat && !mode && !fromBehind && Math.abs(lx) > 1.15 && near > 0 && Math.hypot(p.vx, p.vz) > 2.5;
+  // AD5 back-shoulder: the ball comes down behind and outside him, he turns late and reaches over that shoulder with one arm.
+  const back = !swat && !mode && !fromBehind && lz < -0.35 && Math.abs(lx) > 0.35 && near > 0 && Math.hypot(p.vx, p.vz) > 2;
+  if (back) pose.twist += (lx >= 0 ? -0.45 : 0.45) * k;
   let tx = lx, ty = by / sc, tz = lz;
-  if (oneHand) pose.ballHand = lx >= 0 ? 1 : 0; // the ball goes to that hand (carryPoint / the arriving ball)
+  if (oneHand || back) pose.ballHand = lx >= 0 ? 1 : 0; // the ball goes to that hand (carryPoint / the arriving ball)
   if (fromBehind) {
     tx = lx * 0.25; ty = Math.min(by / sc, shY - 0.22); tz = 0.42;
     pose.twist += (lx >= 0 ? -0.35 : 0.35) * k; pose.head += -0.25 * k;
   }
   for (let s = 0; s < 2; s++) {
-    if ((swat || oneHand) && (s ? 1 : -1) !== (lx >= 0 ? 1 : -1)) continue; // a swat / one-hander: only the arm on the ball's side
+    if ((swat || oneHand || back) && (s ? 1 : -1) !== (lx >= 0 ? 1 : -1)) continue; // a swat / one-hander: only the arm on the ball's side
     // Two-bone IK: each hand to its side of the ball (they meet there, thumbs together). The upper arm aims at the hand
     // target minus the shoulder angle of the bend, so a ball inside arm's length is met with bent elbows, not overreached.
     const side = s ? 1 : -1, a = pose.arms[s];
@@ -2512,6 +2515,11 @@ function computePose(p, time, sim) {
       pose.arms[0].elbow = 0.32 + give * 0.25 + e * 1.0; pose.arms[1].elbow = 0.32 + give * 0.25 + e * 1.6;
       pose.arms[0].out = 0.05 - e * 0.05; pose.arms[1].out = 0.05 - e * 0.2;
       pose.head = -0.3 + e * 0.45; pose.lean = 0.12 + e * 0.25; pose.crouch = -0.05 * give * (1 - e);
+      // AD9: a catch in the end zone within 1.5 yd of the sideline / end line drags the back toe in (the sim only flags sideline taps).
+      if (Math.abs(p.x) > 50 && (26.67 - Math.abs(p.z) < 1.5 || 60 - Math.abs(p.x) < 1.5)) {
+        const d = Math.sin(Math.min(1, t / 0.3) * Math.PI);
+        pose.noGait = true; pose.legs[1].hip = -0.1 + 0.15 * d; pose.legs[1].knee = 0.3 + 0.8 * d; pose.legs[1].flat = 0;
+      }
       break;
     }
     case 'toetap': {

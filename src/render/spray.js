@@ -9,6 +9,7 @@ const KINDS = {
   turf: { cols: [[0.05, 0.05, 0.05], [0.09, 0.09, 0.08], [0.18, 0.3, 0.1]], size: 0.04, life: 0.9, up: 2.2, n: 1.8 },
   snow: { cols: [[0.95, 0.96, 1.0], [0.88, 0.9, 0.95]], size: 0.08, life: 1.1, up: 1.8, n: 2 },
   splash: { cols: [[0.86, 0.9, 0.95], [0.7, 0.78, 0.86]], size: 0.04, life: 0.5, up: 2.4, n: 0.5 }, // O14: a footstep through a puddle
+  sweat: { cols: [[0.95, 0.97, 1.0], [0.8, 0.9, 1.0]], size: 0.035, life: 0.55, up: 2.0, n: 0.6 }, // AA8: drops flicked off a helmet on a big hit
   rain: { cols: [[0.75, 0.8, 0.85], [0.6, 0.66, 0.72]], size: 0.03, life: 0.55, up: 2.6, n: 1.4 },
 };
 
@@ -75,6 +76,19 @@ export class TurfSpray {
       this.age[i] = 0; this.life[i] = K.life * (0.7 + Math.random() * 0.5); this.size[i] = K.size * (0.7 + Math.random() * 0.7);
     }
     this.count++;
+  }
+
+  /** AA8: a few bright drops off a helmet at (x, z), head height, thrown away from the hit. */
+  sweat(x, z, dx, dz) {
+    const K = KINDS.sweat;
+    for (let k = 0; k < 7; k++) {
+      const i = this.cursor; this.cursor = (this.cursor + 1) % N; const c = K.cols[k & 1];
+      this.col[i * 3] = c[0]; this.col[i * 3 + 1] = c[1]; this.col[i * 3 + 2] = c[2];
+      this.pos[i * 3] = x; this.pos[i * 3 + 1] = 1.7; this.pos[i * 3 + 2] = z;
+      this.vel[i * 3] = dx * 3 * (0.5 + Math.random()) + (Math.random() - 0.5) * 2; this.vel[i * 3 + 1] = K.up * (0.3 + Math.random());
+      this.vel[i * 3 + 2] = dz * 3 * (0.5 + Math.random()) + (Math.random() - 0.5) * 2;
+      this.age[i] = 0; this.life[i] = K.life * (0.7 + Math.random() * 0.5); this.size[i] = K.size * (0.7 + Math.random() * 0.7);
+    }
   }
 
   /** Watch the players for hard cuts (sharp change of velocity at speed) and bodies landing on the turf. */

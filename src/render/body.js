@@ -636,6 +636,10 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         if (sy < 0.034) col = mix(col, vec3(0.05), 0.85);
         else if (sy < 0.042) col *= 0.55;
         col *= 1.0 - 0.25 * smoothstep(0.4, 0.9, -sn.z) - 0.15 * smoothstep(0.5, 0.95, sn.z) * step(sy, 0.06);
+        // Laces and tongue (plan AH4): on the top of the instep a row of pale lace bars across a darker tongue.
+        float top = smoothstep(0.55, 0.85, sn.y) * smoothstep(0.052, 0.062, sy) * smoothstep(0.108, 0.098, sy);
+        col = mix(col, col * 0.6, top * 0.5);
+        col = mix(col, vec3(0.88), top * step(0.5, fract(sy * 150.0)) * 0.7);
         // Plan J4: a second accent color on the welt and up the side, and white tape wrapped over the ankle of some linemen's cleats.
         vec4 cs = tex(${COL_STYLE3});
         if (cs.r + cs.g + cs.b > 0.0) {
@@ -686,6 +690,18 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         col = mix(col, mix(skinC, vec3(0.45, 0.2, 0.2), 0.55) * 0.9, lip * 0.75 * fm);
         // Officials / coaches (no pads): the cap brim throws a soft shadow over the brow (plan AA7).
         col *= 1.0 - 0.38 * smoothstep(0.02, 0.2, flg.z < 0.01 ? st.y - 0.64 : 0.0) * fm;
+        // Coaches / officials (no pads): hair under the cap (sideburns down the temples, plan AA9) and, on some coaches, thin-framed glasses (AA6).
+        if (flg.z < 0.01) {
+          vec3 hair = h3 < 0.35 ? vec3(0.09, 0.06, 0.04) : h3 < 0.7 ? vec3(0.3, 0.3, 0.3) : vec3(0.58, 0.58, 0.56);
+          float sb = smoothstep(0.3, 0.38, abs(st.x - 0.5)) * smoothstep(0.4, 0.55, st.y) * smoothstep(0.86, 0.7, st.y);
+          col = mix(col, hair, sb * 0.8);
+          if (flg.x < 0.5 && h4 < 0.4) {
+            float gl = 0.0;
+            for (int e = 0; e < 2; e++) { vec2 gd = (st - vec2(e == 0 ? 0.31 : 0.69, 0.585)) / vec2(0.15, 0.115); gl += smoothstep(0.1, 0.0, abs(length(gd) - 1.0)); }
+            gl += smoothstep(0.012, 0.0, abs(st.y - 0.6)) * smoothstep(0.12, 0.08, abs(st.x - 0.5)); // bridge
+            col = mix(col, vec3(0.05), clamp(gl, 0.0, 1.0) * 0.75 * fm);
+          }
+        }
         col = mix(col, vec3(0.1, 0.03, 0.03), smoothstep(0.012, 0.0, abs(st.y - 0.215)) * smoothstep(0.14, 0.09, abs(st.x - 0.5)) * 0.85 * fm);
       }
       // Skin life: mottled tone, and on a painted face a flush on the cheeks, shadow under the eyes and a warmer nose tip.
@@ -1034,6 +1050,13 @@ vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
           float cell = (kind == 4 && captain) ? 5.0 : float(kind - 3);
           vec4 t = texture2D(patchTex, vec2((cell + clamp(vBody.x, 0.0, 1.0)) / 6.0, 1.0 - (row + 1.0 - clamp(vBody.y, 0.0, 1.0)) / 2.0));
           alpha = t.a; col = t.rgb;
+          if (captain && kind == 4) {
+            // Stitched edge (plan AH10): where the patch is about to end (a sample just outside it is empty) a dashed thread runs round it.
+            vec2 uo = (clamp(vBody.xy, 0.0, 1.0) - 0.5) * 1.16 + 0.5;
+            float out2 = texture2D(patchTex, vec2((cell + clamp(uo.x, 0.0, 1.0)) / 6.0, 1.0 - (row + 1.0 - clamp(uo.y, 0.0, 1.0)) / 2.0)).a;
+            float th = t.a * (1.0 - out2) * step(0.5, fract((vBody.x + vBody.y) * 34.0));
+            col = mix(col, vec3(0.92, 0.9, 0.82), th * 0.85);
+          }
         }
       } else if (nb.w > 0.5) {
         if (kind < 2) {

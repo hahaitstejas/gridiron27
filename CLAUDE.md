@@ -2007,3 +2007,16 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Poses: QB eyes through the read order, ball high stepping up, flat throwaways, defenders drive on the throw, QB cheers his TD pass, a clap
   after a drop (AD / AB8); shoulder into contact, wrap churn, ball reached forward, head snap, wet skids, ankle grab, out-of-bounds high
   step, look back near the end zone (AC); line fire-out, double-team squeeze, deeper rip, arm-over shed, screen stalk drive (W).
+
+### Batch 32 (Dec 13 2026)
+- Sim: holding on long runs (AI9, blocking.js: a blocker still engaged near a runner 8+ past the line, ~0.4 a game).
+  `node tools/fourthlog.mjs` prints trailing-in-Q4 rows (late and behind the CPU goes for it ~73%).
+- Line play (players.js `lineCues` / `accents`): two-point edges, re-set after motion, pullers look for a man, combo climb, rushers'
+  hands up at the throw, two-gap nose, blitzer timing (AE). presentation.js `BIG`: downed linemen always get a hand up, linemen walk
+  back slower with hands on hips.
+- Gear / faces (body.js `COL_STYLE5` / `COL_STYLE6`, `TEX_W` 81): hem flap, waist bunch, bicep bands (`p.look.bicep`), torn sleeves
+  after 9+ falls, blinks, face variety, coach glasses / sideburns, cleat laces, captain-patch stitching. gait.js `g.lead`: the head
+  leads a cut. spray.js `sweat` on big hits.
+- Ball (renderer.js): one-frame squash at a kick, a fumble leaves from the hand, the official turns the ball in his hands; players.js:
+  the carrier switches arms only away from defenders (`armShut`), `goalleap` dive at the goal line, pile bounce in `stackLift`.
+- sideline.js: a ball boy holding a ball at each end of each team area (`BOYS`).

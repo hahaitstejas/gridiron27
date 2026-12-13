@@ -803,7 +803,7 @@ export class PlayerRenderer {
       // picked from the two ids so a replay of the play does the same; the sim knows nothing: he is still tackled or not as before).
       const h = (this.hurdles ||= [])[i] ||= { t: -1, cd: 0, seen: -1 };
       h.cd = Math.max(0, h.cd - dt);
-      if (h.t >= 0) { h.t += dt; if (h.t > 0.6) { h.t = -1; h.cd = 3; } }
+      if (h.t >= 0) { h.t += dt; if (h.t > 0.6 || (h.goal && p.anim !== 'run')) { h.t = -1; h.cd = 3; h.goal = false; } }
       else if (h.cd <= 0 && sim.ball?.carrier === p.id && p.anim === 'run' && Math.hypot(p.vx || 0, p.vz || 0) > 5) {
         const sp = Math.hypot(p.vx, p.vz);
         for (const q of sim.players) {
@@ -812,7 +812,16 @@ export class PlayerRenderer {
           if (d > 0.5 && d < 2.4 && (dx * p.vx + dz * p.vz) / (d * sp) > 0.8 && (p.id * 7 + q.id * 13) % 3 === 0) { h.t = 0; break; }
         }
       }
-      if (h.t >= 0) { const pp = Object.create(p); pp.anim = 'hurdle'; pp.animT = h.t; p = pp; }
+      // Goal-line leap (AC9): a runner inside 2 yd of the goal line with two or more defenders packed right in front goes over the top, ball out.
+      if (h.t < 0 && h.cd <= 0 && sim.ball?.carrier === p.id && sim.ball.state === 'held' && p.anim === 'run' && p.team === sim.offIdx && !sim.kick) {
+        const gd = ((sim.dir || 1) * 50 - p.x) * (sim.dir || 1);
+        if (gd > 0.3 && gd < 2) {
+          let n = 0;
+          for (const q of sim.players) if (q.team !== p.team && q.state === 'active' && (q.x - p.x) * sim.dir > 0 && (q.x - p.x) * sim.dir < 2.4 && Math.abs(q.z - p.z) < 1.6) n++;
+          if (n >= 2) { h.t = 0; h.goal = true; }
+        }
+      }
+      if (h.t >= 0) { const pp = Object.create(p); pp.anim = h.goal ? 'goalleap' : 'hurdle'; pp.animT = h.t; p = pp; }
       // Chip and release (plan K15): the punch of a back / tight end who shoves a rusher before releasing (offense.js sets chipT).
       else if (p.chipT !== undefined && sim.t - p.chipT >= 0 && sim.t - p.chipT < 0.32) { const pp = Object.create(p); pp.anim = 'chip'; pp.animT = sim.t - p.chipT; p = pp; }
     }
@@ -1251,7 +1260,11 @@ export class PlayerRenderer {
     want = Math.min(want, 0.45);
     const cur = sk[i] || 0, k = Math.min(1, dt || 1 / 60);
     sk[i] = want > cur ? Math.min(want, cur + 4 * k) : Math.max(want, cur - 1.2 * k);
-    return sk[i];
+    // AC5: a body that has just come to rest on the pile bounces a little (damped, 0.3 s), fading with how long since it landed.
+    const bn = (this._bnc ||= []);
+    if (want > cur + 0.02) bn[i] = 0.3; else if (bn[i] > 0) bn[i] = Math.max(0, bn[i] - k);
+    const bt = 0.3 - (bn[i] || 0.3);
+    return sk[i] + (bn[i] > 0 && sk[i] > 0.03 ? 0.04 * Math.exp(-bt * 9) * Math.abs(Math.sin(bt * 20)) : 0);
   }
 
   /**
@@ -1484,11 +1497,11 @@ export class PlayerRenderer {
       if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing);
       return out;
     }
-    if (hs && p.reachOut && (p.anim === 'falling' || p.anim === 'down') && sim.ball?.carrier === p.id) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // stretched out (A8)
+    if (hs && ((p.reachOut && (p.anim === 'falling' || p.anim === 'down')) || p.anim === 'goalleap') && sim.ball?.carrier === p.id) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // stretched out (A8)
     if (hs && p.taunting) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // held out in the hand
     if (cr) {
       const st = CST.get(p), moving = st && st.s < 1 && sim.ball?.carrier === p.id;
-      const arm = moving ? st.arm : p.ballArm === -1 ? 0 : 1;
+      const arm = moving || (st && sim.ball?.carrier === p.id) ? st.arm : p.ballArm === -1 ? 0 : 1; // the picture's arm (AB7 may hold the switch back)
       if (quat) quat.copy(this.foreQ[i][moving && st.s < 0.5 ? st.from : arm]).multiply(Q_ALONG);
       if (moving) { const e = smooth01(0.15, 0.85, st.s); out.copy(cr[st.from]).lerp(cr[st.arm], e); out.y += 0.05 * Math.sin(Math.PI * e); return out; } // K13: across the chest
       return out.copy(cr[arm]);
@@ -1959,6 +1972,7 @@ function stance3(pose, p, sim, time) {
     pose.legs[0].out = pose.legs[1].out = 0.32;
     pose.arms[1].pitch = 1.5; pose.arms[1].elbow = 0.05; pose.arms[1].out = 0.02;
     pose.arms[0].pitch = 1.3; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.08;
+    pose.arms[1].twist = 0.5; pose.arms[0].twist = -0.25; // AB10: snap hand turned over the laces, the off hand along the side (fingers are part of the rigid glove)
     pose.rootY = breathe(time, p);
     return;
   }
@@ -2073,7 +2087,7 @@ function stance2(pose, p, sim, time) {
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
-const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
+const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
 const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
@@ -2807,6 +2821,12 @@ function computePose(p, time, sim) {
       pose.legs[0].hip = 0.45 * e; pose.legs[0].knee = 0.45; pose.legs[1].hip = -0.3 * e; pose.legs[1].knee = 0.3;
       break;
     }
+    case 'goalleap': { // AC9: up and over the pile, ball stretched out ahead (the arm: players.js carry block), legs tucked
+      const k = Math.min(1, t / 0.6), e = Math.sin(k * Math.PI);
+      pose.noGait = true; pose.rootY = e * 0.6; pose.lean = 0.5 * e; pose.head = -0.3 * e;
+      pose.legs[0].hip = 1.5 * e; pose.legs[0].knee = 1.6 * e; pose.legs[1].hip = 0.9 * e; pose.legs[1].knee = 1.2 * e;
+      break;
+    }
     case 'hurdle': {
       const k = Math.min(1, t / 0.6);
       pose.rootY = Math.sin(k * Math.PI) * 0.75;
@@ -3303,14 +3323,14 @@ function computePose(p, time, sim) {
   const b = sim?.ball;
   if (!qbDone && b && b.carrier === p.id && !p.noBall && b.state === 'held' && CARRY_ANIMS.has(p.anim) && p.anim !== 'slide' && p.anim !== 'smother' && p.slot !== undefined && (!(p.task?.type === 'qb_pass' && !sim.passThrown) || isScrambling(p, sim))) {
     // K13: the picture's ball arm follows the sim's after a short, visible move across the chest.
-    const bs = ballArmState(p, time, p.anim === 'run' || p.anim === 'idle');
+    const bs = ballArmState(p, time, p.anim === 'run' || p.anim === 'idle', sim && ((to) => armShut(p, sim, to)));
     const left = bs.arm === 0;
     const a = pose.arms[left ? 0 : 1];
     a.pitch = 0.55; a.elbow = 2.0; a.out = -0.2; a.twist = 0;
     pose.carryArm = bs.s < 1 ? -1 : left ? 0 : 1; // the gait's mocap leaves this arm alone (both swing while the ball moves across: offensePost)
     if (p.protect) { const l = pose.arms[left ? 1 : 0]; l.pitch = 0.75; l.elbow = 1.9; l.out = -0.35; pose.carryArm = 2; }
     // Reach (A8, sim play.js tackleCarrier): going down at the goal line / the sticks, the ball arm stretches out ahead of his head.
-    if (p.reachOut && (p.anim === 'falling' || p.anim === 'down')) { const k = p.anim === 'down' ? 1 : Math.min(1, (p.animT || 0) / 0.3); a.pitch = 0.55 + 2.35 * k; a.elbow = 2.0 - 1.85 * k; a.out = -0.2 + 0.3 * k; }
+    if ((p.reachOut && (p.anim === 'falling' || p.anim === 'down')) || p.anim === 'goalleap') { const k = p.anim === 'down' ? 1 : Math.min(1, (p.animT || 0) / 0.3); a.pitch = 0.55 + 2.35 * k; a.elbow = 2.0 - 1.85 * k; a.out = -0.2 + 0.3 * k; }
     // Taunting (LT): the ball held out at arm's length to the side, the other arm pointing back at the defense, chest up.
     if (p.taunting) {
       a.pitch = 1.05; a.elbow = 0.25; a.out = 0.75;
@@ -3784,13 +3804,23 @@ function cueState(p, time) {
   if (time !== st.last) { st.dt = Math.min(0.1, Math.max(0, time - st.last)); st.last = time; } // (a second look in the same frame keeps dt)
   return st;
 }
+/** AB7: the ball only crosses the chest in the open field: not with a defender close (1.8 yd) and never toward the side one is on (4 yd). */
+function armShut(p, sim, toArm) {
+  const s = toArm === 1 ? 1 : -1, c = Math.cos(p.facing), n = Math.sin(p.facing);
+  for (const q of sim.players) {
+    if (q.team === p.team || q.state !== 'active') continue;
+    const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz;
+    if (d2 < 3.3 || (d2 < 16 && s * (c * dz - n * dx) > 0 && c * dx + n * dz > -1)) return true;
+  }
+  return false;
+}
 /** K13: the arm the ball is visibly in. The sim flips `ballArm` instantly (outside arm, away from the sideline traffic): the picture
  *  waits until the flip has held 0.25 s, then takes 0.45 s to move the ball across the chest (st.s 0..1, st.from -> st.arm). */
-function ballArmState(p, time, carrying) {
+function ballArmState(p, time, carrying, shut) {
   const st = cueState(p, time), want = p.ballArm === -1 ? 0 : 1;
   if (!carrying) { st.arm = want; st.s = 1; st.wantT = 0; return st; }
   if (st.s < 1) st.s = Math.min(1, st.s + st.dt / 0.45);
-  else if (want !== st.arm) { st.wantT += st.dt; if (st.wantT > 0.25) { st.from = st.arm; st.arm = want; st.s = 0; st.wantT = 0; } }
+  else if (want !== st.arm) { st.wantT = shut && shut(want) ? 0 : st.wantT + st.dt; if (st.wantT > 0.25) { st.from = st.arm; st.arm = want; st.s = 0; st.wantT = 0; } }
   else st.wantT = 0;
   return st;
 }
@@ -4182,7 +4212,7 @@ function qbCarriage(pose, p, sim, time) {
 }
 
 // Includes going down and getting up: a tackled runner keeps the ball cradled (drawn in his hand), so it never looks loose.
-const CARRY_ANIMS = new Set(['smother', 'drive', 'trip', 'stagger', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
+const CARRY_ANIMS = new Set(['smother', 'drive', 'trip', 'stagger', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'goalleap', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
 
 /** Per-player gear, stable by number: visors on ~35% (more for skill players), towels on QBs and some skill players. */
 function gearOf(p) {

@@ -103,6 +103,7 @@ export class Gait {
       // curve look like a motorcycle tipping over.
       const kr = 1 - Math.exp(-dt * 5);
       g.roll += (Math.max(-0.3, Math.min(0.3, -yawRate * sp * 0.017)) - g.roll) * kr;
+      g.lead = (g.lead || 0) + (Math.max(-0.6, Math.min(0.6, yawRate * 0.1)) - (g.lead || 0)) * k; // AA5: eyes lead a cut (the head turns into it a beat before the shoulders)
       g.sp = sp; g.f = f; g.vx = vx; g.vz = vz;
     }
     const want = !pose.noGait && GAIT_ANIMS.has(p.anim) && Math.abs(pose.rootPitch) < 0.3 && p.state !== 'down' && p.state !== 'tackled' ? 1 : 0;
@@ -221,6 +222,7 @@ export class Gait {
       while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
       if (Math.abs(a) < 2.4) target = Math.max(-1.05, Math.min(1.05, a));
     }
+    target = Math.max(-1.05, Math.min(1.05, target + (g.lead || 0)));
     g.headYaw += (target - g.headYaw) * Math.min(1, dt * 6);
     pose.headYaw = g.headYaw;
   }

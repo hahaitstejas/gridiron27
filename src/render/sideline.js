@@ -11,6 +11,7 @@ import { HALF_WIDTH } from '../core/constants.js';
 export const MONITOR = { x: -6, z: HALF_WIDTH + 2.9 };
 const STAFF = 32; // per team
 const PHOTOGS = 8 * 4 + 10 * 2; // four sideline stretches past the 30s, both end lines
+const BOYS = [-30, 30]; // AG7: a ball boy at each end of each team area, holding a spare ball
 
 export function buildSideline(group) {
   let seed = 4242;
@@ -30,7 +31,7 @@ export function buildSideline(group) {
   // hair or cap: a shell over the top of the head, with a short brim in front (cap color = instance color)
   const hairGeo = mergeGeometries([new THREE.SphereGeometry(0.128, 10, 5, 0, 6.283, 0, 1.45).scale(0.92, 1.2, 1.05).translate(0, 1.71, 0), new THREE.BoxGeometry(0.17, 0.014, 0.1).translate(0, 1.72, 0.14)]);
   const camGeo = new THREE.BoxGeometry(0.16, 0.14, 0.34).translate(0.05, 1.58, 0.24); // photographers' camera + lens
-  const N = STAFF * 2 + PHOTOGS;
+  const N = STAFF * 2 + PHOTOGS + BOYS.length * 2;
   const mk = (geo, color, n = N) => {
     const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), n);
     m.castShadow = true; m.frustumCulled = false;
@@ -47,6 +48,7 @@ export function buildSideline(group) {
       spots.push({ x, z, yaw: Math.atan2(-s, (rnd() - 0.5) * 0.8), team, k });
     }
   }
+  for (const team of [0, 1]) for (const x of BOYS) spots.push({ x, z: (team === 0 ? -1 : 1) * (HALF_WIDTH + 4.6), yaw: Math.atan2(team === 0 ? 1 : -1, 0), team, k: 3 });
   for (const sx of [-1, 1]) for (const s of [-1, 1]) for (let k = 0; k < 8; k++) {
     const x = sx * (31 + rnd() * 17), z = s * (HALF_WIDTH + 2.2 + rnd() * 1.2);
     spots.push({ x, z, yaw: Math.atan2(-s, -sx * 0.6), team: -1, k });
@@ -102,6 +104,10 @@ export function buildSideline(group) {
     put(new THREE.CylinderGeometry(0.075, 0.065, 0.85, 5), 0x1e1f24, x, 0.43, z, ry);
     put(new THREE.SphereGeometry(0.12, 7, 5), 0xc68e6a, x, 1.7, z, ry);
   };
+  for (const team of [0, 1]) for (const x of BOYS) { // the ball boys' footballs, held at the chest
+    const s = team === 0 ? -1 : 1;
+    put(new THREE.SphereGeometry(0.1, 8, 6).scale(1.5, 1, 1), 0x6b3a1e, x, 1.08, s * (HALF_WIDTH + 4.6) - s * 0.24, 0);
+  }
   const tripodCam = (x, z, ry) => { // legs, head, a shoulder-style broadcast camera with a lens hood, and the operator behind it
     const c = Math.cos(ry), sn = Math.sin(ry);
     for (let k = 0; k < 3; k++) {

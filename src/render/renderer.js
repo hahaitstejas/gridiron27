@@ -34,6 +34,7 @@ const TIME_LOOKS = {
 /** Owns the WebGL renderer, scene, lights and all visual sub-systems. */
 const _fxv = new THREE.Vector3(), _fxs = new THREE.Vector3();
 const _bm = new THREE.Matrix4();
+const _X = new THREE.Vector3(1, 0, 0);
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis along the forearm
 
 export class GameRenderer {
@@ -650,6 +651,7 @@ export class GameRenderer {
     // Ball
     const b = sim.ball;
     const bm = this.ball;
+    bm.scale.set(1, 1, 1);
     if ((b.state === 'held' || b.state === 'presnap') && b.carrier >= 0) {
       const cp = sim.players[b.carrier];
       if (b.state === 'presnap') { bm.position.set(b.x, 0.12, b.z); bm.rotation.set(0, Math.PI - cp.facing, 0); this._snapFrom = { sim, x: b.x, y: 0.12, z: b.z, q: bm.quaternion.clone() }; }
@@ -680,6 +682,7 @@ export class GameRenderer {
           const qc = bm.quaternion.clone(), qt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0).applyQuaternion(sf.q), (1 - k) * Math.PI * 0.5);
           bm.quaternion.copy(sf.q).premultiply(qt).slerp(qc, k);
         }
+        (this._heldAt ||= new THREE.Vector3()).copy(bm.position); this._heldT = time; // AB5: where the hands had it
       }
     } else {
       if (this._held) this._held.id = -1;
@@ -703,6 +706,14 @@ export class GameRenderer {
         } else off.multiplyScalar(Math.exp(-dt * 12));
       } else off.multiplyScalar(Math.exp(-dt * 12));
       if (b.state === 'air' || b.state === 'loose') bm.position.add(off); else off.set(0, 0, 0);
+      // AB5: a fumble starts from the hands, not from the sim's spot: the gap closes over ~0.2 s so the ball squirts out along its own flight.
+      const fo = (this._fumOff ||= new THREE.Vector3());
+      if (b.state === 'loose' && this._heldAt && time - this._heldT < 0.2) fo.copy(this._heldAt).sub(bm.position).clampLength(0, 2);
+      else fo.multiplyScalar(Math.exp(-dt * 12));
+      if (b.state !== 'loose') { this._heldAt = null; fo.set(0, 0, 0); } else bm.position.add(fo);
+      if (b.state === 'loose') this._heldAt = null;
+      // AB4: at foot contact the ball squashes along its long axis for two frames.
+      if (b.state === 'kick' && b.t < 0.035) bm.scale.set(0.84, 1.1, 1.1);
       if (b.state === 'air' && b.wobble < 0) bm.rotation.set(0, Math.atan2(-b.vz, b.vx), (b.spin || 0) * 0.45, 'YZX'); // B7: tipped / dropped: end over end
       else if (b.state === 'loose') bm.rotation.set(b.tumble ?? b.spin ?? 0, Math.atan2(-b.vz, b.vx), (b.tumble ?? b.spin ?? 0) * 0.6, 'YZX'); // end over end
       else if (b.state === 'air' || b.state === 'snap') {
@@ -729,7 +740,7 @@ export class GameRenderer {
     if (this.tee.visible) { this.tee.position.set(ta.x, 0, ta.z); this.tee.rotation.y = ta.dir > 0 ? 0 : Math.PI; }
     if (pr?.ballAt) {
       const k = pr.ballAt.ref, ri = sim.players.length + (k ?? 0), cr = k !== undefined && players.cradle[ri];
-      if (cr) bm.position.copy(cr[1]), bm.quaternion.copy(players.foreQ[ri][1]).multiply(Q_ALONG); // an official carrying it to the spot
+      if (cr) bm.position.copy(cr[1]), bm.quaternion.copy(players.foreQ[ri][1]).multiply(Q_ALONG).multiply(this._q.setFromAxisAngle(_X, time * 2.6 + Math.sin(time * 1.3) * 0.5)); // an official carrying it to the spot, turning it in his hands (AB9)
       else bm.position.set(pr.ballAt.x, 0.12, pr.ballAt.z), bm.rotation.set(0, 0, 0); // spotted for the next play
     }
     this.ballShadow.position.x = bm.position.x;

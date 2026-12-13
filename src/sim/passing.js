@@ -167,7 +167,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
   const stare = rec && !sim.humanTeams?.includes(qb.team) ? clamp((72 - sim.R(qb, 'awareness')) / 20, 0, 1) : 0;
   for (const d of sim.players) {
     if (d.team === sim.possTeam) continue;
-    d.ballReactAt = sim.t + reactionDelay(sim, d) * (stare && (d.slot === 'FS' || d.slot === 'SS') ? 1 - 0.4 * stare : 1);
+    d.ballReactAt = sim.t + reactionDelay(sim, d) * (stare && (d.slot === 'FS' || d.slot === 'SS' || d.task?.zone === 'mid_robber') ? /* FE1: the robber too */ 1 - 0.4 * stare : 1);
   }
 }
 

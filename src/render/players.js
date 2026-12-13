@@ -3689,6 +3689,13 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
       a.pitch *= 1 + 0.55 * w; a.elbow += (1.45 - a.elbow) * 0.4 * w;
     }
     const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
+    const sEdge = Math.abs(p.z) - (26.67 - 1.6);
+    if (sEdge > 0 && sp > 6 && Math.abs(fx) > 0.85 && !p.diving) { // FB5: tight-roping the sideline: leans back toward the field, free arm out for balance
+      const w = Math.min(1, sEdge / 1.1);
+      pose.rootRoll += 0.16 * w * Math.sign(fx * Math.sign(p.z)); // same sign as the gait's bank into a turn toward the field
+      if (pose.carryArm === 0 || pose.carryArm === 1) { const a = pose.arms[1 - pose.carryArm]; a.out += 0.55 * w; a.pitch *= 1 - 0.4 * w; }
+      pose.head -= 0.12 * w; // eyes down at the line
+    }
     if (near < 1.4 && near > 0.3 && sp > 3 && (nx * fx + nz * fz) / near > 0.5) { // AC1: drops the shoulder (on the side of the hit) into contact
       const w = Math.min(1, (1.4 - near) / 0.9), side = Math.sign(-fz * nx + fx * nz) || 1;
       pose.lean += 0.3 * w; pose.crouch -= 0.07 * w; pose.twist = (pose.twist || 0) + side * 0.3 * w; pose.head -= 0.15 * w;

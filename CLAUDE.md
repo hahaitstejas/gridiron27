@@ -2023,3 +2023,15 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Catches: back-shoulder reach (AD5), toe drag in the end-zone corners (AD9). End of half in a human game: both teams jog to their
   tunnels for 3.4 s before the halftime board (main.js `halfWalk`, presentation.js `tunnelWalk`; the sim waits). Sideline dancers
   (sideline.js `DANCERS` 7 a team, pom-poms, `dance(dt, excitement)` from `stadium.update`).
+
+### Batch 33 (Dec 13 2026, docs/plan-2026-12-15-next100d.md)
+- Stadium: wet goalpost pads (`paintPad`, darker with puddles), orange 20 / 10 / G wall markers (one atlas draw), phone lights in calm
+  night crowds (crowd shader `uPhone`), wet seat treads (`uSeatWet`), lamps flicker on in a night intro (`renderer.lampsOn(t)`).
+- Camera: replay angle Defense (behind the defense); camera shake only on big hits (0.5) and tackles past power 0.85 (cap 0.25);
+  deep passes pin the shot less (`focus.air.deep`).
+- Sim: a missed pass-rush move may be followed by a different one after 0.7 s (blocking.js `d.rushFail`, once, +0.08); the CPU QB
+  pump-fakes once on out-and-up / zig routes (qb.js, `pumpFake` exported from human.js); tired offensive lines false-start more
+  (penalties.js `legs`); punts landing inside the 15 fair-catch with cover men within 12 yds (kicking.js).
+- Poses (players.js, render only): `backCues` (backs), `dbCues` (DBs / backers), `kickCues` (special teams), `lineCues2` (stance rock,
+  kick slide, club, beaten blocker lunge, goal-line stance...). Uniforms IV (body.js): number shading over the pads, folded sock cuffs
+  (`p.look.cuff`), sleeves ride up, rain cling, snow streaks on the pants, glove stains on linemen; halftime halves the dirt.

@@ -302,8 +302,10 @@ function stunts(sim) {
   const ok = (d) => d && d.task?.type === 'rush' && !d.task.blitz && !sim.isHumanControlled(d);
   if (!ok(e) || !ok(t)) return;
   const el = sim.toLocal(e.x, e.z).lat, tl = sim.toLocal(t.x, t.z).lat;
-  t.task.stunt = { crash: true, lat: el }; // lat = the lane he is heading for
-  e.task.stunt = { crash: false, lat: tl };
+  // FE9: an aware pair runs it tighter (the crash and the loop come sooner, AWR 50 = 1, 90 = 0.84).
+  const k = 1.2 - 0.002 * (sim.R(e, 'awareness') + sim.R(t, 'awareness'));
+  t.task.stunt = { crash: true, lat: el, k }; // lat = the lane he is heading for
+  e.task.stunt = { crash: false, lat: tl, k };
   e.noEngageT = 0.55;
 }
 
@@ -497,7 +499,7 @@ function rush(sim, p) {
   }
   // CE2 stunt: crash into the partner's lane first, then the looper comes free behind him.
   const st = p.task.stunt;
-  if (st && sim.t < (st.crash ? 0.4 : 0.6)) { const w = sim.toWorld(st.crash ? 0.8 : 0.3, st.lat); tx = w.x; tz = w.z; }
+  if (st && sim.t < (st.crash ? 0.4 : 0.6) * st.k) { const w = sim.toWorld(st.crash ? 0.8 : 0.3, st.lat); tx = w.x; tz = w.z; }
   // Bootleg fake: the end on the boot side crashes on the run fake for a beat (the point of a naked boot); aware ends bite less.
   const bt = sim.offPlay.boot;
   if (bt && sim.offPlay.pa && goal === qb && !p.task.blitz && Math.sign(sim.toLocal(p.x, p.z).lat) === bt

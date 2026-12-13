@@ -1128,6 +1128,10 @@ function onSessionEvent(e) {
       const d = e.drive;
       hud.stripNote(d.team, 'DRIVE', `${d.plays} PLAY${d.plays === 1 ? '' : 'S'}   ${d.yards} YDS   ${clockText(d.secs)}   ${String(d.result).toUpperCase()}`, 6.5);
     }
+    if (e.kind === 'turnover' && gfxOk()) { // BF9: turnover margin over the team that has the ball now
+      const mt = session.match, t = mt.possession, tv = mt.stats.team, d = tv[1 - t].turnovers - tv[t].turnovers;
+      hud.stripNote(t, 'TURNOVER MARGIN', `${d > 0 ? '+' : ''}${d} TODAY`, 5);
+    }
     if (e.kind === 'twoMinute' && gfxOk()) { // X10: both teams' timeouts left
       const mt = session.match;
       for (const i of [1, 0]) hud.stripNote(i, 'TWO-MINUTE WARNING', `${mt.timeouts[i]} TIMEOUT${mt.timeouts[i] === 1 ? '' : 'S'} LEFT`, 6);

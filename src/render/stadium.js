@@ -519,12 +519,12 @@ export function buildStadium(renderer, home, away) {
   // Seats take a dark tint of the home team's color (set in setTeams), so every stadium looks like home.
   const standMat = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
   // Seat treads in the seat color, darker risers (so the rows read), concrete stair aisles with light step edges, dark tunnels.
-  const uStandDim = { value: 1 };
+  const uStandDim = { value: 1 }, uSeatWet = { value: 0 }; // AQ5: rain soaks the seats
   standMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uDim = uStandDim;
+    sh.uniforms.uDim = uStandDim; sh.uniforms.uWet = uSeatWet;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW; varying vec3 vSN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSW = position; vSN = normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW; varying vec3 vSN; uniform float uDim;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW; varying vec3 vSN; uniform float uDim; uniform float uWet;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float side = step(abs(vSW.x) - ${WALL_X.toFixed(1)}, abs(vSW.z) - ${WALL_Z.toFixed(1)}); // 1 on the long sides
         float along = mix(vSW.z, vSW.x, side);
@@ -537,7 +537,10 @@ export function buildStadium(renderer, home, away) {
         vec3 stair = concrete * mix(0.7, 1.0, tread);
         stair = mix(stair, vec3(0.85, 0.82, 0.62) * uDim, (1.0 - tread) * step(0.82, fract(row))); // painted step edge
         diffuseColor.rgb = mix(seat, stair, aisle);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), tunnel * (1.0 - aisle));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), tunnel * (1.0 - aisle));
+        diffuseColor.rgb *= 1.0 - 0.3 * uWet; // soaked seats and concrete go darker`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(0.035, 0.042, 0.055) * uWet * uDim * step(0.5, vSN.y); // a faint cool sheen on wet treads`);
   };
   // One merged mesh, ordered long sides / +x end / -x end, so a draw range hides the -x end (horseshoe) with no extra draw call.
   const idxN = (a) => a.reduce((n, g) => n + g.index.count, 0);
@@ -1316,7 +1319,7 @@ export function buildStadium(renderer, home, away) {
     },
     /** Surface + weather for the wear look: artificial turf wears lightly (scuffs), rain / snow mud makes it dark and wet. */
     /** O14: puddles on / off (k 0..1) and the sky color they mirror. Built once, on the first wet game. */
-    setPuddles(k, sky) { padWet = k; paintPad(); if (k > 0 && !pdBuilt) buildPuddles(); uPud.value = k; if (sky) uPudSky.value.copy(sky); },
+    setPuddles(k, sky) { padWet = k; paintPad(); uSeatWet.value = k; if (k > 0 && !pdBuilt) buildPuddles(); uPud.value = k; if (sky) uPudSky.value.copy(sky); },
     /** O14: how much standing water is at world (x, z), 0..1 (0 when it's dry); the splash code asks. */
     puddleAt(x, z) {
       if (uPud.value <= 0 || !pdBuilt || Math.abs(z) > 26.6 || Math.abs(x) > 59) return 0;

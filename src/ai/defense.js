@@ -623,7 +623,8 @@ function spy(sim, p) {
 function pursue(sim, p, dt) {
   const c = sim.carrier();
   if (!c) { stop(p); return; }
-  if (sim.t < p.task.at) {
+  // CC8: a man who just shed a block (noEngageT is 1.0 at the shed) reads nothing: he goes straight at the runner.
+  if (sim.t < p.task.at && !(p.noEngageT > 0.6)) {
     // Still reading: drift with current momentum.
     p.desired.x = p.vx * 0.9; p.desired.z = p.vz * 0.9;
     return;
@@ -656,6 +657,11 @@ function pursue(sim, p, dt) {
   const k = ahead && !headOn ? 1.15 : headOn ? 0.85 : clamp(0.55 + awr * 0.0055, 0.55, 1.05);
   let tx = c.x + c.vx * ti * k, tz = c.z + c.vz * ti * k;
   if (p.task.lane !== undefined && dist > 6) tz = tz * 0.6 + (c.z + p.task.lane) * 0.4;
+  // CC9 contain: an edge man outside the runner stays outside him until the runner is past the line.
+  const off = p.z - c.z;
+  if ((p.slot === 'LE' || p.slot === 'RE' || p.slot === 'LOLB' || p.slot === 'ROLB') && sim.ballLiveRun && Math.abs(off) > 0.5 && sim.toLocal(c.x, c.z).down < 0.5) {
+    tz = c.z + Math.sign(off) * Math.max(Math.abs(tz - c.z), 1.2);
+  }
   seek(p, tx, tz, 1, 0.05);
   if (sim.isHumanControlled(p)) return;
   // Occasional dive at an escaping runner, or a big hit head-on.

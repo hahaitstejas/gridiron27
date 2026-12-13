@@ -48,6 +48,16 @@ export function carrierAI(sim, p, dt) {
   const outK = out ? (closest < 4.5 ? 1.0 : Math.abs(p.z) > 18 ? 0.35 : 0) : 0;
   // Protecting a lead late: stay in bounds so the clock keeps running.
   const stayIn = sim.cfg.clockIn && ours;
+  // CB7 cutback: most close pursuers are on one side and running faster that way than he is: they are overrunning, so cut back.
+  let cutSide = 0;
+  {
+    let n = 0, sum = 0, fast = 0;
+    for (const d of opp) {
+      if (Math.hypot(d.x - p.x, d.z - p.z) > 8) continue;
+      n++; sum += Math.sign(d.z - p.z); fast += (d.vz - p.vz) * Math.sign(d.z - p.z) > 1 ? 1 : 0;
+    }
+    if (n >= 3 && Math.abs(sum) >= n * 0.7 && fast >= n * 0.5) cutSide = Math.sign(sum);
+  }
   let bestA = base, bestS = -1e9, keepS = -1e9;
   for (const a0 of ANGLES) {
     const a = base + a0;
@@ -66,6 +76,7 @@ export function carrierAI(sim, p, dt) {
       if (Math.abs(pz) > HALF_WIDTH - 1) s += out && Math.sign(pz) === side ? 0.4 : -(1.5 + (Math.abs(pz) - HALF_WIDTH + 1));
       else if (stayIn && Math.abs(pz) > HALF_WIDTH - 3.5) s -= 0.5;
     }
+    if (cutSide && dz * cutSide < 0) s += Math.min(0.2, -dz * cutSide * 0.3); // small: a bigger pull made runs too easy (29 pts)
     if (outK) s += dz * side * outK;
     if (t.lastA !== undefined) s -= Math.abs(a - t.lastA) * 0.25;
     // A called return (left / right): early on, the returner heads for that side's lane.

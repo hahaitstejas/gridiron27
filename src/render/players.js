@@ -220,6 +220,11 @@ export class PlayerRenderer {
     this.ring2 = this.ring.clone();
     this.ring2.material = hexMat(hexTex('#ff9a2f', ['#ffcf5a', '#ffe7a8']));
     scene.add(this.ring2);
+    // CH8: a tiny energy bar beside the controlled player's ring (one draw), only once he's below 85%, green to red.
+    const eg = new THREE.PlaneGeometry(0.12, 1.2); eg.translate(0, 0.6, 0);
+    this.energyBar = new THREE.Mesh(eg, new THREE.MeshBasicMaterial({ color: 0x3dff6e, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
+    this.energyBar.rotation.x = -Math.PI / 2; this.energyBar.position.y = 0.04; this.energyBar.renderOrder = 3; this.energyBar.visible = false;
+    scene.add(this.energyBar);
     // Pulse ring: flashes under whoever ends up with the ball on a pass (team-colored), so it's clear who caught it.
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
     this.pulse.rotation.x = -Math.PI / 2;
@@ -774,7 +779,16 @@ export class PlayerRenderer {
       // The body can be drawn off its sim spot (a tackler wrapped onto the pile, a gang tackler): the ring sits under the body.
       if (at && at.frame === this.frameNo) { ring.position.x = at.x; ring.position.z = at.z; }
       else { ring.position.x = cp.px + (cp.x - cp.px) * alpha; ring.position.z = cp.pz + (cp.z - cp.pz) * alpha; }
+      if (i === 0) {
+        const e = sim.players[ids[0]]?.energy, bar = this.energyBar;
+        bar.visible = e !== undefined && e < 0.85;
+        if (bar.visible) {
+          bar.position.set(ring.position.x + 1.1, 0.04, ring.position.z + 0.6); bar.scale.y = Math.max(0.05, e);
+          bar.material.color.setHSL(Math.max(0, e - 0.2) * 0.4, 1, 0.5);
+        }
+      }
     });
+    if (!ids.length || !(ids[0] >= 0)) this.energyBar.visible = false;
   }
 
   /** Flash a team-colored ring under player `id` (catch = offense color, interception = defense color). */
@@ -961,6 +975,7 @@ export class PlayerRenderer {
       // intended receiver reach with both hands; defenders play through the receiver with one arm (the nearer one).
       reachForBall(pose, p, b, x, z, f, sc, wide, alpha, p.team === sim.players[b.intended].team ? 'catch' : 'swat', jump || !!sim.offPlay?.hail);
     }
+    if (!official && p.anim === 'catch' && (p.animT || 0) < 0.45) catchStyle(pose, p, sim, x, z, alpha);
     // Stiff-arm (Dec 2026): the punching arm finds the nearest tackler in front and locks out on his shoulder pad (two-bone IK;
     // bent when he's inside arm's length), instead of punching the air at a fixed angle.
     if (!official && p.anim === 'stiffarm') stiffArmAim(pose, p, sim, x, z, f, sc, wide, alpha);
@@ -1497,9 +1512,13 @@ export class PlayerRenderer {
     if (hs && p.anim === 'throw' && !pumping) { if (quat) quat.copy(this.foreQ[i][1]).multiply(Q_ALONG); return out.copy(hs[1]); }
     const bh = this.ballHand?.[i] ?? -1;
     if (hs && bh >= 0) { if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing); return out.copy(hs[bh]); }
+    if (hs && p.anim === 'catch' && p.oneHandArm >= 0 && (p.animT || 0) < 0.45) { if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing); return out.copy(hs[p.oneHandArm]); } // CD4: in the catching hand
     if (hs && twoHands) {
       // Between the hands, the ball crosswise to the body (as a passer holds it at the chest, or a catcher secures it).
-      out.copy(hs[0]).add(hs[1]).multiplyScalar(0.5);
+      // Between the hands; with the hands spread (a pick's arms flung up) it stays in the higher hand instead of the air between them.
+      const sp = hs[0].distanceTo(hs[1]);
+      if (sp > 0.5) { const hi = hs[0].y >= hs[1].y ? 0 : 1; out.copy(hs[1 - hi]).sub(hs[hi]).multiplyScalar(0.15 / sp).add(hs[hi]); }
+      else out.copy(hs[0]).add(hs[1]).multiplyScalar(0.5);
       if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing);
       return out;
     }
@@ -1593,6 +1612,27 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   }
   // Eyes on the ball.
   pose.head += (-Math.max(-0.6, Math.min(0.9, Math.atan2(by / sc - shY - 0.2, Math.hypot(lx, lz)))) - pose.head) * k; // negative = up
+}
+
+/** CD4 / CD5 / CD6 (render only, the first ~0.4 s after a catch): a one-handed grab keeps one arm out and up; a body catch traps the
+ *  ball against the chest (arms low and in, folded over it); a catch with a defender within 2 yd tucks in and brings a knee up. */
+function catchStyle(pose, p, sim, x, z, alpha) {
+  const w = Math.max(0, 1 - (p.animT || 0) / 0.45);
+  if (p.oneHandArm >= 0) {
+    const a = pose.arms[p.oneHandArm];
+    a.pitch += (-2.5 - a.pitch) * w; a.out += ((p.oneHandArm ? 0.45 : -0.45) - a.out) * w; a.elbow += (0.15 - a.elbow) * w;
+  } else if (p.bodyCatch) {
+    for (const a of pose.arms) { a.pitch += (0.75 - a.pitch) * w; a.out += (0 - a.out) * w; a.elbow += (1.9 - a.elbow) * w; }
+    pose.lean += 0.22 * w; pose.head += 0.2 * w; // chest folds over the ball
+  }
+  if (p.toeTap) return;
+  for (const q of sim.players) {
+    if (q.team === p.team || q.state === 'down') continue;
+    if (Math.hypot(q.x - p.x, q.z - p.z) >= 2) continue;
+    pose.lean += 0.12 * w; pose.legs[1].hip += 0.9 * w; pose.legs[1].knee += 1.3 * w; // knee up, shoulders tucked
+    for (const a of pose.arms) a.elbow += (1.6 - a.elbow) * w * 0.6;
+    break;
+  }
 }
 
 /** Stiff-arm aim: the free arm's hand onto the nearest opponent's near shoulder pad (render only). */

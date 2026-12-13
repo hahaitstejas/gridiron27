@@ -2085,3 +2085,12 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Render: players.js `qbCues2` (step-up hitch, goal-line jump pass, look-off in the windup, tuck before a sack, linemen shove after the
   whistle), push-pull on the bull rush; presentation.js: the flagged team's head coach is frustrated, reserves throw their arms up
   while a 25+ yd pass is in the air.
+- Tackles / pursuit (plan CA-CC): trucks throw the tackler back (`truck`), hurdles over a front diver (`hurdle`, `c.hurdleT`), stiff-arm
+  `stiffWin` / `stiffLose` (`c.stiffLost`), a safety-wrestle escape (`safetyWrestle`), cutback lanes vs overrunning pursuit (carrier.js:
+  kept small, +0.2), shed-and-tackle (no reaction delay 0.4 s after a shed), edge contain on runs (defense.js). tacklemix counts them.
+- Catches (plan CD): one-handed grabs (CTH 85+, `r.oneHandArm`, the ball in that hand), body catches (CTH < 65, `r.bodyCatch`), a
+  knee-up tuck with a defender close (players.js `catchStyle`), a late defender swipes the hands (`swipe`, passing.js). CH8: a thin
+  energy bar by the controlled player's ring under 85% energy (`players.energyBar`).
+- Ball in spread hands: `carryPoint` keeps it 0.15 yd from the higher hand when the hands are 0.5+ apart (pick poses read 0.6 off);
+  anim-qa prints `far from hand by anim`. A blocker thrown to goes back to his own task (offense.js `catchBall`: the bot crashed on a
+  route task with no points).

@@ -616,7 +616,7 @@ function route(sim, p) {
     seek(p, sp.x, clamp(sp.z + az * 0.8, sp.z - 2, sp.z + 2), 0.4, 1);
     return;
   }
-  const target = t.pts[t.idx];
+  const target = t.pts?.[t.idx];
   if (!target) { t.done = true; stop(p); return; }
   const dx = target.x - p.x, dz = target.z - p.z;
   const d = Math.hypot(dx, dz);
@@ -644,7 +644,7 @@ function route(sim, p) {
 
 function catchBall(sim, p) {
   const b = sim.ball;
-  if (b.state !== 'air' || !b.target) { p.task.type = 'route'; return; }
+  if (b.state !== 'air' || !b.target) { p.task.type = p.task.pts ? 'route' : (p.task.prevType || 'route'); if (!p.task.pts && p.task.type === 'route') p.task.done = true; return; } // a blocker thrown to goes back to his own task
   // Time the run to meet the ball: arrive as it does, settle under it if early.
   const dx = b.target.x - p.x, dz = b.target.z - p.z;
   const d = Math.hypot(dx, dz);

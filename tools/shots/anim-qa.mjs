@@ -58,7 +58,9 @@ await pg.evaluate(() => {
       const c = sim.players[bl.carrier], hs = P.hands[bl.carrier];
       if (hs && !(c.state === 'tackled' || c.state === 'down') && !(c.task?.type === 'qb_pass' && !sim.passThrown)) {
         const bp = r.ball.position;
-        M.hand[rep ? 'replay' : 'live'].push(Math.min(hs[0].distanceTo(bp), hs[1].distanceTo(bp)));
+        const dd = Math.min(hs[0].distanceTo(bp), hs[1].distanceTo(bp));
+        M.hand[rep ? 'replay' : 'live'].push(dd);
+        if (dd > 0.45) { const k = (rep ? 'R:' : '') + c.anim; (M.far ||= {})[k] = (M.far[k] || 0) + 1; } // which poses hold the ball away from the hands
       }
     }
   };
@@ -80,6 +82,7 @@ const slide = sum(m.slide) / Math.max(1, m.slideN) * 1000, clip = sum(m.clip) / 
 console.log(`Q2 foot slide: ${sum(m.slide)} / ${m.slideN} planted foot-frames = ${slide.toFixed(1)} per 1000 (max ${T.SLIDE_MAX}); worst: ${top(m.slide)}`);
 console.log(`Q3 clipping: ${sum(m.clip)} / ${m.clipN} pair-frames = ${clip.toFixed(1)} per 1000 (max ${T.CLIP_MAX}); worst: ${top(m.clip)}`);
 const st = (a) => (a.length ? `n=${a.length} median ${q(a, 0.5).toFixed(3)} p95 ${q(a, 0.95).toFixed(3)} max ${Math.max(...a).toFixed(3)}` : 'n=0');
+console.log('Q4 far from hand by anim:', JSON.stringify(m.far || {}));
 console.log(`Q4 ball to hand, live:   ${st(m.hand.live)}\nQ4 ball to hand, replay: ${st(m.hand.replay)} (${m.replays} replays opened; p95 max ${T.HAND_P95} yd)`);
 const fails = [];
 if (slide > T.SLIDE_MAX) fails.push('foot slide');

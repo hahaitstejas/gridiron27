@@ -413,13 +413,20 @@ function resolveCatch(sim, reach, late = false) {
     const pJar = clamp(0.05 + (sim.R(hitter, 'hitPower') - (sim.R(r, 'catching') + sim.R(r, 'carrying')) / 2) * 0.004 + (hClose - 6) * 0.006, 0, 0.3) * (ct === 'possession' ? 0.6 : 1);
     jarred = rng.next() < pJar;
   }
+  // CD7: a defender who gets there as the ball does (inside 0.8 yd) sometimes swipes at the hands instead of the body.
+  const swiped = catchRoll < pCatch && !jarred && !!hitter && hd < 0.8 && !rc.dive && rng.next() < 0.04 + sim.R(hitter, 'coverage') * 0.0006;
   // CD2: a contested catch can bobble; a second grab roll decides it (the miss branch below shows it as a tip / drop).
   let bobbled = false;
-  if (catchRoll < pCatch && !jarred && contest > 0.15 && rng.next() < 0.07) {
+  if (catchRoll < pCatch && !jarred && !swiped && contest > 0.15 && rng.next() < 0.07) {
     sim.emit('bobble', { player: r.id });
     bobbled = rng.next() >= pCatch * 0.8;
   }
-  if (catchRoll < pCatch && !jarred && !bobbled) {
+  if (catchRoll < pCatch && !jarred && !swiped && !bobbled) {
+    // CD4 / CD5 (render flags): an off-target ball for a CTH 85+ receiver is rarely taken one-handed; a low-CTH receiver
+    // without a defender on him traps it against the chest.
+    const oneH = rc.d > 0.9 && sim.R(r, 'catching') >= 85 && rng.next() < 0.2;
+    r.oneHandArm = oneH ? (((b.x - r.x) * Math.sin(r.facing) - (b.z - r.z) * Math.cos(r.facing)) >= 0 ? 1 : 0) : -1; // the arm on the ball's side
+    r.bodyCatch = sim.R(r, 'catching') < 65 && contest < 0.1 && !oneH;
     if (sure > 0.05 && catchRoll >= pCatch - sure) sim.emit('trait', { player: r.id, trait: 'sureHands' });
     sim.stats.receiver = r.id;
     sim.stats.catchX = r.x; sim.stats.catchZ = r.z;
@@ -439,8 +446,9 @@ function resolveCatch(sim, reach, late = false) {
   } else {
     // In traffic the miss is the defender's doing: he gets a hand in and knocks it away (a breakup, same odds); a clean
     // miss is a drop (the ball pops off the receiver's hands).
-    let breaker = jarred ? hitter : null, bd = 1.3;
+    let breaker = jarred || swiped ? hitter : null, bd = 1.3;
     if (jarred) sim.emit('jarred', { player: r.id, by: hitter.id });
+    else if (swiped) sim.emit('swipe', { player: r.id, by: hitter.id });
     else if (contest > 0.12 || bobbled) for (const d of sim.players) {
       if (d.team === sim.possTeam || d.state !== 'active' || d.engagement) continue;
       const dd = Math.hypot(d.x - r.x, d.z - r.z);

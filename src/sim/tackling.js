@@ -206,22 +206,34 @@ export function attemptTackle(sim, d, c, air) {
   }
 
   let knockDown = false;
-  let bigHit = false;
+  let bigHit = false, stiff = false;
   const brokenBy = c.move?.type;
   // A juke only helps once he's cut (planted in front of a tackler he's a sitting duck).
   if (moveActive(c, 'juke') && front > -0.1 && c.move.t >= 0.1) p *= 1 - (0.22 + sim.R(c, 'agility') * 0.0025) + sim.R(d, 'awareness') * 0.001;
   else if (moveActive(c, 'spin') && front > -0.4) p *= 1 - (0.15 + sim.R(c, 'agility') * 0.0025);
   else if (moveActive(c, 'stiffarm') && front > -0.3) {
+    stiff = true;
     p *= 1 - clamp(0.15 + (sim.R(c, 'strength') * 0.5 + btk * 0.5 - tak * 0.4) * 0.004, 0.1, 0.55);
     knockDown = true;
   } else if (moveActive(c, 'truck') && front > 0.2) {
     const atk = sim.R(c, 'strength') * 0.5 + btk * 0.5 + c.bulk * 15;
     const def = tak * 0.5 + sim.R(d, 'strength') * 0.5 + d.bulk * 15;
-    if (atk - def + rng.gauss(0, 10) > 0) { p = 0; knockDown = true; } else { p = 0.97; bigHit = true; }
+    if (atk - def + rng.gauss(0, 10) > 0) {
+      p = 0; knockDown = true;
+      // CB3: he runs the tackler over: knocked down backward, away from the runner.
+      d.vx = -rx * 3; d.vz = -rz * 3;
+      sim.emit('truck', { player: c.id, tackler: d.id });
+    } else { p = 0.97; bigHit = true; }
   } else if (air) {
     p = moveActive(d, 'tackle_dive') ? 0.05 : p + 0.08;
   }
-  if (moveActive(d, 'tackle_dive')) p += 0.05;
+  if (moveActive(d, 'tackle_dive')) {
+    p += 0.05;
+    // CB4: a nimble runner meeting a diver head-on hops him; the render shows it from c.hurdleT.
+    if (front > 0.5 && !c.move && sim.R(c, 'agility') >= 80 && rng.next() < 0.25) {
+      p = 0.03; c.hurdleT = sim.t; sim.emit('hurdle', { player: c.id, tackler: d.id });
+    }
+  }
   // CH4: a human's dive timed with the runner 0.8-1.4 yd away gets a bonus; one thrown from past 2.2 yd is a whiff dive.
   if (d.move?.timed) p += 0.1; else if (d.move?.early) p -= 0.12;
   if (sim.stats.catchX != null && sim.stats.receiver === c.id) p += 0.04; // Y1: trims run-after-catch (median YAC was 5+ yds)
@@ -240,7 +252,12 @@ export function attemptTackle(sim, d, c, air) {
   // Traits: an Enforcer wraps up (and hits harder), a Bruiser shrugs off arm tackles.
   const enf = has(d, 'enforcer') ? 0.07 : 0, bru = has(c, 'bruiser') && !d.engagement ? 0.08 : 0;
   p = clamp(p + enf - bru, 0.04, 0.97);
-  const tRoll = rng.next();
+  let tRoll = rng.next();
+  // CA9: caught within a yard of his own goal line, the runner wrestles the safety once (~30% he squirms clear).
+  if (tRoll < p && !c.ezTried && c.task?.type !== 'qb_pass' && c.x * sim.teamDir(c.team) < -49 && c.x * sim.teamDir(c.team) > -51.5) {
+    c.ezTried = true;
+    if (rng.next() < 0.3) { tRoll = 1; sim.emit('safetyWrestle', { player: c.id, tackler: d.id }); }
+  }
   if (enf && tRoll < p && tRoll >= p - enf) sim.emit('trait', { player: d.id, trait: 'enforcer' });
   if (bru && tRoll >= p && tRoll < p + bru) sim.emit('trait', { player: c.id, trait: 'bruiser' });
   if (enf && !bigHit && cSpeedHit(c, d) > 6) bigHit = true;
@@ -252,6 +269,7 @@ export function attemptTackle(sim, d, c, air) {
     // One place picks how he goes down (tackleStyle.js, plan A0). Wrap-up and drive (A1): a tackle that isn't a big hit,
     // a dive or from behind at speed may become a wrap: the tackler hangs on and the runner churns forward for a beat
     // (strength and break tackle against the tackler's strength and tackling); a second defender finishes it.
+    if (stiff) { sim.emit('stiffLose', { player: c.id, tackler: d.id }); c.stiffLost = sim.t; c.speedCap = Math.min(c.speedCap, 0.8); }
     const sit = tackleSituation(sim, d, c, o);
     const wrapOk = canWrap(sim, d, c, o, air);
     let drive = 0, wrapP = 0;
@@ -266,6 +284,7 @@ export function attemptTackle(sim, d, c, air) {
     completeTackle(sim, d, c, o);
   } else {
     // Broken tackle.
+    if (stiff) sim.emit('stiffWin', { player: c.id, tackler: d.id }); // knockDown below sends him stumbling back
     if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
       d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
       d.move = null;

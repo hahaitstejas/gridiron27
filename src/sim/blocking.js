@@ -90,7 +90,36 @@ export function updateBlocking(sim, dt) {
     }
   }
 
+  runCombos(sim);
   for (const e of [...sim.engagements]) updateEngagement(sim, e, dt);
+}
+
+const LB_POS = new Set(['MLB', 'OLB']);
+/**
+ * FD2 / FD9: zone runs: a guard / center with nobody on him helps his neighbour on a down lineman (a combo), then climbs to
+ * the backer once he flows within 3.5 yds (or after 0.35 s), so the double team never holds both men on one defender.
+ */
+function runCombos(sim) {
+  if (sim.kick || sim.offPlay.run?.scheme !== 'zone') return;
+  for (const e of sim.engagements) {
+    for (const h of [...e.helpers]) {
+      if (!h.task?.combo) continue;
+      const lb = sim.players.find((q) => q.team !== h.team && LB_POS.has(q.pos) && q.state === 'active' && !q.engagement && Math.hypot(q.x - h.x, q.z - h.z) < 3.5);
+      if (!lb && e.t < 0.35) continue;
+      e.helpers.splice(e.helpers.indexOf(h), 1);
+      h.engagement = null; h.task.combo = false; h.task.climbed = true;
+      if (lb) h.task.target = lb.id;
+    }
+  }
+  if (sim.t > 0.8) return;
+  for (const b of sim.players) {
+    if (!canBlock(sim, b) || b.task.type !== 'run_block' || b.task.pull || b.task.climbed || !(b.slot === 'LG' || b.slot === 'C' || b.slot === 'RG')) continue;
+    for (const e of sim.engagements) {
+      if (e.mode !== 'run' || e.helpers.length || (e.d.pos !== 'DT' && e.d.pos !== 'DE') || Math.hypot(e.d.x - b.x, e.d.z - b.z) > ENGAGE_DIST) continue;
+      e.helpers.push(b); b.engagement = e; b.task.combo = true;
+      break;
+    }
+  }
 }
 
 function updateEngagement(sim, e, dt) {

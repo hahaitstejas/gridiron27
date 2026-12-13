@@ -141,7 +141,7 @@ function updateEngagement(sim, e, dt) {
   // Power contest.
   const dPow = (pass ? sim.R(d, 'passRush') : sim.R(d, 'blockShed')) * 0.6 + sim.R(d, 'strength') * 0.4 + d.bulk * 6;
   let bPow = (pass ? sim.R(b, 'passBlock') : sim.R(b, 'runBlock')) * 0.6 + sim.R(b, 'strength') * 0.4 + b.bulk * 6;
-  for (const h of e.helpers) bPow += ((pass ? sim.R(h, 'passBlock') : sim.R(h, 'runBlock')) * 0.6 + sim.R(h, 'strength') * 0.4) * 0.55;
+  for (const h of e.helpers) bPow += ((pass ? sim.R(h, 'passBlock') : sim.R(h, 'runBlock')) * 0.6 + sim.R(h, 'strength') * 0.4) * (h.task?.combo ? 0.3 : 0.55); // a zone combo is a chip on the way to the backer
   // A user who keeps working (stick held) gets a little extra leverage.
   // Brick Wall linemen hold up in pass protection.
   const diff = dPow - bPow + frontBonus(sim, d, pass) + rng.gauss(0, 4) + (d.userActive && sim.isHumanControlled(d) ? 5 : 0) - (pass && has(b, 'brickWall') ? 6 : 0)
@@ -227,6 +227,12 @@ function updateEngagement(sim, e, dt) {
   if (b.task?.type === 'stalk' && carrier) rate *= Math.abs(carrier.z - b.z) < 10 ? 0.8 : 1.4;
   if (b.task?.type === 'kr_block') rate *= sim.ball.state === 'kick' ? (sim.kick?.type === 'punt' ? 2 : 3) : 8; // coverage fights through return blocks (vises hold gunners a bit longer)
   if (pass && sim.isHumanControlled(d) && d.userActive) rate *= 1.25; // a human working his rush: a bit more push
+  // FD1: a fast edge against a slower tackle: the tackle oversets to stop the outside speed and the rusher counters inside (once a rep).
+  if (pass && !sim.kick && !e.ctr && e.t > 0.75 && (b.slot === 'LT' || b.slot === 'RT') && !e.helpers.length && !sim.isHumanControlled(d)) {
+    e.ctr = true;
+    const edge = sim.R(d, 'speed') - sim.R(b, 'agility') - 18;
+    if (edge > 0 && rng.next() < Math.min(0.12, edge * 0.008)) { sim.emit('counterInside', { d: d.id, b: b.id }); shed(sim, e, gx, gz, 'spin'); return; }
+  }
   if (e.t > 0.5 && rng.next() < rate * dt) shed(sim, e, gx, gz);
 }
 

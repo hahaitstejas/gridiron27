@@ -4637,7 +4637,13 @@ function backCues(pose, p, sim, time, lower) {
     const t = blockTarget(p, sim, 1.7);
     lerp('cut', t && !['DE', 'DT'].includes(t.pos) ? 1 : 0, 10);
     if (st.cut > 0.02) { if (lower) { pose.crouch -= 0.2 * st.cut; pose.lean += 0.35 * st.cut; } else for (const a of pose.arms) mixArm(a, 0.7, 0.9, 0.25, st.cut * 0.7); }
-  }
+    // EF7: no one yet: his set, knees bent, hands up at the chest, eyes inside on the backers
+    lerp('pset', !t && sim.state === 'live' && Math.hypot(p.vx, p.vz) < 2 ? 1 : 0, 6);
+    if (st.pset > 0.02) {
+      if (lower) { pose.crouch -= 0.12 * st.pset; pose.lean += 0.12 * st.pset; }
+      else { for (const a of pose.arms) mixArm(a, 0.95, 1.6, 0.1, st.pset * 0.8); pose.headYaw = (pose.headYaw || 0) - Math.sign(relTo(p, sim.ball.x, sim.ball.z) || 1) * 0.25 * st.pset; } // headYaw + = his left (lx = -sin(rel))
+    }
+  } else if (st.pset) st.pset = 0;
   // AK10: a checkdown caught and turned upfield: the plant foot digs in, hips swing round
   if (holder && back && sim.passThrown) { if (st.ckT === undefined) st.ckT = time; } else if (!holder) st.ckT = undefined;
   const ck = st.ckT !== undefined ? 1 - smooth01(0.1, 0.4, time - st.ckT) : 0;

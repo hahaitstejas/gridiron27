@@ -50,10 +50,14 @@ export const TOSS_T = 5.8; // long enough to read the result
 export const TOSS_FLIP = 1.25; // the referee's hand flicks (the coin leaves ~0.3 s later and is back in his hand TOSS_LAND)
 export const TOSS_UP = TOSS_FLIP + 0.28;
 export const TOSS_LAND = TOSS_UP + 1.05;
-export function tossShot(t) {
+export function tossShot(t, ot = false) {
   const k = ease(Math.min(1, t / TOSS_T));
   // follow the coin up a little while it is in the air
   const air = t > TOSS_UP && t < TOSS_LAND ? Math.sin(((t - TOSS_UP) / (TOSS_LAND - TOSS_UP)) * Math.PI) : 0;
   // looking low keeps the three of them above the lower-third card
-  return { pos: [lerp(-1.4, 0.6, k), 1.35 + air * 0.25, lerp(-7.6, -6.0, k)], look: [0, 0.15 + air * 0.9, 0] };
+  const pos = [lerp(-1.4, 0.6, k), 1.35 + air * 0.25, lerp(-7.6, -6.0, k)], look = [0, 0.15 + air * 0.9, 0];
+  if (!ot) return { pos, look };
+  // AF5: overtime opens on a slow crane high over midfield that sinks into the toss before the coin goes up
+  const c = ease(Math.min(1, t / 1.6)), hi = [-16 + t * 3, 13, -18];
+  return { pos: pos.map((v, i) => lerp(hi[i], v, c)), look };
 }

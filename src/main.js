@@ -483,7 +483,7 @@ function startToss() {
   const sim = introLineup(session);
   if (!sim) { tossInfo = null; return; }
   app = 'toss';
-  toss = { t: 0, sim, caption: false };
+  toss = { t: 0, sim, caption: false, ot: /OVERTIME/.test(tossInfo.title || '') };
   hud.hideAll(); hud.quickstart(false);
   hud.intro({ title: tossInfo.title || 'COIN TOSS', home: tossInfo.home, away: tossInfo.away, recs: tossInfo.recs, sub: tossInfo.sub });
   for (const e of document.querySelectorAll('.in-shield')) e.remove(); // the package badge stood over the referee
@@ -1665,7 +1665,7 @@ function frameBody(now) {
       const w = tossInfo?.winner, nm = w === undefined ? '' : `${session.teams[w].city} ${session.teams[w].name}`;
       hud.introCaption(nm && tossInfo.what ? `${nm} win the toss and ${tossInfo.what}` : nm ? `${nm} win the toss` : null);
     }
-    const sh = tossShot(toss.t);
+    const sh = tossShot(toss.t, toss.ot);
     renderer.renderShot(dt, sh.pos, sh.look, 0.4);
   } else if (app === 'replay' && replay) {
     renderer.drawSim(replay.player.ghost, replay.alpha ?? 0, animTime);

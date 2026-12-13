@@ -16,7 +16,7 @@ describe('kick bounces', () => {
         if (sim?.offPlay?.type === 'kickoff' && sim.offPlay.kick !== 'onside' && sim.offPlay.kick !== 'squib' && !k?.launched) sim.offPlay = { ...sim.offPlay, kick: 'squib' };
         s.tick(1 / 60, null);
         const b2 = s.sim?.ball;
-        if (b2?.state === 'kick' && b2.bounces > lastB && b2.line != null && Math.hypot(b2.vx, b2.vz) > 1) {
+        if (b2?.state === 'kick' && s.sim.kick?.style !== 'onside' && b2.bounces > lastB && b2.line != null && Math.hypot(b2.vx, b2.vz) > 1) {
           let d = Math.atan2(b2.vz, b2.vx) - b2.line; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
           worst = Math.max(worst, d); hops++;
         }

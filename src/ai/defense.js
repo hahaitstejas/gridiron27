@@ -631,7 +631,9 @@ function spy(sim, p) {
   const qb = sim.bySlot(sim.offIdx, 'QB');
   if (!qb) return stop(p);
   if (sim.ballLiveRun) { p.task = { type: 'pursue', at: sim.t }; return; }
-  const l = sim.toLocal(qb.x, qb.z);
+  // FE4: he mirrors where the QB was a beat ago (a lag that shrinks with awareness), so a quick QB can get a step on a slow-reading spy.
+  const lag = 0.35 * (1 - sim.R(p, 'awareness') / 100);
+  const l = sim.toLocal(qb.x - qb.vx * lag, qb.z - qb.vz * lag);
   const w = sim.toWorld(Math.max(4, l.down + 6), l.lat);
   seek(p, w.x, w.z, 0.8, 1);
   p.face = { x: qb.x, z: qb.z };

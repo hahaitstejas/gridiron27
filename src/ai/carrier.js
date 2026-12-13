@@ -120,10 +120,12 @@ function aiMoves(sim, p) {
       sim.emit('deadLeg', { player: p.id, defender: d.id });
       return;
     }
-    if (!sim.rng.chance(0.3)) return;
+    // EC9: one man to beat in space (second level, nobody else near): backs try a move more and lean on the juke.
+    const space = sim.toLocal(p.x, p.z).down > 5 && !sim.players.some((o) => o !== d && o.team === d.team && o.state === 'active' && Math.hypot(o.x - p.x, o.z - p.z) < 5);
+    if (!sim.rng.chance(space ? 0.42 : 0.3)) return;
     const agi = sim.R(p, 'agility'), str = sim.R(p, 'strength'), btk = sim.R(p, 'breakTackle');
     const choice = sim.rng.weighted(
-      [['juke', agi * 0.7], ['spin', agi * 0.6], ['stiffarm', str * 0.8], ['truck', (str + btk) / 2 * (0.4 + p.bulk)]],
+      [['juke', agi * (space ? 1.05 : 0.7)], ['spin', agi * 0.6], ['stiffarm', str * 0.8], ['truck', (str + btk) / 2 * (0.4 + p.bulk)]],
       (c) => c[1] - 40,
     )[0];
     const side = Math.sign(-fz * dx + fx * dz) || 1; // which side the defender is on

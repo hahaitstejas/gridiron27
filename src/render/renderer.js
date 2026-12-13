@@ -287,7 +287,7 @@ export class GameRenderer {
     const wx = c.wind?.x || 0, wz = c.wind?.z || 0;
     sky.uDrift.value.set(0.004 + wx * 0.0015, 0.0015 + wz * 0.0015); // slow drift along the wind
     this.setLensRain?.(c.type === 'rain' ? 1 : 0); // F10: droplets on the lens in rain games
-    this.stadium.lampMat.color.set(look.lamps);
+    this.stadium.lampMat.color.set(look.lamps); this._lampBase = this.stadium.lampMat.color.clone(); this._night = c.time === 'night';
     this.stadium.glow.material.opacity = c.time === 'night' ? 0.9 : c.time === 'dusk' ? 0.55 : 0;
     this.stadium.snow.visible = c.type === 'snow';
     this.stadium.setDim?.(look.dim ?? 1);
@@ -501,6 +501,14 @@ export class GameRenderer {
   setLensRain(k = 0) {
     this._lensK = Math.max(0, Math.min(1, +k || 0));
     if (this.lens) { this.lens.uniforms.uStr.value = this._lensK; this.lens.enabled = this._lensK > 0 && this.quality !== 'low'; }
+  }
+
+  /** AQ1: at night the light banks flicker on over the first second of the intro (k = intro time in s; >= 1.2 = fully on). */
+  lampsOn(t) {
+    if (!this._night || !this._lampBase) return;
+    const k = t >= 1.2 ? 1 : Math.min(1, t / 1.0) * (Math.sin(t * 47) > -0.2 || t > 0.9 ? 1 : 0.25);
+    this.stadium.lampMat.color.copy(this._lampBase).multiplyScalar(k);
+    this.stadium.glow.material.opacity = 0.9 * k;
   }
 
   /** Graphics quality: 'high' (post + bloom), 'medium' (post, no bloom), 'low' (no post, lower pixel ratio cap). */

@@ -528,7 +528,7 @@ function introLineup(s) {
 
 function endIntro() {
   intro = null;
-  renderer.presentation.introT = null;
+  renderer.presentation.introT = null; renderer.lampsOn(99); // skipped early: lights full on
   hud.introCaption(null);
   hud.introCard(null);
   hud.lineupCard(null);
@@ -1625,7 +1625,7 @@ function frameBody(now) {
     if (isim) renderer.drawSim(isim, alpha, animTime, session); else renderer.hidePlayers();
     renderer.lines.set(null, null);
     renderer.setAim(null);
-    renderer.presentation.introT = intro.t;
+    renderer.presentation.introT = intro.t; renderer.lampsOn(intro.t);
     const coach = renderer.presentation.bench?.find((b) => b.coach && b.team === 0) || null;
     const sh = introShot(intro.t, isim ? isim.losX : m.xOf(m.possession, 35), m.dirOf(m.possession), coach);
     const shot = shotAt(intro.t);

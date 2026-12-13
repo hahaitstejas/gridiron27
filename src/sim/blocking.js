@@ -206,11 +206,14 @@ export const RUSH_MOVES = {
 
 export function passRushMove(sim, d, type) {
   const e = d.engagement;
-  if (!e || e.d !== d || (d.rushMoveCd || 0) > sim.t) return;
+  // AI4: after a missed move a different one (the counter) comes back sooner than the same move again, and a bit better.
+  const counter = d.rushFail && d.rushFail.type !== type && sim.t - d.rushFail.t >= 0.7 && sim.t - d.rushFail.t < 2.5;
+  if (!e || e.d !== d || ((d.rushMoveCd || 0) > sim.t && !counter)) return;
+  d.rushFail = null;
   const mv = RUSH_MOVES[type] || RUSH_MOVES.swim;
   const edge = mv.atk(sim, d) - mv.def(sim, e.b) + (has(d, 'edgeBender') ? 10 : 0) - (has(e.b, 'brickWall') ? 8 : 0);
   // Quick get-off (a move early in the rep) helps; each extra blocker hurts.
-  const p = Math.max(0.12, Math.min(0.85, 0.2 + edge * 0.013 + (e.t < 1 ? 0.06 : 0) - e.helpers.length * 0.18));
+  const p = Math.max(0.12, Math.min(0.85, 0.2 + edge * 0.013 + (e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) - e.helpers.length * 0.18));
   sim.emit('rushMove', { player: d.id, kind: type });
   d.moveVis = { kind: type, t: sim.t, side: d.id % 2 ? 1 : -1, tried: true }; // render-only: the attempt shows even if it fails
   const qb = sim.bySlot(sim.offIdx, 'QB');
@@ -230,6 +233,7 @@ export function passRushMove(sim, d, type) {
   } else {
     // A missed move costs ground (a failed spin most of all).
     d.rushMoveCd = sim.t + 1.8;
+    if (!counter) d.rushFail = { type, t: sim.t }; // one counter per miss
     e.bal -= type === 'spin' ? 10 : 6;
   }
 }

@@ -942,6 +942,7 @@ export class PlayerRenderer {
     if (!official) this.locoPost(i, p, sim, pose, time);
     if (!official) offensePost(pose, p, sim, time);
     if (!official) offenseCues(pose, p, sim, time, false); // K7 / K9 / K10 / K16 / K17: shoulders, arms, head
+    if (!official && !p.coach) backCues(pose, p, sim, time, false); // AK / AL: backs and receivers, upper body
     if (p.glove > 0.02) gloveFix(pose, p.glove, p.animT, p.id);
     // A jump ball: a pass with a man from each side within 1.5 yd of where it comes down (both go up for it).
     const jump = b && b.state === 'air' && b.target && !b.resolved && b.kind !== 'throwaway' && sim.players[b.intended]
@@ -1827,6 +1828,72 @@ function defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time) {
       pose.lean += 0.22 * w; pose.crouch -= 0.06 * w; pose.twist += -Math.sign(lx || 1) * 0.25 * w * punch; pose.head += 0.25 * w;
     }
   }
+  dbCues(pose, p, sim, loc, time, defending, c);
+}
+
+const BACK_SLOTS = new Set(['LCB', 'RCB', 'NB', 'DB']);
+const LEAD_SLOTS = new Set(['FB', 'HB', 'RB', 'TE', 'Y']);
+/**
+ * Defensive backs and linebackers (render only, plan AM2-AM7 / AM9), small layers over the live pose: corner bail, LB read steps,
+ * zone heads on the QB, trail technique, a robber on a crosser, a backer taking on a lead blocker, pointing out motion.
+ */
+function dbCues(pose, p, sim, loc, time, defending, carrier) {
+  if (!defending || sim.isKick || BRACE_NO.has(p.anim)) return;
+  const live = sim.state === 'live', t = sim.t || 0, tt = p.task?.type, b = sim.ball, eg = p.engagement;
+  const side = Math.sign(p.z) || 1, vdown = -(p.vx || 0) * (sim.dir || 1); // vdown > 0 = coming up toward the line
+  const isLB = LB_SLOTS.has(p.slot), isDB = BACK_SLOTS.has(p.slot), isS = SAFE_SLOTS.has(p.slot);
+  // AM9: the middle backer / a safety points out the man in motion before the snap
+  if (sim.state === 'presnap' && sim.motion && (p.slot === 'MLB' || isS)) {
+    const m = sim.players[sim.motion.id];
+    if (m && m.team !== p.team) { const [lx, lz] = loc(m); pointArm(pose, lx >= 0 ? 1 : 0, lx, 0.05, Math.max(0.3, lz), 0.1, 0.9); pose.headYaw = (pose.headYaw || 0) + Math.sign(lx || 1) * 0.45; }
+  }
+  if (!live) return;
+  // AM2: a corner or nickel who bails (running back off the line) opens his hips toward the sideline and turns his head to the receiver
+  if (isDB && t < 0.9 && vdown < -1.2 && !eg) {
+    const w = Math.min(1, t / 0.15) * Math.min(1, (0.9 - t) / 0.3);
+    pose.twist += side * 0.45 * w; pose.rootRoll += side * 0.05 * w; pose.crouch -= 0.05 * w; pose.headYaw = (pose.headYaw || 0) - side * 0.35 * w;
+  }
+  // AM3: linebacker read steps: a short step up (run) or a settling drop (pass) in the first half second
+  if (isLB && t < 0.5 && !eg && tt !== 'rush' && tt !== 'blitz') {
+    const w = Math.min(1, t / 0.1) * Math.min(1, (0.5 - t) / 0.2), run = sim.offPlay?.type === 'run';
+    pose.lean += (run ? 0.12 : -0.05) * w; pose.crouch += (run ? -0.04 : 0.02) * w; pose.head += (run ? 0.05 : -0.05) * w;
+  }
+  const qb = b?.state === 'held' && sim.players[b.carrier];
+  // AM4: a zone defender keeps his eyes on the QB while his feet work to the landmark
+  if (tt === 'zone' && !eg && qb && qb.team !== p.team && qb.slot === 'QB') {
+    const [lx, lz] = loc(qb);
+    pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, Math.atan2(lx, Math.abs(lz) + 0.5))) * Math.min(1, t / 0.4);
+  }
+  // AM5: trail technique: a man defender a step behind his receiver, head and near hand on the receiver's hands
+  if (tt === 'man' && !eg && b?.state === 'held' && t > 0.6) {
+    const r = sim.players[p.task.target];
+    if (r && r.team !== p.team) {
+      const [lx, lz, d] = loc(r);
+      if (lz > 0.3 && d < 3) {
+        const w = Math.min(1, (3 - d) / 1.2) * 0.8, s = lx >= 0 ? 1 : 0;
+        pose.headYaw = (pose.headYaw || 0) + Math.sign(lx || 1) * 0.4 * w; pose.head -= 0.1 * w; pose.lean += 0.06 * w;
+        pointArm(pose, s, lx * 0.6, 0, Math.max(0.5, lz), 0.5, w * 0.6);
+      }
+    }
+  }
+  // AM6: a robber: a safety coming downhill on a receiver crossing in front of him, chest forward, arms wide to wrap
+  if (isS && vdown > 2 && !eg && qb) {
+    for (const q of sim.players) {
+      if (q.team === p.team || q.state !== 'active' || q.task?.type !== 'route' || Math.abs(q.vz || 0) < 3) continue;
+      const [, lz, d] = loc(q);
+      if (lz > 0 && d < 6) {
+        const w = Math.min(1, (6 - d) / 3);
+        pose.lean += 0.25 * w; pose.crouch -= 0.08 * w; pose.head -= 0.1 * w;
+        for (const a of pose.arms) { lerpTo(a, 'out', 0.55, w); lerpTo(a, 'elbow', 0.7, w); lerpTo(a, 'pitch', 0.8, w); }
+        break;
+      }
+    }
+  }
+  // AM7: a linebacker meeting a lead blocker (back / tight end) takes him on with the outside shoulder, inside arm free to fill
+  if (isLB && eg && eg.d === p && eg.b && LEAD_SLOTS.has(eg.b.slot) && sim.offPlay?.type === 'run') {
+    const w = Math.min(1, (eg.t || 0) * 5);
+    pose.twist += side * 0.35 * w; pose.lean += 0.1 * w; pose.crouch -= 0.05 * w;
+  }
 }
 
 // ---------- Pose packing (for crossfades) ----------
@@ -2531,7 +2598,8 @@ function computePose(p, time, sim) {
       pose.noGait = true;
       pose.rootRoll = -Math.sign(lxs || 1) * 0.3 * e * Math.min(1, Math.abs(lxs) * 2 + 0.2); pose.lean = 0.2 + 0.1 * e;
       pose.arms[0].pitch = 1.65 - give * 0.1; pose.arms[1].pitch = 1.8 - give * 0.1; pose.arms[0].elbow = pose.arms[1].elbow = 1.2 + 0.3 * e;
-      pose.arms[0].out = pose.arms[1].out = 0.0; pose.head = -0.25;
+      pose.arms[0].out = pose.arms[1].out = 0.0; pose.head = -0.25 + 0.55 * smooth01(0.25, 0.5, t); // AL9: then eyes down at his feet
+
       const d1 = Math.sin(Math.min(1, t / 0.28) * Math.PI), d2 = Math.sin(Math.min(1, Math.max(0, (t - 0.22) / 0.28)) * Math.PI);
       pose.legs[0].hip = 0.05 + 0.1 * d1; pose.legs[0].knee = 0.15 + 0.9 * d1; pose.legs[0].flat = 0;
       pose.legs[1].hip = -0.05 + 0.1 * d2; pose.legs[1].knee = 0.25 + 0.9 * d2; pose.legs[1].flat = 0;
@@ -3314,6 +3382,7 @@ function computePose(p, time, sim) {
   const qbDone = qbCarriage(pose, p, sim, time);
   { const pu = pumpPhase(p, sim); if (pu != null) pumpPose(pose, p, pu); } // K2
   if (!p.coach) offenseCues(pose, p, sim, time, true); // K9 / K10 / K16 / K17: lower body (before the planted-feet IK)
+  if (!p.coach) backCues(pose, p, sim, time, true); // AK / AL: backs and receivers, lower body
   rushMoveOverlay(pose, p, sim);
   accents(pose, p, sim, time);
   lineCues(pose, p, sim, time);
@@ -3732,6 +3801,7 @@ function accents(pose, p, sim, time) {
     for (const a of pose.arms) { a.elbow = 0.55; a.out = 0.14; }
     pose.carryArm = 2;
   }
+  kickCues(pose, p, sim, time);
   if (!k || !sim.isKick) return;
   const me = sim.players[b?.carrier];
   // M6: a gunner with a jammer on him fights through: shoulder dipped into the vise, one arm swimming / ripping, then the other.
@@ -3778,6 +3848,26 @@ function accents(pose, p, sim, time) {
   }
 }
 
+
+/**
+ * Special-teams cues (render only, plan AN1 / AN10): the returner signals the up man before the kick (hand up, a beat at a time),
+ * and a deep kick coming down behind him is taken over the shoulder (head and chest turned to it, both hands reaching).
+ */
+function kickCues(pose, p, sim, time) {
+  if (!sim.isKick || p.task?.type !== 'returner') return;
+  const b = sim.ball;
+  if (sim.state === 'presnap') {
+    const u = (time * 0.5 + p.id * 0.13) % 1, w = smooth01(0, 0.15, u) * smooth01(0.5, 0.35, u); // hand up ~0.7 s of every 2
+    lerpTo(pose.arms[p.id % 2], 'pitch', 2.7, w); lerpTo(pose.arms[p.id % 2], 'elbow', 0.25, w); lerpTo(pose.arms[p.id % 2], 'out', 0.2, w);
+    return;
+  }
+  if (b?.state !== 'kick' || b.y < 1.5) return;
+  const f = p.facing || 0, qx = b.x - p.x, qz = b.z - p.z, lx = qx * Math.sin(f) - qz * Math.cos(f), lz = qx * Math.cos(f) + qz * Math.sin(f);
+  if (lz > -0.5 || Math.hypot(qx, qz) > 30) return;
+  const w = Math.min(1, -lz / 3), sg = Math.sign(lx || 1);
+  pose.headYaw = (pose.headYaw || 0) + sg * 1.0 * w; pose.twist += sg * 0.45 * w; pose.head -= 0.25 * w;
+  for (const a of pose.arms) { lerpTo(a, 'pitch', 1.7, w); lerpTo(a, 'elbow', 0.3, w); lerpTo(a, 'out', 0.2, w); }
+}
 
 // ---------- Offense cues (Dec 12 2026, plan K): pump fake, pitch, scramble, ball security, ball switch ----------
 const PUMP_DUR = 0.6;
@@ -4113,6 +4203,127 @@ function offenseCues(pose, p, sim, time, lower) {
       const out = pose.arms[cd > 0 ? 0 : 1]; out.out += 0.5 * k; out.pitch += 0.25 * k; // the outside arm flares for balance
     }
     if (!lower) st.cb = Math.max(0, st.cb - dt / 0.45);
+  }
+}
+// ---- Backs and receivers, plan AK / AL (render only, reads tasks and positions) -------------------------------------------
+// AK1 patience  AK2 jump cut  AK3 lowered shoulder  AK4 eyes on the hole  AK6 dead-leg  AK7 loose ball arm in the open  AK8 churning fall
+// AK9 low pass-protect  AK10 checkdown turn  AL1 press swipe  AL3 comeback sink  AL6 seam look  AL7 crack block  AL9 (toetap case)  AL10 non-target turns.
+// (Skipped, already there: AK5 spin arm, AL2 K7 head jab, AL4 reach window 0.55 s, AL5 stiffArmAim, AL8 locoPost / drop gesture.)
+const DEF_LB = new Set(['OLB', 'MLB']);
+const relTo = (p, x, z) => wrapA(Math.atan2(z - p.z, x - p.x) - p.facing); // + = toward his right
+function nearestFoe(p, sim, r) {
+  let best = null, bd = r;
+  for (const q of sim.players) {
+    if (q.team === p.team || q.state !== 'active') continue;
+    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best ? { q: best, d: bd } : null;
+}
+function backCues(pose, p, sim, time, lower) {
+  if (!sim || p.state === 'down') return;
+  const st = cueState(p, time), dt = st.dt || 0, dir = sim.dir || 1, b = sim.ball, tk = p.task;
+  const lerp = (key, want, rate = 9) => (st[key] = (st[key] || 0) + (want - (st[key] || 0)) * Math.min(1, dt * rate));
+  const back = p.pos === 'HB' || p.pos === 'FB';
+  // AK8: a back going down forward on short yardage keeps his legs driving into the pile
+  if (lower && (p.anim === 'falling' || p.anim === 'down') && p.animT < 0.9 && p.fallDir?.fwd > 0.3 && back && (p.x - sim.losX) * dir < 4) {
+    const q = time * 17 + p.id;
+    for (let i = 0; i < 2; i++) { const ph = q + i * Math.PI; pose.legs[i].hip += 0.35 * Math.sin(ph); pose.legs[i].knee += 0.3 + 0.35 * Math.max(0, Math.sin(ph + 1)); }
+  }
+  if (sim.state !== 'live' || p.state !== 'active') return;
+  const sp = Math.hypot(p.vx, p.vz), holder = b?.state === 'held' && b.carrier === p.id;
+  const run = sim.offPlay?.type === 'run', engaged = !!p.engagement;
+  if (holder && back && run && tk?.type === 'carrier') {
+    const crowd = nearestFoe(p, sim, 6), pre = (p.x - sim.losX) * dir < 1.2 && sim.handedOff;
+    // AK1: gap runs: choppy feet and a low body while the hole opens;  AK4: eyes on the aim point through the mesh
+    lerp('pat', pre && sim.offPlay.run?.scheme === 'gap' && sp < 5.5 ? 1 : 0);
+    if (lower && st.pat > 0.02) {
+      const q = time * 19 + p.id;
+      pose.crouch -= 0.05 * st.pat; pose.rootY += Math.abs(Math.sin(q)) * 0.025 * st.pat;
+      for (let i = 0; i < 2; i++) pose.legs[i].knee += 0.25 * Math.max(0, Math.sin(q + i * Math.PI)) * st.pat;
+    }
+    const aim = sim.offPlay.run?.aim;
+    lerp('eye', pre && aim ? 1 : 0, 7);
+    if (!lower && st.eye > 0.02) { const w = sim.toWorld(aim[0], aim[1]); pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, relTo(p, w.x, w.z))) * 0.8 * st.eye; }
+    // AK2: some hard cut-back plants become a jump cut: both feet off the turf, down a step to the side
+    if (st.cb > 0.9 && !(st.jc > 0) && sp > 5.5 && p.id % 2 === 0) st.jc = 1;
+    if (lower && st.jc > 0) {
+      const h = Math.sin((1 - st.jc) * Math.PI);
+      pose.rootY += 0.13 * h; for (const l of pose.legs) { l.knee += 0.7 * h; l.hip += 0.3 * h; }
+      st.jc = Math.max(0, st.jc - dt / 0.3);
+    }
+    // AK3: near the sideline with a tackler closing: pads down, the near shoulder lowered into him
+    lerp('sh', Math.abs(p.z) > 23.3 && crowd && crowd.d < 3 && sp > 3.5 ? 1 : 0);
+    if (st.sh > 0.02) {
+      if (crowd) st.shS = relTo(p, crowd.q.x, crowd.q.z) > 0 ? 1 : -1;
+      if (lower) { pose.crouch -= 0.1 * st.sh; pose.lean += 0.2 * st.sh; } else { pose.twist += -(st.shS || 1) * 0.3 * st.sh; pose.head += 0.2 * st.sh; }
+    }
+    // AK6: dead-leg: one planted half step as a closing defender arrives, once a play
+    if (st.dlSim !== sim) { st.dlSim = sim; st.dl = 0; st.dlDone = false; }
+    if (!st.dlDone && crowd && crowd.d < 3.2 && crowd.d > 1.8 && sp > 4 && p.id % 3 === 0) { st.dl = 1; st.dlDone = true; }
+    if (lower && st.dl > 0) {
+      const h = Math.sin((1 - st.dl) * Math.PI);
+      pose.legs[1].hip += 0.5 * h; pose.legs[1].knee += 0.4 * h; pose.rootRoll = (pose.rootRoll || 0) + 0.1 * h; pose.crouch -= 0.04 * h;
+      st.dl = Math.max(0, st.dl - dt / 0.28);
+    }
+    // AK7: in the open the ball arm hangs a little looser, in a crowd it stays tight (K12)
+    lerp('loose', !crowd && sp > 6 ? 1 : 0, 4);
+    if (!lower && st.loose > 0.02 && pose.carryArm !== 2) { const a = pose.arms[st.arm]; a.elbow += 0.18 * st.loose; a.out += 0.08 * st.loose; }
+  } else { st.pat = st.eye = st.sh = st.loose = 0; }
+  // AK9: a back picking up a linebacker / defensive back who comes in: hips sunk, hands low
+  if (back && tk?.type === 'pass_block' && !holder) {
+    const t = blockTarget(p, sim, 1.7);
+    lerp('cut', t && !['DE', 'DT'].includes(t.pos) ? 1 : 0, 10);
+    if (st.cut > 0.02) { if (lower) { pose.crouch -= 0.2 * st.cut; pose.lean += 0.35 * st.cut; } else for (const a of pose.arms) mixArm(a, 0.7, 0.9, 0.25, st.cut * 0.7); }
+  }
+  // AK10: a checkdown caught and turned upfield: the plant foot digs in, hips swing round
+  if (holder && back && sim.passThrown) { if (st.ckT === undefined) st.ckT = time; } else if (!holder) st.ckT = undefined;
+  const ck = st.ckT !== undefined ? 1 - smooth01(0.1, 0.4, time - st.ckT) : 0;
+  if (ck > 0.02) {
+    const s = relTo(p, p.x, -Math.sign(p.z || 1) * 9) > 0 ? 1 : -1; // toward the middle of the field
+    if (lower) { pose.crouch -= 0.1 * ck; pose.lean += 0.15 * ck; pose.rootRoll = (pose.rootRoll || 0) + s * 0.2 * ck; pose.legs[s > 0 ? 1 : 0].out += 0.3 * ck; }
+    else pose.twist += -s * 0.25 * ck;
+  }
+  // --- receivers
+  if (p.pos !== 'WR' && p.pos !== 'TE' && !back) return;
+  const aloft = b?.state === 'air' && !b.resolved ? b : null, q0 = b?.state === 'held' ? sim.players[b.carrier] : null;
+  const rt = tk?.type === 'route' && tk.name ? String(tk.name).replace(/_(l|r)$/, '') : '';
+  // AL1: against a press defender in the first second the near hand swipes his hands off
+  const pr = sim.t < 0.9 && rt && !engaged ? nearestFoe(p, sim, 1.5) : null;
+  lerp('rel', pr && (Math.cos(p.facing) * (pr.q.x - p.x) + Math.sin(p.facing) * (pr.q.z - p.z)) > -0.2 ? 1 : 0, 12);
+  if (!lower && st.rel > 0.02) {
+    if (pr) st.rs = relTo(p, pr.q.x, pr.q.z) > 0 ? 1 : 0;
+    const s = st.rs || 0, sw = Math.sin(time * 16 + p.id);
+    mixArm(pose.arms[s], 1.5 + 0.3 * sw, 1.1, 0.05 + 0.2 * (s ? -sw : sw), st.rel);
+    pose.twist += (s ? 1 : -1) * 0.18 * st.rel;
+  }
+  // AL3: comeback / curl / hitch: hips sink at the top, shoulders and eyes turn to the passer, a lean back toward the ball
+  let c3 = 0;
+  if (['comeback', 'curl', 'hitch'].includes(rt) && tk.pts && !tk.settled && !engaged) {
+    const i = tk.idx | 0, c = tk.pts[i], pv = tk.pts[i - 1];
+    c3 = Math.max(c ? smooth01(1.5, 0.3, Math.hypot(p.x - c.x, p.z - c.z)) : 0, pv && i >= 1 ? 1 - smooth01(0.1, 1.0, Math.hypot(p.x - pv.x, p.z - pv.z)) : 0);
+  }
+  lerp('cbk', c3, 12);
+  if (st.cbk > 0.02) {
+    const tgt = q0 || b;
+    if (lower) { pose.crouch -= 0.12 * st.cbk; pose.lean -= 0.12 * st.cbk; }
+    else if (tgt) { const r = Math.max(-1, Math.min(1, relTo(p, tgt.x, tgt.z))); pose.twist += -r * 0.35 * st.cbk; pose.headYaw = (pose.headYaw || 0) + r * 0.6 * st.cbk; }
+  }
+  // AL6: a seam runner looks back toward the ball once it is in the air to him
+  lerp('seam', rt === 'seam' && aloft && aloft.intended === p.id && !lower ? 1 : 0, 8);
+  if (!lower && st.seam > 0.02 && aloft?.target) { const r = Math.max(-1.2, Math.min(1.2, relTo(p, aloft.target.x, aloft.target.z))); pose.headYaw = (pose.headYaw || 0) + r * 0.7 * st.seam; pose.twist += -r * 0.25 * st.seam; }
+  // AL7: crack block on a backer on a run: pads down, shoulder into him
+  const crack = run && tk?.type === 'stalk' && !engaged ? blockTarget(p, sim, 3) : null;
+  lerp('crack', crack && DEF_LB.has(crack.pos) ? smooth01(3, 1.2, Math.hypot(crack.x - p.x, crack.z - p.z)) : 0, 10);
+  if (st.crack > 0.02) {
+    if (lower) { pose.crouch -= 0.08 * st.crack; pose.lean += 0.15 * st.crack; }
+    else { if (crack) st.crS = relTo(p, crack.x, crack.z) > 0 ? 1 : -1; pose.twist += -(st.crS || 1) * 0.22 * st.crack; }
+  }
+  // AL10: not the target: at the end of his route he eases up and turns to watch the ball, hands open
+  lerp('watch', (tk?.done || tk?.settled) && aloft && aloft.intended !== p.id && sp < 3 ? 1 : 0, 6);
+  if (st.watch > 0.02 && aloft?.target) {
+    if (lower) pose.lean -= 0.08 * st.watch;
+    else { const r = Math.max(-1.2, Math.min(1.2, relTo(p, aloft.target.x, aloft.target.z))); pose.twist += -r * 0.3 * st.watch; pose.headYaw = (pose.headYaw || 0) + r * 0.6 * st.watch; for (const a of pose.arms) mixArm(a, 0.45, 0.8, 0.3, st.watch * 0.6); }
   }
 }
 export const CUTBACKS = { n: 0 }; // dev: how many cut-back plants fired

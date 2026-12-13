@@ -1078,6 +1078,14 @@ export class PlayerRenderer {
     const w = official || this.human ? 1 : wide; // the MakeHuman body's joints don't move with build (bulk is a shape delta)
     const hips = cl(root).multiply(trans(0, B.hipH + pose.crouch, 0));
     // The torso bends at the lower spine (spineY above the hips: the MakeHuman body's), not at the hip joints.
+    { // FG6: the trunk can't snap either (run -> block flipped lean / twist and the hands rode along: the worst pops left)
+      const tp = (this._trunkPrev ||= [])[i], ap = this._armPrev?.[i];
+      if (tp && ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !ARM_FAST.has(p.anim)) {
+        const lim = ARM_RATE * Math.max(dt, 1 / 60);
+        pose.lean = tp[0] + Math.max(-lim, Math.min(lim, pose.lean - tp[0])); pose.twist = tp[1] + Math.max(-lim, Math.min(lim, (pose.twist || 0) - tp[1]));
+      }
+      this._trunkPrev[i] = [pose.lean, pose.twist || 0];
+    }
     const pel = B.spineY ? cl(hips).multiply(trans(0, B.spineY, 0)).multiply(rotX(pose.lean)).multiply(rotY(pose.twist)).multiply(trans(0, -B.spineY, 0)) : cl(hips).multiply(rotX(pose.lean)).multiply(rotY(pose.twist));
     const head = cl(pel).multiply(trans(0, B.headY, B.headZ)).multiply(rotY(-(pose.headYaw || 0))).multiply(rotX(pose.head));
     this._low = Infinity; // floor check (see floorLift): the lowest body surface point this frame
@@ -1558,7 +1566,7 @@ const TMPQ = new THREE.Quaternion(), TMPQ2 = new THREE.Quaternion();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
 
 // ---------- Arm IK: hands go to the ball ----------
-const ARM_RATE = 20, ARM_FAST = new Set(['throw', 'swat', 'stiffarm', 'kick', 'pump', 'spike']);
+const ARM_RATE = 14, ARM_FAST = new Set(['throw', 'swat', 'stiffarm', 'kick', 'pump', 'spike']);
 const REACH_ANIMS = new Set(['reach', 'swat', 'pick', 'catch', 'fair_catch', 'dive']);
 /** Aim both arms (one for a swat) from the shoulders at the ball, more as it arrives; elbows nearly straight. */
 function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested = false) {

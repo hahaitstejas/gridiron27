@@ -39,6 +39,14 @@ export function canBeBlocked(sim, d) {
   return d.team !== sim.possTeam && d.state === 'active' && !d.engagement && d.noEngageT <= 0;
 }
 
+function turnTo(p, a, dt) {
+  let da = a - p.facing;
+  while (da > Math.PI) da -= 2 * Math.PI;
+  while (da < -Math.PI) da += 2 * Math.PI;
+  const m = 15 * dt;
+  p.facing += Math.max(-m, Math.min(m, da));
+}
+
 export function engage(sim, b, d, mode) {
   const e = { b, d, t: 0, mode, helpers: [], bal: 0 };
   b.engagement = e;
@@ -175,8 +183,9 @@ function updateEngagement(sim, e, dt) {
   d.x = nmx + nax * CONTACT_DIST / 2; d.z = nmz + naz * CONTACT_DIST / 2;
   b.vx = (b.x - b.px) / dt; b.vz = (b.z - b.pz) / dt;
   d.vx = (d.x - d.px) / dt; d.vz = (d.z - d.pz) / dt;
-  b.facing = Math.atan2(naz, nax);
-  d.facing = Math.atan2(-naz, -nax);
+  // FG6: square up over a few ticks, not in one (a man who engages while running the other way used to spin 3 rad in a frame)
+  turnTo(b, Math.atan2(naz, nax), dt);
+  turnTo(d, Math.atan2(-naz, -nax), dt);
   b.anim = 'block'; d.anim = 'block';
   for (const h of e.helpers) {
     // hip to hip beside the main blocker on his own side (pulling him onto b's spot merged the two bodies)

@@ -5163,6 +5163,14 @@ function kickCues3(pose, p, sim, time) {
   if (k.type === 'fg' && k.fgGood && p.slot === 'H' && p.team === sim.offIdx && k.launched) { // BD7: the holder's hand goes up for the make
     const w = smooth01(0, 0.2, Math.max(0, (sim.t || 0) - (k.launchT ?? 0) - 0.6)); lerpTo(pose.arms[1], 'pitch', 2.7, w); lerpTo(pose.arms[1], 'elbow', 0.2, w);
   }
+  if (k.type === 'punt' && sim.state === 'presnap' && p.slot === 'PP' && p.team === sim.offIdx) { // FH9: the personal protector points out the rushers, one after another
+    const rush = sim.players.filter((q) => q.team !== p.team && Math.abs(q.z - p.z) < 9 && Math.abs(q.x - p.x) < 12);
+    const q = rush[Math.floor((time + p.id) / 0.9) % (rush.length || 1)];
+    if (q) {
+      const rel = Math.atan2(q.z - p.z, q.x - p.x) - p.facing, lx = -Math.sin(rel), lz = Math.cos(rel), w = Math.sin(Math.min(1, ((time + p.id) % 0.9) / 0.9) * Math.PI);
+      pointArm(pose, lx >= 0 ? 1 : 0, lx * 3, 0.1, Math.max(0.4, lz * 3), 0.1, w); pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, -rel)) * w;
+    }
+  }
   if (p.slot === 'LS' && k.launched && p.team === sim.offIdx && (k.type === 'punt' || k.type === 'fg')) { // BD10: after the snap he looks up and sets to block
     const w = smooth01(0, 0.25, (sim.t || 0) - (k.launchT ?? 0)); pose.head -= 0.3 * w; pose.lean -= 0.1 * w; for (const a of pose.arms) { lerpTo(a, 'pitch', 0.9, w); lerpTo(a, 'elbow', 0.7, w); lerpTo(a, 'out', 0.35, w); }
   }

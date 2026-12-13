@@ -2757,6 +2757,11 @@ function computePose(p, time, sim) {
           else { ar.pitch += (1.05 - ar.pitch) * tr; ar.elbow *= 1 - 0.85 * tr; ar.out += 0.25 * tr; }
         });
       }
+      if (p.tstyle === 'collar') { // EB7: yanked by the back of the pads, shoulders and head go back first, feet still running out ahead
+        const y = Math.sin(Math.PI * Math.min(1, tt / 0.45));
+        pose.lean -= 0.6 * y; pose.head -= 0.45 * y; pose.legs[0].hip += 0.35 * y; pose.legs[1].hip += 0.2 * y;
+        pose.arms.forEach((q, a) => { if (pose.carryArm !== 2 && pose.carryArm !== a) { q.out += 0.6 * y; q.pitch += 0.5 * y; } });
+      }
       if (p.tstyle === 'lift') { // CA6: up off his feet for a beat, legs dangling, then dropped back
         const y = Math.sin(Math.PI * Math.min(1, tt / 0.55));
         pose.rootY += 0.32 * y; pose.lean -= 0.3 * y;

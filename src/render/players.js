@@ -1552,8 +1552,10 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   const swat = mode ? mode === 'swat' : p.anim === 'swat';
   const bx = b.px + (b.x - b.px) * alpha, by = b.py + (b.y - b.py) * alpha, bz = b.pz + (b.z - b.pz) * alpha;
   const dist = Math.hypot(bx - x, bz - z);
-  if (dist > 4.5) return;
-  const k = Math.min(1, (4.5 - dist) / 3) * (p.anim === 'catch' ? Math.max(0, 1 - p.animT / 0.18) : 1);
+  // EF3: the intended receiver gets his hands out ~0.45 s before the ball arrives, not in the last few frames.
+  const tl0 = b.state === 'air' && b.intended === p.id ? (b.T ?? 0) - (b.t ?? 0) : 9, early = tl0 < 0.45 ? 1 - tl0 / 0.45 : 0;
+  if (dist > 4.5 && !early) return;
+  const k = Math.max(Math.min(1, Math.max(0, 4.5 - dist) / 3), early) * (p.anim === 'catch' ? Math.max(0, 1 - p.animT / 0.18) : 1);
   const sin = Math.sin(f), cos = Math.cos(f);
   const dxw = bx - x, dzw = bz - z;
   const lx = (dxw * sin - dzw * cos) / sc, lz = (dxw * cos + dzw * sin) / sc;
@@ -3660,6 +3662,10 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
       if (d < near) { near = d; nx = dx; nz = dz; }
       if (dx * (sim.dir || 1) > -2 && d < ahead) ahead = d;
     }
+    if (sp > 7.5 && (pose.carryArm === 0 || pose.carryArm === 1)) { // EF1: at top speed the free arm pumps harder (the clip's own swing, scaled)
+      const a = pose.arms[1 - pose.carryArm], w = Math.min(1, (sp - 7.5) / 2);
+      a.pitch *= 1 + 0.55 * w; a.elbow += (1.45 - a.elbow) * 0.4 * w;
+    }
     const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
     if (near < 1.4 && near > 0.3 && sp > 3 && (nx * fx + nz * fz) / near > 0.5) { // AC1: drops the shoulder (on the side of the hit) into contact
       const w = Math.min(1, (1.4 - near) / 0.9), side = Math.sign(-fz * nx + fx * nz) || 1;
@@ -4082,6 +4088,7 @@ function accents(pose, p, sim, time) {
     pose.twist += sgn * 0.5; pose.lean += 0.12; pose.crouch -= 0.04;
     lerpTo(pose.arms[s], 'pitch', pose.lean + 1.0, 0.85); lerpTo(pose.arms[s], 'elbow', 0.15, 0.85); lerpTo(pose.arms[s], 'out', -0.12, 0.85);
     lerpTo(pose.arms[1 - s], 'elbow', 1.3, 0.7);
+    if (/DT|NT/.test(p.slot || '')) { pose.crouch -= 0.07; pose.legs[0].out = (pose.legs[0].out || 0) + 0.12; pose.legs[1].out = (pose.legs[1].out || 0) + 0.12; pose.legs[0].knee += 0.25; pose.legs[1].knee += 0.25; } // EG6: the nose anchors, hips sunk, feet wide
   }
   // W7: a defender who just shed his block: the arm swings over the beaten man, then a forward burst lean (~0.3 s).
   if (live && p.team !== sim.offIdx) {

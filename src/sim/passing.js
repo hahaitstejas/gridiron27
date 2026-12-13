@@ -422,7 +422,8 @@ function resolveCatch(sim, reach, late = false) {
   // CD1: a hit that arrives within ~0.3 s of the catch can jar it loose (his hands vs the hitter's power).
   let jarred = false;
   if (catchRoll < pCatch && hitter && !rc.dive && hClose > 3.5 && hd / hClose < 0.3) {
-    const pJar = clamp(0.05 + (sim.R(hitter, 'hitPower') - (sim.R(r, 'catching') + sim.R(r, 'carrying')) / 2) * 0.004 + (hClose - 6) * 0.006, 0, 0.3) * (ct === 'possession' ? 0.6 : 1);
+    const pJar = clamp(0.05 + (sim.R(hitter, 'hitPower') - (sim.R(r, 'catching') + sim.R(r, 'carrying')) / 2) * 0.004 + (hClose - 6) * 0.006, 0, 0.3) * (ct === 'possession' ? 0.6 : 1)
+      * (b.y > 2.1 ? 1.6 : 1); // FC2: caught high, up in the air, he can't brace for the hit
     jarred = rng.next() < pJar;
   }
   // CD7: a defender who gets there as the ball does (inside 0.8 yd) sometimes swipes at the hands instead of the body.

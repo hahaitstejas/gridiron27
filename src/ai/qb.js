@@ -1,6 +1,7 @@
 import { clamp } from '../core/math.js';
 import { flightTime, predictPos, pressureOn, startThrow, maxThrowDist } from '../sim/passing.js';
 import { ROUTES } from '../data/routes.js';
+import { pumpFake } from '../sim/human.js';
 
 /** Rate how open a receiver will be when a throw arrives. Higher is better (yards of separation-ish). */
 const CK = 2.6, CKW = 1.6;
@@ -88,6 +89,8 @@ export function qbDecide(sim, qb, dt) {
   const task = qb.task;
   // Finish the drop before reading (unless the rush forces an early throw).
   if ((t < 0.55 || task.phase === 'drop') && pressure < 0.7) return;
+  // AS3: a double move (out-and-up, zig) gets a pump fake as the receiver makes his first break, once a play.
+  if (t > 1.15 && t < 1.6 && sim._pumpT === undefined && pressure < 0.5 && Object.values(sim.offPlay.routes || {}).some((r) => /^(out_up|zig)/.test(r))) { pumpFake(sim, qb); qb._decT = 0.35; return; }
   // Designed screen (Dec 2026): the line has let the rush in on purpose, so it's the screen or nothing: throw it on time
   // unless a defender sits on the target (then wait a beat, and throw it away before the free rushers get there).
   if (scr) {

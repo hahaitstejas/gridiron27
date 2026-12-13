@@ -199,7 +199,7 @@ function handleDefense(sim, p, inp) {
  * Pump fake (LS click): the QB shows a throw toward his first open read. Defenders in coverage may bite
  * (freeze for a moment): better awareness bites less. Once per 0.8 s.
  */
-function pumpFake(sim, qb) {
+export function pumpFake(sim, qb) {
   if (sim.t - (sim._pumpT ?? -9) < 0.8 || sim.pendingThrow) return;
   sim._pumpT = sim.t;
   qb.anim = 'throw'; qb.animT = 0.12;

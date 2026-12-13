@@ -498,7 +498,7 @@ export function updateWrap(sim, dt) {
     c.wrap = null;
     releaseWrapper(d);
     d.state = 'down'; d.downT = 1.2; d.anim = 'tackle'; d.animT = 0.25;
-    if (finisher) { finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
+    if (finisher) { const le = sim.tackleLog?.findLast?.((q) => q.carrier === c.id && q.yac == null); if (le) le.fin = finisher.id; finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
       finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5;
       // A5: the second man hits the pile running: his shove moves the pair half a yard to a yard his way.
       const ux = c.x - finisher.x, uz = c.z - finisher.z, ul = Math.hypot(ux, uz) || 1;
@@ -544,7 +544,7 @@ export function updateTrip(sim, dt) {
   }
   if (finisher || tr.t >= tr.dur) {
     c.trip = null;
-    if (finisher) { finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
+    if (finisher) { const le = sim.tackleLog?.findLast?.((q) => q.carrier === c.id && q.yac == null); if (le) le.fin = finisher.id; finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
       finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5; }
     completeTackle(sim, d, c, { ...tr.o, front: -0.6, power: Math.max(0.2, tr.o.power * 0.6), trip: true });
   }

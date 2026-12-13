@@ -2632,3 +2632,7 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 /* AP1: the down & distance tag slides in on the first snap after a change of possession (`translate` so the inline transform stays) */
 @keyframes adSlide { from { translate: -70px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
 .art-dd.ad-slide { animation: adSlide 0.55s ease-out; }
+/* BF2 / BF8: red-zone tag, last five seconds of the play clock */
+#artlayer .ad-red .ad-dd { background: linear-gradient(90deg, #0d1118 70%, #6a141a); }
+#artlayer .ad-late .ad-pc { background: #ff2b2b; animation: adLate 0.5s steps(2) infinite; }
+@keyframes adLate { 50% { background: #7a0f14; } }

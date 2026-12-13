@@ -459,6 +459,7 @@ export class GameSession {
       }
     }
     this.state = 'presnap';
+    m.twoPt = m.phase === 'try' && this.sim.offPlay.type !== 'fg'; // BF1: the scorebug says 2-PT TRY
     this.presnapT = 0;
     this.jetWait = false;
     this.hardCounted = false;

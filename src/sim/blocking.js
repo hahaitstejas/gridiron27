@@ -162,7 +162,7 @@ function updateEngagement(sim, e, dt) {
   if (!pass && carrier && !sim.kick && e.bal > 2 && (carrier.x - sim.losX) * sim.dir > 8 && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 6
     && rng.next() < 0.1 * foulRate(sim) * dt) addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: true }); // ~0.4 a game
   // DE1: a run block won big can put the defender on his back (a pancake: stat, and he's out of the play for a beat).
-  if (!pass && !sim.kick && e.bal < -20 && e.t > 0.6 && carrier && (carrier.x - d.x) * sim.dir > 1 && rng.next() < 0.3 * dt) {
+  if (!pass && !sim.kick && e.bal < -20 && e.t > 0.6 && carrier && (carrier.x - d.x) * sim.dir > 1 && rng.next() < 0.3 * (1 + 0.6 * sim.sl(b.team, 'runBlocking')) * dt) { // EC7: the run blocking slider too
     sim.breakEngagement(e); d.state = 'down'; d.downT = 0.8; d.anim = 'down'; d.animT = 0; d.noEngageT = 1.2;
     (sim.stats.pancakes ||= []).push(b.id); sim.emit('pancake', { player: b.id, d: d.id }); return;
   }
@@ -179,6 +179,8 @@ function updateEngagement(sim, e, dt) {
   if (sim.kick && b.team === sim.offIdx && b.task?.type === 'pass_block' && !sim.kick.launched) rate *= 0.22;
   if (b.task?.type === 'escort') rate *= sim.kick ? 10 : b.task.wall ? 1.2 : 3; // open-field blocks don't hold long (a set screen wall does)
   if (b.task?.type === 'screen_wall') rate *= 1.1;
+  // EC8: a receiver's stalk block holds while the run comes his way and gives way once it's gone to the other side.
+  if (b.task?.type === 'stalk' && carrier) rate *= Math.abs(carrier.z - b.z) < 10 ? 0.8 : 1.4;
   if (b.task?.type === 'kr_block') rate *= sim.ball.state === 'kick' ? (sim.kick?.type === 'punt' ? 2 : 3) : 8; // coverage fights through return blocks (vises hold gunners a bit longer)
   if (pass && sim.isHumanControlled(d) && d.userActive) rate *= 1.25; // a human working his rush: a bit more push
   if (e.t > 0.5 && rng.next() < rate * dt) shed(sim, e, gx, gz);

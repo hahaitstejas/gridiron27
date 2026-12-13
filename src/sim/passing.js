@@ -231,6 +231,7 @@ function batAtLine(sim, b) {
     if (sim.rng.next() < chance) {
       deflect(sim, d, 0.7);
       b.batted = true;
+      b.vy += 2.2; b.vx *= 0.5; b.vz *= 0.5; // ED7: off the hands at the line it pops straight up and comes down near the line
       d.anim = 'swat'; d.animT = 0;
       sim.emit('batted', { player: d.id });
       return;

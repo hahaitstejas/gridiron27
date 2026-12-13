@@ -40,7 +40,9 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
       if (off < 1.3) lane += (1.3 - off) * h * (d.engagement ? 0.3 : 1);
     }
   }
-  sep += Math.min(sep2, 4) * 0.25;
+  // ED9: a low-awareness QB misses the second man (the safety over the top) and throws into double coverage.
+  const s2 = Math.min(sep2, 4), blind = clamp((70 - sim.R(qb, 'awareness')) * 0.025, 0, 0.6);
+  sep += (s2 + (4 - s2) * blind) * 0.25;
   const gain = (pred.x - sim.losX) * sim.dir;
   let score = sep - lane * 1.6 + clamp(gain, -5, 30) * 0.04;
   if (sim.firstDownX !== null) {

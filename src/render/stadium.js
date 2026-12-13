@@ -588,6 +588,22 @@ export function buildStadium(renderer, home, away) {
     ribbonTex.needsUpdate = true;
   };
 
+  // AQ10: orange flip-number yard markers standing in front of both long walls at the 20, 10 and goal line (the benches fill
+  // the wall between the 30s). One canvas with three cells (20 / 10 / G), one merged mesh.
+  {
+    const c = document.createElement('canvas'); c.width = 384; c.height = 128;
+    const g = c.getContext('2d'); g.fillStyle = '#f06a12'; g.fillRect(0, 0, 384, 128);
+    g.fillStyle = '#fff'; g.font = 'bold 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ['20', '10', 'G'].forEach((t, i) => { g.fillText(t, 64 + i * 128, 68); g.fillStyle = '#1a1a1a'; g.fillRect(i * 128 + 124, 0, 8, 128); g.fillStyle = '#fff'; });
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const geos = [];
+    for (const sg of [1, -1]) for (const sx of [1, -1]) [30, 40, 50].forEach((x, i) => {
+      const box = new THREE.BoxGeometry(0.9, 0.85, 0.3), uv = box.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, (i + 0.06 + uv.getX(k) * 0.88) / 3); // every face shows the cell
+      box.translate(sx * x, 0.43, sg * (WALL_Z - 0.75)); geos.push(box);
+    });
+    group.add(new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ map: tex })));
+  }
   // T10: field-level LED boards above the sideline banners on both long walls: the ribbon's own messages (shared canvas), scrolling the other way.
   const ledTex = ribbonTex.clone(); // same image source: paintRibbon repaints both (flashes, 3rd-down message)
   ledTex.wrapS = THREE.RepeatWrapping; ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.needsUpdate = true;
@@ -924,6 +940,8 @@ export function buildStadium(renderer, home, away) {
   group.add(posts);
   // O6: padded base of each goalpost's pole, in the home team's color (set in setTeams).
   const padMat = new THREE.MeshLambertMaterial({ color: 0x224488 });
+  const padBase = new THREE.Color(0x224488); let padWet = 0; // AQ7: soaked pads go darker in rain
+  const paintPad = () => padMat.color.copy(padBase).multiplyScalar(1 - 0.38 * padWet);
   const padGeos = [];
   for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(0.2, 0.2, 1.9, 12); g.translate(s * 62, 0.95, 0); padGeos.push(g); }
   group.add(new THREE.Mesh(mergeGeometries(padGeos), padMat));
@@ -1263,7 +1281,7 @@ export function buildStadium(renderer, home, away) {
     setTeams: (h, a, opts) => {
       setTeams(h, a, opts); fillCrowdColors(h, a); paintSigns(h); paintRibbon(h, a); sideline.setTeams(h, a);
       pressBandMat.color.set(h.colors.primary);
-      padMat.color.set(h.colors.primary); paintBanners(h);
+      padBase.set(h.colors.primary); paintPad(); paintBanners(h);
       // Seats: the stadium creator's color, else a dark tint of the home color.
       if (h.stadium?.seats && !opts?.neutral) standMat.color.set(h.stadium.seats).multiplyScalar(0.85);
       else standMat.color.set(0x3a3f4a).lerp(new THREE.Color(h.colors.primary), 0.35).multiplyScalar(0.85);
@@ -1296,7 +1314,7 @@ export function buildStadium(renderer, home, away) {
     },
     /** Surface + weather for the wear look: artificial turf wears lightly (scuffs), rain / snow mud makes it dark and wet. */
     /** O14: puddles on / off (k 0..1) and the sky color they mirror. Built once, on the first wet game. */
-    setPuddles(k, sky) { if (k > 0 && !pdBuilt) buildPuddles(); uPud.value = k; if (sky) uPudSky.value.copy(sky); },
+    setPuddles(k, sky) { padWet = k; paintPad(); if (k > 0 && !pdBuilt) buildPuddles(); uPud.value = k; if (sky) uPudSky.value.copy(sky); },
     /** O14: how much standing water is at world (x, z), 0..1 (0 when it's dry); the splash code asks. */
     puddleAt(x, z) {
       if (uPud.value <= 0 || !pdBuilt || Math.abs(z) > 26.6 || Math.abs(x) > 59) return 0;

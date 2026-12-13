@@ -741,14 +741,14 @@ export class GameRenderer {
         // CK5 / CK6: kickoffs and field goals turn end over end, punts spiral nose along the flight; on the turf it tumbles with
         // its speed (a point hop flips it faster) and settles lying on its side.
         const yaw = Math.atan2(-b.vz, b.vx), sp = Math.hypot(b.vx, b.vz), st = sim.kick?.style;
-        if (!b.bounces && st === 'punt') { // DC7: a crosswind makes the spiral's nose wobble
+        if (!b.bounces && st === 'punt' && !b.eoe) { // DC7: a crosswind makes the spiral's nose wobble
           const w = sim.wind || { x: 0, z: 0 }, cw = sp ? Math.min(0.35, Math.abs(w.x * b.vz - w.z * b.vx) / sp * 0.05) : 0, ph = (b.spin || 0) * 0.3;
           bm.rotation.set(b.spin || 0, yaw + Math.cos(ph) * cw, Math.atan2(b.vy, sp || 1) + Math.sin(ph) * cw, 'YZX');
         }
         else {
           if (this._kickT?.b !== b || this._kickT.sim !== sim) this._kickT = { b, sim, a: 0 };
           const kt = this._kickT;
-          kt.a += dt * (b.bounces ? sp * (b.hop ? 3.4 : 1.6) : 14);
+          kt.a += dt * (b.bounces ? sp * (b.hop ? 3.4 : 1.6) : 9 + 7 * (b.pow ?? 0.7));
           if (b.bounces && sp < 0.5 && b.y < 0.2) kt.a += (Math.round(kt.a / Math.PI) * Math.PI - kt.a) * Math.min(1, dt * 6); // lies flat
           bm.rotation.set(b.bounces ? 0.35 : 0, yaw, -kt.a, 'YZX');
         }

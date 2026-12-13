@@ -1166,8 +1166,9 @@ export class GameSession {
     // A measurement (Dec 2026, render cut-scene): a spot within MEASURE_YDS of the line to gain on a play that kept the ball
     // brings the chains out (presentation.js measure); the play call waits for it. Never in fast / practice games.
     const close = !this.fast && !this.practice && scrimmage && !sim.isKick && !(outcome && outcome.accepted) && r.touchdown == null && !r.turnover
-      && r.offTeam === m.possession && m.phase === 'scrimmage' && sim.firstDownX !== null && Math.abs(m.xOf(m.possession, m.yardLine) - sim.firstDownX) < MEASURE_YDS;
-    if (close) this.emit('measure', { x: sim.firstDownX, spot: m.xOf(m.possession, m.yardLine), z: m.ballZ, made: m.down === 1, dir: m.dirOf(m.possession) });
+      && r.offTeam === m.possession && m.phase === 'scrimmage' && !r.incomplete && sim.firstDownX !== null && Math.abs(r.spotX - sim.firstDownX) < MEASURE_YDS;
+    // in the play's own world frame (sim.dir): after a quarter break the match's xOf already faces the other way
+    if (close) this.emit('measure', { x: sim.firstDownX, spot: r.spotX, z: m.ballZ, made: m.down === 1, dir: sim.dir });
     this.state = 'post';
     // A touchdown gets a few seconds for the celebration (render/presentation.js) and the crowd cut-away after it
     // (main.js tdCut, renderer.crowdShot); the clock is stopped anyway.

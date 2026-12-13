@@ -428,6 +428,25 @@ export class PlaySim {
     }
   }
 
+  /** FB9: a carrier running over a man lying in the hole can catch his feet on him (once per body, agility helps). */
+  bodyTrip(c) {
+    if (c.state !== 'active' || c.move || c.wrap || c.trip) return;
+    const sp = Math.hypot(c.vx, c.vz);
+    if (sp < 4) return;
+    for (const q of this.players) {
+      if (q.state !== 'down' || q === c || Math.hypot(q.x - c.x, q.z - c.z) > 0.8) continue;
+      if (((q.x - c.x) * c.vx + (q.z - c.z) * c.vz) / sp < 0) continue; // already behind him
+      (c._stepped ||= new Set());
+      if (c._stepped.has(q.id)) continue;
+      c._stepped.add(q.id);
+      if (this.rng.next() < 0.3 * (1.25 - this.R(c, 'agility') / 100)) {
+        c.state = 'stumble'; c.stumbleT = 0.45; c.speedCap = 0.35; c.anim = 'stumble'; c.animT = 0;
+        this.emit('bodyTrip', { player: c.id, over: q.id });
+      }
+      return;
+    }
+  }
+
   /** CPU defense, late in a long count: the blitzers creep toward the line (a tell, a step closer to the QB). */
   updateCreep(dt) {
     if (!this.creep || this.isKick) return;
@@ -619,6 +638,7 @@ export class PlaySim {
         const pvx = p.vx, pvz = p.vz;
         integrate(p, dt);
         if (this.slick) this.footing(p, pvx, pvz, dt);
+        if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) this.bodyTrip(p);
       }
       resolveCollisions(this.players);
       updateTackles(this, dt);

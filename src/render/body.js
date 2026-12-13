@@ -25,7 +25,7 @@ export const COL_FLEX = 72; // 3 texels of joint bend (players.js `flex`, 0..1):
 export const COL_STYLE = 75; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
 export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
 export const COL_STYLE3 = 77; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
-export const COL_STYLE4 = 78; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
+export const COL_STYLE4 = 78; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector, 16 folded-over sock top; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
 export const COL_STYLE5 = 79; // (bicep band r, g, b (0 = none); torn sleeve edge 0..1 after many falls)
 export const COL_STYLE6 = 80; // per frame: (jersey hem flap 0..1 by speed on skill players, blink 0 / 1, -, animation clock for the flap phase)
 export const TEX_W = 81;
@@ -217,6 +217,7 @@ varying vec2 vBody;
 flat varying float vPart;
 varying float vBindY;
 varying vec3 vBindN;
+uniform float uWet; // rain: the cloth clings (AR7)
 uniform float uShell; // > 0: this mesh is the jersey shell (or a print on it): pushed out by the cloth thickness x uShell
 uniform vec4 uRegY;
 uniform float uElbowY; // bind-pose elbow height (arms hang straight down in the bind pose)
@@ -313,6 +314,7 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       else if (aPart < 1.5) cl = 0.010 + 0.009 * smoothstep(uRegY.y + 0.18, uRegY.y - 0.02, p.y);
       // Shoulder pad tops are stretched tight (plan U1): thinner cloth there.
       cl *= 1.0 - 0.5 * smoothstep(1.55, 1.65, p.y) * smoothstep(0.3, 0.7, normalize(nrm).y);
+      cl *= 1.0 - 0.35 * uWet; // wet cloth clings: tighter over the pads (plan AR7)
       // Rib protector (plan U9): a stiff plate under one side of the jersey below the arm.
       vec4 s4 = texelFetch(boneTex, ivec2(${COL_STYLE4}, gl_InstanceID + uRowOff), 0);
       if (mod(floor(s4.x / 8.0), 2.0) > 0.5 && aRegion < 0.5) cl += 0.014 * smoothstep(0.1, 0.16, p.x * s4.y) * smoothstep(1.16, 1.24, p.y) * smoothstep(1.44, 1.36, p.y);
@@ -328,6 +330,7 @@ mat4 skinMat() { return boneMat(int(aIdx.x)) * aWt.x + boneMat(int(aIdx.y)) * aW
 function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.uniforms.boneTex = BODY_UNIFORMS.boneTex;
   sh.uniforms.uShell = shell || { value: 0 };
+  sh.uniforms.uWet = BODY_UNIFORMS.wet;
   sh.uniforms.uRegY = BODY_UNIFORMS.regionY;
   sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY;
   sh.uniforms.uTakeIn = BODY_UNIFORMS.takeIn;
@@ -372,7 +375,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         int part = int(floor(vPart + 0.5));
         float y = vBindY;
         if (part == 0) region = y > uCollarY ? 5 : y > uRegY.x ? (region == 1 ? 1 : 0) : 2;
-        else if (part == 1) region = y > uRegY.y ? 1 : (y > uRegY.z ? 6 : 7);
+        else if (part == 1) region = y > uRegY.y + 0.07 * mix(tex(${COL_FLEX + 2}).y, tex(${COL_FLEX + 2}).x, step(vBindX, 0.0)) ? 1 : (y > uRegY.z ? 6 : 7);
         else if (part == 2) { region = y > uRegY.w ? 2 : (y > uShoeY ? 4 : 8); float d = uRegY.w - y; band = region == 4 && ((d > 0.05 && d < 0.066) || (d > 0.08 && d < 0.096)); }
         else region = y > uCollarY - 0.03 ? 5 : 0; // the head part's lowest ring is the collar
       }
@@ -390,6 +393,9 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       if (underLayer) col *= 0.5;
       // Sleeve and sock stripes in the trim color (the pants stripe's), when it differs from the base.
       if (sagRim) col *= 0.55;
+      // Folded-over sock top (plan AR3): a turned-down cuff, its outer face darker with a lighter lip.
+      float cuffY = vBindY - (uRegY.w - 0.085);
+      if (region == 4 && mod(floor(s4.x / 16.0), 2.0) > 0.5 && cuffY > -0.03 && cuffY < 0.085) col *= cuffY < 0.0 ? 1.18 : 0.78;
       // Jersey cloth stretched tight over the shoulder-pad tops (plan U1): a lighter, glossier sheen there.
       if ((region == 0 || region == 1) && !underLayer) col *= 1.0 + 0.09 * smoothstep(1.56, 1.64, vBindY) * smoothstep(0.35, 0.75, vBindN.y * inversesqrt(max(dot(vBindN, vBindN), 1e-8)));
       // Neck roll (plan U6): dark padded collar round the back and sides of the neck.
@@ -590,7 +596,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
             float hip = mix(fb.y, fb.x, sL) * smoothstep(0.0, 0.5, bw.z) * smoothstep(0.17, 0.02, abs(wy - uRegY.w - 0.6));
             float knee = mix(fa.w, fa.z, sL) * smoothstep(0.0, -0.45, bw.z) * smoothstep(0.13, 0.02, abs(wy - uRegY.w - 0.07));
             float waist = fb.z * smoothstep(-0.3, 0.3, bw.z) * smoothstep(0.1, 0.02, abs(wy - uRegY.x + 0.05)); // bent over in a stance: the belt gathers (plan AH3)
-            wr += waist * (2.0 * abs(sin(wy * 120.0 + wx * 0.8)) - 1.0) + hip * (2.0 * abs(sin(wy * 62.0 + wx)) - 1.0) + knee * (2.0 * abs(sin(wy * 105.0 + wx * 1.4)) - 1.0);
+            wr += waist * (2.0 * abs(sin(wy * 120.0 + wx * 0.8)) - 1.0) + hip * (2.0 * abs(sin(wy * 62.0 + wx)) - 1.0) + knee * (1.0 + 0.8 * knee) * (2.0 * abs(sin(wy * 105.0 + wx * 1.4)) - 1.0);
           } else if (region == 0) {
             float belly = fb.z * smoothstep(0.1, 0.55, bw.z) * smoothstep(uRegY.x - 0.02, uRegY.x + 0.08, wy) * smoothstep(uRegY.x + 0.42, uRegY.x + 0.22, wy);
             float pit = mix(fc.y, fc.x, sL) * smoothstep(0.35, 0.8, abs(bw.x)) * smoothstep(0.17, 0.04, abs(wy - uElbowY - 0.2));
@@ -603,6 +609,11 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       }
       wr *= 1.0 - 0.5 * uWet; gFold *= 1.0 - 0.4 * uWet; // wet cloth clings: fewer, softer folds
       gFold += wr;
+      // Back plate (plan AR5): the lower edge of the back pad shows as a faint ridge across the jersey's back (and a slight spine groove).
+      if (region == 0 && uShell > 0.5) {
+        float bk = smoothstep(-0.3, -0.7, normalize(vBindN).z), hy = vBindY - uRegY.x;
+        gFold += 0.2 * bk * (smoothstep(0.03, 0.0, abs(hy - 0.34)) * smoothstep(0.26, 0.1, abs(vBindX)) + 0.4 * smoothstep(0.02, 0.0, abs(vBindX)) * smoothstep(0.1, 0.34, hy));
+      }
       // Socks (Dec 2026, plan J3): fine vertical ribs of a knit (a rib every ~1.5 cm around the leg, from the normal's angle so it is
       // smooth over the whole leg; faded where a rib is under a pixel) and a soft crease where the sock bunches at the ankle.
       if (region == 4) {
@@ -724,6 +735,9 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       // the side the hand is on). Fingers start ~0.12 yd below the wrist.
       if (region == 7) {
         vec4 gl = tex(${COL_GLOVE});
+        // Plan AR9: linemen's gloves pick up green-brown smears as the game goes (COL_LOOK.w = his falls, COL_FLAGS.y = bulk).
+        vec2 gk = vec2(tex(${COL_LOOK}).w, tex(${COL_FLAGS}).y);
+        if (gk.x * step(0.5, gk.y) > 0.0) col = mix(col, mix(vec3(0.3, 0.38, 0.12), vec3(0.28, 0.2, 0.1), tex(${COL_LOOK}).z), smoothstep(0.1, 0.8, vn(vAOP.xz * 40.0 + vAOP.y * 25.0) * 0.5 + 0.5 + gk.x * 0.6 - 0.5) * 0.6);
         float below = uRegY.z - vBindY;
         if (gl.w > 0.5 && below > 0.0) {
           int fl = int(floor(gl.w + 0.5));
@@ -880,6 +894,12 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         #undef SH
         float m = up * smoothstep(1.0 - uSnowCov * 0.7, 1.08 - uSnowCov * 0.5, fl * 0.75 + up * 0.25);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), m * 0.85);
+        // Plan AR8: streaks of white down the pants of players who went down in the snow (COL_STYLE2.w grows with his falls).
+        float sk = tex(${COL_STYLE2}).w;
+        if (region == 2 && sk > 0.0) {
+          float st = smoothstep(0.55 - sk * 0.3, 0.8, vn(vec2(vBindX * 70.0 + vBindN.z * 25.0, vBindY * 3.0 + vInst))) * smoothstep(0.1, 0.5, 1.0 - abs(vBindN.y)) * sk;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), min(1.0, st * 1.6) * 0.8);
+        }
       }
       float ao = mix(region == 2 ? 0.74 : 0.6, 1.0, smoothstep(-0.8, 0.35, wN.y)); // padded pants: softer under the seat
       if (vPart > -0.5) ao *= mix(0.8, 1.0, smoothstep(0.25, 1.15, vBindY));
@@ -1078,6 +1098,7 @@ vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
           alpha = smoothstep(0.3, 0.65, t.a);
         }
       }
+      if (kind < 2) col *= 1.0 - 0.3 * smoothstep(0.35, 0.85, normalize(vBindN).y) * smoothstep(1.45, 1.58, vBindY); // the print curls over the shoulder pad (plan AR1)
       if (alpha < 0.02) discard;
       diffuseColor = vec4(col, alpha);`);
   };

@@ -555,7 +555,7 @@ export class PlayerRenderer {
           const bc = this._col.set(lk.bicep && lk.bicep !== 'none' ? lk.bicep : [team.colors.secondary, team.colors.accent, '#f2f2f2'][xh(374761393) % 3] || '#f2f2f2');
           this.texel(i, COL_STYLE5, Math.max(bc.r, 0.01), Math.max(bc.g, 0.01), Math.max(bc.b, 0.01), 0);
         }
-        this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (roll ? 2 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
+        this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (roll ? 2 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0) + (!sag && (lk.cuff ?? xh(3266489917) < 15) ? 16 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
       }
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(helmet));
@@ -699,8 +699,10 @@ export class PlayerRenderer {
       if (!c && !this._stainDirty?.[i]) continue;
       (this._stainDirty ||= [])[i] = c > 0;
       const base = this._stain?.[i] ?? 0;
-      d[o + 1] = Math.min(1, base + c * 0.07 * (this.mud ? 1.25 : 1));
-      d[o + 3] = Math.min(1, c / 7);
+      // Halftime rub-off (plan AR6): the dirt he wore at the half (what `tuckAt` counted) is half gone.
+      const t = this.tuckAt?.get(p.id) || 0, k = this.mud ? 1.25 : 1;
+      d[o + 1] = Math.min(1, base + c * 0.07 * k - (t ? 0.5 * (base * 0.5 + t * 0.07 * k) : 0));
+      d[o + 3] = Math.min(1, (c - t * 0.5) / 7);
     }
   }
 
@@ -3386,6 +3388,7 @@ function computePose(p, time, sim) {
   rushMoveOverlay(pose, p, sim);
   accents(pose, p, sim, time);
   lineCues(pose, p, sim, time);
+  lineCues2(pose, p, sim, time); // AO1-AO10
   releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
@@ -3691,6 +3694,65 @@ function lineCues(pose, p, sim, time) {
       const sw = Math.sin(ph * 1.3) * 0.12; pose.legs[0].hip += sw; pose.legs[1].hip -= sw;
     } else if (sim.state === 'live' && sim.t < 0.25) {
       const w = 1 - sim.t / 0.25; pose.lean += 0.22 * w; pose.crouch -= 0.05 * w; // jumps the count
+    }
+  }
+}
+
+
+// AO (render only, plan AO): linemen II, over the live pose before the planted-feet IK.
+const pulse = (t, a, b) => Math.sin(Math.PI * Math.max(0, Math.min(1, (t - a) / (b - a)))); // 0 outside a..b, 1 mid
+function lineCues2(pose, p, sim, time) {
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.isKick || !ONFIELD || !LINE_SLOTS.has(p.slot)) return;
+  const live = sim.state === 'live', pre = sim.state === 'presnap', off = p.side === 'O', t = sim.t || 0;
+  const sp = Math.hypot(p.vx || 0, p.vz || 0), pass = sim.offPlay?.type === 'pass';
+  // AO1: in the stance the weight settles now and then: a slow rock onto the hand, hips a touch higher, then back
+  if (pre && p.anim === 'stance3') {
+    const u = pulse((time * 0.3 + p.id * 0.37) % 1, 0.1, 0.45);
+    pose.lean += 0.05 * u; pose.crouch += 0.015 * u; pose.legs[0].hip += 0.04 * u; pose.legs[1].hip += 0.04 * u;
+  }
+  // AO10: goal-line stance: inside the 3 everyone sinks lower, shoulders over the hand
+  if (pre && p.anim === 'stance3' && 50 - p.x * (sim.dir || 1) < 3) { pose.crouch -= 0.06; pose.lean += 0.1; pose.head -= 0.05; }
+  // AO8: the center snaps and gets his head up in one quick move, eyes to the man across
+  if (live && off && p.slot === 'C' && t < 0.35) { const w = pulse(t, 0, 0.35); pose.head -= 0.4 * w; pose.lean -= 0.12 * w; }
+  // AO9: after an incompletion the linemen stand at the line and look back toward the ball
+  if (sim.state === 'dead' && sim.result?.incomplete && sp < 1.2 && sim.ball && (sim.deadT || 0) > 0.3) {
+    const w = Math.min(1, ((sim.deadT || 0) - 0.3) / 0.4);
+    lookAt(pose, p, sim.ball, w, 0.9); pose.lean -= 0.1 * w;
+  }
+  if (!live) return;
+  const dl = p.side === 'D', loc = off && pass && p.task?.type === 'pass_block' ? sim.toLocal(p.x, p.z) : null;
+  // AO2: a tackle with a wide rusher outside him kicks deeper (sits lower, longer first slide)
+  if (loc && (p.slot === 'LT' || p.slot === 'RT') && t < 0.6) {
+    const sg = p.slot === 'LT' ? -1 : 1; let wide = 0;
+    for (const d of sim.players) if (d.team !== p.team && d.state === 'active' && d.task?.type === 'rush') { const q = sim.toLocal(d.x, d.z); if ((q.lat - loc.lat) * sg > 1.2 && Math.abs(q.down - loc.down) < 4) wide = 1; }
+    const o = p.slot === 'LT' ? 0 : 1, w = wide * pulse(t, 0, 0.6);
+    pose.legs[o].hip -= 0.25 * w; pose.legs[o].out += 0.15 * w; pose.crouch -= 0.03 * w;
+  }
+  // AO5: a pass blocker whose man has gone past him lunges back and looks over his shoulder
+  if (loc && !p.engagement && t > 0.5) {
+    for (const d of sim.players) if (d.team !== p.team && d.state === 'active' && d.task?.type === 'rush') {
+      const q = sim.toLocal(d.x, d.z);
+      if (loc.down - q.down > 0.4 && Math.hypot(q.lat - loc.lat, q.down - loc.down) < 2) {
+        pose.lean += 0.3; pose.head += 0.1; lookAt(pose, p, d, 1, 0.9);
+        for (const a of pose.arms) { a.pitch = 1.0; a.elbow = 0.4; }
+        break;
+      }
+    }
+  }
+  // AO3: an interior rusher running a gap turns his shoulders to squeeze through it, hands up and narrow
+  if (dl && !p.engagement && pass && sp > 3 && ['LDT', 'RDT', 'DT', 'NT', 'DT1', 'DT2'].includes(p.slot) && p.task?.type === 'rush') {
+    const lat = sim.toLocal(p.x + (p.vx || 0), p.z + (p.vz || 0)).lat - sim.toLocal(p.x, p.z).lat;
+    pose.twist += Math.sign(lat || 1) * 0.35; pose.rootRoll += Math.sign(lat || 1) * 0.08;
+    for (const a of pose.arms) { a.out = 0.04; a.elbow = 1.0; }
+  }
+  // AO4: an interior rusher's swim reads as a club: one arm chops down across, the other hand up
+  const mv = p.moveVis;
+  if (dl && mv?.kind === 'swim' && ['LDT', 'RDT', 'DT', 'NT', 'DT1', 'DT2'].includes(p.slot)) {
+    const dt = t - mv.t;
+    if (dt >= 0 && dt < 0.5) {
+      const k = pulse(dt, 0, 0.5), a = pose.arms[mv.side > 0 ? 1 : 0], o = pose.arms[mv.side > 0 ? 0 : 1];
+      a.pitch += (2.6 - 2.2 * Math.min(1, dt / 0.25) - a.pitch) * k; a.elbow += (0.2 - a.elbow) * k; a.out += (-0.2 - a.out) * k;
+      o.pitch += (1.5 - o.pitch) * k; o.elbow += (0.9 - o.elbow) * k;
     }
   }
 }

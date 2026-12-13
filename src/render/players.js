@@ -3763,6 +3763,18 @@ function cuesD2(pose, p, sim, time) {
     const side = Math.sign(wrapA(Math.atan2(near.z - p.z, near.x - p.x) - p.facing)) || 1, w = 1 - nd / 1.6;
     pose.twist = (pose.twist || 0) - side * 0.4 * w; pose.lean += 0.15 * w; pose.rootRoll += side * 0.08 * w;
   }
+  // DE7: an engaged block: the man winning has his hands inside (elbows in), the loser's are outside, wide.
+  const eg = p.engagement;
+  if (live && eg && p.anim === 'block' && Math.abs(eg.bal || 0) > 5) {
+    const win = eg.b === p ? (eg.bal < 0) : (eg.bal > 0), w = Math.min(1, (Math.abs(eg.bal) - 5) / 5);
+    for (const [i, a] of pose.arms.entries()) a.out += (win ? -0.18 : 0.22) * w * (i ? 1 : -1); // + = wider for either arm
+  }
+  // DE10: the QB stepping up past a rusher locked on a blocker: the rusher's near hand goes up to bat at the ball.
+  const qb = sim.bySlot?.(sim.offIdx, 'QB');
+  if (live && eg && eg.d === p && qb?.pocketStep && !sim.passThrown && Math.hypot(qb.x - p.x, qb.z - p.z) < 2.6) {
+    const side = Math.sign(wrapA(Math.atan2(qb.z - p.z, qb.x - p.x) - p.facing)) || 1;
+    mixArm(pose.arms[side > 0 ? 1 : 0], 2.7, 0.3, 0.1, 0.8);
+  }
   // DG4: a squib is a short punchy swing: less leg through, the body stays over the ball.
   if (p.anim === 'kick' && k?.type === 'kickoff' && k.style === 'squib') { pose.legs[1].hip *= 0.6; pose.lean += 0.12; }
   // DG8: a gunner fighting the vise before the punt: hands swiping at the jammer's arms.

@@ -444,6 +444,13 @@ export function runDefenseAI(sim, dt) {
         continue;
       }
     }
+    // EC5: a draw shows pass first: backers take their pass drop before they read the handoff (the less aware longer).
+    if (sim.offPlay?.run?.style === 'draw' && !sim.carrier()?.task?.type?.startsWith('carrier') && (p.task.type === 'zone' || p.task.type === 'man' || p.task.type === 'spy') && !/CB|NB|DB|FS|SS/.test(p.slot)
+      && sim.t < 0.55 + (1 - sim.R(p, 'awareness') / 100) * 0.6) {
+      const l = sim.toLocal(p.x, p.z), w = sim.toWorld(l.down + 4, l.lat);
+      seek(p, w.x, w.z, 0.75, 0.3);
+      continue;
+    }
     // Press-bail: he showed press; at the snap he turns and bails to a deep cushion before playing his job.
     if (p.task.bail && sim.t < p.task.bail) {
       const l = sim.toLocal(p.x, p.z);

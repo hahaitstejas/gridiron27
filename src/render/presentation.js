@@ -148,6 +148,12 @@ export class Presentation {
       const dx = tx - p.x, dist = Math.abs(dx);
       const v = dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
       p.vx = v; p.x += v * dt;
+      // EH9: a play coming out of bounds at them: the reserves near it back off the sideline, then drift back.
+      if (!p.coach) {
+        p.z0 ??= p.z;
+        const near = Math.sign(b.z) === Math.sign(p.z0) && Math.abs(b.z) > HALF_WIDTH - 4 && Math.abs(b.x - p.x) < 5;
+        p.z += ((near ? p.z0 + Math.sign(p.z0) * 2.5 : p.z0) - p.z) * Math.min(1, dt * (near ? 5 : 1.2));
+      }
       const look = Math.atan2(b.z - p.z, b.x - p.x);
       p.facing = turn(p.facing, Math.abs(v) > 0.4 ? Math.atan2(0, v) : look, dt * 3);
       const party = this.cel && this.cel.team === p.team && !p.coach;

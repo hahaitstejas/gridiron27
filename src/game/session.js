@@ -456,6 +456,8 @@ export class GameSession {
       else {
         const late = m.quarter >= 4 && m.clock < 300 && m.score[recv] < m.score[1 - recv];
         this.sim.returnScheme = m.toGo <= 3 && m.yardLine >= 35 && m.yardLine <= 70 && this.rng.next() < 0.45 ? 'safe' : late && this.rng.next() < 0.5 ? 'block' : 'return';
+        // DG1: a punt return sets its wall to one side (kicking.js kr_block reads returnSide) half the time.
+        if (this.sim.returnScheme === 'return') this.sim.returnSide = [-1, 0, 0, 1][Math.floor(this.rng.next() * 4)];
       }
     }
     this.state = 'presnap';

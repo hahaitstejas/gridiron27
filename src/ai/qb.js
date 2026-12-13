@@ -156,7 +156,7 @@ export function qbDecide(sim, qb, dt) {
     if (!best || s > best.s) best = { r, kind, s };
   }
   if (pick) {
-    startThrow(sim, qb, pick.r, pick.kind);
+    startThrow(sim, qb, pick.r, pick.kind, backShoulder(sim, qb, pick.r));
     return;
   }
   // Clean pocket and nothing open late (UPDATE 5.1: he used to throw it away with nobody near him): check it down to
@@ -187,3 +187,18 @@ export function qbDecide(sim, qb, dt) {
     if (t > (few ? 3.7 : 5.2) || pressure > clamp(0.82 + (80 - awr) * 0.004, 0.76, 0.95)) startThrow(sim, qb, null, 'throwaway');
   }
 }
+
+// ED5: a go / fade with the corner on top of the receiver (no more than a yard behind him, within 2.2 yd): an aware QB throws it short and
+// to the sideline side, the receiver turns back for it and the corner running deep can't. Returns a lead offset or null.
+function backShoulder(sim, qb, r) {
+  const n = r.task?.name || '';
+  if (!/^(go|fade)/.test(n) || sim.R(qb, 'awareness') < 72) return null;
+  const rl = sim.toLocal(r.x, r.z);
+  if (rl.down < 12) return null;
+  const on = sim.players.some((d) => d.team !== r.team && d.state === 'active' && Math.hypot(d.x - r.x, d.z - r.z) < 2.2 && sim.toLocal(d.x, d.z).down >= rl.down - 1);
+  if (!on || !sim.rng.chance(0.6)) return null;
+  sim.backShoulder = r.id;
+  const out = Math.sign(r.z) || 1; // toward his sideline (world z)
+  return { x: -sim.dir * 2.2, z: out * 1.0 };
+}
+

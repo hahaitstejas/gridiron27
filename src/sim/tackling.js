@@ -195,7 +195,8 @@ export function attemptTackle(sim, d, c, air) {
   const rl = Math.hypot(rx, rz) || 1;
   rx /= rl; rz /= rl;
   const front = fx * rx + fz * rz; // 1 = directly in front
-  if (front < -0.2) p += 0.14;
+  // DB1: a chaser who took an angle gets a body on him; one trailing straight behind with little closing speed only reaches.
+  if (front < -0.2) p += front < -0.85 && Math.hypot(c.vx - d.vx, c.vz - d.vz) < 1.5 ? 0.08 : 0.14;
   else if (front < 0.4) p += 0.05;
   const cSpeed = Math.hypot(c.vx, c.vz);
   if (cSpeed > 7 && front > 0.3) p -= 0.05;

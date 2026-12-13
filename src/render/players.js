@@ -3777,6 +3777,12 @@ function cuesD2(pose, p, sim, time) {
     const side = Math.sign(wrapA(Math.atan2(qb.z - p.z, qb.x - p.x) - p.facing)) || 1;
     mixArm(pose.arms[side > 0 ? 1 : 0], 2.7, 0.3, 0.1, 0.8);
   }
+  // DF5: a receiver and the man covering him inside a yard at the top of the route: both swipe at each other's hands.
+  if (live && !sim.passThrown && sim.t > 0.5 && near && nd < 1.05 && p.anim === 'run'
+    && ((p.task?.type === 'route' && near.task?.type === 'man') || (p.task?.type === 'man' && near.task?.type === 'route'))) {
+    const c = Math.sin(time * 9 + p.id * 1.7), w = (1.05 - nd) / 1.05, side = Math.sign(wrapA(Math.atan2(near.z - p.z, near.x - p.x) - p.facing)) || 1;
+    mixArm(pose.arms[side > 0 ? 1 : 0], 1.2 + 0.4 * c, 0.7, 0.15 * side, w);
+  }
   // DG4: a squib is a short punchy swing: less leg through, the body stays over the ball.
   if (p.anim === 'kick' && k?.type === 'kickoff' && k.style === 'squib') { pose.legs[1].hip *= 0.6; pose.lean += 0.12; }
   // DG8: a gunner fighting the vise before the punt: hands swiping at the jammer's arms.

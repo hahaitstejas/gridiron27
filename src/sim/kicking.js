@@ -538,7 +538,18 @@ function updateKickFlight(sim, dt) {
       if (d > (isRet || onGround ? 1.2 : 0.7)) continue;
       // Only the receiving team fields kicks in the air (kicking team must let it land, except onside).
       if (p.team === sim.offIdx && !(k.type === 'kickoff' && b.bounces > 0 && traveled >= 10) && !k.muffed) continue;
-      if (p.team === sim.defIdx && !isRet && b.bounces === 0) continue;
+      if (p.team === sim.defIdx && !isRet && b.bounces === 0) {
+        // FF8: a punt coming down onto an up-man's back / helmet is touched by the receiving team: a live ball, either side's.
+        if (k.type === 'punt' && !k.muffed && b.y < 1.9 && d < 0.5) {
+          k.muffed = true;
+          const a = Math.atan2(b.vz, b.vx) + (sim.rng.next() - 0.5) * 1.6;
+          b.vx = Math.cos(a) * 3; b.vz = Math.sin(a) * 3; b.vy = 1.6; b.bounces = 1; b.line = a;
+          p.recoverTry = sim.t + 0.4;
+          sim.emit('kickTouched', { player: p.id });
+          return;
+        }
+        continue;
+      }
       if ((p.team === sim.offIdx || (k.style === 'onside' && !isRet)) && !securesLooseKick(sim, p)) continue;
       catchKick(sim, p);
       return;

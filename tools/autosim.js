@@ -26,9 +26,11 @@ const byPlay = {};
 const yacList = [];
 const runList = [];
 
+// DEFONLY=<regex on defensive play id>: only those defenses (e.g. DEFONLY=blitz|fire|cover0)
+const DEF_POOL = process.env.DEFONLY ? listDefPlays().filter((p) => new RegExp(process.env.DEFONLY, 'i').test(p.id)) : listDefPlays();
 for (let i = 0; i < N; i++) {
   const op = rng.pick(OFF_POOL);
-  const dp = rng.pick(listDefPlays());
+  const dp = rng.pick(DEF_POOL);
   const offIdx = rng.int(0, 1);
   const dir = rng.chance(0.5) ? 1 : -1;
   const losX = rng.range(-40, 40);

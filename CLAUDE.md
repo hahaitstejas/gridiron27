@@ -2147,3 +2147,13 @@ boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the 
 - Arm pops (EH3): players.js rate-limits every arm angle to `ARM_RATE` 20 rad/s from the last drawn frame (`_armPrev`; fresh on a new
   sim / frame gap; `ARM_FAST` anims exempt). anim-qa Q5 counts pops (a hand 0.3+ yd against the drawn body in 1/60 s of animation
   time, the QA runs at 2x): ~3.5 per 1000, mostly run > block.
+
+### Batch Dec 13 late (plan EB-EH)
+Sim: zone defenders pass off a crosser a closer teammate already holds (defense.js `zone`, last-tick claims `sim._zc`, ED3); a back with one
+man to beat past 5 yds tries a move 42% and leans on the juke (carrier.js, EC9); the CPU QB throws back-shoulder on a go / fade past 12 yds
+with the corner on top (qb.js `backShoulder`, AWR 72+, ~0.4 a game, `sim.backShoulder`, ED5); safeties break up to 40% sooner on a CPU QB
+under 72 AWR (passing.js, ED4); stalk blocks hold while the run comes their way (blocking.js, EC8); the run-blocking slider scales pancakes
+(EC7); HB / FB meeting a backer at 7+ yd/s = `leadHit` (a pad crack in main.js, EC3); `b.pancakeT` for the render (EF5). Render: punts kicked
+soft / mishit / pooch turn end over end (`b.eoe`), kickoffs tumble by power (`b.pow`); poses: collar tackle (EB7), form-tackle head to the
+side (EB3), back's pass-pro set (EF7), pancake follow-through (EF5), trip windmill (EB1), bottom-of-pile arm (EB9); reserves back off when
+a play comes out of bounds at them (EH9). tests/kickbounce.test.js skips onside kicks (they hop wild on purpose).

@@ -2884,7 +2884,9 @@ function computePose(p, time, sim) {
       pose.legs[back].hip -= 0.55 * k; pose.legs[back].knee += 0.9 * k;
       pose.lean = 0.45 + 0.55 * k; pose.rootPitch = 0.22 * k; pose.crouch = -0.14 * k; pose.head = -0.25 * k;
       const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free];
-      a.pitch = 1.1 + 0.7 * k; a.elbow = 0.35; a.out = 0.3;
+      const wm = Math.sin(t * 17) * (1 - 0.6 * k); // EB1: windmilling for balance first, then reaching out to break the fall
+      a.pitch = 1.1 + 0.7 * k + 0.8 * wm; a.elbow = 0.35; a.out = 0.3 + 0.35 * Math.abs(wm);
+      pose.head -= 0.3 * (1 - k); // head up while he fights it (negative = up)
       pose.noGait = k > 0.6;
       break;
     }
@@ -3864,6 +3866,11 @@ function eventCues(pose, p, sim, time) {
     pose.noGait = true; pose.rootPitch = -1.42 * k; pose.rootY = Math.sin(Math.min(1, u / 0.4) * Math.PI) * 0.3 * fl; pose.head = 0.45 * k;
     for (const a of pose.arms) { a.pitch = 2.3 * k; a.elbow = 0.4; a.out = 0.7 * k; a.twist = 0; }
     pose.legs[0].hip = 0.9 * k; pose.legs[0].knee = 1.2 * k; pose.legs[1].hip = 0.4 * k; pose.legs[1].knee = 0.6 * k;
+  }
+  // EB9: the man at the bottom of a pile: his free arm sticks out from under it along the turf.
+  if (sim.ball?.carrier === p.id && p.anim === 'down' && pose.carryArm !== 2 && sim.players.some((q) => q !== p && q.team !== p.team && (q.anim === 'down' || q.anim === 'tackle') && Math.hypot(q.x - p.x, q.z - p.z) < 1.3)) {
+    const w = ss01(Math.min(1, (p.animT || 0) / 0.5)), a = pose.arms[fa === pose.carryArm ? 1 - fa : fa];
+    mixArm(a, 0.4, 0.25, 1.35, 0.8 * w);
   }
   // EF5: a pancake's follow-through: he goes down on top of it, hips dropping to a knee and leaning over the man he put down.
   if (p.pancakeT != null && t - p.pancakeT >= 0 && t - p.pancakeT < 0.8 && p.state === 'active') {

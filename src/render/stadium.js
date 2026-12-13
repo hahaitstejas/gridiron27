@@ -661,13 +661,13 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uOpen: { value: 0 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) }, uBall: { value: new THREE.Vector2(0, 0) } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uOpen: { value: 0 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uPhone: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) }, uBall: { value: new THREE.Vector2(0, 0) } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
     shader.uniforms.uTowel = crowdUniforms.uTowel; shader.uniforms.uOpen = crowdUniforms.uOpen;
     shader.uniforms.uTowelCol = crowdUniforms.uTowelCol;
-    shader.uniforms.uFlash = crowdUniforms.uFlash;
+    shader.uniforms.uFlash = crowdUniforms.uFlash; shader.uniforms.uPhone = crowdUniforms.uPhone;
     shader.uniforms.uWinter = crowdUniforms.uWinter;
     shader.uniforms.uThin = crowdUniforms.uThin;
     shader.uniforms.uWave = crowdUniforms.uWave; shader.uniforms.uBall = crowdUniforms.uBall;
@@ -729,7 +729,7 @@ export function buildStadium(renderer, home, away) {
         transformed *= 1.0 - uOpen * step(abs(instanceMatrix[0][0]), abs(instanceMatrix[0][2])) * step(instanceMatrix[3].x, 0.0); // horseshoe: no fans at the open -x end
 `);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uTime; uniform float uWinter; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uPhone; uniform float uTime; uniform float uWinter; varying float vHead; varying float vH;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands
         // Camera flashes (night / dusk, big moments): a fan's head flares white for one 1/12 s slot now and then; uFlash is the
@@ -738,7 +738,9 @@ export function buildStadium(renderer, home, away) {
           float slot = floor(uTime * 12.0 + vH * 97.0);
           float r = fract(sin(slot * 12.9898 + vH * 7853.17) * 43758.5453);
           if (r < uFlash) totalEmissiveRadiance += vec3(12.0, 12.3, 13.0);
-        }`)
+        }
+        // AQ3: phone lights held up in the night crowd during a lull (~3% of fans, steady, a slow sway in brightness).
+        if (vHead > 0.5 && vHead < 1.5 && uPhone > 0.0 && fract(vH * 311.7) < 0.03) totalEmissiveRadiance += vec3(1.1, 1.2, 1.4) * uPhone * (0.75 + 0.25 * sin(uTime * 1.3 + vH * 40.0));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (vHead > 1.5) diffuseColor.rgb = uTowelCol;
         else if (vHead > 0.5) {
@@ -1378,6 +1380,7 @@ export function buildStadium(renderer, home, away) {
       const ex = crowdUniforms.uExcite.value;
       const perSec = flashK * (4 + 70 * Math.max(0, ex - 0.45) ** 2 / 0.3);
       crowdUniforms.uFlash.value = flashK > 0 ? perSec / (12 * Math.max(1, fanCount)) : 0;
+      crowdUniforms.uPhone.value = flashK * Math.max(0, 1 - ex / 0.4); // quiet moments only (a calm crowd under the lights)
     },
     /** Camera flashes in the crowd: 0 by day, 1 at night (dusk ~0.5); scaled by the crowd's excitement each frame. */
     setFlashes(k) { flashK = k; },

@@ -2737,12 +2737,16 @@ function computePose(p, time, sim) {
         const tr = Math.min(1, tt / 0.3);
         pose.rootPitch += 0.35 * tr; pose.rootY += 0.14 * air;
         pose.legs[0].hip -= 1.0 * tr; pose.legs[1].hip -= 0.8 * tr; pose.legs[0].knee += 0.4 * tr; pose.legs[1].knee += 0.7 * tr;
-        for (const ar of pose.arms) { ar.pitch += 0.9 * tr; ar.out += 0.1 * tr; }
+        pose.arms.forEach((ar, a) => { // EB6: the free hand shoots down to break the fall; the ball arm just swings forward
+          if (pose.carryArm === 2 || pose.carryArm === a) { ar.pitch += 0.9 * tr; ar.out += 0.1 * tr; }
+          else { ar.pitch += (1.05 - ar.pitch) * tr; ar.elbow *= 1 - 0.85 * tr; ar.out += 0.25 * tr; }
+        });
       }
       if (p.tstyle === 'lift') { // CA6: up off his feet for a beat, legs dangling, then dropped back
         const y = Math.sin(Math.PI * Math.min(1, tt / 0.55));
         pose.rootY += 0.32 * y; pose.lean -= 0.3 * y;
-        pose.legs[0].knee += 0.7 * y; pose.legs[1].knee += 0.5 * y; pose.legs[0].hip += 0.3 * y; pose.legs[1].hip += 0.2 * y;
+        const kk = Math.sin(time * 15 + (p.id || 0)) * 0.35 * y; // EB5: legs kicking in the air
+        pose.legs[0].knee += 0.7 * y + kk; pose.legs[1].knee += 0.5 * y - kk; pose.legs[0].hip += 0.3 * y - kk * 0.6; pose.legs[1].hip += 0.2 * y + kk * 0.6;
       } else if (p.tstyle === 'sandwich' && !back) { // CA2: hit from both sides, he folds at the waist, arms flung up
         const y = Math.min(1, tt / 0.25);
         pose.lean += 0.75 * y; pose.head += 0.3 * y; pose.twist *= 1 - y;
@@ -3759,6 +3763,15 @@ function cuesD2(pose, p, sim, time) {
   if (sim.stats?.spike && p.slot === 'QB' && p.anim === 'throw') {
     const w = bump((p.animT || 0) - 0.12, 0, 0.6);
     mixArm(pose.arms[1], 0.25, 0.1, 0.05, w); pose.lean += 0.35 * w; pose.head += 0.25 * w;
+  }
+  // EG9: closing on the ball carrier from the side, the near arm reaches out for him.
+  const bc = b?.state === 'held' && sim.players[b.carrier];
+  if (live && bc && bc.team !== p.team && p.anim === 'run' && !p.engagement) {
+    const dd = Math.hypot(bc.x - p.x, bc.z - p.z);
+    if (dd < 2.4 && dd > 0.9) {
+      const da = wrapA(Math.atan2(bc.z - p.z, bc.x - p.x) - p.facing);
+      if (Math.abs(da) > 0.3 && Math.abs(da) < 1.4) mixArm(pose.arms[da > 0 ? 1 : 0], 1.35, 0.25, 0.25, 0.7 * (1 - (dd - 0.9) / 1.5));
+    }
   }
   // DF8: a deep ball coming over his shoulder: he runs on, head turned back to find it.
   if (live && b?.state === 'air' && b.intended === p.id && b.T - b.t < 1.3 && b.T - b.t > 0.2 && b.T > 1.4 && p.anim === 'run') {

@@ -518,6 +518,8 @@ export class Presentation {
         // to the official), the rest anywhere from right away to ~2.5 s, a few linemen at the bottom of the pile last.
         const h = ((p.id * 37 + p.number * 11 + Math.round(sim.ball.x * 7)) % 23) / 22;
         d.upAt = sim.ball.carrier === i ? HUDDLE_DELAY : HUDDLE_DELAY + h * h * 1.8;
+        // EB10: a fresh man who made the tackle alone pops straight up half the time.
+        if (p.id === sim.stats?.tackler && sim.stats.assist == null && (p.energy ?? 1) > 0.6 && h > 0.5) d.upAt = HUDDLE_DELAY * 0.4;
       }
     });
     // A teammate helps a downed player up (about half the time, only someone standing within 4 yds, one helper each).

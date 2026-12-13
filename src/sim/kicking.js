@@ -464,7 +464,7 @@ function updateKickFlight(sim, dt) {
   const px = b.x;
   b.vy -= GRAVITY * dt;
   // Wind pushes the ball while it's up.
-  b.vx += sim.wind.x * WIND_PUSH * dt; b.vz += sim.wind.z * WIND_PUSH * dt;
+  if (b.y > 0.3) { b.vx += sim.wind.x * WIND_PUSH * dt; b.vz += sim.wind.z * WIND_PUSH * dt; } // not once it's skidding on the turf
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   b.spin += dt * 12;
   // A blocked punt / field goal is a live ball once it comes down: anyone can scoop it (the defense can return it).
@@ -520,6 +520,15 @@ function updateKickFlight(sim, dt) {
 
   if (b.y <= 0.12 && b.vy < 0) {
     b.y = 0.12;
+    // CK4: a soft touch after the first hop is the ball rolling / skidding along the turf, not a new bounce: friction slows it
+    // (more on wet grass) and it keeps its line (the old code turned it at random every tick it touched the ground).
+    if (b.bounces > 0 && b.vy > -1.5 && k.style !== 'onside') {
+      b.vy = 0;
+      const sp = Math.hypot(b.vx, b.vz), wet = sim.cfg.weather?.type === 'rain' || sim.cfg.weather?.type === 'snow';
+      const f = sp > 0 ? Math.max(0, sp - (wet ? 9 : 6) * dt) / sp : 0;
+      b.vx *= f; b.vz *= f;
+      b.rolling = true;
+    } else {
     b.bounces++;
     if (b.bounces === 1) {
       sim.emit('kickLanded', {});
@@ -530,14 +539,28 @@ function updateKickFlight(sim, dt) {
         if (k.landYL < 0) { kickDead(sim, 'touchback'); return; }
       }
     }
-    // Pointy ball: unpredictable bounces that lose speed.
     const sp = Math.hypot(b.vx, b.vz);
-    const yaw = Math.atan2(b.vz, b.vx) + sim.rng.gauss(0, 0.5);
-    const keep = k.style === 'onside' ? 0.75 : 0.55;
-    b.vx = Math.cos(yaw) * sp * keep;
-    b.vz = Math.sin(yaw) * sp * keep;
-    b.vy = Math.abs(b.vy) * (0.3 + sim.rng.next() * 0.25);
-    if (sp * keep < 1.2 && b.vy < 1) { b.vx = b.vz = b.vy = 0; }
+    if (k.style === 'onside') {
+      // Onside kicks are meant to hop wildly.
+      const yaw = Math.atan2(b.vz, b.vx) + sim.rng.gauss(0, 0.5);
+      b.vx = Math.cos(yaw) * sp * 0.75; b.vz = Math.sin(yaw) * sp * 0.75;
+      b.vy = Math.abs(b.vy) * (0.3 + sim.rng.next() * 0.25);
+    } else {
+      // CK2 / CK3: a prolate ball. Landing on its belly it skids on along its line and hops low; landing on a point it
+      // kicks up higher and off at an angle, losing more speed. Every hop stays inside a cone around the line it was kicked
+      // on (b.line), so a squib can't wander 20 yards across the field.
+      if (b.line == null) b.line = Math.atan2(b.vz, b.vx);
+      const point = sim.rng.next() < 0.35;
+      let yaw = Math.atan2(b.vz, b.vx) + (point ? clamp(sim.rng.gauss(0, 0.22), -0.35, 0.35) : sim.rng.gauss(0, 0.06));
+      let dy = yaw - b.line; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      yaw = b.line + clamp(dy, -0.3, 0.3);
+      const keep = point ? 0.4 + sim.rng.next() * 0.15 : 0.6 + sim.rng.next() * 0.12;
+      b.vx = Math.cos(yaw) * sp * keep; b.vz = Math.sin(yaw) * sp * keep;
+      b.vy = Math.abs(b.vy) * (point ? 0.45 + sim.rng.next() * 0.3 : 0.2 + sim.rng.next() * 0.15);
+      b.hop = point ? 1 : 0; // render: end over end on a point bounce
+      if (sp * keep < 1.2 && b.vy < 1) { b.vx = b.vz = b.vy = 0; }
+    }
+    }
   }
   // Ball stopped rolling: punts are downed where they stop (in the end zone = touchback).
   const rolling = Math.hypot(b.vx, b.vz);
@@ -576,7 +599,7 @@ function securesLooseKick(sim, p) {
   if (sim.rng.next() < chance) return true;
   // Batted around: squirts off in a random direction.
   const a = sim.rng.next() * Math.PI * 2, sp = 2 + sim.rng.next() * 3;
-  b.vx = Math.cos(a) * sp; b.vz = Math.sin(a) * sp; b.vy = 1.2;
+  b.vx = Math.cos(a) * sp; b.vz = Math.sin(a) * sp; b.vy = 1.2; b.line = a; // its next hops follow the new line
   b.y = Math.max(b.y, 0.2);
   return false;
 }

@@ -675,7 +675,7 @@ export class PlaySim {
         b.y = 0.12;
         const hard = Math.abs(b.vy) > 1.2;
         if (hard) {
-          const turnA = this.rng.range(-1.1, 1.1), c = Math.cos(turnA), sn = Math.sin(turnA);
+          const turnA = this.rng.range(-0.7, 0.7), c = Math.cos(turnA), sn = Math.sin(turnA);
           const k = this.rng.range(0.45, 0.8);
           [b.vx, b.vz] = [(b.vx * c - b.vz * sn) * k, (b.vx * sn + b.vz * c) * k];
           b.vy = Math.abs(b.vy) * this.rng.range(0.2, 0.6);

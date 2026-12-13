@@ -347,6 +347,20 @@ function completeTackle(sim, d, c, o) {
       c.fallDir = { fwd: 0.35, side: s * 0.75 };
       sim.emit('hipDrag', { player: c.id, tackler: d.id });
     }
+    // CA4 spin-down: half a turn toward the tackler's side, landing on that hip.
+    else if (c.tstyle === 'spindown' && c.state === 'tackled' && !c.slideSpot) {
+      const s = Math.sign(-Math.sin(c.facing) * rx + Math.cos(c.facing) * rz) || 1;
+      c.swing = s * (2.6 + sim.rng.next() * 0.6) / Math.max(0.3, c.fallT);
+      c.fallDir = { fwd: 0.2, side: -s * 0.6 };
+    }
+    // CA3 / CA2 / CA6: pulled down backward from behind, folded in the middle by two men, or lifted and driven back.
+    // Forward progress still protects the spot where the ball got to.
+    else if ((c.tstyle === 'collar' || c.tstyle === 'sandwich' || c.tstyle === 'lift') && c.state === 'tackled' && !c.slideSpot) {
+      const td = sim.teamDir(c.team);
+      c.fallDir = { fwd: c.tstyle === 'sandwich' ? 0 : -0.35, side: 0 };
+      if (c.tstyle === 'lift') { c.vx = -td * 1.0; c.vz *= 0.3; c.lifted = 1; sim.emit('lift', { player: c.id, tackler: d.id }); }
+      if (c.tstyle === 'sandwich') { c.vx *= 0.3; c.vz *= 0.3; }
+    }
     // A7: a runner going downhill who is stronger than the man in front of him falls forward through the tackle for a little
     // extra (lean, pads over the ball): a soft head-on / angled tackle, not a big hit. The spot follows the fall.
     else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && front > 0.3 && runIn > 3 && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {

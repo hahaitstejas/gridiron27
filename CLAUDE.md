@@ -2052,3 +2052,14 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   collar frays after many falls (COL_STYLE5.w, same owners as torn sleeves), sweat collar, dirt on shoulder-pad tops (COL_LOOK.w),
   mud on cleats in rain, half the plain wristbands in the trim color, glove grip shine at night (`BODY_UNIFORMS.night` from
   `players.setNight`), back number shaded by the pads at dusk.
+
+### Tackles III and ball physics (Dec 13 2026, docs/plan-2026-12-17-next100f.md)
+- tackleStyle.js: `spindown` (side hit at speed, half a turn via `c.swing`), `collar` (slow catch-up from behind, falls back), `sandwich`
+  (`sit.opposite`: a second man inside 1.6 yd from the other side; render: folds at the waist), `lift` (`sit.size` = tackler strength +
+  bulk edge > 18, head-on: driven back a yard, render: off his feet). tacklemix: lift ~3%, the rest ~1% each.
+- Kick bounces (kicking.js, the owner: "squib ... bounces and goes 20 yards to the right"): the first hard landing sets `b.line`; each hop
+  is a belly skid (low, ±0.06 rad) or a point hop (higher, slower, ±0.22 rad), always within 0.3 rad of `b.line`; soft touches after
+  that roll with friction (6 yd/s², wet 9) instead of re-bouncing every tick; wind only while the ball is up; a batted ball gets a new
+  line. Onside kicks keep the old wild hops. `node tools/kickbounce.mjs [--squib 1]`; tests/kickbounce.test.js. Fumble hops turn ±0.7 rad.
+- Ball look on kicks (renderer.js): punts spiral along the flight, kickoffs / FGs turn end over end, on the turf it tumbles with its
+  speed (faster after a point hop, `b.hop`) and settles on its side.

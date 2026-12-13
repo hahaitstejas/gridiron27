@@ -18,16 +18,23 @@ export const STYLES = {
   gang: { render: 'form' },          // the second man finishing a wrap
   trip: { render: 'low', trip: true }, // A2: a dive from behind / the side clips his feet; he stumbles a step or two, then falls
   hipdrag: { render: 'drag', swing: true }, // A3: from the side, grabs the hips and swings him round as he goes down
+  spindown: { render: 'form', swing: true }, // CA4: hit on the hip at speed, he spins half a turn before he lands
+  collar: { render: 'drag' },        // CA3: caught from behind by the back of the pads, pulled down backward
+  sandwich: { render: 'shoulder' },  // CA2: two men hit him at once from opposite sides, he folds in the middle
+  lift: { render: 'shoulder' },      // CA6: a much bigger tackler head-on lifts him and drives him back
 };
 
 /** What the tackle looks like before anyone decides how it goes: angle, speeds, field position, help. */
 export function tackleSituation(sim, d, c, o) {
   const front = o.front;
   const right = -Math.sin(c.facing) * o.rx + Math.cos(c.facing) * o.rz; // > 0: tackler on the runner's right
-  let helpers = 0;
+  let helpers = 0, opposite = false;
   for (const q of sim.players) {
     if (q === d || q.team === c.team || q.state !== 'active' || q.engagement) continue;
-    if (Math.hypot(q.x - c.x, q.z - c.z) < 1.6) helpers++;
+    const qd = Math.hypot(q.x - c.x, q.z - c.z);
+    if (qd < 1.6) helpers++;
+    // CA2: a second man right at him from the other side (the two directions roughly opposite)
+    if (qd < 1.6 && ((q.x - c.x) * o.rx + (q.z - c.z) * o.rz) / qd < -0.5) opposite = true;
   }
   return {
     front,
@@ -38,6 +45,9 @@ export function tackleSituation(sim, d, c, o) {
     toSideline: HALF_WIDTH - Math.abs(c.z),
     toGoal: GOAL_X - c.x * sim.teamDir(c.team),
     helpers,
+    opposite,
+    // CA6: how much bigger / stronger the tackler is (strength + bulk)
+    size: (sim.R(d, 'strength') + d.bulk * 25) - (sim.R(c, 'strength') + c.bulk * 25),
     dive: !!o.dive,
     hit: !!(o.bigHit || o.stick),
   };
@@ -52,8 +62,11 @@ export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   if (sit.dive) return sit.angle !== 'front' && sit.runSpeed > 3.5 && !sit.helpers && rng.next() < 0.6 ? 'trip' : 'dive';
   if (sit.hit) return 'shoulder';
   if (wrapOk && rng.next() < wrapP) return 'wrap';
-  if (sit.angle === 'behind') return 'drag';
+  if (sit.opposite && rng.next() < 0.7) return 'sandwich';
+  if (sit.angle === 'behind') return sit.close < 5 && rng.next() < 0.4 ? 'collar' : 'drag';
   if (sit.angle === 'side' && sit.runSpeed > 2.5 && sit.toSideline > 1.5 && rng.next() < 0.6) return 'hipdrag';
+  if (sit.angle === 'side' && sit.runSpeed > 4 && rng.next() < 0.6) return 'spindown';
+  if (sit.angle === 'front' && sit.size > 18 && sit.close > 5 && rng.next() < 0.3) return 'lift';
   if (sit.angle === 'front' && sit.close > 10 && sit.runSpeed > 4.5) return 'shoulder'; // a true collision, both at speed
   return rng.next() < 0.3 ? 'low' : 'form';
 }

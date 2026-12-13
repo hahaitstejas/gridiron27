@@ -2694,6 +2694,15 @@ function computePose(p, time, sim) {
         pose.legs[0].hip -= 1.0 * tr; pose.legs[1].hip -= 0.8 * tr; pose.legs[0].knee += 0.4 * tr; pose.legs[1].knee += 0.7 * tr;
         for (const ar of pose.arms) { ar.pitch += 0.9 * tr; ar.out += 0.1 * tr; }
       }
+      if (p.tstyle === 'lift') { // CA6: up off his feet for a beat, legs dangling, then dropped back
+        const y = Math.sin(Math.PI * Math.min(1, tt / 0.55));
+        pose.rootY += 0.32 * y; pose.lean -= 0.3 * y;
+        pose.legs[0].knee += 0.7 * y; pose.legs[1].knee += 0.5 * y; pose.legs[0].hip += 0.3 * y; pose.legs[1].hip += 0.2 * y;
+      } else if (p.tstyle === 'sandwich' && !back) { // CA2: hit from both sides, he folds at the waist, arms flung up
+        const y = Math.min(1, tt / 0.25);
+        pose.lean += 0.75 * y; pose.head += 0.3 * y; pose.twist *= 1 - y;
+        pose.arms.forEach((q, a) => { if (pose.carryArm !== 2 && pose.carryArm !== a) { q.pitch += 0.8 * y; q.out += 0.4 * y; } });
+      }
       break;
     }
     case 'tackle': {

@@ -355,7 +355,7 @@ export class PlayerRenderer {
   /** Sweat sheen on skin and jerseys, 0..1 (main.js: game progress, rain). */
   setSweat(k) { BODY_UNIFORMS.sweat.value = k; }
   /** AQ9: the chain crew's bibs glow a little after dark (under the bloom threshold). */
-  setNight(k) { this.night = k; }
+  setNight(k) { this.night = k; BODY_UNIFORMS.night.value = k; }
   /** Wet uniforms (plan J12): 0 dry .. 1 soaked; main.js sets it in rain. */
   setWet(k) { BODY_UNIFORMS.wet.value = k; }
 

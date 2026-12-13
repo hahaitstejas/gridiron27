@@ -341,7 +341,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.vertexShader = v;
 }
 
-export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 },
+export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, night: { value: 0 },
   regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, elbowY: { value: 1.36 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */
@@ -356,9 +356,9 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
   m.onBeforeCompile = (sh) => {
     patchVertex(sh, true, rowOff, uShell);
     sh.uniforms.uUnder = uUnder;
-    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow; sh.uniforms.uWet = BODY_UNIFORMS.wet;
+    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow; sh.uniforms.uWet = BODY_UNIFORMS.wet; sh.uniforms.uNight = BODY_UNIFORMS.night;
     sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
-    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat; uniform float uSnowCov; uniform float uWet;
+    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat; uniform float uSnowCov; uniform float uWet; uniform float uNight;
 uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
@@ -443,7 +443,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         vec3 trimC = distance(tr, jer) > 0.12 ? tr : (dot(jer, vec3(0.33)) > 0.5 ? vec3(0.08) : vec3(0.92));
         float y = vBindY;
         // Sleeve stripes: two bands just above the sleeve's end, on the arm tube and the shoulder cap alike.
-        if (region == 1 && vPart > 0.5 && vPart < 1.5) { float d = y - uRegY.y; if ((d > 0.018 && d < 0.032) || (d > 0.044 && d < 0.058)) col = trimC; }
+        if (region == 1 && vPart > 0.5 && vPart < 1.5) { vec4 fr = tex(${COL_FLEX + 2}); float rz = mix(fr.y, fr.x, step(vBindX, 0.0)); float d = (y - uRegY.y - 0.07 * rz) / (1.0 + 0.7 * rz); /* BG2: a raised arm drags the sleeve end up and stretches the stripes */ if ((d > 0.018 && d < 0.032) || (d > 0.044 && d < 0.058)) col = trimC; }
         // Jersey neckline: a V in front with a trim edge and the undershirt inside, a trim collar band all round.
         // Cloth: a few soft vertical drape folds hanging from the pads, horizontal tuck wrinkles above the belt, and the
         // pants bunching at the knees: shading only (no geometry), strongest where real fabric gathers.
@@ -469,7 +469,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         if (region == 6 && tex(${COL_FLAGS}).x < 0.5) {
           float d = y - uRegY.z, tp = s4.z; // plan U10: 0 plain, 1 pencilled marks, 2 two thin bands, 3 black tape
           if (d > 0.004 && d < 0.05 && !(tp > 1.5 && tp < 2.5 && abs(d - 0.027) < 0.005)) {
-            col = tp > 2.5 ? vec3(0.07) : vec3(0.92);
+            col = tp > 2.5 ? vec3(0.07) : (tp < 0.5 && fract(sin(vInst * 17.31) * 4375.5) < 0.5) ? trimC : vec3(0.92); // BG7: half the plain wristbands in the trim color
             if (tp > 0.5 && tp < 1.5) col = mix(col, vec3(0.1, 0.1, 0.16), 0.85 * step(0.62, fract(atan(vBindN.z, vBindN.x * sign(vBindX + 1e-5)) * 1.1 + d * 36.0)) * step(0.01, d) * step(d, 0.044));
           }
         }
@@ -577,7 +577,8 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           // The pads under the pants (tools/buildhuman.mjs): a crease along the thigh plate's top and bottom edges and round
           // the knee cap, on the front of the leg (knee = uRegY.w + 0.07).
           float front = smoothstep(0.25, 0.6, normalize(vBindN).z);
-          float edge = smoothstep(0.035, 0.0, abs(abs(fy - uRegY.w - 0.32) - 0.125)) + 0.6 * smoothstep(0.03, 0.0, abs(abs(fy - uRegY.w - 0.085) - 0.06));
+          vec4 kf = tex(${COL_FLEX}); float kbend = mix(kf.w, kf.z, smoothstep(0.03, -0.03, vBindX)); // BG3: the knee cap outline shows more as the knee bends
+          float edge = smoothstep(0.035, 0.0, abs(abs(fy - uRegY.w - 0.32) - 0.125)) + 0.6 * (1.0 + 1.5 * kbend) * smoothstep(0.03, 0.0, abs(abs(fy - uRegY.w - 0.085) - 0.06));
           gFold -= 0.55 * edge * front;
         }
       }
@@ -638,6 +639,20 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         if (ed < cl) discard;
         col *= 1.0 - 0.45 * smoothstep(cl + 0.012, cl, ed); // frayed, darker edge
       }
+      if (region == 0 && uShell > 0.5) {
+        // BG5: the collar frays at the back after many falls (same count and owners as the torn sleeve).
+        float cd = uCollarY - vBindY, bkc = smoothstep(0.2, -0.3, normalize(vBindN).z);
+        float ct = s5.w * bkc * (0.004 + 0.02 * max(0.0, vn(vec2(atan(vBindN.x, vBindN.z) * 9.0, vInst * 5.3))));
+        if (s5.w > 0.0 && cd < ct) discard;
+        col *= 1.0 - 0.4 * s5.w * bkc * smoothstep(ct + 0.01, ct, cd);
+        // BG10: sweat darkens the collar late in a game.
+        col *= 1.0 - 0.22 * smoothstep(0.4, 1.0, uSweat) * smoothstep(0.07, 0.0, cd);
+      }
+      if (region <= 1 && vBindN.y > 0.5 && vBindY > uRegY.y - 0.1) {
+        // BG9: dirt on the shoulder-pad tops, from his falls this game (COL_LOOK.w).
+        vec4 lk9 = tex(${COL_LOOK});
+        col = mix(col, mix(vec3(0.26, 0.31, 0.12), vec3(0.24, 0.17, 0.09), lk9.z), 0.55 * lk9.w * smoothstep(0.5, 0.8, vBindN.y) * smoothstep(-0.2, 0.5, vn(vBindN.xz * 30.0 + vInst)));
+      }
       col *= 1.0 + 0.08 * wr; // valleys a touch darker, ridges lighter (on top of the gFold shading below)
             col *= 1.0 + 0.12 * gFold; // creases read darker, ridges lighter
       // Cleats: a dark molded sole and a welt line, a darker heel counter and toe so the foot reads as a shoe.
@@ -646,6 +661,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         vec3 sn = normalize(vBindN);
         if (sy < 0.034) col = mix(col, vec3(0.05), 0.85);
         else if (sy < 0.042) col *= 0.55;
+        col = mix(col, vec3(0.2, 0.13, 0.07), 0.75 * uWet * smoothstep(0.1, 0.045, sy) * (0.55 + 0.45 * vn(vAOP.xz * 55.0 + vAOP.y * 40.0))); // BG6: mud caked on in the rain
         col *= 1.0 - 0.25 * smoothstep(0.4, 0.9, -sn.z) - 0.15 * smoothstep(0.5, 0.95, sn.z) * step(sy, 0.06);
         // Laces and tongue (plan AH4): on the top of the instep a row of pale lace bars across a darker tongue.
         float top = smoothstep(0.55, 0.85, sn.y) * smoothstep(0.052, 0.062, sy) * smoothstep(0.108, 0.098, sy);
@@ -851,7 +867,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       }
       diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 : region == 8 ? 0.35 : region == 2 || region == 3 ? 0.62 - 0.2 * uWet : 0.78 - uSweat * 0.08 - 0.28 * uWet;
+      roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 - 0.15 * uNight : region == 8 ? 0.35 + 0.3 * uWet : region == 2 || region == 3 ? 0.62 - 0.2 * uWet : 0.78 - uSweat * 0.08 - 0.28 * uWet;
       // Shiny pants (plan J2): metallic gold and silver (bright yellow, mid-bright grey; not white) read as satin: lower roughness, a little metal.
       float pantsShine = 0.0;
       if (region == 2 || region == 3) {
@@ -1046,8 +1062,8 @@ export function decalMaterial(envMap, shellK = 0) {
     depthWrite: false, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 });
   m.onBeforeCompile = (sh) => {
     patchVertex(sh, true, null, uShell);
-    sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.numTex2 = BODY_UNIFORMS.numTex2; sh.uniforms.patchTex = BODY_UNIFORMS.patchTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows;
-    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D numTex2; uniform sampler2D patchTex; uniform sampler2D nameTex; uniform float nameRows;
+    sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.numTex2 = BODY_UNIFORMS.numTex2; sh.uniforms.patchTex = BODY_UNIFORMS.patchTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.uNight = BODY_UNIFORMS.night;
+    sh.fragmentShader = `uniform float uNight; uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D numTex2; uniform sampler2D patchTex; uniform sampler2D nameTex; uniform float nameRows;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -1098,6 +1114,7 @@ vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
           alpha = smoothstep(0.3, 0.65, t.a);
         }
       }
+      if (kind == 1) col *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.5, abs(uNight - 0.5))) * smoothstep(0.5, 1.0, st.y); // BG1: at dusk (low sun) the pad edge shades the top of the back number
       if (kind < 2) col *= 1.0 - 0.3 * smoothstep(0.35, 0.85, normalize(vBindN).y) * smoothstep(1.45, 1.58, vBindY); // the print curls over the shoulder pad (plan AR1)
       if (alpha < 0.02) discard;
       diffuseColor = vec4(col, alpha);`);

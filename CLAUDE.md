@@ -2040,3 +2040,15 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   (`stadium.setBodies`), chain-crew bibs brighter at night (`players.setNight`); cameras: the D&D tag slides in after a change of
   possession (`ad-slide`), every other CPU kick from beside the posts (`focus.endzone`), a push-in on the huddle on 3rd & 7+
   (`renderer.huddleShot`), the scorers walking off after a TD (`renderer.walkShot`).
+
+### Batch 35 (Dec 13 2026, docs/plan-2026-12-16-next100e.md)
+- Poses (players.js, render only): `passCues` (QB pre-snap eyes / hands, play-action hand, slides, low scoops, eyes upfield, TE brace,
+  first-down point), `defCues3` (backer points, end twitch, sack swat, pick scan, tired linemen), `kickCues3` (FG wall, holder's hand,
+  snapper set, uses `kick.launchT`).
+- Broadcast: `m.twoPt` (session presnap on a try that isn't a kick) → the D&D says 2-PT TRY / PAT; the D&D tag goes red inside the 20
+  (`ad-red`) and its play clock flashes at 5 (`ad-late`); a turnover shows a TURNOVER MARGIN strip; the second-half kickoff gets the
+  `logoCard` sweep.
+- Uniforms V (body.js): sleeve stripes ride up and stretch on a raised arm (COL_FLEX arm raise), knee-pad outline by knee bend, back
+  collar frays after many falls (COL_STYLE5.w, same owners as torn sleeves), sweat collar, dirt on shoulder-pad tops (COL_LOOK.w),
+  mud on cleats in rain, half the plain wristbands in the trim color, glove grip shine at night (`BODY_UNIFORMS.night` from
+  `players.setNight`), back number shaded by the pads at dusk.

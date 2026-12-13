@@ -45,6 +45,12 @@ export function engage(sim, b, d, mode) {
   d.engagement = e;
   sim.engagements.push(e);
   sim.emit('engage', { b: b.id, d: d.id });
+  // EC3: a lead blocker meeting a linebacker downhill in the hole: a collision that stops both dead (sound / a beat).
+  const cv = Math.hypot(b.vx - d.vx, b.vz - d.vz);
+  if (b.task?.type === 'run_block' && (b.pos === 'FB' || b.pos === 'HB') && (d.pos === 'MLB' || d.pos === 'OLB') && cv > 7) {
+    b.vx *= 0.2; b.vz *= 0.2; d.vx *= 0.2; d.vz *= 0.2;
+    sim.emit('leadHit', { b: b.id, d: d.id, power: Math.min(1, (cv - 7) / 6) });
+  }
   return e;
 }
 

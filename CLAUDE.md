@@ -2123,3 +2123,9 @@ defender, a punchy squib swing, gunners swipe at the vise, everyone near an onsi
 top speed, glance back at a pursuer on any open-field run, hold the ball up crossing the goal line when clear, reach for the pylon at the
 corner. kicking.js: a touchback returner takes a knee. qb.js: a very fast QB under heavy pressure runs over a marginal throw, half the
 time away from the nearest rusher.
+
+### Bootlegs (Dec 13 2026)
+Boot passes were sacked 21% of the time (the QB stopped dead at the end of the roll-out and couldn't read until it was over). Now the
+boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the boot-side end / OLB crashes on the run fake for
+0.35-1.25 s by awareness (defense.js `rush`), and a pressured boot QB reads on the move after 1.1 s (qb.js). Scratch check: count
+`result.sack` over 600 boot plays (~10%). Reverses / boots: an aware backside edge man stays home for 1.6 s (defense.js `pursue`, DB8).

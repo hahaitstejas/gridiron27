@@ -88,7 +88,8 @@ export function qbDecide(sim, qb, dt) {
   const pressure = pressureOn(sim, qb, true);
   const task = qb.task;
   // Finish the drop before reading (unless the rush forces an early throw).
-  if ((t < 0.55 || task.phase === 'drop') && pressure < 0.7) return;
+  // ...a bootleg is read on the move: the roll-out is long and the end on that side is often unblocked.
+  if ((t < 0.55 || (task.phase === 'drop' && !(sim.offPlay.boot && t > 1.1 && pressure > 0.4))) && pressure < 0.7) return;
   // AS3: a double move (out-and-up, zig) gets a pump fake as the receiver makes his first break, once a play.
   if (t > 1.15 && t < 1.6 && sim._pumpT === undefined && pressure < 0.5 && Object.values(sim.offPlay.routes || {}).some((r) => /^(out_up|zig)/.test(r))) { pumpFake(sim, qb); qb._decT = 0.35; return; }
   // Designed screen (Dec 2026): the line has let the rush in on purpose, so it's the screen or nothing: throw it on time

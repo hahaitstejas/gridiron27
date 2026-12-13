@@ -65,7 +65,9 @@ function qbPass(sim, p, dt) {
     const d = seek(p, t.dropTo.x, t.dropTo.z, sim.offPlay.boot ? 0.85 : 0.7, 0.8);
     if (d < 0.35) { t.phase = 'set'; t.setT = sim.t; }
   } else if (t.phase === 'set') {
-    if (sim.offPlay.boot) stop(p); else pocketMove(sim, p, t);
+    // A bootleg QB keeps drifting toward the sideline and downfield (standing still out there is a free sack).
+    if (sim.offPlay.boot) { const g = sim.toWorld(-t.drop, sim.offPlay.boot * 14); seek(p, g.x, g.z, 0.45, 0.5); }
+    else pocketMove(sim, p, t);
   } else if (t.phase === 'scramble') {
     const side = t.side;
     moveDir(p, down * 0.6, side, 1);

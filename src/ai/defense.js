@@ -491,6 +491,12 @@ function rush(sim, p) {
   // CE2 stunt: crash into the partner's lane first, then the looper comes free behind him.
   const st = p.task.stunt;
   if (st && sim.t < (st.crash ? 0.4 : 0.6)) { const w = sim.toWorld(st.crash ? 0.8 : 0.3, st.lat); tx = w.x; tz = w.z; }
+  // Bootleg fake: the end on the boot side crashes on the run fake for a beat (the point of a naked boot); aware ends bite less.
+  const bt = sim.offPlay.boot;
+  if (bt && sim.offPlay.pa && goal === qb && !p.task.blitz && Math.sign(sim.toLocal(p.x, p.z).lat) === bt
+    && (p.slot === 'LE' || p.slot === 'RE' || p.slot === 'LOLB' || p.slot === 'ROLB') && sim.t < 0.35 + (1 - sim.R(p, 'awareness') / 100) * 0.9) {
+    const w = sim.toWorld(-1.5, 0); tx = w.x; tz = w.z;
+  }
   // Slip around unengaged blockers standing between us and the goal.
   let ax = tx - p.x, az = tz - p.z;
   const al = Math.hypot(ax, az) || 1;
@@ -659,9 +665,13 @@ function pursue(sim, p, dt) {
   if (p.task.lane !== undefined && dist > 6) tz = tz * 0.6 + (c.z + p.task.lane) * 0.4;
   // CC9 contain: an edge man outside the runner stays outside him until the runner is past the line.
   const off = p.z - c.z;
-  if ((p.slot === 'LE' || p.slot === 'RE' || p.slot === 'LOLB' || p.slot === 'ROLB') && sim.ballLiveRun && Math.abs(off) > 0.5 && sim.toLocal(c.x, c.z).down < 0.5) {
+  const edge = p.slot === 'LE' || p.slot === 'RE' || p.slot === 'LOLB' || p.slot === 'ROLB';
+  if (edge && sim.ballLiveRun && Math.abs(off) > 0.5 && sim.toLocal(c.x, c.z).down < 0.5) {
     tz = c.z + Math.sign(off) * Math.max(Math.abs(tz - c.z), 1.2);
   }
+  // DB8: on a reverse / bootleg an aware backside edge man stays home for a beat instead of chasing the flow away from him.
+  const flip = sim.offPlay?.trick?.type === 'reverse' || sim.offPlay?.boot;
+  if (flip && edge && sim.t < 1.6 && c.vz * (c.z - p.z) > 0 && Math.abs(c.vz) > 2.5 && sim.R(p, 'awareness') >= 68) tz = p.z;
   seek(p, tx, tz, 1, 0.05);
   if (sim.isHumanControlled(p)) return;
   // Occasional dive at an escaping runner, or a big hit head-on.

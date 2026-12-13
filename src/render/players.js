@@ -3633,7 +3633,8 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
     for (const a of pose.arms) a.pitch -= 0.15 * w;
   }
   const b = sim.ball; // V9
-  if (live && b?.state === 'held' && b.carrier === p.id && sp > 5.5 && Math.abs(p.z) > 12 && !p.diving) {
+  if (live && sp > 6) pose.lean += 0.12 * Math.min(1, (sp - 6) / 3.5); // DD2: the faster he runs the more he leans into it
+  if (live && b?.state === 'held' && b.carrier === p.id && sp > 5.5 && !p.diving) { // DD4: any open-field run now, not just the sideline
     let best = null, bd = 9;
     for (const q of sim.players) if (q.team !== p.team && q.state === 'active') {
       const d = Math.hypot(q.x - p.x, q.z - p.z), da = wrap(Math.atan2(q.z - p.z, q.x - p.x) - p.facing);
@@ -3656,6 +3657,10 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
     const goal = 50 - p.x * (sim.dir || 1); // yards to the goal line he is running at
     if (goal > 0 && goal < 15 && ahead > 6 && sp > 6 && !p.diving) { // AC10: breakaway near the end zone, checks over his shoulder
       pose.headYaw = (pose.headYaw || 0) + (p.z >= 0 ? -1 : 1) * 0.8 * Math.sin(Math.min(1, (15 - goal) / 4) * Math.PI / 2) * (0.5 + 0.5 * Math.sin(time * 3 + p.id));
+    }
+    if (goal > -1 && goal < 4 && ahead > 8 && sp > 4 && !p.diving && (pose.carryArm === 0 || pose.carryArm === 1)) { // DD5: clear at the goal line, he holds the ball up as he crosses
+      const a = pose.arms[pose.carryArm], w = Math.min(1, (4 - goal) / 2);
+      a.pitch += (2.6 - a.pitch) * w; a.elbow += (0.35 - a.elbow) * w; a.out += (0.25 - a.out) * w;
     }
     const edge = 26.67 - Math.abs(p.z), outward = p.vz * Math.sign(p.z) > 0.5;
     if (edge < 1.2 && outward && sp > 1) { // AC8: steps out: high steps over the line, head and shoulders turning back to the field

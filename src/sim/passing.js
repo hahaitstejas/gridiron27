@@ -93,11 +93,14 @@ function release(sim, qb, rec, kind, lead, place = null) {
     // Throwing while backing up or fading away (off his platform): the ball sails.
     const back = -(qb.vx * sim.dir);
     if (back > 1.5) sd *= 1 + Math.min(0.6, (back - 1.5) * 0.15);
+    // DF9: rolling one way and throwing back across his body to the other side: the ball floats and sails.
+    const acrossBody = Math.abs(qb.vz) > 3 && qb.vz * (tz - qb.z) < 0 && Math.abs(tz - qb.z) > 5;
+    if (acrossBody) sd *= 1.35;
     // Hit as he throws: a wounded duck.
     const duck = pressure > 0.85 && rng.next() < 0.35;
     if (duck) sd *= 2.2;
     // B15: how far off a clean spiral it comes out (render only: the ball's nose wobbles in flight).
-    wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0));
+    wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0) + (acrossBody ? 0.3 : 0));
     if (sim.difficulty) sd *= qb.team !== sim.humanTeam ? sim.difficulty.cpuAccuracy ?? 1 : sim.difficulty.humanAccuracy ?? 1;
     sd *= 1 - 0.45 * sim.sl(qb.team, 'qbAccuracy');
     // Wind: deep balls wander and drift with it.

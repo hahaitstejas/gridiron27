@@ -680,9 +680,10 @@ export class PlaySim {
           const k = this.rng.range(0.45, 0.8);
           [b.vx, b.vz] = [(b.vx * c - b.vz * sn) * k, (b.vx * sn + b.vz * c) * k];
           b.vy = Math.abs(b.vy) * this.rng.range(0.2, 0.6);
+          b.hop = Math.abs(turnA) > 0.35; // EE4 (look only): a sharp turn is a point hop, it tumbles faster on screen
         } else { b.vy = 0; b.vx *= 0.92; b.vz *= 0.92; }
       }
-      b.tumble = (b.tumble || 0) + dt * (Math.hypot(b.vx, b.vz) * 2.5 + (b.y > 0.5 ? 9 : 0));
+      b.tumble = (b.tumble || 0) + dt * (Math.hypot(b.vx, b.vz) * (b.hop ? 3.6 : 2.5) + (b.y > 0.5 ? 9 : 0));
       b.spin = b.tumble; // the replay keeps spin, not tumble
       if (this.state === 'live') this.updateLooseBall();
     }

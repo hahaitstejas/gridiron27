@@ -692,7 +692,7 @@ function showHalftime() {
   hud.hideAll();
   hideCalls();
   screens.gameOver(session, { halftime: true, doneLabel: 'Start 2nd Half',
-    onDone: () => { screens.clear(); app = 'game'; snapCam = true; },
+    onDone: () => { screens.clear(); app = 'game'; snapCam = true; const m = session.match; if (gfxOk() && m.phase === 'kickoff') hud.logoCard(m.teams[m.possession]); }, // BF3: the kicking team's logo sweeps in
     onStats: () => statsScreen(screens, session.match, { onBack: showHalftime }) });
 }
 

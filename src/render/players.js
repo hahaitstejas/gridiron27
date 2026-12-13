@@ -3465,6 +3465,7 @@ function computePose(p, time, sim) {
   polishCues(pose, p, sim, time); // BH6-BH10, CI1, CI8
   qbCues2(pose, p, sim, time); // CF4 / CF6 / CF7 / CF8, CI9
   eventCues(pose, p, sim, time); // DA1-DA10, DI6-DI8
+  cuesD2(pose, p, sim, time); // DF6 / DF8 / DG4 / DG8 / DG9
   releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
@@ -3658,6 +3659,10 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
     if (goal > 0 && goal < 15 && ahead > 6 && sp > 6 && !p.diving) { // AC10: breakaway near the end zone, checks over his shoulder
       pose.headYaw = (pose.headYaw || 0) + (p.z >= 0 ? -1 : 1) * 0.8 * Math.sin(Math.min(1, (15 - goal) / 4) * Math.PI / 2) * (0.5 + 0.5 * Math.sin(time * 3 + p.id));
     }
+    if (goal > 0 && goal < 2.2 && Math.abs(p.z) > 21 && near < 2.5 && (pose.carryArm === 0 || pose.carryArm === 1)) { // DD8: at the corner with a man closing, the ball goes out toward the pylon
+      const w = Math.min(1, (2.2 - goal) / 1.2), a = pose.arms[pose.carryArm];
+      a.pitch += (2.4 - a.pitch) * w; a.elbow += (0.25 - a.elbow) * w; a.out += (0.35 - a.out) * w; pose.lean += 0.25 * w;
+    }
     if (goal > -1 && goal < 4 && ahead > 8 && sp > 4 && !p.diving && (pose.carryArm === 0 || pose.carryArm === 1)) { // DD5: clear at the goal line, he holds the ball up as he crosses
       const a = pose.arms[pose.carryArm], w = Math.min(1, (4 - goal) / 2);
       a.pitch += (2.6 - a.pitch) * w; a.elbow += (0.35 - a.elbow) * w; a.out += (0.25 - a.out) * w;
@@ -3740,6 +3745,40 @@ function rushMoveOverlay(pose, p, sim) {
 // the fields the sim leaves on the players (c.move, c.stiffLost, c.ezTried, task.stunt, state / anim) plus a small per-player latch (EVS).
 const EVS = new WeakMap();
 const ss01 = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+/** Plan DF6 / DF8 / DG4 / DG8 / DG9 (render only): shield the catch, look back for a deep ball, punchy squib swing,
+ *  gunners hand-fighting the vise, onside leaps (DD8, the pylon reach, is in locoPost: the carry arm is set after these). */
+function cuesD2(pose, p, sim, time) {
+  if (!sim?.players || !ONFIELD || p !== sim.players[p.id] || p.coach) return;
+  const b = sim.ball, k = sim.kick, live = sim.state === 'live';
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  let near = null, nd = 99;
+  for (const q of sim.players) if (q.team !== p.team && q.state === 'active') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < nd) { nd = d; near = q; } }
+  // DF8: a deep ball coming over his shoulder: he runs on, head turned back to find it.
+  if (live && b?.state === 'air' && b.intended === p.id && b.T - b.t < 1.3 && b.T - b.t > 0.2 && b.T > 1.4 && p.anim === 'run') {
+    const da = wrapA(Math.atan2(b.z - p.z, b.x - p.x) - p.facing);
+    if (Math.abs(da) > 1.2) pose.headYaw = (pose.headYaw || 0) + Math.sign(da) * Math.min(1.5, Math.abs(da) - 0.4);
+  }
+  // DF6: just caught it with a man on him: turns his body between the defender and the ball.
+  if (p.anim === 'catch' && (p.animT || 0) < 0.5 && near && nd < 1.6) {
+    const side = Math.sign(wrapA(Math.atan2(near.z - p.z, near.x - p.x) - p.facing)) || 1, w = 1 - nd / 1.6;
+    pose.twist = (pose.twist || 0) - side * 0.4 * w; pose.lean += 0.15 * w; pose.rootRoll += side * 0.08 * w;
+  }
+  // DG4: a squib is a short punchy swing: less leg through, the body stays over the ball.
+  if (p.anim === 'kick' && k?.type === 'kickoff' && k.style === 'squib') { pose.legs[1].hip *= 0.6; pose.lean += 0.12; }
+  // DG8: a gunner fighting the vise before the punt: hands swiping at the jammer's arms.
+  if (live && k?.type === 'punt' && !k.launched && (p.slot === 'GL' || p.slot === 'GR') && near && nd < 1.4) {
+    const c = Math.sin(time * 11 + p.id), w = 1 - nd / 1.4;
+    mixArm(pose.arms[0], 1.3 + 0.5 * c, 0.6, -0.3 * c, w); mixArm(pose.arms[1], 1.3 - 0.5 * c, 0.6, 0.3 * c, w); pose.lean += 0.2 * w;
+  }
+  // DG9: an onside pop-up: everyone close to it goes up for it, arms high.
+  if (live && k?.style === 'onside' && b?.state === 'kick' && b.y > 1 && b.y < 3.4 && p.state === 'active' && Math.hypot(b.x - p.x, b.z - p.z) < 2) {
+    const w = Math.min(1, (b.y - 1) / 0.8);
+    pose.rootY = (pose.rootY || 0) + 0.32 * w; for (const a of pose.arms) mixArm(a, 2.9, 0.3, 0.15, w);
+    pose.legs[0].knee += 0.6 * w; pose.legs[1].knee += 0.3 * w;
+  }
+
+}
+
 function eventCues(pose, p, sim, time) {
   if (!sim?.players || !ONFIELD || p !== sim.players[p.id] || p.coach) return;
   const st = EVS.get(p) || (EVS.set(p, { sp: 0, blk: -9 }), EVS.get(p)), t = sim.t, live = sim.state === 'live';

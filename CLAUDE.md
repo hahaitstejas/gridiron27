@@ -2116,3 +2116,10 @@ gets +0.02 + (TAK-70) x 0.001, one flying in at 8+ yd/s -0.04; head-on inside 1.
 (wrapP + (TAK-70) x 0.004); a whiffed tackler carries on past along his approach; a wrap nobody finishes ends with the A7 fall-forward roll
 (`o.secondEffort`). movement.js: big bodies (bulk) turn wider above 5 yd/s. human.js: the hit stick has a timing window like the dive
 (0.6-1.2 yd = `move.timed`). The energy bar also shows sprint wind. tests/tacklemix.test.js keeps the style mix in range.
+
+### Kick and catch poses (Dec 13 2026, plan DD / DF / DG, render only)
+players.js `cuesD2` (after `eventCues`): receivers look back over the shoulder for a deep ball, shield a fresh catch from the nearest
+defender, a punchy squib swing, gunners swipe at the vise, everyone near an onside pop-up goes up for it. `locoPost`: runners lean into
+top speed, glance back at a pursuer on any open-field run, hold the ball up crossing the goal line when clear, reach for the pylon at the
+corner. kicking.js: a touchback returner takes a knee. qb.js: a very fast QB under heavy pressure runs over a marginal throw, half the
+time away from the nearest rusher.

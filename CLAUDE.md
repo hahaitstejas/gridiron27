@@ -2074,3 +2074,14 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Stadium IV (Dec 13 2026, stadium.js): kick nets (`setNet`, from renderer drawSim while a field goal is up: 12 x 10 yds behind each
   upright pair from crossbar height, rising over ~1.5 s), card stunt (`setCards`: home towels as two color bands while a kickoff waits),
   rim snow cap (`setCold`), rim banners (+1 draw), goalpost pad scuffs, tunnel haze during the intro run-out (pyro smoke), dusk lamps flicker on.
+
+### Line play, returns, QB touches (Dec 13 2026, plan CE / CF / CG / CH / CI)
+- Sim: CPU line stunts (defense.js `stunts`: end and tackle twist on ~15% of dropbacks, 30% on 3rd & 6+; the looper can't be blocked
+  for 0.55 s); playside zone linemen reach on outside zone (only playside: the backside reach pushed games to 29 pts) and pullers kick
+  out the first man outside the hole (offense.js); a lopsided lost rep puts the blocker down 0.9 s (blocking.js `shed`, `blockerDown`).
+- Returns / tackles: a CPU kicker dives at a returner inside 2.5 yd, CPU interior rushers jump at field goals, the first onside hop is a
+  pop-up or a hard skid, sideline tackles carry both men out; human dives: 0.8-1.4 yd in front = +0.10 (`timedTackle`), from 2.2+ yd
+  -0.12, reach 1.5 + 0.05 x speed; ~4 s of unbroken sprint costs 6% top speed until 1.5 s off it (`sim._spr`).
+- Render: players.js `qbCues2` (step-up hitch, goal-line jump pass, look-off in the windup, tuck before a sack, linemen shove after the
+  whistle), push-pull on the bull rush; presentation.js: the flagged team's head coach is frustrated, reserves throw their arms up
+  while a 25+ yd pass is in the air.

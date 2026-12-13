@@ -185,6 +185,8 @@ export function shed(sim, e, gx, gz, kind = null) {
   b.state = 'stumble';
   b.stumbleT = 0.45;
   b.speedCap = 0.4;
+  // CE6: beaten badly (a lopsided rep, not a lucky shed) he goes down for a moment.
+  if (e.bal > 12 && !sim.kick && sim.rng.next() < 0.3) { b.state = 'down'; b.downT = 0.9; b.anim = 'down'; b.animT = 0; sim.emit('blockerDown', { player: b.id }); }
   // Defender slips past toward the goal.
   const ux = gx - d.x, uz = gz - d.z;
   const ul = Math.hypot(ux, uz) || 1;

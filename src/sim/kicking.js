@@ -5,6 +5,7 @@ import { GOAL_X, END_X, HALF_WIDTH, GRAVITY } from '../core/constants.js';
 const WIND_PUSH = 0.12; // wind acceleration on a kicked ball, per yd/s of wind
 import { clamp } from '../core/math.js';
 import { seek, stop, moveDir } from './movement.js';
+import { startMove } from './tackling.js';
 
 // Special teams: kick meter, kick physics, field goals, kickoffs/punts and their returns.
 // The kicking team is the PlaySim "offense" (sim.offIdx, attacking sim.dir).
@@ -146,10 +147,13 @@ function flightBlock(sim) {
     const dove = jumped && d.blockDive;
     const off = Math.hypot(d.x - b.x, d.z - b.z);
     if (off > (dove ? 2.4 : 0.9)) continue; // laid out, arms extended: about a body length of reach
-    const reach = (dove ? 2.45 : 2.25) + (jumped && !dove ? 0.65 : 0) + (d.pos === 'DE' || d.pos === 'DT' ? 0.15 : 0);
+    // CG8: CPU interior rushers jump as the kick leaves (a little reach, not a better chance: CPU block rate stays ~2%).
+    const cpuJump = !human && (d.pos === 'DE' || d.pos === 'DT');
+    if (cpuJump && d.anim !== 'swat') { d.anim = 'swat'; d.animT = 0; }
+    const reach = (dove ? 2.45 : 2.25) + (jumped && !dove ? 0.65 : 0) + (d.pos === 'DE' || d.pos === 'DT' ? 0.15 : 0) + (cpuJump ? 0.3 : 0);
     if (b.y > reach) continue;
     k.flightTried.add(d.id);
-    const chance = (human ? (dove ? 0.85 : jumped ? 0.22 : 0.1) : 0.025) * (1 - off / (dove ? 3.2 : 1.4)) * longF;
+    const chance = (human ? (dove ? 0.85 : jumped ? 0.22 : 0.1) : 0.02) * (1 - off / (dove ? 3.2 : 1.4)) * longF;
     if (sim.rng.next() < chance) {
       b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
       b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };
@@ -559,8 +563,10 @@ function updateKickFlight(sim, dt) {
     if (k.style === 'onside') {
       // Onside kicks are meant to hop wildly.
       const yaw = Math.atan2(b.vz, b.vx) + sim.rng.gauss(0, 0.5);
-      b.vx = Math.cos(yaw) * sp * 0.75; b.vz = Math.sin(yaw) * sp * 0.75;
-      b.vy = Math.abs(b.vy) * (0.3 + sim.rng.next() * 0.25);
+      // CG10: the first hop is a high pop-up (big vy, loses speed) or a hard skid (low, keeps its speed), 50/50.
+      const pop = b.bounces === 1 && sim.rng.next() < 0.5, skidHop = b.bounces === 1 && !pop;
+      b.vx = Math.cos(yaw) * sp * (pop ? 0.6 : skidHop ? 0.9 : 0.75); b.vz = Math.sin(yaw) * sp * (pop ? 0.6 : skidHop ? 0.9 : 0.75);
+      b.vy = Math.abs(b.vy) * (pop ? 0.75 + sim.rng.next() * 0.2 : skidHop ? 0.08 + sim.rng.next() * 0.08 : 0.3 + sim.rng.next() * 0.25);
     } else {
       // CK2 / CK3: a prolate ball. Landing on its belly it skids on along its line and hops low; landing on a point it
       // kicks up higher and off at an angle, losing more speed. Every hop stays inside a cone around the line it was kicked
@@ -836,6 +842,12 @@ function runSpecialAI(sim, dt) {
           // Dynamic kickoff: the kicker can't cross midfield until the ball hits the ground or a player.
           if (k.type === 'kickoff' && dynamicKickoff(sim) && b.state === 'kick' && !b.bounces) gx = sim.dir > 0 ? Math.min(gx, -1) : Math.max(gx, 1);
           seek(p, gx, tgt.z * 0.5, 0.6, 2);
+          // CG4: the kicker is the last man: a returner within ~2.5 yd and coming at him gets a dive (his tackling rating does the rest).
+          const rn = b.state === 'held' ? sim.players[b.carrier] : null;
+          if (rn && rn.team !== p.team && !p.move && !sim.isHumanControlled(p) && Math.hypot(rn.x - p.x, rn.z - p.z) < 2.5) {
+            p.facing = Math.atan2(rn.z - p.z, rn.x - p.x);
+            startMove(sim, p, 'tackle_dive');
+          }
         }
         break;
     }

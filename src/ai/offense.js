@@ -472,7 +472,13 @@ function runBlock(sim, p) {
   const d = t.target !== undefined ? sim.players[t.target] : null;
   if (d) {
     // Approach from the ball's side so we seal the defender away from the hole.
-    seek(p, d.x - t.drive.x * 0.5, d.z - t.drive.z * 0.5, 0.9, 0.3);
+    let ax = d.x - t.drive.x * 0.5, az = d.z - t.drive.z * 0.5;
+    // CE4: outside zone, the front-side lineman reaches: steps wide to get outside the defender's shoulder.
+    if (play.run?.scheme === 'zone' && Math.abs(play.run.aim?.[1] ?? 0) >= 3 && !t.pull && sim.toLocal(p.x, p.z).lat * side > 1) { // playside of the center only
+      const l = sim.toLocal(d.x, d.z), w = sim.toWorld(l.down - 0.3, l.lat + side * 0.8);
+      ax = w.x; az = w.z;
+    }
+    seek(p, ax, az, 0.9, 0.3);
     p.face = { x: d.x, z: d.z };
   } else {
     const w = sim.toWorld(3, sim.toLocal(p.x, p.z).lat + side);
@@ -497,6 +503,8 @@ function pickRunTarget(sim, p, side) {
     const latOff = (l.lat - me.lat) * side; // positive = playside of me
     if (latOff < (second ? -4 : -1.6) || latOff > (second ? 6 : 3.2)) continue;
     let s = Math.hypot(l.lat - me.lat - side * 0.6, (l.down - me.down) * 0.7);
+    // CE5: a puller who has come around kicks out the first man outside the hole (the end / outside backer).
+    if (p.task.pulled) s = Math.abs(l.lat - ((sim.offPlay.run?.aim?.[1] ?? 0) + side * 1.8)) + Math.abs(l.down - 1) * 0.5;
     if (second) s += 1.5;
     if (s < bs) { bs = s; best = d.id; }
   }

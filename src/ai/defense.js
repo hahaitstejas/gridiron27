@@ -280,11 +280,31 @@ export function assignDefense(sim) {
     for (const d of sim.defense()) if (ENDS.has(d.slot) && d.task?.type === 'rush') d.task.contain = true;
   }
   if (ex === 'house') for (const d of sim.defense()) if (BACKERS.has(d.slot) && d.task?.type !== 'rush' && d.task?.type !== 'spy') d.task = { type: 'rush', blitz: true };
+  stunts(sim);
   pressJams(sim);
   // Press-bail: the corners don't jam; they bail at the snap.
   if (sim.defAdj?.cover === 'bail') for (const d of sim.defense()) if (CB_SLOTS.has(d.slot) && (d.task?.type === 'man' || d.task?.type === 'zone')) d.task.bail = 0.5;
   if (sim.defAdj?.show === 'sim' && !/^st_/.test(sim.defPlay.id || '')) simPressure(sim);
   if (sim.defAdj?.bracket) bracketStar(sim);
+}
+
+/**
+ * CE2: a CPU line stunt (~15% of dropbacks, ~30% on 3rd & 6+): an end and the tackle beside him swap lanes. The tackle crashes
+ * out into the end's gap, the end loops behind him into the tackle's gap and can't be blocked for a beat (noEngageT), so the line
+ * has to pass them off (a guard whose man is taken picks up the looper, passBlock) and a slow pickup is a free rush.
+ */
+function stunts(sim) {
+  if (sim.offPlay.type !== 'pass' || sim.offPlay.screen || sim.kick || /^st_/.test(sim.defPlay.id || '')) return;
+  const toGo = sim.firstDownX != null ? (sim.firstDownX - sim.losX) * sim.dir : 10;
+  if (sim.rng.next() >= (sim.down >= 3 && toGo >= 6 ? 0.3 : 0.15)) return;
+  const [endSlot, tackleSlot] = sim.rng.next() < 0.5 ? ['LE', 'LDT'] : ['RE', 'RDT'];
+  const e = sim.defense().find((d) => d.slot === endSlot), t = sim.defense().find((d) => d.slot === tackleSlot);
+  const ok = (d) => d && d.task?.type === 'rush' && !d.task.blitz && !sim.isHumanControlled(d);
+  if (!ok(e) || !ok(t)) return;
+  const el = sim.toLocal(e.x, e.z).lat, tl = sim.toLocal(t.x, t.z).lat;
+  t.task.stunt = { crash: true, lat: el }; // lat = the lane he is heading for
+  e.task.stunt = { crash: false, lat: tl };
+  e.noEngageT = 0.55;
 }
 
 /**
@@ -468,6 +488,9 @@ function rush(sim, p) {
     const pt = sim.toWorld(w.down + 0.5, w.lat + side * 2.2);
     tx = pt.x; tz = pt.z;
   }
+  // CE2 stunt: crash into the partner's lane first, then the looper comes free behind him.
+  const st = p.task.stunt;
+  if (st && sim.t < (st.crash ? 0.4 : 0.6)) { const w = sim.toWorld(st.crash ? 0.8 : 0.3, st.lat); tx = w.x; tz = w.z; }
   // Slip around unengaged blockers standing between us and the goal.
   let ax = tx - p.x, az = tz - p.z;
   const al = Math.hypot(ax, az) || 1;

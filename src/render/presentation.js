@@ -102,6 +102,12 @@ export class Presentation {
     const b = sim.ball;
     const bp = this.bigPlay;
     if (bp) { bp.t += dt; if (bp.t > 3) this.bigPlay = null; }
+    if (this.penReact && (this.penReact.t += dt) > 2.2) this.penReact = null;
+    // CI6: a deep pass in the air (25+ yds from where it left the hand): his offense's reserves lean in and throw their arms up
+    if (b.state === 'air' && b.target && !b.resolved) {
+      if (!this._air) this._air = { x: b.x, z: b.z, team: sim.offIdx };
+      this._airTeam = Math.hypot(b.target.x - this._air.x, b.target.z - this._air.z) >= 25 ? this._air.team : -1;
+    } else { this._air = null; this._airTeam = -1; }
     for (const p of this.bench) {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
@@ -137,6 +143,9 @@ export class Presentation {
    * the other team's head coach is frustrated, his coordinator covers his mouth with the play sheet. Each man holds 1.5-3 s.
    */
   sideReact(p) {
+    const pr = this.penReact; // CI4: the head coach of the team that was flagged throws up his hands
+    if (pr && p.coach && !p.coord && p.team === pr.team) return 'frustrated';
+    if (this._airTeam >= 0 && !p.coach && p.team === this._airTeam && p.id % 3 === 0) return 'celebrate';
     const bp = this.bigPlay;
     if (!bp || bp.t > 3 || (!p.coach && p.team !== bp.team)) return null;
     if (bp.t > 1.5 + ((p.id * 7) % 4) * 0.4) return null;
@@ -224,6 +233,7 @@ export class Presentation {
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };
+      if (e.foul?.team !== undefined && !session.fast) this.penReact = { team: e.foul.team, t: 0 };
       // N14: the referee and the three officials nearest the spot meet there for a beat before he announces it.
       if (!session.fast && this.refsPlaced) {
         const ids = this.refs.map((r, k) => ({ k, d: Math.hypot(r.x - ball.x, r.z - ball.z) })).filter((o) => o.k > 0).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => o.k);

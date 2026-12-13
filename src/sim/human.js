@@ -12,7 +12,7 @@ const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
  * velocity; stick input overrides it ("assisted" control when the stick is neutral).
  * Input: { lx, ly, rx, ry, lt, rt, down:{}, pressed:{}, released:{}, held:{}, flick:{} }
  */
-export function applyHuman(sim, inp, dt) {
+export function applyHuman(sim, inp, dt = 1 / 60) {
   let p = sim.players[sim.controlledId];
   if (!p) return;
   const cam = sim.camDir;
@@ -71,6 +71,11 @@ export function applyHuman(sim, inp, dt) {
     if (t === 'cover' || t === 'cover_wait' || t === 'kr_block') { p.userActive = false; p.desired.x = 0; p.desired.z = 0; return; }
   }
 
+  // CH9: ~4 s of unbroken sprint costs ~6% top speed until he lets go for 1.5 s (per play, per controlled man).
+  const sp = sim._spr?.id === p.id ? sim._spr : (sim._spr = { id: p.id, run: 0, rest: 0, tired: false });
+  if (sprint && mag > 0.2) { sp.run += dt; sp.rest = 0; if (sp.run > 4) sp.tired = true; }
+  else { sp.run = 0; sp.rest += dt; if (sp.rest >= 1.5) sp.tired = false; }
+
   // Pocket movement: a QB with the ball, in the pocket and not sprinting, steps up / slides / climbs at a controlled
   // pace, shoulders square to the field, ready to throw (passing.js: little accuracy cost). RT breaks the pocket.
   const inPocket = p.task?.type === 'qb_pass' && !sim.passThrown && !sim.qbCrossed && sim.ball.carrier === p.id && sim.ball.state === 'held'
@@ -83,7 +88,7 @@ export function applyHuman(sim, inp, dt) {
     p.task.phase = 'user';
     p.pocketStep = true;
   } else if (p.userActive && !p.engagement && !(p.move && ['juke', 'dive', 'slide', 'tackle_dive', 'hitstick'].includes(p.move.type) && p.move.t < 0.3)) {
-    const max = p.maxSpeed * p.speedCap * (sprint ? 1 : 0.86) * Math.max(0.35, mag);
+    const max = p.maxSpeed * p.speedCap * (sprint ? (sp.tired ? 0.94 : 1) : 0.86) * Math.max(0.35, mag);
     p.desired.x = (sx / (mag || 1)) * max * (mag > 0 ? 1 : 0);
     p.desired.z = (sz / (mag || 1)) * max * (mag > 0 ? 1 : 0);
     if (p.task?.type === 'qb_pass') p.task.phase = 'user';
@@ -192,7 +197,14 @@ function handleDefense(sim, p, inp) {
   }
   const c = sim.carrier();
   const faceCarrier = () => { if (c && Math.hypot(c.x - p.x, c.z - p.z) < 5) p.facing = Math.atan2(c.z - p.z, c.x - p.x); };
-  if (inp.pressed.X) { faceCarrier(); startMove(sim, p, 'tackle_dive'); }
+  if (inp.pressed.X) {
+    faceCarrier();
+    if (startMove(sim, p, 'tackle_dive') && c) {
+      const gap = Math.hypot(c.x - p.x, c.z - p.z); // CH4: timing of the press
+      p.move.timed = gap >= 0.8 && gap <= 1.4 && Math.cos(p.facing) * (c.x - p.x) + Math.sin(p.facing) * (c.z - p.z) > 0;
+      p.move.early = gap > 2.2;
+    }
+  }
   else if (inp.pressed.Y) startMove(sim, p, 'strip');
   else if (inp.flick.up) { faceCarrier(); startMove(sim, p, 'hitstick'); }
 }

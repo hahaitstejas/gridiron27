@@ -3420,6 +3420,7 @@ function computePose(p, time, sim) {
   lineCues2(pose, p, sim, time); // AO1-AO10
   defCues3(pose, p, sim, time); // BC1 / BC3 / BC4 / BC7 / BC8 / BC10
   polishCues(pose, p, sim, time); // BH6-BH10, CI1, CI8
+  qbCues2(pose, p, sim, time); // CF4 / CF6 / CF7 / CF8, CI9
   releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
@@ -3676,7 +3677,56 @@ function rushMoveOverlay(pose, p, sim) {
       pose.lean += 0.38 * k; pose.crouch -= 0.17 * k; pose.head -= 0.3 * k;
       pose.legs[0].hip += (0.5 + Math.sin(sim.t * 22) * 0.2) * k; pose.legs[1].hip += (0.5 - Math.sin(sim.t * 22) * 0.2) * k;
       pose.legs[0].knee += 0.5 * k; pose.legs[1].knee += 0.5 * k;
+      // CE8: push-pull: after the shove the hands yank him forward off balance, arms bent back, hips rocking away
+      { const pl = Math.max(0, Math.min(1, (dt - 0.22) / 0.12)) * k;
+        for (const q of pose.arms) { q.pitch -= 0.9 * pl; q.elbow += 1.1 * pl; }
+        pose.lean -= 0.35 * pl; pose.twist += sg * 0.25 * pl; }
       break;
+  }
+}
+
+// Quarterback and line touches II (render only): CF4 step-up hitch, CF6 jump pass at the goal line, CF7 look-off, CF8 tuck before a
+// sack, CI9 post-whistle shove between linemen. Over the live pose, before the planted-feet IK.
+function qbCues2(pose, p, sim, time) {
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || !ONFIELD || sim.isKick) return;
+  const b = sim.ball, live = sim.state === 'live';
+  if (live && p.slot === 'QB' && p.team === sim.offIdx && b) {
+    const st = cueState(p, time);
+    if (p.anim === 'throw') {
+      const t = p.animT || 0;
+      // CF6: a throw on the move inside the 3: he hops up off the plant as the ball leaves
+      if (50 - p.x * (sim.dir || 1) < 3 && Math.hypot(p.vx || 0, p.vz || 0) > 2) { const w = pulse(t, 0.05, 0.4); pose.rootY += 0.14 * w; pose.legs[0].knee += 0.5 * w; pose.legs[1].knee += 0.6 * w; }
+    } else if (!sim.passThrown && b.carrier === p.id && b.state === 'held') {
+      // CF4: stepping up in the pocket: a quick hitch (a short bounce, the knees trade) every ~0.35 s
+      if (p.pocketStep && Math.hypot(p.vx || 0, p.vz || 0) > 0.8) {
+        const h = Math.abs(Math.sin(time * 9 + p.id)); pose.rootY += 0.04 * h; pose.legs[0].knee += 0.3 * h; pose.legs[1].knee += 0.3 * (1 - h); pose.lean += 0.08;
+      }
+      // CF8: a rusher inside a yard and closing: both arms wrap the ball into his chest and he curls around it
+      let w = 0;
+      for (const q of sim.players) {
+        if (q.team === p.team || q.state !== 'active') continue;
+        const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+        if (d < 1 && (q.vx * -dx + q.vz * -dz) / (d || 1) > 1) { w = 1; break; }
+      }
+      st.tuck = (st.tuck || 0) + (w - (st.tuck || 0)) * Math.min(1, (st.dt || 0.016) * 14);
+      if (st.tuck > 0.02) { for (const a of pose.arms) mixArm(a, 1.2, 1.9, -0.1, st.tuck); pose.lean += 0.3 * st.tuck; pose.crouch -= 0.08 * st.tuck; pose.head += 0.2 * st.tuck; pose.carryArm = 2; }
+    }
+    // CF7: the windup (0.2 s) starts with the eyes on the far side of the field, then they snap to the target at the release
+    const pt = sim.pendingThrow;
+    if (pt && pt.qb === p.id && sim.players[pt.rec] && (pt.rec + p.id) % 3 === 0) {
+      const rel = wrapAng(Math.atan2(sim.players[pt.rec].z - p.z, sim.players[pt.rec].x - p.x) - p.facing);
+      pose.headYaw = (pose.headYaw || 0) - Math.sign(rel || 1) * 0.55;
+    }
+  }
+  // CI9: after the whistle two opposing linemen who are tangled up give each other one shove (about one pair in three)
+  if (sim.state === 'dead' && LINE_SLOTS.has(p.slot) && (sim.deadT || 0) > 0.15 && (sim.deadT || 0) < 0.75) {
+    let q = null, bd = 1.6;
+    for (const o of sim.players) if (o.team !== p.team && LINE_SLOTS.has(o.slot) && o.state === 'active') { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; q = o; } }
+    if (q && (p.id + q.id) % 3 === 0) {
+      const w = pulse(sim.deadT, 0.15, 0.75);
+      for (const a of pose.arms) mixArm(a, 1.5, 0.15, 0.15, w * 0.9);
+      pose.lean += 0.25 * w; pose.twist += 0.15 * w;
+    }
   }
 }
 

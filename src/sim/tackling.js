@@ -170,7 +170,7 @@ export function updateTackles(sim, dt) {
       }
     }
     let reach = 1.05;
-    if (moveActive(d, 'tackle_dive')) reach = 1.8;
+    if (moveActive(d, 'tackle_dive')) reach = clamp(1.5 + 0.05 * Math.hypot(d.vx, d.vz), 1.5, 2.1); // CH5: a faster dive reaches farther
     else if (moveActive(d, 'hitstick')) reach = 1.15;
     if (d.engagement) reach = 0.65;
     if (d.state === 'stumble') reach = 0.6;
@@ -222,6 +222,8 @@ export function attemptTackle(sim, d, c, air) {
     p = moveActive(d, 'tackle_dive') ? 0.05 : p + 0.08;
   }
   if (moveActive(d, 'tackle_dive')) p += 0.05;
+  // CH4: a human's dive timed with the runner 0.8-1.4 yd away gets a bonus; one thrown from past 2.2 yd is a whiff dive.
+  if (d.move?.timed) p += 0.1; else if (d.move?.early) p -= 0.12;
   if (sim.stats.catchX != null && sim.stats.receiver === c.id) p += 0.04; // Y1: trims run-after-catch (median YAC was 5+ yds)
   // Hit stick: high risk, high reward. Lead with the shoulder instead of wrapping up: more whiffs, but the ones
   // that land are big hits that jar the ball loose.
@@ -246,6 +248,7 @@ export function attemptTackle(sim, d, c, air) {
   if (tRoll < p) {
     const power = Math.hypot(c.vx - d.vx, c.vz - d.vz) / 10 + (bigHit ? 0.6 : 0);
     const o = { bigHit, stick, front, rx, rz, power, strip: moveActive(d, 'strip'), dive: moveActive(d, 'tackle_dive') };
+    if (d.move?.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     // One place picks how he goes down (tackleStyle.js, plan A0). Wrap-up and drive (A1): a tackle that isn't a big hit,
     // a dive or from behind at speed may become a wrap: the tackler hangs on and the runner churns forward for a beat
     // (strength and break tackle against the tackler's strength and tackling); a second defender finishes it.
@@ -302,7 +305,10 @@ function completeTackle(sim, d, c, o) {
     const mc = 1 + c.bulk * 0.6, md = 1 + d.bulk * 0.6;
     const vx = (c.vx * mc + d.vx * md) / (mc + md), vz = (c.vz * mc + d.vz * md) / (mc + md);
     const keep = bigHit ? 0.75 : 0.6;
+    const ovz = c.vz, odz = d.vz;
     c.vx = vx * keep; c.vz = vz * keep;
+    // CA7: a tackle at the sideline with both men already heading out keeps the runner's own lateral speed: they tumble out together.
+    if (Math.abs(c.z) > HALF_WIDTH - 1.5 && ovz * c.z > 0 && odz * c.z > 0) c.vz = ovz * 0.95;
     // Pile push: a runner stopped in a crowd gets surged by the bodies around him (his blockers and backs pushing
     // forward, defenders driving him back): strength in numbers moves the pile a yard or two.
     if (front > 0.2 && Math.hypot(vx, vz) < 5) {

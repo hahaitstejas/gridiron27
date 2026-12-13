@@ -1252,6 +1252,7 @@ function onSessionEvent(e) {
   else if (e.type === 'bigHit') { renderer.rig.shake = 0.5; input.rumble(0.9, 250); const hp = session?.sim?.players[e.player], ht = session?.sim?.players[e.tackler]; if (hp && ht) { const dx = hp.x - ht.x, dz = hp.z - ht.z, dl = Math.hypot(dx, dz) || 1; renderer.spray?.sweat(hp.x, hp.z, dx / dl, dz / dl); } } // AA8: sweat flicks off his helmet
   else if (e.type === 'tackle' && (e.power || 0) > 0.85) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.25, (e.power - 0.8) * 0.6)); // only the hardest tackles thump the camera (AP6)
   else if (e.type === 'tackle') input.rumble(0.35, 110);
+  else if (e.type === 'timedTackle') input.rumble(0.7, 160); // FI1: a well-timed dive / hit stick: a firmer kick in the hands
   else if (e.type === 'flag') {
     renderer.showFlag?.(e); flagGestures(e);
     // EK4: a foul you get to accept or decline: cut to the referee giving the signal and pointing at the side that fouled, then the card.

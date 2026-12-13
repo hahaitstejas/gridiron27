@@ -105,8 +105,10 @@ function aiMoves(sim, p) {
     if (d.team === p.team || d.state !== 'active' || d.engagement) continue;
     const dx = d.x - p.x, dz = d.z - p.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 2.3 || dist < 0.8) continue;
-    const front = (dx * fx + dz * fz) / dist;
+    const front = (dx * fx + dz * fz) / (dist || 1);
+    // FB6: a CPU QB on the run sees a man squarely in front sooner and gets down (slide) from 3.2 yds.
+    const reach = p.slot === 'QB' && p.team === sim.offIdx && front > 0.8 ? 3.2 : 2.3;
+    if (dist > reach || dist < 0.8) continue;
     if (front < 0.35) continue;
     if (p.lastMoveVs === d.id) continue;
     p.lastMoveVs = d.id;

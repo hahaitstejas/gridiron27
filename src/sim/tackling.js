@@ -130,7 +130,9 @@ export function updateMoves(sim, dt) {
     }
     if (m.t >= m.dur) {
       p.move = null;
-      p.moveCd = sim.t + (MOVES[m.type]?.cd ?? 0.5);
+      // DH2: a human's juke / spin comes back slower when he's winded (sprint stamina, CH9) or tired.
+      const winded = (m.type === 'juke' || m.type === 'spin') && sim.isHumanControlled(p) ? (sim._spr?.id === p.id && sim._spr.tired ? 1.4 : 1) + Math.max(0, 0.7 - (p.energy ?? 1)) : 1;
+      p.moveCd = sim.t + (MOVES[m.type]?.cd ?? 0.5) * winded;
       if (p.state === 'active' && (m.type === 'spin' || m.type === 'truck')) p.speedCap = 1;
     }
   }

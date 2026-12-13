@@ -2144,3 +2144,6 @@ boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the 
   white yard lines with hash ticks and sideways numbers, striped line of scrimmage, yellow line to gain, one scale across and up
   (`sy = w / 50`; LOS at 0.64 of the height for offense, 0.84 for defense), routes yellow / first read red / backs blue, 3.2 px;
   cards fill the width (`cw = (W*0.96 - 70) / 3`, height 0.42); controls in one dark pill (`.pc-hi`).
+- Arm pops (EH3): players.js rate-limits every arm angle to `ARM_RATE` 20 rad/s from the last drawn frame (`_armPrev`; fresh on a new
+  sim / frame gap; `ARM_FAST` anims exempt). anim-qa Q5 counts pops (a hand 0.3+ yd against the drawn body in 1/60 s of animation
+  time, the QA runs at 2x): ~3.5 per 1000, mostly run > block.

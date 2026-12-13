@@ -2,6 +2,7 @@
 // Animation / frame QA over a CPU-vs-CPU game in the real renderer (plan Q1-Q4). Exits 1 if a hard threshold fails.
 //   Q1 frames   median / p95 frame ms, draw calls, triangles            no threshold (swiftshader is slow): printed only
 //   Q2 slide    planted-foot ankle moving > 3 cm (0.033 yd) in xz between frames, per 1000 foot-frames   FAIL: > SLIDE_MAX
+//   Q5 pops     a hand moving 0.3+ yd against the drawn body in 1/60 s of animation time (report only)
 //   Q3 clip     hips / chest joints of two players closer than 70% of their radii, neither in a pile / fall anim   FAIL: > CLIP_MAX per 1000 pair-frames
 //   Q4 hand     rendered ball to nearest hand (the cradle point is where the ball is drawn, so it would read 0) while carried, live and in replays (a replay of each play is opened)   FAIL: p95 > HAND_P95 yd
 // NODRAW=1 skips the GPU draw (software GL renders ~1 frame/s, so a 60 s run sees one play): Q2-Q4 then get ~10x the frames, Q1 is pose cost only.
@@ -18,7 +19,8 @@ await pg.addInitScript((nd) => { window.__nodraw = nd; localStorage.setItem('g27
 await pg.goto(url + '?auto&speed=2&q=1&seed=3'); await pg.waitForFunction(() => window.__g27?.session, null, { timeout: 60000 });
 await pg.evaluate(() => {
   const g = __g27, r = g.renderer, P = r.players;
-  const M = (window.__m = { ms: [], calls: [], tris: [], slide: {}, slideN: 0, clip: {}, clipN: 0, hand: { live: [], replay: [] }, replays: 0 });
+  const M = (window.__m = { ms: [], calls: [], tris: [], slide: {}, slideN: 0, clip: {}, clipN: 0, hand: { live: [], replay: [] }, replays: 0, pop: {}, popN: 0 });
+  let prevHand = [];
   let last = performance.now(), lastSim = null, prevFoot = [], lastFrame = -1, lastReplay = null;
   const gait = P.gait;
   const FALLS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip', 'slide', 'wrap', 'drive']);
@@ -29,7 +31,7 @@ await pg.evaluate(() => {
     const now = performance.now(); M.ms.push(now - last); last = now;
     const inf = r.renderer?.info || r.gl?.info; if (inf) { M.calls.push(inf.render.calls); M.tris.push(inf.render.triangles); }
     const rep = g.app === 'replay', fr = P.frameNo;
-    if (sim !== lastSim) { lastSim = sim; prevFoot = []; }
+    if (sim !== lastSim) { lastSim = sim; prevFoot = []; prevHand = []; }
     if (fr === lastFrame) return; lastFrame = fr;
     const n = Math.min(22, sim.players.length);
     for (let i = 0; i < n; i++) {
@@ -42,6 +44,13 @@ await pg.evaluate(() => {
         }
         prevFoot[i * 2 + s] = { x: cur[0], z: cur[2], pl };
       } else { prevFoot[i * 2] = prevFoot[i * 2 + 1] = null; }
+      // Q5 (EH6): a hand jumping 0.3+ yd against the hips in one drawn frame = a pose pop, counted by anim (prev>now).
+      const hs = P.hands?.[i], da = P.drawnAt?.[i], hip = da && da.frame === fr ? [da.x, 0, da.z] : null;
+      if (hs && hip && !rep && sim.state === 'live') {
+        const cur = [hs[0].x - hip[0], hs[0].y - hip[1], hs[0].z - hip[2], hs[1].x - hip[0], hs[1].y - hip[1], hs[1].z - hip[2]], pv = prevHand[i];
+        if (pv) { M.popN++; const j = Math.max(Math.hypot(cur[0] - pv.c[0], cur[1] - pv.c[1], cur[2] - pv.c[2]), Math.hypot(cur[3] - pv.c[3], cur[4] - pv.c[4], cur[5] - pv.c[5])); const jn = j * (1 / 60) / Math.max(1 / 240, time - (pv.tt ?? time - 1 / 60)); if (jn > 0.3) { (M.popEx ||= []).length < 8 && M.popEx.push([+j.toFixed(2), P._jt?.[i] && pv.ch ? +Math.hypot(P._jt[i][1][0] - hip[0] - pv.ch[0], P._jt[i][1][2] - hip[2] - pv.ch[1]).toFixed(2) : -1, pv.a, p.anim, p.task?.type, +(((p.facing - (pv.fa ?? p.facing) + 9 * Math.PI) % (2 * Math.PI)) - Math.PI).toFixed(2),  +(now - pv.t).toFixed(1), +Math.hypot(p.vx, p.vz).toFixed(1)]); const k = pv.a === p.anim ? p.anim : pv.a + '>' + p.anim; M.pop[k] = (M.pop[k] || 0) + 1; } }
+        prevHand[i] = { c: cur, a: p.anim, t: now, tt: time, fa: p.facing, ch: P._jt?.[i] ? [P._jt[i][1][0] - hip[0], P._jt[i][1][2] - hip[2]] : null };
+      }
       const me = P._jt?.[i];
       if (me && !FALLS.has(p.anim)) for (let j = i + 1; j < n; j++) {
         const q = sim.players[j], th = P._jt?.[j];
@@ -82,6 +91,8 @@ const slide = sum(m.slide) / Math.max(1, m.slideN) * 1000, clip = sum(m.clip) / 
 console.log(`Q2 foot slide: ${sum(m.slide)} / ${m.slideN} planted foot-frames = ${slide.toFixed(1)} per 1000 (max ${T.SLIDE_MAX}); worst: ${top(m.slide)}`);
 console.log(`Q3 clipping: ${sum(m.clip)} / ${m.clipN} pair-frames = ${clip.toFixed(1)} per 1000 (max ${T.CLIP_MAX}); worst: ${top(m.clip)}`);
 const st = (a) => (a.length ? `n=${a.length} median ${q(a, 0.5).toFixed(3)} p95 ${q(a, 0.95).toFixed(3)} max ${Math.max(...a).toFixed(3)}` : 'n=0');
+console.log(`Q5 pose pops (a hand 0.3+ yd in one frame vs where the body is drawn, live): ${sum(m.pop)} / ${m.popN} = ${(1000 * sum(m.pop) / (m.popN || 1)).toFixed(2)} per 1000; worst: ${top(m.pop, 8)}`);
+console.log('Q5 examples [jump, chest move, anim before, now, task, turn, ms, speed]:', JSON.stringify(m.popEx || []));
 console.log('Q4 far from hand by anim:', JSON.stringify(m.far || {}));
 console.log(`Q4 ball to hand, live:   ${st(m.hand.live)}\nQ4 ball to hand, replay: ${st(m.hand.replay)} (${m.replays} replays opened; p95 max ${T.HAND_P95} yd)`);
 const fails = [];

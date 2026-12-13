@@ -1131,6 +1131,18 @@ export class PlayerRenderer {
       P.chin.setMatrixAt(i, hg2);
     }
 
+    // EH3: arm angles can't snap: each one moves at most ARM_RATE rad/s from the last drawn frame (a pose overlay switching
+    // on or off used to pop the arm half a yard in one frame). Fresh after a new play, a gap in frames or a replay seek.
+    {
+      const ap = (this._armPrev ||= [])[i], live = ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !ARM_FAST.has(p.anim);
+      const lim = ARM_RATE * Math.max(dt, 1 / 60), v = ap?.v || new Float32Array(8);
+      for (let s = 0, k = 0; s < 2; s++) for (const key of ARM_KEYS) {
+        const a = pose.arms[s], x = a[key] || 0;
+        if (live) a[key] = v[k] + Math.max(-lim, Math.min(lim, x - v[k]));
+        v[k++] = a[key] || 0;
+      }
+      this._armPrev[i] = { sim, f: this.frameNo, v };
+    }
     // Arms.
     for (let s = 0; s < 2; s++) {
       const side = s === 0 ? -1 : 1; // -1 = left
@@ -1546,6 +1558,7 @@ const TMPQ = new THREE.Quaternion(), TMPQ2 = new THREE.Quaternion();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
 
 // ---------- Arm IK: hands go to the ball ----------
+const ARM_RATE = 20, ARM_FAST = new Set(['throw', 'swat', 'stiffarm', 'kick', 'pump', 'spike']);
 const REACH_ANIMS = new Set(['reach', 'swat', 'pick', 'catch', 'fair_catch', 'dive']);
 /** Aim both arms (one for a swat) from the shoulders at the ball, more as it arrives; elbows nearly straight. */
 function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested = false) {

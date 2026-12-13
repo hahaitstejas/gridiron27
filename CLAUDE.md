@@ -2140,3 +2140,7 @@ boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the 
   and `#penaltyfoul` PENALTY (logo, photo, POS #, name, foul, yards, "Waiting") on the other.
 - Throwing on the run (human.js `sim._stickLatch`): after a human throw the left stick he was holding is ignored for the receiver
   until it goes neutral, turns 60+ deg away, or the pass is caught / over. `npm run bot` smartTapOnRun.
+- Play-call look (EK8, the owner's picture, no locks): style.css "EK8" block (vw units) + playart.js dark `setup`: near-black field,
+  white yard lines with hash ticks and sideways numbers, striped line of scrimmage, yellow line to gain, one scale across and up
+  (`sy = w / 50`; LOS at 0.64 of the height for offense, 0.84 for defense), routes yellow / first read red / backs blue, 3.2 px;
+  cards fill the width (`cw = (W*0.96 - 70) / 3`, height 0.42); controls in one dark pill (`.pc-hi`).

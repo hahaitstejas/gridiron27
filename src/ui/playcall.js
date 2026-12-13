@@ -211,18 +211,22 @@ export class PlayCallScreen {
     // Split screen (2 players): each half runs the full width, cards as big as the half's height allows.
     const split = this.fixedTeam !== null && !this.full;
     const cw = split ? Math.max(200, Math.min(Math.floor((W - 120) / 3), Math.floor(((window.innerHeight || 720) * 0.5 - 200) / 0.36)))
-      : Math.max(200, Math.min(560, Math.floor((W - 140) / 3)));
-    const ch = Math.round(cw * (split ? 0.36 : 0.46)); // split halves: flatter diagrams so a whole half fits above the scorebug
+      : Math.max(200, Math.floor((W * 0.96 - 70) / 3));
+    const ch = Math.round(cw * (split ? 0.36 : 0.42)); // split halves: flatter diagrams so a whole half fits above the scorebug
     const cards = grp.plays.slice(this.page * 3, this.page * 3 + 3).map((p, i) => this.playCard(p, ['X', 'A', 'Y'][i], cw, ch));
     this.cards = cards;
     const crumb = el('div.pc2-crumb', { text: `${m.teams[this.team]?.abbr || sideLabel} / SELECT A PLAY`.toUpperCase() });
     const pager = el('div.pc2-pager', { html: pages > 1 ? `◀ ${this.page + 1} / ${pages} ▶` : '' });
-    const help = el('div.pc-help', { html:
-      `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; ◀▶ more plays &nbsp; ▲▼ group &nbsp; <b class="btn X">X</b> <b class="btn A">A</b> <b class="btn Y">Y</b> call play &nbsp; <b class="btn LB">LT</b>+<b class="btn A">A</b> star` +
-      (this.side === 'offense' ? ` &nbsp; <b class="btn RB">RT</b> flip${this.flipped ? ' (on)' : ''}` : '') +
-      (this.side === 'offense' && this.session.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned ? ` &nbsp; <b class="btn LB">LS</b> no huddle${s.twoPlayer ? '' : ` (${this.session.lastOffPlay.name})`}` : '') +
-      (this.side === 'defense' ? ` &nbsp; hold <b class="btn RB">RT</b> pressure` : '') +
-      ` &nbsp; <b class="btn view">View</b> / <b class="btn LB">LT</b>+<b class="btn RB">RT</b> timeout (${m.timeouts[this.team]})` });
+    // EK8 (the owner's picture): one dark pill of controls under the cards.
+    const it = (k, t) => `<span class="pc-hi">${k}<em>${t}</em></span>`;
+    const help = el('div.pc-help', { html: [
+      it('<b class="btn X">X</b><b class="btn A">A</b><b class="btn Y">Y</b>', 'CALL PLAY'),
+      it('<b class="btn LB">LT</b>+<b class="btn A">A</b>', 'ADD / REMOVE STAR'),
+      this.side === 'offense' ? it('<b class="btn RB">RT</b>', `FLIP PLAY${this.flipped ? ' (ON)' : ''}`) : it('hold <b class="btn RB">RT</b>', 'PRESSURE'),
+      pages > 1 ? it('◀▶', 'MORE PLAYS') : '',
+      this.side === 'offense' && this.session.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned ? it('<b class="btn LB">LS</b>', 'NO HUDDLE') : '',
+      it('<b class="btn view">View</b>', `TIMEOUT (${m.timeouts[this.team]})`),
+    ].join('') });
     // 2 players: split screen (UPDATE 5.5, the user's call): each player's panel is always fully visible, away on top,
     // home at the bottom, both calling at once; no cover / look-away.
     this.root.append(top, ...(scout ? [scout] : []), strip, el('div.pc2-body', {}, crumb, el('div.pc2-cards', {}, cards)), pager, help);

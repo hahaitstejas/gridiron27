@@ -2652,3 +2652,31 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #artlayer .ad-red .ad-dd { background: linear-gradient(90deg, #0d1118 70%, #6a141a); }
 #artlayer .ad-late .ad-pc { background: #ff2b2b; animation: adLate 0.5s steps(2) infinite; }
 @keyframes adLate { 50% { background: #7a0f14; } }
+
+/* EK8: play-call screen laid out like the owner's picture (tabs on top, three wide dark diagrams, PASS badge and
+   CALLS | AVG YDS box on each, colored button + name + formation under it, one dark pill of controls). */
+#playcall { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.25) 30%, rgba(0,0,0,0.45) 100%) !important; max-height: 62vh; padding: 6px 2vw 8px !important; }
+#playcall .pc2-strip { margin: 0 0 1.1vw; gap: 0.6vw; }
+#playcall .pc2-strip > .btn { background: #eceef1; color: #111; height: 1.5vw; min-width: 2.4vw; border-radius: 0.75vw; font: 600 0.85vw var(--fo); }
+#playcall .pc2-pill { font: 500 1.55vw/1.1 var(--fo); letter-spacing: 0; text-transform: uppercase; color: #fff; padding: 0.25vw 0.8vw; }
+#playcall .pc2-pill.on { background: #f1f1f1; color: #111; border-radius: 0.45vw; font-weight: 500; }
+#playcall .pc2-count { font: italic 600 0.95vw var(--fo); color: #fff; opacity: 0.9; align-self: flex-start; }
+#playcall .pc2-crumb { font: 500 0.95vw var(--fo); letter-spacing: 0.05vw; opacity: 0.85; }
+#playcall .pc2-cards { gap: 1.3vw; justify-content: space-between; }
+#playcall .pc2-art { overflow: visible; border-radius: 0; }
+#playcall .pc2-art canvas { width: 100% !important; height: auto !important; }
+#playcall .pc2-meta { background: none; padding: 0; left: 0; right: 0; bottom: 0; align-items: flex-end; }
+#playcall .pc2-kind { font: 600 1.05vw var(--fo); letter-spacing: 0.02vw; padding: 0.15vw 0.6vw; border-radius: 0.3vw; transform: translateY(55%); box-shadow: 0 0 0 0.12vw rgba(255,255,255,0.25); }
+#playcall .pc2-kind.pass { background: #1d3fe0; }
+#playcall .pc2-stats { font: 500 0.95vw var(--fo); opacity: 1; color: #fff; background: rgba(22,24,28,0.88); padding: 0.2vw 0.55vw; margin: 0 0.4vw 0.4vw 0; border-radius: 0.2vw; }
+#playcall .pc2-label { margin-top: 1.3vw; gap: 1vw; align-items: flex-start; }
+#playcall .pc2-label > .btn { width: 1.9vw; height: 1.9vw; min-width: 1.9vw; border-radius: 50%; font: 600 1vw var(--fo); padding: 0; margin-top: 0.15vw; box-shadow: 0 0 0 0.12vw rgba(255,255,255,0.55); }
+#playcall .pc2-name { font: 600 1.45vw/1.05 var(--fo); letter-spacing: -0.02vw; }
+#playcall .pc2-sub { font: 400 1.3vw/1.1 var(--fo); opacity: 0.85; margin-top: 0.1vw; }
+#playcall .pc2-star { font-size: 1.3vw; }
+#playcall .pc2-pager { display: none; }
+#playcall .pc-help { align-self: center; display: flex; gap: 1.4vw; align-items: center; background: rgba(14,15,18,0.92); border-radius: 2vw; padding: 0.4vw 1.2vw; margin-top: 0.4vw; opacity: 1; font-size: 0; }
+#playcall .pc-hi { display: inline-flex; align-items: center; gap: 0.35vw; font: 500 0.95vw var(--fo); color: #fff; }
+#playcall .pc-hi em { font-style: normal; margin-left: 0.2vw; }
+#playcall .pc-help .btn { background: #f2f2f2; color: #111; width: 1.5vw; height: 1.5vw; min-width: 1.5vw; border-radius: 50%; padding: 0; font: 600 0.8vw var(--fo); }
+#playcall .pc-help .btn.view, #playcall .pc-help .btn.LB, #playcall .pc-help .btn.RB { width: auto; border-radius: 0.3vw; padding: 0 0.3vw; }

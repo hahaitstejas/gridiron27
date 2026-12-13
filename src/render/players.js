@@ -5027,6 +5027,11 @@ function polishCues(pose, p, sim, time) {
     }
     return;
   }
+  // DI3: defenders jogging back after the play sneak a look up at the nearest video board (the replay is on).
+  if (p.side === 'D' && sp > 0.8 && sp < 5.5) {
+    const w = bump(((time * 0.45 + id * 0.37) % 1) / 0.35, 0, 1);
+    if (w > 0) { lookAt(pose, p, { x: p.x > 0 ? 80 : -80, z: 0 }, w, 1.1); pose.head -= 0.18 * w; }
+  }
   if (!still && a !== 'walk_hips') return;
   const e = p.energy ?? 1;
   const yds = Math.abs(sim.result?.yards || 0);

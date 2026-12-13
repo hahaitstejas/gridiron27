@@ -999,6 +999,13 @@ export class Presentation {
         else { tx = base.x; tz = base.z; }
         const away = Math.hypot(r.x - bx, r.z - bz);
         if (away < 5) { tx = r.x + (r.x - bx) / (away || 1) * 2; tz = r.z + (r.z - bz) / (away || 1) * 2; }
+        // DI4: a runner heading straight at him: sidestep out of his lane rather than backing up into it.
+        const cr = sim.carrier?.(), cs = cr ? Math.hypot(cr.vx, cr.vz) : 0;
+        if (cs > 3) {
+          const ux = cr.vx / cs, uz = cr.vz / cs, rx = r.x - cr.x, rz = r.z - cr.z;
+          const ahead = rx * ux + rz * uz, side = rx * -uz + rz * ux;
+          if (ahead > 0 && ahead < 8 && Math.abs(side) < 2.5) { const k = Math.sign(side) || 1; tx = r.x - uz * k * 3; tz = r.z + ux * k * 3; }
+        }
         face = { x: bx, z: bz };
       } else if (ms && ms.t >= M_CUT && i === 0) {
         // The referee at the measurement: behind the chain, facing the camera (the other sideline); he bends over the ball

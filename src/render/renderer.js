@@ -748,7 +748,7 @@ export class GameRenderer {
         else {
           if (this._kickT?.b !== b || this._kickT.sim !== sim) this._kickT = { b, sim, a: 0 };
           const kt = this._kickT;
-          kt.a += dt * (b.bounces ? sp * (b.hop ? 3.4 : 1.6) : 9 + 7 * (b.pow ?? 0.7));
+          kt.a += dt * (b.bounces ? sp * (b.hop ? 3.4 : 1.6) : (9 + 7 * (b.pow ?? 0.7)) * (1 - 0.4 * Math.min(1, b.t / (b.T || 3)))); // FF9: the turn slows over a long flight
           if (b.bounces && sp < 0.5 && b.y < 0.2) kt.a += (Math.round(kt.a / Math.PI) * Math.PI - kt.a) * Math.min(1, dt * 6); // lies flat
           bm.rotation.set(b.bounces ? 0.35 : 0, yaw, -kt.a, 'YZX');
         }

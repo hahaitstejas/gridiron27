@@ -169,11 +169,15 @@ export function qbDecide(sim, qb, dt) {
   }
   // Under heavy pressure or holding too long: best available, scramble or throw it away.
   if ((pressure > 0.7 && t > 0.5) || t > (few ? 3.2 : 4.2)) {
-    if (best && best.s > -1.0) { startThrow(sim, qb, best.r, best.kind); return; }
-    const mobile = sim.R(qb, 'speed') > 76;
+    const spd = sim.R(qb, 'speed'), mobile = spd > 76;
+    // DH8: a real runner would rather take off than force a marginal throw under pressure.
+    if (best && best.s > (spd > 88 && pressure > 0.7 ? -0.7 : -1.0)) { startThrow(sim, qb, best.r, best.kind); return; }
     if (mobile && task.phase !== 'scramble' && pressure > 0.5) {
       task.phase = 'scramble';
-      task.side = sim.rng.chance(0.5) ? 1 : -1;
+      // ...out the side away from the nearest rusher
+      let near = null, nd = 99;
+      for (const d of sim.players) if (d.team !== qb.team && d.state === 'active') { const dd = Math.hypot(d.x - qb.x, d.z - qb.z); if (dd < nd) { nd = dd; near = d; } }
+      task.side = near && nd < 4 && sim.rng.chance(0.5) ? (near.z > qb.z ? -1 : 1) : sim.rng.chance(0.5) ? 1 : -1;
       return;
     }
     // Smart quarterbacks live to play another down: they throw it away before the sack is certain.

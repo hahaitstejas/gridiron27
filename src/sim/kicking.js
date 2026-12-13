@@ -678,6 +678,7 @@ function catchKick(sim, p) {
   const cpuKneel = !sim.isHumanControlled(p) && k.type === 'kickoff' && (dynamicKickoff(sim) ? (b.bounces ? deep > 3 : deep > 0.3) : deep > 2.5);
   if (deep > 0 && (p.kneel || cpuKneel)) {
     b.carrier = p.id;
+    p.kneeling = true; p.state = 'down'; p.downT = 3; p.anim = 'kneel'; p.vx *= 0.3; p.vz *= 0.3; // DG10: he takes a knee in the end zone
     sim.possTeam = sim.defIdx;
     kickDead(sim, 'touchback');
     return;

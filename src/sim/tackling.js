@@ -206,6 +206,9 @@ export function attemptTackle(sim, d, c, air) {
   // DB7: at the goal line the defense meets him low: head-on stops inside a yard of the goal line come a little easier.
   const gl = (GOAL_X - c.x * sim.teamDir(c.team));
   if (front > 0.3 && gl > 0 && gl < 1.2 && c.task?.type !== 'qb_pass') p += 0.05;
+  // EA1: head-on, the lower man wins leverage (a 5'10" safety under a 6'3" back's pads); EA5: a gassed tackler arm-tackles.
+  if (front > 0.3) p += clamp((c.height - d.height) * 0.9, -0.04, 0.04);
+  p -= Math.max(0, 0.5 - (d.energy ?? 1)) * 0.2;
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {

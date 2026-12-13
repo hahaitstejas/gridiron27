@@ -76,7 +76,7 @@ export function setTackleStyle(sim, d, c, style, sit) {
   c.tstyle = style; d.tstyle = style;
   if (!sim.tackleLog) sim.tackleLog = [];
   const x0 = c.contactX ?? c.x;
-  sim.tackleLog.push({ style, carrier: c.id, tackler: d.id, angle: sit?.angle, x0, xs: c.x, yac: null, post: null });
+  sim.tackleLog.push({ style, carrier: c.id, tackler: d.id, angle: sit?.angle, x0, xs: c.x, bulk: c.bulk, yac: null, post: null });
 }
 
 /** First contact on this runner (a tackle attempt, made or broken): the start of yards after contact. */

@@ -100,7 +100,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
     const duck = pressure > 0.85 && rng.next() < 0.35;
     if (duck) sd *= 2.2;
     // B15: how far off a clean spiral it comes out (render only: the ball's nose wobbles in flight).
-    wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0) + (acrossBody ? 0.3 : 0));
+    wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0) + (acrossBody ? 0.3 : 0) + Math.max(0, 75 - thp) * 0.015); // EE1: a weak arm never quite spins it tight
     if (sim.difficulty) sd *= qb.team !== sim.humanTeam ? sim.difficulty.cpuAccuracy ?? 1 : sim.difficulty.humanAccuracy ?? 1;
     sd *= 1 - 0.45 * sim.sl(qb.team, 'qbAccuracy');
     // Wind: deep balls wander and drift with it.

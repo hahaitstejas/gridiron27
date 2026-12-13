@@ -37,6 +37,8 @@ for (const [k, b] of Object.entries(by).sort((a, c) => c[1].n - a[1].n)) {
 }
 const all = log.filter((e) => e.yac != null);
 console.log(`all yac ${(all.reduce((a, e) => a + e.yac, 0) / (all.length || 1)).toFixed(2)} yd`);
+// EA10: yards after contact by the runner's build.
+for (const [lo, hi, nm] of [[0, 0.25, 'slim'], [0.25, 0.5, 'mid'], [0.5, 2, 'big']]) { const g = all.filter((e) => e.bulk >= lo && e.bulk < hi); console.log(`yac ${nm.padEnd(4)} ${(g.reduce((a, e) => a + e.yac, 0) / (g.length || 1)).toFixed(2)} yd (${g.length})`); }
 const open = log.filter((e) => e.yac == null).length;
 const perCarrier = new Map(); for (const e of log) { const k = e.x0 + ':' + e.carrier; perCarrier.set(k, (perCarrier.get(k) || 0) + 1); }
 console.log('per game: ' + Object.entries(EV).map(([k, n]) => `${k} ${(n / G).toFixed(1)}`).join(', '));

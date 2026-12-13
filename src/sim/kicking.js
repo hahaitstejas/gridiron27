@@ -552,7 +552,7 @@ function updateKickFlight(sim, dt) {
     if (b.bounces > 0 && b.vy > -1.5 && k.style !== 'onside') {
       b.vy = 0;
       const sp = Math.hypot(b.vx, b.vz), wet = sim.cfg.weather?.type === 'rain' || sim.cfg.weather?.type === 'snow';
-      const f = sp > 0 ? Math.max(0, sp - (wet ? 9 : 6) * dt) / sp : 0;
+      const f = sp > 0 ? Math.max(0, sp - (wet ? 9 : sim.surface === 'turf' ? 4.8 : 6) * dt) / sp : 0; // EE8: carpet lets it skid on
       b.vx *= f; b.vz *= f;
       b.rolling = true;
     } else {
@@ -644,7 +644,7 @@ function catchKick(sim, p) {
   // CG1: a returner fielding a punt in the air muffs it now and then (twice as often in rain): a live loose kick that
   // either team can recover (the kicking team via securesLooseKick, as on an onside kick).
   if (k.type === 'punt' && p.team === sim.defIdx && b.bounces === 0 && !p.fairCatch && !k.muffed) {
-    const rain = sim.cfg.weather?.type === 'rain' ? 2 : 1;
+    const rain = (sim.cfg.weather?.type === 'rain' ? 2 : sim.cfg.weather?.type === 'snow' ? 1.5 : 1) + Math.min(0.6, Math.hypot(sim.wind.x, sim.wind.z) * 0.06); // EI1: snow and a swirling wind too
     if (sim.rng.next() < 0.02 * rain * (1 - (sim.R(p, 'catching') - 70) * 0.004)) {
       k.muffed = true;
       const a = sim.rng.next() * Math.PI * 2;

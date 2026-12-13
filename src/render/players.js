@@ -3186,7 +3186,7 @@ function computePose(p, time, sim) {
       pose.legs[0].hip = 1.45; pose.legs[0].knee = 1.5; pose.legs[0].out = 0.08;
       pose.legs[1].hip = -0.08; pose.legs[1].knee = 1.55; pose.legs[1].out = 0.05; pose.legs[1].flat = 0;
       pose.arms[1].pitch = 0.55; pose.arms[1].elbow = 1.9; pose.arms[1].out = -0.3;
-      pose.arms[0].pitch = 0.35; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.1;
+      pose.arms[0].pitch = 0.6; pose.arms[0].elbow = 1.75; pose.arms[0].out = 0.3; // EF9: the other hand covers the ball too
       break;
     case 'huddle':
       // Hands on knees in the huddle, listening for the call.
@@ -3755,6 +3755,11 @@ function cuesD2(pose, p, sim, time) {
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   let near = null, nd = 99;
   for (const q of sim.players) if (q.team !== p.team && q.state === 'active') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < nd) { nd = d; near = q; } }
+  // EF8: a spike: the throwing arm whips straight down at the turf and he bends over it.
+  if (sim.stats?.spike && p.slot === 'QB' && p.anim === 'throw') {
+    const w = bump((p.animT || 0) - 0.12, 0, 0.6);
+    mixArm(pose.arms[1], 0.25, 0.1, 0.05, w); pose.lean += 0.35 * w; pose.head += 0.25 * w;
+  }
   // DF8: a deep ball coming over his shoulder: he runs on, head turned back to find it.
   if (live && b?.state === 'air' && b.intended === p.id && b.T - b.t < 1.3 && b.T - b.t > 0.2 && b.T > 1.4 && p.anim === 'run') {
     const da = wrapA(Math.atan2(b.z - p.z, b.x - p.x) - p.facing);

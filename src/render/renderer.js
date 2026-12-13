@@ -266,6 +266,7 @@ export class GameRenderer {
     const look = TIME_LOOKS[c.time] || TIME_LOOKS.night;
     this.useEnvFor(c.time);
     const wet = c.type === 'rain' || c.type === 'snow';
+    { const m = this.ball.material; m.color.setScalar(c.type === 'rain' ? 0.72 : 1); m.roughness = c.type === 'rain' ? 0.3 : 0.58; } // CK9: a wet ball is darker and glossy
     const grey = new THREE.Color().setRGB(0.36, 0.38, 0.42).multiplyScalar(look.grey);
     this.hemi.color.set(look.hemi[0]); this.hemi.groundColor.set(look.hemi[1]); this.hemi.intensity = look.hemi[2] * (wet ? 0.9 : 1);
     this.key.color.set(look.key[0]); this.key.intensity = look.key[1] * (wet ? 0.55 : 1);

@@ -591,8 +591,10 @@ function zone(sim, p) {
         deepest = Math.max(deepest, l.down);
       }
     } else {
-      const s = -dd + (r.task.settled ? 1 : 0);
-      if (s > ts) { ts = s; threat = { r, l }; }
+      // ED3: pass off a crosser a teammate's zone already has closer (last tick's claims), so two men don't carry one route.
+      const cl = sim._zc?.get(r.id), taken = cl && cl.pid !== p.id && cl.t >= sim.t - 0.1 && cl.dd < dd;
+      const s = -dd + (r.task.settled ? 1 : 0) - (taken ? 3 : 0);
+      if (s > ts) { ts = s; threat = { r, l, dd }; }
     }
   }
   let tDown = home.down, tLat = home.lat;
@@ -601,6 +603,8 @@ function zone(sim, p) {
     tLat = clamp(latSum / wSum, home.lat - z.r * 0.6, home.lat + z.r * 0.6);
   } else if (threat) {
     const { l, r } = threat;
+    const zc = (sim._zc ||= new Map()), cl = zc.get(r.id);
+    if (!cl || cl.pid === p.id || cl.t < sim.t - 0.1 || threat.dd < cl.dd) zc.set(r.id, { pid: p.id, dd: threat.dd, t: sim.t });
     const ag = sim.defAdj?.aggr; // aggressive squats on the route, conservative keeps it in front
     tDown = clamp(l.down + (ag === 'aggressive' ? -1.5 : ag === 'conservative' ? 0.4 : -0.8), 1, home.down + 3);
     tLat = l.lat + (r.vz * sim.dir) * 0.3;

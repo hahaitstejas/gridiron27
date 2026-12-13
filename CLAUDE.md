@@ -2157,3 +2157,14 @@ under 72 AWR (passing.js, ED4); stalk blocks hold while the run comes their way 
 soft / mishit / pooch turn end over end (`b.eoe`), kickoffs tumble by power (`b.pow`); poses: collar tackle (EB7), form-tackle head to the
 side (EB3), back's pass-pro set (EF7), pancake follow-through (EF5), trip windmill (EB1), bottom-of-pile arm (EB9); reserves back off when
 a play comes out of bounds at them (EH9). tests/kickbounce.test.js skips onside kicks (they hop wild on purpose).
+
+### Plan 10 (Dec 13 2026, docs/plan-2026-12-20-next100i.md)
+Sim: the spy mirrors where the QB was 0-0.35 s ago by AWR (defense.js `spy`); a carrier who runs over a man lying in the hole can stumble
+(play.js `bodyTrip`, once per body, by agility); stunt timing tightens with the pair's AWR (`task.stunt.k`); zone runs get combo blocks
+(blocking.js `runCombos`: a free guard / center doubles a down lineman, then climbs to a backer within 3.5 yds or after 0.35 s; combo
+help weighs 0.3); a CPU edge 18+ faster than the tackle's agility may counter inside once a rep (`counterInside`, ~4 a game); prevent
+(or a 4+ lead in the two-minute drill) = over the top + conservative + off (`cpuCoverageCall`); a punt touched by a receiving up-man is
+live (`kickTouched`); a human rush move in the first 0.2 s of contact is weaker; high catches jar loose more. Render: sideline
+tight-rope lean (locoPost), ARM_RATE 14 + trunk lean / twist rate limit and engaged pairs square up at 15 rad/s (anim-qa pops 1.7 per
+1000), kicks turn slower late in flight. Session: measurements use the play's own frame (`r.spotX`, `sim.dir`) and skip incompletions.
+`DEFONLY=<regex> npm run sim` limits the defenses (e.g. blitzes).

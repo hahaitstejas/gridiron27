@@ -19,9 +19,10 @@ Match.prototype.applyResult = function (r, ...rest) {
     const team = this.possession, toGo = Math.round(this.toGo), yl = this.yardLine;
     const rec = fourthDecision(this, team, this.teams?.[team]?.coach?.aggr ?? 0).choice;
     const did = r.kickType === 'punt' ? 'punt' : r.kickType === 'fg' ? 'fg' : 'go';
+    const diff = this.score[team] - this.score[1 - team], clock = this.clock; // before the play
     const out = orig.call(this, r, ...rest);
     const made = did === 'go' ? (this.possession === team && this.down === 1) || (this.score[team] > 0 && r.touchdown) : did === 'fg' ? !!(r.fgGood ?? r.made) : null;
-    rows.push({ q: this.quarter, toGo, yl, did, rec, made, diff: this.score[team] - this.score[1 - team] });
+    rows.push({ q: this.quarter, toGo, yl, did, rec, made, diff, clock });
     return out;
   }
   return orig.call(this, r, ...rest);
@@ -41,5 +42,10 @@ const bands = [['1-2', 1, 2], ['3-5', 3, 5], ['6+', 6, 99]], zones = [['own half
 for (const [bn, lo, hi] of bands) for (const [zn, a, b] of zones) {
   const r = rows.filter((x) => x.toGo >= lo && x.toGo <= hi && x.yl >= a && x.yl < b);
   if (r.length) console.log(`  4th & ${bn} ${zn}: n=${r.length} go ${pct(r.filter((x) => x.did === 'go').length, r.length)} punt ${pct(r.filter((x) => x.did === 'punt').length, r.length)} fg ${pct(r.filter((x) => x.did === 'fg').length, r.length)}`);
+}
+// AI10: trailing in the 4th quarter (and under 5:00 of it).
+for (const [nm, f] of [['trailing Q4', (x) => x.q >= 4 && x.diff < 0], ['trailing Q4 < 5:00', (x) => x.q >= 4 && x.diff < 0 && x.clock < 300]]) {
+  const r = rows.filter(f);
+  if (r.length) console.log(`  ${nm}: n=${r.length} go ${pct(r.filter((x) => x.did === 'go').length, r.length)} (table ${pct(r.filter((x) => x.rec === 'go').length, r.length)}) punt ${pct(r.filter((x) => x.did === 'punt').length, r.length)} fg ${pct(r.filter((x) => x.did === 'fg').length, r.length)}`);
 }
 if (verbose) for (const x of rows) console.log(JSON.stringify(x));

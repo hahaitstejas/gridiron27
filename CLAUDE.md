@@ -2094,3 +2094,10 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Ball in spread hands: `carryPoint` keeps it 0.15 yd from the higher hand when the hands are 0.5+ apart (pick poses read 0.6 off);
   anim-qa prints `far from hand by anim`. A blocker thrown to goes back to his own task (offense.js `catchBall`: the bot crashed on a
   route task with no points).
+
+### Pancakes and event poses (Dec 13 2026, plan DE1 / DA / DI)
+blocking.js: a run block the blocker is winning big (`e.bal < -20`, 0.6 s in, the runner already past the defender) puts the defender
+down 0.8 s at 0.1/s (`pancake` event, `sim.stats.pancakes` -> player stat `pan`, box-score Blocking tab); ~8 a game, no change to
+points (gating on the runner being past matters: without it games went to 29 pts). players.js `eventCues` (after `qbCues2`) shows the sim's
+trucks, hurdles (`c.hurdleT`), stiff-arm wins / losses (`c.stiffLost`), blocker knock-downs, safety wrestles (`c.ezTried`), timed dives,
+stunts (`task.stunt`) and kicker dives, plus a roll after a hard fall, a three-point stance weight shift and backpedalers' eyes on the QB.

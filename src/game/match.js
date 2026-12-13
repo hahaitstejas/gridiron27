@@ -569,7 +569,7 @@ function newStats(teams) {
 
 function pstat(m, team, rid) {
   const key = `${team}:${rid}`;
-  return (m.stats.players[key] ||= { team, rid, snaps: 0, passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, tgt: 0, recYds: 0, recTD: 0, tackles: 0, tfl: 0, sacks: 0, defInt: 0, ff: 0, fr: 0, fum: 0, fumLost: 0, fgAtt: 0, fgMade: 0, xpAtt: 0, xpMade: 0, punts: 0, puntYds: 0, krYds: 0, prYds: 0, pd: 0 });
+  return (m.stats.players[key] ||= { team, rid, snaps: 0, passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, tgt: 0, recYds: 0, recTD: 0, tackles: 0, tfl: 0, sacks: 0, defInt: 0, ff: 0, fr: 0, fum: 0, fumLost: 0, fgAtt: 0, fgMade: 0, xpAtt: 0, xpMade: 0, punts: 0, puntYds: 0, krYds: 0, prYds: 0, pd: 0, pan: 0 });
 }
 
 function recordStats(m, r, sim) {
@@ -623,6 +623,7 @@ function recordStats(m, r, sim) {
       if (r.touchdown === off) s.rushTD++;
     }
   }
+  for (const id of r.pancakes || []) { const b = rid(id); if (b !== null && team(id) === off) pstat(m, off, b).pan++; }
   if (r.fumbleLost) T[off].turnovers++;
   if (r.fumble && r.forcedBy !== null && r.forcedBy !== undefined) { const f = rid(r.forcedBy); if (f !== null) pstat(m, 1 - off, f).ff++; }
   const tk = rid(r.tackler);

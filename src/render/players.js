@@ -822,6 +822,7 @@ export class PlayerRenderer {
       const h = (this.hurdles ||= [])[i] ||= { t: -1, cd: 0, seen: -1 };
       h.cd = Math.max(0, h.cd - dt);
       if (h.t >= 0) { h.t += dt; if (h.t > 0.6 || (h.goal && p.anim !== 'run')) { h.t = -1; h.cd = 3; h.goal = false; } }
+      else if (p.hurdleT != null && p.hurdleT !== h.seen && sim.t - p.hurdleT < 0.15) { h.seen = p.hurdleT; h.t = 0; } // DA2: the sim's own hop (tackling.js c.hurdleT)
       else if (h.cd <= 0 && sim.ball?.carrier === p.id && p.anim === 'run' && Math.hypot(p.vx || 0, p.vz || 0) > 5) {
         const sp = Math.hypot(p.vx, p.vz);
         for (const q of sim.players) {
@@ -3461,6 +3462,7 @@ function computePose(p, time, sim) {
   defCues3(pose, p, sim, time); // BC1 / BC3 / BC4 / BC7 / BC8 / BC10
   polishCues(pose, p, sim, time); // BH6-BH10, CI1, CI8
   qbCues2(pose, p, sim, time); // CF4 / CF6 / CF7 / CF8, CI9
+  eventCues(pose, p, sim, time); // DA1-DA10, DI6-DI8
   releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
@@ -3727,6 +3729,67 @@ function rushMoveOverlay(pose, p, sim) {
 
 // Quarterback and line touches II (render only): CF4 step-up hitch, CF6 jump pass at the goal line, CF7 look-off, CF8 tuck before a
 // sack, CI9 post-whistle shove between linemen. Over the live pose, before the planted-feet IK.
+// DA / DI (plan next100g): what the sim's new tackle / block / catch outcomes look like. sim.events are gone after a tick, so each cue is read from
+// the fields the sim leaves on the players (c.move, c.stiffLost, c.ezTried, task.stunt, state / anim) plus a small per-player latch (EVS).
+const EVS = new WeakMap();
+const ss01 = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+function eventCues(pose, p, sim, time) {
+  if (!sim?.players || !ONFIELD || p !== sim.players[p.id] || p.coach) return;
+  const st = EVS.get(p) || (EVS.set(p, { sp: 0, blk: -9 }), EVS.get(p)), t = sim.t, live = sim.state === 'live';
+  const sp = Math.hypot(p.vx || 0, p.vz || 0), fa = p.ballArm === -1 ? 0 : 1; // fa = his free (stiff-arm) arm
+  if (p.state === 'active') { st.sp = sp; st.vic = st.bd = null; st.roll = null; if (p.anim === 'block' && p.engagement) st.blk = t; }
+  const c = sim.ball?.carrier >= 0 && sim.ball.state === 'held' ? sim.players[sim.ball.carrier] : null;
+  if (p.state === 'down' && p.anim === 'down' && (p.animT || 0) < 0.4 && st.vic == null && st.bd == null) {
+    // DA1 / DA4: knocked down by a truck / stiff-arm that won (the runner's move is still running); DA5: an engaged blocker beaten badly goes down at once.
+    const m = c && c.team !== p.team && Math.hypot(c.x - p.x, c.z - p.z) < 3 ? c.move?.type : null;
+    if (m === 'truck' || m === 'stiffarm') st.vic = m; else if (t - st.blk < 0.4) st.bd = 1; else { st.vic = 0; st.bd = 0; }
+  }
+  const back = st.vic === 'truck' || st.vic === 'stiffarm' || st.bd === 1;
+  if (back && p.state === 'down' && p.anim === 'down') {
+    const u = p.animT || 0, k = ss01(u / (st.vic === 'truck' ? 0.28 : 0.35)), fl = st.vic === 'truck' ? 1 : 0.6; // thrown onto his back; a stiff-arm shove stumbles more gently
+    pose.noGait = true; pose.rootPitch = -1.42 * k; pose.rootY = Math.sin(Math.min(1, u / 0.4) * Math.PI) * 0.3 * fl; pose.head = 0.45 * k;
+    for (const a of pose.arms) { a.pitch = 2.3 * k; a.elbow = 0.4; a.out = 0.7 * k; a.twist = 0; }
+    pose.legs[0].hip = 0.9 * k; pose.legs[0].knee = 1.2 * k; pose.legs[1].hip = 0.4 * k; pose.legs[1].knee = 0.6 * k;
+  }
+  // DA3: the stiff-arm lost: the swatted arm drops and he is jolted toward the side it was on.
+  if (p.stiffLost != null && t - p.stiffLost >= 0 && t - p.stiffLost < 0.35 && p.state !== 'down') {
+    const w = 1 - (t - p.stiffLost) / 0.35, a = pose.arms[fa], side = fa ? 1 : -1;
+    mixArm(a, 0.1, 0.3, 0.35, w); pose.twist += side * 0.5 * w; pose.rootRoll += side * 0.12 * w; pose.lean += 0.1 * w;
+  }
+  // DA6: caught at his own goal line, the runner twists and heaves against the safety's wrap (first ~0.7 s once it shows).
+  if (c === p && p.ezTried && p.state === 'active' && p.anim !== 'drive') {
+    if (st.wr == null) st.wr = t;
+    const u = t - st.wr;
+    if (u < 0.7) { const w = Math.sin(u / 0.7 * Math.PI), sw = Math.sin(u * 20); pose.twist += sw * 0.5 * w; pose.rootRoll += sw * 0.14 * w; pose.crouch -= 0.1 * w; for (const a of pose.arms) mixArm(a, 1.0, 1.0, 0.55, 0.6 * w); }
+  } else if (c !== p) st.wr = null;
+  // DA8: a well-timed dive (human, 0.8-1.4 yd out) is square: shoulders level, arms wide then closing, less of a flat-out layout.
+  if (p.move?.timed && p.anim === 'tackle_dive') {
+    const u = Math.min(1, (p.animT || 0) / 0.35); pose.rootPitch *= 0.75; pose.rootRoll *= 0.3; pose.twist *= 0.3;
+    for (const a of pose.arms) { a.out += 0.35 * (1 - u); a.elbow += 0.25 * u; }
+  }
+  // DA10: a kicker / punter diving at the returner: ungainly, arms flung wide, legs splayed.
+  if ((p.pos === 'K' || p.pos === 'P') && p.anim === 'tackle_dive') {
+    const u = ss01((p.animT || 0) / 0.3);
+    pose.rootRoll += 0.25 * u * (p.id % 2 ? 1 : -1); pose.rootPitch *= 0.85;
+    for (const a of pose.arms) { a.pitch = 2.2; a.out = 0.9 * u; a.elbow = 0.1; }
+    pose.legs[0].out = 0.5 * u; pose.legs[1].out = -0.5 * u; pose.legs[0].knee += 0.4 * u;
+  }
+  // DA9: a stunting end / tackle drives into the partner's lane, shoulders dipped that way; the looper then cuts back around.
+  const sn = p.task?.stunt;
+  if (live && sn && t < 0.8 && p.state === 'active') {
+    const w = sim.toWorld(0.8, sn.lat), r = relTo(p, w.x, w.z), k = sn.crash ? 1 : Math.sin(Math.min(1, t / 0.6) * Math.PI);
+    pose.twist += -r * 0.4 * k; pose.rootRoll += r * 0.1 * k; pose.crouch -= 0.06 * k; pose.headYaw = (pose.headYaw || 0) + r * 0.3 * k;
+  }
+  // DI6: a runner put down hard at speed (7+ yd/s) rolls once over his shoulder as he lands.
+  if (p.state === 'down' && p.anim === 'down' && st.sp > 7 && c === p) { const u = (p.animT || 0) / 0.9; if (u < 1) pose.rootRoll += 6.28 * ss01(u) * (p.id % 2 ? 1 : -1) * (p.fallDir?.fwd < -0.25 ? 0 : 1); }
+  // DI7: linemen in a three-point stance shift their weight side to side before the snap.
+  if (p.anim === 'stance3' && sim.state === 'presnap') { const w = Math.sin(time * 1.7 + p.id * 1.3); pose.rootRoll += 0.03 * w; pose.legs[0].knee += 0.05 * w; pose.legs[1].knee -= 0.05 * w; }
+  // DI8: a defender backpedalling in coverage keeps his head on the QB until the ball is thrown.
+  if (live && p.anim === 'backpedal' && sim.offIdx != null && p.team !== sim.offIdx && sim.ball?.carrier !== p.id && !sim.passThrown && p.state === 'active') {
+    const q = sim.players[sim.ball?.carrier];
+    if (q && q.team !== p.team) pose.headYaw = (pose.headYaw || 0) * 0.4 + Math.max(-0.9, Math.min(0.9, relTo(p, q.x, q.z))) * 0.8;
+  }
+}
 function qbCues2(pose, p, sim, time) {
   if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || !ONFIELD || sim.isKick) return;
   const b = sim.ball, live = sim.state === 'live';

@@ -28,6 +28,7 @@ export const STAT_TABS = [
       ['YDS', (s) => r(s.recYds), (s) => s.recYds], ['AVG', (s) => avg(r(s.recYds), s.rec), (s) => (s.rec ? s.recYds / s.rec : 0)], ['TD', (s) => s.recTD], ['FUM', (s) => s.fum || 0]] },
   { id: 'defense', label: 'Defense', has: (s) => s.tackles + s.sacks + s.defInt + s.ff > 0, sort: (s) => s.tackles + s.sacks * 2 + s.defInt * 3 + s.ff * 2,
     cols: [['TKL', (s) => s.tackles], ['TFL', (s) => s.tfl || 0], ['SACK', (s) => s.sacks], ['INT', (s) => s.defInt], ['FF', (s) => s.ff]] },
+  { id: 'blocking', label: 'Blocking', has: (s) => (s.pan || 0) > 0, sort: (s) => s.pan || 0, cols: [['PAN', (s) => s.pan || 0], ['SNAPS', (s) => s.snaps || 0]] },
   { id: 'kicking', label: 'Kicking', has: (s) => s.fgAtt + s.xpAtt + s.punts > 0, sort: (s) => s.fgMade * 3 + s.xpMade + s.punts,
     cols: [['FG', (s) => `${s.fgMade}/${s.fgAtt}`, (s) => s.fgMade], ['FG%', (s) => pct(s.fgMade, s.fgAtt).toFixed(1), (s) => pct(s.fgMade, s.fgAtt)], ['XP', (s) => `${s.xpMade}/${s.xpAtt}`, (s) => s.xpMade],
       ['PUNTS', (s) => s.punts], ['P AVG', (s) => avg(s.puntYds, s.punts), (s) => (s.punts ? s.puntYds / s.punts : 0)]] },

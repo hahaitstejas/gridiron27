@@ -158,6 +158,11 @@ function updateEngagement(sim, e, dt) {
   // AI9: on a long run the officials see the block the runner went by (a blocker still tied up with a man near the runner's path).
   if (!pass && carrier && !sim.kick && e.bal > 2 && (carrier.x - sim.losX) * sim.dir > 8 && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 6
     && rng.next() < 0.1 * foulRate(sim) * dt) addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: true }); // ~0.4 a game
+  // DE1: a run block won big can put the defender on his back (a pancake: stat, and he's out of the play for a beat).
+  if (!pass && !sim.kick && e.bal < -20 && e.t > 0.6 && carrier && (carrier.x - d.x) * sim.dir > 1 && rng.next() < 0.3 * dt) {
+    sim.breakEngagement(e); d.state = 'down'; d.downT = 0.8; d.anim = 'down'; d.animT = 0; d.noEngageT = 1.2;
+    (sim.stats.pancakes ||= []).push(b.id); sim.emit('pancake', { player: b.id, d: d.id }); return;
+  }
   if (b.task?.type === 'kr_block' && sim.ballLiveRun) rollReturnFoul(sim, b, d, e, dt);
   // Shed chance.
   let rate = (pass ? 0.2 : 0.064) * Math.exp((dPow - bPow) / 13);

@@ -691,12 +691,12 @@ export class PlaySim {
   }
 
   // ---- fumbles ----
-  fumble(c, by) {
+  fumble(c, by, power = 0) {
     const b = this.ball;
     b.state = 'loose';
     const a = this.rng.range(0, Math.PI * 2);
     const sp = this.rng.range(1.5, 4.5);
-    b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(2.6, 4.6); // B16: it pops out and up
+    b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(2.6, 4.6) + Math.max(0, power - 0.6) * 3.5; // B16: it pops out and up (FF1: a big hit knocks it higher than a strip)
     b.carrier = -1;
     b.looseFrom = this.possTeam;
     this.stats.fumbleBy = c.id;

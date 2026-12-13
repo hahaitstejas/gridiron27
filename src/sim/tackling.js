@@ -423,7 +423,7 @@ function completeTackle(sim, d, c, o) {
       if (!c.injured && sim.rng.next() < injuryChance(c, power, bigHit, rate)) injure(sim, c);
       else if (bigHit && !d.injured && sim.rng.next() < injuryChance(d, 0.3, false, rate) * 0.3) injure(sim, d);
     }
-    if (fumbled) sim.fumble(c, d);
+    if (fumbled) sim.fumble(c, d, bigHit ? 1 : power);
     else pileOn(sim, c, d);
 }
 

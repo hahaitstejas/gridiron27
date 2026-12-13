@@ -2817,6 +2817,8 @@ function computePose(p, time, sim) {
         pose.legs[0].hip = -0.3 + 0.55 * fall + stepL * 0.5 * churn; pose.legs[1].hip = 0.25 + 0.4 * fall - stepL * 0.5 * churn;
         pose.legs[0].knee = 0.75 + 0.45 * fall + Math.max(0, -stepL) * 0.5 * churn; pose.legs[1].knee = 0.85 + 0.5 * fall + Math.max(0, stepL) * 0.5 * churn; // driving, then knees down
         pose.head = -0.55 + 0.25 * fall;
+        pose.headYaw = (pose.headYaw || 0) + ((p.id || 0) % 2 ? 0.42 : -0.42) * drive; // EB3: head across the body to one side, never helmet to helmet
+        pose.twist += ((p.id || 0) % 2 ? -0.18 : 0.18) * drive; // the far shoulder leads into him
       }
       break;
     }

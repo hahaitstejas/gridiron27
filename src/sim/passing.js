@@ -163,9 +163,11 @@ function release(sim, qb, rec, kind, lead, place = null) {
     rec.task = { ...rec.task, prevType: rec.task?.type, type: 'catch' };
     rec.wantsBall = true;
   }
+  // ED4: a CPU QB with low awareness stares down his man: the safeties read his eyes and break sooner.
+  const stare = rec && !sim.humanTeams?.includes(qb.team) ? clamp((72 - sim.R(qb, 'awareness')) / 20, 0, 1) : 0;
   for (const d of sim.players) {
     if (d.team === sim.possTeam) continue;
-    d.ballReactAt = sim.t + reactionDelay(sim, d);
+    d.ballReactAt = sim.t + reactionDelay(sim, d) * (stare && (d.slot === 'FS' || d.slot === 'SS') ? 1 - 0.4 * stare : 1);
   }
 }
 

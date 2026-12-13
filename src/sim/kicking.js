@@ -375,7 +375,8 @@ export function setupSpecialSnap(sim) {
       // The snapper matters (UPDATE 5.7): a real long snapper (KAC = snap accuracy) gets it back fast and on target; a
       // center filling in is slower and botches more. A bad snap costs time (more blocks) and throws the kick off.
       const q = c.pos === 'LS' ? clamp(sim.R(c, 'kickAccuracy') / 100, 0.4, 1) : 0.62;
-      const bad = sim.rng.next() < 0.001 + (1 - q) * (1 - q) * 0.12;
+      const wx = sim.cfg.weather?.type === 'rain' ? 1.6 : sim.cfg.weather?.type === 'snow' ? 1.3 : 1; // FF5: a wet ball squirts
+      const bad = sim.rng.next() < (0.001 + (1 - q) * (1 - q) * 0.12) * wx;
       sim.ball.T = (type === 'punt' ? 0.75 : 0.42) * (1 + (1 - q) * 0.45) + (bad ? 0.35 : 0);
       if (bad && sim.kick) { sim.kick.badSnap = true; sim.emit('badSnap', { player: c.id }); }
       sim.ball.from = { x: c.x, y: 0.4, z: c.z };
@@ -554,7 +555,7 @@ function updateKickFlight(sim, dt) {
     if (b.bounces > 0 && b.vy > -1.5 && k.style !== 'onside') {
       b.vy = 0;
       const sp = Math.hypot(b.vx, b.vz), wet = sim.cfg.weather?.type === 'rain' || sim.cfg.weather?.type === 'snow';
-      const f = sp > 0 ? Math.max(0, sp - (wet ? 9 : sim.surface === 'turf' ? 4.8 : 6) * dt) / sp : 0; // EE8: carpet lets it skid on
+      const f = sp > 0 ? Math.max(0, sp - (wet ? (sim.cfg.weather?.type === 'snow' ? 12 : 9) : sim.surface === 'turf' ? 4.8 : 6) * dt) / sp : 0; // EE8: carpet lets it skid on
       b.vx *= f; b.vz *= f;
       b.rolling = true;
     } else {
@@ -586,6 +587,7 @@ function updateKickFlight(sim, dt) {
       let dy = yaw - b.line; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       yaw = b.line + clamp(dy, -0.3, 0.3);
       let keep = point ? 0.4 + sim.rng.next() * 0.15 : 0.6 + sim.rng.next() * 0.12;
+      if (sim.cfg.weather?.type === 'snow') keep *= 0.85; // FF6: snow eats the hop
       // DC1: an end-over-end punt landing nose first sometimes checks up and kicks back toward the kicker (backspin).
       if (k.type === 'punt' && b.bounces === 1 && point && sim.rng.next() < 0.3) { b.line += Math.PI; yaw = b.line + sim.rng.gauss(0, 0.15); keep = 0.15 + sim.rng.next() * 0.12; sim.emit('puntCheck', {}); }
       b.vx = Math.cos(yaw) * sp * keep; b.vz = Math.sin(yaw) * sp * keep;

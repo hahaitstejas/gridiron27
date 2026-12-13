@@ -2035,3 +2035,8 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 - Poses (players.js, render only): `backCues` (backs), `dbCues` (DBs / backers), `kickCues` (special teams), `lineCues2` (stance rock,
   kick slide, club, beaten blocker lunge, goal-line stance...). Uniforms IV (body.js): number shading over the pads, folded sock cuffs
   (`p.look.cuff`), sleeves ride up, rain cling, snow streaks on the pants, glove stains on linemen; halftime halves the dirt.
+- Batch 34: end-wall clocks (stadium.js, repainted in `setBoardGame`), concourse glow over the upper fascia at night, an afternoon
+  stand-shadow band on the +z side of the field (`setAtmos` `shade`), instanced pylons that lean when a body brushes them
+  (`stadium.setBodies`), chain-crew bibs brighter at night (`players.setNight`); cameras: the D&D tag slides in after a change of
+  possession (`ad-slide`), every other CPU kick from beside the posts (`focus.endzone`), a push-in on the huddle on 3rd & 7+
+  (`renderer.huddleShot`), the scorers walking off after a TD (`renderer.walkShot`).

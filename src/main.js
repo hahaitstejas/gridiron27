@@ -868,6 +868,7 @@ function cutsOk() {
 }
 let timeoutN = 0;
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
+let fgAlt = null, fgAltN = 0, huddleFor = null, walkCut = null; // AP2 / AP4 / AP8 cut-aways
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
@@ -1756,6 +1757,9 @@ function frameBody(now) {
       // Once the kick is away the camera rides behind the ball to the posts (the reference video's follow shot).
       const kb = sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'air') ? sim.ball : null;
       focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
+      // AP2: every other kick (a CPU kicker, or nobody on the stick) is seen from the end zone beside the posts; a human kicker keeps the aim shot.
+      if (fgAlt?.sim !== sim) fgAlt = { sim, on: fgAltN++ % 2 === 1 };
+      if (fgAlt.on && session.humanSide !== 'offense' && !session.twoPlayer && !sim.fakeLook) { focus.endzone = true; focus.post = null; }
       // N11: a 45+ yd field goal (not a PAT / fake) cuts to a camera behind the posts for the last ~35% of the flight (camera.js).
       if (kb && sim.offPlay?.type === 'fg' && !sim.fakeLook && cutsOk() && !session.twoPlayer) {
         const px = 60 * sim.dir, x0 = kb.kickedFrom ? kb.kickedFrom.x : losX, len = Math.abs(px - x0), k = (kb.x - x0) / (px - x0);
@@ -1828,7 +1832,11 @@ function frameBody(now) {
     else if (sim && sim.state === 'live' && sim.isKick && sim.ballLiveRun && sim.ball.carrier >= 0) gainX = 12; // a return under way
     const excite = sim && sim.state === 'live' ? Math.min(1, 0.35 + (sim.ball.state === 'air' ? 0.3 : 0) + Math.max(0, gainX - 6) / 28) : hud.bannerT > 0 || hud.tdUp || renderer.boardKind === 'crowd' && renderer.boardT > 0 ? 1 : 0.15 + noise * 0.7;
     if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
-    else if (tdCut && (tdCut.t -= dt) <= 0) { renderer.crowdShot(tdCut.side, 2.1); tdCut = null; }
+    else if (tdCut && (tdCut.t -= dt) <= 0) { renderer.crowdShot(tdCut.side, 2.1); walkCut = cutsOk() && !session.twoPlayer ? { t: 2.1, team: m.possession } : null; tdCut = null; }
+    // AP8: after the crowd cut, a sideline shot of the scorers walking back (camera only: the session's own timing is unchanged).
+    if (walkCut && (!cutsOk() || session.state === 'presnap' || session.state === 'live')) walkCut = null;
+    else if (walkCut && (walkCut.t -= dt) <= 0) { renderer.walkShot(walkCut.team, 1.5); walkCut = null; }
+    if (renderer.boardKind === 'walk' && renderer.boardT > 0 && (session.state === 'presnap' || session.state === 'live')) renderer.boardT = 0;
     if (renderer.boardKind === 'crowd' && renderer.boardT > 0 && session.state !== 'post') renderer.boardT = 0;
     if (breakCut) {
       if (!cutsOk() || session.state === 'live') breakCut = null; // the next snap came first
@@ -1880,6 +1888,13 @@ function frameBody(now) {
     }
     if (renderer.boardKind === 'face' && renderer.boardT > 0 && !(sim && sim.state === 'presnap' && session.state === 'presnap')) renderer.boardT = 0; // the snap, or the play call, comes first
     if (renderer.boardKind === 'coach' && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }
+    // AP4: 3rd and 7+ in a human game: a slow push in on the offense's huddle while the play is being called.
+    if (session.state === 'playcall' && m.phase === 'scrimmage' && m.down === 3 && m.toGo >= 7 && huddleFor !== (m.playLog?.length || 0) && cutsOk() && !session.twoPlayer
+      && !(renderer.boardT > 0) && !hud.artOn) {
+      huddleFor = (m.playLog?.length || 0);
+      renderer.huddleShot(losX, m.ballZ, m.dirOf(m.possession), 6);
+    }
+    if (renderer.boardKind === 'huddle' && renderer.boardT > 0 && session.state !== 'playcall') renderer.boardT = 0;
     coordLast = session.state;
     boardFrame(m, dt);
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);

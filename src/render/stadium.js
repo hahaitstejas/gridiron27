@@ -213,6 +213,7 @@ export function buildStadium(renderer, home, away) {
   const uPool = { value: 0.5 };
   // O16: soft cloud shadows drifting over the field by day (x = strength 0..1, y = clock). Set by setConditions / update.
   const uCloudSh = { value: new THREE.Vector2(0, 0) };
+  const uShade = { value: 0 }; // AQ6: the upper deck's late-day shadow across the near sideline (day / dusk, open air)
   // Turf wear (F1): a field-sized, low-res canvas. R = trampled / scuffed amount, G = divots. Strokes add up ('lighter'), so a
   // path walked over and over gets darker, browner and flatter; the field shader samples it by world x / z.
   const TW_PX = 4, twC = document.createElement('canvas');
@@ -250,12 +251,12 @@ export function buildStadium(renderer, home, away) {
   };
   fieldMat.onBeforeCompile = (sh) => {
     sh.uniforms.tDetail = { value: detail };
-    sh.uniforms.uPool = uPool; sh.uniforms.uCloudSh = uCloudSh;
+    sh.uniforms.uPool = uPool; sh.uniforms.uCloudSh = uCloudSh; sh.uniforms.uShade = uShade;
     sh.uniforms.tWear = uWear; sh.uniforms.uWearK = uWearK; sh.uniforms.tPud = { value: pdTex }; sh.uniforms.uPud = uPud; sh.uniforms.uPudSky = uPudSky;
     sh.uniforms.uWearHalf = { value: new THREE.Vector2(FX, FZ) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform sampler2D tPud; uniform float uPud; uniform vec3 uPudSky;\nuniform vec2 uWearHalf;\nuniform vec2 uCloudSh;\nfloat cH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat cN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1.0, 0.0)), f.x), mix(cH(i + vec2(0.0, 1.0)), cH(i + vec2(1.0, 1.0)), f.x), f.y); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;\nuniform sampler2D tDetail;\nuniform float uPool;\nuniform sampler2D tWear;\nuniform vec4 uWearK;\nuniform sampler2D tPud; uniform float uPud; uniform vec3 uPudSky;\nuniform vec2 uWearHalf;\nuniform vec2 uCloudSh;\nuniform float uShade;\nfloat cH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat cN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1.0, 0.0)), f.x), mix(cH(i + vec2(0.0, 1.0)), cH(i + vec2(1.0, 1.0)), f.x), f.y); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float dGrain = texture2D(tDetail, vGW.xz * 0.45).r * 0.6 + texture2D(tDetail, vGW.xz * 0.11 + 0.37).r * 0.4;
         float onGrass = step(abs(vGW.z), 26.6) * step(abs(vGW.x), 49.9);
@@ -283,6 +284,7 @@ export function buildStadium(renderer, home, away) {
         vec2 cp = vGW.xz * 0.04 + vec2(uCloudSh.y * 0.022, uCloudSh.y * 0.009);
         float cn = cN(cp) * 0.62 + cN(cp * 2.4 + 7.3) * 0.38;
         light *= 1.0 - uCloudSh.x * smoothstep(0.42, 0.62, (cn - 0.5) * 1.7 + 0.5) * 0.4;
+        light *= 1.0 - uShade * 0.18 * smoothstep(11.0, 16.0, vGW.z + vGW.x * 0.12); // AQ6: soft-edged band, slanted a little
         float grainK = mix(0.35, 1.0, step(0.32, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.8)); // less on paint
         // Patchy color over a few yards (real grass is never one flat green): darker clumps, lighter dry spots.
         float macro = texture2D(tDetail, vGW.xz * 0.018 + 0.11).r * 0.6 + texture2D(tDetail, vGW.xz * 0.043 + 0.53).r * 0.4;
@@ -554,7 +556,7 @@ export function buildStadium(renderer, home, away) {
   const ribbonTex = new THREE.CanvasTexture(ribbonCanvas);
   ribbonTex.wrapS = THREE.RepeatWrapping; ribbonTex.colorSpace = THREE.SRGBColorSpace; ribbonTex.anisotropy = 4;
   const ribbonMat = new THREE.MeshBasicMaterial({ map: ribbonTex, toneMapped: false, fog: false });
-  let ribbonOpen = 0, ribbonMesh = null, ribbonKey = '';
+  let ribbonOpen = 0, ribbonMesh = null, ribbonKey = '', shadeK = 0;
   {
     const ry = WALL_H + RIBBON_ROW * ROW_RISE + DECK_LIFT / 2, ro = rowOff(RIBBON_ROW + 1); // on the upper deck's fascia
     const geos = [];
@@ -568,6 +570,15 @@ export function buildStadium(renderer, home, away) {
     ribbonMesh = ribbon;
     bowl.add(ribbon);
   }
+  // AQ4: at night a warm concourse glow shows as a thin lit band along the top of the upper deck's fascia (above the ribbon board).
+  const concMat = new THREE.MeshBasicMaterial({ color: 0xffb860, toneMapped: false, fog: false });
+  const concMesh = (() => {
+    const cy = WALL_H + RIBBON_ROW * ROW_RISE + DECK_LIFT - 0.5, co = rowOff(RIBBON_ROW + 1) - 0.03, geos = [];
+    const strip = (len, x, z, rotY) => { const g = new THREE.PlaneGeometry(len, 0.4); g.rotateY(rotY); g.translate(x, cy, z); geos.push(g); };
+    strip((WALL_X + co) * 2, 0, WALL_Z + co, Math.PI); strip((WALL_X + co) * 2, 0, -(WALL_Z + co), 0);
+    strip((WALL_Z + co) * 2, WALL_X + co, 0, -Math.PI / 2); strip((WALL_Z + co) * 2, -(WALL_X + co), 0, Math.PI / 2);
+    const m = new THREE.Mesh(mergeGeometries(geos), concMat); m.visible = false; bowl.add(m); return m; // same order as the ribbon: the -x end is last
+  })();
   // O5: scores flash the scoring team's color with running chevrons (the board scrolls, so they move); 3rd / 4th down gets its own
   // team-color message with a logo.
   const paintRibbon = (h, a, flash = null, third = false) => {
@@ -996,15 +1007,38 @@ export function buildStadium(renderer, home, away) {
   group.add(clothMesh);
   group.add(new THREE.Mesh(mergeGeometries(flagPoles), new THREE.MeshLambertMaterial({ color: 0xb8bcc4 })));
 
-  // Pylons at the end-zone corners.
-  const pyl = [];
-  for (const sx of [-60, -50, 50, 60]) for (const sz of [-1, 1]) pyl.push(box(0.12, 0.6, 0.12, sx, 0.3, sz * (HALF_WIDTH + 0.06)));
-  group.add(new THREE.Mesh(mergeGeometries(pyl), new THREE.MeshLambertMaterial({ color: 0xff6a00, emissive: 0x401800 })));
-  // O6: a lit cap on each pylon (the tip glows at night; kept just past 1 so the bloom only kisses it).
-  const tipGeos = [];
-  for (const sx of [-60, -50, 50, 60]) for (const sz of [-1, 1]) tipGeos.push(box(0.15, 0.1, 0.15, sx, 0.64, sz * (HALF_WIDTH + 0.06)));
-  const tipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.5, 0.1) });
-  group.add(new THREE.Mesh(mergeGeometries(tipGeos), tipMat));
+  // Pylons at the end-zone corners: one instanced body + one lit cap (O6), 8 instances, so AQ8 can tilt each when a body brushes it.
+  const PYL = [];
+  for (const sx of [-60, -50, 50, 60]) for (const sz of [-1, 1]) PYL.push({ x: sx, z: sz * (HALF_WIDTH + 0.06), tx: 0, tz: 0 });
+  const pylBody = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.6, 0.12).translate(0, 0.3, 0), new THREE.MeshLambertMaterial({ color: 0xff6a00, emissive: 0x401800 }), PYL.length);
+  const tipMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.5, 0.1) }); // the tip glows at night; kept just past 1 so the bloom only kisses it
+  const pylTip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.1, 0.15).translate(0, 0.64, 0), tipMat, PYL.length);
+  pylBody.frustumCulled = pylTip.frustumCulled = false;
+  group.add(pylBody, pylTip);
+  const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pa = new THREE.Vector3(), _pp = new THREE.Vector3(), _ps = new THREE.Vector3(1, 1, 1);
+  let pylBodies = null, pylFrame = 0, pylDirty = true;
+  const setPylons = () => PYL.forEach((q, i) => {
+    const a = Math.hypot(q.tx, q.tz);
+    if (a > 1e-4) _pq.setFromAxisAngle(_pa.set(q.tz / a, 0, -q.tx / a), a); else _pq.identity();
+    _pm.compose(_pp.set(q.x, 0, q.z), _pq, _ps); pylBody.setMatrixAt(i, _pm); pylTip.setMatrixAt(i, _pm);
+  });
+  setPylons();
+  // AQ8: a drawn body within 0.6 yd leans the pylon away (to ~0.55 rad); it eases back in about half a second.
+  const pylonTick = (dt) => {
+    for (const q of PYL) {
+      let gx = 0, gz = 0;
+      if (pylBodies) for (let i = 0; i < pylBodies.length; i++) {
+        const d = pylBodies[i]; if (!d || d.frame !== pylFrame) continue;
+        const dx = q.x - d.x, dz = q.z - d.z, r = Math.hypot(dx, dz);
+        if (r < 0.6) { gx = dx / (r || 1) * 0.55; gz = dz / (r || 1) * 0.55; break; }
+      }
+      const k = Math.min(1, dt * (gx || gz ? 14 : 7));
+      const nx = q.tx + (gx - q.tx) * k, nz = q.tz + (gz - q.tz) * k;
+      if (Math.abs(nx - q.tx) + Math.abs(nz - q.tz) > 1e-5) pylDirty = true;
+      q.tx = Math.abs(nx) < 1e-4 ? 0 : nx; q.tz = Math.abs(nz) < 1e-4 ? 0 : nz;
+    }
+    if (pylDirty) { pylDirty = false; setPylons(); pylBody.instanceMatrix.needsUpdate = pylTip.instanceMatrix.needsUpdate = true; }
+  };
   const setTipLit = (k) => tipMat.color.setRGB(1, 0.5, 0.1).multiplyScalar(1 + 0.7 * k);
 
   // O2: mist in the bowl (cold / wet games under the lights): two soft drifting noise sheets at 1.1 and 2.7 yd, one draw call.
@@ -1117,6 +1151,21 @@ export function buildStadium(renderer, home, away) {
     frame.position.set(s * (WALL_X + backOff + 2.6), topY + 14, 0);
     group.add(frame);
   }
+  // AQ2: a small game clock (quarter + time) on each end wall, one merged mesh; repainted only when the text changes.
+  const clkC = document.createElement('canvas'); clkC.width = 256; clkC.height = 80;
+  const clkTex = new THREE.CanvasTexture(clkC); clkTex.colorSpace = THREE.SRGBColorSpace;
+  let clkKey = '';
+  const clkGeo = mergeGeometries([-1, 1].map((sg) => { const q = new THREE.PlaneGeometry(5, 1.56); q.rotateY(sg > 0 ? -Math.PI / 2 : Math.PI / 2); q.translate(sg * (WALL_X - 0.35), 1.7, 14); return q; }));
+  group.add(new THREE.Mesh(clkGeo, new THREE.MeshBasicMaterial({ map: clkTex, toneMapped: false })));
+  const paintClock = (q, clock) => {
+    const key = q + '|' + clock; if (key === clkKey) return; clkKey = key;
+    const g = clkC.getContext('2d');
+    g.fillStyle = '#05070c'; g.fillRect(0, 0, 256, 80);
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.font = '800 44px "Saira Condensed", "Arial Narrow", sans-serif'; g.fillStyle = '#ffd34d'; g.fillText(q, 56, 42);
+    g.fillStyle = '#ff5a3c'; g.fillText(clock || '', 170, 42);
+    clkTex.needsUpdate = true;
+  };
   function updateBoards(h, a, line = 'GRIDIRON 27') {
     boardKey = ''; // the next live update repaints over this
     const g = boardCanvas.getContext('2d');
@@ -1166,7 +1215,7 @@ export function buildStadium(renderer, home, away) {
     // The ribbon boards flash with the video board (TOUCHDOWN, FIELD GOAL…) in the scoring team's color; 3rd / 4th down has its own.
     const want = info.flash ? info.flash.text : info.third ? 'third' : '';
     if (want !== ribbonKey) paintRibbon(h, a, info.flash || null, !!info.third && !info.flash);
-    boardKey = key;
+    boardKey = key; paintClock(info.q, info.clock);
     const g = boardCanvas.getContext('2d');
     const grd = g.createLinearGradient(0, 0, 0, 384);
     grd.addColorStop(0, '#0a0f1e'); grd.addColorStop(1, '#151d38');
@@ -1206,7 +1255,7 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uOpen.value = kind === 'horseshoe' ? 1 : 0;
       bowl.scale.y = kind === 'steep' ? 1.3 : 1; bowl.position.y = kind === 'steep' ? -0.3 * WALL_H : 0;
     }
-    dome.visible = isDome; skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome; tunnels[0].visible = kind !== 'horseshoe' || isDome;
+    dome.visible = isDome; uShade.value = isDome ? 0 : shadeK; concMesh.geometry.setDrawRange(0, kind === 'horseshoe' ? ribbonOpen : Infinity); skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome; tunnels[0].visible = kind !== 'horseshoe' || isDome;
   };
   setTeams(home, away);
   fillCrowdColors(home, away);
@@ -1296,8 +1345,11 @@ export function buildStadium(renderer, home, away) {
     /** Under the lights the field is lit and the bowl around it falls off (1 = day, ~0.6 = night). */
     setDim(k) { dim = k; applyDim(); },
     setPool(k) { uPool.value = k; },
+    /** AQ8: the drawn body rows (players.drawnAt) and their frame number, read by the pylon lean in update(). */
+    setBodies(da, fr) { pylBodies = da; pylFrame = fr; },
     /** Night atmosphere: mist (0..1: cold / wet games under the lights), glare (0..1 lamp flare), pylon tip lit, cloud shadows (0..1, by day). */
-    setAtmos({ mist: m = 0, glare = 0, lit = 0, clouds = 0, rain: rn = 0 } = {}) {
+    setAtmos({ mist: m = 0, glare = 0, lit = 0, clouds = 0, rain: rn = 0, shade = 0 } = {}) {
+      shadeK = shade; uShade.value = dome.visible ? 0 : shadeK; concMat.color.setRGB(1, 0.72, 0.38).multiplyScalar(lit); concMesh.visible = lit > 0.05;
       mistU.uK.value = m; mist.visible = m > 0.01;
       rainU.uK.value = 0.45 * rn; rain.visible = rn > 0.01; // T13
       flareOn = glare; flare.visible = glare > 0.01;
@@ -1372,7 +1424,7 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uTime.value = time; windU.uTime.value = time;
       ribbonTex.offset.x = (time * 0.04) % 1; ledTex.offset.x = (-time * 0.06) % 1;
       drumTick(time, crowdUniforms.uExcite.value);
-      rainU.uTime.value = time;
+      rainU.uTime.value = time; pylonTick(dt);
       crowdUniforms.uExcite.value += (excitement - crowdUniforms.uExcite.value) * Math.min(1, dt * 3);
       if (crowdUniforms.uWave.value.w > 0) { // the ripple spreads (about 3 s across the bowl) and fades
         const w = crowdUniforms.uWave.value; w.z += dt / 3.2; w.w = Math.max(0, w.w - dt / 4.5);

@@ -452,7 +452,7 @@ export class Hud {
       box.append(this._art.dd);
     }
     const A = this._art;
-    if (!sim) { A.box.style.display = 'none'; this.abilityPanel(null); return; }
+    if (!sim) { A.box.style.display = 'none'; A.dd.classList.remove('ad-slide'); this.abilityPanel(null); return; }
     A.box.style.display = 'block';
     const team = session.humanTeam;
     // Skill players and the QB (linemen bunch up and their names would pile on each other).
@@ -472,6 +472,9 @@ export class Hud {
     });
     // Badge: just behind the ball on the side away from the camera's center line.
     const m = session.match;
+    // AP1: the first scrimmage snap after a change of possession slides the tag in (the class is dropped when the layer hides).
+    if (A.poss !== undefined && A.poss !== m.possession) A.dd.classList.add('ad-slide');
+    A.poss = m.possession;
     const ord = ['', 'st', 'nd', 'rd', 'th'][m.down] || 'th';
     const html = `<div class="ad-dd">${m.down}<sup>${ord}</sup><small>&amp;</small>${m.yardLine + m.toGo >= 100 ? 'GOAL' : Math.round(m.toGo)}</div><div class="ad-pc">:${String(Math.ceil(m.playClock)).padStart(2, '0')}</div>`;
     if (A.dd._h !== html) { A.dd._h = html; A.dd.innerHTML = html; }

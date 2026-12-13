@@ -2628,3 +2628,7 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #lineup .lu-face { height: 100%; width: auto; max-width: 100%; object-fit: cover; }
 #lineup small { font-size: 11px; opacity: 0.75; margin-top: 2px; }
 #lineup b { font-size: 14px; font-family: var(--fo, Oswald, sans-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* AP1: the down & distance tag slides in on the first snap after a change of possession (`translate` so the inline transform stays) */
+@keyframes adSlide { from { translate: -70px 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+.art-dd.ad-slide { animation: adSlide 0.55s ease-out; }

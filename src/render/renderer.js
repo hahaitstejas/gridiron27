@@ -293,7 +293,8 @@ export class GameRenderer {
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
     const wetNight = wet ? (c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0) : 0;
-    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
+    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, shade: c.time === 'night' ? 0 : c.type === 'clear' ? (c.time === 'dusk' ? 1 : 0.8) : 0.3, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
+    this.players.setNight?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0); // AQ9
     this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
     this.stadium.clearSnowWear?.(); this._wear?.clear();
     this.stadium.clearTurfWear?.(); this._twear?.clear(); this._twSim = null; // and fresh turf
@@ -332,6 +333,10 @@ export class GameRenderer {
   /** N5: the team's sideline group (bench) from the field. */
   benchShot(team, secs = 2.2) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'bench'; }
   /** N9 / N10: a high wide aerial over the bowl; `low` = the weather establishing shot (closer, over the near sideline), else the blimp. */
+  /** AP4: a slow push in on the offense's huddle at (x, z); `dir` = the offense's direction. */
+  huddleShot(x, z, dir, secs = 6) { this.shotAt = { x, z, dir }; this.boardT = this.boardDur = secs; this.boardKind = 'huddle'; }
+  /** AP8: a sideline shot of `team`'s players walking back to their bench. */
+  walkShot(team, secs = 1.5) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'walk'; }
   aerialShot(side = 1, low = false, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.aerialLow = low; this.boardT = this.boardDur = secs; this.boardKind = 'aerial'; }
   crowdShot(side = 1, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crowd'; }
 
@@ -764,6 +769,7 @@ export class GameRenderer {
         const d = da[i]; if (!d || d.frame !== fr) continue;
         _bm.makeScale(0.62, 1, 0.62).setPosition(d.x, 0.025, d.z); bl.setMatrixAt(n++, _bm);
       }
+      this.stadium.setBodies?.(da, fr);
       bl.count = n; bl.instanceMatrix.needsUpdate = true; bl.material.opacity = 0.4 * ground * (this.cond?.time === 'night' ? 0.7 : 1);
     }
     // Shadow camera follows the action. The key light comes from above and a little to one side of the camera (as a TV
@@ -956,6 +962,18 @@ export class GameRenderer {
           cam.position.set(x - 4 + k * 2, 3.4, z - s * (12 - k * 1.5));
         }
         cam.lookAt(x, ty, z);
+      } else if (this.boardKind === 'huddle') {
+        const h = this.shotAt, sz = Math.sign(h.z) || 1; // from the field side, behind the huddle, pushing in
+        this.rig.setFov(34);
+        cam.position.set(h.x - h.dir * (7 - k * 2), 2.3, h.z - sz * (9 - k * 2.5));
+        cam.lookAt(h.x, 1.3, h.z);
+      } else if (this.boardKind === 'walk') {
+        const g = this.presentation.disp.filter((d) => d.team === this.coachTeam);
+        if (!g.length) this.boardT = 0;
+        const x = g.reduce((a, d) => a + d.x, 0) / (g.length || 1), z = g.reduce((a, d) => a + d.z, 0) / (g.length || 1), s = Math.sign(z) || 1;
+        this.rig.setFov(34);
+        cam.position.set(x - 4 + k * 3, 2.4, z - s * 14);
+        cam.lookAt(x, 1.3, z);
       } else if (this.boardKind === 'aerial') {
         // The blimp: far above the end stands, drifting sideways while it looks down on the field; the weather shot is lower and nearer.
         const sx = this.boardSide, low = this.aerialLow;

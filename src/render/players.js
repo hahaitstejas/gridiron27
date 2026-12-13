@@ -354,6 +354,8 @@ export class PlayerRenderer {
   setSnow(k) { BODY_UNIFORMS.snow.value = k; }
   /** Sweat sheen on skin and jerseys, 0..1 (main.js: game progress, rain). */
   setSweat(k) { BODY_UNIFORMS.sweat.value = k; }
+  /** AQ9: the chain crew's bibs glow a little after dark (under the bloom threshold). */
+  setNight(k) { this.night = k; }
   /** Wet uniforms (plan J12): 0 dry .. 1 soaked; main.js sets it in rain. */
   setWet(k) { BODY_UNIFORMS.wet.value = k; }
 
@@ -597,7 +599,7 @@ export class PlayerRenderer {
       if (b.crew) {
         // Chain crew: orange bib over a dark shirt, dark pants, black cap, no number.
         const skin = SKIN[b.skin % SKIN.length];
-        this.region(i, REGION.jersey, '#f07a1e'); this.region(i, REGION.sleeve, '#26282c');
+        this.regionC(i, REGION.jersey, this._col.set('#f07a1e').multiplyScalar(1 + 0.6 * (this.night || 0))); this.region(i, REGION.sleeve, '#26282c');
         for (const g of [REGION.pants, REGION.stripe, REGION.socks]) this.region(i, g, '#26282c');
         this.region(i, REGION.skin, skin); this.region(i, REGION.forearm, skin); this.region(i, REGION.gloves, skin);
         this.number(i, -1, '#111111');

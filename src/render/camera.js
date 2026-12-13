@@ -103,6 +103,14 @@ export class CameraRig {
             fov = 50;
             break;
           }
+          if (focus.endzone) {
+            // AP2: low in the end zone beside the posts, looking back at the kick; the ball is followed once it is away.
+            const b = focus.ball || { x: focus.x, y: 1, z: fz };
+            p.set(60 * dir + dir * 2, 1.3, fz > 0 ? -6 : 6);
+            l.set(b.x, Math.max(1, b.y), b.z);
+            fov = 36;
+            break;
+          }
           p.set(focus.x - dir * 14.5, 3.9, fz - 2.2);
           l.set(focus.x + dir * 9, 0.2, fz + 0.6);
           fov = 50;

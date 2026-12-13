@@ -3865,6 +3865,12 @@ function eventCues(pose, p, sim, time) {
     for (const a of pose.arms) { a.pitch = 2.3 * k; a.elbow = 0.4; a.out = 0.7 * k; a.twist = 0; }
     pose.legs[0].hip = 0.9 * k; pose.legs[0].knee = 1.2 * k; pose.legs[1].hip = 0.4 * k; pose.legs[1].knee = 0.6 * k;
   }
+  // EF5: a pancake's follow-through: he goes down on top of it, hips dropping to a knee and leaning over the man he put down.
+  if (p.pancakeT != null && t - p.pancakeT >= 0 && t - p.pancakeT < 0.8 && p.state === 'active') {
+    const u = t - p.pancakeT, w = Math.sin(Math.min(1, u / 0.8) * Math.PI);
+    pose.crouch -= 0.32 * w; pose.lean += 0.4 * w; pose.head += 0.15 * w;
+    for (const a of pose.arms) mixArm(a, 1.3, 0.5, 0.15, 0.7 * w);
+  }
   // DA3: the stiff-arm lost: the swatted arm drops and he is jolted toward the side it was on.
   if (p.stiffLost != null && t - p.stiffLost >= 0 && t - p.stiffLost < 0.35 && p.state !== 'down') {
     const w = 1 - (t - p.stiffLost) / 0.35, a = pose.arms[fa], side = fa ? 1 : -1;

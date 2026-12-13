@@ -170,7 +170,7 @@ function updateEngagement(sim, e, dt) {
   // DE1: a run block won big can put the defender on his back (a pancake: stat, and he's out of the play for a beat).
   if (!pass && !sim.kick && e.bal < -20 && e.t > 0.6 && carrier && (carrier.x - d.x) * sim.dir > 1 && rng.next() < 0.3 * (1 + 0.6 * sim.sl(b.team, 'runBlocking')) * dt) { // EC7: the run blocking slider too
     sim.breakEngagement(e); d.state = 'down'; d.downT = 0.8; d.anim = 'down'; d.animT = 0; d.noEngageT = 1.2;
-    (sim.stats.pancakes ||= []).push(b.id); sim.emit('pancake', { player: b.id, d: d.id }); return;
+    (sim.stats.pancakes ||= []).push(b.id); b.pancakeT = sim.t; sim.emit('pancake', { player: b.id, d: d.id }); return;
   }
   if (b.task?.type === 'kr_block' && sim.ballLiveRun) rollReturnFoul(sim, b, d, e, dt);
   // Shed chance.

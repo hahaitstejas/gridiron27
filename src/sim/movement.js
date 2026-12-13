@@ -71,7 +71,7 @@ export function resolveCollisions(players) {
     for (let j = i + 1; j < players.length; j++) {
       const b = players[j];
       if (b.state === 'down') continue;
-      if (a.engagement && a.engagement === b.engagement) continue;
+      if (a.engagement && a.engagement === b.engagement && a.team !== b.team) continue; // blocker and his man lean on each other; two blockers on him don't merge
       // A sneaking QB goes over the top of his own linemen.
       if (a.team === b.team && (a.task?.sneak || b.task?.sneak)) continue;
       const dx = b.x - a.x, dz = b.z - a.z;
@@ -98,6 +98,19 @@ export function resolveCollisions(players) {
           }
         }
       }
+    }
+  }
+}
+
+/** After the whistle: men walking about step round bodies still on the turf instead of through them (the bodies stay put). */
+export function keepOffBodies(players) {
+  for (const a of players) {
+    if (a.state !== 'down' && a.state !== 'tackled') continue;
+    for (const b of players) {
+      if (b === a || b.state === 'down' || b.state === 'tackled' || b.anim === 'tackle' || b.anim === 'tackle_dive' || b.anim === 'smother') continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      if (d >= 0.75 || d < 1e-4) continue;
+      b.x = a.x + dx / d * 0.75; b.z = a.z + dz / d * 0.75;
     }
   }
 }

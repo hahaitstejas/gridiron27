@@ -144,7 +144,9 @@ function updateEngagement(sim, e, dt) {
   d.facing = Math.atan2(-naz, -nax);
   b.anim = 'block'; d.anim = 'block';
   for (const h of e.helpers) {
-    h.x += (b.x - h.x) * 0.05; h.z += (b.z - h.z) * 0.05;
+    // hip to hip beside the main blocker on his own side (pulling him onto b's spot merged the two bodies)
+    const sd = Math.sign((h.x - b.x) * -naz + (h.z - b.z) * nax) || 1, hx = b.x - naz * sd * 0.86, hz = b.z + nax * sd * 0.86;
+    h.x += (hx - h.x) * 0.05; h.z += (hz - h.z) * 0.05;
     h.facing = Math.atan2(d.z - h.z, d.x - h.x);
     h.anim = 'block';
   }

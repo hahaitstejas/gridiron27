@@ -17,8 +17,15 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   if (!p) return;
   const cam = sim.camDir;
   // Stick to world: up = away from camera (along +camDir x), right = screen right (+z * camDir).
-  const sx = -inp.ly * cam, sz = inp.lx * cam;
-  const mag = Math.min(1, Math.hypot(inp.lx, inp.ly));
+  let sx = -inp.ly * cam, sz = inp.lx * cam;
+  let mag = Math.min(1, Math.hypot(inp.lx, inp.ly));
+  // EL1: the QB's stick still held after a throw must not steer the receiver away from the ball. It is ignored until it
+  // comes back to neutral, swings 60+ degrees off the QB's direction, or the pass is over (the AI runs to the catch; the windup counts).
+  const lk = sim._stickLatch;
+  if (lk && lk.id === p.id) {
+    if (mag < 0.25 || !(sim.ball.state === 'air' || (sim.ball.state === 'held' && sim.ball.carrier !== p.id)) || sx * lk.x + sz * lk.z < 0.5 * Math.hypot(sx, sz)) sim._stickLatch = null;
+    else { sx = sz = mag = 0; inp = { ...inp, lx: 0, ly: 0 }; }
+  }
   const sprint = inp.rt > 0.5;
   const onOffense = p.team === sim.possTeam;
 
@@ -139,7 +146,11 @@ function handlePassing(sim, qb, inp) {
     // Placement: hold LB for a high pass (over underneath defenders), LT for a low one (away from them).
     const place = inp.down.LB ? 'high' : inp.lt > 0.5 ? 'low' : null;
     if (startThrow(sim, qb, rec, kind, lead, place)) {
-      if (sim.lockId < 0) sim.controlledId = rec.id; // follow the receiver once the ball is out (not in career mode)
+      if (sim.lockId < 0) {
+        sim.controlledId = rec.id; // follow the receiver once the ball is out (not in career mode)
+        const m = Math.hypot(inp.lx, inp.ly);
+        if (m > 0.25) sim._stickLatch = { id: rec.id, x: -inp.ly * cam / m, z: inp.lx * cam / m }; // EL1
+      }
       sim.emit('userThrow', { kind, btn: st.btn });
     }
     st.btn = null;

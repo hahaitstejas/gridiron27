@@ -291,16 +291,32 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #reviewbox .pb-label { font-weight: 900; font-size: 19px; } #reviewbox .pb-sub { color: #9aa0aa; font-size: 14px; }
 #reviewbox .rb-bar { height: 5px; background: #15171c; border-radius: 0 0 8px 8px; overflow: hidden; } #reviewbox .rb-bar i { display: block; height: 100%; background: var(--gold); }
 @keyframes blink { 50% { opacity: 0.35; } }
-#penaltybox { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: min(460px, 92vw); animation: slidein 0.2s ease-out; }
-#penaltybox .pb-head { display: flex; justify-content: space-between; align-items: center; background: #15171c; border-radius: 8px 8px 0 0; padding: 12px 18px; font: 900 22px var(--fd); }
-#penaltybox .pb-head span { color: #f1e85a; } #penaltybox .pb-head b { color: #fff; }
-#penaltybox .pb-opt { display: flex; gap: 14px; align-items: center; background: #000; padding: 12px 18px; }
-#penaltybox .pb-opt .btn { width: 34px; height: 34px; font-size: 16px; }
-#penaltybox .pb-label { font-weight: 900; font-size: 20px; }
-#penaltybox .pb-label small { font-size: 11px; font-weight: 700; color: var(--gold); margin-left: 6px; text-transform: uppercase; letter-spacing: 1px; }
-#penaltybox .pb-sub { color: #9aa0aa; font-size: 15px; }
-#penaltybox .pb-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: #15171c; border-radius: 0 0 8px 8px; padding: 0 0 0 18px; overflow: hidden; font-weight: 900; color: #aab; }
-#penaltybox .pb-foot img { height: 44px; width: 64px; object-fit: contain; background: rgba(255,255,255,0.06); }
+/* EK5: both penalty cards sized off the owner's 1920x1080 picture (px / 19.2 = vw) */
+#penaltybox, #penaltyfoul { position: absolute; bottom: 11.1vh; width: 22.4vw; font-family: var(--fo); animation: slidein 0.25s ease-out; }
+#penaltybox.pb-r { right: 4.8vw; } #penaltybox.pb-l { left: 3.6vw; }
+#penaltyfoul.pb-l { left: 3.6vw; } #penaltyfoul.pb-r { right: 4.8vw; }
+#penaltybox .pb-head { display: flex; justify-content: space-between; align-items: center; background: #1b1b1d; padding: 0.55vw 0.9vw; font: 700 1.4vw var(--fo); letter-spacing: -0.02vw; }
+#penaltybox .pb-head span { color: #f2ea4a; } #penaltybox .pb-head b { color: #fff; font-weight: 700; }
+#penaltybox .pb-body { background: #000; padding: 0.3vw 0 0.55vw; }
+#penaltybox .pb-opt { display: flex; gap: 1vw; align-items: center; padding: 0.45vw 1.1vw; }
+#penaltybox .pb-opt .btn { width: 1.9vw; height: 1.9vw; min-width: 1.9vw; border-radius: 50%; background: #f2f2f2; color: #111; font: 700 1.05vw var(--fo); flex: none; display: flex; align-items: center; justify-content: center; }
+#penaltybox .pb-label { font: 700 1.3vw var(--fo); color: #fff; line-height: 1.05; }
+#penaltybox .pb-label small { font: 600 0.6vw var(--fb); color: #f2ea4a; margin-left: 0.4vw; text-transform: uppercase; letter-spacing: 0.05vw; vertical-align: middle; }
+#penaltybox .pb-sub { color: #8d8f94; font: 500 1vw var(--fo); line-height: 1.1; }
+#penaltybox .pb-foot, #penaltyfoul .pb-foot { display: flex; justify-content: space-between; align-items: stretch; margin-top: 0.75vw; background: #141416; overflow: hidden; height: 2vw; }
+#penaltybox .pb-foot span, #penaltyfoul .pb-foot span { align-self: center; padding: 0 1.2vw; color: #a7a9ae; font: 700 1.15vw var(--fo); }
+#penaltybox .pb-foot i, #penaltyfoul .pb-foot i { width: 28%; background: var(--tc, #2a6f80); clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); display: flex; align-items: center; justify-content: center; }
+#penaltyfoul .pb-foot i { clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%); }
+#penaltybox .pb-foot img, #penaltyfoul .pb-foot img { height: 150%; width: auto; object-fit: contain; transform: translate(6%, 4%); }
+#penaltyfoul .pf-head { background: #ebe556; color: #111; text-align: center; font: 700 1.15vw var(--fo); letter-spacing: 0.06vw; padding: 0.3vw 0; }
+#penaltyfoul .pf-top { position: relative; height: 9.2vw; background: linear-gradient(#0b0d12, #15181e); overflow: hidden; }
+#penaltyfoul .pf-logo { position: absolute; left: 20%; top: 0.5vw; height: 8vw; width: auto; opacity: 0.95; }
+#penaltyfoul .pf-ph { position: absolute; left: 31%; bottom: 0; width: 46%; height: 100%; display: flex; justify-content: center; align-items: flex-end; }
+#penaltyfoul .pf-ph img { height: 72%; width: auto; object-fit: contain; }
+#penaltyfoul .pf-tag { position: absolute; left: 0; bottom: 0.3vw; background: #e8e8ea; color: #111; font: 600 1.05vw var(--fo); padding: 0.1vw 0.25vw; border-radius: 0.15vw; }
+#penaltyfoul .pf-name { background: #1b1b1d; color: #fff; text-align: center; font: 700 1.4vw var(--fo); padding: 0.2vw 0 0.35vw; border-bottom: 0.1vw solid #2b2b2e; }
+#penaltyfoul .pf-body { background: #000; height: 9.4vw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5vw; }
+#penaltyfoul .pf-body span { color: #f2ea4a; font: 700 1.4vw var(--fo); } #penaltyfoul .pf-body b { color: #fff; font: 700 1.5vw var(--fo); }
 .sl-bar { display: inline-block; width: 90px; height: 6px; background: rgba(255,255,255,0.15); border-radius: 3px; vertical-align: middle; margin: 0 6px; overflow: hidden; }
 .sl-bar i { display: block; height: 100%; background: var(--gold); }
 

@@ -2129,3 +2129,14 @@ Boot passes were sacked 21% of the time (the QB stopped dead at the end of the r
 boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the boot-side end / OLB crashes on the run fake for
 0.35-1.25 s by awareness (defense.js `rush`), and a pressured boot QB reads on the move after 1.1 s (qb.js). Scratch check: count
 `result.sack` over 600 boot plays (~10%). Reverses / boots: an aware backside edge man stays home for 1.6 s (defense.js `pursue`, DB8).
+
+### Bodies apart, contact, penalty sequence, throws on the run (Dec 13 2026, plan EK)
+- presentation.js `separate(display, helpers)` pushes drawn figures 0.6 yd apart between plays (0.75 from a man lying down, who
+  never moves; help-up pairs skipped); movement.js `keepOffBodies` (play.js dead state) keeps upright men off downed bodies; the
+  double-team helper stands 0.86 yd beside the blocker (blocking.js); a wrap's glued offset shrinks to 0.55 yd (tackling.js).
+- Penalty choice (human): the `flag` event with `pending` cuts to the referee (`renderer.refShot`, `session.penaltyHold` 3.4 s:
+  A / X wait), he signals then points at the fouling team's end (`sig_side`); then two cards (hud.js, CSS in vw off the owner's
+  1920x1080 picture): `#penaltybox` Accept / Decline with the down & spot after each, on the choosing team's end (home right),
+  and `#penaltyfoul` PENALTY (logo, photo, POS #, name, foul, yards, "Waiting") on the other.
+- Throwing on the run (human.js `sim._stickLatch`): after a human throw the left stick he was holding is ignored for the receiver
+  until it goes neutral, turns 60+ deg away, or the pass is caught / over. `npm run bot` smartTapOnRun.

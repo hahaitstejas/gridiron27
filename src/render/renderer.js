@@ -339,6 +339,7 @@ export class GameRenderer {
   /** AP8: a sideline shot of `team`'s players walking back to their bench. */
   walkShot(team, secs = 1.5) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'walk'; }
   aerialShot(side = 1, low = false, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.aerialLow = low; this.boardT = this.boardDur = secs; this.boardKind = 'aerial'; }
+  refShot(secs = 3.4) { this.boardT = this.boardDur = secs; this.boardKind = 'ref'; } // EK4: the referee announcing a foul
   crowdShot(side = 1, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crowd'; }
 
   /** Touchdown light show: the stadium lights pulse for a couple of seconds. */
@@ -967,7 +968,17 @@ export class GameRenderer {
       const cam = this.rig.camera;
       const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coord && b.team === this.coachTeam);
       if (this.boardKind === 'coach' && !co) this.boardT = 0;
-      if (this.boardKind === 'face' || this.boardKind === 'bench') {
+      if (this.boardKind === 'ref') {
+        // In front of the referee at chest height, a little to his left, pushing in slowly while he signals and points.
+        const r = this.presentation.refs?.[0];
+        if (!r) this.boardT = 0;
+        else {
+          const fx = Math.cos(r.facing), fz = Math.sin(r.facing);
+          this.rig.setFov(30 - k * 4);
+          cam.position.set(r.x + fx * (6.2 - k * 0.8) + fz * 1.2, 1.85, r.z + fz * (6.2 - k * 0.8) - fx * 1.2);
+          cam.lookAt(r.x, 1.45, r.z);
+        }
+      } else if (this.boardKind === 'face' || this.boardKind === 'bench') {
         let x, z, ty = 1.6;
         if (this.boardKind === 'face') { const p = this.shotP; x = p.x; z = p.z; ty = 1.75; }
         else {

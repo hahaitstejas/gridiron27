@@ -41,6 +41,7 @@ const strategies = {
   smartTap: { plays: (p) => p.type === 'pass', smart: true, tap: true, input: () => ({}) },
   smartTapHigh: { plays: (p) => p.type === 'pass', smart: true, tap: true, place: 'high', input: () => ({}) },
   smartTapLow: { plays: (p) => p.type === 'pass', smart: true, tap: true, place: 'low', input: () => ({}) },
+  smartTapOnRun: { plays: (p) => p.type === 'pass', smart: true, tap: true, input: (t) => ({ lx: t > 0.6 ? 1 : 0, rt: 1 }) }, // EL1: stick held through the throw
   smartTapAggressive: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'Y', input: () => ({}) },
   smartTapRAC: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'X', input: () => ({}) },
   smartTapPossession: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'B', input: () => ({}) },

@@ -153,7 +153,7 @@ export class Hud {
       <div id="callout"></div>
       <div id="statcard" class="hidden"></div><div id="spotlight" class="hidden"></div><div id="drivecard" class="hidden"></div>
       <div id="audible" class="hidden"></div>
-      <div id="penaltybox" class="hidden"></div>
+      <div id="penaltybox" class="hidden"></div><div id="penaltyfoul" class="hidden"></div>
       <div id="reviewbox" class="hidden"></div>
       <div id="injurybox" class="hidden"></div>
       <div id="drillbar" class="hidden"></div>
@@ -329,7 +329,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -866,16 +866,34 @@ export class Hud {
     // Accept / decline a penalty against the CPU.
     const pb = this.$('penaltybox');
     const pen = session.state === 'penalty' ? session.pendingPenalty : null;
-    pb.classList.toggle('hidden', !pen);
+    pb.classList.toggle('hidden', !pen || session.penaltyHold > 0); // EK4: after the referee's announcement shot
     if (pen && pb.dataset.key !== pen.choice.name + pen.choice.accept) {
       pb.dataset.key = pen.choice.name + pen.choice.accept;
-      const c = pen.choice;
-      const me = session.teams[session.humanTeam];
+      const c = pen.choice, ti = session.humanTeam, me = session.teams[ti];
+      // EK5 (the owner's picture): bottom corner on the choosing team's end of the scorebug (home right, visitors left)
+      pb.classList.toggle('pb-r', ti === 0); pb.classList.toggle('pb-l', ti !== 0);
+      pb.style.setProperty('--tc', me?.colors?.primary || me?.primary || '#2a6f80');
+      const sub = (t) => String(t).replace(/ on ([A-Z]{2,4}) /, (m, ab) => ` on ${ab === me?.abbr ? 'own' : 'opp'} `);
       pb.innerHTML = `<div class="pb-head"><span>${c.name}</span><b>${c.yards} YDS</b></div>
-        <div class="pb-opt"><b class="btn A">A</b><div><div class="pb-label">Accept${pen.recommend ? ' <small>recommended</small>' : ''}</div><div class="pb-sub">${c.accept}</div></div></div>
-        <div class="pb-opt"><b class="btn X">X</b><div><div class="pb-label">Decline${pen.recommend ? '' : ' <small>recommended</small>'}</div><div class="pb-sub">${c.decline}</div></div></div>
-        <div class="pb-foot"><span>Choose</span><img src="${this.logoFor(me)}" alt=""/></div>`;
+        <div class="pb-body">
+        <div class="pb-opt"><b class="btn A">A</b><div><div class="pb-label">Accept${pen.recommend ? ' <small>recommended</small>' : ''}</div><div class="pb-sub">${sub(c.accept)}</div></div></div>
+        <div class="pb-opt"><b class="btn X">X</b><div><div class="pb-label">Decline${pen.recommend ? '' : ' <small>recommended</small>'}</div><div class="pb-sub">${sub(c.decline)}</div></div></div>
+        </div>
+        <div class="pb-foot"><span>Choose</span><i><img src="${this.logoFor(me)}" alt=""/></i></div>`;
+      // The fouling team's card on the other side: who, the foul, the yards; "Waiting" while the other side picks.
+      const fl = pen.foul || {}, ft = session.teams[1 - ti], fp = fl.player && ft?.roster?.find((q) => q.id === fl.player.rid);
+      const pf = this.$('penaltyfoul');
+      pf.classList.toggle('pb-r', ti !== 0); pf.classList.toggle('pb-l', ti === 0);
+      pf.style.setProperty('--tc', ft?.colors?.primary || ft?.primary || '#2a2a2a');
+      pf.innerHTML = `<div class="pf-head">PENALTY</div>
+        <div class="pf-top"><img class="pf-logo" src="${this.logoFor(ft)}" alt=""/><div class="pf-ph"></div>${fp ? `<span class="pf-tag">${fp.pos} #${fp.number}</span>` : ''}</div>
+        <div class="pf-name">${fp ? `${fp.first} ${fp.last}` : (ft?.name || '')}</div>
+        <div class="pf-body"><span>${c.name}</span><b>${c.yards} YDS</b></div>
+        <div class="pb-foot pf-foot"><i><img src="${this.logoFor(ft)}" alt=""/></i><span>Waiting</span></div>`;
+      const face = fp && faceImg(fp, 'pf-face');
+      if (face) pf.querySelector('.pf-ph').append(face);
     } else if (!pen) pb.dataset.key = '';
+    this.$('penaltyfoul').classList.toggle('hidden', !pen || session.penaltyHold > 0);
 
     // A questionable player cleared to return: put him back in or not (shown with the re-injury risk).
     const ib = this.$('injurybox');

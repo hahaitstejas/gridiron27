@@ -3250,6 +3250,10 @@ function computePose(p, time, sim) {
       pose.arms[0].out = pose.arms[1].out = -0.25 + w * 0.7;
       break;
     }
+    case 'sig_side':
+      // EK4: the referee points straight out to his right at the side that fouled (presentation turns him so his right faces it).
+      pose.lean = 0; pose.arms[1].pitch = 0.15; pose.arms[1].elbow = 0; pose.arms[1].out = 1.5; pose.head = 0;
+      break;
     case 'sig_first':
       // Point downfield with the right arm.
       pose.lean = 0; pose.arms[1].pitch = 1.55; pose.arms[1].elbow = 0; pose.arms[1].out = 0.05;

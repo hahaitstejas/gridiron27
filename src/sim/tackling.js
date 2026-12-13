@@ -470,6 +470,7 @@ export function updateWrap(sim, dt) {
   w.t += dt;
   // Glue the tackler to him (his frame offset turned with him), dragged along.
   const fx = Math.cos(c.facing), fz = Math.sin(c.facing);
+  { const L = Math.hypot(w.off.f, w.off.s), k = L > 0.55 ? Math.max(0.55 / L, 1 - dt * 6) : 1; w.off.f *= k; w.off.s *= k; } // EK3: he closes to body contact
   d.x = c.x + fx * w.off.f - fz * w.off.s; d.z = c.z + fz * w.off.f + fx * w.off.s;
   d.vx = c.vx; d.vz = c.vz; d.facing = Math.atan2(c.z - d.z, c.x - d.x);
   if (sim.state !== 'live' || c.state !== 'active') { c.wrap = null; releaseWrapper(d); return true; }
@@ -534,6 +535,8 @@ export function updateTrip(sim, dt) {
   if (sim.state !== 'live' || c.state !== 'active') { c.trip = null; return true; }
   tr.t += dt;
   c.anim = 'trip';
+  // EK3: the diver hangs on to the ankles: he slides along behind the runner (lying, hands at his feet) instead of being left a yard back.
+  if (d) { const hx = c.x - tr.dx * 1.15, hz = c.z - tr.dz * 1.15; d.x += (hx - d.x) * Math.min(1, dt * 12); d.z += (hz - d.z) * Math.min(1, dt * 12); }
   let finisher = null;
   for (const o of sim.players) {
     if (o === d || o.team === c.team || o.state !== 'active' || o.engagement || o.tackleCd > 0) continue;

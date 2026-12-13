@@ -1251,7 +1251,11 @@ function onSessionEvent(e) {
   else if (e.type === 'bigHit') { renderer.rig.shake = 0.5; input.rumble(0.9, 250); const hp = session?.sim?.players[e.player], ht = session?.sim?.players[e.tackler]; if (hp && ht) { const dx = hp.x - ht.x, dz = hp.z - ht.z, dl = Math.hypot(dx, dz) || 1; renderer.spray?.sweat(hp.x, hp.z, dx / dl, dz / dl); } } // AA8: sweat flicks off his helmet
   else if (e.type === 'tackle' && (e.power || 0) > 0.85) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.25, (e.power - 0.8) * 0.6)); // only the hardest tackles thump the camera (AP6)
   else if (e.type === 'tackle') input.rumble(0.35, 110);
-  else if (e.type === 'flag') { renderer.showFlag?.(e); flagGestures(e); }
+  else if (e.type === 'flag') {
+    renderer.showFlag?.(e); flagGestures(e);
+    // EK4: a foul you get to accept or decline: cut to the referee giving the signal and pointing at the side that fouled, then the card.
+    if (e.pending && cutsOk() && !session.twoPlayer) { renderer.refShot(3.4); session.penaltyHold = 3.4; }
+  }
   else if (e.type === 'trait') { const p = session?.sim?.players[e.player]; if (p) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait}: ${p.name}`); }
   else if (e.type === 'hardCount') hud.ticker(e.result === 'jump' ? 'Hard count: the defense jumped! Free play' : e.result === 'flinch' ? 'Hard count: your line flinched' : 'Hard count: nobody bit');
   else if (e.type === 'abilityOn' && session?.humanTeam === e.team) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait} is ON: ${e.name}`);

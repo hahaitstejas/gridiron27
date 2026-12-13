@@ -905,7 +905,8 @@ export class GameSession {
     }
 
     if (this.state === 'penalty') {
-      // Waiting for the fouled human: A accepts, X declines.
+      // Waiting for the fouled human: A accepts, X declines (after the referee's announcement shot: penaltyHold, set by the UI).
+      if (this.penaltyHold > 0) { this.penaltyHold -= dt; return; }
       const f = this.inputFor(input, 1 - this.pendingPenalty.outcome.team);
       if (f?.pressed.A) this.choosePenalty(true);
       else if (f?.pressed.X) this.choosePenalty(false);

@@ -44,6 +44,27 @@ function proxyOf(p) {
     state: 'active', move: null, x: p.x, z: p.z, px: p.x, pz: p.z, facing: p.facing, pfacing: p.facing, vx: 0, vz: 0, anim: 'idle', animT: 0, cycle: 0 };
 }
 
+// Between plays the figures walk on scripted paths with no physics: push upright ones apart (shoulder to shoulder at most) and
+// keep walkers off men still lying on the turf, so nobody walks through anybody (the owner: "players go through each other").
+const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'smother', 'slide']);
+function separate(ds, help) {
+  for (let pass = 0; pass < 3; pass++) for (let i = 0; i < ds.length; i++) {
+    const a = ds[i]; if (!a) continue;
+    const la = a.down || LYING.has(a.anim);
+    for (let j = i + 1; j < ds.length; j++) {
+      const c = ds[j]; if (!c) continue;
+      const lc = c.down || LYING.has(c.anim);
+      if (la && lc) continue; // a pile stays a pile
+      if (help?.get(i)?.by === j || help?.get(j)?.by === i) continue; // a teammate reaching down to help him up
+      const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz), min = la || lc ? 0.75 : SEP;
+      if (d >= min) continue;
+      const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, o = min - d;
+      const ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
+      a.x -= nx * o * ka; a.z -= nz * o * ka; c.x += nx * o * kc; c.z += nz * o * kc;
+    }
+  }
+}
+
 export class Presentation {
   constructor() {
     this.spots = new Map(); // `${team}:${k}` -> { x, z, f } last shown position (huddle -> line-up hand-off)
@@ -235,7 +256,8 @@ export class Presentation {
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };
       if (e.foul?.team !== undefined && !session.fast) this.penReact = { team: e.foul.team, t: 0 };
       // N14: the referee and the three officials nearest the spot meet there for a beat before he announces it.
-      if (!session.fast && this.refsPlaced) {
+      if (e.pending && !session.fast) { this.announce.pend = true; this.announce.side = -session.match.dirOf(e.foul?.team ?? 0); } // EK4
+      else if (!session.fast && this.refsPlaced) {
         const ids = this.refs.map((r, k) => ({ k, d: Math.hypot(r.x - ball.x, r.z - ball.z) })).filter((o) => o.k > 0).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => o.k);
         this.announce.hud = { x: ball.x, z: ball.z, ids: [0, ...ids] };
       }
@@ -309,6 +331,7 @@ export class Presentation {
     else if (!mode && sim.state === 'presnap') this.spots.clear();
     if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
+    if (display) separate(display, this.helpers);
     // ---- a measurement (session 'measure'): runs while the session holds 'post' ----
     const ms = this.measure;
     if (ms) {
@@ -1036,6 +1059,15 @@ export class Presentation {
         } else { const p2 = place(spec); tx = p2.x; tz = p2.z; face = { x: tx, z: tz }; }
       } else if (spot && spot.i === i && spot.phase !== 'done') {
         ({ tx, tz, face } = this.spotStep(spot, r, sim, losX, ballZ, dir));
+      } else if (this.announce?.pend && i === 0) {
+        // EK4: the camera cuts to him at the spot (placed there under the cut), the foul's signal, then he points at the side that
+        // fouled with his right arm (turned so his right side faces that team's end).
+        const an = this.announce, f = an.side * Math.PI / 2; // turned so his pointing arm (arms[1]) faces the fouling team's end (checked in a live shot)
+        tx = losX - dir * 2.5; tz = ballZ;
+        if (!an.placed) { an.placed = true; r.x = r.px = tx; r.z = r.pz = tz; r.facing = r.pfacing = f; }
+        face = { x: tx + Math.cos(f) * 5, z: tz + Math.sin(f) * 5 };
+        if (an.t < 1.7) { r.sig = an.sig; r.sigT = 0.2; r.sigFace = f; } else { r.sig = 'sig_side'; r.sigT = 0.2; r.sigFace = f; }
+        if (session.state !== 'penalty' && an.t > 0.5) this.announce = null;
       } else if (this.announce && i === 0 && this.announce.t < HUDDLE_T + 4) {
         // Referee announces the penalty from the middle of the field, facing the offense's backfield (camera).
         tx = losX - dir * 6; tz = ballZ;
@@ -1047,7 +1079,7 @@ export class Presentation {
         tx = p.x; tz = p.z;
         face = { x: losX, z: ballZ };
       }
-      if (!live && this.announce && this.announce.t >= HUDDLE_T + 4) this.announce = null;
+      if (!live && this.announce && !this.announce.pend && this.announce.t >= HUDDLE_T + 4) this.announce = null;
       const dx = tx - r.x, dz = tz - r.z, dist = Math.hypot(dx, dz);
       const signaling = r.sigT > 0 && r.sig !== 'sig_flag';
       if (dist > 0.3 && !signaling) {

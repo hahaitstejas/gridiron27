@@ -3,7 +3,7 @@ import { GOAL_X, END_X, HALF_WIDTH, HASH_Z, BALL_CARRY_HEIGHT } from '../core/co
 import { needsRest, energyOf } from '../game/fatigue.js';
 import { clamp } from '../core/math.js';
 import { makeSimPlayer } from './entities.js';
-import { integrate, resolveCollisions } from './movement.js';
+import { integrate, resolveCollisions, keepOffBodies } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
@@ -637,6 +637,7 @@ export class PlaySim {
       }
       this.engagements.length = 0;
       resolveCollisions(this.players);
+      keepOffBodies(this.players);
       if (b.state === 'air' || b.state === 'loose') this.updateBall(dt);
       if (this.kick) fgCoast(this, dt);
     }

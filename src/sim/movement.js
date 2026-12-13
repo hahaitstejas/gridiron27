@@ -21,7 +21,8 @@ export function integrate(p, dt) {
       const brake = along < 0 ? 1.6 : 1;
       const aAlong = Math.max(-limAlong * brake * dt, Math.min(limAlong * dt, along));
       const ll = Math.hypot(latx, latz);
-      const latMax = limLat * dt * (1 + 0.6 * Math.max(0, 1 - sp / 6));
+      // DH1: a big body at speed carries his momentum (turns wider than a light one).
+      const latMax = limLat * dt * (1 + 0.6 * Math.max(0, 1 - sp / 6)) * (sp > 5 ? 1 - 0.2 * (p.bulk || 0) : 1);
       const s = ll > latMax ? latMax / ll : 1;
       ax = aAlong * ux + latx * s;
       az = aAlong * uz + latz * s;

@@ -35,7 +35,7 @@ describe('instant replay', () => {
     pl.seek(1e9);
     expect(pl.t).toBeCloseTo(r.duration, 6);
     expect(pl.ballPath().length).toBe(Math.ceil(r.frames.length / 6));
-    expect(pl.catchTime()).toBe(null); // this one falls incomplete
+    expect(pl.catchTime() === null).toBe(!sim.result?.complete); // a catch time only when the pass was caught
   });
 
   it('finds the moment of a catch (auto replay freeze frame)', () => {

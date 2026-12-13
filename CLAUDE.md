@@ -2109,3 +2109,10 @@ over the bar 35% of crossbar hits; ~0.2 a game); `fgCoast` (from play.js in the 
 9 yd behind the posts or down to the turf. A returner already moving upfield at the catch starts quicker (`inStride`). play.js
 `updateLooseBall`: a rolling fumble that a man fails to grab caroms off his legs once per man (`ballKicked`). Render: the punt spiral
 wobbles in a crosswind, the ball shadow stays on while it rolls. `node tools/kickbounce.mjs` reports fumbles (`loose`) too.
+
+### Tackling IV (Dec 13 2026, plan DB / DH)
+tackling.js `attemptTackle`: an open-field tackler meeting the runner in front under control (< 5 yd/s, nobody else within 5 yd)
+gets +0.02 + (TAK-70) x 0.001, one flying in at 8+ yd/s -0.04; head-on inside 1.2 yd of the goal line +0.05; sure tacklers wrap more
+(wrapP + (TAK-70) x 0.004); a whiffed tackler carries on past along his approach; a wrap nobody finishes ends with the A7 fall-forward roll
+(`o.secondEffort`). movement.js: big bodies (bulk) turn wider above 5 yd/s. human.js: the hit stick has a timing window like the dive
+(0.6-1.2 yd = `move.timed`). The energy bar also shows sprint wind. tests/tacklemix.test.js keeps the style mix in range.

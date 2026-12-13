@@ -206,7 +206,14 @@ function handleDefense(sim, p, inp) {
     }
   }
   else if (inp.pressed.Y) startMove(sim, p, 'strip');
-  else if (inp.flick.up) { faceCarrier(); startMove(sim, p, 'hitstick'); }
+  else if (inp.flick.up) {
+    faceCarrier();
+    if (startMove(sim, p, 'hitstick') && c) { // DH3: the same timing window as the dive, a step closer (attemptTackle reads it)
+      const gap = Math.hypot(c.x - p.x, c.z - p.z);
+      p.move.timed = gap >= 0.6 && gap <= 1.2 && Math.cos(p.facing) * (c.x - p.x) + Math.sin(p.facing) * (c.z - p.z) > 0;
+      p.move.early = gap > 2;
+    }
+  }
 }
 
 /**

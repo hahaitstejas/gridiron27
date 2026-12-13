@@ -780,8 +780,10 @@ export class PlayerRenderer {
       if (at && at.frame === this.frameNo) { ring.position.x = at.x; ring.position.z = at.z; }
       else { ring.position.x = cp.px + (cp.x - cp.px) * alpha; ring.position.z = cp.pz + (cp.z - cp.pz) * alpha; }
       if (i === 0) {
-        const e = sim.players[ids[0]]?.energy, bar = this.energyBar;
-        bar.visible = e !== undefined && e < 0.85;
+        const spr = sim._spr?.id === ids[0] ? sim._spr : null; // DH7: a long sprint drains the bar (CH9 sprint stamina)
+        const wind = spr ? (spr.tired ? 0.15 : 1 - Math.min(1, spr.run / 4) * 0.85) : 1;
+        const e = Math.min(sim.players[ids[0]]?.energy ?? 1, wind), bar = this.energyBar;
+        bar.visible = e < 0.85;
         if (bar.visible) {
           bar.position.set(ring.position.x + 1.1, 0.04, ring.position.z + 0.6); bar.scale.y = Math.max(0.05, e);
           bar.material.color.setHSL(Math.max(0, e - 0.2) * 0.4, 1, 0.5);

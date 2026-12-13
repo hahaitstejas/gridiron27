@@ -197,6 +197,12 @@ export function attemptTackle(sim, d, c, air) {
   else if (front < 0.4) p += 0.05;
   const cSpeed = Math.hypot(c.vx, c.vz);
   if (cSpeed > 7 && front > 0.3) p -= 0.05;
+  // DB5: in open field (no other defender near) a tackler who arrives under control squares up and wraps; one flying in overruns.
+  const dSpeed = Math.hypot(d.vx, d.vz);
+  if (front > 0.3 && !sim.players.some((o) => o !== d && o.team === d.team && o.state === 'active' && Math.hypot(o.x - c.x, o.z - c.z) < 5)) p += dSpeed < 5 ? 0.02 + (tak - 70) * 0.001 : dSpeed > 8 ? -0.04 : 0;
+  // DB7: at the goal line the defense meets him low: head-on stops inside a yard of the goal line come a little easier.
+  const gl = (GOAL_X - c.x * sim.teamDir(c.team));
+  if (front > 0.3 && gl > 0 && gl < 1.2 && c.task?.type !== 'qb_pass') p += 0.05;
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {
@@ -275,7 +281,7 @@ export function attemptTackle(sim, d, c, air) {
     let drive = 0, wrapP = 0;
     if (wrapOk) {
       drive = sim.R(c, 'strength') * 0.5 + btk * 0.5 + c.bulk * 12 - (sim.R(d, 'strength') * 0.5 + tak * 0.5 + d.bulk * 12);
-      wrapP = clamp(0.55 + drive * 0.012, 0.2, 0.8);
+      wrapP = clamp(0.55 + drive * 0.012 + (tak - 70) * 0.004, 0.2, 0.8); // DB2: sure tacklers wrap, poor ones grab and drag
     }
     const style = pickTackleStyle(sim, sit, { wrapOk, wrapP });
     setTackleStyle(sim, d, c, style, sit);
@@ -298,6 +304,8 @@ export function attemptTackle(sim, d, c, air) {
       d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
       // CC2 overrun: he plants and turns, so he can't just keep running at full speed past the runner.
       if (cSpeedHit(c, d) > 4) { d.speedCap = 0.35; d.stumbleT = 0.4; }
+      // DB6: he carries on past the runner along the line he committed to (not left standing in front of him).
+      const ds = Math.max(2, Math.min(5, dSpeed)); d.vx = -rx * ds; d.vz = -rz * ds;
     }
     c.speedCap = Math.min(c.speedCap, 0.8);
     c.recoverAt = sim.t + 0.35;
@@ -391,9 +399,10 @@ function completeTackle(sim, d, c, o) {
       if (c.tstyle === 'lift') { c.vx = -td * 1.0; c.vz *= 0.3; c.lifted = 1; sim.emit('lift', { player: c.id, tackler: d.id }); }
       if (c.tstyle === 'sandwich') { c.vx *= 0.3; c.vz *= 0.3; }
     }
+    // DB3: a wrap he churned all the way through (nobody came to finish it) gets the same second effort.
     // A7: a runner going downhill who is stronger than the man in front of him falls forward through the tackle for a little
     // extra (lean, pads over the ball): a soft head-on / angled tackle, not a big hit. The spot follows the fall.
-    else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && front > 0.3 && runIn > 3 && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {
+    else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && front > 0.3 && (runIn > 3 || o.secondEffort) && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {
       const edge = sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 + c.bulk * 12 - (sim.R(d, 'strength') * 0.5 + sim.R(d, 'tackling') * 0.5 + d.bulk * 12);
       if (sim.rng.next() < clamp(0.45 + edge * 0.012, 0.12, 0.75)) {
         const td = sim.teamDir(c.team), side = c.fallDir?.side ?? 0;
@@ -491,7 +500,7 @@ export function updateWrap(sim, dt) {
       sim.emit('gangPush', { player: c.id, by: finisher.id }); }
     // He falls the way he was driving (forward progress): a fresh read of the angle for the fall.
     // CC4: the second man goes for the ball (power-based strip roll, added to the fumble roll).
-    completeTackle(sim, d, c, { ...w.o, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25), finisherId: finisher?.id, stripPf: finisher ? 0.03 + clamp((sim.R(finisher, 'hitPower') - 60) * 0.0008, 0, 0.03) : 0 });
+    completeTackle(sim, d, c, { ...w.o, secondEffort: !finisher, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25), finisherId: finisher?.id, stripPf: finisher ? 0.03 + clamp((sim.R(finisher, 'hitPower') - 60) * 0.0008, 0, 0.03) : 0 });
   }
   return true;
 }

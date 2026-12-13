@@ -9,6 +9,7 @@ import { HALF_WIDTH } from '../core/constants.js';
 import { TOSS_FLIP } from './intro.js';
 import { MONITOR } from './sideline.js';
 
+const BIG = new Set(['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'LDT', 'RDT', 'RE', 'NT', 'DT', 'DT1', 'DT2']); // linemen's slots (AE7 / AE8)
 const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
@@ -513,7 +514,8 @@ export class Presentation {
     const used = new Set();
     sim.players.forEach((p, i) => {
       const d = this.disp[i];
-      if (!d?.down || ((p.id * 7 + p.number) % 2) || this.moment?.idx === i) return;
+      // AE7: a downed lineman always gets a hand (the big men look after each other), the rest about half the time.
+      if (!d?.down || (!BIG.has(p.slot) && (p.id * 7 + p.number) % 2) || this.moment?.idx === i) return;
       let best = -1, bd = 4;
       sim.players.forEach((q, k) => {
         const e = this.disp[k];
@@ -810,8 +812,9 @@ export class Presentation {
         if (dist > 0.25) {
           // About a third walk back with their hands on their hips when the huddle is close and there's time (not hurrying).
           // (walkers only from close by and a brisker walk: the huddle used to take ~7 s to form, longer than a real one)
-          const walk = dist < 8 && ((p.id * 13 + p.number) % 3 === 0) && !this.hurry;
-          const v = Math.min(walk ? 2.1 : JOG * (dist > 12 ? 1.3 : 1), dist / dt);
+          // AE8: linemen walk back more often (two in three) and slower.
+          const big = BIG.has(p.slot), walk = dist < 8 && ((p.id * 13 + p.number) % 3 < (big ? 2 : 1)) && !this.hurry;
+          const v = Math.min(walk ? (big ? 1.7 : 2.1) : JOG * (dist > 12 ? 1.3 : 1), dist / dt);
           d.vx = (dx / dist) * v; d.vz = (dz / dist) * v;
           d.x += d.vx * dt; d.z += d.vz * dt;
           d.facing = turn(d.facing, Math.atan2(dz, dx), dt * 8);

@@ -138,7 +138,8 @@ export function rollPresnapFoul(m, sim, rng, rate = 1) {
   const off = sim.offense();
   const ol = off.filter((p) => ['LT', 'LG', 'C', 'RG', 'RT'].includes(p.slot));
   const awr = ol.reduce((a, p) => a + p.r.awareness, 0) / Math.max(1, ol.length);
-  if (rng.chance(0.007 * rate * (1 + (70 - awr) / 40) * (1 + crowdNoise(m) * 1.6))) {
+  const legs = ol.reduce((a, p) => a + (p.energy ?? 1), 0) / Math.max(1, ol.length); // AS6: a gassed line jumps more
+  if (rng.chance(0.007 * rate * (1 + (70 - awr) / 40) * (1 + crowdNoise(m) * 1.6) * (1 + Math.max(0, 0.9 - legs) * 3))) {
     const p = rng.pick(ol.length ? ol : off);
     return { type: 'false_start', team: sim.offIdx, player: p };
   }

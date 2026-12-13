@@ -140,6 +140,11 @@ function release(sim, qb, rec, kind, lead, place = null) {
   b.pickT = new Map(); // user defenders going for the interception (Y)
   b.catchType = null; // user receiver's catch type: 'aggressive' | 'rac' | 'possession'
   b.tipped = false;
+  // DF4: an out route thrown late (he's 3+ yds past his break, the corner has driven on it) is a ball the defense can undercut.
+  const rt = rec?.task, pts = rt?.pts;
+  b.late = !!(rt?.type === 'route' && /^(quick_out|out|deep_out|comeback)/.test(rt.name || '') && pts?.length > 1 && rt.idx >= pts.length - 1
+    && Math.hypot(rec.x - pts[pts.length - 2].x, rec.z - pts[pts.length - 2].z) > 3);
+  if (b.late) sim.emit('lateThrow', { player: rec.id });
   sim.passThrown = true;
   sim.stats.passer = qb.id;
   // Intentional grounding: throwing it away from inside the tackle box.
@@ -314,6 +319,7 @@ function resolveCatch(sim, reach, late = false) {
       const clean = dc.d < 0.9 && away > 2 ? clamp(0.5 + (away - 2) / 1.5, 0, 1) : 0;
       pInt += (0.5 + sim.R(d, 'catching') * 0.004 - pInt) * clean;
       pInt = Math.min(0.9, pInt * (1 + 0.7 * sim.sl(d.team, 'interceptions')));
+      if (b.late) pInt *= 1.5;
       if (b.tipped) pInt *= 0.4;
       if (b.place) pInt *= 0.6;
       if (recDist < 0.8) pInt *= 0.6;

@@ -593,6 +593,7 @@ const REPLAY_ANGLES = [
   { name: 'End zone high', yaw: 0, pitch: 0.62, dist: 38 }, // N2: high behind the offense, follows the ball up the field
   { name: 'Skycam follow', yaw: -1.1, pitch: 0.95, dist: 20 }, // N2: a skycam on the side, follows the ball
   { name: 'Tight', yaw: -0.9, pitch: 0.16, dist: 9 },
+  { name: 'Defense', yaw: Math.PI, pitch: 0.12, dist: 11 }, // AP3: low behind the defense, the defenders' view
   { name: 'Pylon', pylon: true }, // a low camera in the front pylon at the goal line the offense attacks, looking up the field
 ];
 
@@ -1239,9 +1240,9 @@ function onSessionEvent(e) {
     app = 'over';
     hideCalls();
     setTimeout(() => { if (app === 'over' && session) { finalCut = null; hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : finalCut ? (FINAL_CUT + (finalCut.potg ? POTG_CUT : 0)) * 1000 : 2500);
-  } else if (e.type === 'tackle' && e.power > 0.9) renderer.rig.shake = Math.min(1, e.power * 0.5);
-  else if (e.type === 'bigHit') { renderer.rig.shake = 1; input.rumble(0.9, 250); const hp = session?.sim?.players[e.player], ht = session?.sim?.players[e.tackler]; if (hp && ht) { const dx = hp.x - ht.x, dz = hp.z - ht.z, dl = Math.hypot(dx, dz) || 1; renderer.spray?.sweat(hp.x, hp.z, dx / dl, dz / dl); } } // AA8: sweat flicks off his helmet
-  else if (e.type === 'tackle' && (e.power || 0) > 0.7) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.5, (e.power - 0.55) * 0.6)); // every hard tackle thumps the camera a little
+  } else if (e.type === 'tackle' && e.power > 0.9) renderer.rig.shake = Math.min(0.5, e.power * 0.25); // AP6: half the old thump
+  else if (e.type === 'bigHit') { renderer.rig.shake = 0.5; input.rumble(0.9, 250); const hp = session?.sim?.players[e.player], ht = session?.sim?.players[e.tackler]; if (hp && ht) { const dx = hp.x - ht.x, dz = hp.z - ht.z, dl = Math.hypot(dx, dz) || 1; renderer.spray?.sweat(hp.x, hp.z, dx / dl, dz / dl); } } // AA8: sweat flicks off his helmet
+  else if (e.type === 'tackle' && (e.power || 0) > 0.85) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.25, (e.power - 0.8) * 0.6)); // only the hardest tackles thump the camera (AP6)
   else if (e.type === 'tackle') input.rumble(0.35, 110);
   else if (e.type === 'flag') { renderer.showFlag?.(e); flagGestures(e); }
   else if (e.type === 'trait') { const p = session?.sim?.players[e.player]; if (p) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait}: ${p.name}`); }
@@ -1817,7 +1818,7 @@ function frameBody(now) {
     if (focus && sim?.result?.touchdown != null && (camPhase === 'carry' || camPhase === 'breakaway' || camPhase === 'kickcam')) focus.td = true; // camera.js holds the follow a beat before the celebration shot
     if (camPhase === 'air' && sim?.ball.target && sim.ball.T > 0 && !sim.isKick) {
       const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), bt = sim.ball.target, ox = qb ? qb.x : sim.losX, oz = qb ? qb.z : sim.ballZ;
-      focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir) };
+      focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir), deep: Math.hypot(bt.x - ox, bt.z - oz) > 25 };
     }
     // The home crowd gets on its feet when the visitors are at the line on a big down (penalties.js crowdNoise).
     const noise = !live && !session.practice ? crowdNoise(m) : 0;

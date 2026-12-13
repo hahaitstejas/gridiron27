@@ -193,7 +193,8 @@ export class CameraRig {
         let want = 0;
         if (phase === 'air' && focus.air) {
           const a = Math.min(1, Math.max(0, (focus.air.k - 0.45) / 0.55));
-          back -= 4.2 * a; height -= 2.2 * a; ahead -= 2 * a;
+          const pin = focus.air.deep ? 0.35 : 1; // AP7: deep balls stay wider so the receiver and the deep defender are both in view
+          back -= 4.2 * a * pin; height -= 2.2 * a * pin; ahead -= 2 * a * pin;
           want = Math.max(-0.45, Math.min(0.45, focus.air.ang)) * (0.35 + 0.65 * a);
         }
         if (phase === 'presnap' || snap) this.yaw = 0;

@@ -515,6 +515,7 @@ export class GameRenderer {
     if (this.dof) this.dof.enabled = false;
     if (this.lens) this.lens.enabled = this._lensK > 0 && q !== 'low';
     this.shed = 0; // quality ladder (adapt) starts over
+    for (const fx of [this.spray, this.breath, this.pyro]) fx.points.visible = q !== 'low'; // AJ3: particle effects off on low
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
 
@@ -568,7 +569,7 @@ export class GameRenderer {
       u.uMax.value = 5.2 * (this.container.clientHeight * this.pixelRatio) / 1080;
     }
     const now = performance.now() / 1000;
-    if (this.pyro.live) { this.pyro.resize(this.renderer.domElement.height, cam.fov); this.pyro.update(Math.min(0.1, now - (this._pyT ?? now))); }
+    if (this.pyro.live && this.quality !== 'low') { this.pyro.resize(this.renderer.domElement.height, cam.fov); this.pyro.update(Math.min(0.1, now - (this._pyT ?? now))); }
     this._pyT = now;
     this.grade.uniforms.uTime.value = now;
     this.cameraFx(cam, now);
@@ -646,8 +647,8 @@ export class GameRenderer {
     // The sidelines appear on the first presented frame: color them once.
     if (pr?.bench && players.extra !== pr.bench) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); }
     players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
-    { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
-    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); this.stadium.setTurfSurface?.(sim.surface, this.cond?.type === 'rain' || this.cond?.type === 'snow'); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0) this.spray.watch(sim, sdt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); else if (sdt > 0) this.wearTurf(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
+    if (this.quality !== 'low') { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
+    { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); this.stadium.setTurfSurface?.(sim.surface, this.cond?.type === 'rain' || this.cond?.type === 'snow'); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0 && this.quality !== 'low') this.spray.watch(sim, sdt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); else if (sdt > 0) this.wearTurf(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
     // Ball
     const b = sim.ball;
     const bm = this.ball;

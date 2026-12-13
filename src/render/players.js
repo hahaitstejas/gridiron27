@@ -2163,7 +2163,7 @@ function stance2(pose, p, sim, time) {
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
 const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
-const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
+const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'chestbump', 'slap', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
   const B = BIND, kz = B.kneeZ ?? 0, fz = (B.footZ ?? 0.06) - kz, ankH = B.hipH - B.thigh - B.shin - 0.01;
@@ -3331,6 +3331,23 @@ function computePose(p, time, sim) {
       pose.arms[0].pitch = 0.1; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.3;
       break;
     }
+    case 'slap': {
+      // CI3: after a big stop the defender drops to a knee-bend and slaps the turf with an open hand, twice, then straightens.
+      const d = Math.max(0, Math.min(1, t / 0.25)), hit = Math.max(0, Math.sin(t * 11)) * (t < 0.9 ? 1 : 0);
+      // down on one knee like the kneel pose, chest over the front thigh
+      pose.crouch = (0.035 + BIND.thigh * Math.cos(0.08) - BIND.hipH) * d; pose.lean = 0.75 * d; pose.head = -0.35;
+      pose.legs[0].hip = 1.45 * d; pose.legs[0].knee = 1.5 * d; pose.legs[1].hip = -0.08 * d; pose.legs[1].knee = 1.55 * d; pose.legs[1].flat = 0;
+      pose.arms[1].pitch = (0.9 + hit * 0.5) * d; pose.arms[1].elbow = 0.3 - hit * 0.2; pose.arms[1].out = 0.2;
+      pose.arms[0].pitch = 0.6; pose.arms[0].elbow = 0.9; pose.arms[0].out = 0.3;
+      break;
+    }
+    case 'chestbump': {
+      // CI5: two teammates, a short hop in and a shoulder / chest bump at t ~0.3, fists up beside the chest, then back.
+      const hop = Math.sin(Math.min(1, t / 0.45) * Math.PI), bump = Math.exp(-(((t - 0.32) / 0.07) ** 2));
+      pose.rootY = hop * 0.1; pose.lean = -0.1 + 0.3 * bump; pose.head = -0.15;
+      for (const a of pose.arms) { a.pitch = 0.9; a.elbow = 1.9; a.out = 0.35 - 0.2 * bump; }
+      break;
+    }
     case 'frustrated':
       // Hands on the helmet after a pass he couldn't get.
       pose.lean = -0.04; pose.head = 0.12 + Math.sin(t * 3) * 0.04;
@@ -3402,6 +3419,7 @@ function computePose(p, time, sim) {
   lineCues(pose, p, sim, time);
   lineCues2(pose, p, sim, time); // AO1-AO10
   defCues3(pose, p, sim, time); // BC1 / BC3 / BC4 / BC7 / BC8 / BC10
+  polishCues(pose, p, sim, time); // BH6-BH10, CI1, CI8
   releaseMove(pose, p, sim);
   looseChase(pose, p, sim);
   // Sacked: a passer who goes down with the ball clutches it in both hands at his chest (ball security), arms off the springs.
@@ -4765,6 +4783,63 @@ function helmetStripeGeometry() {
 
 // BC / BD (render only, plan next100e): defense II and kicking game II, small layers over the live pose.
 const bodyLoc = (p, q) => { const dx = q.x - p.x, dz = q.z - p.z, f = p.facing || 0; return [dx * Math.sin(f) - dz * Math.cos(f), dx * Math.cos(f) + dz * Math.sin(f), Math.hypot(dx, dz)]; };
+// BH6-BH10 / CI1 / CI8 (render only): small idle life over the live pose, between plays and at the line.
+const PCS = new Map(); // player id -> { f: facing last frame, t: clock then, turn: how much he is turning, hurt: limp seed }
+function polishCues(pose, p, sim, time) {
+  if (!sim?.players || p.state !== 'active' || !ONFIELD || p.coach || sim.isKick) return;
+  const a = p.anim, id = p.id ?? 0, live = sim.state === 'live', pre = sim.state === 'presnap';
+  const st = PCS.get(id) || { f: p.facing, t: time, turn: 0 }; PCS.set(id, st);
+  const dt = time - st.t; st.t = time;
+  if (dt > 0 && dt < 0.2) st.turn += (Math.abs(wrapAng(p.facing - st.f)) / dt - st.turn) * Math.min(1, dt * 8);
+  st.f = p.facing;
+  const still = a === 'idle' || a === 'huddle_stand' || a === 'tired' || a === 'huddle';
+  const sp = Math.hypot(p.vx || 0, p.vz || 0);
+  // BH6: turning on the spot: the feet step round (alternate knee lifts) instead of the body spinning on planted soles
+  if (!live && sp < 0.4 && st.turn > 0.7 && (a === 'idle' || a === 'huddle_stand' || a === 'huddle')) {
+    const k = Math.min(1, st.turn / 2.5), sw = Math.sin(time * 9);
+    pose.legs[0].knee += Math.max(0, sw) * 0.35 * k; pose.legs[1].knee += Math.max(0, -sw) * 0.35 * k;
+    pose.legs[0].hip += Math.max(0, sw) * 0.18 * k; pose.legs[1].hip += Math.max(0, -sw) * 0.18 * k;
+  }
+  if (live || pre) {
+    // CI1: a receiver set on the line glances in at his quarterback
+    if (pre && p.side === 'O' && (p.pos === 'WR' || p.pos === 'TE') && (a === 'stance2' || a === 'idle')) {
+      const qb = sim.players.find((q) => q.team === p.team && q.slot === 'QB');
+      if (qb) lookAt(pose, p, qb, 1, 0.9);
+    }
+    return;
+  }
+  if (!still && a !== 'walk_hips') return;
+  const e = p.energy ?? 1;
+  const yds = Math.abs(sim.result?.yards || 0);
+  if (still) {
+    // BH8: breathing: harder and faster the more tired he is or the longer the last play went
+    const k = Math.max(0, Math.min(1, Math.max(0.9 - e, yds / 45)));
+    const br = Math.sin(time * (3.5 + 6 * k) + id);
+    pose.lean += br * 0.035 * k; pose.rootY += br * 0.012 * k;
+    for (const q of pose.arms) q.out += br * 0.04 * k;
+    // BH7: now and then he shifts his weight onto the other foot
+    if (a === 'idle' || a === 'huddle_stand') {
+      const w = bump(((time + id * 2.3) % 5.5) / 1.4, 0, 1), s = id % 2 ? 1 : -1;
+      pose.rootRoll += s * 0.05 * w; pose.legs[0].hip += s * 0.07 * w; pose.legs[1].hip -= s * 0.07 * w; pose.head += 0.03 * w;
+    }
+    // BH10: a gassed lineman's hands slip off his knees; he catches himself and puts them back
+    if (a === 'tired' && id % 2 === 0) {
+      const w = bump(((time * 0.33 + id * 0.41) % 1) / 0.12, 0, 1);
+      for (const q of pose.arms) { q.pitch -= 0.8 * w; q.elbow += 0.5 * w; }
+      pose.lean -= 0.12 * w; pose.crouch -= 0.04 * w;
+    }
+    // BH9: after the whistle everyone's eyes follow the ball until the huddle forms
+    if (sim.ball && (a === 'idle' || a === 'tired')) lookAt(pose, p, sim.ball, 1, 0.9);
+  }
+  // CI8: a runner who took a hard shot (shoulder / dive tackle) limps his first steps back
+  const lg = sim.tackleLog?.[sim.tackleLog.length - 1];
+  if ((a === 'walk_hips' || a === 'run') && lg && lg.carrier === id && (lg.style === 'shoulder' || lg.style === 'dive') && (p.animT || 0) < 2.2 && sp < 4.5) {
+    const bad = id % 2, w = 1 - (p.animT || 0) / 2.2;
+    pose.legs[bad].hip *= 1 - 0.5 * w; pose.legs[bad].knee *= 1 - 0.4 * w;
+    pose.rootRoll += (bad ? -1 : 1) * 0.06 * w * Math.sin(time * 6); pose.lean += 0.06 * w; pose.head += 0.12 * w;
+  }
+}
+
 function defCues3(pose, p, sim, time) {
   if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.isKick || !ONFIELD || BRACE_NO.has(p.anim)) return;
   const pre = sim.state === 'presnap', live = sim.state === 'live', dfn = p.team !== sim.offIdx, t = sim.t || 0, b = sim.ball;

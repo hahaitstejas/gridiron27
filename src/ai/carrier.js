@@ -81,7 +81,9 @@ export function carrierAI(sim, p, dt) {
   if (keepS > -1e9 && keepS > bestS - (committed ? 0.6 : 0.12)) bestA = t.lastA;
   else t.laneT = sim.t;
   t.lastA = bestA;
-  moveDir(p, Math.cos(bestA), Math.sin(bestA), 1);
+  // CB8: in traffic (2+ defenders inside 2.5 yd) he tucks the ball (fewer fumbles, ~5% slower).
+  p.protect = opp.reduce((n, d) => n + (Math.hypot(d.x - p.x, d.z - p.z) < 2.5 ? 1 : 0), 0) >= 2;
+  moveDir(p, Math.cos(bestA), Math.sin(bestA), p.protect ? 0.95 : 1);
   aiMoves(sim, p);
 }
 
@@ -99,6 +101,14 @@ function aiMoves(sim, p) {
     p.lastMoveVs = d.id;
     const isQB = p.slot === 'QB' && p.team === sim.offIdx;
     if (isQB && sim.rng.chance(0.6)) { startMove(sim, p, 'slide'); return; }
+    // CB5 dead leg: one lone pursuer closing from the front at an angle (not head-on): he hesitates, the pursuer overruns.
+    if (front < 0.9 && dist > 1.2 && !sim.cfg.noDeadLeg && sim.rng.chance(0.14)
+      && !sim.players.some((o) => o !== d && o.team === d.team && o.state === 'active' && Math.hypot(o.x - p.x, o.z - p.z) < 4)) {
+      p.speedCap = Math.min(p.speedCap, 0.3); p.recoverAt = sim.t + 0.2;
+      d.state = 'stumble'; d.stumbleT = 0.45; d.speedCap = 0.4; d.anim = 'stumble'; d.animT = 0;
+      sim.emit('deadLeg', { player: p.id, defender: d.id });
+      return;
+    }
     if (!sim.rng.chance(0.3)) return;
     const agi = sim.R(p, 'agility'), str = sim.R(p, 'strength'), btk = sim.R(p, 'breakTackle');
     const choice = sim.rng.weighted(

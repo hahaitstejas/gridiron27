@@ -22,11 +22,12 @@ export const PENALTIES = {
   unr_off: { name: 'Unnecessary roughness', side: 'off', yards: 15 },
   running_into_kicker: { name: 'Running into the kicker', side: 'def', yards: 5 },
   ibb: { name: 'Illegal block in the back', side: 'def', yards: 10 }, // a return team's foul, applied to the result inside the sim (fouls.js returnFoul)
+  fc_interference: { name: 'Fair catch interference', side: 'off', yards: 15 }, // the kicking team's foul
   roughing_kicker: { name: 'Roughing the kicker', side: 'def', yards: 15, autoFirst: true },
 };
 
 /** Fouls enforced on punts and field goals (the rest are ignored on kicks). */
-export const KICK_FOULS = new Set(['running_into_kicker', 'roughing_kicker']);
+export const KICK_FOULS = new Set(['running_into_kicker', 'roughing_kicker', 'fc_interference']);
 
 export { expectedPoints };
 

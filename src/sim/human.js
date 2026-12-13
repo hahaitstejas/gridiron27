@@ -25,9 +25,11 @@ export function applyHuman(sim, inp, dt) {
   if (!onOffense) {
     if (inp.pressed.B && sim.lockId < 0) {
       // Switch to the defender nearest the ball (or the next nearest if that's me).
-      const b = sim.ball;
+      // CH6: aim at where the play is going (a pass's landing spot, a runner 0.4 s ahead), and a blocked man counts as farther.
+      const b = sim.ball, c = sim.carrier();
+      const at = b.state === 'air' && b.target ? b.target : c ? { x: c.x + c.vx * 0.4, z: c.z + c.vz * 0.4 } : b;
       const cands = sim.players.filter((q) => q.team === p.team && q.state !== 'down')
-        .map((q) => ({ q, d: Math.hypot(q.x - b.x, q.z - b.z) })).sort((a, c) => a.d - c.d);
+        .map((q) => ({ q, d: Math.hypot(q.x - at.x, q.z - at.z) + (q.engagement ? 3 : 0) })).sort((a, c) => a.d - c.d);
       const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
       if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
     }

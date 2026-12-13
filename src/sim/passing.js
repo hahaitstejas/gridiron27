@@ -367,7 +367,7 @@ function resolveCatch(sim, reach, late = false) {
   if (sim.offPlay.screen && r === sim.bySlot(sim.possTeam, sim.offPlay.screen.target)) contest *= 0.45;
   const sure = has(r, 'sureHands') ? contest * 0.4 : 0; // Sure Hands: traffic matters much less
   contest -= sure;
-  let pCatch = 0.50 + sim.R(r, 'catching') * 0.0036 - contest - clamp((rc.d - 0.8) * 0.15, 0, 0.15);
+  let pCatch = 0.51 + sim.R(r, 'catching') * 0.0036 - contest - clamp((rc.d - 0.8) * 0.15, 0, 0.15);
   if (b.kind === 'bullet' && b.T < 0.45) pCatch -= 0.05;
   if (late) pCatch -= 0.15;
   if (rc.dive) pCatch -= 0.16 - sim.R(r, 'catching') * 0.0006; // a diving grab
@@ -377,6 +377,9 @@ function resolveCatch(sim, reach, late = false) {
   pCatch += 0.12 * sim.sl(r.team, 'catching');
   if (ct === 'possession') pCatch += contest < 0.1 ? 0.06 : 0.02;
   else if (ct === 'aggressive' && contest > 0.15) pCatch += 0.03;
+  // CD9: a ball thrown behind his run direction is harder to turn back for.
+  const rsp = Math.hypot(r.vx, r.vz);
+  if (rsp > 2 && ((b.x - r.x) * r.vx + (b.z - r.z) * r.vz) / rsp < -0.4) pCatch -= 0.04;
   pCatch = clamp(pCatch, 0.1, 0.97);
   // A possession catch gets the feet down along the sideline.
   const edge = Math.abs(r.z) - HALF_WIDTH; // > 0: his body is over the line
@@ -395,8 +398,28 @@ function resolveCatch(sim, reach, late = false) {
       return;
     }
   }
+  // A defender closing on the catch gets a shot at him as the ball arrives.
+  let hitter = null, hd = 2.2, hClose = 0;
+  for (const d of sim.players) {
+    if (d.team === r.team || d.state !== 'active' || d.engagement) continue;
+    const dx = r.x - d.x, dz = r.z - d.z, dd = Math.hypot(dx, dz);
+    const closing = (d.vx * dx + d.vz * dz) / (dd || 1);
+    if (dd < hd && (closing > 2 || dd < 1.2)) { hd = dd; hitter = d; hClose = closing; }
+  }
   const catchRoll = rng.next();
-  if (catchRoll < pCatch) {
+  // CD1: a hit that arrives within ~0.3 s of the catch can jar it loose (his hands vs the hitter's power).
+  let jarred = false;
+  if (catchRoll < pCatch && hitter && !rc.dive && hClose > 3.5 && hd / hClose < 0.3) {
+    const pJar = clamp(0.05 + (sim.R(hitter, 'hitPower') - (sim.R(r, 'catching') + sim.R(r, 'carrying')) / 2) * 0.004 + (hClose - 6) * 0.006, 0, 0.3) * (ct === 'possession' ? 0.6 : 1);
+    jarred = rng.next() < pJar;
+  }
+  // CD2: a contested catch can bobble; a second grab roll decides it (the miss branch below shows it as a tip / drop).
+  let bobbled = false;
+  if (catchRoll < pCatch && !jarred && contest > 0.15 && rng.next() < 0.07) {
+    sim.emit('bobble', { player: r.id });
+    bobbled = rng.next() >= pCatch * 0.8;
+  }
+  if (catchRoll < pCatch && !jarred && !bobbled) {
     if (sure > 0.05 && catchRoll >= pCatch - sure) sim.emit('trait', { player: r.id, trait: 'sureHands' });
     sim.stats.receiver = r.id;
     sim.stats.catchX = r.x; sim.stats.catchZ = r.z;
@@ -412,20 +435,13 @@ function resolveCatch(sim, reach, late = false) {
     sim.setRunner(r, 'catch');
     // A diving catch ends on the ground (down where he lands, a little past the catch).
     if (rc.dive) { sim.emit('divingCatch', { player: r.id }); sim.tackleCarrier(r, null, 0.2); return; }
-    // A defender closing on the catch gets a shot at him as the ball arrives.
-    let hitter = null, hd = 2.2;
-    for (const d of sim.players) {
-      if (d.team === r.team || d.state !== 'active' || d.engagement) continue;
-      const dx = r.x - d.x, dz = r.z - d.z, dd = Math.hypot(dx, dz);
-      const closing = (d.vx * dx + d.vz * dz) / (dd || 1) > 2;
-      if (dd < hd && (closing || dd < 1.2)) { hd = dd; hitter = d; }
-    }
     if (hitter) attemptTackle(sim, hitter, r, false);
   } else {
     // In traffic the miss is the defender's doing: he gets a hand in and knocks it away (a breakup, same odds); a clean
     // miss is a drop (the ball pops off the receiver's hands).
-    let breaker = null, bd = 1.3;
-    if (contest > 0.12) for (const d of sim.players) {
+    let breaker = jarred ? hitter : null, bd = 1.3;
+    if (jarred) sim.emit('jarred', { player: r.id, by: hitter.id });
+    else if (contest > 0.12 || bobbled) for (const d of sim.players) {
       if (d.team === sim.possTeam || d.state !== 'active' || d.engagement) continue;
       const dd = Math.hypot(d.x - r.x, d.z - r.z);
       if (dd < bd) { bd = dd; breaker = d; }

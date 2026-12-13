@@ -180,6 +180,20 @@ function kickerContact(sim) {
   }
 }
 
+/** CG6: a coverage man within a yard of a returner who signaled a fair catch, before the catch: 15 yards (rare, once per kick). */
+function fairCatchInterference(sim) {
+  const k = sim.kick;
+  if (k.fcChecked) return;
+  const ret = sim.players.find((p) => p.team === sim.defIdx && p.fairCatch);
+  if (!ret) return;
+  for (const d of sim.players) {
+    if (d.team !== sim.offIdx || d.state !== 'active' || Math.hypot(d.x - ret.x, d.z - ret.z) > 1) continue;
+    k.fcChecked = true;
+    if (sim.rng.next() < 0.1 * foulRate(sim)) addFoul(sim, 'fc_interference', d.team, d, { spotX: ret.x });
+    return;
+  }
+}
+
 /** The dynamic kickoff (every kickoff except a declared onside kick): see special.json `kickoff`. */
 export const dynamicKickoff = (sim) => sim.offPlay.type === 'kickoff' && sim.offPlay.kick !== 'onside';
 export const LANDING_ZONE = 20; // the receiving 20 to the goal line
@@ -478,6 +492,7 @@ function updateKickFlight(sim, dt) {
 
   if ((k.type === 'fg' || k.type === 'punt') && !k.blocked && b.t < 0.4) flightBlock(sim);
   if ((k.type === 'fg' || k.type === 'punt') && !k.blocked && !k.kickerHit && b.t < 0.7) kickerContact(sim);
+  if (k.type === 'punt' && b.bounces === 0 && b.vy < 0) fairCatchInterference(sim);
 
   if (k.type === 'fg') {
     const plane = (GOAL_X + 10) * sim.dir;
@@ -505,9 +520,10 @@ function updateKickFlight(sim, dt) {
       if (p.state !== 'active' || p.engagement) continue;
       const d = Math.hypot(p.x - b.x, p.z - b.z);
       const isRet = p.task?.type === 'returner';
+      if (k.muffed && (p.recoverTry || 0) > sim.t) continue; // the muffer can't re-grab it at once
       if (d > (isRet || onGround ? 1.2 : 0.7)) continue;
       // Only the receiving team fields kicks in the air (kicking team must let it land, except onside).
-      if (p.team === sim.offIdx && !(k.type === 'kickoff' && b.bounces > 0 && traveled >= 10)) continue;
+      if (p.team === sim.offIdx && !(k.type === 'kickoff' && b.bounces > 0 && traveled >= 10) && !k.muffed) continue;
       if (p.team === sim.defIdx && !isRet && b.bounces === 0) continue;
       if ((p.team === sim.offIdx || (k.style === 'onside' && !isRet)) && !securesLooseKick(sim, p)) continue;
       catchKick(sim, p);
@@ -610,6 +626,19 @@ function catchKick(sim, p) {
   b.state = 'held';
   p.anim = 'catch'; p.animT = 0;
   const recvDir = sim.teamDir(sim.defIdx);
+  // CG1: a returner fielding a punt in the air muffs it now and then (twice as often in rain): a live loose kick that
+  // either team can recover (the kicking team via securesLooseKick, as on an onside kick).
+  if (k.type === 'punt' && p.team === sim.defIdx && b.bounces === 0 && !p.fairCatch && !k.muffed) {
+    const rain = sim.cfg.weather?.type === 'rain' ? 2 : 1;
+    if (sim.rng.next() < 0.02 * rain * (1 - (sim.R(p, 'catching') - 70) * 0.004)) {
+      k.muffed = true;
+      const a = sim.rng.next() * Math.PI * 2;
+      b.vx = Math.cos(a) * 2.5; b.vz = Math.sin(a) * 2.5; b.vy = 2.2; b.bounces = 1; b.line = a;
+      b.state = 'kick'; p.recoverTry = sim.t + 0.5; p.anim = 'drop'; p.animT = 0;
+      sim.emit('muff', { player: p.id });
+      return;
+    }
+  }
   k.caughtAt = { x: b.x, z: b.z };
   sim.stats.returner = p.team === sim.defIdx ? p.id : null;
   sim.emit('kickCaught', { player: p.id });

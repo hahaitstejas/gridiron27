@@ -36,7 +36,7 @@ const SIGNAL = {
   false_start: 'sig_false_start', delay_of_game: 'sig_formation', roughing: 'sig_personal', facemask_def: 'sig_personal',
   facemask_off: 'sig_personal', grounding: 'sig_grounding', illegal_formation: 'sig_formation', illegal_motion: 'sig_motion',
   opi: 'sig_pi', illegal_contact: 'sig_contact', unr_def: 'sig_personal', unr_off: 'sig_personal',
-  running_into_kicker: 'sig_kicker', roughing_kicker: 'sig_kicker',
+  running_into_kicker: 'sig_kicker', roughing_kicker: 'sig_kicker', fc_interference: 'sig_personal',
 };
 
 function proxyOf(p) {
@@ -441,10 +441,10 @@ export class Presentation {
     const r = this.reacts?.get(i);
     if (!r || d.down) return false;
     r.t += dt;
-    if (r.kind === 'frustrated') {
+    if (r.kind === 'frustrated' || r.kind === 'slap') {
       if (r.t > r.dur) return false;
       d.vx = d.vz = 0;
-      if (d.anim !== 'frustrated') { d.anim = 'frustrated'; d.animT = 0; }
+      if (d.anim !== r.kind) { d.anim = r.kind; d.animT = 0; }
       return true;
     }
     // High five: walk to just short of the meeting point (each from his side), turn to his mate, slap.
@@ -461,7 +461,7 @@ export class Presentation {
       d.cycle += dt * (2.2 + sp * 1.05);
       return true;
     }
-    if (!r.slap) { r.slap = 0; d.anim = 'hi5'; d.animT = 0; }
+    if (!r.slap) { r.slap = 0; d.anim = r.an || 'hi5'; d.animT = 0; }
     d.vx = d.vz = 0;
     d.facing = turn(d.facing, ang, dt * 10);
     r.slap += dt;
@@ -544,8 +544,11 @@ export class Presentation {
       if (near.length >= 2) {
         const [{ k: k1, e: a }, { k: k2, e: b }] = near;
         const meet = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
-        this.reacts.set(k1, { kind: 'hi5', t: 0, meet, other: k2 }); this.reacts.set(k2, { kind: 'hi5', t: 0, meet, other: k1 });
+        const an = (k1 + k2) % 3 === 0 ? 'chestbump' : 'hi5'; // CI5: now and then a chest bump instead
+        this.reacts.set(k1, { kind: 'hi5', an, t: 0, meet, other: k2 }); this.reacts.set(k2, { kind: 'hi5', an, t: 0, meet, other: k1 });
       }
+      // CI3: the tackler himself (once he is up) slaps the turf after a stop for no gain or a loss
+      if (!this.reacts.has(tk) && (res.yards ?? 9) <= 0) this.reacts.set(tk, { kind: 'slap', t: 0, dur: 1.2 });
     }
   }
 
@@ -834,7 +837,8 @@ export class Presentation {
           // (walkers only from close by and a brisker walk: the huddle used to take ~7 s to form, longer than a real one)
           // AE8: linemen walk back more often (two in three) and slower.
           const big = BIG.has(p.slot), walk = dist < 8 && ((p.id * 13 + p.number) % 3 < (big ? 2 : 1)) && !this.hurry;
-          const v = Math.min(walk ? (big ? 1.7 : 2.1) : JOG * (dist > 12 ? 1.3 : 1), dist / dt);
+          const pace = 0.8 + ((p.id * 37 + (p.number || 0) * 11) % 9) / 9 * 0.4; // BH5: each man his own pace
+          const v = Math.min((walk ? (big ? 1.7 : 2.1) : JOG * (dist > 12 ? 1.3 : 1)) * pace, dist / dt);
           d.vx = (dx / dist) * v; d.vz = (dz / dist) * v;
           d.x += d.vx * dt; d.z += d.vz * dt;
           d.facing = turn(d.facing, Math.atan2(dz, dx), dt * 8);

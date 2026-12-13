@@ -22,7 +22,7 @@ export const MOVES = {
 
 export function startMove(sim, p, type, dir = 0) {
   const m = MOVES[type];
-  if (!m || p.move || p.wrap || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
+  if (!m || p.move || (p.wrap && type !== 'spin') || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
   p.move = { type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing };
   // A sliding runner gives himself up: the ball is spotted where the slide begins.
   if (type === 'slide' && sim.ball.state === 'held' && sim.ball.carrier === p.id) p.slideSpot = sim.carrierBallPos(p);
@@ -274,12 +274,16 @@ export function attemptTackle(sim, d, c, air) {
       sim.emit('whiff', { player: d.id, carrier: c.id });
     } else {
       d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
+      // CC2 overrun: he plants and turns, so he can't just keep running at full speed past the runner.
+      if (cSpeedHit(c, d) > 4) { d.speedCap = 0.35; d.stumbleT = 0.4; }
     }
     c.speedCap = Math.min(c.speedCap, 0.8);
     c.recoverAt = sim.t + 0.35;
     // A6: a glancing arm tackle he ran through (no move of his own) knocks him off balance: he lurches away from the hit and
     // touches the turf with a hand, then carries on (render: 'stagger'; the speed cap above is the only gameplay effect).
     if (!brokenBy && front < 0.4 && !c.wrap && c.task?.type !== 'qb_pass' && rng.next() < 0.6) {
+      // CB6: a clumsy runner (low agility) sometimes goes down untouched; the nimble put a hand down and keep going.
+      if (sim.R(c, 'agility') < 68 && rng.next() < 0.08) { sim.emit('stumbleDown', { player: c.id }); sim.tackleCarrier(c, null, 0); return; }
       const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz;
       c.anim = 'stagger'; c.animT = 0; c.stag = right >= 0 ? -1 : 1; // lurches away from the tackler's side
     }
@@ -323,7 +327,7 @@ function completeTackle(sim, d, c, o) {
     if (!o.trip) { d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; } // ...and lands on him
     if (bigHit) sim.emit('bigHit', { player: c.id, tackler: d.id });
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
-    let pf = 0.010 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0);
+    let pf = 0.010 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0) + (o.stripPf || 0);
     if (front < -0.2) pf += 0.01;
     if (c.protect) pf *= 0.3;
     // Ball security: hit on the side he carries it = likelier to come out; on the other side, his body shields it.
@@ -332,6 +336,7 @@ function completeTackle(sim, d, c, o) {
     pf *= 1 + 0.8 * sim.sl(c.team, 'fumbles');
     if (sim.difficulty) pf *= c.team === sim.humanTeam ? (sim.difficulty.humanFumble ?? 1) : (sim.difficulty.cpuFumble ?? 1);
     const fumbled = sim.rng.next() < Math.max(0.002, pf);
+    if (o.stripPf && fumbled) sim.emit('strip', { player: c.id, by: o.finisherId });
     if (sim.rng.next() < 0.006 * foulRate(sim)) addFoul(sim, 'facemask_def', d.team, d, { spotX: c.x });
     // A second defender piling on late (unnecessary roughness), now and then near the sideline.
     else if (sim.rng.next() < (Math.abs(c.z) > 23 ? 0.012 : 0.004) * foulRate(sim)) {
@@ -405,6 +410,11 @@ function startWrap(sim, d, c, o, drive) {
   c.move = null;
   d.state = 'down'; d.downT = 9; d.wrapOn = c.id; d.anim = 'wrap'; d.animT = 0; d.move = null;
   d.tackleCd = 9;
+  // CC3 rally: everyone within 5 yd comes at once (no zone / man reading).
+  for (const o of sim.players) {
+    if (o.team !== d.team || o === d || o.state !== 'active' || o.engagement || o.task?.type === 'pursue') continue;
+    if (Math.hypot(o.x - c.x, o.z - c.z) < 5 && !sim.isHumanControlled(o)) o.task = { type: 'pursue', at: sim.t };
+  }
   sim.emit('wrap', { player: c.id, tackler: d.id });
 }
 
@@ -423,6 +433,20 @@ export function updateWrap(sim, dt) {
   d.x = c.x + fx * w.off.f - fz * w.off.s; d.z = c.z + fz * w.off.f + fx * w.off.s;
   d.vx = c.vx; d.vz = c.vz; d.facing = Math.atan2(c.z - d.z, c.x - d.x);
   if (sim.state !== 'live' || c.state !== 'active') { c.wrap = null; releaseWrapper(d); return true; }
+  // CB2: a spin early in the wrap (CPU runners try one now and then) may shake the tackler off.
+  if (w.tries == null) w.tries = !sim.isHumanControlled(c) && sim.rng.chance(0.25); // one roll per wrap
+  if (w.tries && !w.spunT && w.t < 0.15) startMove(sim, c, 'spin', 1);
+  if (c.move?.type === 'spin' && !w.spunT) {
+    w.spunT = 1;
+    if (w.t < 0.5 && sim.rng.next() < clamp(0.2 + (sim.R(c, 'agility') - sim.R(d, 'tackling')) * 0.004, 0.08, 0.35)) {
+      c.wrap = null; releaseWrapper(d);
+      d.state = 'down'; d.downT = 0.9; d.anim = 'down'; d.animT = 0; d.tackleCd = 1.5;
+      c.speedCap = 0.85; c.recoverAt = sim.t + 0.4;
+      sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: 'spin' });
+      return true;
+    }
+    c.move = null; c.moveCd = sim.t + 0.5; // the spin is stuffed
+  }
   // A second defender gets there: down he goes.
   let finisher = null;
   for (const o of sim.players) {
@@ -441,7 +465,8 @@ export function updateWrap(sim, dt) {
       c.vx += (ux / ul) * shove; c.vz += (uz / ul) * shove;
       sim.emit('gangPush', { player: c.id, by: finisher.id }); }
     // He falls the way he was driving (forward progress): a fresh read of the angle for the fall.
-    completeTackle(sim, d, c, { ...w.o, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25) });
+    // CC4: the second man goes for the ball (power-based strip roll, added to the fumble roll).
+    completeTackle(sim, d, c, { ...w.o, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25), finisherId: finisher?.id, stripPf: finisher ? 0.03 + clamp((sim.R(finisher, 'hitPower') - 60) * 0.0008, 0, 0.03) : 0 });
   }
   return true;
 }

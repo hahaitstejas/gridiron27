@@ -2063,3 +2063,11 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   line. Onside kicks keep the old wild hops. `node tools/kickbounce.mjs [--squib 1]`; tests/kickbounce.test.js. Fumble hops turn ±0.7 rad.
 - Ball look on kicks (renderer.js): punts spiral along the flight, kickoffs / FGs turn end over end, on the turf it tumbles with its
   speed (faster after a point hop, `b.hop`) and settles on its side.
+- Batch 36 (Dec 13 2026): catches (passing.js): a hit arriving within 0.3 s of the catch can jar it loose (`jarred`), ~7% of contested
+  catches bobble (`bobble`, a second grab at 0.8), a ball behind a moving receiver -0.04; catch base 0.50 -> 0.51 to keep ~61-63% cmp.
+  Kicks: muffed punts (`muff`, `k.muffed`: live loose kick either side recovers), fair catch interference (`fc_interference`, a
+  KICK_FOUL). Tackling: CPU spin out of a wrap (one roll per wrap, `w.tries`), dead leg (carrier.js, `deadLeg`), low-agility stumble
+  downs, CPU carriers tuck in traffic (`protect`), overrun cap, rally on a wrap, the wrap finisher's strip roll (`stripPf`, `strip`).
+  Human switch (B on defense) aims at the pass target / the runner 0.4 s ahead. Poses (players.js `polishCues`): weight shifts,
+  breathing by fatigue, heads track the ball between plays, receivers look in to the QB, tired linemen's hands slip, turn-in-place
+  steps; `slap` (one knee, slaps the turf after a stop for no gain), `chestbump`, limp after shoulder / dive tackles; walk-back pace per man.

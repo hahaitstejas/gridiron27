@@ -2071,3 +2071,6 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   Human switch (B on defense) aims at the pass target / the runner 0.4 s ahead. Poses (players.js `polishCues`): weight shifts,
   breathing by fatigue, heads track the ball between plays, receivers look in to the QB, tired linemen's hands slip, turn-in-place
   steps; `slap` (one knee, slaps the turf after a stop for no gain), `chestbump`, limp after shoulder / dive tackles; walk-back pace per man.
+- Stadium IV (Dec 13 2026, stadium.js): kick nets (`setNet`, from renderer drawSim while a field goal is up: 12 x 10 yds behind each
+  upright pair from crossbar height, rising over ~1.5 s), card stunt (`setCards`: home towels as two color bands while a kickoff waits),
+  rim snow cap (`setCold`), rim banners (+1 draw), goalpost pad scuffs, tunnel haze during the intro run-out (pyro smoke), dusk lamps flicker on.

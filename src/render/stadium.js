@@ -423,6 +423,20 @@ export function buildStadium(renderer, home, away) {
     group.add(new THREE.Mesh(mergeGeometries(geos), bnMat));
   }
 
+  // BE3: kick nets behind the goal posts rise for field goals / PATs: one translucent grid plane per end, scaled up from the turf.
+  const netMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+    g.fillStyle = '#e8ecf0'; g.fillRect(0, 0, 16, 2); g.fillRect(0, 0, 2, 16); // strands keep their share when mipmapped far away
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 33); // ~0.3 yd mesh
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false });
+  })();
+  const nets = [-1, 1].map((sg) => {
+    // about the width of the uprights, hung from crossbar height just behind them
+    const g = new THREE.PlaneGeometry(12, 10); g.rotateY(Math.PI / 2); g.translate(0, 5, 0);
+    const m = new THREE.Mesh(g, netMat); m.position.set(sg * 61.5, 3.3, 0); m.visible = false; m.scale.y = 0.001; group.add(m); return m;
+  });
+  let netWant = 0, netK = 0;
+
   // Stands: stepped rows on all four sides plus corner fills. Stair aisles every AISLE yds and tunnel mouths in the lower bowl
   // (the stand shader paints them; no seats there).
   const mod = (v, m) => ((v % m) + m) % m;
@@ -468,6 +482,21 @@ export function buildStadium(renderer, home, away) {
   standGeos.push(box((WALL_X + backOff) * 2 + 2, 6, 1, 0, topY + 3 - 1, -(WALL_Z + backOff + 0.5)));
   endP.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, WALL_X + backOff + 0.5, topY + 3 - 1, 0));
   endM.push(box(1, 6, (WALL_Z + backOff) * 2 + 2, -(WALL_X + backOff + 0.5), topY + 3 - 1, 0));
+  // BE10: team-color banners along the top of the upper deck (same canvas / material as the field-level banners: city / name, game mark,
+  // no sponsors) on the rim wall's inner face; BE5: snow capping the rim in snow games (shown by setCold).
+  const rimBanner = (() => {
+    const geos = [], bh = 1.7, add = (len, x, z, ry) => { const g = new THREE.PlaneGeometry(len, bh), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / (BN_YD * bh / 1.1)); g.rotateY(ry); g.translate(x, topY + 1.4, z); geos.push(g); };
+    add((WALL_X + backOff) * 2, 0, -(WALL_Z + backOff - 0.02), 0); add((WALL_X + backOff) * 2, 0, WALL_Z + backOff - 0.02, Math.PI);
+    add((WALL_Z + backOff) * 2, WALL_X + backOff - 0.02, 0, -Math.PI / 2); add((WALL_Z + backOff) * 2, -(WALL_X + backOff - 0.02), 0, Math.PI / 2);
+    const m = new THREE.Mesh(mergeGeometries(geos), bnMat); m.userData.endIdx = geos[0].index.count * 3; bowl.add(m); return m; // far, near, +x end, -x end (last)
+  })();
+  const rimSnow = (() => {
+    const y = topY + 5.15, L = (WALL_X + backOff) * 2 + 2.6, W = (WALL_Z + backOff) * 2 + 2.6;
+    const m = new THREE.Mesh(mergeGeometries([box(L, 0.4, 1.5, 0, y, WALL_Z + backOff + 0.5), box(L, 0.4, 1.5, 0, y, -(WALL_Z + backOff + 0.5)),
+      box(1.5, 0.4, W, WALL_X + backOff + 0.5, y, 0), box(1.5, 0.4, W, -(WALL_X + backOff + 0.5), y, 0)]), new THREE.MeshStandardMaterial({ color: 0xe4e9ef, roughness: 1 }));
+    m.visible = false; bowl.add(m); return m;
+  })();
   // Suites (Dec 2026): a ring of glass boxes along both long sides between the top row and the rim, and a press box standing
   // proud of the rim at midfield on the far (+z) side. One canvas of window bays (mullions, a ceiling light strip, a few people
   // in each box) on a basic material: dark reflective glass by day, warm lit rooms at night (setDim).
@@ -675,7 +704,7 @@ export function buildStadium(renderer, home, away) {
   const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
   const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uOpen: { value: 0 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uPhone: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) }, uBall: { value: new THREE.Vector2(0, 0) } };
+  const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uOpen: { value: 0 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uPhone: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) }, uBall: { value: new THREE.Vector2(0, 0) }, uCards: { value: 0 }, uCardB: { value: new THREE.Color(0xffffff) } };
   crowdMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = crowdUniforms.uTime;
     shader.uniforms.uExcite = crowdUniforms.uExcite;
@@ -684,13 +713,13 @@ export function buildStadium(renderer, home, away) {
     shader.uniforms.uFlash = crowdUniforms.uFlash; shader.uniforms.uPhone = crowdUniforms.uPhone;
     shader.uniforms.uWinter = crowdUniforms.uWinter;
     shader.uniforms.uThin = crowdUniforms.uThin;
-    shader.uniforms.uWave = crowdUniforms.uWave; shader.uniforms.uBall = crowdUniforms.uBall;
+    shader.uniforms.uCards = crowdUniforms.uCards; shader.uniforms.uCardB = crowdUniforms.uCardB; shader.uniforms.uWave = crowdUniforms.uWave; shader.uniforms.uBall = crowdUniforms.uBall;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave; uniform vec2 uBall;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave; uniform vec2 uBall;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH; varying float vBand;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = float(gl_InstanceID) * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
-        vHead = aHead; vH = h;
+        vHead = aHead; vH = h; vBand = instanceMatrix[3].y;
         float bob = max(0.0, sin(uTime * (5.0 + h * 4.0) + h * 30.0));
         // Towel fans: home fans (two in three of them) while the towels are out; they fade in one by one.
         float tw = aHome * step(fract(h * 3.13), 0.66) * smoothstep(fract(h * 9.7) * 0.6, fract(h * 9.7) * 0.6 + 0.4, uTowel);
@@ -743,7 +772,7 @@ export function buildStadium(renderer, home, away) {
         transformed *= 1.0 - uOpen * step(abs(instanceMatrix[0][0]), abs(instanceMatrix[0][2])) * step(instanceMatrix[3].x, 0.0); // horseshoe: no fans at the open -x end
 `);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uPhone; uniform float uTime; uniform float uWinter; varying float vHead; varying float vH;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uPhone; uniform float uTime; uniform float uWinter; uniform float uCards; uniform vec3 uCardB; varying float vHead; varying float vH; varying float vBand;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands
         // Camera flashes (night / dusk, big moments): a fan's head flares white for one 1/12 s slot now and then; uFlash is the
@@ -756,7 +785,8 @@ export function buildStadium(renderer, home, away) {
         // AQ3: phone lights held up in the night crowd during a lull (~3% of fans, steady, a slow sway in brightness).
         if (vHead > 0.5 && vHead < 1.5 && uPhone > 0.0 && fract(vH * 311.7) < 0.03) totalEmissiveRadiance += vec3(1.1, 1.2, 1.4) * uPhone * (0.75 + 0.25 * sin(uTime * 1.3 + vH * 40.0));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        if (vHead > 1.5) diffuseColor.rgb = uTowelCol;
+        // BE7: card stunt: the held-up towels become cards in two stripes of the home colors, bands by seat height.
+        if (vHead > 1.5) diffuseColor.rgb = uCards > 0.0 ? (fract(vBand * 0.1) < 0.5 ? uTowelCol : uCardB) : uTowelCol;
         else if (vHead > 0.5) {
           // Skin tones, with a cap in the shirt color on about a quarter of the fans.
           vec3 skin = mix(vec3(0.93, 0.76, 0.62), vec3(0.36, 0.22, 0.14), fract(vH * 7.31));
@@ -799,7 +829,7 @@ export function buildStadium(renderer, home, away) {
     homeAttr.needsUpdate = true;
     // Towels in the home primary (the secondary or white when it's too dark to read in the stands).
     const tc = new THREE.Color(h.colors.primary), t2 = new THREE.Color(h.colors.secondary || '#f2f2f2');
-    crowdUniforms.uTowelCol.value.copy(tc.getHSL({}).l >= 0.2 ? tc : t2.getHSL({}).l >= 0.3 ? t2 : new THREE.Color(0xf2f2f2));
+    crowdUniforms.uCardB.value.copy(tc.getHSL({}).l >= 0.2 ? t2 : tc); crowdUniforms.uTowelCol.value.copy(tc.getHSL({}).l >= 0.2 ? tc : t2.getHSL({}).l >= 0.3 ? t2 : new THREE.Color(0xf2f2f2));
   };
   for (let i = 0; i < seatPositions.length; i++) {
     const [x, y, z, ry] = seatPositions[i];
@@ -811,7 +841,7 @@ export function buildStadium(renderer, home, away) {
   }
   crowd.frustumCulled = false;
   bowl.add(crowd);
-  let towelWant = 0, flashK = 0, thinWant = 0;
+  let cardsWant = 0, towelWant = 0, flashK = 0, thinWant = 0;
   const fanCount = seatPositions.length;
 
   // O8: hand-held signs. About 330 fans hold a poster board on a stick (one instanced mesh, one draw call, ~4 tris each); the pictures are
@@ -955,11 +985,19 @@ export function buildStadium(renderer, home, away) {
   posts.castShadow = true;
   group.add(posts);
   // O6: padded base of each goalpost's pole, in the home team's color (set in setTeams).
-  const padMat = new THREE.MeshLambertMaterial({ color: 0x224488 });
+  const padMat = new THREE.MeshLambertMaterial({ color: 0x224488, vertexColors: true }); // BE9: vertex colors = scuffs
   const padBase = new THREE.Color(0x224488); let padWet = 0; // AQ7: soaked pads go darker in rain
   const paintPad = () => padMat.color.copy(padBase).multiplyScalar(1 - 0.38 * padWet);
   const padGeos = [];
-  for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(0.2, 0.2, 1.9, 12); g.translate(s * 62, 0.95, 0); padGeos.push(g); }
+  for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(0.2, 0.2, 1.9, 12, 8); g.translate(s * 62, 0.95, 0);
+    // BE9: scuffs and dirt where players hit the pad: darker patches, most on the lower half and the side facing the field.
+    const P = g.attributes.position, c = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i), a = Math.atan2(P.getZ(i), P.getX(i) - s * 62), n = Math.sin(a * 3 + y * 9 + s) * Math.sin(y * 17 + a * 2 + s * 4);
+      const k = 1 - Math.max(0, n - 0.1) * 0.9 * (1.1 - y / 1.9) * (0.5 + 0.5 * Math.cos(a - (s > 0 ? Math.PI : 0)));
+      c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = Math.max(0.35, k);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); padGeos.push(g); }
   group.add(new THREE.Mesh(mergeGeometries(padGeos), padMat));
 
   // T8 / T9: wind cloth. Rim flags (home / away colors alternating) and a streamer on each upright, one ShaderMaterial / one draw call.
@@ -1255,7 +1293,7 @@ export function buildStadium(renderer, home, away) {
       crowdUniforms.uOpen.value = kind === 'horseshoe' ? 1 : 0;
       bowl.scale.y = kind === 'steep' ? 1.3 : 1; bowl.position.y = kind === 'steep' ? -0.3 * WALL_H : 0;
     }
-    dome.visible = isDome; uShade.value = isDome ? 0 : shadeK; concMesh.geometry.setDrawRange(0, kind === 'horseshoe' ? ribbonOpen : Infinity); skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome; tunnels[0].visible = kind !== 'horseshoe' || isDome;
+    dome.visible = isDome; uShade.value = isDome ? 0 : shadeK; concMesh.geometry.setDrawRange(0, kind === 'horseshoe' ? ribbonOpen : Infinity); rimBanner.geometry.setDrawRange(0, kind === 'horseshoe' ? rimBanner.userData.endIdx * 3 : Infinity); skyline.visible = !isDome; openEnd.visible = kind === 'horseshoe' && !isDome; tunnels[0].visible = kind !== 'horseshoe' || isDome;
   };
   setTeams(home, away);
   fillCrowdColors(home, away);
@@ -1409,7 +1447,7 @@ export function buildStadium(renderer, home, away) {
     clearSnowWear: clearWear,
     snowWearCanvas: wearC,
     setCold(on) {
-      sideline.setCold(on); snowbanks.visible = !!on && skyline.visible;
+      sideline.setCold(on); snowbanks.visible = !!on && skyline.visible; rimSnow.visible = !!on && skyline.visible;
       crowdUniforms.uWinter.value = on ? 1 : 0;
       if (!!on !== winter) { winter = !!on; if (lastH) fillCrowdColors(lastH, lastA); }
     },
@@ -1430,7 +1468,9 @@ export function buildStadium(renderer, home, away) {
         const w = crowdUniforms.uWave.value; w.z += dt / 3.2; w.w = Math.max(0, w.w - dt / 4.5);
       }
       crowdUniforms.uThin.value += (thinWant - crowdUniforms.uThin.value) * Math.min(1, dt * 0.4);
-      crowdUniforms.uTowel.value += (towelWant - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
+      netK += (netWant - netK) * Math.min(1, dt * 1.6); // BE3: the nets rise over ~1.5 s
+      for (const n of nets) { n.visible = netK > 0.02; n.scale.y = Math.max(0.001, netK); }
+      crowdUniforms.uCards.value = cardsWant; crowdUniforms.uTowel.value += (Math.max(towelWant, cardsWant) - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
       // Flashes: a trickle under the lights, a storm when the place goes wild (~flashBase .. ~70 a second over the bowl).
       const ex = crowdUniforms.uExcite.value;
       const perSec = flashK * (4 + 70 * Math.max(0, ex - 0.45) ** 2 / 0.3);
@@ -1446,6 +1486,8 @@ export function buildStadium(renderer, home, away) {
     crowdWave(x, z = 0) { crowdUniforms.uWave.value.set(x, z, 0, 1); },
     /** Rally towels out (1) or away (0): eased, fans join in one by one. */
     setTowels(k) { towelWant = k; },
+    setCards(on) { cardsWant = on ? 1 : 0; },
+    setNet(on) { netWant = on ? 1 : 0; },
     /** O9: the upper deck thins out in a late blowout (0 = full .. 1 = most of the deck has gone home); eased. */
     setBlowout(k) { thinWant = k; },
     get thin() { return crowdUniforms.uThin.value; }, // dev check

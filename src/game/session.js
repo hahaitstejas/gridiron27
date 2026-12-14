@@ -726,7 +726,8 @@ export class GameSession {
     // JH2: a pass call on an early down vs a light box (6 or fewer within 4.5 yds of the ball, 7 deep) checks to a run sometimes.
     // KH8: and a run into 8 or more in the box checks to a quick pass (not in short yardage)
     const run = sim.offPlay.type === 'run' && m.toGo > 2;
-    if (!show && (run || (sim.offPlay.type === 'pass' && m.down < 3 && m.toGo <= 10))) {
+    const po = m.possession, hurry = (m.quarter === 2 || m.quarter >= 4) && m.clock < 150 && m.score[po] <= m.score[1 - po]; // never check into a run with the clock against him
+    if (!show && (run || (sim.offPlay.type === 'pass' && m.down < 3 && m.toGo <= 10 && !hurry))) {
       this.audibled = true;
       const box = sim.players.filter((p) => p.team !== sim.offIdx && Math.abs(sim.toLocal(p.x, p.z).lat) < 4.5 && sim.toLocal(p.x, p.z).down < 7).length;
       if ((run ? box < 8 : box > 6) || this.rng.next() >= 0.2) return;

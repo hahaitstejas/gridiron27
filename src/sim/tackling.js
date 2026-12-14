@@ -539,7 +539,9 @@ export function updateWrap(sim, dt) {
   // Glue the tackler to him (his frame offset turned with him), dragged along.
   const fx = Math.cos(c.facing), fz = Math.sin(c.facing);
   { const L = Math.hypot(w.off.f, w.off.s), k = L > 0.55 ? Math.max(0.55 / L, 1 - dt * 6) : 1; w.off.f *= k; w.off.s *= k; } // EK3: he closes to body contact
-  d.x = c.x + fx * w.off.f - fz * w.off.s; d.z = c.z + fz * w.off.f + fx * w.off.s;
+  // carried along with him, easing onto the glued spot: a hard snap swung him half a yard in one tick when the runner turned
+  { const gx = c.x + fx * w.off.f - fz * w.off.s, gz = c.z + fz * w.off.f + fx * w.off.s, k = Math.min(1, dt * (w.t < 0.2 ? 7 : 20)); // softer in the first beat: he lunges in, no snap
+    d.x += c.vx * dt; d.z += c.vz * dt; d.x += (gx - d.x) * k; d.z += (gz - d.z) * k; }
   d.vx = c.vx; d.vz = c.vz; d.facing = Math.atan2(c.z - d.z, c.x - d.x);
   if (sim.state !== 'live' || c.state !== 'active') { c.wrap = null; releaseWrapper(d); return true; }
   // CB2: a spin early in the wrap (CPU runners try one now and then) may shake the tackler off.
@@ -605,7 +607,10 @@ export function updateTrip(sim, dt) {
   tr.t += dt;
   c.anim = 'trip';
   // EK3: the diver hangs on to the ankles: he slides along behind the runner (lying, hands at his feet) instead of being left a yard back.
-  if (d) { const hx = c.x - tr.dx * 1.15, hz = c.z - tr.dz * 1.15; d.x += (hx - d.x) * Math.min(1, dt * 12); d.z += (hz - d.z) * Math.min(1, dt * 12); }
+  if (d) { // at most the runner's pace plus 3 yd/s (a gain-based ease slid him 0.3 yd a tick from a yard back)
+    const hx = c.x - tr.dx * 1.15, hz = c.z - tr.dz * 1.15, L = Math.hypot(hx - d.x, hz - d.z), st = L > 1e-6 ? Math.min(L, (Math.hypot(c.vx, c.vz) + 3) * dt) / L : 0;
+    d.x += (hx - d.x) * st; d.z += (hz - d.z) * st;
+  }
   let finisher = null;
   for (const o of sim.players) {
     if (o === d || o.team === c.team || o.state !== 'active' || o.engagement || o.tackleCd > 0) continue;

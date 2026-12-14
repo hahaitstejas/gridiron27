@@ -131,6 +131,8 @@ export class PlaySim {
       const l = this.toLocal(d.x, d.z);
       if (l.down > this.roomDeep()) { const w = this.toWorld(Math.max(1, this.roomDeep()), l.lat); d.x = w.x; d.z = w.z; }
     }
+    // Two alignment rules can stack defenders on one spot: they stood merged until the snap, then popped apart in a tick.
+    { const D = this.defense(); for (let k = 0; k < 4; k++) resolveCollisions(D); for (const d of D) if (d.alignX !== undefined) { d.alignX = d.x; d.alignZ = d.z; } }
     const oFace = this.dir > 0 ? 0 : Math.PI;
     for (const p of this.players) {
       p.facing = p.pfacing = p.side === 'O' ? oFace : oFace + Math.PI;

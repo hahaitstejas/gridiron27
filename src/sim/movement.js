@@ -76,14 +76,15 @@ export function resolveCollisions(players) {
       if (a.team === b.team && (a.task?.sneak || b.task?.sneak)) continue;
       const dx = b.x - a.x, dz = b.z - a.z;
       const d2 = dx * dx + dz * dz;
-      if (d2 >= minD * minD || d2 < 1e-8) continue;
+      if (d2 >= minD * minD) continue;
       const d = Math.sqrt(d2);
       const overlap = minD - d;
       const ma = 1 + a.bulk + a.r.strength / 100;
       const mb = 1 + b.bulk + b.r.strength / 100;
       const fa = a.engagement ? 0.15 : mb / (ma + mb);
       const fb = b.engagement ? 0.15 : ma / (ma + mb);
-      const nx = dx / d, nz = dz / d;
+      // Two men on the exact same spot (stacked alignments) part across the field, not never.
+      const nx = d > 1e-4 ? dx / d : 0, nz = d > 1e-4 ? dz / d : 1;
       a.x -= nx * overlap * fa; a.z -= nz * overlap * fa;
       b.x += nx * overlap * fb; b.z += nz * overlap * fb;
       // Momentum: a much bigger body running hard into a smaller opponent knocks him off balance (not blockers in
@@ -110,7 +111,7 @@ export function keepOffBodies(players) {
       if (b === a || b.state === 'down' || b.state === 'tackled' || b.anim === 'tackle' || b.anim === 'tackle_dive' || b.anim === 'smother') continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
       if (d >= 0.75 || d < 1e-4) continue;
-      b.x = a.x + dx / d * 0.75; b.z = a.z + dz / d * 0.75;
+      b.x += (a.x + dx / d * 0.75 - b.x) * 0.2; b.z += (a.z + dz / d * 0.75 - b.z) * 0.2; // eased: a step off him, not a pop
     }
   }
 }

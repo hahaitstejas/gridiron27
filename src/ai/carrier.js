@@ -102,7 +102,8 @@ export function carrierAI(sim, p, dt) {
   else t.laneT = sim.t;
   t.lastA = bestA;
   // CB8: in traffic (2+ defenders inside 2.5 yd) he tucks the ball (fewer fumbles, ~5% slower).
-  p.protect = opp.reduce((n, d) => n + (Math.hypot(d.x - p.x, d.z - p.z) < 2.5 ? 1 : 0), 0) >= 2;
+  // HC4: protecting a late lead (clockIn) he covers the ball with a single man close.
+  p.protect = opp.reduce((n, d) => n + (Math.hypot(d.x - p.x, d.z - p.z) < 2.5 ? 1 : 0), 0) >= (sim.cfg.clockIn && p.team === sim.offIdx ? 1 : 2);
   moveDir(p, Math.cos(bestA), Math.sin(bestA), p.protect ? 0.95 : 1);
   aiMoves(sim, p);
 }
@@ -124,6 +125,7 @@ function aiMoves(sim, p) {
     p.lastMoveVs = d.id;
     const isQB = p.slot === 'QB' && p.team === sim.offIdx;
     if (isQB && (sim.cfg.clockIn || sim.rng.chance(0.6))) { startMove(sim, p, 'slide'); return; }
+    if (sim.cfg.clockIn && p.team === sim.offIdx) return; // HC4: no jukes with the game in hand: take the yards and go down
     // CB5 dead leg: one lone pursuer closing from the front at an angle (not head-on): he hesitates, the pursuer overruns.
     if (front < 0.9 && dist > 1.2 && !sim.cfg.noDeadLeg && sim.rng.chance(0.14)
       && !sim.players.some((o) => o !== d && o.team === d.team && o.state === 'active' && Math.hypot(o.x - p.x, o.z - p.z) < 4)) {

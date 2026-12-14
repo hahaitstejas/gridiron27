@@ -8,7 +8,8 @@ const CONTACT_DIST = 0.85;
 const BLOCKER_TASKS = new Set(['pass_block', 'run_block', 'stalk', 'escort', 'kr_block', 'screen_wall']);
 
 export function canBlock(sim, b) {
-  return b.team === sim.possTeam && b.state === 'active' && !b.engagement && BLOCKER_TASKS.has(b.task?.type) && b.id !== sim.ball.carrier;
+  return b.team === sim.possTeam && b.state === 'active' && !b.engagement && BLOCKER_TASKS.has(b.task?.type) && b.id !== sim.ball.carrier
+    && !(b.slot === 'C' && sim.ball.state === 'snap' && sim.t < 0.15); // JD7: a shotgun center gets his head up a beat late
 }
 
 /**

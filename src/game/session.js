@@ -713,7 +713,20 @@ export class GameSession {
   cpuAudible() {
     const sim = this.sim, adj = this.defAdj, m = this.match;
     const show = adj?.show;
-    if (!sim || sim.isKick || m.phase !== 'scrimmage' || this.audibled || (show !== 'blitz' && show !== 'sim' && show !== 'crowd')) return;
+    if (!sim || sim.isKick || m.phase !== 'scrimmage' || this.audibled) return;
+    // JH2: a pass call on an early down vs a light box (6 or fewer within 4.5 yds of the ball, 7 deep) checks to a run sometimes.
+    if (!show && sim.offPlay.type === 'pass' && m.down < 3 && m.toGo <= 10) {
+      this.audibled = true;
+      const box = sim.players.filter((p) => p.team !== sim.offIdx && Math.abs(sim.toLocal(p.x, p.z).lat) < 4.5 && sim.toLocal(p.x, p.z).down < 7).length;
+      if (box > 6 || this.rng.next() >= 0.2) return;
+      const next = offenseAudibles(sim.offPlay).find((o) => o.btn === (this.rng.next() < 0.5 ? 'X' : 'Y'))?.play;
+      if (!next || next === sim.offPlay) return;
+      this.choice.off = next;
+      this.rebuildPresnap();
+      this.emit('audible', { label: 'Run vs a light box', play: next.name, side: 'offense' });
+      return;
+    }
+    if (show !== 'blitz' && show !== 'sim' && show !== 'crowd') return;
     this.audibled = true; // once per snap (enterPlaycall clears it)
     const qb = sim.offense().find((p) => p.slot === 'QB');
     const play = sim.offPlay;

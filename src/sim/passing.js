@@ -207,6 +207,7 @@ export function updateBallFlight(sim, dt) {
   }
   // Batted at the line: a rusher in the throwing lane right in front of the QB gets his hands up on it (once each).
   if (b.t < 0.32 && !b.tipped && b.kind !== 'throwaway') batAtLine(sim, b);
+  else if (!b.tipped && !b.resolved && b.T - b.t > 0.2) laneTip(sim, b);
   // Primary resolution when the ball reaches catch height at the target.
   if (!b.resolved && b.t >= b.T - dt * 0.5) {
     b.resolved = true;
@@ -243,6 +244,27 @@ function batAtLine(sim, b) {
       b.vy += 2.2; b.vx *= 0.5; b.vz *= 0.5; // ED7: off the hands at the line it pops straight up and comes down near the line
       d.anim = 'swat'; d.animT = 0;
       sim.emit('batted', { player: d.id });
+      return;
+    }
+  }
+}
+
+// PC1: a coverage defender standing in the ball's path on the way (not at the catch point) gets a hand on it, once each:
+// a bullet thrown into an underneath defender's face is batted, a lob mostly goes over him.
+function laneTip(sim, b) {
+  b.laneTried ||= new Set();
+  for (const d of sim.players) {
+    if (d.team === sim.possTeam || d.state !== 'active' || d.engagement || b.laneTried.has(d.id)) continue;
+    const t = d.task?.type;
+    if (t !== 'zone' && t !== 'man' && t !== 'ball' && t !== 'spy') continue;
+    const off = Math.hypot(d.x - b.x, d.z - b.z);
+    if (off > 0.8 || b.y > 2.5 + ((d.height || 2.06) * 36 - 74) * 0.025) continue;
+    if (Math.hypot(d.x - b.target.x, d.z - b.target.z) < 2.5) continue; // at the catch point resolveCatch plays it
+    b.laneTried.add(d.id);
+    const chance = (b.kind === 'lob' ? 0.1 : 0.4) * (1 - off / 0.9) + sim.R(d, 'coverage') * 0.001;
+    if (sim.rng.next() < chance) {
+      deflect(sim, d, 0.8);
+      d.anim = 'swat'; d.animT = 0;
       return;
     }
   }

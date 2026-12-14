@@ -338,6 +338,14 @@ function passBlock(sim, p) {
   // in front of the screen target.
   if (scr && (scr.release || []).includes(p.slot) && sim.t > (scr.releaseAt ?? 0.75) && !sim.passThrown) { releaseToScreen(sim, p, scr); return; }
   const qb = sim.bySlot(sim.offIdx, 'QB');
+  // A completed pass: a free pass blocker turns and jogs after it, staying 7+ yds back (as an escort he ran into his own
+  // runner and cost ~3 points a game); standing in his set like a statue looked cheap.
+  const cc = sim.passThrown && !p.engagement && sim.carrier();
+  if (cc && cc.team === p.team && cc !== qb) {
+    const dx = cc.x - p.x, dz = cc.z - p.z, d = Math.hypot(dx, dz);
+    if (d > 7) seek(p, cc.x - dx / d * 7, cc.z - dz / d * 7, 0.6, 2); else stop(p);
+    return;
+  }
   const tgt = p.task.target !== undefined ? sim.players[p.task.target] : null;
   if (!p.task.home) {
     const l = sim.toLocal(p.x, p.z);
@@ -708,7 +716,9 @@ function escort(sim, p) {
     return;
   }
   if (p.slot === 'QB' && p.team === sim.offIdx && sim.possTeam === sim.offIdx) {
-    seek(p, p.x, p.z, 0.3);
+    // He trails the play at a walk, ~9 yds behind the ball (standing frozen where he threw it looked like a statue).
+    const td = sim.teamDir(c.team);
+    seek(p, (c.x - p.x) * td > 9 ? c.x - td * 9 : p.x, p.z + (c.z - p.z) * 0.3, 0.3, 2);
     return;
   }
   const claimed = new Set();

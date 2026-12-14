@@ -253,6 +253,7 @@ export function pumpFake(sim, qb) {
     if (d.team === qb.team || d.state !== 'active' || !['man', 'zone'].includes(d.task?.type)) continue;
     const ag = sim.defAdj?.aggr, bite = Math.max(0.12, Math.min(0.55, 0.75 - sim.R(d, 'awareness') * 0.006)) * (ag === 'aggressive' ? 1.5 : ag === 'conservative' ? 0.5 : 1);
     if (sim.rng.next() < bite) { d.speedCap = Math.min(d.speedCap, 0.3); d.recoverAt = sim.t + 0.4; }
+    else if (d.task.type === 'zone' && !/deep/.test(d.task.zone || '')) d.task.sink = sim.t + 0.8; // JC9: one who reads it gains depth under the fake
   }
   sim.emit('pumpFake', { qb: qb.id });
 }

@@ -582,7 +582,7 @@ function zone(sim, p) {
   let lat = z.deep || !sh ? z.lat : z.lat * (sh === 'in' ? 0.8 : 1.2);
   lat = clamp(lat, Math.min(latLimit(-1), latLimit(1)), Math.max(latLimit(-1), latLimit(1)));
   const dep = sim.defAdj?.depth;
-  const home = { down: z.down + (dep === 'over' ? 1.2 : dep === 'under' ? (z.deep ? -0.5 : -1.5) : 0), lat };
+  const home = { down: z.down + (dep === 'over' ? 1.2 : dep === 'under' ? (z.deep ? -0.5 : -1.5) : 0) + (p.task.sink > sim.t ? 2 : 0), lat };
   // Threats in my area. Deep defenders stay over the top of all vertical threats and split the
   // difference between them; underneath defenders mirror the most dangerous one.
   let threat = null, ts = -1e9;

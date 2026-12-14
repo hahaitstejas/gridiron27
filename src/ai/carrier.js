@@ -1,3 +1,4 @@
+import { clamp } from '../core/math.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { moveDir, seek } from '../sim/movement.js';
 import { startMove } from '../sim/tackling.js';
@@ -11,6 +12,13 @@ export function carrierAI(sim, p, dt) {
   if (p.state !== 'active') return;
   const t = p.task;
   // Initial aiming point (run hole) for handoffs.
+  if (t.aim && sim.t < t.aimUntil) {
+    // GB2: a free defender already standing in the hole: a back with vision (AWR) leaves the called hole early and finds a lane.
+    if (!t.holeRead && sim.players.some((d) => d.team !== p.team && d.state === 'active' && !d.engagement && Math.hypot(d.x - t.aim.x, d.z - t.aim.z) < 1.5)) {
+      t.holeRead = true;
+      if (sim.rng.next() < clamp((sim.R(p, 'awareness') - 50) / 40, 0.1, 0.85)) t.aimUntil = 0;
+    }
+  }
   if (t.aim && sim.t < t.aimUntil) {
     const d = seek(p, t.aim.x, t.aim.z, 1, 0.1);
     if (d < 0.8) t.aimUntil = 0;

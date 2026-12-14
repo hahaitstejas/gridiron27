@@ -279,7 +279,8 @@ export function attemptTackle(sim, d, c, air) {
 
   if (tRoll < p) {
     const power = Math.hypot(c.vx - d.vx, c.vz - d.vz) / 10 + (bigHit ? 0.6 : 0);
-    const o = { bigHit, stick, front, rx, rz, power, strip: moveActive(d, 'strip'), dive: moveActive(d, 'tackle_dive') };
+    // GI1: a human hit stick from behind goes for the ball (counts as a strip).
+    const o = { bigHit, stick, front, rx, rz, power, strip: moveActive(d, 'strip') || (stick && front < -0.3 && sim.isHumanControlled(d)), dive: moveActive(d, 'tackle_dive') };
     if (d.move?.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     // One place picks how he goes down (tackleStyle.js, plan A0). Wrap-up and drive (A1): a tackle that isn't a big hit,
     // a dive or from behind at speed may become a wrap: the tackler hangs on and the runner churns forward for a beat

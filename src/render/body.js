@@ -814,7 +814,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           col = mix(col, vec3(0.025, 0.023, 0.022), m * 0.92);
         }
       }
-      if (region == 5 && vBody.y > 5.0 && tex(${COL_LOOK}).x > 0.5 && tex(${COL_LOOK}).x < 1.5) {
+      if (region == 5 && vBody.y > 5.0 && abs(tex(${COL_LOOK}).x - 1.0) < 0.5) {
         vec2 st = vec2(vBody.x, vBody.y - 10.0);
         for (int e = 0; e < 2; e++) {
           vec2 d = (st - vec2(e == 0 ? 0.3 : 0.7, 0.49 + (st.x - 0.5) * (e == 0 ? 0.06 : -0.06))) / vec2(0.085, 0.03);

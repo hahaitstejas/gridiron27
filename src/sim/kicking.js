@@ -303,6 +303,7 @@ export function launchKick(sim, kicker, params) {
   b.pow = power; // EE7 (render): a harder kick turns over faster
   b.pooch = style === 'pooch'; // IF9: a high soft punt checks up near where it lands
   b.eoe = type === 'punt' && (style === 'pooch' || power < 0.7 || Math.abs(errDeg) > 8); // EE6 (render): a pooch or a shank turns end over end
+  if (b.eoe && !b.pooch) { b.vx *= 0.93; b.vz *= 0.93; } // JE6: a shank tumbling end over end doesn't carry like a spiral
   b.kickedFrom = { x: sx, z: sz };
   // Predicted landing point (ignoring bounces) for returners and coverage.
   const T = (2 * b.vy) / GRAVITY;

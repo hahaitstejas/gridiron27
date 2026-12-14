@@ -91,7 +91,7 @@ export function carrierAI(sim, p, dt) {
       for (const d of opp) {
         const ox = d.x + d.vx * 0.25, oz = d.z + d.vz * 0.25;
         let dd = Math.hypot(ox - px, oz - pz);
-        if (d.engagement) dd += 1.5;
+        if (d.engagement) { dd += 1.5; const e = d.engagement; if (e.bal < 0 && e.b && (pz - e.b.z) * (d.z - e.b.z) < 0) dd += 1; } // MD9 / MB7: a blocker winning walls his man off: the lane is on his far side
         if (dd < md) md = dd;
       }
       s -= Math.max(0, 3.2 - md) * (r < 2 ? 0.9 : r < 4 ? 0.6 : 0.3);

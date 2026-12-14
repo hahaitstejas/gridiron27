@@ -82,8 +82,8 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   }
 
   // CH9: ~4 s of unbroken sprint costs ~6% top speed until he lets go for 1.5 s (per play, per controlled man).
-  const sp = sim._spr?.id === p.id ? sim._spr : (sim._spr = { id: p.id, run: 0, rest: 0, tired: false });
-  if (sprint && mag > 0.2) { sp.run += dt; sp.rest = 0; if (sp.run > 4) sp.tired = true; }
+  const sp = sim._spr?.id === p.id ? sim._spr : (sim._spr = { id: p.id, run: 0, rest: 0, tired: false, total: 0 });
+  if (sprint && mag > 0.2) { sp.run += dt; sp.total += dt; sp.rest = 0; if (sp.run > 4) sp.tired = true; }
   else { sp.run = 0; sp.rest += dt; if (sp.rest >= 1.5) sp.tired = false; }
 
   // Pocket movement: a QB with the ball, in the pocket and not sprinting, steps up / slides / climbs at a controlled

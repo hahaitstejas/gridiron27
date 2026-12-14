@@ -32,7 +32,7 @@ export function updateMeter(m, dt) {
   if (m.phase === 'power') {
     m.t += dt;
     m.value = Math.min(1, m.t / METER.riseTime);
-    if (m.value >= 1) { m.power = 1; m.phase = 'accuracy'; m.t = 0; m.needle = 1; }
+    if (m.value >= 1) { m.power = 1; m.over = true; m.phase = 'accuracy'; m.t = 0; m.needle = 1; }
   } else if (m.phase === 'accuracy') {
     m.t += dt;
     m.needle = m.power - m.t * METER.fallSpeed * (m.fall || 1); // an iced kicker's needle runs a little faster
@@ -286,7 +286,7 @@ export function launchKick(sim, kicker, params) {
   // most of that randomness with skill.
   const human = sim.humanTeam === sim.offIdx;
   const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (sim.kick?.badSnap ? 1.6 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
-  const errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise);
+  const errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise) + (params.over ? sim.rng.gauss(0, 5) : 0); // MG4: a meter left to run out over the top shanks
   const errRad = (errDeg * Math.PI) / 180 * (sim.dir > 0 ? 1 : -1);
   // HF9: a field goal's miss is partly a hook / slice: 60% off the foot, the rest curves in over the flight (same end point).
   const curl = type === 'fg' ? 0.4 : 0;
@@ -443,7 +443,7 @@ export function updateSpecial(sim, dt, input) {
   }
   const ready = !humanKicks || (sim.meter && sim.meter.phase === 'done');
   const params = () => humanKicks
-    ? { type: sim.offPlay.type === 'kickoff' ? sim.offPlay.kick || 'deep' : sim.offPlay.type, power: sim.meter.power, accuracy: sim.meter.accuracy, aim: sim.kickAim, style: sim.kickStyle }
+    ? { type: sim.offPlay.type === 'kickoff' ? sim.offPlay.kick || 'deep' : sim.offPlay.type, power: sim.meter.power, accuracy: sim.meter.accuracy, over: sim.meter.over, aim: sim.kickAim, style: sim.kickStyle }
     : cpuKickParams(sim, kicker);
 
   if (!k.launched && kicker && kicker.state === 'active') {

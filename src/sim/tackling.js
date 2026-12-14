@@ -8,6 +8,7 @@ import { tackleSituation, pickTackleStyle, setTackleStyle, noteContact } from '.
 // Ball-carrier moves: duration and the window during which they affect tackles.
 export const MOVES = {
   juke: { dur: 0.45, window: 0.35, cd: 0.5 },
+  stopgo: { dur: 0.55, window: 0.4, cd: 0.8 },
   spin: { dur: 0.55, window: 0.45, cd: 0.6 },
   stiffarm: { dur: 0.6, window: 0.55, cd: 0.4 },
   truck: { dur: 0.5, window: 0.45, cd: 0.5 },
@@ -97,6 +98,25 @@ export function updateMoves(sim, dt) {
         }
         // GB5: a cut toward a sideline he's already on stops short of it instead of carrying him out
         if (Math.abs(p.z) > HALF_WIDTH - 1.4 && p.vz * p.z > 0) { p.desired.z = 0; p.vz *= 0.3; }
+        break;
+      }
+      case 'stopgo': {
+        // JG4: a human's stop-and-go: brake hard, then burst; a chaser flying in at speed may overrun him.
+        const k = m.t < 0.22 ? 0.15 : 1;
+        p.desired.x = fx * p.maxSpeed * k; p.desired.z = fz * p.maxSpeed * k;
+        if (m.t < 0.22) { p.vx += (p.desired.x - p.vx) * Math.min(1, dt * 12); p.vz += (p.desired.z - p.vz) * Math.min(1, dt * 12); }
+        else if (!m.fooled) {
+          m.fooled = true;
+          for (const d of sim.players) {
+            if (d.team === p.team || d.state !== 'active' || d.engagement) continue;
+            const dx = p.x - d.x, dz = p.z - d.z, dist = Math.hypot(dx, dz);
+            if (dist > 4 || dist < 0.8 || (d.vx * dx + d.vz * dz) / dist < 5) continue;
+            if (sim.rng.next() < clamp(0.3 + (sim.R(p, 'agility') - sim.R(d, 'awareness')) * 0.01, 0.08, 0.6)) {
+              d.state = 'stumble'; d.stumbleT = 0.3; d.speedCap = 0.6; d.anim = 'stumble'; d.animT = 0;
+              sim.emit('juked', { player: d.id, by: p.id });
+            }
+          }
+        }
         break;
       }
       case 'spin':

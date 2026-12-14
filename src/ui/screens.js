@@ -837,7 +837,7 @@ export class Screens {
         ['Defense: play the ball / swat', 'A'], ['Defense: go for the interception', 'Y'], ['Switch to the defender nearest the ball', 'B'],
       ]],
       ['Ball carrier', [
-        ['Sprint', 'RT'], ['Juke left / right', 'RS ←/→'], ['Truck', 'RS ↑'], ['Stiff arm', 'A'], ['Spin', 'B'],
+        ['Sprint', 'RT'], ['Juke left / right', 'RS ←/→'], ['Truck', 'RS ↑'], ['Stop and go', 'RS ↓'], ['Stiff arm', 'A'], ['Spin', 'B'],
         ['Dive (QB: tap = slide, hold = dive)', 'X'], ['Hurdle', 'Y'], ['Switch ball arm', 'RS click'], ['Lateral / pitch', 'LB'], ['Protect the ball (fewer fumbles)', 'hold RB'], ['Taunt on the way in (big fumble risk near defenders)', 'hold LT'],
       ]],
       ['Defense at the line', [

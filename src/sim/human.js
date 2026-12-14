@@ -181,6 +181,7 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   }
   else if (inp.pressed.Y) startMove(sim, p, 'hurdle');
   else if (inp.flick.up) startMove(sim, p, 'truck');
+  else if (inp.flick.down) startMove(sim, p, 'stopgo');
   else if (inp.flick.left || inp.flick.right) {
     // Juke toward the screen side the stick was flicked. Juke side vector is (-fz, fx) * dir;
     // screen right in world space is (0, cam).

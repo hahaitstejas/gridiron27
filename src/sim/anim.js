@@ -29,7 +29,7 @@ export function updateAnimations(sim, dt) {
     if (p.engagement) { p.anim = 'block'; continue; }
     if (p.wrap) { setAnim(p, 'drive'); continue; } // wrapped up, driving for yards
     if (p.trip) { if (p.anim !== 'trip') { p.anim = 'trip'; p.animT = 0; } continue; } // feet clipped, stumbling (tackling.js startTrip)
-    if (p.move) { p.anim = p.move.type; continue; }
+    if (p.move && p.move.type !== 'stopgo') { p.anim = p.move.type; continue; }
     if (HOLD.has(p.anim) && p.animT < (HOLD_TIME[p.anim] ?? 0.4)) continue;
     if (p.anim === 'stance_qb' || p.anim === 'stance2' || p.anim === 'stance3') {
       if (sim.state === 'live' && sim.t > 0.05) { p.anim = 'run'; p.animT = 0; }

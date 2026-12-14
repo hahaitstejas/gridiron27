@@ -2838,7 +2838,7 @@ function computePose(p, time, sim) {
         pose.arms[0].pitch = pose.arms[1].pitch = 2.3; pose.arms[0].elbow = pose.arms[1].elbow = 0.9;
         pose.arms[0].out = pose.arms[1].out = -0.25;
         pose.arms[0].pitch = 2.75; pose.arms[0].elbow = 0.2; pose.arms[0].out = 0.05; // AC7: one hand reaches down for the foot
-        pose.legs[0].hip = -0.7; pose.legs[1].hip = -0.45; pose.legs[0].knee = 0.25; pose.legs[1].knee = 0.5;
+        pose.legs[0].hip = -0.7 + 0.6 * e; pose.legs[1].hip = -0.45 + 0.5 * e; pose.legs[0].knee = 0.25; pose.legs[1].knee = 0.5; // laid out flat: a negative hip held face down lifts the legs up behind him
         pose.head = 0.1;
       } else if (style === 'drag') {
         // From behind: grabs the shoulder pads, sits back to pull him over, then falls on top of him.
@@ -2879,6 +2879,9 @@ function computePose(p, time, sim) {
         pose.headYaw = (pose.headYaw || 0) + ((p.id || 0) % 2 ? 0.42 : -0.42) * drive; // EB3: head across the body to one side, never helmet to helmet
         pose.twist += ((p.id || 0) % 2 ? -0.18 : 0.18) * drive; // the far shoulder leads into him
       }
+      // Lying out on the pile his legs trail behind him: face down, a bent knee stood his shins up in the air.
+      const prone = Math.max(0, Math.min(1, (pose.rootPitch - 0.85) / 0.45));
+      for (const l of pose.legs) if (l.knee > 0.5) l.knee += (0.5 - l.knee) * prone;
       break;
     }
     case 'down': {
@@ -2899,8 +2902,9 @@ function computePose(p, time, sim) {
         pose.arms[0].pitch = 2.1; pose.arms[0].elbow = 1.4; pose.arms[0].out = 0.35; // forearm under him
         pose.arms[1].pitch = hasBall ? 0.7 : 1.9; pose.arms[1].elbow = hasBall ? 2.0 : 1.2; pose.arms[1].out = hasBall ? -0.15 : 0.5;
         // one knee drawn up along the turf: out to the side, not forward (forward pushed it ~0.35 yd into the ground)
-        pose.legs[0].hip = 0.2; pose.legs[0].knee = 1.1; pose.legs[0].out = 0.75;
-        pose.legs[1].hip = -0.05; pose.legs[1].knee = 0.35;
+        // (knees kept small: face down, knee flexion lifts the shin into the air, and the out swing only partly lays it flat)
+        pose.legs[0].hip = 0.35; pose.legs[0].knee = 0.6; pose.legs[0].out = 0.85;
+        pose.legs[1].hip = -0.05; pose.legs[1].knee = 0.18;
         pose.head = -0.55 + Math.min(0.3, t * 0.25);
       }
       pose.lean = 0;

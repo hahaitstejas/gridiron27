@@ -52,6 +52,7 @@ export function tackleSituation(sim, d, c, o) {
     short: (d.height || 2.06) < 1.95,
     cover: (d.pos === 'CB' || d.pos === 'FS' || d.pos === 'SS') && (c.pos === 'WR' || c.pos === 'TE'), // MA8: a DB bringing down a receiver
     hit: !!(o.bigHit || o.stick),
+    cut: !!o.cut,
   };
 }
 
@@ -62,6 +63,7 @@ export function tackleSituation(sim, d, c, o) {
 export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   const rng = sim.rng;
   if (sit.dive) return sit.angle !== 'front' && sit.runSpeed > 3.5 && !sit.helpers && rng.next() < 0.6 ? 'trip' : 'dive';
+  if (sit.cut) return 'low';
   if (sit.hit) return sit.close < 4 ? 'form' : 'shoulder'; // NA6: a hit stick with nothing behind it is just a form tackle
   if (wrapOk && rng.next() < wrapP) return 'wrap';
   if (sit.opposite && rng.next() < 0.7) return 'sandwich';
@@ -80,7 +82,7 @@ export function setTackleStyle(sim, d, c, style, sit) {
   c.tstyle = style; d.tstyle = style;
   if (!sim.tackleLog) sim.tackleLog = [];
   const x0 = c.contactX ?? c.x;
-  sim.tackleLog.push({ style, carrier: c.id, tackler: d.id, angle: sit?.angle, x0, xs: c.x, bulk: c.bulk, yac: null, post: null });
+  sim.tackleLog.push({ style, carrier: c.id, tackler: d.id, angle: sit?.angle, x0, xs: c.x, bulk: c.bulk, gap: Math.hypot(d.x - c.x, d.z - c.z), yac: null, post: null });
 }
 
 /** First contact on this runner (a tackle attempt, made or broken): the start of yards after contact. */

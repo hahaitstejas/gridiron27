@@ -188,17 +188,15 @@ export class Hud {
 
   buildHelp() {
     const pad = [
-      ['Pre-snap', 'A snap · X audible · Y hot route (receiver button, then stick) · RB motion (receiver button, then stick) · View timeout · (defense) LS walk your player around, B switch player, X audible, LB coverage (press / off / shade)'],
+      ['Preplay offense', 'A snap · B switch player · X audible · Y hot route · RB fake snap · LB custom adjustments · LT pass protection · RT play art · hold LS motion · LS twice player lock · RS click pre-play menu (spike) · D-pad ▲▼ zoom, ◀ coach vision, ▶ subs · View timeout'],
       ['Play call', 'LB/RB tabs · A select · B back · X flip play · View timeout'],
-      ['Passing', 'Receiver icons A B X Y RB · tap = lob, hold = bullet · hold LB high / LT low · left stick leads · LS click pump fake · RS click throw away'],
-      ['Pass rush (engaged with a blocker)', 'A bull rush (strength) · X swim · Y spin · RS↓ rip (finesse: pass rush, agility) · hold the stick toward the ball for leverage'],
-      ['Camera', 'D-pad ◀▶ cycles the camera: standard, wide, tight, overhead, All-22, skycam, end zone, sideline cable cam'],
-      ['Pocket', 'LS (no RT) step up / slide / climb in the pocket and still throw on target · RT breaks the pocket'],
-      ['Ball carrier', 'RT sprint · RS click switch the ball to the other arm · A stiff arm · B spin · X dive/slide · Y hurdle · RS ←/→ juke · RS ↑ truck · RB protect · LB pitch (speed option) · hold LT at the mesh to keep (zone read) or pull and throw (RPO)'],
-      ['At the line (offense)', 'A snap · X audible · Y hot route · RB motion · LB protection (slide left/right, max protect, everyone out) · LT hard count (may draw the defense offside: a free play) · B spike · hold RT to see the play art (one player)'],
-      ['Catching (ball in the air)', 'Y aggressive catch (wins in traffic, no run after) · X run after catch (turns upfield, riskier) · B possession (sure hands, feet in at the sideline)'],
-      ['At the line (defense)', 'X audible · Y hot route (your player) · LB coverage (press/off, shade, disguise) · RB front (pinch, spread, show blitz, crowd the line)'],
-      ['Defense', 'B switch player · RT sprint · A swat · Y with the ball in the air: go for the pick · X dive tackle · Y strip · RS ↑ hit stick · RS ←→↑ rush moves when blocked'],
+      ['Passing', 'Receivers A B X Y RB · tap = lob, hold = bullet · double tap = pump fake · LB high · LT + LS free form · LS + RT scramble · LT + RS playmaker · RT + RS QB moves · RS click throw away'],
+      ['Ball in air', 'A possession / play receiver · X RAC / swat · Y aggressive / ball hawk · LB spectacular / defensive assist · B switch · LT strafe · RT sprint'],
+      ['Running', 'RT sprint · A stiff arm · B spin · X slide / give up (tap), dive (hold) · Y hurdle · LB pitch · RB protect · RS ↑ truck · RS ↓ dead leg · RS ←→ juke · rotate RS spin · LT + RS ↑ effort reach · LT + RT + A celebrate'],
+      ['Blocking', 'LS move / block on collision · B switch · RT effort · RS ↑ impact block · RS ↓ cut block'],
+      ['Preplay defense', 'A hot route · B switch · X audible · Y coverage audibles · RB defensive keys · LB custom adjustments · LT global coverage · RT play art · RS ←→ DL / LB shift · RS click pre-play menu · D-pad ▲▼ zoom, ◀ coach vision, ▶ subs'],
+      ['Defense engaged', 'A disengage · Y swat · RS ↑ bull rush · RS ↑◀▶ club · RS ←→ rip · rotate RS spin · RS ↓◀▶ swim · RS ↓ long arm'],
+      ['Defense pursuit', 'RT sprint · LT strafe · LB assist · RB strip · X dive tackle · A breakdown tackle · RS ↑ hit stick · RS ↓ cut stick · RS flick blow up blocker · coverage: Y swat / pick, A + LS chuck'],
       ['Kicking', 'A start meter · A set power · A set accuracy (near the line) · left stick aims'],
       ['Kick block', 'Beat the protection to a spot just in front of the holder (punter), then A jump / X lay out as the ball comes off the foot'],
       ['Returns', 'Y fair catch (punts) · X kneel in the end zone'],
@@ -804,15 +802,15 @@ export class Hud {
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the top' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
       else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; Left stick ◀▶: aim${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; ▲▼ punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
-        : `<b class="btn A">A</b> Snap &nbsp; <b class="btn B">B</b> Spike &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Hot route &nbsp; ${sim.motion ? '' : '<b class="btn RB">RB</b> Motion &nbsp; '}${(sim.offPlay.type === 'pass' || two) && session.match.phase === 'scrimmage' ? `<b class="btn LB">LB</b> Protection${two ? '' : protTag(sim.offPlay)} &nbsp; ` : ''}${session.hardCounted || session.match.phase !== 'scrimmage' ? '' : '<b class="btn LT">LT</b> Hard count &nbsp; '}${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art + read &nbsp; '}<b class="btn view">View</b> Timeout`;
-    } else if (pre && session.humanSide === 'defense') h = `${fgTag(session, sim)}<b class="btn B">B</b> Switch player &nbsp; ${sim.isKick ? '' : `<b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Hot route &nbsp; <b class="btn LB">LB</b> Coverage &nbsp; <b class="btn RB">RB</b> Front &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}`}${retTag(sim)}${sim.isKick && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout${session.twoPlayer ? '' : coverageTag(session.defAdj)}`;
+        : `<b class="btn A">A</b> Snap &nbsp; <b class="btn B">B</b> Switch player &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Hot route &nbsp; ${(sim.offPlay.type === 'pass' || two) && session.match.phase === 'scrimmage' ? `<b class="btn LT">LT</b> Protection${two ? '' : protTag(sim.offPlay)} &nbsp; ` : ''}${session.hardCounted || session.match.phase !== 'scrimmage' ? '' : '<b class="btn RB">RB</b> Fake snap &nbsp; '}<b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}<b class="btn view">View</b> Timeout`;
+    } else if (pre && session.humanSide === 'defense') h = `${fgTag(session, sim)}<b class="btn B">B</b> Switch player &nbsp; ${sim.isKick ? '' : `<b class="btn A">A</b> Hot route &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Coverage &nbsp; <b class="btn LT">LT</b> Global &nbsp; <b class="btn RB">RB</b> Keys &nbsp; <b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}`}${retTag(sim)}${sim.isKick && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout${session.twoPlayer ? '' : coverageTag(session.defAdj)}`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
-    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = '<b class="btn A">A</b> Bull rush &nbsp; <b class="btn X">X</b> Swim &nbsp; <b class="btn Y">Y</b> Spin &nbsp; RS ↓ Rip';
+    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
     else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
       const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;
-      h = `${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('B', 'possession', 'Possession')}`;
-    } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = '<b class="btn Y">Y</b> Go for the pick &nbsp; <b class="btn A">A</b> Swat';
+      h = `${o('A', 'possession', 'Possession')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('LB', 'spectacular', 'Spectacular')}`;
+    } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');
@@ -822,11 +820,11 @@ export class Hud {
     // 2 players: the menu's choices are covered unless the player holds D-pad ▲ (the other player looks away).
     au.classList.remove('secret'); // 2 players: menus are visible (UPDATE 5.5: no look-away, the user's call)
     if (a) {
-      const key = a.mode === 'menu' ? 'm' + a.options.map((o) => o.play.id).join() : a.mode === 'subs' ? `subs${a.step}${a.idx}` : a.mode + (a.slot || '');
+      const key = a.mode === 'menu' ? 'm' + a.options.map((o) => o.play.id).join() : a.mode === 'subs' ? `subs${a.step}${a.idx}` : a.mode + (a.title || '') + (a.slot || '');
       if (au.dataset.key !== key) {
         au.dataset.key = key;
         if (a.mode === 'menu') {
-          au.innerHTML = `<div class="au-title">${session.humanSide === 'offense' ? 'Audible' : 'Defensive audible'}</div>` +
+          au.innerHTML = `<div class="au-title">${a.title || (session.humanSide === 'offense' ? 'Audible' : 'Defensive audible')}</div>` +
             a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span><small>${o.play.name}</small></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel${session.twoPlayer ? ' &nbsp; hold ▲ to see' : ''}</div>`;
         } else if (a.mode === 'subs') {
@@ -841,7 +839,7 @@ export class Hud {
           au.innerHTML = `<div class="au-title">Hot route: ${a.name} (${a.slot})</div>` +
             a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
-        } else if (a.mode === 'adjust' || a.mode === 'protect') {
+        } else if (a.mode === 'adjust' || a.mode === 'protect' || a.mode === 'preplay') {
           au.innerHTML = `<div class="au-title">${a.mode === 'protect' ? 'Protection' : a.title || 'Coverage'}</div>` +
             a.options.map((o) => `<div class="au-row"><b class="${o.glyph ? 'key' : `btn ${o.btn}`}">${o.glyph || o.btn}</b><span>${o.label}</span></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;

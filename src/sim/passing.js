@@ -232,11 +232,12 @@ function batAtLine(sim, b) {
     if (t !== 'rush' && !(d.engagement && d.engagement.d === d)) continue;
     // Close to the ball's path, still low enough to reach (taller players reach higher; hands up when engaged).
     const off = Math.hypot(d.x - b.x, d.z - b.z);
-    const reach = 2.35 + ((d.height || 2.06) * 36 - 74) * 0.025 + (d.engagement ? 0.15 : 0);
+    const hands = d.batHands != null && sim.t - d.batHands < 0.6; // a human rusher's Y: hands up into the throwing lane
+    const reach = 2.35 + ((d.height || 2.06) * 36 - 74) * 0.025 + (d.engagement ? 0.15 : 0) + (hands ? 0.3 : 0);
     if (off > 0.95 || b.y > reach) continue;
     b.batTried.add(d.id);
     // Lobs go over the line, bullets on a line get batted more; the closer to his hands, the likelier.
-    const chance = (b.kind === 'lob' ? 0.18 : 0.42) * (1 - off / 1.1) + sim.R(d, 'passRush') * 0.0012;
+    const chance = ((b.kind === 'lob' ? 0.18 : 0.42) * (1 - off / 1.1) + sim.R(d, 'passRush') * 0.0012) * (hands ? 1.6 : 1);
     const short = 1 + clamp((2.06 - (qb.height || 2.06)) * 36, -3, 4) * 0.12; // IE7: a short QB throws through the line's hands (OC7: a tall one over them)
     if (sim.rng.next() < chance * short) {
       deflect(sim, d, 0.7);
@@ -396,7 +397,7 @@ function resolveCatch(sim, reach, late = false) {
   const rc = offC[0];
   const r = rc.p;
   let contest = 0;
-  const up = b.catchType === 'aggressive' && r.id === b.intended ? 2 : 0; // KG5: Y = he goes up early, worth 2 inches on a high ball
+  const up = (b.catchType === 'aggressive' || b.catchType === 'spectacular') && r.id === b.intended ? 2 : 0; // KG5: Y = he goes up early, worth 2 inches on a high ball
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down') continue;
     const dd = Math.hypot(d.x - r.x, d.z - r.z);
@@ -409,6 +410,7 @@ function resolveCatch(sim, reach, late = false) {
   const ct = b.catchType && r.id === b.intended ? b.catchType : null;
   if (sim.backShoulder === r.id) contest *= 0.4 * clamp(1 - ((r.height || 2.06) - 2.06) * 4, 0.75, 1.2); // NC5: a tall receiver shields it better (height in yd; 2.06 = 6'2") // GC2: the corner running deep has his back to a back-shoulder ball (1 of 7 used to be caught)
   if (ct === 'aggressive') contest *= 0.55;
+  else if (ct === 'spectacular') contest *= 0.45; // LB: a full-extension grab: wins in traffic, a little harder to hold
   else if (ct === 'rac') contest *= 1.35;
   // An on-time screen: the rushers going by are chasing the quarterback, not playing the catch.
   if (sim.offPlay.screen && r === sim.bySlot(sim.possTeam, sim.offPlay.screen.target)) contest *= 0.45;
@@ -426,6 +428,7 @@ function resolveCatch(sim, reach, late = false) {
   pCatch -= Math.max(0, b.T - 1.3) * 0.12; // long balls: more time for the defense to get a hand in
   pCatch += 0.12 * sim.sl(r.team, 'catching');
   if (ct === 'possession') pCatch += contest < 0.1 ? 0.06 : 0.02;
+  else if (ct === 'spectacular') pCatch -= 0.04;
   else if (ct === 'aggressive' && contest > 0.15) pCatch += 0.03;
   // CD9: a ball thrown behind his run direction is harder to turn back for.
   const rsp = Math.hypot(r.vx, r.vz);

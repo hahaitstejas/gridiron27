@@ -91,7 +91,7 @@ for (const [name, st] of Object.entries(strategies)) {
       if (s.press) f.pressed[s.press] = true;
       if (s.hold) f.down[s.hold] = true;
       if (st.place === 'high') f.down.LB = true;
-      if (st.place === 'low') f.lt = 1;
+      if (st.place === 'low' && !sim.passThrown && !sim.pendingThrow) f.ly = 0.7; // the stick pulled back = a low ball
       const wasAir = sim.ball.state === 'air';
       sim.tick(STEP, f);
       k++;
@@ -147,14 +147,14 @@ for (const moves of [false, true]) {
     sim.snap();
     const f = emptyFrame();
     let k = 0, pressured = false;
-    const btns = ['A', 'X', 'Y'];
+    const flicks = ['up', 'right', 'downLeft']; // bull, rip, swim (RS)
     while (!sim.finished && k < 3000) {
       const me = sim.players[sim.controlledId];
       const qb = sim.bySlot(0, 'QB');
       const dx = qb.x - me.x, dz = qb.z - me.z, l = Math.hypot(dx, dz) || 1;
       f.ly = -dx / l; f.lx = dz / l; f.rt = 1;
-      for (const b in f.pressed) f.pressed[b] = false;
-      if (moves && me.engagement && k % 20 === 0) f.pressed[btns[(k / 20) % 3]] = true;
+      for (const b in f.flick) f.flick[b] = false;
+      if (moves && me.engagement && k % 20 === 0) f.flick[flicks[(k / 20) % 3]] = true;
       sim.tick(STEP, f); k++;
       for (const e of sim.events) if (e.type === 'rushWin') wins++;
       if (!sim.passThrown && l < 2.5) pressured = true;

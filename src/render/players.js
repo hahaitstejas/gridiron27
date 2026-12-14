@@ -3916,6 +3916,19 @@ function rushMoveOverlay(pose, p, sim) {
       pose.crouch -= 0.18 * k; pose.lean += 0.22 * k; pose.legs[0].out += 0.25 * k; pose.legs[1].out += 0.25 * k;
       break;
     }
+    case 'club': // the outside arm swings down hard across his arms, the shoulder turns through
+      a.pitch = a.pitch + (2.2 - 1.8 * Math.min(1, dt / 0.25) - a.pitch) * k; a.elbow = a.elbow + (0.3 - a.elbow) * k; a.out = a.out + (-0.5 - a.out) * k;
+      pose.twist += sg * 0.6 * k; pose.lean += 0.35 * k; pose.crouch -= 0.08 * k; pose.legs[s].hip += 0.3 * k;
+      break;
+    case 'longarm': // one arm locked straight into his chest, the other free, driving with the hips
+      a.pitch = a.pitch + (pose.lean + 0.75 - a.pitch) * k; a.elbow = a.elbow * (1 - k); a.out = -0.15;
+      o.pitch = o.pitch + (0.4 - o.pitch) * k; o.elbow = o.elbow + (1.2 - o.elbow) * k;
+      pose.twist -= sg * 0.3 * k; pose.lean += 0.3 * k; pose.crouch -= 0.12 * k;
+      break;
+    case 'disengage': // both hands shove off his pads and the body steps out to the side
+      for (const q of pose.arms) { q.pitch = q.pitch + (pose.lean + 0.6 - q.pitch) * k; q.elbow = q.elbow * (1 - k) + 0.2 * k; }
+      pose.twist += sg * 0.45 * k; pose.rootRoll += sg * 0.1 * k;
+      break;
     case 'bull': // L2 / L3: straight, locked arms into his chest, hips low, short choppy driving steps, head up
       for (const q of pose.arms) { q.pitch = q.pitch + (pose.lean + 0.7 - q.pitch) * k; q.elbow = q.elbow * (1 - k) + 0.04 * k; q.out = -0.1; }
       pose.lean += 0.38 * k; pose.crouch -= 0.17 * k; pose.head -= 0.3 * k;

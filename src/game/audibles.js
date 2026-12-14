@@ -205,3 +205,22 @@ export function defaultPackage(side, formation) {
   if (saved) PACKAGES[side][formation] = saved;
   return Object.fromEntries(opts.filter((o) => AUD_BTNS.includes(o.btn)).map((o) => [o.btn, baseId(o.play.id)]));
 }
+
+// The defense's pre-snap menus (Dec 2026, the owner's controller layout): LT global coverage, RB defensive keys, LB custom
+// adjustments (coverage technique, then the line), RS click the pre-play menu. They reuse the calls above.
+const isGlyph = (o) => !!o.glyph;
+export const GLOBAL_CALLS = [...COVERAGE_CALLS.filter(isGlyph), { btn: 'A', key: 'reset', label: 'Reset', set: { depth: null, aggr: null } }];
+export const KEY_CALLS = [...FRONT_CALLS.filter(isGlyph), { btn: 'A', key: 'reset', label: 'Reset', set: { expect: null, spy: null } }];
+export const CUSTOM_CALLS = [
+  { btn: 'A', label: 'Coverage (press, shade, disguise, bracket)', sub: COVERAGE_CALLS.filter((o) => !isGlyph(o) && o.key !== 'reset'), title: 'Coverage' },
+  { btn: 'X', label: 'Line and linebackers (pinch, spread, show blitz)', sub: FRONT_CALLS.filter((o) => !isGlyph(o) && o.key !== 'reset'), title: 'Front' },
+];
+export const DEF_PREPLAY = [{ btn: 'A', key: 'reset', label: 'Reset every adjustment', set: null }];
+
+/** Defense X: the other plays from this formation (up to four). */
+export function defenseFormationAudibles(play) {
+  const used = new Set(defenseAudibles(play).map((o) => o.play.id));
+  const same = listDefPlays().filter((p) => !p.custom && p.formation === play.formation && p.id !== play.id);
+  const pick = [...same.filter((p) => !used.has(p.id)), ...same.filter((p) => used.has(p.id))].slice(0, 4);
+  return pick.map((p, i) => ({ btn: ['A', 'B', 'X', 'Y'][i], label: p.coverage === 'man' ? 'Man' : 'Zone', play: p }));
+}

@@ -610,6 +610,8 @@ function scrambleDrill(sim, p, qb) {
   if (near) { const dl = sim.toLocal(near.x, near.z); lat += Math.sign(me.lat - dl.lat || 1) * (6 - nd) * 0.8; down += Math.sign(me.down - dl.down || 1) * (6 - nd) * 0.4; }
   lat = clamp(lat, -24, 24);
   const w = sim.toWorld(Math.max(1, down), lat);
+  const pm = sim.playmaker; // a human QB's LT + RS flick: everyone breaks toward that side for 3 s
+  if (pm && sim.t - pm.t < 3) { w.x += pm.x * 7; w.z = clamp(w.z + pm.z * 7, -25, 25); }
   seek(p, w.x, w.z, 0.7, 0.8);
   p.face = { x: qb.x, z: qb.z };
 }

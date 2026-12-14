@@ -807,9 +807,9 @@ export class Screens {
   controls({ onBack }, tab = 0) {
     const STICK = { LS: 'Arrow keys', RSdir: 'W A S D' };
     const key = (inp) => inp.split(/\s*\+\s*|\s*\/\s*/).map((t) => {
-      const b = t.replace(/^(tap|hold|click)\s+/i, '').trim();
+      const b = t.replace(/^(tap|hold|click|double tap)\s+/i, '').replace(/\s+(click )?twice$/, '').trim();
       if (/^(Left stick|LS dir)/i.test(b)) return STICK.LS;
-      if (/^RS [←→↑↓]/.test(b) || /^Right stick/i.test(b)) return STICK.RSdir;
+      if (/^RS [←→↑↓]/.test(b) || /^(Right stick|Rotate RS|[←→↑↓/]+$)/i.test(b)) return STICK.RSdir;
       if (/^D-pad/.test(b)) return '1 2 3 4';
       if (b === 'LS click') return (keysFor('LS')[0] || 'F');
       if (b === 'RS click') return (keysFor('RS')[0] || 'R');
@@ -818,41 +818,48 @@ export class Screens {
       const k = keysFor(b);
       return k.length ? k.join(' / ') : '';
     }).filter((v, i, a) => v && a.indexOf(v) === i).join(' + ');
+    // The owner's controller layout (Dec 2026), one tab per situation.
     const TABS = [
-      ['Offense at the line', [
-        ['Snap the ball', 'A'], ['Audible menu (then A quick · B deep · X run left · Y run right · RB flip)', 'X'],
-        ['Hot route (receiver button, then stick: up go · down hitch · in slant · out quick out · A block)', 'Y'],
-        ['Motion (receiver button, then stick toward / away from the ball)', 'RB'],
-        ['Pass protection (slide left / right, max protect, everyone out)', 'LB'], ['Hard count', 'LT'],
-        ['Play art + names, coverage read', 'hold RT'], ['Spike the ball', 'B'], ['Timeout', 'View / Both triggers'],
-        ['Substitution (pick a man, then who comes in; this snap only)', 'D-pad ▼'], ['Camera angle', 'D-pad ◀ / D-pad ▶'],
+      ['Preplay offense', [
+        ['Snap ball', 'A'], ['Switch player', 'B'], ['Audible', 'X'], ['Hot route', 'Y'], ['Fake snap', 'RB'], ['Custom adjustments', 'LB'],
+        ['Pass protection', 'LT'], ['Show play art', 'RT'], ['Motion player', 'hold Left stick'], ['Player lock', 'LS click twice'],
+        ['Pre-play menu (spike)', 'RS click'], ['Zoom camera in / out', 'D-pad ▲ / D-pad ▼'], ['Coach vision', 'D-pad ◀'], ['Pre-play subs', 'D-pad ▶'],
+        ['Call timeout', 'View'],
       ]],
       ['Passing', [
-        ['Throw: tap = touch (lob), hold = bullet', 'Receiver button'], ['Lead the throw', 'Left stick'],
-        ['High pass / low pass', 'hold LB / hold LT'], ['Pump fake', 'LS click'], ['Throw it away', 'RS click'],
-        ['Step up / slide in the pocket', 'Left stick'], ['Zone read: keep it · RPO: pull and throw', 'hold LT'],
-        ['Option pitch', 'LB'],
+        ['Throw to receivers 1-5 (tap = lob, hold = bullet)', 'A / B / X / Y / RB'], ['Pump fake', 'double tap Receiver button'],
+        ['High pass modifier', 'LB'], ['Free form placement', 'LT + Left stick'], ['Scramble', 'Left stick + RT'],
+        ['Playmaker', 'LT + Right stick'], ['QB special moves', 'RT + Right stick'], ['Throw ball away', 'RS click'],
+        ['Zone read: keep it · RPO: pull and throw', 'hold LT'], ['Option pitch', 'LB'],
       ]],
-      ['Ball in the air', [
-        ['Possession catch (secure, feet in at the sideline)', 'A / B'], ['Catch and run', 'X'], ['Aggressive catch (traffic)', 'Y'],
-        ['Defense: play the ball / swat', 'A'], ['Defense: go for the interception', 'Y'], ['Switch to the defender nearest the ball', 'B'],
+      ['Ball in air', [
+        ['OFF possession catch · DEF play receiver', 'A'], ['OFF RAC catch · DEF swat', 'X'], ['OFF aggressive catch · DEF ball hawk', 'Y'],
+        ['OFF spectacular catch · DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
       ]],
-      ['Ball carrier', [
-        ['Sprint', 'RT'], ['Juke left / right', 'RS ←/→'], ['Truck', 'RS ↑'], ['Stop and go', 'RS ↓'], ['Stiff arm', 'A'], ['Spin', 'B'],
-        ['Dive (QB: tap = slide, hold = dive)', 'X'], ['Hurdle', 'Y'], ['Switch ball arm', 'RS click'], ['Lateral / pitch', 'LB'], ['Protect the ball (fewer fumbles)', 'hold RB'], ['Taunt on the way in (big fumble risk near defenders)', 'hold LT'],
+      ['Running', [
+        ['Sprint', 'RT'], ['Stiff arm', 'A'], ['Spin', 'B / Rotate RS'], ['Slide / give up (tap), dive (hold)', 'X'], ['Hurdle', 'Y'],
+        ['Pitch', 'LB'], ['Protect ball', 'RB'], ['Truck', 'RS ↑'], ['Dead leg', 'RS ↓'], ['Juke', 'RS ←/→'],
+        ['Effort reach', 'LT + RS ↑'], ['Celebration', 'LT + RT + A'],
       ]],
-      ['Defense at the line', [
-        ['Switch player', 'B'], ['Move your player before the snap', 'Left stick'],
-        ['Audible (A zone · B man · X blitz · Y deep shell)', 'X'],
-        ['Defensive hot route (A blitz · X spy · Y hook · B deep middle · RB flat)', 'Y'],
-        ['Coverage: press / off, shade, disguise, bracket, bail; D-pad: over the top / underneath / aggressive / conservative', 'LB'],
-        ['Front: pinch / spread, show blitz, simulated pressure; D-pad: expect scramble / screen / short, bring the house', 'RB'],
-        ['Substitution (pick a man, then who comes in; this snap only)', 'D-pad ▼'],
-        ['Play art', 'hold RT'], ['Timeout', 'View / Both triggers'],
+      ['Blocking', [
+        ['Player movement / block on collision', 'Left stick'], ['Switch player', 'B'], ['Block steer / effort', 'RT'],
+        ['Aggressive impact block', 'RS ↑'], ['Aggressive cut block', 'RS ↓'], ['Player lock (receiver)', 'LS click'],
+        ['Locked receiver release: foot fire / just go / conservative / hop step', 'LT / RT / A / Right stick'],
       ]],
-      ['Defense (live)', [
-        ['Sprint', 'RT'], ['Switch player', 'B'], ['Dive tackle (or dive on a fumble)', 'X'], ['Strip the ball · scoop a loose ball', 'Y'], ['Hit stick (big hit, fumble or a whiff)', 'RS ↑'],
-        ['Jump / swat', 'A'], ['Pass rush when blocked: bull rush (hold a button to charge a move)', 'A / RS ↑'], ['Swim', 'X / RS ←'], ['Spin', 'Y / RS →'], ['Rip', 'RS ↓'],
+      ['Preplay defense', [
+        ['Defensive hot route', 'A'], ['Switch player', 'B'], ['Audible', 'X'], ['Coverage audibles', 'Y'], ['Defensive keys', 'RB'],
+        ['Custom adjustments', 'LB'], ['Global coverage', 'LT'], ['X-Factor vision (play art)', 'RT'], ['Move your player', 'Left stick'],
+        ['DL shift / LB shift', 'RS ←/→'], ['Player lock', 'LS click twice'], ['Pre-play menu', 'RS click'],
+        ['Zoom camera in / out', 'D-pad ▲ / D-pad ▼'], ['Coach vision', 'D-pad ◀'], ['Pre-play subs', 'D-pad ▶'], ['Call timeout', 'View'],
+      ]],
+      ['Defense engaged', [
+        ['Player movement', 'Left stick'], ['Block steer / effort', 'RT'], ['Disengage', 'A'], ['Swat', 'Y'], ['Switch player', 'B'],
+        ['Bull rush', 'RS ↑'], ['Club', 'RS ↑ + ←/→'], ['Rip', 'RS ←/→'], ['Spin', 'Rotate RS'], ['Swim', 'RS ↓ + ←/→'], ['Long arm', 'RS ↓'],
+      ]],
+      ['Defense pursuit & coverage', [
+        ['Sprint', 'RT'], ['Strafe', 'LT'], ['Defensive assist', 'LB'], ['Strip ball', 'RB'], ['Dive tackle', 'X'], ['Switch player', 'B'],
+        ['Breakdown tackle', 'A'], ['Hit stick', 'RS ↑'], ['Cut stick', 'RS ↓'], ['Blow up blocker', 'RS ←/→'],
+        ['Coverage: swat / attempt interception', 'Y'], ['Coverage: press / chuck receiver', 'A + Left stick'],
       ]],
       ['Kicking & returns', [
         ['Kick meter: start, set power, set accuracy', 'A'], ['Aim the kick', 'Left stick'],
@@ -861,7 +868,7 @@ export class Screens {
         ['Tush push: snap on green', 'A'],
       ]],
       ['Game & menus', [
-        ['Pause', 'Menu'], ['Timeout', 'View / Both triggers'], ['Instant replay (between plays)', 'RS click'],
+        ['Pause', 'Menu'], ['Timeout', 'View / Both triggers'], ['Instant replay (play-call screen)', 'RS click'],
         ['No-huddle (play-call screen)', 'LS click'], ['Flip play (play-call screen)', 'RT'], ['Change formation tab / page', 'LB / RB'],
         ['Celebration after your touchdown', 'Right stick'], ['Menus: move · select · back', 'Left stick / A / B'],
         ['Controls panel in a game', ''], ['FPS overlay', ''],

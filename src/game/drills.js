@@ -76,7 +76,7 @@ export const LESSONS = {
   t_tackle: {
     name: 'Make a Tackle', lesson: 3, side: 'defense', reps: 5, yardLine: 35, tutorial: true, control: ['MLB'], medals: [1, 1, 1],
     desc: 'Play middle linebacker: read the run and bring the ball carrier down.',
-    tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (P) to sprint at the ball carrier', 'Run through him to tackle; A (K) dives. Goal: stop the run under 4 yards'],
+    tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (P) to sprint at the ball carrier', 'Run through him to tackle; A (K) breaks down under control, X (J) dives. Goal: stop the run under 4 yards'],
     plays: () => ({ off: firstOf(['ace_inside_zone', 'gun_doubles_iz'], runPlays()), def: firstOf(['43_cover2'], baseDefs()) }),
     goal: (r, drill) => r.tackler === drill.me || ((r.yards || 0) < 4 && (r.touchdown === null || r.touchdown === undefined)),
     miss: (r) => `${Math.round(r.yards || 0)} yds: sprint to where the runner is going, not where he is`,

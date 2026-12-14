@@ -36,6 +36,7 @@ for (const [k, b] of Object.entries(by).sort((a, c) => c[1].n - a[1].n)) {
   console.log(`${k.padEnd(9)} ${((b.n / log.length) * 100).toFixed(1).padStart(5)}%  ${(b.closed ? b.yac / b.closed : 0).toFixed(2).padStart(5)}  ${med(b.all).toFixed(2).padStart(5)}  ${(b.closed ? b.post / b.closed : 0).toFixed(2).padStart(5)}  ${ang}`);
 }
 const all = log.filter((e) => e.yac != null);
+for (const [k, b] of Object.entries(by)) { const g = log.filter((e) => e.style === k).map((e) => e.gap).sort((a, c) => a - c); console.log(`gap ${k.padEnd(9)} median ${g[g.length >> 1].toFixed(2)} p90 ${g[Math.floor(g.length * 0.9)].toFixed(2)}`); }
 console.log(`all yac ${(all.reduce((a, e) => a + e.yac, 0) / (all.length || 1)).toFixed(2)} yd`);
 // EA10: yards after contact by the runner's build.
 for (const [lo, hi, nm] of [[0, 0.25, 'slim'], [0.25, 0.5, 'mid'], [0.5, 2, 'big']]) { const g = all.filter((e) => e.bulk >= lo && e.bulk < hi); console.log(`yac ${nm.padEnd(4)} ${(g.reduce((a, e) => a + e.yac, 0) / (g.length || 1)).toFixed(2)} yd (${g.length})`); }

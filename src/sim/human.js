@@ -1,11 +1,12 @@
 import { lateral, lateralTarget } from './tricks.js';
 import { startThrow } from './passing.js';
 import { startMove } from './tackling.js';
-import { passRushMove } from './blocking.js';
+import { passRushMove, userBlockMove, blowUpBlocker } from './blocking.js';
 import { dynamicKickoff } from './kicking.js';
 
 const BULLET_HOLD = 0.17; // seconds held before a press becomes a bullet pass
 const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
+const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = pump fake
 
 /**
  * Apply the human controller to the player they control. AI has already set a desired
@@ -43,6 +44,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
       if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
     }
+    // LB: defensive assist (the AI plays him while it's held).
+    if (inp.down.LB && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) { sx = sz = mag = 0; }
+  } else if (inp.pressed.B && sim.lockId < 0 && sim.state === 'live' && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) {
+    // Offense B (not the ball carrier): switch to the man with the ball, or the one the pass is going to / nearest the ball.
+    const b = sim.ball, held = b.state === 'held' ? sim.players[b.carrier] : null;
+    let next = held && held.team === p.team ? held : b.state === 'air' && b.intended != null ? sim.players[b.intended] : null;
+    if (!next || next === p) {
+      const at = b.state === 'air' && b.target ? b.target : b;
+      next = sim.players.filter((q) => q.team === p.team && q !== p && q.state === 'active' && q.slot !== 'QB').sort((a, c) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(c.x - at.x, c.z - at.z))[0];
+    }
+    if (next && next !== p && next.team === p.team && !(b.state === 'held' && b.carrier === next.id && next.slot === 'QB' && !sim.passThrown)) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
   }
   p.userActive = mag > 0.2;
   if (p.state !== 'active') return;
@@ -113,6 +125,21 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
 
   const b = sim.ball;
   const hasBall = b.state === 'held' && b.carrier === p.id;
+  // LT without the ball: strafe (face the ball / the runner while moving, a little slower).
+  const strafe = inp.lt > 0.5 && !hasBall && !p.engagement && p.userActive && p.task?.type !== 'qb_pass' && !releaseWindow(sim, p);
+  if (strafe) {
+    const c = sim.carrier();
+    const at = b.state === 'air' && b.target ? b.target : c && c.id !== p.id ? c : b;
+    p.face = { x: at.x, z: at.z }; p.strafing = true;
+    p.desired.x *= 0.8; p.desired.z *= 0.8;
+  } else if (p.strafing) { p.strafing = false; p.face = null; }
+  if (releaseWindow(sim, p)) releaseMove(sim, p, inp);
+  // Blocking: RT = effort (drive harder), RS up = aggressive impact block, RS down = cut block.
+  if (onOffense && p.engagement?.b === p) {
+    if (inp.rt > 0.5) p.userPush = Math.min(1.35, p.userPush * 1.35 + 0.2);
+    if (inp.flick.up) userBlockMove(sim, p, 'impact');
+    else if (inp.flick.down) userBlockMove(sim, p, 'cut');
+  }
   const isPasser = hasBall && (p.slot === 'QB' || p.trickPasser) && p.team === sim.offIdx && !sim.passThrown && !sim.qbCrossed && sim.offPlay.type === 'pass' && sim.possTeam === sim.offIdx;
 
   if (isPasser && b.state === 'held') {
@@ -124,9 +151,9 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     return;
   }
   if (onOffense) {
-    // Ball in the air to my receiver: pick a catch type (A secure / possession, X run after catch, Y aggressive).
+    // Ball in the air to my receiver: pick a catch type (A possession, X run after catch, Y aggressive, LB spectacular).
     if (b.state === 'air' && b.intended === p.id) {
-      const type = inp.pressed.Y ? 'aggressive' : inp.pressed.X ? 'rac' : inp.pressed.A || inp.pressed.B ? 'possession' : null;
+      const type = inp.pressed.Y ? 'aggressive' : inp.pressed.X ? 'rac' : inp.pressed.A ? 'possession' : inp.pressed.LB ? 'spectacular' : null;
       if (type) b.ctAt = b.t; // II2: when it was pressed (a press in the last half second is timed)
       if (type && b.catchType !== type) { b.catchType = type; sim.emit('catchType', { player: p.id, kind: type }); }
     }
@@ -136,59 +163,103 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
 }
 
 function handlePassing(sim, qb, inp) {
-  const st = sim._passBtn || (sim._passBtn = { btn: null, t0: 0 });
+  const st = sim._passBtn || (sim._passBtn = { btn: null, t0: 0, tap: null, tapT: 0 });
   if (inp.pressed.RS) { startThrow(sim, qb, null, 'throwaway'); return; }
-  if (inp.pressed.LS && !st.btn) { pumpFake(sim, qb); return; }
+  const cam = sim.camDir;
+  // LT + RS flick: playmaker (the receivers break toward that side while he extends the play). RT + RS: QB special moves.
+  const fl = inp.flick;
+  if (inp.lt > 0.5 && (fl.left || fl.right || fl.up || fl.down || fl.upLeft || fl.upRight || fl.downLeft || fl.downRight)) {
+    const sx = (fl.left || fl.upLeft || fl.downLeft ? -1 : fl.right || fl.upRight || fl.downRight ? 1 : 0), sy = (fl.up || fl.upLeft || fl.upRight ? -1 : fl.down || fl.downLeft || fl.downRight ? 1 : 0);
+    const n = Math.hypot(sx, sy) || 1;
+    sim.playmaker = { x: -sy * cam / n, z: sx * cam / n, t: sim.t };
+    sim.emit('playmaker', { qb: qb.id });
+  } else if (inp.rt > 0.5) stickMove(sim, qb, inp, cam);
+  // A tap waits a beat: a second tap of the same button is a pump fake, otherwise the lob goes.
+  if (st.tap) {
+    if (inp.pressed[st.tap]) { st.tap = null; pumpFake(sim, qb); return; }
+    if (sim.t - st.tapT < DOUBLE_TAP) return;
+    const btn = st.tap; st.tap = null;
+    throwTo(sim, qb, inp, btn, 'lob');
+    return;
+  }
   for (const btn of RECEIVER_BUTTONS) {
     if (inp.pressed[btn] && sim.icons[btn] !== undefined && !st.btn) { st.btn = btn; st.t0 = sim.t; }
   }
   if (!st.btn) return;
   const held = sim.t - st.t0;
-  const released = !inp.down[st.btn];
-  if (released || held >= BULLET_HOLD) {
-    const rec = sim.players[sim.icons[st.btn]];
-    const kind = held >= BULLET_HOLD ? 'bullet' : 'lob';
-    const cam = sim.camDir;
-    const lead = Math.hypot(inp.lx, inp.ly) > 0.3 ? { x: -inp.ly * cam * 3, z: inp.lx * cam * 3 } : null;
-    // Placement: hold LB for a high pass (over underneath defenders), LT for a low one (away from them).
-    const place = inp.down.LB ? 'high' : inp.lt > 0.5 ? 'low' : null;
-    if (startThrow(sim, qb, rec, kind, lead, place)) {
-      if (sim.lockId < 0) {
-        sim.controlledId = rec.id; // follow the receiver once the ball is out (not in career mode)
-        const m = Math.hypot(inp.lx, inp.ly);
-        if (m > 0.25) sim._stickLatch = { id: rec.id, x: -inp.ly * cam / m, z: inp.lx * cam / m }; // EL1
-      }
-      sim.emit('userThrow', { kind, btn: st.btn });
+  if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet'); st.btn = null; }
+  else if (!inp.down[st.btn]) { st.tap = st.btn; st.tapT = sim.t; st.btn = null; }
+}
+
+function throwTo(sim, qb, inp, btn, kind) {
+  const rec = sim.players[sim.icons[btn]];
+  if (!rec) return;
+  const cam = sim.camDir, m = Math.hypot(inp.lx, inp.ly);
+  // The left stick leads him (LT = free form: further, any direction); LB = high, the stick pulled back = low.
+  const reach = inp.lt > 0.5 ? 5 : 3;
+  const lead = m > 0.3 ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
+  const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
+  if (startThrow(sim, qb, rec, kind, lead, place)) {
+    if (sim.lockId < 0) {
+      sim.controlledId = rec.id; // follow the receiver once the ball is out (not in career mode)
+      if (m > 0.25) sim._stickLatch = { id: rec.id, x: -inp.ly * cam / m, z: inp.lx * cam / m }; // EL1
     }
-    st.btn = null;
+    sim.emit('userThrow', { kind, btn });
   }
+}
+
+/** A player-locked receiver in the first 0.6 s after the snap: release moves against a jam. */
+function releaseWindow(sim, p) {
+  return sim.lockId === p.id && p.task?.type === 'route' && sim.state === 'live' && sim.t < 0.6;
+}
+
+function releaseMove(sim, p, inp) {
+  const fl = inp.flick;
+  const kind = inp.lt > 0.5 && !p._rel ? 'footfire' : inp.rt > 0.5 && !p._rel ? 'justgo' : inp.pressed.A ? 'conservative'
+    : fl.left || fl.right || fl.up || fl.down || fl.upLeft || fl.upRight || fl.downLeft || fl.downRight ? 'hopstep' : null;
+  if (!kind || p._rel) return;
+  p._rel = kind;
+  sim.emit('release', { player: p.id, kind });
+  if (!(p.speedCap < 1 && (p.recoverAt || 0) > sim.t)) return; // not jammed: nothing to beat
+  const agi = sim.R(p, 'agility'), rte = sim.R(p, 'routeRunning');
+  const win = kind === 'conservative' ? 1 : kind === 'justgo' ? 0.3 + (sim.R(p, 'speed') - 75) * 0.01 : kind === 'footfire' ? 0.35 + (agi - 75) * 0.01 : 0.4 + (agi + rte - 150) * 0.006;
+  if (kind === 'conservative') p.recoverAt = sim.t + (p.recoverAt - sim.t) * 0.6;
+  else if (sim.rng.next() < Math.max(0.1, Math.min(0.8, win))) { p.speedCap = 1; p.recoverAt = 0; }
 }
 
 function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   p.protect = !!inp.down.RB;
-  taunt(sim, p, inp, dt);
-  // RS click: switch the ball to the other arm (keep it away from the closest defender).
-  if (inp.pressed.RS) { p.ballArm = -(p.ballArm || 1); p.armLocked = true; sim.emit('switchArm', { player: p.id, arm: p.ballArm }); }
+  // LT + RT + A: celebrate on the way in (high step, ball held out) until LT comes off.
+  const celebrate = inp.lt > 0.5 && inp.rt > 0.5 && inp.pressed.A;
+  taunt(sim, p, inp, dt, celebrate);
+  if (celebrate) return;
   if (p.task?.option && inp.pressed.LB && sim.pitchOption()) return; // speed option pitch
-  // LB: lateral to the best teammate level with or behind you (last-gasp plays, hook and ladders).
+  // LB: pitch / lateral to the best teammate level with or behind you (last-gasp plays, hook and ladders).
   if (inp.pressed.LB && !p.task?.option) { const to = lateralTarget(sim, p); if (to && lateral(sim, p, to, 'run')) return; }
-  const isQB = p.slot === 'QB';
+  // LT + RS up: effort reach (stretch the ball out for the line / the goal line as he goes down).
+  if (inp.lt > 0.5 && inp.flick.up) { p.reachT = sim.t; sim.emit('effortReach', { player: p.id }); return; }
   if (inp.pressed.A) startMove(sim, p, 'stiffarm');
   else if (inp.pressed.B) startMove(sim, p, 'spin');
-  else if (inp.pressed.X && !isQB) startMove(sim, p, 'dive');
-  else if (isQB && (inp.pressed.X || p.slidePend)) {
-    // QB: a short tap of X slides (gives himself up, spotted where the slide starts); holding X dives for the yards.
+  else if (inp.pressed.X || p.slidePend) {
+    // X: a tap slides (a QB) / gives himself up (anyone else), spotted where it starts; holding it dives for the yards.
     p.slidePend = true;
     if (!inp.down.X) { p.slidePend = false; startMove(sim, p, 'slide'); }
     else if (inp.held.X >= 0.22) { p.slidePend = false; startMove(sim, p, 'dive'); }
   }
   else if (inp.pressed.Y) startMove(sim, p, 'hurdle');
-  else if (inp.flick.up) startMove(sim, p, 'truck');
-  else if (inp.flick.down) startMove(sim, p, 'stopgo');
-  else if (inp.flick.left || inp.flick.right) {
+  else stickMove(sim, p, inp, cam);
+}
+
+/** Right-stick moves with the ball: up truck, down dead leg, left / right juke, a half turn spin. */
+function stickMove(sim, p, inp, cam) {
+  const fl = inp.flick;
+  if (fl.spinL || fl.spinR) startMove(sim, p, 'spin');
+  else if (fl.up) startMove(sim, p, 'truck');
+  else if (fl.down) startMove(sim, p, 'stopgo'); // the dead leg
+  else if (fl.left || fl.right) {
     // Juke toward the screen side the stick was flicked. Juke side vector is (-fz, fx) * dir;
     // screen right in world space is (0, cam).
-    const want = inp.flick.right ? 1 : -1;
+    const want = fl.right ? 1 : -1;
     const fx = Math.cos(p.facing);
     const dir = Math.abs(fx) > 0.3 ? Math.sign(fx * cam) * want : want;
     startMove(sim, p, 'juke', dir || want);
@@ -202,37 +273,41 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
 }
 
 function handleDefense(sim, p, inp) {
-  const b = sim.ball;
+  const b = sim.ball, fl = inp.flick;
   if (p.engagement && p.engagement.d === p) {
-    // JG1: a button move goes on release, or charged (+0.08) once it has been held 0.4 s; stick flicks go at once.
-    const BTN = { A: 'bull', X: 'swim', Y: 'spin' };
-    for (const k in BTN) if (inp.pressed[k]) p._rh = { k, t: sim.t };
+    // Engaged: A disengage (on release, or charged +0.08 once held 0.4 s), Y hands up to bat the throw, and the right stick:
+    // up bull rush, up-left / up-right club, left / right rip, a half turn spin, down-left / down-right swim, down long arm.
+    if (inp.pressed.Y) { p.batHands = sim.t; }
+    if (inp.pressed.A) p._rh = { k: 'A', t: sim.t };
     const h = p._rh;
-    if (h && (inp.released[h.k] || !inp.down[h.k] || sim.t - h.t >= 0.4)) { p._rh = null; passRushMove(sim, p, BTN[h.k], sim.t - h.t >= 0.4 ? 0.08 : 0); }
-    else if (inp.flick.up) passRushMove(sim, p, 'bull');
-    else if (inp.flick.left) passRushMove(sim, p, 'swim');
-    else if (inp.flick.right) passRushMove(sim, p, 'spin');
-    else if (inp.flick.down) passRushMove(sim, p, 'rip');
+    if (h && (inp.released.A || !inp.down.A || sim.t - h.t >= 0.4)) { p._rh = null; passRushMove(sim, p, 'disengage', sim.t - h.t >= 0.4 ? 0.08 : 0); }
+    else if (fl.spinL || fl.spinR) passRushMove(sim, p, 'spin');
+    else if (fl.up) passRushMove(sim, p, 'bull');
+    else if (fl.upLeft || fl.upRight) passRushMove(sim, p, 'club');
+    else if (fl.left || fl.right) passRushMove(sim, p, 'rip');
+    else if (fl.downLeft || fl.downRight) passRushMove(sim, p, 'swim');
+    else if (fl.down) passRushMove(sim, p, 'longarm');
     return;
   }
   p._rh = null;
-  if (inp.pressed.A && b.state === 'air') {
-    b.swatT?.set(p.id, sim.t);
-    p.anim = 'swat'; p.animT = 0;
-  }
-  if (inp.pressed.Y && b.state === 'loose') p.scoopT = sim.t; // JG6: Y at a loose ball = scoop it up on the run
-  // Y with the ball in the air: go up for the interception (more picks when close, but a miss leaves the catch open).
-  if (inp.pressed.Y && b.state === 'air') {
-    b.pickT?.set(p.id, sim.t);
-    p.anim = 'swat'; p.animT = 0;
+  // Ball in the air: X swat, A play the receiver (hit him as it arrives), Y ball hawk (go for the pick).
+  if (b.state === 'air') {
+    if (inp.pressed.X || inp.pressed.A) { b.swatT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
+    else if (inp.pressed.Y) { b.pickT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
     return;
   }
   const c = sim.carrier();
+  const runner = c && c.team !== p.team && !(c.task?.type === 'qb_pass' && !sim.passThrown) ? c : null;
   const faceCarrier = () => {
     const bl = sim.ball.state === 'loose' ? sim.ball : null; // II6: a dive at a loose ball goes at the ball
     if (bl && Math.hypot(bl.x - p.x, bl.z - p.z) < 4) p.facing = Math.atan2(bl.z - p.z, bl.x - p.x);
     else if (c && Math.hypot(c.x - p.x, c.z - p.z) < 5) p.facing = Math.atan2(c.z - p.z, c.x - p.x);
   };
+  if (inp.pressed.A) {
+    // A: breakdown tackle on a runner (under control, surer); before the throw, A (with the stick) chucks the receiver in front of him.
+    if (runner) { p.breakdownT = sim.t; sim.emit('breakdown', { player: p.id }); }
+    else if (!sim.passThrown) chuck(sim, p);
+  }
   if (inp.pressed.X) {
     faceCarrier();
     if (startMove(sim, p, 'tackle_dive') && c) {
@@ -241,19 +316,39 @@ function handleDefense(sim, p, inp) {
       p.move.early = gap > 2.2;
     }
   }
-  else if (inp.pressed.Y) startMove(sim, p, 'strip');
-  else if (inp.flick.up) {
+  else if (inp.pressed.RB) startMove(sim, p, 'strip');
+  else if (fl.up || fl.down) {
+    // RS up: hit stick; RS down: cut stick (the same hit, at the legs).
     faceCarrier();
     if (startMove(sim, p, 'hitstick') && c) { // DH3: the same timing window as the dive, a step closer (attemptTackle reads it)
+      p.move.low = !!fl.down;
       const gap = Math.hypot(c.x - p.x, c.z - p.z);
       p.move.timed = gap >= 0.6 && gap <= 1.2 && Math.cos(p.facing) * (c.x - p.x) + Math.sin(p.facing) * (c.z - p.z) > 0;
       p.move.early = gap > 2;
     }
   }
+  else if (fl.left || fl.right || fl.upLeft || fl.upRight || fl.downLeft || fl.downRight || fl.spinL || fl.spinR) blowUpBlocker(sim, p);
+}
+
+/** Coverage A: a jam on the receiver within reach before the throw (strength + coverage vs strength + route running). */
+function chuck(sim, p) {
+  if ((p.chuckCd || 0) > sim.t) return;
+  let r = null, best = 1.6;
+  for (const o of sim.players) {
+    if (o.team === p.team || o.task?.type !== 'route' || o.state !== 'active') continue;
+    const d = Math.hypot(o.x - p.x, o.z - p.z);
+    if (d < best) { best = d; r = o; }
+  }
+  if (!r) return;
+  p.chuckCd = sim.t + 1;
+  p.anim = 'shove'; p.animT = 0;
+  const edge = (sim.R(p, 'strength') + sim.R(p, 'coverage') - sim.R(r, 'strength') - sim.R(r, 'routeRunning')) * 0.006;
+  if (sim.rng.next() < Math.max(0.2, Math.min(0.8, 0.5 + edge))) { r.speedCap = Math.min(r.speedCap, 0.45); r.recoverAt = sim.t + 0.4; sim.emit('chuck', { player: p.id, receiver: r.id }); }
+  else { p.speedCap = 0.5; p.recoverAt = sim.t + 0.4; }
 }
 
 /**
- * Pump fake (LS click): the QB shows a throw toward his first open read. Defenders in coverage may bite
+ * Pump fake (double tap of a receiver button): the QB shows a throw toward his first open read. Defenders in coverage may bite
  * (freeze for a moment): better awareness bites less. Once per 0.8 s.
  */
 export function pumpFake(sim, qb) {
@@ -271,13 +366,13 @@ export function pumpFake(sim, qb) {
 }
 
 /**
- * Taunting (UPDATE 5.4): hold LT with the ball (not the QB still in the pocket) to high-step / hold the ball out on the
+ * Taunting (UPDATE 5.4; LT + RT + A since Dec 2026, kept while LT is held): with the ball (not the QB still in the pocket) to high-step / hold the ball out on the
  * way in. A little slower, and the ball is loose: a defender closing in can knock it out (much likelier the closer he is),
  * and even in space it can slip. Render: the ball arm held out, players.js `taunt`.
  */
-function taunt(sim, p, inp, dt) {
+function taunt(sim, p, inp, dt, start) {
   // Only once he's 3+ yds past the line (LT also keeps a read option / pulls an RPO at the mesh).
-  const want = inp.lt > 0.5 && p.state === 'active' && !p.move && !(p.task?.type === 'qb_pass' && !sim.passThrown) && (p.x - sim.losX) * sim.teamDir(p.team) > 3;
+  const want = inp.lt > 0.5 && (start || p.taunting) && p.state === 'active' && !p.move && !(p.task?.type === 'qb_pass' && !sim.passThrown) && (p.x - sim.losX) * sim.teamDir(p.team) > 3;
   if (!want) { if (p.taunting) { p.taunting = false; } return; }
   if (!p.taunting) { p.taunting = true; sim.emit('taunt', { player: p.id }); }
   p.speedCap = Math.min(p.speedCap, 0.84);

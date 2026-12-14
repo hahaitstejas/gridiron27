@@ -9,14 +9,15 @@ export const MEASURE_YDS = 0.18; // how close to the line to gain a spot must be
 /** Both triggers held (one of them just pressed): the timeout shortcut. Bumpers page the play-call screen, so not them. */
 export const bothTriggers = (f) => f.down?.LT && f.down?.RT && (f.pressed.LT || f.pressed.RT);
 import { addFoul } from '../sim/fouls.js';
-import { STEP } from '../core/constants.js';
+import { STEP, HALF_WIDTH } from '../core/constants.js';
+import { clamp } from '../core/math.js';
 import { PlaySim } from '../sim/play.js';
 import { Match, playStatLines, yardLineText } from './match.js';
 import { newEnergy, applyPlayFatigue, restAll, energyOf } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
 import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
 import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHALLENGE_T, REVIEW_T } from './review.js';
-import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS } from './audibles.js';
+import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
@@ -455,6 +456,10 @@ export class GameSession {
       lastGasp: m.phase === 'scrimmage' && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession] && m.score[1 - m.possession] - m.score[m.possession] <= 8)) && m.clock <= 6,
     });
     if (this.lock !== null) this.lockOn(this.sim);
+    else if (this.userLock) { // LS twice at the line: stay on that player every snap he's on the field
+      const me = this.sim.players.find((p) => p.rid === this.userLock.rid && p.team === this.userLock.team);
+      if (me && !this.sim.isKick) { this.sim.lockId = me.id; this.sim.withHuman(me.team, () => { this.sim.controlledId = me.id; }); }
+    }
     if (this.drill) drillControl(this.sim, this.drill);
     // Return schemes (kickoffs: wall left / middle / right; punts: block / return / safe). The CPU picks by situation;
     // a human receiving team changes it at the line (X / Y / B).
@@ -500,6 +505,8 @@ export class GameSession {
   snap() {
     const m = this.match;
     const sim = this.sim;
+    // Offense: a man picked with B before the snap hands control back to the QB (unless he's player-locked).
+    if (!sim.isKick && sim.lockId < 0) for (const t of this.humanTeams) if (t === this.offTeam) sim.withHuman(t, () => { const qb = sim.offense().find((p) => p.slot === 'QB'); if (qb) sim.controlledId = qb.id; });
     this.ndDef = false; // the no-huddle defense's last chance to change has passed
     if (sim.offPlay.trick || sim.offPlay.fake) { const k = `${m.possession}:${sim.offPlay.id}`; this.tricksRun[k] = (this.tricksRun[k] || 0) + 1; }
     // JH4: each defense's blitz rate this game (the CPU offense answers a blitz-heavy one with screens)
@@ -603,11 +610,22 @@ export class GameSession {
   openAudible(mode, team = this.humanTeam) {
     if (this.drill) return; // drills: no audibles / hot routes (the rep is the play the drill or you called)
     const humanOff = this.offTeam === team;
-    if (mode === 'menu') {
-      const options = humanOff ? offenseAudibles(this.sim.offPlay) : defenseAudibles(this.sim.defPlay);
-      if (options.length) this.audible = { mode, options, team };
+    if (mode === 'menu' || mode === 'dmenu') {
+      // Offense X: audibles. Defense Y (menu): coverage audibles; defense X (dmenu): the other plays in this formation.
+      const options = humanOff ? offenseAudibles(this.sim.offPlay) : mode === 'dmenu' ? defenseFormationAudibles(this.sim.defPlay) : defenseAudibles(this.sim.defPlay);
+      if (options.length) this.audible = { mode: 'menu', options, team, title: !humanOff && mode === 'menu' ? 'Coverage audible' : null };
     } else if (mode === 'adjust') {
       this.audible = { mode, options: COVERAGE_CALLS, team };
+    } else if (mode === 'global') {
+      this.audible = { mode: 'adjust', options: GLOBAL_CALLS, team, title: 'Global coverage' };
+    } else if (mode === 'keys') {
+      this.audible = { mode: 'adjust', options: KEY_CALLS, team, title: 'Defensive keys' };
+    } else if (mode === 'custom') {
+      this.audible = humanOff ? { mode: 'preplay', options: [{ btn: 'A', key: 'flip', label: 'Flip the play' }], team, title: 'Custom adjustments' }
+        : { mode: 'adjust', options: CUSTOM_CALLS, team, title: 'Custom adjustments' };
+    } else if (mode === 'preplay') {
+      this.audible = humanOff ? { mode, options: [{ btn: 'A', key: 'spike', label: 'Spike the ball' }], team, title: 'Pre-play' }
+        : { mode: 'adjust', options: DEF_PREPLAY, team, title: 'Pre-play' };
     } else if (mode === 'front') {
       this.audible = { mode: 'adjust', options: FRONT_CALLS, team, title: 'Front' };
     } else if (mode === 'protect') {
@@ -635,10 +653,20 @@ export class GameSession {
     const humanOff = this.offTeam === a.team;
     if (input.pressed.LB || input.pressed.View) { this.closeAudible(); return; }
     if (a.mode === 'subs') { this.subsInput(a, input); return; }
+    if (a.mode === 'preplay') { // offense: spike / flip the play
+      const opt = a.options.find((o) => input.pressed[o.btn]);
+      if (!opt) return;
+      this.audible = null;
+      if (opt.key === 'spike') { this.spike(); return; }
+      const flip = offenseAudibles(this.sim.offPlay).find((o) => o.label === 'Flip play');
+      if (flip) { this.choice.off = flip.play; this.rebuildPresnap(); this.emit('audible', { label: 'Flip play', play: flip.play.name, side: 'offense' }); }
+      return;
+    }
     if (a.mode === 'adjust') {
       const opt = a.options.find((o) => input.pressed[o.btn]);
       if (!opt) return;
-      this.defAdj = opt.key === 'reset' && !a.title ? null : { ...this.defAdj, ...opt.set };
+      if (opt.sub) { this.audible = { mode: 'adjust', options: opt.sub, team: a.team, title: opt.title }; return; }
+      this.defAdj = opt.set === null ? null : { ...this.defAdj, ...opt.set };
       this.audible = null;
       this.rebuildPresnap();
       this.emit('audible', { label: opt.label.replace(/ \(.*\)$/, ''), play: a.title || 'Coverage', side: 'defense' });
@@ -759,7 +787,47 @@ export class GameSession {
     return at - this.presnapT;
   }
 
-  /** Re-line up after an audible without restarting the CPU's snap count. */
+  /**
+   * The rest of the owner's pre-snap layout (one team's frame): offense B picks the man to control (the QB, then each
+   * receiver / back), holding the left stick sideways sends that man in motion; LS clicked twice locks the camera and
+   * control on your man (again to unlock); defense RS left / right shifts your man's group (the line or the backers) a yard.
+   */
+  presnapControls(team, f, dt) {
+    const sim = this.sim, off = team === this.offTeam, scrim = this.match.phase === 'scrimmage';
+    const me = () => sim.withHuman(team, () => sim.players[sim.controlledId]);
+    if (off && scrim && f.pressed.B && this.lock === null) {
+      const list = [sim.offense().find((p) => p.slot === 'QB'), ...sim.motionCandidates()].filter(Boolean);
+      const i = list.indexOf(me());
+      if (list.length) sim.withHuman(team, () => { sim.controlledId = list[(i + 1) % list.length].id; });
+    }
+    const p = me();
+    const mh = (this._mHold ||= [0, 0]);
+    if (off && scrim && p && p.slot !== 'QB' && !sim.motion && Math.abs(f.lx) > 0.6 && sim.motionCandidates().includes(p)) {
+      if ((mh[team] += dt) >= 0.25) {
+        mh[team] = 0;
+        const side = p.z - sim.ballZ;
+        const across = Math.abs(side) < 1 || Math.sign(f.lx * sim.camDir) !== Math.sign(side);
+        if (sim.startMotion(p.id, across)) this.emit('motion', { slot: p.slot, player: p.name });
+      }
+    } else mh[team] = 0;
+    if (f.pressed.LS && this.lock === null && !this.twoPlayer) {
+      const lc = (this._lsClick ||= [-9, -9]);
+      if (this.presnapT - lc[team] < 0.45 && p) {
+        lc[team] = -9;
+        this.userLock = this.userLock?.rid === p.rid ? null : { team, rid: p.rid };
+        sim.lockId = this.userLock ? p.id : -1;
+        this.emit('playerLock', { on: !!this.userLock, player: p.name });
+      } else lc[team] = this.presnapT;
+    }
+    if (!off && scrim && p && (f.flick.left || f.flick.right)) {
+      const dl = /E$|DT|NT/.test(p.slot) && !/LB/.test(p.slot);
+      const group = sim.defense().filter((q) => (dl ? /E$|DT|NT/.test(q.slot) && !/LB/.test(q.slot) : /LB/.test(q.slot)));
+      const dz = (f.flick.right ? 1 : -1) * sim.camDir;
+      for (const q of group) { q.z = q.pz = q.alignZ = clamp(q.z + dz, -HALF_WIDTH + 1, HALF_WIDTH - 1); q.alignX = q.x; }
+      this.emit('audible', { label: `${dl ? 'Line' : 'Linebackers'} shift ${f.flick.right ? 'right' : 'left'}`, play: 'Shift', side: 'defense' });
+    }
+  }
+
   /** The bench for a man on the field: healthy players at his position not on the field, best first (by depth chart, then overall). */
   subsFor(team, row) {
     const t = this.teams[team];
@@ -849,14 +917,20 @@ export class GameSession {
       for (const [team, f] of [[off, offIn], [def, defIn]]) {
         if (!f || sim.isKick || !this.calls(team)) continue;
         const scrim = this.match.phase === 'scrimmage';
-        const mode = f.pressed.X ? 'menu'
-          : team === off && scrim && f.pressed.Y ? 'hot'
-            : team === off && scrim && f.pressed.RB && !sim.motion ? 'motion'
-              : team === def && f.pressed.LB ? 'adjust'
-                : team === off && scrim && f.pressed.LB ? 'protect'
-                  : team === def && scrim && f.pressed.RB ? 'front'
-                : team === def && scrim && f.pressed.Y ? 'dhot'
-                  : scrim && f.pressed.Down ? 'subs' : null;
+        // The owner's layout. Offense: X audible, Y hot route, LT protection, LB custom adjustments, RS click pre-play menu.
+        // Defense: X audible, Y coverage audibles, A hot route, LT global coverage, RB keys, LB custom adjustments, RS pre-play.
+        // Both: D-pad ▶ substitutions.
+        const o = team === off;
+        const mode = f.pressed.X ? (o ? 'menu' : 'dmenu')
+          : o && scrim && f.pressed.Y ? 'hot'
+            : o && scrim && f.pressed.LT && !bothTriggers(f) ? 'protect'
+              : !o && f.pressed.Y ? 'menu'
+                : !o && scrim && f.pressed.A ? 'dhot'
+                  : !o && f.pressed.LT && !bothTriggers(f) ? 'global'
+                    : !o && scrim && f.pressed.RB ? 'keys'
+                      : f.pressed.LB ? 'custom'
+                        : f.pressed.RS ? 'preplay'
+                          : scrim && f.pressed.Right ? 'subs' : null;
         if (mode) {
           this.openAudible(mode, team);
           this.sim.tick(dt, null);
@@ -877,9 +951,9 @@ export class GameSession {
           this.emit('audible', { label, play: 'Return', side: 'defense' });
         }
       }
-      if (offIn?.pressed.B && this.calls(off) && this.spike()) { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
+      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.isKick) this.presnapControls(team, f, dt);
       const lineup = this.fast || sim.isKick ? 0 : LINEUP_T; // players still running to the line: wait for them
-      if (offIn?.pressed.LT && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
+      if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
       if (sim.offPlay.push && !sim.isKick && this.calls(off) && this.isHuman(off)) {
         sim.pushPre = (sim.pushPre || 0) + dt;

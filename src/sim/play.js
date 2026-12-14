@@ -1052,7 +1052,9 @@ export class PlaySim {
       const toLine = c.team === this.offIdx && this.firstDownX != null ? (this.firstDownX - c.x) * td : -1;
       // KA6: a man hitting him from the side ties up the ball arm: he gets it out less often
       const side = tackler && tackler !== c ? Math.abs(-Math.sin(c.facing) * (c.x - tackler.x) + Math.cos(c.facing) * (c.z - tackler.z)) / (Math.hypot(c.x - tackler.x, c.z - tackler.z) || 1) : 0;
-      if (((toGoal > 0 && toGoal < 2.2) || (toLine > 0 && toLine < 1.8)) && Math.abs(c.z) < HALF_WIDTH - 0.8) c.reachOut = this.rng.next() < (side > 0.7 ? 0.4 : 0.75);
+      // LT + RS up (a human's effort reach, the last 1.2 s): he stretches it out wherever he goes down.
+      if (c.reachT != null && this.t - c.reachT < 1.2) c.reachOut = true;
+      else if (((toGoal > 0 && toGoal < 2.2) || (toLine > 0 && toLine < 1.8)) && Math.abs(c.z) < HALF_WIDTH - 0.8) c.reachOut = this.rng.next() < (side > 0.7 ? 0.4 : 0.75);
     }
     this.stats.tackler = tackler ? tackler.id : null;
     this.emit('tackle', { player: c.id, tackler: tackler?.id, power });

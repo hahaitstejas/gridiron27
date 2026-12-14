@@ -287,7 +287,11 @@ export function attemptTackle(sim, d, c, air) {
   // Hit stick: high risk, high reward. Lead with the shoulder instead of wrapping up: more whiffs, but the ones
   // that land are big hits that jar the ball loose.
   const stick = moveActive(d, 'hitstick');
-  if (stick) { p -= 0.16 - (sim.R(d, 'hitPower') - 70) * 0.002; bigHit = true; }
+  // Cut stick (RS down): the same hit at the legs: fewer whiffs, no big hit, he goes down low.
+  if (stick) { const low = d.move?.low; p -= (low ? 0.1 : 0.16) - (sim.R(d, 'hitPower') - 70) * 0.002; bigHit = !low; }
+  // Breakdown tackle (A): under control, wrap and bring him down: surer, never a big hit.
+  const brk = d.breakdownT != null && sim.t - d.breakdownT < 0.9;
+  if (brk) p += 0.08;
   if (moveActive(d, 'strip')) p -= 0.12;
   // Gang tackling.
   for (const o of sim.players) {
@@ -310,12 +314,12 @@ export function attemptTackle(sim, d, c, air) {
   }
   if (enf && tRoll < p && tRoll >= p - enf) sim.emit('trait', { player: d.id, trait: 'enforcer' });
   if (bru && tRoll >= p && tRoll < p + bru) sim.emit('trait', { player: c.id, trait: 'bruiser' });
-  if (enf && !bigHit && cSpeedHit(c, d) > 6) bigHit = true;
+  if (enf && !bigHit && !brk && cSpeedHit(c, d) > 6) bigHit = true;
 
   if (tRoll < p) {
     const power = Math.hypot(c.vx - d.vx, c.vz - d.vz) / 10 + (bigHit ? 0.6 : 0);
     // GI1: a human hit stick from behind goes for the ball (counts as a strip).
-    const o = { bigHit, stick, front, rx, rz, power, strip: moveActive(d, 'strip') || (stick && front < -0.3 && sim.isHumanControlled(d)), dive: moveActive(d, 'tackle_dive') };
+    const o = { bigHit: bigHit && !brk, stick, cut: stick && !!d.move?.low, front, rx, rz, power, strip: moveActive(d, 'strip') || (stick && front < -0.3 && sim.isHumanControlled(d)), dive: moveActive(d, 'tackle_dive') };
     if (d.move?.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     // One place picks how he goes down (tackleStyle.js, plan A0). Wrap-up and drive (A1): a tackle that isn't a big hit,
     // a dive or from behind at speed may become a wrap: the tackler hangs on and the runner churns forward for a beat

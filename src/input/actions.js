@@ -3,8 +3,13 @@ export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Men
 /** The controller buttons that can be swapped in Settings → Button Mapping (triggers stay analog, menus stay standard). */
 export const REMAPPABLE = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LS', 'RS'];
 
+// Right-stick gestures: the four flicks, the four diagonals and a half turn either way (spin).
+export const FLICKS = ['left', 'right', 'up', 'down', 'upLeft', 'upRight', 'downLeft', 'downRight', 'spinL', 'spinR'];
+const NO_FLICK = Object.fromEntries(FLICKS.map((k) => [k, false]));
+const SECTORS = ['up', 'upRight', 'right', 'downRight', 'down', 'downLeft', 'left', 'upLeft'];
+
 export function emptyFrame() {
-  const f = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: { left: false, right: false, up: false, down: false } };
+  const f = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: { ...NO_FLICK } };
   for (const b of BUTTONS) { f.down[b] = false; f.pressed[b] = false; f.released[b] = false; f.held[b] = 0; }
   return f;
 }
@@ -16,7 +21,7 @@ export function emptyFrame() {
 export class ControllerState {
   constructor() {
     this.frame = emptyFrame();
-    this.prevRs = { x: 0, y: 0 };
+    this.prevMag = 0; this.gest = null;
   }
   update(raw, dt) {
     const f = this.frame;
@@ -35,18 +40,26 @@ export class ControllerState {
       f.down[b] = now;
       f.held[b] = now ? f.held[b] + dt : 0;
     }
-    // Right-stick flicks (jukes, truck, hit stick, rush moves).
+    // Right-stick gestures: out of neutral past T, a flick goes on release or after 0.09 s (the direction then, so a two-key
+    // diagonal on the keyboard counts); a sweep of 120+ degrees first is a spin instead.
     const T = 0.65, R = 0.35;
-    const was = this.prevRs;
-    if (raw.rx > T && was.x <= R) f.flick.right = true;
-    if (raw.rx < -T && was.x >= -R) f.flick.left = true;
-    if (raw.ry < -T && was.y >= -R) f.flick.up = true;
-    if (raw.ry > T && was.y <= R) f.flick.down = true;
-    this.prevRs = { x: raw.rx, y: raw.ry };
+    const mag = Math.hypot(raw.rx, raw.ry), ang = Math.atan2(raw.rx, -raw.ry); // 0 = up, +pi/2 = right
+    let g = this.gest;
+    if (!g && mag > T && this.prevMag <= R) g = this.gest = { t: 0, a0: ang, a: ang, sweep: 0, done: false };
+    if (g) {
+      g.t += dt;
+      if (mag > R) { let d = ang - g.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.sweep += d; g.a = ang; }
+      const sector = (a) => SECTORS[(Math.round(a / (Math.PI / 4)) + 8) % 8];
+      if (!g.done && Math.abs(g.sweep) > 2.1) { f.flick[g.sweep > 0 ? 'spinR' : 'spinL'] = true; g.done = true; }
+      else if (!g.done && mag <= R) { f.flick[sector(g.a0)] = true; g.done = true; }
+      else if (!g.done && ((g.t >= 0.09 && Math.abs(g.sweep) < 0.45) || g.t >= 0.35)) { f.flick[sector(g.a)] = true; g.done = true; }
+      if (mag <= R) this.gest = null;
+    }
+    this.prevMag = mag;
   }
   consumeEdges() {
     const f = this.frame;
     for (const b of BUTTONS) { f.pressed[b] = false; f.released[b] = false; }
-    f.flick.left = f.flick.right = f.flick.up = f.flick.down = false;
+    for (const k of FLICKS) f.flick[k] = false;
   }
 }

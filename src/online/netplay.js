@@ -5,7 +5,7 @@
 // frames for it are in, so the two games can never drift apart (a slow connection stalls instead).
 // Transport: the game room (Supabase Realtime broadcast, online/backend.js openRoom) carries everything at first and the
 // WebRTC signaling; when a direct data channel opens, frames move to it (faster, no relay limits).
-import { BUTTONS, emptyFrame } from '../input/actions.js';
+import { BUTTONS, FLICKS, emptyFrame } from '../input/actions.js';
 import { STEP } from '../core/constants.js';
 
 export const DELAY = 8; // ticks of input delay (~133 ms)
@@ -22,7 +22,7 @@ export function encodeFrame(f) {
   if (!f) return null;
   let d = 0, p = 0, r = 0;
   BUTTONS.forEach((b, i) => { if (f.down[b]) d |= 1 << i; if (f.pressed[b]) p |= 1 << i; if (f.released[b]) r |= 1 << i; });
-  const fl = (f.flick.left ? 1 : 0) | (f.flick.right ? 2 : 0) | (f.flick.up ? 4 : 0) | (f.flick.down ? 8 : 0);
+  let fl = 0; FLICKS.forEach((k, i) => { if (f.flick[k]) fl |= 1 << i; });
   return [d, p, r, fl, q(f.lx), q(f.ly), q(f.rx), q(f.ry), q(f.lt), q(f.rt)];
 }
 
@@ -35,7 +35,7 @@ export function decodeFrame(a, prev) {
     f.down[b] = !!(d & (1 << i)); f.pressed[b] = !!(p & (1 << i)); f.released[b] = !!(r & (1 << i));
     f.held[b] = f.down[b] ? (prev?.held[b] || 0) + STEP : 0;
   });
-  f.flick.left = !!(fl & 1); f.flick.right = !!(fl & 2); f.flick.up = !!(fl & 4); f.flick.down = !!(fl & 8);
+  FLICKS.forEach((k, i) => { f.flick[k] = !!(fl & (1 << i)); });
   f.lx = lx / 100; f.ly = ly / 100; f.rx = rx / 100; f.ry = ry / 100; f.lt = lt / 100; f.rt = rt / 100;
   return f;
 }
@@ -139,7 +139,7 @@ export class Lockstep {
 }
 
 function stripEdges(f) {
-  const g = { ...f, pressed: {}, released: {}, flick: { left: false, right: false, up: false, down: false } };
+  const g = { ...f, pressed: {}, released: {}, flick: emptyFrame().flick };
   for (const b of BUTTONS) { g.pressed[b] = false; g.released[b] = false; }
   return g;
 }

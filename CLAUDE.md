@@ -49,6 +49,22 @@ calls, snaps, kicks), the pause menu and a full 1-minute-quarter CPU game; fails
 Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards; UPDATE 6.0: the Controls screen look, `.cr-*`, rows grouped by `GROUP`) show the attribution CC BY / CMU assets require; add a row there for any new asset that asks for credit.
 
 In-game: `H` pauses and opens the controls screen, `` ` `` toggles the FPS / draw-call overlay.
+Controller layout (Dec 14 2026, the owner's list, matched exactly; older notes below that name other buttons for these are out of date):
+at the line on offense A snap, B switch player (QB → receivers / backs; back to the QB at the snap unless locked), X audible, Y hot route,
+RB fake snap (hard count), LB custom adjustments (flip), LT protection, RT play art, hold LS sideways = motion the picked man, LS twice =
+player lock (`session.userLock` → `sim.lockId`), RS click pre-play menu (spike), D-pad ▲▼ camera zoom / ◀ coach vision (play art stays up)
+/ ▶ subs, View timeout. Defense: A hot route, B switch, X audible (other plays in the formation), Y coverage audibles, RB defensive keys
+(`KEY_CALLS`), LB custom adjustments (`CUSTOM_CALLS` → coverage / front sub-menus), LT global coverage (`GLOBAL_CALLS`), RS ←→ shifts your
+man's group (line or backers), RS click pre-play (reset). Passing: receivers A B X Y RB (tap lob, hold bullet, double tap = pump fake:
+a tap waits `DOUBLE_TAP` 0.2 s), LB high, stick pulled back low, LT free-form lead, LT + RS playmaker (`sim.playmaker` → scrambleDrill),
+RT + RS QB moves, RS click throw away. Ball in air: A possession / play receiver, X RAC / swat, Y aggressive / ball hawk, LB spectacular
+catch (`catchType 'spectacular'`) / defensive assist, B switch, LT strafe. Running: A stiff arm, B spin, X tap slide / give up (anyone),
+hold dive, Y hurdle, LB pitch, RB protect, RS ↑ truck, ↓ dead leg (`stopgo`), ←→ juke, rotate spin, LT + RS ↑ effort reach (`c.reachT`),
+LT + RT + A celebrate (the taunt). Blocking: RT effort, RS ↑ impact / ↓ cut block (`userBlockMove`). Defense engaged: A disengage, Y swat
+(`batHands`), RS ↑ bull, ↑◀▶ club, ←→ rip, rotate spin, ↓◀▶ swim, ↓ long arm. Pursuit: A breakdown tackle (`breakdownT`), X dive, RB strip,
+RS ↑ hit stick, ↓ cut stick (`move.low` → tackle style low), other flicks blow up a blocker (`blowUpBlocker`); coverage A chucks. RS
+gestures: input/actions.js `FLICKS` (8 directions on release / after 0.09 s, a 120+ deg sweep = spinL / spinR; tests/gestures.test.js).
+Controls screen tabs follow the same list (screens.js `controls`); tests/presnapControls.test.js.
 Keyboard (UPDATE 5.8, the user's layout, input/keyboard.js `DEFAULT_KEYMAP` / `LEFT` / `RIGHT`): arrows = left stick (move), WASD =
 right stick, K = A, L = B, J = X, I = Y, U = LB, O = RB, Y = LT, P = RT, G = View (timeout), Enter / Esc = Menu, Shift = LS click,
 E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → Button Mapping) still override; tools/smoke.mjs uses K / L.

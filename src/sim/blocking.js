@@ -276,6 +276,10 @@ export const RUSH_MOVES = {
   swim: { atk: (s, d) => s.R(d, 'passRush') * 0.65 + s.R(d, 'agility') * 0.35, def: (s, b) => s.R(b, 'passBlock') * 0.7 + s.R(b, 'agility') * 0.3 },
   spin: { atk: (s, d) => s.R(d, 'passRush') * 0.55 + s.R(d, 'agility') * 0.25 + s.R(d, 'acceleration') * 0.2, def: (s, b) => s.R(b, 'passBlock') * 0.75 + s.R(b, 'awareness') * 0.25 },
   rip: { atk: (s, d) => s.R(d, 'passRush') * 0.5 + s.R(d, 'strength') * 0.5, def: (s, b) => s.R(b, 'passBlock') * 0.6 + s.R(b, 'strength') * 0.4 },
+  club: { atk: (s, d) => s.R(d, 'passRush') * 0.5 + s.R(d, 'strength') * 0.3 + s.R(d, 'agility') * 0.2, def: (s, b) => s.R(b, 'passBlock') * 0.65 + s.R(b, 'strength') * 0.35 },
+  longarm: { atk: (s, d) => s.R(d, 'strength') * 0.7 + s.R(d, 'passRush') * 0.3, def: (s, b) => s.R(b, 'strength') * 0.55 + s.R(b, 'passBlock') * 0.45 },
+  // A: get off the block (run or pass): shed technique against the blocker's hands.
+  disengage: { atk: (s, d) => s.R(d, 'blockShed') * 0.7 + s.R(d, 'strength') * 0.3, def: (s, b) => Math.max(s.R(b, 'runBlock'), s.R(b, 'passBlock')) * 0.7 + s.R(b, 'strength') * 0.3 },
 };
 
 export function passRushMove(sim, d, type, bonus = 0) {
@@ -295,10 +299,13 @@ export function passRushMove(sim, d, type, bonus = 0) {
   if (roll < p) {
     if (has(d, 'edgeBender') && roll >= p - 0.13) sim.emit('trait', { player: d.id, trait: 'edgeBender' });
     d.rushMoveCd = sim.t + 0.9;
-    if (type === 'bull') {
-      // Walk the blocker back into the pocket; often that's enough to shed him too.
-      e.bal += 18;
-      if (sim.rng.next() < 0.3) shed(sim, e, qb ? qb.x : d.x, qb ? qb.z : d.z, 'bull');
+    if (type === 'bull' || type === 'longarm') {
+      // Walk the blocker back into the pocket; often that's enough to shed him too (the long arm drives less, sheds less).
+      e.bal += type === 'bull' ? 18 : 14;
+      if (sim.rng.next() < (type === 'bull' ? 0.3 : 0.2)) shed(sim, e, qb ? qb.x : d.x, qb ? qb.z : d.z, type);
+    } else if (type === 'disengage') {
+      const c = sim.carrier(), to = c && c.team !== d.team ? c : qb;
+      shed(sim, e, to ? to.x : d.x, to ? to.z : d.z, type);
     } else {
       shed(sim, e, qb ? qb.x : d.x, qb ? qb.z : d.z, type);
       if (type === 'spin') { d.speedCap = 1; d.recoverAt = 0; }
@@ -310,4 +317,52 @@ export function passRushMove(sim, d, type, bonus = 0) {
     if (!counter) d.rushFail = { type, t: sim.t }; // one counter per miss
     e.bal -= type === 'spin' ? 10 : 6;
   }
+}
+
+/**
+ * A human blocker's moves (RS up: aggressive impact block, RS down: cut block). Impact: a strength contest that drives the
+ * man back or puts him down. Cut: at his legs: both go down, and if it works the defender stays down longer.
+ */
+export function userBlockMove(sim, b, kind) {
+  const e = b.engagement;
+  if (!e || e.b !== b || (b.blockMoveCd || 0) > sim.t) return;
+  const d = e.d, rng = sim.rng;
+  b.blockMoveCd = sim.t + 1.2;
+  sim.emit('blockMove', { player: b.id, kind });
+  if (kind === 'impact') {
+    const edge = sim.R(b, 'strength') * 0.5 + sim.R(b, 'runBlock') * 0.5 - (sim.R(d, 'strength') * 0.5 + sim.R(d, 'blockShed') * 0.5);
+    if (rng.next() < clamp(0.4 + edge * 0.015, 0.12, 0.8)) {
+      e.bal -= 20;
+      if (rng.next() < 0.35) {
+        sim.breakEngagement(e); d.state = 'down'; d.downT = 0.8; d.anim = 'down'; d.animT = 0; d.noEngageT = 1.2;
+        (sim.stats.pancakes ||= []).push(b.id); b.pancakeT = sim.t; sim.emit('pancake', { player: b.id, d: d.id });
+      }
+    } else e.bal += 8;
+    return;
+  }
+  // Cut block: he goes to the ground either way; the defender's feet decide whether he does too.
+  const won = rng.next() < clamp(0.45 + (sim.R(b, 'runBlock') - sim.R(d, 'agility')) * 0.012, 0.15, 0.75);
+  sim.breakEngagement(e);
+  b.state = 'down'; b.downT = 1.0; b.anim = 'down'; b.animT = 0; b.noEngageT = 1.2;
+  if (won) { d.state = 'down'; d.downT = 1.1; d.anim = 'down'; d.animT = 0; d.noEngageT = 1.4; }
+  else d.noEngageT = 0.6;
+}
+
+/** RS flick at a blocker closing on him (not yet engaged): blow him up (he goes down) or bounce off him. */
+export function blowUpBlocker(sim, d) {
+  let b = null, bd = 2.2;
+  for (const o of sim.players) {
+    if (o.team === d.team || o.state !== 'active' || o.engagement || sim.ball.carrier === o.id || !/block|escort|stalk|wall/.test(o.task?.type || '')) continue;
+    const dist = Math.hypot(o.x - d.x, o.z - d.z);
+    if (dist < bd && Math.cos(d.facing) * (o.x - d.x) + Math.sin(d.facing) * (o.z - d.z) > 0) { bd = dist; b = o; }
+  }
+  if (!b || (d.blowCd || 0) > sim.t) return false;
+  d.blowCd = sim.t + 1;
+  d.anim = 'shove'; d.animT = 0;
+  const edge = sim.R(d, 'hitPower') * 0.5 + sim.R(d, 'strength') * 0.5 - (sim.R(b, 'strength') * 0.6 + sim.R(b, 'runBlock') * 0.4);
+  if (sim.rng.next() < clamp(0.45 + edge * 0.015, 0.15, 0.8)) {
+    b.state = 'down'; b.downT = 0.9; b.anim = 'down'; b.animT = 0; b.noEngageT = 1.2; d.noEngageT = 0.6;
+    sim.emit('blockerDown', { player: b.id });
+  } else { d.state = 'stumble'; d.stumbleT = 0.4; d.speedCap = 0.4; d.anim = 'stumble'; d.animT = 0; }
+  return true;
 }

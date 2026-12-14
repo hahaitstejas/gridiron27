@@ -295,17 +295,20 @@ describe('gameplay extras', () => {
       while (!sim.finished && n < 4000) { sim.tick(STEP, null); if (sim.events.some((e) => e.type === 'pitch')) pitched++; n++; }
     }
     expect(pitched).toBeGreaterThan(2);
-    // Human QB: pump fake (LS) then a high pass (LB held) to the A receiver.
+    // Human QB: pump fake (a double tap of A) then a high pass (LB held) to the A receiver.
     const op = listOffPlays().find((p) => p.type === 'pass' && p.formation === 'gun_doubles');
     const sim = run(op, dp, 3, { humanTeam: 0 });
     sim.snap();
     const frame = (o = {}) => ({ lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: {}, ...o });
     for (let i = 0; i < 50; i++) sim.tick(STEP, frame());
-    sim.tick(STEP, frame({ pressed: { LS: true } }));
+    sim.tick(STEP, frame({ pressed: { A: true }, down: { A: true } }));
+    sim.tick(STEP, frame());
+    sim.tick(STEP, frame({ pressed: { A: true }, down: { A: true } }));
     expect(sim.events.some((e) => e.type === 'pumpFake')).toBe(true);
+    expect(sim.passThrown).toBe(false);
     for (let i = 0; i < 20; i++) sim.tick(STEP, frame());
     sim.tick(STEP, frame({ pressed: { A: true }, down: { A: true, LB: true } }));
-    for (let i = 0; i < 20 && !sim.passThrown; i++) sim.tick(STEP, frame({ down: { LB: true } }));
+    for (let i = 0; i < 40 && !sim.passThrown; i++) sim.tick(STEP, frame({ down: { LB: true } })); // a tap waits DOUBLE_TAP for a second one
     expect(sim.passThrown).toBe(true);
     expect(sim.ball.place).toBe('high');
   });

@@ -58,7 +58,7 @@ import { GameSession, LINEUP_T } from './game/session.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
-import { Screens, loadPrefs, savePrefs, ICONS, CAMERAS, GAME_DAYS } from './ui/screens.js';
+import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
 import { setKeymap } from './input/keyboard.js';
 
 import { PlayCallScreen } from './ui/playcall.js';
@@ -310,7 +310,7 @@ let breakSide = 1; // ...on the side of the field he was nearer when it started 
 let carrySim = null; // the PlaySim whose ball carrier got past the line (renderer camera 'carry')
 let breakaway = null; // the PlaySim whose ball carrier broke into the open (renderer camera 'breakaway': a low chase from the side)
 let fgBroke = null; // the field-goal PlaySim whose kick was blocked / fumbled (camera back to broadcast)
-let artSim = null, artReleased = false; // RT play art needs a fresh press at the line (see the render loop) // RT play art: the camera pulls back over the whole field
+let artSim = null, artReleased = false, coachVision = false; // RT play art needs a fresh press at the line (see the render loop) // RT play art: the camera pulls back over the whole field
 let autoReplayPending = false; // a big play just happened: show it once the play is over
 let session = null;
 let speed = 1;
@@ -1572,15 +1572,16 @@ function frameBody(now) {
       autoReplayPending = false;
       startReplay(true, null, kind); input.consume(); requestAnimationFrame(frame); return;
     }
-    // D-pad ◀▶ in a game (not on the play-call screen): cycle the broadcast camera packages.
-    if ((f.pressed.Left || f.pressed.Right) && !pcOpenNow() && session.state !== 'playcall' && !session.audible) {
-      const keys = Object.keys(CAMERAS);
-      prefs.camera = keys[(keys.indexOf(prefs.camera) + (f.pressed.Right ? 1 : -1) + keys.length) % keys.length];
+    // At the line (the owner's layout): D-pad ▲ / ▼ zoom the camera in / out, ◀ coach vision (the play art stays up).
+    const atLine = session.state === 'presnap' && session.sim?.state === 'presnap' && !session.sim.isKick && !pcOpenNow() && !session.audible;
+    if (atLine && (f.pressed.Up || f.pressed.Down)) {
+      prefs.camZoom = Math.round(Math.max(0.8, Math.min(1.3, (prefs.camZoom || 1) + (f.pressed.Up ? -0.1 : 0.1))) * 10) / 10;
       savePrefs(prefs); applyCamera();
-      hud.ticker(`Camera: ${CAMERAS[prefs.camera]}`);
+      hud.ticker(`Camera zoom ${Math.round(100 / prefs.camZoom)}%`);
     }
-    // RS click between plays: instant replay of the last play.
-    if (f.pressed.RS && session.lastReplay && (pcOpenNow() || session.state === 'playcall' || (session.state === 'presnap' && session.sim?.state === 'presnap'))) {
+    if (atLine && f.pressed.Left) coachVision = !coachVision;
+    // RS click on the play-call screen: instant replay of the last play (at the line RS is the pre-play menu).
+    if (f.pressed.RS && session.lastReplay && (pcOpenNow() || session.state === 'playcall')) {
       startReplay(); input.consume(); requestAnimationFrame(frame); return;
     }
     // Play-call screen.
@@ -1753,12 +1754,12 @@ function frameBody(now) {
     // trigger still held from the last play (sprinting) or one that never reads as released doesn't pull the camera.
     const rtNow = input.frame.rt || 0;
     if (sim !== artSim) { // a re-line-up (hot route, audible) keeps the art up if it was showing; a new play needs a fresh press
-      if (!(artView && sim?.state === 'presnap')) artReleased = false;
+      if (!(artView && sim?.state === 'presnap')) { artReleased = false; coachVision = false; }
       artSim = sim; renderer.playArt.t = 0;
     }
     if (rtNow < 0.25) artReleased = true;
     const showArt = sim && artReleased && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap'
-      && session.humanTeam !== null && session.humanTeam !== undefined && (input.frame.rt || 0) > 0.5 && !SPECIAL_ART.has(sim.offPlay.type);
+      && session.humanTeam !== null && session.humanTeam !== undefined && ((input.frame.rt || 0) > 0.5 || coachVision) && !SPECIAL_ART.has(sim.offPlay.type);
     const art = showArt ? playArt(sim, session.humanTeam) : null;
     renderer.playArt.update(art, dt);
     hud.zoneLabels(art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...)

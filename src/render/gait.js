@@ -169,7 +169,7 @@ export class Gait {
       let fy = LEG.ankleY * sc, flat = 1;
       if (sp <= 0.35) {
         // Standing: a foot that's far from its spot steps there (a quick shuffle), otherwise it stays put.
-        if (!ft.planted || Math.hypot(ft.x - landX, ft.z - landZ) > 0.42 * sc) {
+        if (!ft.planted || ft.over || Math.hypot(ft.x - landX, ft.z - landZ) > 0.42 * sc) { // IG1: out of the leg's reach = step, not drag
           if (ft.planted) { ft.planted = false; ft.px = ft.x; ft.pz = ft.z; ft.t = 0; }
           ft.t = Math.min(1, (ft.t || 0) + dt / 0.22);
           const e = ft.t * ft.t * (3 - 2 * ft.t);
@@ -200,6 +200,7 @@ export class Gait {
       let d = Math.hypot(lx, ly, lz);
       const dmax = (a + b) * 0.995;
       const scaleD = d > dmax ? dmax / d : 1;
+      ft.over = scaleD < 0.97;
       d = Math.min(d, dmax);
       const out = Math.asin(Math.max(-0.8, Math.min(0.8, (lx * side * scaleD) / Math.max(0.05, d))));
       const sag = Math.max(0.05, Math.sqrt(Math.max(0, d * d - (lx * scaleD) ** 2)));

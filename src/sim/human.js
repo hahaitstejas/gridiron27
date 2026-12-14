@@ -210,6 +210,7 @@ function handleDefense(sim, p, inp) {
     b.swatT?.set(p.id, sim.t);
     p.anim = 'swat'; p.animT = 0;
   }
+  if (inp.pressed.Y && b.state === 'loose') p.scoopT = sim.t; // JG6: Y at a loose ball = scoop it up on the run
   // Y with the ball in the air: go up for the interception (more picks when close, but a miss leaves the catch open).
   if (inp.pressed.Y && b.state === 'air') {
     b.pickT?.set(p.id, sim.t);

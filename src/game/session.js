@@ -426,7 +426,8 @@ export class GameSession {
       injuryRate: this.practice ? 0 : (this.settings.sliders?.injuries ?? 50) / 50,
       unavailable: [0, 1].map((t) => [...(this.settings.unavailable?.[t] || []), ...this.injuries.filter((i) => i.team === t && i.status !== 'returned').map((i) => i.rid)]),
       defAdj: this.defAdj,
-      weather: this.settings.weather || null,
+      // LE5: the wind gusts and eases over the game (about a 4-minute cycle of game time, +-30%)
+      weather: this.settings.weather ? { ...this.settings.weather, wind: ((w, k) => ({ x: w.x * k, z: w.z * k }))(this.settings.weather.wind || { x: 0, z: 0 }, 1 + 0.3 * Math.sin(((m.quarter - 1) * 900 - m.clock) / 38)) } : null,
       coop: !!this.settings.coop,
       surface: /turf|artificial|synthetic/i.test(this.teams[0]?.stadium?.surface || '') ? 'turf' : 'grass',
       iced: !!this.iced,

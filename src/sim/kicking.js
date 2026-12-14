@@ -406,7 +406,8 @@ export function cpuKickParams(sim, kicker) {
   if (type === 'fg') {
     const dist = Math.abs(GOAL_X * sim.dir + 10 * sim.dir - sim.ball.x);
     const need = (dist + 6) / kickRange('fg', sim.R(kicker, 'kickPower'));
-    return { type: 'fg', power: clamp(need * 1.08 + 0.05, 0.6, 1), accuracy: accErr, aim: 0 };
+    const T = dist / 21; // LE6: aims into a crosswind (about its drift over the flight, a touch less: kickers under-play it)
+    return { type: 'fg', power: clamp(need * 1.08 + 0.05, 0.6, 1), accuracy: accErr, aim: clamp(-0.6 * 0.5 * sim.wind.z * WIND_PUSH * T * T / 6, -0.6, 0.6) };
   }
   if (type === 'punt') {
     const toGoal = (GOAL_X - sim.ball.x * sim.dir);

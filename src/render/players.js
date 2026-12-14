@@ -1874,6 +1874,14 @@ function defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time) {
     a.pitch += 0.3 * Math.sin(sw * Math.PI) * fade; a.elbow = Math.max(0.1, a.elbow * (1 - 0.5 * sw));
     pose.twist += side * 0.3 * Math.sin(sw * Math.PI * 0.9) * fade;
   }
+  // LF3: the receiver fights the press: a swipe at the corner's hands with one arm, then the other
+  if (!defending && p.task?.type === 'route' && sim.state === 'live' && sim.t < 0.6 && sim.defAdj?.cover === 'press' && !sim.isKick) {
+    for (const q of sim.players) if (q.team !== p.team && PRESS_SLOTS.has(q.slot)) {
+      const [lx, lz, d] = loc(q);
+      if (d < 1.8 && lz > 0) { const k = Math.min(1, sim.t / 0.08) * Math.min(1, (0.6 - sim.t) / 0.15), s = sim.t < 0.3 ? 1 : 0, sw = (sim.t % 0.3) / 0.3;
+        pointArm(pose, s, lx + (s ? 0.3 : -0.3) * (1 - 2 * sw), 0.1 - 0.4 * sw, Math.max(0.3, lz), 0.2, k); pose.lean += 0.08 * k; break; }
+    }
+  }
   // L6 press jam + hip to hip
   if (defending && PRESS_SLOTS.has(p.slot) && sim.state === 'live' && sim.t < 1.7 && sim.defAdj?.cover === 'press' && !sim.isKick) {
     let r = null, rd = 3;

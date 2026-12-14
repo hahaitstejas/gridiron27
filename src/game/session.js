@@ -306,6 +306,7 @@ export class GameSession {
     // JH3: 3rd & long vs a young quarterback (24 or under): bring more pressure
     const ot = this.teams[this.offTeam], qbId = ot.depth?.QB?.[0];
     if (m.down === 3 && m.toGo >= 7 && (ot.roster.find((p) => p.id === qbId)?.age ?? 30) <= 24) blitz *= 1.4;
+    if (m.lastSack && m.down === 2 && m.toGo >= 8) blitz *= 1.3; // LH9: after a sack, smell blood on 2nd & long
     if ((m.blitzBurn?.[this.defTeam] ?? 0) >= 2) blitz *= 0.6; // KH7: burned twice by its blitzes, it sits back more
     return chooseDefense(m, this.defTeam, this.rng, blitz);
   }
@@ -1161,6 +1162,7 @@ export class GameSession {
       if (r.yards >= 20) (m.bigAllowed ||= [0, 0])[d]++;
       if (Object.values(sim.defPlay?.assign || {}).includes('blitz')) (m.blitzBurn ||= [0, 0])[d]++;
     }
+    m.lastSack = !!r.sack; // LH9
     m.applyResult(r, sim, outcome && outcome.accepted ? outcome : null);
     if (m.quarter !== quarter) restAll(this.energy, m.quarter === 3 ? 1 : 0.2); // halftime / quarter break
     if (this.abilityGoals) this.checkGoals();

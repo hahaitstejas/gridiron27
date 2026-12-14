@@ -721,15 +721,17 @@ export class GameSession {
     const show = adj?.show;
     if (!sim || sim.isKick || m.phase !== 'scrimmage' || this.audibled) return;
     // JH2: a pass call on an early down vs a light box (6 or fewer within 4.5 yds of the ball, 7 deep) checks to a run sometimes.
-    if (!show && sim.offPlay.type === 'pass' && m.down < 3 && m.toGo <= 10) {
+    // KH8: and a run into 8 or more in the box checks to a quick pass (not in short yardage)
+    const run = sim.offPlay.type === 'run' && m.toGo > 2;
+    if (!show && (run || (sim.offPlay.type === 'pass' && m.down < 3 && m.toGo <= 10))) {
       this.audibled = true;
       const box = sim.players.filter((p) => p.team !== sim.offIdx && Math.abs(sim.toLocal(p.x, p.z).lat) < 4.5 && sim.toLocal(p.x, p.z).down < 7).length;
-      if (box > 6 || this.rng.next() >= 0.2) return;
-      const next = offenseAudibles(sim.offPlay).find((o) => o.btn === (this.rng.next() < 0.5 ? 'X' : 'Y'))?.play;
+      if ((run ? box < 8 : box > 6) || this.rng.next() >= 0.2) return;
+      const next = offenseAudibles(sim.offPlay).find((o) => o.btn === (run ? 'A' : this.rng.next() < 0.5 ? 'X' : 'Y'))?.play;
       if (!next || next === sim.offPlay) return;
       this.choice.off = next;
       this.rebuildPresnap();
-      this.emit('audible', { label: 'Run vs a light box', play: next.name, side: 'offense' });
+      this.emit('audible', { label: run ? 'Pass vs a loaded box' : 'Run vs a light box', play: next.name, side: 'offense' });
       return;
     }
     if (show !== 'blitz' && show !== 'sim' && show !== 'crowd') return;

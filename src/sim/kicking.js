@@ -120,7 +120,7 @@ function blockCheck(sim, kicker, type, range) {
       const b = sim.ball;
       // The ball pops up and dies short of the line.
       b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
-      if (type === 'punt') b.vx -= sim.dir * 2.5; // KE4: a blocked punt comes off the rusher's hands back toward the kicking team's goal
+      b.vx -= sim.dir * (type === 'punt' ? 2.5 : 1.5); // KE4 / ME4: a blocked kick comes off the rusher's hands back toward the kicking team's goal
       b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };
       b.T = 0.8;
       sim.kick.blocked = true; sim.kick.blockedBy = d.id; sim.kick.blockedAt = sim.t; // (render: his arms stay up)

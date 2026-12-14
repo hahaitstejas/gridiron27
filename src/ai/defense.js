@@ -556,7 +556,9 @@ function man(sim, p, dt) {
   const dep = sim.defAdj?.depth;
   const cushion = Math.max(dep === 'over' ? 1.3 : dep === 'under' ? 0.35 : 0.6, Math.min(5, p.task.cushion) + (dep === 'over' ? 0.8 : 0) - sim.t * 4);
   const rl = sim.toLocal(r.x, r.z);
-  const inside = (rl.lat > 0 ? -1 : 1) * leverage(sim);
+  // JC2: with no shade called, an aware nickel (AWR 70+) takes outside leverage on a slot whose route breaks out (he reads the split)
+  const outB = !sim.defAdj?.shade && p.slot === 'NB' && sim.R(p, 'awareness') >= 70 && /out|flat|corner|arrow|whip|wheel/.test(r.task?.name || '');
+  const inside = (rl.lat > 0 ? -1 : 1) * (outB ? -0.6 : leverage(sim));
   const tgt = sim.toWorld(rl.down + cushion, rl.lat + inside);
   const lead = 0.35;
   tgt.x += p.perceived.x * lead;

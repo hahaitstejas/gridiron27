@@ -115,6 +115,13 @@ export function carrierAI(sim, p, dt) {
   t.lastA = bestA;
   // CB8: in traffic (2+ defenders inside 2.5 yd) he tucks the ball (fewer fumbles, ~5% slower).
   // HC4: protecting a late lead (clockIn) he covers the ball with a single man close.
+  // JB2: a returner with one cover man 4-7 yds dead ahead stutters once (0.22 s at half speed): the cover man breaks down, then he cuts
+  if (sim.kick && (p.slot === 'KR' || p.slot === 'PR') && t.stut === undefined) {
+    const m = opp.filter((d) => d.state === 'active' && !d.engagement && Math.hypot(d.x - p.x, d.z - p.z) < 7.5);
+    const d = m.length === 1 ? m[0] : null;
+    if (d && (d.x - p.x) * td > 4 && Math.abs(d.z - p.z) < 2) { t.stut = sim.t; d.vx *= 0.65; d.vz *= 0.65; }
+  }
+  if (t.stut !== undefined && sim.t - t.stut < 0.22) { moveDir(p, Math.cos(bestA), Math.sin(bestA), 0.5); return; }
   p.protect = opp.reduce((n, d) => n + (Math.hypot(d.x - p.x, d.z - p.z) < 2.5 ? 1 : 0), 0) >= (sim.cfg.clockIn && p.team === sim.offIdx ? 1 : 2);
   moveDir(p, Math.cos(bestA), Math.sin(bestA), p.protect ? 0.95 : 1);
   aiMoves(sim, p);

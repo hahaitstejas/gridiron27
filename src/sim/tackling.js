@@ -212,6 +212,7 @@ export function attemptTackle(sim, d, c, air) {
   // EA1: head-on, the lower man wins leverage (a 5'10" safety under a 6'3" back's pads); EA5: a gassed tackler arm-tackles.
   if (front > 0.3) p += clamp((c.height - d.height) * 0.9, -0.04, 0.04);
   p -= Math.max(0, 0.5 - (d.energy ?? 1)) * 0.2;
+  if ((d.noEngageT || 0) > 0.5) p -= 0.05; // HB4: just off a block, not set to tackle
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {
@@ -372,6 +373,7 @@ function completeTackle(sim, d, c, o) {
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
     let pf = 0.010 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0) + (o.stripPf || 0);
     if (front < -0.2) pf += 0.01;
+    if (c.tstyle === 'sandwich') pf += 0.02; // HB8: hit from both sides at once
     if (c.protect) pf *= 0.3;
     // Ball security: hit on the side he carries it = likelier to come out; on the other side, his body shields it.
     const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz; // > 0: the tackler is on his right

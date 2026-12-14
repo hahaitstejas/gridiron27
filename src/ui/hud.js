@@ -1230,5 +1230,5 @@ function windTag(sim) {
   const right = w.z * sim.camDir, up = w.x * sim.camDir;
   const arrows = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
   const a = arrows[(Math.round(Math.atan2(up, right) / (Math.PI / 4)) + 8) % 8];
-  return ` &nbsp; <b class="key">${a}</b> Wind ${mph} mph`;
+  return ` &nbsp; <b class="key" style="font-size:${(0.9 + Math.min(1, mph / 25) * 0.7).toFixed(2)}em">${a}</b> Wind ${mph} mph`; // II8: a stronger wind draws a bigger arrow
 }

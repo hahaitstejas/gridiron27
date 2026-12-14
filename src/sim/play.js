@@ -630,7 +630,12 @@ export class PlaySim {
         if (p.engagement) continue;
         if (this.ball.state === 'loose') this.chaseLooseBall(p);
         // Running with the ball costs a little top speed, so equal-speed pursuers can close.
-        if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) { p.desired.x *= 0.95; p.desired.z *= 0.95; }
+        if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) {
+          // GB1: a CPU carrier 4+ s into a run at full tilt is winded (6% off, like a human's sprint wind)
+          p.carryT = (p.carryT || 0) + dt;
+          const k = p.carryT > 4 && !this.isHumanControlled(p) ? 0.95 * 0.94 : 0.95;
+          p.desired.x *= k; p.desired.z *= k;
+        }
         // Wrapped up (tackling.js startWrap): he churns forward along his drive line, slowing as the tackler drags.
         if (p.wrap) { const w = p.wrap, k = w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); p.desired.x = w.dx * k; p.desired.z = w.dz * k; }
         // Tripped (tackling.js startTrip): his feet are gone, he stumbles on along his line, slowing, until he goes down.

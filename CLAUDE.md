@@ -2169,3 +2169,15 @@ live (`kickTouched`); a human rush move in the first 0.2 s of contact is weaker;
 tight-rope lean (locoPost), ARM_RATE 14 + trunk lean / twist rate limit and engaged pairs square up at 15 rad/s (anim-qa pops 1.7 per
 1000), kicks turn slower late in flight. Session: measurements use the play's own frame (`r.spotX`, `sim.dir`) and skip incompletions.
 `DEFONLY=<regex> npm run sim` limits the defenses (e.g. blitzes).
+
+### Plan 11 sim notes (Dec 14 2026)
+`npm run sim` also prints cmp by throw depth, ypc by run scheme, yds/play by coverage family (zone / man, +blitz = 5+ rushers from
+`pressureOf`) and separation at the throw / at the catch by coverage (zone ~6.7 / 4.3 yd, man ~4.4 / 2.2: zone's open throws are mostly
+checkdowns; several coverage tweaks were tried and moved nothing, see the plan log). `node tools/rowcheck.mjs [--games 24]`: back-shoulder
+throws (contest x0.4 on them, ~45% caught), forced fumbles by ball arm vs the hit, zone runs with / without a combo, sack rate by the
+line's PBK. `node tools/puntcover.mjs --wind 6` (+ tail / - head). Small sim pieces: mesh fumbles (a free man within 2.2 yd of the back at
+the exchange, 25%), the kicker / punter meets a returner within 12 yd, a CPU QB protecting a late lead (`clockIn`) always slides from
+4.2 yd, cutback reads need AWR 72+, a back leaves a stuffed called hole early by AWR, CPU press turns off after two lost jams
+(`session.pressBeat`), 3rd / 4th & 7+ rushers accelerate x1.12, a human hit stick from behind is a strip try, B-switch skips beaten men,
+a held stick bursts a human rusher off a shed (4.5 yd/s), high balls favor the taller man (traffic x(1 +- 0.12 per inch)), deflections
+glance away from the hitter, bad FG snaps sail high and the holder reaches up.

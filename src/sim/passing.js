@@ -144,7 +144,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
   b.tried = new Set();
   b.swatT = new Map();
   b.pickT = new Map(); // user defenders going for the interception (Y)
-  b.catchType = null; // user receiver's catch type: 'aggressive' | 'rac' | 'possession'
+  b.catchType = null; b.ctAt = null; // user receiver's catch type: 'aggressive' | 'rac' | 'possession'
   b.tipped = false;
   // DF4: an out route thrown late (he's 3+ yds past his break, the corner has driven on it) is a ball the defense can undercut.
   const rt = rec?.task, pts = rt?.pts;
@@ -391,6 +391,7 @@ function resolveCatch(sim, reach, late = false) {
   contest -= sure;
   let pCatch = 0.50 + sim.R(r, 'catching') * 0.0036 - contest - clamp((rc.d - 0.8) * 0.15, 0, 0.15);
   if (b.kind === 'bullet' && b.T < 0.45) pCatch -= 0.05;
+  if (ct && b.T - (b.ctAt ?? -9) < 0.5) pCatch += 0.04; // II2: a catch button pressed right as it arrives
   if (late) pCatch -= 0.15;
   if (rc.dive) pCatch -= 0.16 - sim.R(r, 'catching') * 0.0006; // a diving grab
   if (b.tipped) pCatch -= 0.2;

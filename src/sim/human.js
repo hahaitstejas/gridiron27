@@ -124,6 +124,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     // Ball in the air to my receiver: pick a catch type (A secure / possession, X run after catch, Y aggressive).
     if (b.state === 'air' && b.intended === p.id) {
       const type = inp.pressed.Y ? 'aggressive' : inp.pressed.X ? 'rac' : inp.pressed.A || inp.pressed.B ? 'possession' : null;
+      if (type) b.ctAt = b.t; // II2: when it was pressed (a press in the last half second is timed)
       if (type && b.catchType !== type) { b.catchType = type; sim.emit('catchType', { player: p.id, kind: type }); }
     }
     return;

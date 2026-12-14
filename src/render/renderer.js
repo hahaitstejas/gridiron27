@@ -935,7 +935,7 @@ export class GameRenderer {
     const d = Math.hypot(f.x - at.x, f.z - at.z);
     this.rig.setFov(Math.min(62, Math.max(16, (2 * Math.atan(7 / Math.max(1, d)) * 180) / Math.PI)));
     cam.position.set(at.x, at.y, at.z);
-    cam.lookAt(f.x, Math.max(0.6, f.y * 0.8), f.z);
+    cam.lookAt(f.x, Math.min(Math.max(0.6, f.y * 0.8), 3), f.z); // stays on the field under a kick / pass in the air (zoomed in on a high ball it was a shot of the sky and a light tower)
     this.draw(cam);
   }
 

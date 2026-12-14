@@ -485,6 +485,9 @@ function runBlock(sim, p) {
     }
     seek(p, ax, az, 0.9, 0.3);
     p.face = { x: d.x, z: d.z };
+  } else if (t.pulled) { // ND6: a puller with nobody to kick out turns up through the hole and leads
+    const w = sim.toWorld(Math.max(2, sim.toLocal(p.x, p.z).down + 2), play.run?.aim?.[1] ?? 0);
+    seek(p, w.x, w.z, 0.9, 0.5);
   } else {
     const w = sim.toWorld(3, sim.toLocal(p.x, p.z).lat + side);
     seek(p, w.x, w.z, 0.6, 1);

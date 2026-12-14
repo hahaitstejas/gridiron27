@@ -270,7 +270,7 @@ export function attemptTackle(sim, d, c, air) {
     p = moveActive(d, 'tackle_dive') ? 0.05 : p + 0.08;
   }
   if (moveActive(d, 'tackle_dive')) {
-    p += 0.05;
+    p += d.move.t > 0.35 ? -0.06 : 0.05; // KB7: late in the dive he's falling past, only an arm left on the runner
     // CB4: a nimble runner meeting a diver head-on hops him; the render shows it from c.hurdleT.
     if (front > 0.5 && !c.move && sim.R(c, 'agility') >= 80 && rng.next() < 0.25) {
       p = 0.03; c.hurdleT = sim.t; sim.emit('hurdle', { player: c.id, tackler: d.id });
@@ -462,6 +462,11 @@ function completeTackle(sim, d, c, o) {
         c.vx = c.vx * 0.5 + td * (1.2 + runIn * 0.12);
         sim.emit('fallForward', { player: c.id, tackler: d.id });
       }
+    }
+    // KA8: cut low, a big runner's weight carries him forward over the tackler.
+    else if (c.tstyle === 'low' && c.bulk > 0.5 && front > 0.3 && c.state === 'tackled' && !c.slideSpot) {
+      c.fallDir = { fwd: 0.8, side: c.fallDir?.side ?? 0 };
+      c.vx = c.vx * 0.6 + sim.teamDir(c.team) * c.bulk * 1.2;
     }
     // Injuries (off unless the session sets an injury rate).
     const rate = sim.cfg.injuryRate || 0;

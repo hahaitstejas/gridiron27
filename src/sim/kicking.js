@@ -791,7 +791,7 @@ function runSpecialAI(sim, dt) {
           // CPU fair catch when the coverage will be on him as the ball arrives.
           if (k.type === 'punt' && !p.fairCatch && !sim.isHumanControlled(p) && b.T - b.t < 1.2) {
             const left = Math.max(0, b.T - b.t);
-            const r = landYL < 15 ? 12 : 8; // AS7: backed up inside his 15 he takes the sure thing sooner
+            const r = (landYL < 15 ? 12 : 8) + Math.min(3, Math.hypot(sim.wind.x, sim.wind.z) * 0.4); // HH1: a ball moving in the wind is harder to field on the run; AS7: backed up inside his 15 he takes the sure thing sooner
             const close = sim.players.some((q) => q.team === sim.offIdx && Math.hypot(q.x - b.target.x, q.z - b.target.z) < r + q.maxSpeed * left * 0.6);
             if (close) { p.fairCatch = true; sim.emit('fairCatchSignal', { player: p.id }); }
           }

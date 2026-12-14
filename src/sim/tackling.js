@@ -425,7 +425,9 @@ function completeTackle(sim, d, c, o) {
     // extra (lean, pads over the ball): a soft head-on / angled tackle, not a big hit. The spot follows the fall.
     else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && front > 0.3 && (runIn > 3 || o.secondEffort) && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {
       const edge = sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 + c.bulk * 12 - (sim.R(d, 'strength') * 0.5 + sim.R(d, 'tackling') * 0.5 + d.bulk * 12);
-      if (sim.rng.next() < clamp(0.45 + edge * 0.012, 0.12, 0.75)) {
+      // IC6: on 3rd / 4th down just short of the sticks he lunges for it.
+      const short = c.team === sim.offIdx && sim.down >= 3 && sim.firstDownX != null && (sim.firstDownX - c.x) * sim.dir > 0 && (sim.firstDownX - c.x) * sim.dir < 1.5;
+      if (sim.rng.next() < clamp(0.45 + edge * 0.012 + (short ? 0.15 : 0), 0.12, 0.85)) {
         const td = sim.teamDir(c.team), side = c.fallDir?.side ?? 0;
         c.fallDir = { fwd: 0.9, side: clamp(side, -0.35, 0.35) };
         c.vx = c.vx * 0.5 + td * (1.2 + runIn * 0.12);

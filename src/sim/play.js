@@ -976,7 +976,7 @@ export class PlaySim {
         // A QB crossing the line is in front of the zone defenders' eyes (they were reading him): quick reaction.
         const qbRun = how === 'scramble' ? (q.task?.type !== 'man' ? 0.3 : 0.75) : 1;
         // HA9 / IA2: a zone defender already playing the ball (breaking on the throw, rallying to it) is moving at the catch: quicker read.
-        const onBall = how === 'catch' && q.task?.type === 'ball' && q.task.prev?.type === 'zone' ? (q.task.rally ? 0.8 : 0.6) : 1;
+        const onBall = how === 'catch' && q.task?.type === 'ball' && q.task.prev?.type === 'zone' ? (q.task.rally ? 0.9 : 0.75) : 1;
         q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (how === 'handoff' ? 1.3 : 1) };
         // Kick coverage keeps its lanes while closing so the returner can't find a seam.
         if (this.kick && q.team === this.offIdx) q.task.lane = (q.alignZ - this.ballZ) * 0.35;

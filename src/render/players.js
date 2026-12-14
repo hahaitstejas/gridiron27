@@ -199,8 +199,9 @@ export class PlayerRenderer {
       towel: part(new THREE.BoxGeometry(0.11, 0.24, 0.015).translate(0, -0.12, 0), mat(0.9), MAX, false),
       sheet: part(new THREE.BoxGeometry(0.11, 0.24, 0.006).translate(0, -0.12, 0), sheetMaterial(envMap), MAX, false), // a coach's laminated call sheet (printed plays)
       // Officials' / coaches' ball cap: a rounded six-panel crown and a curved front brim (unit sizes, scaled per instance).
-      capC: part(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0.85), MAX, false),
+      capC: part(mergeGeometries([new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(0.09, 8, 4).scale(1, 0.6, 1).translate(0, 1, 0)].map((g) => g.toNonIndexed())), mat(0.85), MAX, false), // + the button on top (PG5)
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
+      headset: part(headsetGeometry(), mat(0.45, 0.2), MAX, false), // PG6: head coach / coordinators, over the cap (skull frame, yards)
     };
     this.parts.face.geometry.setAttribute('aFace', this.faceAttr);
     this.pairs = new Set([this.parts.decal]);
@@ -659,7 +660,7 @@ export class PlayerRenderer {
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
-      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set('#ffffff')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
+      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set('#ffffff')); P.headset.setColorAt(i, c.set('#1d1e22')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
@@ -1143,11 +1144,12 @@ export class PlayerRenderer {
       const cy = this.human ? CAP.y : 0.1, cz = this.human ? CAP.z : 0;
       P.capC.setMatrixAt(i, cl(hg).multiply(trans(0, cy, cz)).multiply(scaleM(CAP.rx, CAP.ry, CAP.rz)));
       P.capB.setMatrixAt(i, cl(hg).multiply(trans(0, cy + 0.004, cz + CAP.bz)).multiply(rotX(CAP.tilt)).multiply(scaleM(CAP.bw, 0.008, CAP.bl)));
+      P.headset.setMatrixAt(i, p.coach ? cl(hg).multiply(trans(0, cy - 0.012, cz - 0.01)) : ZERO);
       P.mask.setMatrixAt(i, ZERO); P.chin.setMatrixAt(i, ZERO); P.face.setMatrixAt(i, ZERO);
       P.decal.setMatrixAt(i * 2, ZERO); P.decal.setMatrixAt(i * 2 + 1, ZERO);
       P.visor.setMatrixAt(i, ZERO);
     } else {
-      P.capC.setMatrixAt(i, ZERO); P.capB.setMatrixAt(i, ZERO);
+      P.capC.setMatrixAt(i, ZERO); P.capB.setMatrixAt(i, ZERO); P.headset.setMatrixAt(i, ZERO);
       // The whole helmet assembly (shell, mask, chin strap, decals, visor) a touch smaller and sitting a little lower and
       // further forward on the skull: a real helmet is ~10 in wide on ~23 in of shoulder pads, not a bobblehead.
       hgS.copy(hg).multiply(trans(0, -0.01, 0.0)).multiply(scaleM(HELM_K, HELM_K, HELM_K));
@@ -2070,6 +2072,16 @@ const HS = (t) => (t < 0.055 ? t * 0.2 : 0.011 + (t - 0.055)); // impact freeze:
 let IMP = null; // the hit on the player being posed (PlayerRenderer.impactFor): { power 0..1, front, right, style }
 let KICKKIND = null; // the kick type for the kick pose (kickoff | punt | fg)
 // Cap fit on the MakeHuman skull (helmet space `hg`: the skull centre): crown radii, height, brim width / length / tilt.
+// A sideline headset (PG6) in the skull frame, yards: a band over the cap from ear to ear, two ear cups, a mic boom to the mouth.
+function headsetGeometry() {
+  const cup = (x) => new THREE.CylinderGeometry(0.032, 0.032, 0.024, 14).rotateZ(Math.PI / 2).translate(x, 0, 0);
+  const band = new THREE.TorusGeometry(0.109, 0.006, 6, 24, Math.PI);
+  const a = new THREE.Vector3(0.117, -0.005, 0.015), b = new THREE.Vector3(0.045, -0.085, 0.105), d = b.clone().sub(a);
+  const boom = new THREE.CylinderGeometry(0.0035, 0.0035, d.length(), 6).translate(0, d.length() / 2, 0);
+  boom.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
+  const mic = new THREE.SphereGeometry(0.011, 8, 6).translate(b.x, b.y, b.z);
+  return mergeGeometries([cup(0.109), cup(-0.109), band, boom, mic].map((g) => g.toNonIndexed()));
+}
 const CAP = { y: 0.012, z: 0.012, rx: 0.1, ry: 0.094, rz: 0.134, bz: 0.118, bw: 0.088, bl: 0.09, tilt: 0.2 }; // worn up off the eyes (it sat on the nose bridge: faces read blank) // the tackler's style for this tackle (PlayerRenderer.tackleStyle): form | low | drag | shoulder
 /**
  * The wind-up before a kick (render only): the sim launches the ball the moment the kick starts, so the last steps of the
@@ -5036,7 +5048,7 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
 const STACK_ANIMS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip']);
 const STACK_R = [0.12, 0.13, 0.12]; // hips, chest, head: how thick a body is there, for stacking (stackLift)
-const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB'];
+const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a
 // forearm that goes through the ground bends out of it instead of lifting the whole body off the turf.

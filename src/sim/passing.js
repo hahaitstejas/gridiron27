@@ -402,7 +402,8 @@ function resolveCatch(sim, reach, late = false) {
   else if (ct === 'aggressive' && contest > 0.15) pCatch += 0.03;
   // CD9: a ball thrown behind his run direction is harder to turn back for.
   const rsp = Math.hypot(r.vx, r.vz);
-  if (rsp > 2 && ((b.x - r.x) * r.vx + (b.z - r.z) * r.vz) / rsp < -0.4) pCatch -= 0.04;
+  // JC3: an aware route runner (AWR + RTE >= 160) throttles down and comes back to it instead
+  if (rsp > 2 && ((b.x - r.x) * r.vx + (b.z - r.z) * r.vz) / rsp < -0.4) pCatch -= sim.R(r, 'awareness') + sim.R(r, 'routeRunning') >= 160 ? 0.01 : 0.04;
   pCatch = clamp(pCatch, 0.1, 0.97);
   // A possession catch gets the feet down along the sideline.
   const edge = Math.abs(r.z) - HALF_WIDTH; // > 0: his body is over the line

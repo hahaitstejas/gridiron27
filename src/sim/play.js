@@ -707,7 +707,7 @@ export class PlaySim {
           [b.vx, b.vz] = [(b.vx * c - b.vz * sn) * k, (b.vx * sn + b.vz * c) * k];
           b.vy = Math.abs(b.vy) * this.rng.range(0.2, 0.6) * (1 - 0.25 * Math.min(1, this.slick)); // GF1: wet / snowy turf deadens the hop
           b.hop = Math.abs(turnA) > 0.35; // EE4 (look only): a sharp turn is a point hop, it tumbles faster on screen
-        } else { const f = this.slick ? 0.88 : 0.92; b.vy = 0; b.vx *= f; b.vz *= f; }
+        } else { const f = this.slick ? 0.95 : this.surface === 'turf' ? 0.935 : 0.92; b.vy = 0; /* HF1: a loose ball skids on wet grass and slick turf */ b.vx *= f; b.vz *= f; }
       }
       b.tumble = (b.tumble || 0) + dt * (Math.hypot(b.vx, b.vz) * (b.hop ? 3.6 : 2.5) + (b.y > 0.5 ? 9 : 0));
       b.spin = b.tumble; // the replay keeps spin, not tumble
@@ -724,6 +724,7 @@ export class PlaySim {
     b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(2.6, 4.6) + Math.max(0, power - 0.6) * 3.5; // B16: it pops out and up (FF1: a big hit knocks it higher than a strip)
     b.carrier = -1;
     b.looseFrom = this.possTeam;
+    b.fumX = b.x;
     this.stats.fumbleBy = c.id;
     this.stats.forcedBy = by ? by.id : null;
     this.emit('fumble', { player: c.id, by: by?.id });
@@ -1195,7 +1196,8 @@ export class PlaySim {
       const td = this.teamDir(team);
       if (b.x * td > GOAL_X) { r.touchback = true; r.possTeam = 1 - team; r.turnover = !this.kick && r.possTeam !== this.offIdx; r.spotX = 0; }
       else if (b.x * td < -GOAL_X) { r.safety = true; r.spotX = -GOAL_X * td; }
-      else r.spotX = clamp(b.x, -GOAL_X, GOAL_X);
+      // HF2: a fumble that goes forward out of bounds comes back to where it was fumbled.
+      else r.spotX = clamp(b.fumX != null && (b.x - b.fumX) * td > 0 ? b.fumX : b.x, -GOAL_X, GOAL_X);
       r.spotZ = clamp(b.z, -HALF_WIDTH, HALF_WIDTH);
       r.yards = (r.spotX - this.losX) * this.dir;
       r.fumble = true;

@@ -1832,6 +1832,11 @@ function frameBody(now) {
       camPhase = 'goalline';
       focus = { x: b.x, z: b.z, dir: sim.dir };
     }
+    // JI7: a safety: the same low end-zone shot, from the end zone the offense was backed up into
+    if (sim?.state === 'dead' && sim.result?.safety && !sim.isKick && cutsOk() && !session.twoPlayer && renderer.rig.mode === 'broadcast' && (camPhase === 'carry' || camPhase === 'dead' || camPhase === 'live')) {
+      camPhase = 'goalline';
+      focus = { x: b.x, z: b.z, dir: -sim.dir };
+    }
     // Carry shot (Dec 2026, the owner's reference clips): once a ball carrier is past the line (or any carrier who isn't the passer in
     // the pocket), the broadcast camera comes down behind him and swings with his path; after the whistle it holds on the pile.
     if (sim && renderer.rig.mode === 'broadcast' && camPhase === 'live' && sim.state === 'live' && sim.ball.state === 'held' && sim.ball.carrier >= 0) {

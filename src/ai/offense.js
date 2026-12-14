@@ -510,6 +510,8 @@ function pickRunTarget(sim, p, side) {
     let s = Math.hypot(l.lat - me.lat - side * 0.6, (l.down - me.down) * 0.7);
     // CE5: a puller who has come around kicks out the first man outside the hole (the end / outside backer).
     if (p.task.pulled) s = Math.abs(l.lat - ((sim.offPlay.run?.aim?.[1] ?? 0) + side * 1.8)) + Math.abs(l.down - 1) * 0.5;
+    // JD8: on gap runs the playside tackle down-blocks: he takes the first man inside him (the puller kicks out the end)
+    else if (sim.offPlay.run?.scheme === 'gap' && p.slot === (side > 0 ? 'RT' : 'LT') && !second) s = Math.abs(l.lat - (me.lat - side * 1.3)) + Math.abs(l.down - 1) * 0.5;
     if (second) s += 1.5;
     if (s < bs) { bs = s; best = d.id; }
   }

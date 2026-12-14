@@ -356,7 +356,7 @@ function resolveCatch(sim, reach, late = false) {
       const toBall = Math.hypot(d.x - b.x, d.z - b.z);
       // Playing the ball is legal; a defender still behind the receiver (trailing, through his back) is not.
       const playingBall = d.task?.type === 'ball' && toBall < 1.2 && toBall < Math.hypot(ir.x - b.x, ir.z - b.z) + 0.3;
-      if (dd < CONTACT && !playingBall && rng.next() < 0.09 * foulRate(sim)) {
+      if (dd < CONTACT && !playingBall && rng.next() < 0.09 * ((b.x - sim.losX) * sim.dir > 15 ? 1.5 : 0.85) * foulRate(sim)) { // HD6: most DPI is on deep balls
         addFoul(sim, 'dpi', d.team, d, { spotX: b.x });
         break;
       }

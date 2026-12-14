@@ -1043,6 +1043,8 @@ function passCallout(e) {
     for (const q of sim.players) if (q.team !== p.team && (q.pos === 'DE' || q.pos === 'DT') && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 5) renderer.players.gesture(q.id, 'point', sim, 0.5 + (q.id % 3) * 0.1, 1.1, Math.atan2(p.z - q.z, p.x - q.x));
   const tk = e.type === 'tackle' && p && sim.players[e.tackler];
   if (tk && (tk.pos === 'FS' || tk.pos === 'SS') && (p.x - sim.losX) * sim.dir > 15) renderer.players.gesture(tk.id, 'point', sim, 0.9, 1.2, sim.dir > 0 ? Math.PI : 0); // KF9: the safety who saved the touchdown points the other way
+  if (e.type === 'tackle' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 15 && 50 - p.x * sim.dir < 2.5) renderer.players.gesture(p.id, 'point', sim, 1.0, 1.2, sim.dir > 0 ? 0 : Math.PI); // MF9: stopped at the 1 after a long run, he points at the end zone
+  if (e.type === 'dropInt' && p) renderer.players.gesture(p.id, 'hands', sim, 0.45, 1.4); // MI2: a dropped pick
   if (e.type === 'safety') for (const q of sim.players) if (q.team !== sim.offIdx && q.state === 'active' && Math.hypot(q.x - sim.ball.x, q.z - sim.ball.z) < 12) renderer.players.gesture(q.id, 'cheer', sim, 0.4 + (q.id % 5) * 0.07, 1.8); // LI6
   if (e.type === 'catch' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 20) { const qb = sim.players.find((q) => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'point', sim, 0.2, 1.2, Math.atan2(p.z - qb.z, p.x - qb.x)); } // MI9
   if (e.type === 'gangPush') renderer.players.gesture(e.by, 'shove', sim, 0, 0.5, 0, e.player); // KA9: the second man's late shove shows
@@ -1213,6 +1215,8 @@ function onSessionEvent(e) {
       const far = Math.abs(Math.abs(sm.losX ?? 0) - 50) + 17 >= 45;
       if (e.type === 'fgMiss') renderer.players.gesture(kk.id, 'hands', sm, 0.6, 1.4);
       else if (far) renderer.players.gesture(kk.id, 'fist', sm, 0.5, 1.6);
+      const ho = far && e.type === 'fieldGoal' && sm.players.find((q) => q.team === kk.team && q.slot === 'H' && q.state === 'active'); // MI8: the holder points at him
+      if (ho) renderer.players.gesture(ho.id, 'point', sm, 0.9, 1.3, Math.atan2(kk.z - ho.z, kk.x - ho.x));
     }
   }
   if (e.type === 'measure') hud.note('MEASUREMENT', session.match.possession, 4.6);
@@ -1228,7 +1232,7 @@ function onSessionEvent(e) {
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
-  else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety') passCallout(e);
+  else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.banner('TIMEOUT', `${session.teams[e.team].name} ice the kicker`, 2, 'miss');
@@ -1247,7 +1251,11 @@ function onSessionEvent(e) {
   else if (e.type === 'fakeSpike' && session?.humanTeam !== null) hud.ticker('Fake spike!');
   else if (e.type === 'fairCatchSignal') hud.banner('FAIR CATCH', 'The returner waves for a fair catch', 1.6, 'info');
   else if (e.type === 'juked' && session.isHuman?.(session.sim?.players[e.by]?.team)) hud.ticker('Juked him!');
-  else if (e.type === 'kickBlocked') hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
+  else if (e.type === 'kickBlocked') {
+    hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
+    const sm = session?.sim, bl = sm?.players[e.player]; // MI4: the blocker's teammates nearby celebrate with him
+    if (bl) for (const q of sm.players) if (q !== bl && q.team === bl.team && q.state === 'active' && Math.hypot(q.x - bl.x, q.z - bl.z) < 4) renderer.players.gesture(q.id, 'cheer', sm, 0.4 + (q.id % 4) * 0.1, 1.1);
+  }
   else if (e.type === 'gameOver') {
     if (session?.online && !session.online.watch) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts

@@ -148,7 +148,8 @@ function updateEngagement(sim, e, dt) {
   // A user who keeps working (stick held) gets a little extra leverage.
   // Brick Wall linemen hold up in pass protection.
   const diff = dPow - bPow + frontBonus(sim, d, pass) + rng.gauss(0, 4) + (d.userActive && sim.isHumanControlled(d) ? 5 : 0) - (pass && has(b, 'brickWall') ? 6 : 0)
-    + (b.slot === 'C' && e.t < 0.3 && !sim.kick ? 3 : 0); // DE5: the center snaps, then steps: a nose right over him gets the first punch
+    + (b.slot === 'C' && e.t < 0.3 && !sim.kick ? 3 : 0) // DE5: the center snaps, then steps: a nose right over him gets the first punch
+    - (!pass && e.t < 0.6 && sim.down >= 3 && sim.firstDownX != null && (sim.firstDownX - sim.losX) * sim.dir <= 1.2 ? 2 : 0); // MD8: short yardage on 3rd / 4th: the line fires off
   e.bal = e.bal * 0.95 + diff * 0.05;
 
   // Where the defender wants to go.
@@ -202,7 +203,7 @@ function updateEngagement(sim, e, dt) {
   if (!pass && !e.splitTried && e.t > 0.4 && e.helpers.length && !e.helpers[0].task?.combo && d.pos === 'DT') {
     e.splitTried = true;
     const h = e.helpers[0], pair = (sim.R(b, 'runBlock') + sim.R(b, 'strength') + sim.R(h, 'runBlock') + sim.R(h, 'strength')) / 4;
-    if (rng.next() < clamp(((sim.R(d, 'strength') + sim.R(d, 'blockShed')) / 2 - pair) * 0.02, 0, 0.3)) { shed(sim, e, gx, gz, 'rip'); sim.emit('split', { player: d.id }); return; }
+    if (rng.next() < clamp(((sim.R(d, 'strength') + sim.R(d, 'blockShed')) / 2 - pair) * 0.02, 0, 0.3)) { shed(sim, e, gx, gz, 'split'); d.moveVis.kind = 'rip'; sim.emit('split', { player: d.id }); return; }
   }
   // Holding: a beaten blocker grabs, mostly when the defender is about to make a play.
   if (e.bal > 6 && !sim.kick) {
@@ -259,7 +260,7 @@ export function shed(sim, e, gx, gz, kind = null) {
   // Defender slips past toward the goal.
   const ux = gx - d.x, uz = gz - d.z;
   const ul = Math.hypot(ux, uz) || 1;
-  const sp = sim.isHumanControlled(d) && d.userActive ? 4.5 : 2.5; // GI6: a human holding the stick comes off the block with a burst
+  const sp = (sim.isHumanControlled(d) && d.userActive) || kind === 'split' ? 4.5 : 2.5; // GI6 / MD7: a human holding the stick, or a tackle splitting a double team, comes off with a burst
   d.vx = (ux / ul) * sp; d.vz = (uz / ul) * sp;
   sim.emit('shed', { d: d.id, b: b.id });
 }

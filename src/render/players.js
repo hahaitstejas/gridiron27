@@ -4457,7 +4457,7 @@ function pumpPose(pose, p, u) {
   const a = smooth01(0, 0.3, u), b = smooth01(0.3, 0.52, u), c = smooth01(0.6, 1, u);
   const th = pose.arms[1], gd = pose.arms[0];
   th.pitch = 0.62 + 1.83 * a - 0.45 * b - 1.38 * c; th.elbow = 1.95 - 0.4 * a - 1.05 * b + 1.5 * c; th.out = -0.3 + 1.0 * a - 0.5 * b - 0.2 * c; th.twist = 0;
-  gd.pitch = 0.62 + 0.7 * a - 0.3 * b - 0.4 * c; gd.elbow = 1.95 - 0.8 * a + 0.1 * b + 0.7 * c; gd.out = -0.3 + 0.55 * a - 0.4 * b - 0.15 * c; gd.twist = 0; // the guide hand opens toward the target
+  gd.pitch = 0.62 + 0.7 * a + 0.2 * b - 0.9 * c; gd.elbow = 1.95 - 0.8 * a - 0.25 * b + 1.05 * c; gd.out = -0.3 + 0.55 * a - 0.15 * b - 0.4 * c; gd.twist = 0; // MF2: the guide hand rides along with the pump and meets the ball coming back
   pose.carryArm = 2;
   pose.twist += -0.7 * a + 1.45 * b - 0.75 * c;
   pose.lean += 0.04 + 0.2 * b * (1 - c); pose.head = -0.12;

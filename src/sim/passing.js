@@ -341,6 +341,7 @@ function resolveCatch(sim, reach, late = false) {
         interception(sim, d);
       } else {
         deflect(sim, d);
+        if (intRoll < pInt + hawk + 0.2) sim.emit('dropInt', { player: d.id }); // MI2: it was in his hands (render: he holds his helmet)
       }
       return;
     }

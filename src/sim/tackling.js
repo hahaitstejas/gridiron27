@@ -229,7 +229,7 @@ export function attemptTackle(sim, d, c, air) {
   if (front > 0.3 && !sim.players.some((o) => o !== d && o.team === d.team && o.state === 'active' && Math.hypot(o.x - c.x, o.z - c.z) < 5)) p += dSpeed < 5 ? 0.02 + (tak - 70) * 0.001 : dSpeed > 8 ? -0.04 : 0;
   // DB7: at the goal line the defense meets him low: head-on stops inside a yard of the goal line come a little easier.
   const gl = (GOAL_X - c.x * sim.teamDir(c.team));
-  if (front > 0.3 && gl > 0 && gl < 1.2 && c.task?.type !== 'qb_pass') p += 0.05;
+  if (front > 0.3 && gl > 0 && gl < 1.2 && c.task?.type !== 'qb_pass') p += 0.05 + clamp((sim.R(d, 'strength') - sim.R(c, 'strength')) * 0.003, -0.06, 0.06); // NA4: there it's a shove: the stronger man wins
   // EA1: head-on, the lower man wins leverage (a 5'10" safety under a 6'3" back's pads); EA5: a gassed tackler arm-tackles.
   if (front > 0.3) p += clamp((c.height - d.height) * 0.9, -0.04, 0.04);
   p -= Math.max(0, 0.5 - (d.energy ?? 1)) * 0.2;

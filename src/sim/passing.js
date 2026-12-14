@@ -67,7 +67,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
   if (kind === 'throwaway' || !rec) {
     // Throw it out of bounds toward the nearest sideline, downfield.
     const side = Math.sign(qb.z) || 1;
-    tx = qb.x + sim.dir * 5;
+    tx = sim.losX + sim.dir * Math.max(3, (qb.x - sim.losX) * sim.dir + 5); // NC9: it lands past the line, even from deep in the pocket
     tz = side * (HALF_WIDTH + 2);
     kind = 'throwaway';
     T = flightTime(Math.hypot(tx - qb.x, tz - qb.z), kind, thp);

@@ -188,6 +188,7 @@ export class PlaySim {
       if (this.humanTeam === this.offIdx) {
         this.meter = newMeter();
         if (this.cfg.iced) this.meter.fall = 1.12;
+        this.meter.wob = Math.min(0.014, Math.hypot(this.wind.x, this.wind.z) * 0.0015); // JG8: the needle wobbles in a strong wind
         this.kickAim = 0;
         this.controlledId = this.bySlot(this.offIdx, this.offPlay.type === 'punt' ? 'P' : 'K')?.id ?? -1;
       } else if (this.humanTeam === this.defIdx) {
@@ -625,7 +626,7 @@ export class PlaySim {
       updateMoves(this, dt);
       updateBlocking(this, dt);
       for (const p of this.players) {
-        if (p.state === 'down') { p.vx *= 0.85; p.vz *= 0.85; p.x += p.vx * dt; p.z += p.vz * dt; continue; }
+        if (p.state === 'down') { const f = p.diveSlide > this.t ? 0.95 : 0.85; p.vx *= f; p.vz *= f; p.x += p.vx * dt; p.z += p.vz * dt; continue; }
         if (p.state === 'tackled') continue;
         if (p.engagement) continue;
         if (this.ball.state === 'loose') this.chaseLooseBall(p);

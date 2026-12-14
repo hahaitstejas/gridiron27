@@ -201,12 +201,18 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
 function handleDefense(sim, p, inp) {
   const b = sim.ball;
   if (p.engagement && p.engagement.d === p) {
-    if (inp.pressed.A || inp.flick.up) passRushMove(sim, p, 'bull');
-    else if (inp.pressed.X || inp.flick.left) passRushMove(sim, p, 'swim');
-    else if (inp.pressed.Y || inp.flick.right) passRushMove(sim, p, 'spin');
+    // JG1: a button move goes on release, or charged (+0.08) once it has been held 0.4 s; stick flicks go at once.
+    const BTN = { A: 'bull', X: 'swim', Y: 'spin' };
+    for (const k in BTN) if (inp.pressed[k]) p._rh = { k, t: sim.t };
+    const h = p._rh;
+    if (h && (inp.released[h.k] || !inp.down[h.k] || sim.t - h.t >= 0.4)) { p._rh = null; passRushMove(sim, p, BTN[h.k], sim.t - h.t >= 0.4 ? 0.08 : 0); }
+    else if (inp.flick.up) passRushMove(sim, p, 'bull');
+    else if (inp.flick.left) passRushMove(sim, p, 'swim');
+    else if (inp.flick.right) passRushMove(sim, p, 'spin');
     else if (inp.flick.down) passRushMove(sim, p, 'rip');
     return;
   }
+  p._rh = null;
   if (inp.pressed.A && b.state === 'air') {
     b.swatT?.set(p.id, sim.t);
     p.anim = 'swat'; p.animT = 0;

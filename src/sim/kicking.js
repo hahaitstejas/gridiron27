@@ -36,6 +36,7 @@ export function updateMeter(m, dt) {
   } else if (m.phase === 'accuracy') {
     m.t += dt;
     m.needle = m.power - m.t * METER.fallSpeed * (m.fall || 1); // an iced kicker's needle runs a little faster
+    if (m.wob) m.needle += Math.sin(m.t * 19) * m.wob;
     if (m.needle <= METER.floor) { m.accuracy = METER.floor - METER.accLine; m.phase = 'done'; }
   }
 }

@@ -145,6 +145,7 @@ export function updateMoves(sim, dt) {
           p.vx = p.desired.x; p.vz = p.desired.z;
         } else if (p.state === 'active') {
           p.state = 'down'; p.downT = 1.2; p.anim = 'down'; p.animT = 0;
+          if (sim.slick && sim.isHumanControlled(p)) p.diveSlide = sim.t + 0.5; // JG2: a human's dive skids on wet turf
         }
         break;
       case 'hitstick':

@@ -42,9 +42,11 @@ for (let i = 0; i < N; i++) {
   sim.snap();
   let ticks = 0, deadT = null;
   const evCount = {};
-  let throwDepth = null;
+  let throwDepth = null, sepDone = false;
+  const cvKey = `${dp.coverage || 'other'}${pressureOf(dp).rushers >= 5 ? '+blitz' : ''}`;
   while (!sim.finished && ticks < (MAX_PLAY_TIME + 5) / STEP) {
     sim.tick(STEP, null);
+    { const b = sim.ball; if (!sepDone && b.state === 'air' && b.intended != null && b.t >= b.T - STEP) { sepDone = true; const r = sim.players[b.intended]; let md = 99; for (const d of sim.players) if (d.team !== r.team && d.state === 'active') md = Math.min(md, Math.hypot(d.x - r.x, d.z - r.z)); add(`sep:${cvKey}:n`); add(`sep:${cvKey}:yd`, Math.min(md, 8)); add(`sep:${cvKey}:tt`, sim.t); if (md < 1.5) add(`sep:${cvKey}:tight`); } }
     for (const e of sim.events) {
       evCount[e.type] = (evCount[e.type] || 0) + 1;
       if (e.type === 'throw' && op.type === 'pass') {
@@ -55,6 +57,7 @@ for (let i = 0; i < N; i++) {
         if (md < 3) add('pass:pressured');
         const b = sim.ball, dep = (b.x + b.vx * b.T - sim.losX) * sim.dir;
         throwDepth = dep < 5 ? '0-5' : dep < 15 ? '5-15' : '15+';
+        { const r = sim.players[b.intended]; if (r) { let md = 99; for (const d of sim.players) if (d.team !== r.team && d.state === 'active') md = Math.min(md, Math.hypot(d.x - r.x, d.z - r.z)); add(`sep:${cvKey}:yd0`, Math.min(md, 8)); } }
       }
     }
     ticks++;
@@ -102,6 +105,7 @@ console.log(`  air yds/cmp ${((stats['pass:air'] || 0) / Math.max(1, stats['pass
 console.log(`Run: ${((stats['run:yds'] || 0) / Math.max(1, runPlays)).toFixed(2)} yds/carry over ${runPlays} runs, ${(100 * runList.filter((y) => y < 0).length / Math.max(1, runList.length)).toFixed(1)}% for a loss`);
 console.log('  cmp by depth:', ['0-5', '5-15', '15+'].map((d) => `${d} ${(100 * (stats[`depth:${d}:cmp`] || 0) / Math.max(1, stats[`depth:${d}:att`] || 0)).toFixed(0)}% of ${stats[`depth:${d}:att`] || 0}`).join(', '));
 console.log('  yds/play by coverage:', Object.keys(stats).filter((k) => /^cov:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; const f = (x) => (stats[`${x}:${s}:yds`] / stats[`${x}:${s}:n`]).toFixed(1); const pc = (x) => Math.round(100 * (stats[`${x}:${s}`] || 0) / (stats[`cva:${s}`] || 1)); return `${s} ${f('cov')} (${stats[k]}; pass ${f('cvp')} cmp ${pc('cvc')}% int ${pc('cvi')}% sacks ${stats[`cvs:${s}`] || 0}, run ${f('cvr')})`; }).join(', '));
+console.log('  at the catch point:', Object.keys(stats).filter((k) => /^sep:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1], n = stats[k]; return `${s} sep at throw ${((stats[`sep:${s}:yd0`] || 0) / n).toFixed(2)} at catch ${(stats[`sep:${s}:yd`] / n).toFixed(2)} tight ${Math.round(100 * (stats[`sep:${s}:tight`] || 0) / n)}% t ${(stats[`sep:${s}:tt`] / n).toFixed(2)}s`; }).join(', '));
 console.log('  ypc by scheme:', Object.keys(stats).filter((k) => /^scheme:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; return `${s} ${(stats[`scheme:${s}:yds`] / stats[k]).toFixed(1)} (${stats[k]})`; }).join(', '));
 console.log(`TDs ${stats.td || 0}, safeties ${stats.safety || 0}, turnovers ${stats.turnover || 0}, avg play ${(stats.time / stats.plays).toFixed(1)}s`);
 console.log('Reasons:', Object.entries(stats).filter(([k]) => k.startsWith('reason:')).map(([k, v]) => `${k.slice(7)}=${v}`).join(' '));

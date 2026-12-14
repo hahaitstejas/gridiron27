@@ -1149,6 +1149,8 @@ export class GameSession {
     }
     applyPlayFatigue(this.energy, sim, (r.duration || 5) * ((this.settings.sliders?.fatigue ?? 50) / 50), this.fatigueMult);
     if (sim.pressBeat) { this.pressBeat ||= [0, 0]; this.pressBeat[sim.defIdx] += sim.pressBeat; }
+    // KH9: runs of 4+ in a row by this offense (the CPU play caller sells play action off them)
+    if (!sim.isKick && m.phase === 'scrimmage') { const rs = (m.runStreak ||= [0, 0]); rs[sim.offIdx] = sim.offPlay.type === 'run' && r.yards >= 4 ? rs[sim.offIdx] + 1 : 0; }
     m.applyResult(r, sim, outcome && outcome.accepted ? outcome : null);
     if (m.quarter !== quarter) restAll(this.energy, m.quarter === 3 ? 1 : 0.2); // halftime / quarter break
     if (this.abilityGoals) this.checkGoals();

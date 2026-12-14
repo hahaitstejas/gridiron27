@@ -152,6 +152,7 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
     sideline: !wantRun && drill && m.timeouts[team] <= 1, sidelineHard: !wantRun && drill && m.timeouts[team] === 0,
     goalLine: m.yardLine >= 97,
     shortYardage: toGo <= 1,
+    pa: !wantRun && (m.runStreak?.[team] ?? 0) >= 2,
     screen: !wantRun && (m.defCalls?.[1 - team]?.[0] ?? 0) >= 8 && m.defCalls[1 - team][1] / m.defCalls[1 - team][0] > 0.35,
   });
 }
@@ -174,6 +175,7 @@ function pickPlay(m, rng, want) {
     if (t.pass && p.pa && !want.run && m.down >= 3) w *= 0.3; // nobody bites on play action on 3rd and long
     if (want.quick && t.quick) w *= 3;
     if (want.screen && p.screen) w *= 3;
+    if (want.pa && p.pa) w *= 3;
     if (want.sideline) w *= t.sideline ? (want.sidelineHard ? 6 : 3) : (want.sidelineHard ? 0.25 : 0.5);
     if (want.deep && t.quick) w *= 0.4;
     if (want.goalLine) w *= t.goalLine ? 3 : t.deep ? 0.2 : 1;

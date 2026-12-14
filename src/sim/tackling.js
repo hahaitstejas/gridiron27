@@ -242,6 +242,7 @@ export function attemptTackle(sim, d, c, air) {
   // LA1: caught mid-cut (his run still turning hard toward where he wants to go) he has no base to break it.
   const cv = Math.hypot(c.vx, c.vz), cd = Math.hypot(c.desired.x, c.desired.z);
   if (cv > 3 && cd > 1 && (c.vx * c.desired.x + c.vz * c.desired.z) / (cv * cd) < 0.8) p += 0.05;
+  p += 0.03 * Math.min(3, c.brokeN || 0); // MA1: every tackle he has already broken this play has taken something out of him
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {
@@ -357,6 +358,7 @@ export function attemptTackle(sim, d, c, air) {
       const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz;
       c.anim = 'stagger'; c.animT = 0; c.stag = right >= 0 ? -1 : 1; // lurches away from the tackler's side
     }
+    c.brokeN = (c.brokeN || 0) + 1;
     sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
   }
 }

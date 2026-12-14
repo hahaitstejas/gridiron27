@@ -729,6 +729,8 @@ export class PlaySim {
     const a = this.rng.range(0, Math.PI * 2);
     const sp = this.rng.range(1.5, 4.5);
     b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(2.6, 4.6) + Math.max(0, power - 0.6) * 3.5; // B16: it pops out and up (FF1: a big hit knocks it higher than a strip)
+    // LE3: squeezed out of a pile (3+ bodies around him) it squirts out low and quick along the turf
+    if (this.players.filter((q) => q !== c && q.state !== 'out' && Math.hypot(q.x - c.x, q.z - c.z) < 1.6).length >= 3) { b.vx *= 1.5; b.vz *= 1.5; b.vy *= 0.35; }
     b.carrier = -1;
     b.looseFrom = this.possTeam;
     b.fumX = b.x;

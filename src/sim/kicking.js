@@ -301,6 +301,7 @@ export function launchKick(sim, kicker, params) {
   b.bounces = 0;
   b.kicker = kicker.id;
   b.pow = power; // EE7 (render): a harder kick turns over faster
+  b.pooch = style === 'pooch'; // IF9: a high soft punt checks up near where it lands
   b.eoe = type === 'punt' && (style === 'pooch' || power < 0.7 || Math.abs(errDeg) > 8); // EE6 (render): a pooch or a shank turns end over end
   b.kickedFrom = { x: sx, z: sz };
   // Predicted landing point (ignoring bounces) for returners and coverage.
@@ -605,6 +606,7 @@ function updateKickFlight(sim, dt) {
       yaw = b.line + clamp(dy, -0.3, 0.3);
       let keep = point ? 0.4 + sim.rng.next() * 0.15 : 0.6 + sim.rng.next() * 0.12;
       if (sim.cfg.weather?.type === 'snow') keep *= 0.85; // FF6: snow eats the hop
+      if (b.pooch) keep *= 0.6;
       // DC1: an end-over-end punt landing nose first sometimes checks up and kicks back toward the kicker (backspin).
       if (k.type === 'punt' && b.bounces === 1 && point && sim.rng.next() < 0.3) { b.line += Math.PI; yaw = b.line + sim.rng.gauss(0, 0.15); keep = 0.15 + sim.rng.next() * 0.12; sim.emit('puntCheck', {}); }
       b.vx = Math.cos(yaw) * sp * keep; b.vz = Math.sin(yaw) * sp * keep;

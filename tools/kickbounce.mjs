@@ -24,7 +24,7 @@ for (let g = 0; g < G; g++) {
       cur.end = { x: b.x, z: b.z }; continue;
     }
     if (!k || !b || b.state !== 'kick') { if (cur) done(); continue; }
-    if (!cur || cur.sim !== sim) { done(); cur = { sim, style: k.style || k.type }; }
+    if (!cur || cur.sim !== sim) { done(); cur = { sim, style: b.pooch ? 'pooch' : k.style || k.type }; }
     if (b.bounces > 0 && !cur.land) cur.land = { x: b.x, z: b.z, line: cur.line };
     if (!b.bounces) cur.line = Math.atan2(b.vz, b.vx);
     if (cur.land) cur.end = { x: b.x, z: b.z };

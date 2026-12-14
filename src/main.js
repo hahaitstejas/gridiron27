@@ -1045,6 +1045,8 @@ function passCallout(e) {
   const tk = e.type === 'tackle' && p && sim.players[e.tackler];
   if (tk && (tk.pos === 'FS' || tk.pos === 'SS') && (p.x - sim.losX) * sim.dir > 15) renderer.players.gesture(tk.id, 'point', sim, 0.9, 1.2, sim.dir > 0 ? Math.PI : 0); // KF9: the safety who saved the touchdown points the other way
   if (e.type === 'tackle' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 15 && 50 - p.x * sim.dir < 2.5) renderer.players.gesture(p.id, 'point', sim, 1.0, 1.2, sim.dir > 0 ? 0 : Math.PI); // MF9: stopped at the 1 after a long run, he points at the end zone
+  if (e.type === 'tackle' && p && p.team === sim.offIdx && sim.down >= 3 && GOAL_X - p.x * sim.dir < 2 && (sim.firstDownX == null || (sim.firstDownX - p.x) * sim.dir > 0)) // NI4: a goal-line stand
+    for (const q of sim.players) if (q.team !== p.team && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 6) renderer.players.gesture(q.id, 'cheer', sim, 0.5 + (q.id % 5) * 0.08, 1.6);
   if (e.type === 'dropInt' && p) renderer.players.gesture(p.id, 'hands', sim, 0.45, 1.4); // MI2: a dropped pick
   if (e.type === 'safety') for (const q of sim.players) if (q.team !== sim.offIdx && q.state === 'active' && Math.hypot(q.x - sim.ball.x, q.z - sim.ball.z) < 12) renderer.players.gesture(q.id, 'cheer', sim, 0.4 + (q.id % 5) * 0.07, 1.8); // LI6
   if (e.type === 'catch' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 20) { const qb = sim.players.find((q) => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'point', sim, 0.2, 1.2, Math.atan2(p.z - qb.z, p.x - qb.x)); } // MI9

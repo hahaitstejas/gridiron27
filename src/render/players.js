@@ -895,8 +895,9 @@ export class PlayerRenderer {
     // ~0.9 yd (eased in over ~0.3 s), stays there while he's down and eases back onto his sim spot as he gets up.
     if (!official) {
       const sk = ((this.skid ||= [])[i] ||= { ox: 0, oz: 0, tx: 0, tz: 0, vx: 0, vz: 0, was: null });
-      if (p.anim === 'tackle_dive') { sk.vx = p.vx || 0; sk.vz = p.vz || 0; }
-      if (p.anim === 'down' && sk.was === 'tackle_dive') {
+      if (p.anim === 'tackle_dive' || p.anim === 'dive') { sk.vx = p.vx || 0; sk.vz = p.vz || 0; sk.dv = true; } // NF7: a diving catch (dive, then falling) slides too
+      else if (p.anim !== 'falling' && p.anim !== 'down') sk.dv = false;
+      if (p.anim === 'down' && sk.was !== 'down' && sk.dv) {
         const sp = Math.hypot(sk.vx, sk.vz), wet = sim?.weather?.type === 'rain' ? 1.6 : sim?.weather?.type === 'snow' ? 1.9 : 1, len = Math.min(0.9 * wet, sp * 0.11 * wet); // AC6: wet turf slides further
         if (sp > 3) { sk.tx = (sk.vx / sp) * len; sk.tz = (sk.vz / sp) * len; }
       }

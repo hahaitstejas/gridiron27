@@ -228,7 +228,8 @@ function fakeKickAssign(sim) {
       for (const o of off) { const k = Math.hypot(o.x - d.x, o.z - d.z); if (k < bd && !men.has(o.id)) { bd = k; best = o; } }
       if (best) { men.set(best.id, d.id); out[d.slot] = `fakeman:${best.id}`; continue; }
     }
-    out[d.slot] = l.down < 2.5 ? (Math.abs(l.lat) >= 4 ? 'contain' : 'rush') : l.down > 14 ? 'zone:deep_middle' : 'spy';
+    // IH2: a 'safe' punt return call is waiting for the fake: the inside men read it (spy) instead of rushing.
+    out[d.slot] = l.down < 2.5 ? (Math.abs(l.lat) >= 4 ? 'contain' : sim.returnScheme === 'safe' ? 'spy' : 'rush') : l.down > 14 ? 'zone:deep_middle' : 'spy';
   }
   return out;
 }

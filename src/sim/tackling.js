@@ -405,6 +405,7 @@ function completeTackle(sim, d, c, o) {
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
     let pf = 0.010 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0) + (o.stripPf || 0);
     if (front < -0.2) pf += 0.01;
+    if (front < -0.2 && c.task?.type === 'qb_pass') pf += 0.04; // MA5: a blind-side sack catches the ball out in the open
     if (c.tstyle === 'sandwich') pf += 0.02; // HB8: hit from both sides at once
     if (c.protect) pf *= 0.3;
     // Ball security: hit on the side he carries it = likelier to come out; on the other side, his body shields it.

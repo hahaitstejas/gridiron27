@@ -1044,6 +1044,7 @@ function passCallout(e) {
   const tk = e.type === 'tackle' && p && sim.players[e.tackler];
   if (tk && (tk.pos === 'FS' || tk.pos === 'SS') && (p.x - sim.losX) * sim.dir > 15) renderer.players.gesture(tk.id, 'point', sim, 0.9, 1.2, sim.dir > 0 ? Math.PI : 0); // KF9: the safety who saved the touchdown points the other way
   if (e.type === 'safety') for (const q of sim.players) if (q.team !== sim.offIdx && q.state === 'active' && Math.hypot(q.x - sim.ball.x, q.z - sim.ball.z) < 12) renderer.players.gesture(q.id, 'cheer', sim, 0.4 + (q.id % 5) * 0.07, 1.8); // LI6
+  if (e.type === 'catch' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 20) { const qb = sim.players.find((q) => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'point', sim, 0.2, 1.2, Math.atan2(p.z - qb.z, p.x - qb.x)); } // MI9
   if (e.type === 'gangPush') renderer.players.gesture(e.by, 'shove', sim, 0, 0.5, 0, e.player); // KA9: the second man's late shove shows
   if (e.type === 'interception') { const qb = sim.players.find(q => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'hands', sim, 0.6, 1.4); } // KF4: the passer's hands go to his helmet
   if (!prefs.resultText) return; // Settings → Play result text (default Off: a broadcast has no arcade callouts)

@@ -115,6 +115,12 @@ export function enforce(m, foul, r) {
     penVal = stateVal(m, off, autoFirst || newYL >= m.firstYL ? { own: true, down: 1, toGo: Math.min(10, 100 - newYL), yl: newYL } : { own: true, down: m.down, toGo: m.firstYL - newYL, yl: newYL });
     outcome.accepted = penVal > playVal;
   }
+  // NH8: offensive holding in its own end zone is a safety (the defense takes it unless the play already scored for it).
+  if (foul.type === 'holding_off' && foul.spotX !== undefined && m.phase === 'scrimmage' && m.ylOf(off, foul.spotX) < 0) {
+    outcome.safety = true; outcome.newYL = yl; outcome.replay = false;
+    outcome.text = `Holding in the end zone, offense${who}. Safety`;
+    outcome.accepted = !r.safety && !(r.turnover && r.touchdown != null);
+  }
   outcome.acceptText = outcome.text;
   if (!outcome.accepted) outcome.text = `${def.name}, ${sideTxt}${who} — declined`;
   return outcome;
@@ -170,7 +176,8 @@ export function describeChoice(m, outcome, r, place) {
   const nyl = outcome.newYL;
   let accept;
   const offending = outcome.team === off ? 'off' : 'def';
-  if (outcome.autoFirst || (offending === 'def' && nyl >= m.firstYL)) accept = situation(1, nyl, Math.min(100, nyl + 10));
+  if (outcome.safety) accept = 'Safety: 2 points and their free kick';
+  else if (outcome.autoFirst || (offending === 'def' && nyl >= m.firstYL)) accept = situation(1, nyl, Math.min(100, nyl + 10));
   else if (offending === 'off' && outcome.lossOfDown && m.down >= 4) accept = 'Turnover on downs';
   else accept = situation(offending === 'off' && outcome.lossOfDown ? m.down + 1 : m.down, nyl, m.firstYL);
   // Declining: the play stands.

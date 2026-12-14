@@ -61,7 +61,7 @@ export function tackleSituation(sim, d, c, o) {
 export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   const rng = sim.rng;
   if (sit.dive) return sit.angle !== 'front' && sit.runSpeed > 3.5 && !sit.helpers && rng.next() < 0.6 ? 'trip' : 'dive';
-  if (sit.hit) return 'shoulder';
+  if (sit.hit) return sit.close < 4 ? 'form' : 'shoulder'; // NA6: a hit stick with nothing behind it is just a form tackle
   if (wrapOk && rng.next() < wrapP) return 'wrap';
   if (sit.opposite && rng.next() < 0.7) return 'sandwich';
   if (sit.angle === 'behind') return sit.close < 5 && rng.next() < 0.4 ? 'collar' : 'drag';

@@ -275,6 +275,7 @@ export class Match {
     if (penalty && penalty.accepted) {
       stop = true;
       this.applyPenalty(penalty, r);
+      if (this.over) return; // NH8: an end-zone holding safety can end overtime
       this.log.push({ q: this.quarter, clock: this.clock, team: off, text: `${desc} — ${penalty.text}` });
       return this.afterPlay(stop);
     }
@@ -417,6 +418,12 @@ export class Match {
     this.playClock = 25;
     if (this.phase === 'try' && p.replay) { this.yardLine = clamp(p.newYL, 1, 99); this.say(p.text, 'penalty'); return; }
     if (p.kickoffRekick) { this.say(p.text, 'penalty'); this.setupKickoff(this.kicker, p.newYL); return; }
+    if (p.safety) { // NH8
+      this.say(p.text, 'penalty');
+      this.addScore(1 - off, 2, 'Safety');
+      if (this.ot && (this.ot.suddenDeath || this.ot.poss[1 - off] === 0)) return this.endGame('OT');
+      return this.setupKickoff(off, 20);
+    }
     this.yardLine = clamp(p.newYL, 1, 99);
     this.say(p.text, 'penalty');
     if (p.team === off) {

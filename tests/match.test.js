@@ -174,6 +174,17 @@ describe('Match rules', () => {
     expect(dh.newYL).toBe(35);
     expect(dh.autoFirst).toBe(true);
   });
+
+  it('offensive holding in its own end zone is a safety (NH8)', () => {
+    const m = newMatch();
+    toScrimmage(m, 0, 3);
+    const out = enforce(m, { type: 'holding_off', team: 0, spotX: m.xOf(0, -1) }, res(m, { yl: 6 }));
+    expect(out.safety).toBe(true);
+    expect(out.accepted).toBe(true);
+    m.applyResult(res(m, { yl: 6 }), null, out);
+    expect(m.score[1]).toBe(2);
+    expect(m.phase).toBe('kickoff');
+  });
 });
 
 describe('post-play stat card', () => {

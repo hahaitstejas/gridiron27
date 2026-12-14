@@ -326,7 +326,7 @@ export class GameRenderer {
   boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'board'; }
   /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
   /** Coordinator cut-away (Dec 2026): a tight sideline shot of a team's coordinator with his play sheet up, from the field side. */
-  coachShot(team, secs = 2.8) { this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; }
+  coachShot(team, secs = 2.8) { this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; this.presentation.coordCut = { team, t: secs }; }
   /** Break cut (E6, Dec 2026): a slow crane from a high corner of the bowl down over the field; `side` ±1 picks the end, `corner` ±1 the sideline. */
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
   /** N3 / N4: a close-up of a player at the line (`p` = the sim player, `dir` = the way his face points: +1 / -1 along x). */
@@ -1019,11 +1019,12 @@ export class GameRenderer {
         cam.position.set(sx * (low ? 70 : 118) - sx * k * 8, low ? 38 : 82, (low ? -52 : -70) + k * (low ? 16 : 40));
         cam.lookAt(0, 0, 0);
       } else if (co) {
-        // From the field, a little in front of him and to the side, a slow push in on his face and the sheet.
+        // He walks toward the camera reading the sheet (presentation.js coordCut): from in front of him and a little to the field
+        // side, it backs off at his pace with a slow push in on his face and the sheet.
         const s = Math.sign(co.z) || 1;
-        this.rig.setFov(21);
-        cam.position.set(co.x - 1.1 + k * 0.3, 1.85, co.z - s * (3.6 - k * 0.6));
-        cam.lookAt(co.x + 0.15, 1.62, co.z);
+        this.rig.setFov(24 - k * 3);
+        cam.position.set(co.x + 3.2, 1.8, co.z - s * 1.6);
+        cam.lookAt(co.x, 1.55, co.z);
       } else if (this.boardKind === 'crane') {
         // Sweeping in from above a corner of the rim, looking down the field at midfield.
         const e = k * k * (3 - 2 * k), sz = this.craneZ || 1;

@@ -245,6 +245,15 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       vec3 hc = vec3(0.0, 1.95, 0.035);
       q = hc + (q - hc) * (1.0 - capK);
     }
+    // The new body has the shoulder pads in the mesh (no pad delta): officials / coaches (no pads) get them taken off here, the
+    // pad caps pulled in over the deltoids and the plates' depth trimmed, so they don't look padded under a polo / striped shirt.
+    if (fl.z < 0.01 && uTakeIn < 0.5) {
+      float sh = smoothstep(1.48, 1.6, p.y) * smoothstep(1.9, 1.76, p.y);
+      float ax = abs(q.x);
+      if (ax > 0.17) q.x = sign(q.x) * (0.17 + (ax - 0.17) * (1.0 - 0.55 * sh));
+      q.z = 0.03 + (q.z - 0.03) * (1.0 - 0.18 * sh * smoothstep(0.05, 0.15, ax));
+      q.y -= 0.035 * sh * smoothstep(1.66, 1.76, p.y) * smoothstep(0.08, 0.2, ax); // the pad tops
+    }
     float t = lower * smoothstep(0.32, 0.6, p.y) * uTakeIn;
     float cx = 0.105 * clamp(q.x / 0.05, -1.0, 1.0);
     q.x = cx + (q.x - cx) * (1.0 - 0.45 * t);
@@ -699,7 +708,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           float eye = smoothstep(1.0, 0.8, length(d));
           float ir = smoothstep(0.62, 0.5, length((st - ec - vec2(0.0, 0.0)) / vec2(0.056, 0.05)));
           float pu = smoothstep(0.26, 0.18, length((st - ec) / vec2(0.056, 0.05)));
-          col = mix(col, vec3(0.9, 0.88, 0.85), eye);
+          col = mix(col, mix(skinC, vec3(0.78, 0.75, 0.72), 0.75), eye); // the white of the eye: off-white and toned to the skin (pure white glowed)
           col = mix(col, iris, ir * eye);
           col = mix(col, vec3(0.02), pu * eye);
           col = mix(col, dark * 0.7, smoothstep(0.07, 0.0, abs(st.y - (ec.y + 0.042))) * smoothstep(1.15, 0.7, abs(d.x)) * 0.8); // lid line
@@ -730,6 +739,19 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           }
         }
         col = mix(col, vec3(0.1, 0.03, 0.03), smoothstep(0.012, 0.0, abs(st.y - 0.215)) * smoothstep(0.14, 0.09, abs(st.x - 0.5)) * 0.85 * fm);
+      }
+      // Coaches / officials (no pads): a haircut on the back and sides of the skull under the cap (they read as bald without
+      // it): the hairline sits low at the nape, rises over the ears to the temples; short strands darken it; ~3 in 10 have gone grey.
+      if (region == 5 && flg.z < 0.01 && vBindY > 1.86) {
+        float hh = fract(sin(vInst * 39.346) * 24634.6345);
+        vec3 hn = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
+        float line = mix(1.895, 1.975, smoothstep(-0.2, 0.55, hn.z));
+        float hairK = smoothstep(line - 0.006, line + 0.006, vBindY) * smoothstep(0.75, 0.55, hn.z);
+        if (vBody.y > 5.0) hairK *= smoothstep(0.3, 0.42, abs(vBody.x - 0.5)) + smoothstep(0.86, 0.95, vBody.y - 10.0); // never over the face
+        vec3 hair = hh < 0.35 ? vec3(0.07, 0.05, 0.035) : hh < 0.55 ? vec3(0.16, 0.11, 0.07) : hh < 0.7 ? vec3(0.03) : hh < 0.86 ? vec3(0.3, 0.29, 0.28) : vec3(0.55, 0.54, 0.52);
+        float strand = vn(vec2(atan(hn.x, hn.z) * 60.0, vBindY * 260.0)) * 0.6 + vn(vec2(atan(hn.x, hn.z) * 140.0, vBindY * 90.0)) * 0.4;
+        hair *= 0.75 + 0.5 * strand;
+        col = mix(col, hair, clamp(hairK, 0.0, 1.0) * 0.96);
       }
       // Skin life: mottled tone, and on a painted face a flush on the cheeks, shadow under the eyes and a warmer nose tip.
       if (region == 5) {

@@ -9,7 +9,7 @@ import { HALF_WIDTH } from '../core/constants.js';
 
 // R7: the replay-review monitor under a hood on the visitors' sideline; the referee stands at `MONITOR.x, MONITOR.z - 0.9` (presentation.js).
 export const MONITOR = { x: -6, z: HALF_WIDTH + 2.9 };
-const STAFF = 32; // per team
+const STAFF = 0; // per team: the block figures read as cheap up close; the team staff are real bodies now (presentation.js makeBench `staff`)
 const PHOTOGS = 8 * 4 + 10 * 2; // four sideline stretches past the 30s, both end lines
 const DANCERS = 7; // AG6: per team, a squad at the +x end of each team area
 const BOYS = [-30, 30]; // AG7: a ball boy at each end of each team area, holding a spare ball

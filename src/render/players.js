@@ -19,7 +19,7 @@ import { STYLES } from '../sim/tackleStyle.js';
 const SKIN = SKIN_TONES;
 const WHITE = new THREE.Color('#ffffff');
 const MUD = new THREE.Color('#4a3a28'); // muddy / grass-stained uniforms (setColors, this.dirt)
-const MAX = 64; // 22 players + 7 officials + 24 on the sidelines (reserves, coaches, coordinators) + the chain crew + 4 trainers (+ spare)
+const MAX = 74; // 22 players + 7 officials + 24 on the sidelines (reserves, coaches, coordinators) + the chain crew + 4 trainers + 10 staff (+ spare)
 
 // Proportions for a 6'2" player, in yards: the body's skeleton (render/body.js BIND, set from the MakeHuman asset at boot).
 const B = BIND;
@@ -585,7 +585,7 @@ export class PlayerRenderer {
     for (let r = 0; r < 7; r++) {
       const i = sim.players.length + r;
       if (i >= MAX) break;
-      const cap = r === 0 ? '#f4f4f4' : '#141414', skin = SKIN[(r * 2 + 1) % SKIN.length];
+      const cap = r === 0 ? '#e4e3dc' : '#141414', skin = SKIN[(r * 2 + 1) % SKIN.length];
       this.region(i, REGION.jersey, '#f2f2f2'); this.region(i, REGION.sleeve, '#f2f2f2');
       for (const g of [REGION.pants, REGION.stripe, REGION.socks]) this.region(i, g, '#1a1a1a');
       this.region(i, REGION.skin, skin); this.region(i, REGION.forearm, skin); this.region(i, REGION.gloves, skin);
@@ -618,18 +618,19 @@ export class PlayerRenderer {
       const u = team.uniform;
       const jersey = b.team === 1 ? '#f4f4f4' : pick(team, u.jersey), helmet = pick(team, u.helmet), pants = pick(team, u.pants);
       const skin = SKIN[b.skin % SKIN.length];
-      const tr = !!b.trainer; // athletic trainers: white polo, khaki pants, white cap (E10)
-      const top = tr ? '#f6f6f2' : b.coach ? team.colors.primary : jersey, bottom = b.coach || tr ? '#b9a77c' : pants;
+      const tr = !!b.trainer || !!b.staff; // athletic trainers: white polo, khaki pants, white cap (E10); staff: a team polo, dark slacks
+      const st = b.staff ? (b.skin % 3 === 0 ? team.colors.secondary : team.colors.primary) : null;
+      const top = st || (tr ? '#f6f6f2' : b.coach ? team.colors.primary : jersey), bottom = b.staff ? '#2a2c31' : b.coach || tr ? '#b9a77c' : pants;
       const numColor = isDark(top) ? (isDark(team.colors.secondary) ? '#ffffff' : team.colors.secondary) : (isDark(team.colors.primary) ? team.colors.primary : '#111111');
       this.region(i, REGION.jersey, top); this.region(i, REGION.sleeve, top); this.region(i, REGION.pants, bottom); this.region(i, REGION.stripe, bottom);
-      this.region(i, REGION.socks, b.coach || tr ? '#b9a77c' : u.pants === 'white' ? team.colors.primary : '#f2f2f2');
+      this.region(i, REGION.socks, b.staff ? '#2a2c31' : b.coach || tr ? '#b9a77c' : u.pants === 'white' ? team.colors.primary : '#f2f2f2');
       this.region(i, REGION.skin, skin); this.region(i, REGION.forearm, skin); this.region(i, REGION.gloves, skin);
       this.number(i, b.coach || tr ? -1 : b.number, numColor);
       flags(i, false, b.coach || tr ? 0.35 : 0.3, b.coach || tr ? 0 : 1.3);
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
-      P.towel.setColorAt(i, c.set(b.coach ? '#f1efe6' : '#f4f4f4')); P.capC.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : '#f4f4f4')); P.capB.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : '#f4f4f4')); P.visor.setColorAt(i, c.set('#1a1f2a'));
+      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
@@ -735,8 +736,10 @@ export class PlayerRenderer {
     CADENCE.atLine = this.atLine ?? null; CADENCE.snapIn = this.snapIn ?? null;
     const n = Math.min(MAX, sim.players.length + (refs ? refs.length : 0));
     for (const m of Object.values(P)) m.count = this.pairs.has(m) ? n * 2 : n;
-    // The first 22 + 7 rows (players, officials) use the full body; the sideline rows use the light copy.
-    const nMain = this.lodReady ? Math.min(n, sim.players.length + (refs ? Math.min(7, refs.length) : 0)) : n;
+    // The first 22 + 7 rows (players, officials) and the coaches right after them (close-up cuts) use the full body; the rest of the
+    // sideline uses the light copy.
+    let nc = 0; while (refs?.[7 + nc]?.coach) nc++;
+    const nMain = this.lodReady ? Math.min(n, sim.players.length + (refs ? Math.min(7, refs.length) + nc : 0)) : n;
     P.body.count = nMain; P.bodyLod.count = n - nMain; this.rowOff.value = nMain;
     if (P.printed) P.printed.count = nMain;
     P.shell.count = nMain;
@@ -753,7 +756,7 @@ export class PlayerRenderer {
       // Frame time: a sideline figure standing still (bench, staff) is re-posed every 3rd frame; its last bones stay in the texture.
       if (r >= 7 && this.frameNo - la.f < 3 && Math.abs(q.x - la.x) + Math.abs(q.z - la.z) < 0.03) continue;
       la.x = q.x; la.z = q.z; la.f = this.frameNo;
-      this.drawPlayer(sim, q, sim.players.length + r, alpha, time, dt, r < 7 || !!q.coach || !!q.crew || !!q.trainer);
+      this.drawPlayer(sim, q, sim.players.length + r, alpha, time, dt, r < 7 || !!q.coach || !!q.crew || !!q.trainer || !!q.staff);
     }
     // Catch / interception pulse under the player with the ball.
     if (this.pulseT > 0) {
@@ -1180,9 +1183,20 @@ export class PlayerRenderer {
       if (s === 1) (this.handPos[i] ||= new THREE.Vector3()).copy(hd[1]);
       // A head coach holds his laminated play sheet in his right hand (the towel part, which coaches don't otherwise use).
       if (s === 1 && p.coach) {
-        // Up over his mouth (in front of the face, toward the hand) while calling the play; down at his side in the hand otherwise.
-        P.towel.setMatrixAt(i, p.anim === 'playsheet' ? cl(hg).multiply(trans(0.06, -0.05, 0.17)).multiply(rotX(0.15)).multiply(rotY(-0.25)).multiply(scaleM(2.4, 1.35, 1))
-          : cl(el).multiply(trans(0, -B.fore - 0.1, 0.05)).multiply(rotX(-1.4)).multiply(scaleM(2.4, 1.35, 1)));
+        // Calling the play (over his mouth) or reading it (at the chest): held by its outer edge in the right hand and turned to
+        // his eyes, so the hand is always on the sheet (it used to hang off the head and the hand went through it); else down at his side.
+        if (p.anim === 'playsheet' || p.anim === 'readsheet') {
+          _shP.setFromMatrixPosition(cl(el).multiply(trans(0, -B.fore - 0.06, 0)));
+          if (p.anim === 'playsheet') { // square to his face, between the hand and the mouth
+            _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.17))); _shM.extractRotation(hg);
+            _shP.lerp(_shH, 0.55);
+          } else { // reading: turned to his eyes, from the hand toward the other hand
+            _shH.setFromMatrixPosition(hg); _shM.lookAt(_shP, _shH, Y_AXIS); _shX.setFromMatrixColumn(_shM, 0);
+            _shP.addScaledVector(_shX, _shX.dot(_shH.copy(hd[0]).sub(_shP)) < 0 ? -0.13 : 0.13);
+          }
+          _shM.setPosition(_shP);
+          P.towel.setMatrixAt(i, cl(_shM).multiply(trans(0, 0.162, 0)).multiply(scaleM(2.4, 1.35, 1)));
+        } else P.towel.setMatrixAt(i, cl(el).multiply(trans(0, -B.fore - 0.1, 0.05)).multiply(rotX(-1.4)).multiply(scaleM(2.4, 1.35, 1)));
       }
     }
     // Legs.
@@ -1571,6 +1585,7 @@ export class PlayerRenderer {
     return out.set(x + Math.cos(f) * 0.12 + rx * 0.2 * sc, 1.25 * sc, z + Math.sin(f) * 0.12 + rz * 0.2 * sc);
   }
 }
+const _shH = new THREE.Vector3(), _shP = new THREE.Vector3(), _shX = new THREE.Vector3(), _shM = new THREE.Matrix4(); // the coach's play sheet
 const Y_AXIS = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1), X_AXIS = new THREE.Vector3(1, 0, 0);
 const TMPQ = new THREE.Quaternion(), TMPQ2 = new THREE.Quaternion();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
@@ -3299,11 +3314,21 @@ function computePose(p, time, sim) {
       }
       break;
     case 'playsheet':
-      // Head coach calling the play: the sheet up over his mouth in the right hand, the left arm folded under it.
+      // Head coach calling the play: the sheet up over his mouth in the right hand (forearm folded up), the left arm hanging.
       pose.lean = 0.06; pose.head = 0.12;
-      pose.arms[1].pitch = 1.2; pose.arms[1].elbow = 2.3; pose.arms[1].out = -0.75;
-      pose.arms[0].pitch = 0.75; pose.arms[0].elbow = 1.7; pose.arms[0].out = -0.35;
+      pose.arms[1].pitch = 0.45; pose.arms[1].elbow = 2.45; pose.arms[1].out = -0.45;
+      pose.arms[0].pitch = 0.15; pose.arms[0].elbow = 0.35; pose.arms[0].out = 0.05;
       break;
+    case 'readsheet': {
+      // Walking the sideline reading the call sheet (coordinators, coaches on the move): both hands on it at the chest, eyes down
+      // on it, a look up at the field now and then.
+      runLegs(0.35);
+      const up = smooth01(0.55, 0.8, Math.sin(t * 0.9 + (p.id || 0)));
+      pose.lean = 0.06; pose.head = 0.42 - 0.5 * up;
+      pose.arms[1].pitch = 0.55; pose.arms[1].elbow = 1.45; pose.arms[1].out = -0.38;
+      pose.arms[0].pitch = 0.5; pose.arms[0].elbow = 1.5; pose.arms[0].out = -0.42;
+      break;
+    }
     case 'clap':
       // Breaking the huddle.
       pose.lean = 0.25; pose.arms[0].pitch = pose.arms[1].pitch = 1.4 + Math.sin(t * 14) * 0.15; pose.arms[0].elbow = pose.arms[1].elbow = 0.6;

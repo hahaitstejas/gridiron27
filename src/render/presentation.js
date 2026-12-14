@@ -100,6 +100,12 @@ export class Presentation {
       const cx = x + 2.2, cz = z - side * 0.5;
       out.push({ id: 200 + out.length, team, coach: true, coord: true, number: 0, skin: team * 3 + 2, height: 1.88, bulk: 0.25, state: 'active', move: null,
         x: cx, z: cz, px: cx, pz: cz, hx: cx, hz: cz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0.6, cycle: 0 });
+      // Team staff (Dec 2026): a few men in team polos behind the reserves, standing and watching (they were block figures).
+      for (let k = 0; k < 5; k++) {
+        const sx = -17 + k * 8.3 + (k % 2) * 1.1, sz = side * (HALF_WIDTH + 7.4 + (k % 2) * 0.9);
+        out.push({ id: 200 + out.length, team, staff: true, number: 0, skin: team * 5 + k * 2 + 1, height: 1.84 + (k % 3) * 0.04, bulk: 0.2 + (k % 3) * 0.12, state: 'active', move: null,
+          x: sx, z: sz, px: sx, pz: sz, hx: sx, hz: sz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: k * 0.7, cycle: 0 });
+      }
       // Two athletic trainers per team (E10: white polo, khaki pants): they follow the ball along the sideline and jog out to a
       // hurt player (`injury`). tk = how far from the ball's x they stand.
       [-7, -4.6].forEach((tk) => {
@@ -115,7 +121,7 @@ export class Presentation {
       out.push({ id: 200 + out.length, team: 0, crew: role, number: 0, skin: 2 + k * 3, height: 1.92, bulk: 0.2, state: 'active', move: null,
         x, z, px: x, pz: z, hx: x, hz: z, facing: Math.PI / 2, pfacing: Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: k * 0.5, cycle: 0 });
     });
-    return out;
+    return out.sort((a, b) => !!b.coach - !!a.coach); // coaches first: players.js draws them with the full body (close-up cuts)
   }
 
   /** The sidelines: reserves drift a little and watch the ball; they celebrate their team's touchdowns. */
@@ -129,6 +135,7 @@ export class Presentation {
       if (!this._air) this._air = { x: b.x, z: b.z, team: sim.offIdx };
       this._airTeam = Math.hypot(b.target.x - this._air.x, b.target.z - this._air.z) >= 25 ? this._air.team : -1;
     } else { this._air = null; this._airTeam = -1; }
+    if (this.coordCut && (this.coordCut.t -= dt) <= 0) this.coordCut = null;
     for (const p of this.bench) {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
@@ -146,7 +153,8 @@ export class Presentation {
       // The coach paces along his sideline with the ball; reserves shuffle within a couple of yards.
       const tx = react && p.coach ? p.x : p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) + (p.coord ? 2.2 : 0) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
       const dx = tx - p.x, dist = Math.abs(dx);
-      const v = dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
+      const cut = p.coord && this.coordCut?.team === p.team; // the coordinator cut: he walks the sideline (away from the head coach) toward the camera, reading his sheet
+      const v = cut ? 0.6 : dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
       p.vx = v; p.x += v * dt;
       // EH9: a play coming out of bounds at them: the reserves near it back off the sideline, then drift back.
       if (!p.coach) {
@@ -155,10 +163,10 @@ export class Presentation {
         p.z += ((near ? p.z0 + Math.sign(p.z0) * 2.5 : p.z0) - p.z) * Math.min(1, dt * (near ? 5 : 1.2));
       }
       const look = Math.atan2(b.z - p.z, b.x - p.x);
-      p.facing = turn(p.facing, Math.abs(v) > 0.4 ? Math.atan2(0, v) : look, dt * 3);
+      p.facing = turn(p.facing, cut ? Math.atan2(-Math.sign(p.z) * 0.45, 1) : Math.abs(v) > 0.4 ? Math.atan2(0, v) : look, dt * 3);
       const party = this.cel && this.cel.team === p.team && !p.coach;
       if (p.redT > 0) p.redT -= dt;
-      const anim = p.redT > 0 ? 'sig_flag' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? 'run' : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
+      const anim = p.redT > 0 ? 'sig_flag' : cut ? 'readsheet' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? (p.coach ? 'readsheet' : 'run') : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
     }

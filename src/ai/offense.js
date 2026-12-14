@@ -84,7 +84,13 @@ function pocketMove(sim, p, t) {
     if (d.team === p.team || d.engagement || d.state !== 'active') continue;
     const dx = p.x - d.x, dz = p.z - d.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 4.5) { const w = (4.5 - dist) / 4.5; tx += (dx / dist) * w; tz += (dz / dist) * w; threat = Math.max(threat, w); }
+    if (dist < 4.5) {
+      const w = (4.5 - dist) / 4.5;
+      // OD3: a man coming straight up the middle collapses the pocket: slide out to a side, not back into the rush
+      const mid = Math.abs(dz) < 1.5 && (d.x - p.x) * sim.dir > 0 ? 0.6 : 0;
+      tx += (dx / dist) * w * (1 - mid); tz += (dz / dist) * w + (Math.sign(dz) || 1) * w * mid * 2;
+      threat = Math.max(threat, w);
+    }
   }
   // Pocket presence: pressure off the edges with the middle clean → step up into the pocket (aware QBs do it more).
   if (threat > 0.05 && !t.steppedUp) {

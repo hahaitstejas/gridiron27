@@ -499,8 +499,11 @@ function rush(sim, p) {
   if (((p.slot === 'LE' || p.slot === 'RE') && sim.t < 1.6 && !p.task.blitz) || (p.task.contain && sim.t < 2.2)) {
     const side = p.task.contain ? Math.sign(sim.toLocal(p.x, p.z).lat) || 1 : p.slot === 'LE' ? -1 : 1;
     const w = sim.toLocal(goal.x, goal.z);
-    const pt = sim.toWorld(w.down + 0.5, w.lat + side * 2.2);
-    tx = pt.x; tz = pt.z;
+    // OD1: already inside the QB's shoulder (won inside): straight at him, no loop back out to the contain point
+    if (side * (sim.toLocal(p.x, p.z).lat - w.lat) > 0.8 || p.task.contain) {
+      const pt = sim.toWorld(w.down + 0.5, w.lat + side * 2.2);
+      tx = pt.x; tz = pt.z;
+    }
   }
   // CE2 stunt: crash into the partner's lane first, then the looper comes free behind him.
   const st = p.task.stunt;

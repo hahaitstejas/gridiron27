@@ -543,7 +543,7 @@ function endIntro() {
  * Instant replay of the last play, or (`reel`) a list of highlights played back to back: { items: [{ replay, label }],
  * onEnd } (the post-game screen's View Highlights).
  */
-function startReplay(auto = false, reel = null) {
+function startReplay(auto = false, reel = null, kind = null) {
   const rec = reel ? reel.items[reel.i ?? 0]?.replay : session?.lastReplay;
   if (!rec) { reel?.onEnd?.(); return; }
   const player = new ReplayPlayer(rec);
@@ -557,6 +557,11 @@ function startReplay(auto = false, reel = null) {
   if (replay.auto) { const bp = player.ballPath(); if (bp.length > 2 && Math.abs(bp[bp.length - 1].x - bp[0].x) >= 15) replay.path = bp; }
   // A play that ends at the goal line (a touchdown run or catch) is shown from the pylon first.
   { player.seek(player.duration); const e = player.focus(); player.seek(0); if (Math.abs(e.x) > 47 && Math.abs(e.x) < 53) replay.angle = REPLAY_ANGLES.findIndex((a) => a.pylon); }
+  // JI2: a big hit (and nothing bigger on the play) replays from the sideline, side-on to the collision
+  if (kind === 'bigHit' && !REPLAY_ANGLES[replay.angle].pylon) {
+    const a = REPLAY_ANGLES.find((x) => x.name === 'Sideline');
+    Object.assign(replay, { angle: REPLAY_ANGLES.indexOf(a), yaw: (dir > 0 ? Math.PI : 0) + a.yaw * dir, pitch: a.pitch, dist: a.dist });
+  }
   if (reel) hud.ticker(`Highlight ${(reel.i ?? 0) + 1} of ${reel.items.length}: ${reel.items[reel.i ?? 0].label}`);
   app = 'replay';
   screens.clear();
@@ -1094,6 +1099,9 @@ function onSessionEvent(e) {
     tsim.turnCam = true; tsim.camDir = -tsim.dir; // the camera and the stick follow the new ball carrier's way
     turnFreeze = { sim: tsim, t: TURN_FREEZE };
   }
+  // JI5: a muffed punt holds the frame half a second on the loose ball (same games as the turnover freeze)
+  if (tsim && e.type === 'muff' && !onlineFlow.link && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null))
+    turnFreeze = { sim: tsim, t: 0.5 };
   // A12: the hardest hits get a short slow-motion beat (game time only: the sim itself never knows), same games as the freeze.
   if (tsim && e.type === 'bigHit' && !onlineFlow.link && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && !tsim.isKick)
     hitSlow = { sim: tsim, t: 0 };
@@ -1106,7 +1114,7 @@ function onSessionEvent(e) {
     const sc = session.sim?.players[session.sim.ball.carrier];
     if (sc && session.isHuman(sc.team) && renderer.presentation.cel) { celWheel = { t: 0, team: sc.team }; hud.celWheel(true); }
   }
-  if (prefs.autoReplay && !session?.practice && session?.humanTeam !== null && ['touchdown', 'interception', 'bigHit', 'onsideRecovered'].includes(e.type)) autoReplayPending = true;
+  if (prefs.autoReplay && !session?.practice && session?.humanTeam !== null && ['touchdown', 'interception', 'bigHit', 'onsideRecovered'].includes(e.type)) autoReplayPending = autoReplayPending === 'bigHit' || !autoReplayPending ? e.type : autoReplayPending;
   if (e.type === 'message') {
     hud.message(e, session);
     if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk()) breakCut = { t: e.kind === 'twoMinute' ? 0.5 : 1.1 };
@@ -1525,8 +1533,9 @@ function frameBody(now) {
     if (f.pressed.Menu || ((two || session.settings.coop) && input2.frame.pressed.Menu)) { pause(); input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
     // Automatic replay of a big play once the play-call screen is up.
     if (autoReplayPending && session.state === 'playcall' && session.lastReplay) {
+      const kind = autoReplayPending;
       autoReplayPending = false;
-      startReplay(true); input.consume(); requestAnimationFrame(frame); return;
+      startReplay(true, null, kind); input.consume(); requestAnimationFrame(frame); return;
     }
     // D-pad ◀▶ in a game (not on the play-call screen): cycle the broadcast camera packages.
     if ((f.pressed.Left || f.pressed.Right) && !pcOpenNow() && session.state !== 'playcall' && !session.audible) {

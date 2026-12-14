@@ -689,6 +689,10 @@ export class PlaySim {
           this.setRunner(rb, 'handoff');
           rb.task.aim = this.toWorld(this.offPlay.run.aim[0], this.offPlay.run.aim[1]);
           rb.task.aimUntil = this.t + 0.6;
+        } else if (!this.kick && this.rng.next() < (this.slick ? 0.006 : 0.002)) {
+          // IF2: a fumbled snap drops at the QB's feet and rolls back a little.
+          this.fumble(qb, null, 0);
+          b.vx = -this.dir * this.rng.range(0.6, 2) + this.rng.gauss(0, 0.6); b.vz = this.rng.gauss(0, 0.8); b.vy = this.rng.range(0.4, 1.2);
         } else this.emit('snapCaught');
       }
     } else if (b.state === 'air') {

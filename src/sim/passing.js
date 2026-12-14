@@ -236,7 +236,8 @@ function batAtLine(sim, b) {
     b.batTried.add(d.id);
     // Lobs go over the line, bullets on a line get batted more; the closer to his hands, the likelier.
     const chance = (b.kind === 'lob' ? 0.18 : 0.42) * (1 - off / 1.1) + sim.R(d, 'passRush') * 0.0012;
-    if (sim.rng.next() < chance) {
+    const short = 1 + clamp((2.06 - (qb.height || 2.06)) * 36, 0, 4) * 0.12; // IE7: a short QB throws through the line's hands
+    if (sim.rng.next() < chance * short) {
       deflect(sim, d, 0.7);
       b.batted = true;
       b.vy += 2.2; b.vx *= 0.5; b.vz *= 0.5; // ED7: off the hands at the line it pops straight up and comes down near the line

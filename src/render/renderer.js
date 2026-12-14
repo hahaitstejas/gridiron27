@@ -622,13 +622,16 @@ export class GameRenderer {
     const now = performance.now();
     // Quality ladder (perf, Dec 2026): when frames still run long, shed what costs most for what it shows, one step per
     // check, never back up in a session: the 4096 shadow map, then the pixel ratio steps (below), then bloom, then MSAA.
-    if (avg > 18.5 && this.shedStep(now)) return;
-    if (avg > 18.5 && this.pixelRatio > 1) {
-      this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
-      this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
-      this.renderer.setPixelRatio(this.pixelRatio);
-      this.resize();
-      this._adaptAt = now;
+    if (avg > 18.5) { // PI7: far too slow (~30 fps) = two steps a check, so a slow machine settles in seconds, not half a minute
+      for (let n = avg > 26 ? 2 : 1; n > 0; n--) {
+        if (this.shedStep(now)) continue;
+        if (this.pixelRatio <= 1) break;
+        this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
+        this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
+        this.renderer.setPixelRatio(this.pixelRatio);
+        this.resize();
+        this._adaptAt = now;
+      }
     } else if (avg < 17.4 && this.pixelRatio < this.maxPixelRatio && this.quality !== 'low'
       && this.pixelRatio + 0.25 < (this.tooSlow ?? Infinity) && now - (this._adaptAt || 0) > 20000) {
       this._adaptAt = now;

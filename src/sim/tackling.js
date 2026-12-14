@@ -235,6 +235,10 @@ export function attemptTackle(sim, d, c, air) {
   p -= Math.max(0, 0.5 - (d.energy ?? 1)) * 0.2;
   if ((d.noEngageT || 0) > 0.5) p -= 0.05; // HB4: just off a block, not set to tackle
   if (Math.cos(d.facing) * d.vx + Math.sin(d.facing) * d.vz < -1.5) p -= 0.05; // JA6: backpedalling into contact, no base to tackle from
+  // KA2: overpursued: moving fast but mostly across / past him, not into him, he grabs at air
+  if (dSpeed > 4 && -(d.vx * rx + d.vz * rz) < 0.2 * dSpeed) p -= 0.06;
+  // KA3: a much bigger runner breaks a small man's tackle more often
+  p -= Math.max(0, (c.bulk || 0) - (d.bulk || 0) - 0.3) * 0.12;
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {

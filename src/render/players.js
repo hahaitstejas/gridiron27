@@ -2956,11 +2956,11 @@ function computePose(p, time, sim) {
       // A2 shoestring trip (sim: tackling.js startTrip): his trailing foot is clipped, so each step lands further out in front
       // of him: he pitches forward a little more every stride, the trailing leg kicks up behind, the free arm flings out ahead
       // to break the fall (the ball arm keeps it covered). The fall itself is 'falling' (forward).
-      const k = Math.min(1, t / 0.45);
+      const k = Math.min(1, t / 0.25); // the trip lasts 0.18-0.32 s before the fall: the whole stumble has to show in that
       runLegs(0.55 - 0.2 * k);
       const back = Math.sin(p.cycle || 0) > 0 ? 0 : 1; // the leg that was behind him when his foot was caught
-      pose.legs[back].hip -= 0.55 * k; pose.legs[back].knee += 0.9 * k;
-      pose.lean = 0.45 + 0.55 * k; pose.rootPitch = 0.22 * k; pose.crouch = -0.14 * k; pose.head = -0.25 * k;
+      pose.legs[back].hip -= 0.35 + 0.45 * k; pose.legs[back].knee += 0.5 + 0.7 * k;
+      pose.lean = 0.5 + 0.5 * k; pose.rootPitch = 0.12 + 0.3 * k; pose.crouch = -0.14 * k; pose.head = -0.25 * k;
       const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free];
       const wm = Math.sin(t * 17) * (1 - 0.6 * k); // EB1: windmilling for balance first, then reaching out to break the fall
       a.pitch = 1.1 + 0.7 * k + 0.8 * wm; a.elbow = 0.35; a.out = 0.3 + 0.35 * Math.abs(wm);

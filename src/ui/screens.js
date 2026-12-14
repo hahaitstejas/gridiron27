@@ -16,6 +16,7 @@ import { DRILLS, DRILL_IDS, MEDALS, medalFor, LESSONS, LESSON_IDS } from '../gam
 import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
+const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
   nameTags: true, abilityGoals: true, resultText: false, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
@@ -577,7 +578,7 @@ export class Screens {
     p.stadium ||= 'home';
     const rows = [
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
-      option('Accelerated clock', [0, 10, 15, 20, 25], 'accelClock', (v) => (v ? `Run to ${v}s` : 'Off')),
+      option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s` : 'Off')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Stadium', ['home', 'neutral'], 'stadium', (v) => (v === 'home' ? `${teams[p.home].city} (home crowd)` : 'Neutral site')),
       option('Weather', ['random', 'clear', 'rain', 'snow', 'windy'], 'weather', cap),
@@ -996,7 +997,7 @@ export class Screens {
     const rows = [
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
-      option('Accelerated clock', [0, 10, 15, 20, 25], 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
+      option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),

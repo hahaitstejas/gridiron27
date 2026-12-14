@@ -954,8 +954,9 @@ export class Presentation {
       const T = Math.max(0.5, Math.min(stroll ? dist / 2.4 : dist / 6, END - t0));
       const u = Math.min(1, (t - t0) / T);
       d.glove = !line && sty >= 3 && sty <= 4 && dist > 5 && u < 1 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.6))) : 0;
-      // accelerate out of the huddle, decelerate into the spot (sine ease: peak speed ~1.6x the average)
-      const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      // accelerate out of the huddle over the first quarter, cruise, ease into the spot over the last (peak 1.33x the average; the
+      // sine ease peaked at 1.6x and the wide men flew out of the huddle)
+      const ease = u < 0.25 ? u * u * 8 / 3 : u > 0.75 ? 1 - (1 - u) * (1 - u) * 8 / 3 : (u - 0.125) * 4 / 3;
       const nx = from.x + (p.x - from.x) * ease, nz = from.z + (p.z - from.z) * ease;
       d.vx = (nx - d.x) / Math.max(dt, 1e-3); d.vz = (nz - d.z) / Math.max(dt, 1e-3);
       d.x = nx; d.z = nz;

@@ -2,7 +2,7 @@ import { meterPress, updateMeter } from '../sim/kicking.js';
 import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
-export const LINEUP_T = 2.0; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
+export const LINEUP_T = 3.2; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
 export const INJURY_T = 6.5; // trainers out to a hurt player and back off with him (presentation.js startInjury)
 export const MEASURE_T = 5.4; // a measurement (render/presentation.js measure): chains out, the referee looks, the signal, chains back
 export const MEASURE_YDS = 0.18; // how close to the line to gain a spot must be for a measurement (~2 a game)
@@ -961,8 +961,11 @@ export class GameSession {
    */
   runoffBudget() {
     const m = this.match;
-    if (!this.calls(this.offTeam)) return this.tempoTarget ?? cpuTempo(m, this.offTeam, this.rng);
     const accel = m.settings.accelClock > 0 && !(m.inTwoMinutes && m.score[m.possession] <= m.score[1 - m.possession]);
+    if (!this.calls(this.offTeam)) {
+      const t = this.tempoTarget ?? cpuTempo(m, this.offTeam, this.rng);
+      return accel && t >= 25 ? Math.max(t, 40 - m.settings.accelClock) : t; // a CPU offense at its normal pace keeps to the accelerated clock too
+    }
     return this.hurry || !accel ? 0 : 40 - m.settings.accelClock;
   }
 

@@ -2548,7 +2548,7 @@ function computePose(p, time, sim) {
       // Cadence (Dec 2026): right after the line is set he points out the middle linebacker ("Mike is 54!"); in the gun the
       // last half second before a CPU snap he lifts his heel and claps for the ball (the snap count everyone knows).
       if (sim?.state === 'presnap' && CADENCE.atLine != null) {
-        const a = CADENCE.atLine - 2.1; // LINEUP_T: the team has just set
+        const a = CADENCE.atLine - 3.3; // LINEUP_T (session.js) + 0.1: the team has just set
         if (a > 0 && a < 0.9) {
           const k = Math.sin((a / 0.9) * Math.PI);
           pose.arms[1].pitch += (1.65 - pose.arms[1].pitch) * k; pose.arms[1].elbow *= 1 - k; pose.arms[1].out += (0.25 - pose.arms[1].out) * k;

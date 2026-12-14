@@ -1160,7 +1160,7 @@ function onSessionEvent(e) {
     { const r = e.result, mt = session.match;
       if (r && !r.touchdown && !r.turnover && r.offTeam === mt.possession && mt.down === 1 && mt.phase === 'scrimmage' && !session.sim?.isKick && (r.yards || 0) > 0
           && !r.kickType && !r.penalty && !session.fast && !session.practice && !session.watching && app !== 'replay') {
-        renderer.lines.pulse();
+        renderer.lines.pulse(session.sim?.down === 4);
         hud.note('FIRST DOWN', r.offTeam, 1.4);
       } }
     // R8: a two-point try: the side that got it cheers, the other puts its hands on its helmets (render only).

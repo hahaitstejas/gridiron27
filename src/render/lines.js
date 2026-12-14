@@ -24,8 +24,9 @@ export class FieldLines {
     this.pulseAt = null;
   }
   /** Flash the yellow line where it stands now (call before set() moves it to the new spot). */
-  pulse() {
+  pulse(fourth = false) {
     if (!this.first.visible) return;
+    this.pulseMesh.material.color.setHex(fourth ? 0xff6a50 : 0xfff2a8); // JI9: a 4th-down conversion flashes red (the line was red)
     this.pulseMesh.position.x = this.first.position.x;
     this.pulseAt = performance.now();
   }

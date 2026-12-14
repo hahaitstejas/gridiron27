@@ -123,7 +123,10 @@ export function carrierAI(sim, p, dt) {
   }
   if (t.stut !== undefined && sim.t - t.stut < 0.22) { moveDir(p, Math.cos(bestA), Math.sin(bestA), 0.5); return; }
   p.protect = opp.reduce((n, d) => n + (Math.hypot(d.x - p.x, d.z - p.z) < 2.5 ? 1 : 0), 0) >= (sim.cfg.clockIn && p.team === sim.offIdx ? 1 : 2);
-  moveDir(p, Math.cos(bestA), Math.sin(bestA), p.protect ? 0.95 : 1);
+  // KB2: a blocker just ahead on his lane is still fighting for position (engaged under 0.4 s): he throttles down to let it set
+  const setting = sim.players.some((q) => q.team === p.team && q.engagement?.b === q && q.engagement.t < 0.4 && (q.x - p.x) * td > 0.5
+    && Math.hypot(q.x - p.x, q.z - p.z) < 2.5 && Math.cos(Math.atan2(q.z - p.z, q.x - p.x) - bestA) > 0.88);
+  moveDir(p, Math.cos(bestA), Math.sin(bestA), (p.protect ? 0.95 : 1) * (setting ? 0.85 : 1));
   aiMoves(sim, p);
 }
 

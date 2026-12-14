@@ -140,6 +140,8 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   // Playbook style (Team Select → Advanced: power runs more, spread and air raid throw more and quicker / deeper).
   const style = m.settings?.styles?.[team];
   if (style === 'power') run += 0.12; else if (style === 'spread') run -= 0.08; else if (style === 'airraid') run -= 0.14; else if (style === 'westcoast') run -= 0.04;
+  const ts = m.stats?.team?.[team]; // OH4: the passing game isn't working today: lean on the run (not in a hurry-up)
+  if (!drill && ts && ts.passAtt >= 12 && ts.passCmp / ts.passAtt < 0.45) run += 0.1;
   run = clamp01(run);
   const desperate = (q4 && lead < 0 && m.clock <= 40) || (m.quarter === 2 && m.clock <= 20 && m.yardLine >= 40);
   // No timeouts in a hurry-up: a run in bounds burns 30+ seconds whether the clock is stopped now or not.

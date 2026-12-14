@@ -529,7 +529,7 @@ export class PlaySim {
         this.ball.state = 'snap';
         this.ball.t = 0;
         this.ball.T = 0.32 + (-qd - 4) * 0.03;
-        this.ball.muff = this.rng.next() < 0.004; // ND7: now and then the shotgun snap goes through his hands
+        this.ball.muff = play.type !== 'kneel' && play.type !== 'spike' && this.rng.next() < 0.004; // ND7: now and then the shotgun snap goes through his hands
         this.ball.from = { x: c.x, y: 0.4, z: c.z };
         this.ball.carrier = qb.id;
       } else {

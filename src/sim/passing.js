@@ -398,6 +398,7 @@ function resolveCatch(sim, reach, late = false) {
   if (late) pCatch -= 0.15;
   if (rc.dive) pCatch -= 0.16 - sim.R(r, 'catching') * 0.0006; // a diving grab
   if (b.tipped) pCatch -= 0.2;
+  if (r.state === 'stumble') pCatch -= 0.12; // OC5: off balance when it gets there
   if (b.place) pCatch -= 0.05; // harder to catch away from the body
   if (b.kind === 'bullet' && sim.weather?.type === 'rain') pCatch -= 0.04; // MC8: a wet ball fired in skids off the hands
   pCatch -= Math.max(0, b.T - 1.3) * 0.12; // long balls: more time for the defense to get a hand in

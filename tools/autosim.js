@@ -85,7 +85,7 @@ for (let i = 0; i < N; i++) {
     const sch = op.run?.style || op.run?.scheme || 'other';
     add(`scheme:${sch}:n`); add(`scheme:${sch}:yds`, r.yards);
   }
-  { const cv = `${dp.coverage || 'other'}${pressureOf(dp).rushers >= 5 ? '+blitz' : ''}`; add(`cov:${cv}:n`); add(`cov:${cv}:yds`, r.yards); }
+  { const cv = `${dp.coverage || 'other'}${pressureOf(dp).rushers >= 5 ? '+blitz' : ''}`; add(`cov:${cv}:n`); add(`cov:${cv}:yds`, r.yards); const k = op.type === 'pass' ? 'p' : 'r'; add(`cv${k}:${cv}:n`); add(`cv${k}:${cv}:yds`, r.yards); if (r.passAttempt) { add(`cva:${cv}`); if (r.complete) add(`cvc:${cv}`); if (r.interception) add(`cvi:${cv}`); } if (r.sack) add(`cvs:${cv}`); }
   if (r.touchdown !== null) add('td');
   if (r.safety) add('safety');
   if (r.turnover) add('turnover');
@@ -101,7 +101,7 @@ console.log(`  time to throw ${((stats['pass:tthrow'] || 0) / Math.max(1, stats[
 console.log(`  air yds/cmp ${((stats['pass:air'] || 0) / Math.max(1, stats['pass:cmp'] || 0)).toFixed(1)}`);
 console.log(`Run: ${((stats['run:yds'] || 0) / Math.max(1, runPlays)).toFixed(2)} yds/carry over ${runPlays} runs, ${(100 * runList.filter((y) => y < 0).length / Math.max(1, runList.length)).toFixed(1)}% for a loss`);
 console.log('  cmp by depth:', ['0-5', '5-15', '15+'].map((d) => `${d} ${(100 * (stats[`depth:${d}:cmp`] || 0) / Math.max(1, stats[`depth:${d}:att`] || 0)).toFixed(0)}% of ${stats[`depth:${d}:att`] || 0}`).join(', '));
-console.log('  yds/play by coverage:', Object.keys(stats).filter((k) => /^cov:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; return `${s} ${(stats[`cov:${s}:yds`] / stats[k]).toFixed(1)} (${stats[k]})`; }).join(', '));
+console.log('  yds/play by coverage:', Object.keys(stats).filter((k) => /^cov:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; const f = (x) => (stats[`${x}:${s}:yds`] / stats[`${x}:${s}:n`]).toFixed(1); const pc = (x) => Math.round(100 * (stats[`${x}:${s}`] || 0) / (stats[`cva:${s}`] || 1)); return `${s} ${f('cov')} (${stats[k]}; pass ${f('cvp')} cmp ${pc('cvc')}% int ${pc('cvi')}% sacks ${stats[`cvs:${s}`] || 0}, run ${f('cvr')})`; }).join(', '));
 console.log('  ypc by scheme:', Object.keys(stats).filter((k) => /^scheme:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; return `${s} ${(stats[`scheme:${s}:yds`] / stats[k]).toFixed(1)} (${stats[k]})`; }).join(', '));
 console.log(`TDs ${stats.td || 0}, safeties ${stats.safety || 0}, turnovers ${stats.turnover || 0}, avg play ${(stats.time / stats.plays).toFixed(1)}s`);
 console.log('Reasons:', Object.entries(stats).filter(([k]) => k.startsWith('reason:')).map(([k, v]) => `${k.slice(7)}=${v}`).join(' '));

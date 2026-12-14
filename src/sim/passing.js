@@ -506,8 +506,10 @@ function interception(sim, d) {
 function deflect(sim, p, mag = 1) {
   const b = sim.ball;
   const rng = sim.rng;
-  b.vx = b.vx * 0.15 + rng.gauss(0, 2.5) * mag;
-  b.vz = b.vz * 0.15 + rng.gauss(0, 2.5) * mag;
+  // GF4: it glances off away from the hand / pad that hit it (from the deflector toward the ball), plus some scatter.
+  const ax = b.x - p.x, az = b.z - p.z, al = Math.hypot(ax, az) || 1;
+  b.vx = b.vx * 0.15 + (ax / al) * 1.5 * mag + rng.gauss(0, 2) * mag;
+  b.vz = b.vz * 0.15 + (az / al) * 1.5 * mag + rng.gauss(0, 2) * mag;
   b.vy = Math.abs(b.vy) * 0.15 + rng.range(0.8, 2.6) * mag;
   b.tipped = true;
   b.wobble = -1; // render only: a tipped / dropped ball tumbles end over end (the replay keeps wobble)

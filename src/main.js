@@ -1043,6 +1043,7 @@ function passCallout(e) {
     for (const q of sim.players) if (q.team !== p.team && (q.pos === 'DE' || q.pos === 'DT') && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 5) renderer.players.gesture(q.id, 'point', sim, 0.5 + (q.id % 3) * 0.1, 1.1, Math.atan2(p.z - q.z, p.x - q.x));
   const tk = e.type === 'tackle' && p && sim.players[e.tackler];
   if (tk && (tk.pos === 'FS' || tk.pos === 'SS') && (p.x - sim.losX) * sim.dir > 15) renderer.players.gesture(tk.id, 'point', sim, 0.9, 1.2, sim.dir > 0 ? Math.PI : 0); // KF9: the safety who saved the touchdown points the other way
+  if (e.type === 'safety') for (const q of sim.players) if (q.team !== sim.offIdx && q.state === 'active' && Math.hypot(q.x - sim.ball.x, q.z - sim.ball.z) < 12) renderer.players.gesture(q.id, 'cheer', sim, 0.4 + (q.id % 5) * 0.07, 1.8); // LI6
   if (e.type === 'gangPush') renderer.players.gesture(e.by, 'shove', sim, 0, 0.5, 0, e.player); // KA9: the second man's late shove shows
   if (e.type === 'interception') { const qb = sim.players.find(q => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'hands', sim, 0.6, 1.4); } // KF4: the passer's hands go to his helmet
   if (!prefs.resultText) return; // Settings → Play result text (default Off: a broadcast has no arcade callouts)
@@ -1226,7 +1227,7 @@ function onSessionEvent(e) {
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
-  else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush') passCallout(e);
+  else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.banner('TIMEOUT', `${session.teams[e.team].name} ice the kicker`, 2, 'miss');

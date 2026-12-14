@@ -213,6 +213,7 @@ export function attemptTackle(sim, d, c, air) {
   if (front > 0.3) p += clamp((c.height - d.height) * 0.9, -0.04, 0.04);
   p -= Math.max(0, 0.5 - (d.energy ?? 1)) * 0.2;
   if ((d.noEngageT || 0) > 0.5) p -= 0.05; // HB4: just off a block, not set to tackle
+  if (Math.cos(d.facing) * d.vx + Math.sin(d.facing) * d.vz < -1.5) p -= 0.05; // JA6: backpedalling into contact, no base to tackle from
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {

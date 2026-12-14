@@ -531,7 +531,7 @@ export function incomplete(sim, why) {
   // B1: a pass that hits the turf skips on and kicks up (the loose-ball bounces in play.js take it from there), so you
   // see it land and die instead of stopping dead where it came down.
   const turf = why === 'ground' || why === 'throwaway';
-  b.vx *= turf ? 0.5 : 0.3; b.vz *= turf ? 0.5 : 0.3; b.vy = Math.max(turf ? 1.4 : 0.5, Math.abs(b.vy) * (turf ? 0.42 : 0.3));
+  b.vx *= turf ? 0.5 : 0.3; b.vz *= turf ? 0.5 : 0.3; b.vy = Math.max(turf ? 1.4 : 0.5, Math.abs(b.vy) * (turf ? 0.42 : 0.3)) * (turf && sim.surface === 'turf' ? 1.15 : 1); // HF8: livelier off artificial turf
   if (b.y < 0.12) b.y = 0.12;
   // R10: a spike is slammed into the turf and bounces high (the loose-ball bounce in play.js sends it back up).
   if (why === 'spike') { b.vy = -11; b.vx = sim.dir * 0.8; b.vz = 0.3; }

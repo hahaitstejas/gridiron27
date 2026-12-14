@@ -285,7 +285,10 @@ export function launchKick(sim, kicker, params) {
   const human = sim.humanTeam === sim.offIdx;
   const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (sim.kick?.badSnap ? 1.6 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
   const errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise);
-  yaw += (errDeg * Math.PI) / 180 * (sim.dir > 0 ? 1 : -1);
+  const errRad = (errDeg * Math.PI) / 180 * (sim.dir > 0 ? 1 : -1);
+  // HF9: a field goal's miss is partly a hook / slice: 60% off the foot, the rest curves in over the flight (same end point).
+  const curl = type === 'fg' ? 0.4 : 0;
+  yaw += errRad * (1 - curl);
   const vh = v * Math.cos(theta);
   b.state = 'kick';
   b.kind = type;
@@ -303,6 +306,8 @@ export function launchKick(sim, kicker, params) {
   // Predicted landing point (ignoring bounces) for returners and coverage.
   const T = (2 * b.vy) / GRAVITY;
   b.T = T;
+  b.curve = curl ? (2 * vh * curl * errRad) / T : 0; // lateral yd/s² so the curl adds ~vh·T·curl·err by the landing
+  b.yaw0 = yaw;
   b.target = { x: sx + b.vx * T + 0.5 * sim.wind.x * WIND_PUSH * T * T, z: sz + b.vz * T + 0.5 * sim.wind.z * WIND_PUSH * T * T };
   sim.kick.launched = true;
   sim.kick.launchT = sim.t;
@@ -486,6 +491,7 @@ function updateKickFlight(sim, dt) {
   b.vy -= GRAVITY * dt;
   // Wind pushes the ball while it's up.
   if (b.y > 0.3) { b.vx += sim.wind.x * WIND_PUSH * dt; b.vz += sim.wind.z * WIND_PUSH * dt; } // not once it's skidding on the turf
+  if (b.curve && b.y > 0.3 && !k.blocked) { b.vx -= Math.sin(b.yaw0) * b.curve * dt; b.vz += Math.cos(b.yaw0) * b.curve * dt; }
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
   b.spin += dt * 12;
   // A blocked punt / field goal is a live ball once it comes down: anyone can scoop it (the defense can return it).

@@ -9,7 +9,7 @@ export const TIMES = ['day', 'dusk', 'night'];
 export const WEATHER_MODS = {
   clear: {},
   // A wet ball: harder to grip for passers and receivers alike (rain games average ~6% lower completion rates).
-  rain: { catching: 9, carrying: 9, throwAccuracy: 9, throwPower: 4, kickAccuracy: 5 },
+  rain: { catching: 9, carrying: 9, throwAccuracy: 9, throwPower: 4, kickAccuracy: 5, kickPower: 2 }, // HF3: a wet ball is heavy off the foot
   snow: { speed: 3, acceleration: 4, agility: 5, catching: 6, carrying: 5, kickPower: 5, throwAccuracy: 5, throwPower: 3 },
 };
 

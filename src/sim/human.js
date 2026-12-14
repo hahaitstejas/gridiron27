@@ -216,7 +216,11 @@ function handleDefense(sim, p, inp) {
     return;
   }
   const c = sim.carrier();
-  const faceCarrier = () => { if (c && Math.hypot(c.x - p.x, c.z - p.z) < 5) p.facing = Math.atan2(c.z - p.z, c.x - p.x); };
+  const faceCarrier = () => {
+    const bl = sim.ball.state === 'loose' ? sim.ball : null; // II6: a dive at a loose ball goes at the ball
+    if (bl && Math.hypot(bl.x - p.x, bl.z - p.z) < 4) p.facing = Math.atan2(bl.z - p.z, bl.x - p.x);
+    else if (c && Math.hypot(c.x - p.x, c.z - p.z) < 5) p.facing = Math.atan2(c.z - p.z, c.x - p.x);
+  };
   if (inp.pressed.X) {
     faceCarrier();
     if (startMove(sim, p, 'tackle_dive') && c) {

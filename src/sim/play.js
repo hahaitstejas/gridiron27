@@ -748,13 +748,14 @@ export class PlaySim {
     // Out of bounds: the team that fumbled keeps it (through the end zone: touchback/safety).
     if (Math.abs(b.z) > HALF_WIDTH || Math.abs(b.x) > END_X) { this.whistle('fumbleOOB'); return; }
     if (b.y > 1.0) return;
-    let best = null, bd = 0.75;
+    let best = null, bd = 0.75, dove = false;
     for (const p of this.players) {
       if (p.state !== 'active') continue;
-      const d = Math.hypot(p.x - b.x, p.z - b.z);
-      if (d < bd) { bd = d; best = p; }
+      // II6: a man laying out at it (a dive, X) reaches it from farther and gets his body on it more often.
+      const dv = p.move?.type === 'tackle_dive' || p.move?.type === 'dive', d = Math.hypot(p.x - b.x, p.z - b.z) - (dv ? 0.55 : 0);
+      if (d < bd) { bd = d; best = p; dove = dv; }
     }
-    if (best && this.rng.next() < 0.18 + this.R(best, 'awareness') * 0.002) {
+    if (best && this.rng.next() < 0.18 + this.R(best, 'awareness') * 0.002 + (dove ? 0.35 : 0)) {
       this.stats.recoveredBy = best.id;
       this.emit('recovery', { player: best.id, team: best.team });
       // A blocked kick fallen on by the kicking team: dead there (behind the line on 4th down = the other team's ball).

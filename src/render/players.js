@@ -2693,10 +2693,10 @@ function computePose(p, time, sim) {
       const de = down * down * (3 - 2 * down);
       // DF7: three kinds by player: through the hands (high), off the chest (arms low, eyes down), bobbled (hands juggle it).
       const kind = p.id % 3, base = kind === 1 ? 1.25 : 2.1, jug = kind === 2 ? Math.sin(t * 26) * 0.35 * (1 - de) * Math.min(1, t / 0.15) : 0;
-      pose.arms[0].pitch = (base + 0.5 * pop + 0.25 * lunge + jug) * (1 - de) + 0.1 * de; pose.arms[1].pitch = (base + 0.6 * pop - jug) * (1 - de) + 0.1 * de;
+      pose.arms[0].pitch = (base + 0.5 * pop + 0.25 * lunge + jug) * (1 - de) + 0.7 * de; pose.arms[1].pitch = (base + 0.6 * pop - jug) * (1 - de) + 0.7 * de; // IG4: then the hands come up in front of him
       pose.arms[0].out = (0.25 + 0.35 * pop) * (1 - de) + 0.12 * de; pose.arms[1].out = (0.3 + 0.4 * pop) * (1 - de) + 0.12 * de;
-      pose.arms[0].elbow = pose.arms[1].elbow = (0.2 + 0.35 * pop) * (1 - de) + 0.25 * de;
-      pose.head = ((kind === 1 ? 0.45 : -0.55) * pop - 0.2 * lunge) * (1 - de) + 0.35 * de; pose.lean = 0.1 + 0.25 * lunge + 0.15 * de;
+      pose.arms[0].elbow = pose.arms[1].elbow = (0.2 + 0.35 * pop) * (1 - de) + 1.5 * de;
+      pose.head = ((kind === 1 ? 0.45 : -0.55) * pop - 0.2 * lunge) * (1 - de) + 0.65 * de; pose.lean = 0.1 + 0.25 * lunge + 0.15 * de;
       pose.crouch = -0.06 * lunge;
       break;
     }

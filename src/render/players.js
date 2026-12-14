@@ -3231,6 +3231,12 @@ function computePose(p, time, sim) {
       pose.legs[1].hip = -0.1; pose.legs[1].knee = 1.6; pose.legs[1].out = 0.05; pose.legs[1].flat = 0;
       pose.arms[0].pitch = pose.arms[1].pitch = 1.0; pose.arms[0].elbow = pose.arms[1].elbow = 0.45; pose.arms[0].out = pose.arms[1].out = -0.05;
       pose.noGait = true; // the planted-feet IK would stand him up
+      // GH2: a high snap: he comes up off the knee and reaches over his head for it.
+      if (sim?.kick?.badSnap && sim.ball.state === 'snap') {
+        const u = Math.sin(Math.PI * Math.min(1, sim.ball.t / (sim.ball.T || 0.7)));
+        pose.lean -= 0.5 * u; pose.crouch += 0.2 * u; pose.head -= 0.5 * u;
+        for (const a of pose.arms) { a.pitch += 1.6 * u; a.elbow *= 1 - 0.6 * u; }
+      }
       break;
     case 'kneel':
       // Victory formation: down on the right knee, left foot planted, ball tucked; hips drop straight down, no lunge.

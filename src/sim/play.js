@@ -678,7 +678,7 @@ export class PlaySim {
       const k = Math.min(1, b.t / b.T);
       b.x = b.from.x + (qb.x - b.from.x) * k;
       b.z = b.from.z + (qb.z - b.from.z) * k;
-      b.y = b.from.y + (BALL_CARRY_HEIGHT - b.from.y) * k + Math.sin(k * Math.PI) * 0.3;
+      b.y = b.from.y + (BALL_CARRY_HEIGHT - b.from.y) * k + Math.sin(k * Math.PI) * (this.kick?.badSnap ? 1.1 : 0.3); // GH2: a bad snap sails high
       if (k >= 1) {
         if (b.trick) { lateralArrived(this, qb); return; }
         b.state = 'held';

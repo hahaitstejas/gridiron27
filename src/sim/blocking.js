@@ -250,7 +250,8 @@ export function shed(sim, e, gx, gz, kind = null) {
   // Defender slips past toward the goal.
   const ux = gx - d.x, uz = gz - d.z;
   const ul = Math.hypot(ux, uz) || 1;
-  d.vx = (ux / ul) * 2.5; d.vz = (uz / ul) * 2.5;
+  const sp = sim.isHumanControlled(d) && d.userActive ? 4.5 : 2.5; // GI6: a human holding the stick comes off the block with a burst
+  d.vx = (ux / ul) * sp; d.vz = (uz / ul) * sp;
   sim.emit('shed', { d: d.id, b: b.id });
 }
 

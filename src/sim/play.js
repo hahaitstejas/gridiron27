@@ -1267,6 +1267,7 @@ export function reactionDelay(sim, p) {
   const ag = p.team === sim.defIdx ? sim.defAdj?.aggr : null;
   if (ag) d *= ag === 'aggressive' ? 0.78 : 1.15;
   if (p.task?.type === 'zone') d *= 0.8; // HA5: zone eyes are on the QB, they see the release
+  if (p.jamWon) d *= 0.85; // IA6: a corner who won the jam is in phase, hip to hip: he sees the ball sooner
   else if (p.task?.type === 'man') d *= 1.3; // IA10: a man defender's eyes are on his receiver, he finds the ball late
   return Math.max(0.08, d);
 }

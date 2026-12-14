@@ -150,7 +150,7 @@ export class CameraRig {
           if (Math.abs(want) > Math.PI / 2) want = Math.sign(want) * (Math.PI - Math.abs(want)) * 0.5;
           want = Math.max(-0.62, Math.min(0.62, want)) * w + this.yaw * (1 - w);
           this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (kc.settle ? 0.6 : 1.5)));
-          const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 6.5 : 7.8) * z0, ru = (kc.settle ? 3.2 : 3.7) * z0;
+          const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 7.4 : 7.8) * z0, ru = (kc.settle ? 4.4 : 3.7) * z0;
           const rx = (kc.rx ?? focus.x), rz = (kc.rz ?? focus.z);
           const bx = rx - fx * rb, by = ru, bz = Math.max(-34, Math.min(34, rz - fzz * rb));
           p.set(ax + (bx - ax) * e, aUp + (by - aUp) * e, az + (bz - az) * e);
@@ -169,7 +169,7 @@ export class CameraRig {
           this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (focus.settle ? 0.6 : 1.5)));
           const fx = dir * Math.cos(this.yaw), fzz = Math.sin(this.yaw), c = focus.settle ? 1 : 0;
           this._carryK = Math.min(1, (this._carryK || 0) + dt * 1.2); // ease from the snap framing over ~0.8 s
-          const e = this._carryK, back = (12 + (7.8 - 1.3 * c - 12) * e) * this.zoom, up = (5.6 + (3.7 - 0.5 * c - 5.6) * e) * this.zoom;
+          const e = this._carryK, back = (12 + (7.8 - 0.4 * c - 12) * e) * this.zoom, up = (5.6 + (3.7 + 0.8 * c - 5.6) * e) * this.zoom; // settle rises over the helmets: men walking past the pile filled the frame at helmet height
           p.set(focus.x - fx * back, up, Math.max(-34, Math.min(34, focus.z - fzz * back)));
           l.set(focus.x + fx * 4.5, 1.0, focus.z + fzz * 4.5);
           fov = 54 - 6 * e;

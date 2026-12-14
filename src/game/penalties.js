@@ -13,6 +13,7 @@ export const PENALTIES = {
   roughing: { name: 'Roughing the passer', side: 'def', yards: 15, autoFirst: true },
   facemask_def: { name: 'Face mask', side: 'def', yards: 15, autoFirst: true },
   facemask_off: { name: 'Face mask', side: 'off', yards: 15 },
+  horse_collar: { name: 'Horse collar tackle', side: 'def', yards: 15, autoFirst: true },
   grounding: { name: 'Intentional grounding', side: 'off', yards: 10, lossOfDown: true },
   illegal_formation: { name: 'Illegal formation', side: 'off', yards: 5 },
   illegal_motion: { name: 'Illegal motion', side: 'off', yards: 5 },

@@ -382,7 +382,9 @@ function completeTackle(sim, d, c, o) {
     if (sim.difficulty) pf *= c.team === sim.humanTeam ? (sim.difficulty.humanFumble ?? 1) : (sim.difficulty.cpuFumble ?? 1);
     const fumbled = sim.rng.next() < Math.max(0.002, pf);
     if (o.stripPf && fumbled) sim.emit('strip', { player: c.id, by: o.finisherId });
-    if (sim.rng.next() < 0.006 * foulRate(sim)) addFoul(sim, 'facemask_def', d.team, d, { spotX: c.x });
+    // IB7 / IB8: a reach from behind grabs the mask more; a collar tackle is a horse collar now and then.
+    if (sim.rng.next() < 0.006 * (front < -0.2 ? 1.8 : 1) * foulRate(sim)) addFoul(sim, 'facemask_def', d.team, d, { spotX: c.x });
+    else if (c.tstyle === 'collar' && sim.rng.next() < 0.1 * foulRate(sim)) addFoul(sim, 'horse_collar', d.team, d, { spotX: c.x });
     // A second defender piling on late (unnecessary roughness), now and then near the sideline.
     else if (sim.rng.next() < (Math.abs(c.z) > 23 ? 0.012 : 0.004) * foulRate(sim)) {
       const late = sim.players.find((q) => q.team === d.team && q !== d && q.state === 'active' && Math.hypot(q.x - c.x, q.z - c.z) < 2.2);

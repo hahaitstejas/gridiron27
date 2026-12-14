@@ -3916,6 +3916,11 @@ function eventCues(pose, p, sim, time) {
   const sp = Math.hypot(p.vx || 0, p.vz || 0), fa = p.ballArm === -1 ? 0 : 1; // fa = his free (stiff-arm) arm
   if (p.state === 'active') { st.sp = sp; st.vic = st.bd = null; st.roll = null; if (p.anim === 'block' && p.engagement) st.blk = t; }
   const c = sim.ball?.carrier >= 0 && sim.ball.state === 'held' ? sim.players[sim.ball.carrier] : null;
+  if (p.state === 'tackled' && p.anim === 'falling') { // NA1: going down, his helmet turns to the man who has him
+    let tk = null, td = 2;
+    for (const q of sim.players) if (q.team !== p.team && (q.anim === 'tackle' || q.anim === 'tackle_dive' || q.anim === 'wrap')) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < td) { td = d; tk = q; } }
+    if (tk) { const rel = Math.atan2(Math.sin(Math.atan2(tk.z - p.z, tk.x - p.x) - p.facing), Math.cos(Math.atan2(tk.z - p.z, tk.x - p.x) - p.facing)); pose.headYaw = (pose.headYaw || 0) + Math.max(-0.8, Math.min(0.8, rel)) * 0.6; }
+  }
   if (p.state === 'down' && p.anim === 'down' && (p.animT || 0) < 0.4 && st.vic == null && st.bd == null) {
     // DA1 / DA4: knocked down by a truck / stiff-arm that won (the runner's move is still running); DA5: an engaged blocker beaten badly goes down at once.
     const m = c && c.team !== p.team && Math.hypot(c.x - p.x, c.z - p.z) < 3 ? c.move?.type : null;

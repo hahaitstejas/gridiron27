@@ -868,9 +868,11 @@ function runSpecialAI(sim, dt) {
           let gx = tgt.x - sim.dir * 25;
           // Dynamic kickoff: the kicker can't cross midfield until the ball hits the ground or a player.
           if (k.type === 'kickoff' && dynamicKickoff(sim) && b.state === 'kick' && !b.bounces) gx = sim.dir > 0 ? Math.min(gx, -1) : Math.max(gx, 1);
-          seek(p, gx, tgt.z * 0.5, 0.6, 2);
-          // CG4: the kicker is the last man: a returner within ~2.5 yd and coming at him gets a dive (his tackling rating does the rest).
           const rn = b.state === 'held' ? sim.players[b.carrier] : null;
+          // GH6: a returner who got within 12 yd of the last man gets met (he used to keep backing off 25 yd behind the ball).
+          if (rn && rn.team !== p.team && Math.hypot(rn.x - p.x, rn.z - p.z) < 12) seek(p, rn.x + rn.vx * 0.4, rn.z + rn.vz * 0.4, 1, 0.3);
+          else seek(p, gx, tgt.z * 0.5, 0.6, 2);
+          // CG4: the kicker is the last man: a returner within ~2.5 yd and coming at him gets a dive (his tackling rating does the rest).
           if (rn && rn.team !== p.team && !p.move && !sim.isHumanControlled(p) && Math.hypot(rn.x - p.x, rn.z - p.z) < 2.5) {
             p.facing = Math.atan2(rn.z - p.z, rn.x - p.x);
             startMove(sim, p, 'tackle_dive');

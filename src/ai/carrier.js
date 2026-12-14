@@ -107,13 +107,14 @@ function aiMoves(sim, p) {
     const dist = Math.hypot(dx, dz);
     const front = (dx * fx + dz * fz) / (dist || 1);
     // FB6: a CPU QB on the run sees a man squarely in front sooner and gets down (slide) from 3.2 yds.
-    const reach = p.slot === 'QB' && p.team === sim.offIdx && front > 0.8 ? 3.2 : 2.3;
+    // GB6: protecting a late lead (clockIn) he gets down sooner and always slides.
+    const reach = p.slot === 'QB' && p.team === sim.offIdx && front > 0.8 ? (sim.cfg.clockIn ? 4.2 : 3.2) : 2.3;
     if (dist > reach || dist < 0.8) continue;
     if (front < 0.35) continue;
     if (p.lastMoveVs === d.id) continue;
     p.lastMoveVs = d.id;
     const isQB = p.slot === 'QB' && p.team === sim.offIdx;
-    if (isQB && sim.rng.chance(0.6)) { startMove(sim, p, 'slide'); return; }
+    if (isQB && (sim.cfg.clockIn || sim.rng.chance(0.6))) { startMove(sim, p, 'slide'); return; }
     // CB5 dead leg: one lone pursuer closing from the front at an angle (not head-on): he hesitates, the pursuer overruns.
     if (front < 0.9 && dist > 1.2 && !sim.cfg.noDeadLeg && sim.rng.chance(0.14)
       && !sim.players.some((o) => o !== d && o.team === d.team && o.state === 'active' && Math.hypot(o.x - p.x, o.z - p.z) < 4)) {

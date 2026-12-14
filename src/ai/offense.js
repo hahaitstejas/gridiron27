@@ -159,6 +159,9 @@ function qbHandoff(sim, p) {
     rb.task.aim = aim;
     rb.task.aimUntil = sim.t + 0.9;
     p.task = { type: 'qb_fake', to: sim.toWorld(sim.toLocal(p.x, p.z).down - 2, -(play.run.side || 1) * 4) };
+    // GD3: a free defender already in the backfield at the mesh can knock the exchange loose.
+    const d = sim.players.find((q) => q.team !== p.team && q.state === 'active' && !q.engagement && Math.hypot(q.x - rb.x, q.z - rb.z) < 2.2);
+    if (d && sim.rng.next() < 0.25) sim.fumble(rb, d, 0); // rare: a man inside 2.2 yd at the exchange is ~1 in 1000 runs
   }
   // Safety net: if the RB never arrives, the QB keeps it.
   if (sim.t > 2.6 && sim.ball.carrier === p.id && sim.ball.state === 'held') sim.setRunner(p, 'keep');

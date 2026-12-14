@@ -483,6 +483,8 @@ function rush(sim, p) {
     p.task = { type: 'pursue', at: sim.t, hunt: true }; return;
   }
   let tx = goal.x, tz = goal.z;
+  // GD4: 3rd / 4th and 7+: the rush pins its ears back (no run to respect): a quicker get-off.
+  if (!p._go && sim.down >= 3 && sim.firstDownX != null && (sim.firstDownX - sim.losX) * sim.dir >= 7) { p._go = true; p.accel *= 1.12; }
   // Y6: a lineman who reads the screen (awareness) peels off after ~0.7 s and sniffs out the target.
   const scr = sim.offPlay.screen;
   if (scr && goal === qb && !p.task.blitz && /^(LE|RE|LDT|RDT|DT)/.test(p.slot) && sim.t > 0.7) {

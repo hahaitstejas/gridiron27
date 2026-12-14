@@ -85,11 +85,14 @@ export function carrierAI(sim, p, dt) {
     if (n >= 3 && Math.abs(sum) >= n * 0.7 && fast >= n * 0.5 && sim.R(p, 'awareness') >= 72) cutSide = Math.sign(sum);
   }
   const fwdW = 50 - p.x * td < 5 ? 2.2 : 1.4; // LB9: inside the 5 he lowers his shoulder for the goal line instead of dancing
+  // NB3: just caught a crosser at speed: he keeps his momentum across the field for a beat instead of turning straight up
+  const pv = Math.hypot(p.vx, p.vz), carry = t.how === 'catch' && sim.t - t.t0 < 0.6 && pv > 4 && Math.abs(p.vz) > pv * 0.6 ? Math.atan2(p.vz, p.vx) : null;
   let bestA = base, bestS = -1e9, keepS = -1e9;
   for (const a0 of ANGLES) {
     const a = base + a0;
     const dx = Math.cos(a), dz = Math.sin(a);
     let s = Math.cos(a0) * fwdW;
+    if (carry !== null) s += Math.cos(a - carry) * 1.2;
     for (const r of [1.5, 3.5, 6.5]) {
       const px = p.x + dx * r, pz = p.z + dz * r;
       let md = 99;

@@ -961,7 +961,7 @@ export class PlaySim {
     this.ballLiveRun = true;
     this.ball.state = 'held';
     this.ball.carrier = p.id;
-    p.task = { type: 'carrier' };
+    p.task = { type: 'carrier', how, t0: this.t };
     p.wantsBall = false;
     if (p.engagement) this.breakEngagement(p.engagement);
     if (p.team !== this.possTeam) {

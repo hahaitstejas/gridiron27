@@ -1089,6 +1089,7 @@ function soundFor(e) {
     case 'flag': if (e.presnap) SFX.whistle(2, 0.22); break;
     case 'message':
       if (e.kind === 'timeout') SFX.whistle(1, 0.4);
+      else if (e.kind === 'turnover' && /on downs/i.test(e.text || '')) cheer(session.match.possession, 0.8); // KI2: the stop on fourth down
       else if (e.kind === 'score' && crowd && /field goal/i.test(session.match.lastScore?.what || '')) cheer(session.match.lastScore?.team ?? 0, 0.8);
       break;
     default:
@@ -1175,6 +1176,8 @@ function onSessionEvent(e) {
           && !r.kickType && !r.penalty && !session.fast && !session.practice && !session.watching && app !== 'replay') {
         renderer.lines.pulse(session.sim?.down === 4);
         hud.note('FIRST DOWN', r.offTeam, 1.4);
+        const sm = session.sim, cr = sm?.players[r.carrierId]; // KI8: a sneak that moves the sticks: the line throws its arms up
+        if (cr?.task?.sneak) for (const q of sm.players) if (q.team === r.offTeam && /^(LT|LG|C|RG|RT)$/.test(q.slot) && q.state === 'active') renderer.players.gesture(q.id, 'cheer', sm, 0.4 + (q.id % 4) * 0.08, 1.4);
       } }
     // R8: a two-point try: the side that got it cheers, the other puts its hands on its helmets (render only).
     if (e.isTry && e.result && !e.result.kickType && session.sim && !session.fast && !(e.outcome && e.outcome.accepted)) {

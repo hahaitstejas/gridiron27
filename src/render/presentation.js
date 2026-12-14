@@ -225,6 +225,7 @@ export class Presentation {
         const r = e.result;
         if (r.sack || r.interception) big(1 - r.offTeam);
         else if (!sim.isKick && !r.turnover && (r.yards || 0) >= 20 && !(sim.fouls || []).length) big(r.offTeam);
+        else if (!sim.isKick && !r.turnover && sim.down === 4 && sim.firstDownX != null && r.spotX != null && (r.spotX - sim.firstDownX) * sim.dir < 0 && !(sim.fouls || []).length) big(1 - r.offTeam); // KI2: a fourth-down stop
       }
     }
     if (e.type === 'message' && e.kind === 'timeout') { this.signal(this.refs[0], 'sig_timeout', 2.4); return; }

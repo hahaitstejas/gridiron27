@@ -740,10 +740,12 @@ export class GameRenderer {
       if (b.state === 'air' || b.state === 'loose') bm.position.add(off); else off.set(0, 0, 0);
       // AB5: a fumble starts from the hands, not from the sim's spot: the gap closes over ~0.2 s so the ball squirts out along its own flight.
       const fo = (this._fumOff ||= new THREE.Vector3());
-      if (b.state === 'loose' && this._heldAt && time - this._heldT < 0.2) fo.copy(this._heldAt).sub(bm.position).clampLength(0, 2);
+      // PC6: a pass starts from the hand the same way (the sim releases it from a fixed point over his shoulder).
+      const free = b.state === 'loose' || (b.state === 'air' && b.t < 0.25);
+      if (free && this._heldAt && time - this._heldT < 0.2) fo.copy(this._heldAt).sub(bm.position).clampLength(0, 2);
       else fo.multiplyScalar(Math.exp(-dt * 12));
-      if (b.state !== 'loose') { this._heldAt = null; fo.set(0, 0, 0); } else bm.position.add(fo);
-      if (b.state === 'loose') this._heldAt = null;
+      if (free) bm.position.add(fo); else fo.set(0, 0, 0);
+      this._heldAt = null;
       // AB4: at foot contact the ball squashes along its long axis for two frames.
       if (b.state === 'kick' && b.t < 0.035) bm.scale.set(0.84, 1.1, 1.1);
       if (b.state === 'air' && b.wobble < 0) bm.rotation.set(0, Math.atan2(-b.vz, b.vx), (b.spin || 0) * 0.45, 'YZX'); // B7: tipped / dropped: end over end

@@ -888,6 +888,11 @@ export class PlayerRenderer {
     let x = p.px + (p.x - p.px) * alpha;
     let z = p.pz + (p.z - p.pz) * alpha;
     let f = p.pfacing + angDiff(p.facing, p.pfacing) * alpha;
+    { // TG1: a blocker squaring up to his man turns at most 9 rad/s on screen (the sim turns him at once; at speed the hands popped)
+      const fp = (this._fPrev ||= [])[i] ||= { sim: null, f: 0, fr: -9 };
+      if (!official && p.anim === 'block' && fp.sim === sim && fp.fr === (this.frameNo || 0) - 1) { const d = angDiff(f, fp.f), m = 9 * Math.max(dt, 1 / 120); if (Math.abs(d) > m) f = fp.f + Math.sign(d) * m; }
+      fp.sim = sim; fp.f = f; fp.fr = this.frameNo || 0;
+    }
     // Contact: a tackler wraps the runner he hits and stays with him to the ground: he closes to wrap distance during
     // the hit, then lands on top of him (across his legs / hips, facing the way the pile fell) and stays there until he
     // gets up, easing back to his own spot. The sim keeps the two a little apart for collisions; this is render-only.
@@ -1190,7 +1195,7 @@ export class PlayerRenderer {
         if (live) a[key] = v[k] + Math.max(-lim, Math.min(lim, x - v[k]));
         v[k++] = a[key] || 0;
       }
-      this._armPrev[i] = { sim, f: this.frameNo, v };
+      if (ap) { ap.sim = sim; ap.f = this.frameNo; ap.v = v; } else this._armPrev[i] = { sim, f: this.frameNo, v }; // reused: no garbage per frame
     }
     // Arms.
     for (let s = 0; s < 2; s++) {

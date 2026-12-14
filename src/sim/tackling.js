@@ -256,7 +256,8 @@ export function attemptTackle(sim, d, c, air) {
   const brokenBy = c.move?.type;
   // A juke only helps once he's cut (planted in front of a tackler he's a sitting duck).
   if (moveActive(c, 'juke') && front > -0.1 && c.move.t >= 0.1) p *= (1 - (0.22 + sim.R(c, 'agility') * 0.0025) * Math.max(0.4, 1 - 0.2 * (c.move.n - 1)) /* LB7: the third juke on a play fools nobody */ + sim.R(d, 'awareness') * 0.001) * (c.move.timed ? 0.85 : c.move.late ? 1.1 : 1);
-  else if (moveActive(c, 'spin') && front > -0.4) p *= 1 - (0.15 + sim.R(c, 'agility') * 0.0025);
+  else if (moveActive(c, 'spin') && front > -0.4) // OG6: spinning into a second man close by only spins him into that one
+    p *= 1 - (0.15 + sim.R(c, 'agility') * 0.0025) * (sim.players.some((q) => q !== d && q.team === d.team && q.state === 'active' && Math.hypot(q.x - c.x, q.z - c.z) < 2) ? 0.4 : 1);
   else if (moveActive(c, 'stiffarm') && front > -0.3) {
     stiff = true;
     p *= 1 - clamp(0.15 + (sim.R(c, 'strength') * 0.5 + btk * 0.5 - tak * 0.4) * 0.004 + ((c.bulk || 0) - (d.bulk || 0)) * 0.1, 0.1, 0.6); // NG3: easier on a smaller man

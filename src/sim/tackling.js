@@ -297,6 +297,9 @@ export function attemptTackle(sim, d, c, air) {
   p += 0.12 * sim.sl(d.team, 'tackling');
   // Traits: an Enforcer wraps up (and hits harder), a Bruiser shrugs off arm tackles.
   const enf = has(d, 'enforcer') ? 0.07 : 0, bru = has(c, 'bruiser') && !d.engagement ? 0.08 : 0;
+  // MA6: a second man closing from the other side at the same moment leaves him nowhere to go (same test as tackleStyle's sandwich)
+  if (!d.engagement && sim.players.some((q) => q !== d && q.team === d.team && q.state === 'active' && !q.engagement && Math.hypot(q.x - c.x, q.z - c.z) < 1.6
+    && ((q.x - c.x) * rx + (q.z - c.z) * rz) / (Math.hypot(q.x - c.x, q.z - c.z) || 1) < -0.5)) p += 0.1;
   p = clamp(p + enf - bru, 0.04, 0.97);
   let tRoll = rng.next();
   // CA9: caught within a yard of his own goal line, the runner wrestles the safety once (~30% he squirms clear).

@@ -85,6 +85,9 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   const sp = sim._spr?.id === p.id ? sim._spr : (sim._spr = { id: p.id, run: 0, rest: 0, tired: false, total: 0 });
   if (sprint && mag > 0.2) { sp.run += dt; sp.total += dt; sp.rest = 0; if (sp.run > 4) sp.tired = true; }
   else { sp.run = 0; sp.rest += dt; if (sp.rest >= 1.5) sp.tired = false; }
+  // PH1: a human blocker driving the stick into his man leans on him (blocking.js: a better contest, a slower shed).
+  const eg = p.engagement;
+  p.userPush = eg && eg.b === p && p.userActive && mag > 0.3 ? Math.max(0, ((eg.d.x - p.x) * sx + (eg.d.z - p.z) * sz) / ((Math.hypot(eg.d.x - p.x, eg.d.z - p.z) || 1) * mag)) : 0;
 
   // Pocket movement: a QB with the ball, in the pocket and not sprinting, steps up / slides / climbs at a controlled
   // pace, shoulders square to the field, ready to throw (passing.js: little accuracy cost). RT breaks the pocket.

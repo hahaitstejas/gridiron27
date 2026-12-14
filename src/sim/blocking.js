@@ -147,7 +147,7 @@ function updateEngagement(sim, e, dt) {
   for (const h of e.helpers) bPow += ((pass ? sim.R(h, 'passBlock') : sim.R(h, 'runBlock')) * 0.6 + sim.R(h, 'strength') * 0.4) * (h.task?.combo ? 0.3 : 0.55); // a zone combo is a chip on the way to the backer
   // A user who keeps working (stick held) gets a little extra leverage.
   // Brick Wall linemen hold up in pass protection.
-  const diff = dPow - bPow + frontBonus(sim, d, pass) + rng.gauss(0, 4) + (d.userActive && sim.isHumanControlled(d) ? 5 : 0) - (pass && has(b, 'brickWall') ? 6 : 0)
+  const diff = dPow - bPow + frontBonus(sim, d, pass) + rng.gauss(0, 4) + (d.userActive && sim.isHumanControlled(d) ? 5 : 0) - (b.userPush && sim.isHumanControlled(b) ? 5 * b.userPush : 0) - (pass && has(b, 'brickWall') ? 6 : 0)
     + (b.slot === 'C' && e.t < 0.3 && !sim.kick ? 3 : 0) // DE5: the center snaps, then steps: a nose right over him gets the first punch
     - (!pass && e.t < 0.6 && sim.down >= 3 && sim.firstDownX != null && (sim.firstDownX - sim.losX) * sim.dir <= 1.2 ? 2 : 0); // MD8: short yardage on 3rd / 4th: the line fires off
   e.bal = e.bal * 0.95 + diff * 0.05;
@@ -237,6 +237,7 @@ function updateEngagement(sim, e, dt) {
   if (b.task?.type === 'stalk' && carrier) rate *= Math.abs(carrier.z - b.z) < 10 ? 0.8 : 1.4;
   if (b.task?.type === 'kr_block') rate *= sim.ball.state === 'kick' ? (sim.kick?.type === 'punt' ? 2 : 3) : 8; // coverage fights through return blocks (vises hold gunners a bit longer)
   if (pass && sim.isHumanControlled(d) && d.userActive) rate *= 1.25; // a human working his rush: a bit more push
+  if (b.userPush && sim.isHumanControlled(b)) rate *= 1 - 0.25 * b.userPush; // PH1: a human blocker leaning into his man
   // FD1: a fast edge against a slower tackle: the tackle oversets to stop the outside speed and the rusher counters inside (once a rep).
   if (pass && !sim.kick && !e.ctr && e.t > 0.75 && (b.slot === 'LT' || b.slot === 'RT') && !e.helpers.length && !sim.isHumanControlled(d)) {
     e.ctr = true;

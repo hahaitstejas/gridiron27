@@ -1070,8 +1070,17 @@ export class GameRenderer {
       this.draw(cam);
       return;
     }
-    this.rig.update(dt, focus, dir, phase, snap, { shot: this.presentation.celebration() });
-    this.draw(this.rig.camera);
+    const shot = this.presentation.celebration();
+    this.rig.update(dt, focus, dir, phase, snap, { shot });
+    // Live camera low behind a pile (after the whistle, carry / kick shots): a man walking past the lens filled the frame with
+    // his helmet. Rise over anyone within 1.7 yd of it, like the replay orbit (not in the scorer close-up, which is meant to be tight).
+    const cam = this.rig.camera;
+    let lift = 0;
+    const da = this.players.drawnAt, fr = this.players.frameNo;
+    if (!shot && !this.rig.debug && da) for (const a of da) if (a && fr - a.frame < 3) lift = Math.max(lift, (3.8 - cam.position.y) * THREE.MathUtils.clamp((1.7 - Math.hypot(a.x - cam.position.x, a.z - cam.position.z)) / 0.7, 0, 1));
+    this._lLift = snap ? lift : (this._lLift || 0) + (lift - (this._lLift || 0)) * (1 - Math.exp(-dt * (lift > (this._lLift || 0) ? 10 : 2)));
+    if (this._lLift > 0.01) { cam.position.y += this._lLift; cam.lookAt(this.rig.look); }
+    this.draw(cam);
   }
 
   /** Project a world point to screen pixels (for DOM overlays like receiver icons). */

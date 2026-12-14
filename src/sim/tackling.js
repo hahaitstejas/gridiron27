@@ -384,6 +384,8 @@ function completeTackle(sim, d, c, o) {
         // JA9: each extra body on a side adds less than the one before
         if (o.team === c.team && behind) push += w / (1 + 0.4 * nO++); else if (o.team !== c.team) push -= w * 0.9 / (1 + 0.4 * nD++);
       }
+      // JB9: a back in short yardage (2 or less to go at the line) gets his pads low and leans for it
+      if (c.team === sim.offIdx && (c.slot === 'HB' || c.slot === 'RB' || c.slot === 'FB') && sim.firstDownX != null && Math.abs(sim.firstDownX - sim.losX) <= 2 && Math.abs(c.x - sim.losX) < 2.5) push += 0.35;
       const surge = clamp(push * 0.55 - 0.15, -1.5, 1.6);
       if (Math.abs(surge) > 0.2) {
         const td = sim.teamDir(c.team);

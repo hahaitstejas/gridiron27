@@ -373,7 +373,7 @@ function completeTackle(sim, d, c, o) {
     // forward, defenders driving him back): strength in numbers moves the pile a yard or two.
     if (front > 0.2 && Math.hypot(vx, vz) < 5) {
       const cl = sim.toLocal(c.x, c.z);
-      let push = 0;
+      let push = 0, nO = 0, nD = 0;
       for (const o of sim.players) {
         if (o === c || o === d || o.state === 'down') continue;
         const dd = Math.hypot(o.x - c.x, o.z - c.z);
@@ -381,7 +381,8 @@ function completeTackle(sim, d, c, o) {
         const ol = sim.toLocal(o.x, o.z);
         const behind = (ol.down - cl.down) * sim.teamDir(c.team) * sim.dir < 0.6; // teammates behind / beside him push
         const w = (0.6 + o.bulk * 0.6 + sim.R(o, 'strength') / 200) * (1 - dd / 2.6);
-        if (o.team === c.team && behind) push += w; else if (o.team !== c.team) push -= w * 0.9;
+        // JA9: each extra body on a side adds less than the one before
+        if (o.team === c.team && behind) push += w / (1 + 0.4 * nO++); else if (o.team !== c.team) push -= w * 0.9 / (1 + 0.4 * nD++);
       }
       const surge = clamp(push * 0.55 - 0.15, -1.5, 1.6);
       if (Math.abs(surge) > 0.2) {

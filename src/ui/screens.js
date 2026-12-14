@@ -851,7 +851,7 @@ export class Screens {
       ]],
       ['Defense (live)', [
         ['Sprint', 'RT'], ['Switch player', 'B'], ['Dive tackle (or dive on a fumble)', 'X'], ['Strip the ball · scoop a loose ball', 'Y'], ['Hit stick (big hit, fumble or a whiff)', 'RS ↑'],
-        ['Jump / swat', 'A'], ['Pass rush when blocked: bull rush', 'A / RS ↑'], ['Swim', 'X / RS ←'], ['Spin', 'Y / RS →'], ['Rip', 'RS ↓'],
+        ['Jump / swat', 'A'], ['Pass rush when blocked: bull rush (hold a button to charge a move)', 'A / RS ↑'], ['Swim', 'X / RS ←'], ['Spin', 'Y / RS →'], ['Rip', 'RS ↓'],
       ]],
       ['Kicking & returns', [
         ['Kick meter: start, set power, set accuracy', 'A'], ['Aim the kick', 'Left stick'],

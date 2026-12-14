@@ -1133,6 +1133,8 @@ export class PlaySim {
     this.result = this.buildResult(reason);
     applyReturnFoul(this, this.result);
     this.emit('whistle', { reason });
+    // JA2: a man who just left his feet for a dive / hit stick pulls up at the whistle instead of landing on the pile
+    for (const p of this.players) if (p.state === 'active' && p.move && p.move.t < 0.25 && (p.move.type === 'tackle_dive' || p.move.type === 'hitstick')) { p.move = null; p.vx *= 0.5; p.vz *= 0.5; }
     if (this.result.touchdown !== null) this.emit('touchdown', { team: this.result.touchdown });
     if (this.result.safety) this.emit('safety', {});
     if (this.kick && this.kick.type !== 'fg' && this.result.possTeam === this.offIdx && !this.result.touchdown) this.result.turnover = false;

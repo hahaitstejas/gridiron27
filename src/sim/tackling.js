@@ -599,6 +599,11 @@ export function updateTrip(sim, dt) {
   }
   if (finisher || tr.t >= tr.dur) {
     c.trip = null;
+    // LA9: an agile runner puts a hand down and stays up now and then (no one there to finish it)
+    if (!finisher && sim.rng.next() < clamp((sim.R(c, 'agility') - 75) * 0.006, 0, 0.12)) {
+      c.anim = 'stagger'; c.animT = 0; c.stag = 1; c.speedCap = Math.min(c.speedCap, 0.55); c.recoverAt = sim.t + 0.5;
+      sim.emit('tripSave', { player: c.id, tackler: d?.id }); return true;
+    }
     if (finisher) { const le = sim.tackleLog?.findLast?.((q) => q.carrier === c.id && q.yac == null); if (le) le.fin = finisher.id; finisher.tstyle = 'gang'; finisher.anim = 'tackle'; finisher.animT = 0; finisher.state = 'down'; finisher.downT = 1.2; finisher.tackleCd = 1;
       finisher.vx = (c.x - finisher.x) * 2 + c.vx * 0.5; finisher.vz = (c.z - finisher.z) * 2 + c.vz * 0.5; }
     completeTackle(sim, d, c, { ...tr.o, front: -0.6, power: Math.max(0.2, tr.o.power * 0.6), trip: true });

@@ -9,7 +9,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? +proce
 const G = arg('--games', 6), Q = arg('--quarter', 15), SEED = arg('--seed', 1);
 const teams = generateLeagueRosters(defaultTeams(), 7);
 const log = [];
-const EV = { bigHit: 0, pushOut: 0, gangPush: 0, whiff: 0, fallForward: 0, hipDrag: 0, scrum: 0, brokenTackle: 0, deadLeg: 0, stumbleDown: 0, strip: 0, wrap: 0, truck: 0, hurdle: 0, safetyWrestle: 0, stiffWin: 0, stiffLose: 0, pancake: 0, blockerDown: 0, ballKicked: 0, puntCheck: 0, fgDoink: 0, fieldGoal: 0, fgMiss: 0, lateThrow: 0, interception: 0 };
+const EV = { bigHit: 0, pushOut: 0, gangPush: 0, whiff: 0, fallForward: 0, hipDrag: 0, scrum: 0, brokenTackle: 0, deadLeg: 0, stumbleDown: 0, strip: 0, wrap: 0, truck: 0, hurdle: 0, safetyWrestle: 0, stiffWin: 0, stiffLose: 0, pancake: 0, blockerDown: 0, ballKicked: 0, puntCheck: 0, fgDoink: 0, fieldGoal: 0, fgMiss: 0, lateThrow: 0, interception: 0, trip: 0, tripSave: 0 };
 for (let g = 0; g < G; g++) {
   const s = new GameSession({ teams: [teams[(g * 3) % 32], teams[(g * 3 + 7) % 32]], settings: { quarterMinutes: Q }, humanTeam: null, seed: SEED * 1000 + g, fast: true });
   let last = null, ticks = 0;

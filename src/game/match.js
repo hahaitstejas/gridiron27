@@ -569,7 +569,7 @@ function newStats(teams) {
 
 function pstat(m, team, rid) {
   const key = `${team}:${rid}`;
-  return (m.stats.players[key] ||= { team, rid, snaps: 0, passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, tgt: 0, recYds: 0, recTD: 0, tackles: 0, tfl: 0, sacks: 0, defInt: 0, ff: 0, fr: 0, fum: 0, fumLost: 0, fgAtt: 0, fgMade: 0, xpAtt: 0, xpMade: 0, punts: 0, puntYds: 0, krYds: 0, prYds: 0, pd: 0, pan: 0 });
+  return (m.stats.players[key] ||= { team, rid, snaps: 0, passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, rushAtt: 0, rushYds: 0, rushTD: 0, rec: 0, tgt: 0, recYds: 0, recTD: 0, tackles: 0, ast: 0, tfl: 0, sacks: 0, defInt: 0, ff: 0, fr: 0, fum: 0, fumLost: 0, fgAtt: 0, fgMade: 0, xpAtt: 0, xpMade: 0, punts: 0, puntYds: 0, krYds: 0, prYds: 0, pd: 0, pan: 0 });
 }
 
 function recordStats(m, r, sim) {
@@ -630,6 +630,8 @@ function recordStats(m, r, sim) {
   if (tk !== null && !r.sack && team(r.tackler) !== undefined) {
     const ts = pstat(m, team(r.tackler), tk);
     ts.tackles++;
+    const ak = rid(r.assist); // GA7
+    if (ak !== null && ak !== tk && team(r.assist) === team(r.tackler)) { const as = pstat(m, team(r.assist), ak); as.ast = (as.ast || 0) + 1; }
     // Tackle for loss: the defense stops the offense's runner / receiver behind the line.
     if (team(r.tackler) !== off && !r.incomplete && !r.interception && !r.fumbleLost && yds < 0 && team(r.carrierId) === off) ts.tfl++;
   }

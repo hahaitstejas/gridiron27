@@ -515,6 +515,7 @@ export function updateWrap(sim, dt) {
     // He falls the way he was driving (forward progress): a fresh read of the angle for the fall.
     // CC4: the second man goes for the ball (power-based strip roll, added to the fumble roll).
     completeTackle(sim, d, c, { ...w.o, secondEffort: !finisher, front: 0.6, power: Math.max(w.o.power, finisher ? 0.5 : 0.25), finisherId: finisher?.id, stripPf: finisher ? 0.03 + clamp((sim.R(finisher, 'hitPower') - 60) * 0.0008, 0, 0.03) : 0 });
+    if (finisher) sim.stats.assist = finisher.id; // GA7: the man who finished the wrap gets an assist
   }
   return true;
 }

@@ -721,21 +721,28 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         // Eyes: white, a dark-brown / hazel iris, pupil, upper lid shadow.
         vec3 iris = h2 < 0.6 ? vec3(0.16, 0.1, 0.06) : h2 < 0.85 ? vec3(0.25, 0.17, 0.08) : vec3(0.22, 0.3, 0.38);
         for (int e = 0; e < 2; e++) {
-          vec2 ec = vec2(e == 0 ? 0.31 : 0.69, 0.585);
-          vec2 d = (st - ec) / vec2(0.115, 0.05);
+          vec2 ec = vec2(e == 0 ? 0.31 : 0.69, 0.548); // on the mesh's eye openings (0.585 left the lit lower lid showing as a bright slit)
+          vec2 d = (st - ec) / vec2(0.095, 0.04);
           float eye = smoothstep(1.0, 0.8, length(d));
-          float ir = smoothstep(0.62, 0.5, length((st - ec - vec2(0.0, 0.0)) / vec2(0.056, 0.05)));
-          float pu = smoothstep(0.26, 0.18, length((st - ec) / vec2(0.056, 0.05)));
-          col = mix(col, mix(skinC, vec3(0.78, 0.75, 0.72), 0.75), eye); // the white of the eye: off-white and toned to the skin (pure white glowed)
+          float ir = smoothstep(0.9, 0.72, length((st - ec) / vec2(0.05, 0.05)));
+          float pu = smoothstep(0.34, 0.24, length((st - ec) / vec2(0.05, 0.05)));
+          // The white of the eye: small, toned well down toward the skin and shaded under the upper lid (in the light it read as
+          // two glowing slits).
+          col = mix(col, mix(skinC, vec3(0.6, 0.57, 0.54), 0.5) * mix(0.55, 0.9, smoothstep(0.03, -0.01, st.y - ec.y)), eye);
           col = mix(col, iris, ir * eye);
           col = mix(col, vec3(0.02), pu * eye);
+          // Socket shade: the lower lid faces up into the light and read as a bright rim; the socket sits in shadow.
+          col *= 1.0 - 0.5 * smoothstep(1.9, 1.0, length(d * vec2(1.0, 0.8)));
           col = mix(col, dark * 0.7, smoothstep(0.07, 0.0, abs(st.y - (ec.y + 0.042))) * smoothstep(1.15, 0.7, abs(d.x)) * 0.8); // lid line
+          col = mix(col, skinC * 0.45, smoothstep(0.03, 0.0, abs(st.y - (ec.y - 0.045))) * smoothstep(1.2, 0.8, abs(d.x)) * 0.75); // lower lash line over the lit lid
           // Blink (plan AA1): for ~0.1 s the eye is a lid: skin and a dark lash line.
           col = mix(col, mix(skinC * 0.9, dark * 0.45, smoothstep(0.014, 0.0, abs(st.y - ec.y + 0.008))), s6.y * eye);
           // Brow: a thick dark arc above the eye.
-          vec2 bd = (st - ec - vec2(0.0, 0.115 + (h4 - 0.5) * 0.03 + (e == 0 ? -1.0 : 1.0) * (h3 - 0.5) * 0.02 + (st.x - ec.x) * (h4 - 0.5) * (e == 0 ? 0.5 : -0.5))) / vec2(0.14, 0.016 + 0.014 * h3 + 0.01 * h4);
+          vec2 bd = (st - ec - vec2(0.0, 0.152 + (h4 - 0.5) * 0.03 + (e == 0 ? -1.0 : 1.0) * (h3 - 0.5) * 0.02 + (st.x - ec.x) * (h4 - 0.5) * (e == 0 ? 0.5 : -0.5))) / vec2(0.14, 0.016 + 0.014 * h3 + 0.01 * h4);
           col = mix(col, skinC * 0.22, smoothstep(1.0, 0.6, length(bd)) * 0.85 * fm);
         }
+        // Up-facing creases below the brows (eyelids, the lips' seam) take the overhead light straight on and read as glowing slits.
+        col *= 1.0 - 0.75 * smoothstep(0.4, 0.75, vBindN.y * inversesqrt(max(dot(vBindN, vBindN), 1e-8))) * smoothstep(0.66, 0.6, st.y);
         // Nose: soft shadow on either side of the bridge and the nostrils.
         col *= 1.0 - 0.18 * smoothstep(0.08, 0.0, abs(abs(st.x - 0.5) - 0.07)) * smoothstep(0.25, 0.4, st.y) * smoothstep(0.62, 0.5, st.y) * fm;
         col = mix(col, dark * 0.6, smoothstep(0.05, 0.0, length((st - vec2(0.5, 0.375)) / vec2(0.1, 0.04))) * 0.7 * fm);
@@ -906,6 +913,12 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         col = mix(vec3(wl), col, 1.0 + 0.12 * uWet) * (1.0 - 0.24 * uWet);
       }
       diffuseColor.rgb = col;`)
+      // Skin gets no cloth sheen: at grazing angles (the eyelid creases) it lit up as two glowing slits.
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      #ifdef USE_SHEEN
+      if (region == 5) material.sheenColor = vec3(0.0);
+      #endif
+      if (region == 5 && vBody.y > 5.0) { float upk = smoothstep(0.4, 0.75, vBindN.y * inversesqrt(max(dot(vBindN, vBindN), 1e-8))) * smoothstep(0.66, 0.6, vBody.y - 10.0); material.specularColor *= 1.0 - upk; material.specularF90 *= 1.0 - upk; }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = region == 5 ? 0.5 - uSweat * 0.22 : region == 7 ? 0.55 - 0.15 * uNight : region == 8 ? 0.35 + 0.3 * uWet : region == 2 || region == 3 ? 0.62 - 0.2 * uWet : 0.78 - uSweat * 0.08 - 0.28 * uWet;
       // Shiny pants (plan J2): metallic gold and silver (bright yellow, mid-bright grey; not white) read as satin: lower roughness, a little metal.

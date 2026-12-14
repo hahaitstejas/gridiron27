@@ -4281,6 +4281,12 @@ function kickCues(pose, p, sim, time) {
     lerpTo(pose.arms[p.id % 2], 'pitch', 2.7, w); lerpTo(pose.arms[p.id % 2], 'elbow', 0.25, w); lerpTo(pose.arms[p.id % 2], 'out', 0.2, w);
     return;
   }
+  // IG9: while the kick is still going up he points his blockers to their men (one arm out, ahead and to a side).
+  if (b?.state === 'kick' && !b.bounces && b.vy > 0 && b.y > 3) {
+    const w = Math.min(1, (b.y - 3) / 3), s = p.id % 2, u = Math.sin(time * 3 + p.id);
+    pointArm(pose, s, (s ? 1 : -1) * (0.6 + 0.3 * u), 0.15, 1, 0.1, w); pose.headYaw = (pose.headYaw || 0) + (s ? 1 : -1) * 0.3 * w;
+    return;
+  }
   if (b?.state !== 'kick' || b.y < 1.5) return;
   const f = p.facing || 0, qx = b.x - p.x, qz = b.z - p.z, lx = qx * Math.sin(f) - qz * Math.cos(f), lz = qx * Math.cos(f) + qz * Math.sin(f);
   if (lz > -0.5 || Math.hypot(qx, qz) > 30) return;

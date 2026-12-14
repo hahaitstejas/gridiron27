@@ -992,8 +992,10 @@ export class GameSession {
     if (m.playClock <= 0 && this.calls(this.offTeam) && m.phase === 'scrimmage') {
       const foul = { type: 'delay_of_game', team: this.offTeam };
       const out = enforce(m, foul, null);
+      const ran = m.clockRunning;
       m.applyPenalty(out, { offTeam: m.possession });
-      m.clockRunning = false;
+      // OH9: the clock restarts on the ready signal, except late in a half (2:00 / Q4 5:00), where it waits for the snap
+      m.clockRunning = ran && !(m.inTwoMinutes || (m.quarter === 4 && m.clock <= 300));
       this.emit('flag', { foul, outcome: out, presnap: true });
       this.flushMessages();
       this.enterPlaycall();

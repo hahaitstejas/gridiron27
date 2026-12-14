@@ -823,9 +823,11 @@ function runSpecialAI(sim, dt) {
             if (q.team === p.team || q.engagement || q.state !== 'active') continue;
             const dMe = Math.hypot(q.x - p.x, q.z - p.z);
             if (dMe > 9) continue;
-            const s = dMe + Math.hypot(q.x - runner.x, q.z - runner.z) * 0.6;
+            // JE1: a cover man another blocker already took counts for less: the blocks spread across the lanes
+            const s = dMe + Math.hypot(q.x - runner.x, q.z - runner.z) * 0.6 + (sim.players.some((o) => o !== p && o.task?.cover === q.id) ? 4 : 0);
             if (s < ts) { ts = s; threat = q; }
           }
+          p.task.cover = threat?.id;
           if (threat) seek(p, threat.x + (runner.x - threat.x) * 0.2, threat.z + (runner.z - threat.z) * 0.2, 1, 0.1);
           else seek(p, runner.x - sim.dir * 6, runner.z + (p.z - runner.z) * 0.5, 0.9, 1); // lead the way
           break;

@@ -27,8 +27,8 @@ function run(kind) {
     const r = sim.result || {};
     if (r.touchdown) td++;
     if (r.touchback) tb++;
-    if (!on && r.spot != null) { sum += r.yards ?? 0; retN++; }
+    if (!on && r.spotX != null && !r.touchdown) { sum += 50 - r.spotX; retN++; } // start yard line from the receiving goal (+x)
   }
-  console.log(kind, `n=${N} onsideRecovered=${rec} (${(100 * rec / N).toFixed(1)}%) td=${td} (${(100 * td / N).toFixed(1)}%) touchbacks=${tb} avgYards=${(sum / Math.max(1, retN)).toFixed(1)}`);
+  console.log(kind, `n=${N} onsideRecovered=${rec} (${(100 * rec / N).toFixed(1)}%) td=${td} (${(100 * td / N).toFixed(1)}%) touchbacks=${tb} avgStart=${(sum / Math.max(1, retN)).toFixed(1)}`);
 }
 run('onside'); run('kickoff');

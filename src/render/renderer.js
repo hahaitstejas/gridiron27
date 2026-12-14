@@ -1013,8 +1013,9 @@ export class GameRenderer {
           cam.position.set(x + this.shotDir * (4.2 - k * 0.7), 1.9, z + 1.7);
         } else {
           const s = Math.sign(z) || 1;
-          this.rig.setFov(32);
-          cam.position.set(x - 4 + k * 2, 3.4, z - s * (12 - k * 1.5));
+          this.rig.setFov(26); // from above, looking down on them: turf and the sideline wall behind, the close-up fans mostly out of frame
+          cam.position.set(x - 4 + k * 2, 5.6, z - s * (12 - k * 1.5));
+          ty = 0.8;
         }
         cam.lookAt(x, ty, z);
       } else if (this.boardKind === 'huddle') {

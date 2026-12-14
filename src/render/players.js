@@ -2902,8 +2902,11 @@ function computePose(p, time, sim) {
         pose.arms[0].pitch = pose.arms[1].pitch = 0.6 * (1 - b); pose.arms[0].elbow = pose.arms[1].elbow = 0.5 * (1 - b);
       } else {
         pose.rootPitch = 1.5 - 0.75 * a - 0.75 * b; // chest comes up on the push, then upright
-        const push = (1 - b);
-        for (const s2 of pose.arms) { s2.pitch = 1.5 * push; s2.elbow = (1.3 - 1.1 * a) * push; s2.out = 0.2 * push; }
+        for (const s2 of pose.arms) { // OF6: the knee-side hand comes up off the turf, he pushes off the other one
+          const push = s2 === pose.arms[0] ? (1 - b) * (1 - 0.75 * a) : 1 - b;
+          s2.pitch = 1.5 * push; s2.elbow = (1.3 - 1.1 * a) * push; s2.out = 0.2 * push;
+        }
+        const push = 1 - b;
         pose.head = -0.3 * push;
       }
       pose.crouch = -0.35 * (1 - b);
@@ -4825,6 +4828,11 @@ const sideOf = (p, x, z) => { // which arm is nearer a point: 0 = left, 1 = righ
 function qbCarriage(pose, p, sim, time) {
   if (!sim || sim.state !== 'live') return false;
   const b = sim.ball, tk = p.task;
+  if (b.state === 'snap' && b.carrier === p.id && !b.pitch && p.slot === 'QB') { // OF8: eyes on the shotgun snap, hands out to take it
+    for (const a of pose.arms) { a.pitch = 1.25; a.elbow = 0.7; a.out = -0.15; a.twist = 0; }
+    pose.head += 0.3; pose.headYaw = 0;
+    return true;
+  }
   // The back at the mesh: inside arm up across the chest, outside arm under it.
   const faking = tk?.type === 'pa_fake' && sim.players[b.carrier]?.task?.fake; // K1: the back takes the fake like a handoff
   if ((tk?.type === 'run_path' && !sim.handedOff || faking) && b.state === 'held') {

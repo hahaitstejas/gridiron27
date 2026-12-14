@@ -306,6 +306,7 @@ export class GameSession {
     // JH3: 3rd & long vs a young quarterback (24 or under): bring more pressure
     const ot = this.teams[this.offTeam], qbId = ot.depth?.QB?.[0];
     if (m.down === 3 && m.toGo >= 7 && (ot.roster.find((p) => p.id === qbId)?.age ?? 30) <= 24) blitz *= 1.4;
+    if ((m.blitzBurn?.[this.defTeam] ?? 0) >= 2) blitz *= 0.6; // KH7: burned twice by its blitzes, it sits back more
     return chooseDefense(m, this.defTeam, this.rng, blitz);
   }
 
@@ -1151,6 +1152,12 @@ export class GameSession {
     if (sim.pressBeat) { this.pressBeat ||= [0, 0]; this.pressBeat[sim.defIdx] += sim.pressBeat; }
     // KH9: runs of 4+ in a row by this offense (the CPU play caller sells play action off them)
     if (!sim.isKick && m.phase === 'scrimmage') { const rs = (m.runStreak ||= [0, 0]); rs[sim.offIdx] = sim.offPlay.type === 'run' && r.yards >= 4 ? rs[sim.offIdx] + 1 : 0; }
+    // KH1 / KH7: big plays each defense gave up (20+), and 15+ yd plays against its blitzes
+    if (!sim.isKick && m.phase === 'scrimmage' && r.yards >= 15) {
+      const d = sim.defIdx;
+      if (r.yards >= 20) (m.bigAllowed ||= [0, 0])[d]++;
+      if (Object.values(sim.defPlay?.assign || {}).includes('blitz')) (m.blitzBurn ||= [0, 0])[d]++;
+    }
     m.applyResult(r, sim, outcome && outcome.accepted ? outcome : null);
     if (m.quarter !== quarter) restAll(this.energy, m.quarter === 3 ? 1 : 0.2); // halftime / quarter break
     if (this.abilityGoals) this.checkGoals();

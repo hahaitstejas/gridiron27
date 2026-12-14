@@ -147,7 +147,7 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   const wantRun = rng.chance(run);
   return pickPlay(m, rng, {
     run: wantRun,
-    deep: !wantRun && ((q4 && lead < -3 && m.clock <= 40 && m.yardLine < 70) || toGo >= 12 || style === 'airraid' || (m.inTwoMinutes && lead < 0 && m.yardLine < 60) || (m.bigAllowed?.[1 - team] ?? 0) >= 3) && rng.chance(style === 'airraid' ? 0.45 : 0.55),
+    deep: !wantRun && ((q4 && lead < -3 && m.clock <= 40 && m.yardLine < 70) || toGo >= 12 || style === 'airraid' || (m.inTwoMinutes && lead < 0 && m.yardLine < 60) || (m.bigAllowed?.[1 - team] ?? 0) >= 3 /* LH5: sudden change after a takeaway */ || (m.driveStart?.plays === 0 && /Interception|Fumble/.test(m.drives?.at(-1)?.result || ''))) && rng.chance(style === 'airraid' ? 0.45 : 0.55),
     quick: !wantRun && (toGo <= 5 || (m.down === 3 && toGo <= 7) || style === 'westcoast' || style === 'spread') && rng.chance(style === 'westcoast' ? 0.75 : 0.6),
     sideline: !wantRun && drill && m.timeouts[team] <= 1, sidelineHard: !wantRun && drill && m.timeouts[team] === 0,
     goalLine: m.yardLine >= 97,

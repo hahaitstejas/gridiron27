@@ -1,5 +1,5 @@
 import { has } from '../data/traits.js';
-import { GRAVITY, HALF_WIDTH } from '../core/constants.js';
+import { GRAVITY, HALF_WIDTH, END_X } from '../core/constants.js';
 import { clamp } from '../core/math.js';
 import { reactionDelay } from './play.js';
 import { attemptTackle } from './tackling.js';
@@ -405,6 +405,8 @@ function resolveCatch(sim, reach, late = false) {
   // JC3: an aware route runner (AWR + RTE >= 160) throttles down and comes back to it instead
   if (rsp > 2 && ((b.x - r.x) * r.vx + (b.z - r.z) * r.vz) / rsp < -0.4) pCatch -= sim.R(r, 'awareness') + sim.R(r, 'routeRunning') >= 160 ? 0.01 : 0.04;
   pCatch = clamp(pCatch, 0.1, 0.97);
+  // KC4: a catch past the end line is out of bounds (it used to count as a catch in the end zone)
+  if (Math.abs(r.x) > END_X - 0.1) { sim.emit('oobCatch', { player: r.id }); incomplete(sim, 'oob'); return; }
   // A possession catch gets the feet down along the sideline.
   const edge = Math.abs(r.z) - HALF_WIDTH; // > 0: his body is over the line
   if (edge > (ct === 'possession' ? 0.3 : -0.15)) {

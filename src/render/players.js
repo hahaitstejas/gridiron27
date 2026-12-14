@@ -2397,7 +2397,9 @@ function getOff(p, sim) {
   const dl = p.side === 'D' ? (['LE', 'RE', 'LDT', 'RDT', 'DT', 'NT'].includes(p.slot) || p.task?.type === 'rush') : p.pos !== 'QB'; // offense: run blockers / routes, lighter
   if (!dl) return 0;
   const k = sim.t / 0.35;
-  return Math.min(1, sim.t / 0.04) * (1 - k * k) * (p.side === 'D' ? 1 : 0.7);
+  // GD5: on the goal line (los inside the 3) both lines fire out at full pad level.
+  const gl = typeof sim.losX === 'number' && 50 - sim.losX * (sim.dir || 1) < 3;
+  return Math.min(1, sim.t / 0.04) * (1 - k * k) * (p.side === 'D' || gl ? 1 : 0.7) * (gl ? 1.3 : 1);
 }
 
 // The QB's cadence (set each frame from the session by PlayerRenderer.update): time at the line, time to a CPU snap.

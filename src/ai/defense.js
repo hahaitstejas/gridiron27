@@ -203,7 +203,7 @@ function pressJams(sim) {
     if (!r) continue;
     const edge = (sim.R(d, 'strength') + sim.R(d, 'coverage') - sim.R(r, 'strength') - sim.R(r, 'routeRunning')) * 0.006;
     if (sim.rng.next() < clamp(0.5 + edge + sim.sl(d.team, 'passCoverage') * 0.1, 0.2, 0.8)) { r.speedCap = 0.4; r.recoverAt = 0.55; }
-    else { d.speedCap = 0.45; d.recoverAt = 0.6; }
+    else { d.speedCap = 0.45; d.recoverAt = 0.6; sim.pressBeat = (sim.pressBeat || 0) + 1; }
   }
 }
 

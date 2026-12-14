@@ -56,7 +56,8 @@ export function carrierAI(sim, p, dt) {
       if (Math.hypot(d.x - p.x, d.z - p.z) > 8) continue;
       n++; sum += Math.sign(d.z - p.z); fast += (d.vz - p.vz) * Math.sign(d.z - p.z) > 1 ? 1 : 0;
     }
-    if (n >= 3 && Math.abs(sum) >= n * 0.7 && fast >= n * 0.5) cutSide = Math.sign(sum);
+    // GB9: only a back with the vision (AWR 72+) sees the backside lane open.
+    if (n >= 3 && Math.abs(sum) >= n * 0.7 && fast >= n * 0.5 && sim.R(p, 'awareness') >= 72) cutSide = Math.sign(sum);
   }
   let bestA = base, bestS = -1e9, keepS = -1e9;
   for (const a0 of ANGLES) {

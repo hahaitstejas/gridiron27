@@ -286,6 +286,8 @@ export class GameSession {
       // The CPU adjusts to a quarterback who keeps taking off: a spy on most snaps once he's done it a few times.
       const runs = this.qbScrambles?.[off] || 0;
       if (runs >= 2 && this.rng.next() < Math.min(0.85, 0.3 + runs * 0.12)) this.defAdj = { ...(this.defAdj || {}), spy: true };
+      // GE8: corners beaten at the line twice this game play off instead of pressing.
+      if ((this.pressBeat?.[def] || 0) >= 2 && this.defAdj?.cover === 'press') this.defAdj = { ...this.defAdj, cover: 'off' };
     }
     // CPU offense: sometimes motion a receiver before the snap (only when someone's watching).
     if (!this.isHuman(off) && this.humanTeam !== null && !this.fast && m.phase === 'scrimmage' && this.rng.next() < 0.3) this.cpuMotionAt = 0.35;
@@ -1128,6 +1130,7 @@ export class GameSession {
       }
     }
     applyPlayFatigue(this.energy, sim, (r.duration || 5) * ((this.settings.sliders?.fatigue ?? 50) / 50), this.fatigueMult);
+    if (sim.pressBeat) { this.pressBeat ||= [0, 0]; this.pressBeat[sim.defIdx] += sim.pressBeat; }
     m.applyResult(r, sim, outcome && outcome.accepted ? outcome : null);
     if (m.quarter !== quarter) restAll(this.energy, m.quarter === 3 ? 1 : 0.2); // halftime / quarter break
     if (this.abilityGoals) this.checkGoals();

@@ -1226,7 +1226,9 @@ export class PlayerRenderer {
           _shP.setFromMatrixPosition(cl(el).multiply(trans(0, -B.fore - 0.06, 0)));
           if (p.anim === 'playsheet') { // square to his face, between the hand and the mouth
             _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.17))); _shM.extractRotation(hg);
-            _shP.lerp(_shH, 0.55);
+            _shP.lerp(_shH, 0.4);
+            _shX.setFromMatrixColumn(hg, 2).normalize(); // then in front of the whole hand, fingertips too, along his facing: at the hand's depth it cut through his fingers
+            const dd = _shX.dot(_shH.copy(hd[1]).sub(_shP)) + 0.11; if (dd > 0) _shP.addScaledVector(_shX, Math.min(0.16, dd));
           } else { // reading: turned to his eyes, from the hand toward the other hand
             _shH.setFromMatrixPosition(hg); _shUp.set(Math.cos(p.facing), 0, Math.sin(p.facing)); _shM.lookAt(_shP, _shH, _shUp); _shX.setFromMatrixColumn(_shM, 0); // up = his facing: with up = Y and his eyes above the sheet the basis was degenerate
             _shP.addScaledVector(_shX, _shX.dot(_shH.copy(hd[0]).sub(_shP)) < 0 ? -0.13 : 0.13);

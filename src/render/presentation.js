@@ -270,7 +270,7 @@ export class Presentation {
       this.measure = { x: e.x, spot: e.spot, z: e.z, made: e.made, dir: e.dir, t: 0 };
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
-      this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0 };
+      this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0, def: e.foul?.team !== session.match.possession && e.outcome.accepted !== false && !e.outcome.offsetting };
       if (e.foul?.team !== undefined && !session.fast) this.penReact = { team: e.foul.team, t: 0 };
       // N14: the referee and the three officials nearest the spot meet there for a beat before he announces it.
       if (e.pending && !session.fast) { this.announce.pend = true; this.announce.side = -session.match.dirOf(e.foul?.team ?? 0); } // EK4
@@ -1092,7 +1092,11 @@ export class Presentation {
         // Referee announces the penalty from the middle of the field, facing the offense's backfield (camera).
         tx = losX - dir * 6; tz = ballZ;
         face = { x: losX - dir * 30, z: ballZ };
-        if (Math.hypot(tx - r.x, tz - r.z) < 1.2) { r.sig = this.announce.sig; r.sigT = 0.2; }
+        if (Math.hypot(tx - r.x, tz - r.z) < 1.2) {
+          // OI3: a defensive foul that moved the chains: the foul's signal, then first down toward the offense's goal
+          const first = this.announce.def && this.announce.t > HUDDLE_T + 2.4 && session.match.down === 1;
+          r.sig = first ? 'sig_first' : this.announce.sig; r.sigT = 0.2; if (first) r.sigFace = dir > 0 ? 0 : Math.PI;
+        }
       } else {
         // Between plays: walk back to the next play's spots (the nearest one spots the ball).
         const p = place(spec);

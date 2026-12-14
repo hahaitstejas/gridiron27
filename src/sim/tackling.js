@@ -259,7 +259,7 @@ export function attemptTackle(sim, d, c, air) {
   else if (moveActive(c, 'spin') && front > -0.4) p *= 1 - (0.15 + sim.R(c, 'agility') * 0.0025);
   else if (moveActive(c, 'stiffarm') && front > -0.3) {
     stiff = true;
-    p *= 1 - clamp(0.15 + (sim.R(c, 'strength') * 0.5 + btk * 0.5 - tak * 0.4) * 0.004, 0.1, 0.55);
+    p *= 1 - clamp(0.15 + (sim.R(c, 'strength') * 0.5 + btk * 0.5 - tak * 0.4) * 0.004 + ((c.bulk || 0) - (d.bulk || 0)) * 0.1, 0.1, 0.6); // NG3: easier on a smaller man
     knockDown = true;
   } else if (moveActive(c, 'truck') && front > 0.2) {
     const atk = sim.R(c, 'strength') * 0.5 + btk * 0.5 + c.bulk * 15;

@@ -385,7 +385,7 @@ function resolveCatch(sim, reach, late = false) {
   }
   // Catch types: aggressive halves the effect of traffic, run-after-catch makes it worse, possession is surer when clean.
   const ct = b.catchType && r.id === b.intended ? b.catchType : null;
-  if (sim.backShoulder === r.id) contest *= 0.4; // GC2: the corner running deep has his back to a back-shoulder ball (1 of 7 used to be caught)
+  if (sim.backShoulder === r.id) contest *= 0.4 * clamp(1 - ((r.height || 2.06) - 2.06) * 4, 0.75, 1.2); // NC5: a tall receiver shields it better (height in yd; 2.06 = 6'2") // GC2: the corner running deep has his back to a back-shoulder ball (1 of 7 used to be caught)
   if (ct === 'aggressive') contest *= 0.55;
   else if (ct === 'rac') contest *= 1.35;
   // An on-time screen: the rushers going by are chasing the quarterback, not playing the catch.

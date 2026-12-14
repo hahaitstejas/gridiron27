@@ -1038,6 +1038,7 @@ function passCallout(e) {
   if ((e.type === 'interception' || (e.type === 'recovery' && sim.stats.fumbleBy != null && sim.players[sim.stats.fumbleBy]?.team !== p?.team)) && p) {
     const ang = sim.teamDir(p.team) > 0 ? 0 : Math.PI;
     for (const q of sim.players) if (q !== p && q.team === p.team && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 14 && q.id !== sim.ball.carrier) renderer.players.gesture(q.id, 'point', sim, 0.25 + (q.id % 4) * 0.08, 1.3, ang);
+    for (const q of sim.players) if (q.team !== p.team && /^(LT|LG|C|RG|RT)$/.test(q.slot) && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) > 8) renderer.players.gesture(q.id, 'dismay', sim, 0.6 + (q.id % 4) * 0.1, 1.2); // NI6: linemen far from it can only watch
   }
   if (e.type === 'tackle' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir < 2) // KF3: a stuffed run: the defensive linemen nearby point at the runner
     for (const q of sim.players) if (q.team !== p.team && (q.pos === 'DE' || q.pos === 'DT') && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 5) renderer.players.gesture(q.id, 'point', sim, 0.5 + (q.id % 3) * 0.1, 1.1, Math.atan2(p.z - q.z, p.x - q.x));
@@ -1251,6 +1252,14 @@ function onSessionEvent(e) {
   else if (e.type === 'fakeSpike' && session?.humanTeam !== null) hud.ticker('Fake spike!');
   else if (e.type === 'fairCatchSignal') hud.banner('FAIR CATCH', 'The returner waves for a fair catch', 1.6, 'info');
   else if (e.type === 'juked' && session.isHuman?.(session.sim?.players[e.by]?.team)) hud.ticker('Juked him!');
+  else if (e.type === 'downed' && session?.sim?.kick?.type === 'punt') { // NI8: pinned deep: the cover man who downed it points at the ball
+    const sm = session.sim, b = sm.ball;
+    if (GOAL_X - b.x * sm.dir < 5) {
+      let best = null, bd = 4;
+      for (const q of sm.players) { const d = Math.hypot(q.x - b.x, q.z - b.z); if (q.team === sm.offIdx && q.state === 'active' && d < bd) { bd = d; best = q; } }
+      if (best) renderer.players.gesture(best.id, 'point', sm, 0.2, 1.4, Math.atan2(b.z - best.z, b.x - best.x));
+    }
+  }
   else if (e.type === 'kickBlocked') {
     hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
     const sm = session?.sim, bl = sm?.players[e.player]; // MI4: the blocker's teammates nearby celebrate with him

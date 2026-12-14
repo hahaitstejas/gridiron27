@@ -179,7 +179,7 @@ function pickPlay(m, rng, want) {
     if (want.sideline) w *= t.sideline ? (want.sidelineHard ? 6 : 3) : (want.sidelineHard ? 0.25 : 0.5);
     if (want.deep && t.quick) w *= 0.4;
     if (want.goalLine) w *= t.goalLine ? 3 : t.deep ? 0.2 : 1;
-    if (want.shortYardage && t.sneak) w *= 3;
+    if (want.shortYardage && t.sneak) w *= m.toGo < 1 ? 6 : 3; // NH4: inches: the QB sneak
     if (!want.goalLine && t.goalLine) w *= 0.15;
     if (!want.shortYardage && t.sneak) w *= 0.1;
     return w;

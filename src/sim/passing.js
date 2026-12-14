@@ -81,6 +81,12 @@ function release(sim, qb, rec, kind, lead, place = null) {
     }
     tx = p.x; tz = p.z;
     if (lead) { tx += lead.x; tz += lead.z; }
+    else if (kind === 'lob' && !sim.isHumanControlled(qb) && tha > 72) {
+      // HD9: an accurate CPU QB puts the deep ball on the side away from the nearest defender.
+      let nd = null, nb = 6;
+      for (const d of sim.players) { if (d.team === qb.team || d.state !== 'active') continue; const dd = Math.hypot(d.x - tx, d.z - tz); if (dd < nb) { nb = dd; nd = d; } }
+      if (nd && nb > 0.1) { const k = Math.min(0.8, (tha - 72) * 0.03) * (1 - nb / 6); tx += (tx - nd.x) / nb * k; tz += (tz - nd.z) / nb * k; }
+    }
     // Accuracy: worse under pressure, on the move, and with distance.
     const dist = Math.hypot(tx - qb.x, tz - qb.z);
     const pressure = pressureOn(sim, qb);

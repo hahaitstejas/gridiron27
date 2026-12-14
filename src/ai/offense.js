@@ -639,6 +639,7 @@ function route(sim, p) {
   seek(p, target.x, target.z, frac, next || t.end === 'continue' ? 0.01 : 1.2);
   if (d < 0.6) {
     t.idx++;
+    if (t.idx === DOUBLE_MOVE[t.name?.replace(/_[lr]$/, '')]) p.dblT = sim.t; // HA7: the second break of a double move
     if (ROUTES[t.name]?.option && !t.broke && t.idx >= 1) { optionBreak(sim, p, t); return; }
     if (t.idx >= t.pts.length) {
       if (t.end === 'settle') { t.settled = true; t.settledT = sim.t; }
@@ -646,6 +647,8 @@ function route(sim, p) {
     }
   }
 }
+
+const DOUBLE_MOVE = { out_up: 2, zig: 1 };
 
 function catchBall(sim, p) {
   const b = sim.ball;

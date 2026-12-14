@@ -544,7 +544,9 @@ function man(sim, p, dt) {
   const cov = sim.R(p, 'coverage');
   let tau = 0.34 - cov * 0.0024 + (sim.R(r, 'routeRunning') - 70) * 0.0018;
   tau = clamp(tau, 0.06, 0.4);
-  const k = Math.min(1, dt / tau);
+  let k = Math.min(1, dt / tau);
+  // HA7: a double move freezes the man who bit on the first break (route running vs coverage).
+  if (r.dblT != null && sim.t - r.dblT < 0.45) k *= clamp(0.35 + (cov - sim.R(r, 'routeRunning')) * 0.02, 0.1, 1);
   p.perceived.x += (r.vx - p.perceived.x) * k;
   p.perceived.z += (r.vz - p.perceived.z) * k;
   // Coverage depth (defAdj.depth): over the top keeps a bigger cushion, underneath sits on the route.

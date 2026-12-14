@@ -349,6 +349,15 @@ export class Presentation {
     if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
     if (display) separate(display, this.helpers);
+    { // TE7: officials step round players (they never move a player: the official gives way)
+      const ps = display || sim.players;
+      for (const r of this.refs) for (const q of ps) {
+        if (!q) continue;
+        const dx = r.x - q.x, dz = r.z - q.z, d = Math.hypot(dx, dz), min = q.down || LYING.has(q.anim) ? 0.45 : 0.55;
+        if (d >= min) continue;
+        const o = min - d; r.x += (d > 1e-4 ? dx / d : 1) * o; r.z += (d > 1e-4 ? dz / d : 0) * o;
+      }
+    }
     // ---- a measurement (session 'measure'): runs while the session holds 'post' ----
     const ms = this.measure;
     if (ms) {

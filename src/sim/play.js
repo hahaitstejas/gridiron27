@@ -630,6 +630,7 @@ export class PlaySim {
       updateBlocking(this, dt);
       const goingDown = this.ballLiveRun && b.state === 'held' ? this.carrier() : null; // OA1: see below
       for (const p of this.players) {
+        if (p.state === 'down' && p.wrapOn != null) continue; // updateWrap carries him with the runner (moving him here too doubled it)
         if (p.state === 'down') { const f = p.diveSlide > this.t ? 0.95 : 0.85; p.vx *= f; p.vz *= f; p.x += p.vx * dt; p.z += p.vz * dt; continue; }
         if (p.state === 'tackled') continue;
         if (p.engagement) continue;

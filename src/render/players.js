@@ -333,6 +333,7 @@ export class PlayerRenderer {
         sg.setIndex(lg.index); sg.setDrawRange(0, 0);
         this.shadowBody.geometry.dispose(); this.shadowBody.geometry = sg; this.shadowBody.visible = true;
         this.body.castShadow = false; this.shell.castShadow = false;
+        this.bodyLod.castShadow = false; // sideline figures stand outside the ball-centered shadow box (their shadows blinked in and out); a contact blob grounds them
       }
       if (h.shellIndex) { const oldS = this.shell.geometry; this.shell.geometry = buildHumanShellGeometry(this.body.geometry, h); oldS.dispose(); this.shell.visible = true; }
       this.human = true;

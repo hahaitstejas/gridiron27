@@ -122,7 +122,7 @@ export class GameRenderer {
     const bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32);
     bg.addColorStop(0, 'rgba(0,0,0,0.85)'); bg.addColorStop(0.55, 'rgba(0,0,0,0.4)'); bg.addColorStop(1, 'rgba(0,0,0,0)');
     bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64);
-    this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 64);
+    this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 80);
     this.blobs.count = 0; this.blobs.frustumCulled = false; this.blobs.renderOrder = 1;
     scene.add(this.blobs);
 
@@ -799,7 +799,7 @@ export class GameRenderer {
     { // S1 blobs under drawn bodies (this frame's only: between plays the array holds stale rows)
       const da = players.drawnAt, bl = this.blobs, fr = players.frameNo, ground = this.cond?.type === 'snow' ? 0.5 : 1;
       let n = 0;
-      if (da) for (let i = 0; i < da.length && n < 64; i++) {
+      if (da) for (let i = 0; i < da.length && n < 80; i++) { // every drawn figure (the sideline ones have no cast shadow)
         const d = da[i]; if (!d || d.frame !== fr) continue;
         _bm.makeScale(0.62, 1, 0.62).setPosition(d.x, 0.025, d.z); bl.setMatrixAt(n++, _bm);
       }

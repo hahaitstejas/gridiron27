@@ -14,7 +14,7 @@ import '@fontsource/oswald/400.css';
 import '@fontsource/oswald/500.css';
 import '@fontsource/oswald/600.css';
 import '@fontsource/oswald/700.css';
-import { STEP } from './core/constants.js';
+import { STEP, GOAL_X } from './core/constants.js';
 import { defaultTeams } from './data/teams.js';
 import { generateLeagueRosters } from './data/generator.js';
 import { loadLocalLeague, loadBookExtras } from './data/localLeague.js';
@@ -1278,7 +1278,14 @@ let turnFreeze = null; // { sim, t }
 let halfWalk = 0; // AF10: seconds left of the jog to the tunnels before the halftime board
 let hitSlow = null; // A12: { sim, t } a big hit's slow-motion beat
 const HIT_SLOW = 0.6; // s of real time: drops to 0.3x at once, eases back to full speed
-const slowK = () => (hitSlow ? 0.3 + 0.7 * Math.min(1, hitSlow.t / HIT_SLOW) ** 2 : 1);
+const slowK = () => (hitSlow ? 0.3 + 0.7 * Math.min(1, hitSlow.t / HIT_SLOW) ** 2 : 1) * (pickSix() ? 0.6 : 1);
+// JI3: a defender running back a turnover, clear inside the last 10 yds: the run-in plays at 0.6x (human games, like the hit beat).
+function pickSix() {
+  const sim = session?.sim, c = sim?.state === 'live' && sim.ball.state === 'held' ? sim.players[sim.ball.carrier] : null;
+  if (!c || c.team === sim.offIdx || sim.isKick || onlineFlow.link || session.fast || session.watching || speed > 1.5 || !(session.humanTeams?.length || session.humanTeam !== null)) return false;
+  if (GOAL_X - c.x * sim.teamDir(c.team) > 10) return false;
+  return !sim.players.some((p) => p.team !== c.team && p.state === 'active' && Math.hypot(p.x - c.x, p.z - c.z) < 5);
+}
 const TURN_FREEZE = 1.8;
 let attract = 0;
 const setCalled = new WeakSet(); // plays whose QB already called "Set!" (render-side bookkeeping, the sim stays untouched)

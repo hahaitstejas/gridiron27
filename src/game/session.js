@@ -284,7 +284,8 @@ export class GameSession {
       this.choice.def = this.cpuDefenseFor(this.choice.off);
       this.defAdj = cpuCoverageCall(this.choice.def, this.rng, m);
       // The CPU adjusts to a quarterback who keeps taking off: a spy on most snaps once he's done it a few times.
-      const runs = this.qbScrambles?.[off] || 0;
+      const qbRid = this.teams[off]?.depth?.QB?.[0], qbYds = m.stats.players[`${off}:${qbRid}`]?.rushYds || 0; // OH5: or has run for 30+
+      const runs = (this.qbScrambles?.[off] || 0) + (qbYds >= 30 ? 2 : 0);
       if (runs >= 2 && this.rng.next() < Math.min(0.85, 0.3 + runs * 0.12)) this.defAdj = { ...(this.defAdj || {}), spy: true };
       // GE8: corners beaten at the line twice this game play off instead of pressing.
       if ((this.pressBeat?.[def] || 0) >= 2 && this.defAdj?.cover === 'press') this.defAdj = { ...this.defAdj, cover: 'off' };

@@ -1256,5 +1256,6 @@ export function reactionDelay(sim, p) {
   // Coverage attitude (defAdj.aggr): aggressive defenders break on the throw sooner, conservative ones later.
   const ag = p.team === sim.defIdx ? sim.defAdj?.aggr : null;
   if (ag) d *= ag === 'aggressive' ? 0.78 : 1.15;
+  if (p.task?.type === 'zone') d *= 0.8; // HA5: zone eyes are on the QB, they see the release
   return Math.max(0.08, d);
 }

@@ -62,6 +62,18 @@ await pg.evaluate(() => {
         }
       }
     }
+    // Q6 contact: a tackler's nearest hand / chest to the runner's hips / chest while the tackle is drawn (render positions)
+    for (let i = 0; i < n; i++) {
+      const d = sim.players[i];
+      if (!['tackle', 'tackle_dive', 'wrap'].includes(d.anim) || !P._jt?.[i] || !P.hands?.[i]) continue;
+      let best = null, bd = 9;
+      for (let j = 0; j < n; j++) { const c = sim.players[j]; if (c.team === d.team || !P._jt?.[j]) continue; const cd = Math.hypot(c.x - d.x, c.z - d.z); if ((c.state === 'tackled' || ['falling', 'drive', 'trip'].includes(c.anim)) && cd < bd) { bd = cd; best = j; } }
+      if (best === null) continue;
+      const pts = [P.hands[i][0], P.hands[i][1]].map((v) => [v.x, v.y, v.z]).concat([P._jt[i][1]]), h0 = P._jt[best][0], tg = [h0, P._jt[best][1], [h0[0], Math.max(0.12, h0[1] - 0.5), h0[2]]]; // hips, chest, knees (about)
+      let g = 9; for (const a of pts) for (const b of tg) g = Math.min(g, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) - 0.22);
+      const e = ((M.ct ||= {})[i + ':' + best + ':' + (rep ? 'R' : 'L') + (sim.id ?? '')] ||= { min: 9, anim: d.anim, sty: d.tstyle, rep, f: 0, sum: 0 });
+      e.min = Math.min(e.min, g); if ((d.animT || 0) < 0.4) { e.f++; e.sum += Math.max(0, g); const A = P.drawnAt?.[i], B = P.drawnAt?.[best]; if (A && B) (M.cd ||= []).push(+Math.hypot(A.x - B.x, A.z - B.z).toFixed(2), d.anim, sim.players[best].anim, +(d.animT || 0).toFixed(2), +g.toFixed(2)); }
+    }
     const bl = sim.ball;
     if (bl.state === 'held' && bl.carrier >= 0) {
       const c = sim.players[bl.carrier], hs = P.hands[bl.carrier];
@@ -95,6 +107,11 @@ console.log(`Q5 pose pops (a hand 0.3+ yd in one frame vs where the body is draw
 console.log('Q5 examples [jump, chest move, anim before, now, task, turn, ms, speed]:', JSON.stringify(m.popEx || []));
 console.log('Q4 far from hand by anim:', JSON.stringify(m.far || {}));
 console.log(`Q4 ball to hand, live:   ${st(m.hand.live)}\nQ4 ball to hand, replay: ${st(m.hand.replay)} (${m.replays} replays opened; p95 max ${T.HAND_P95} yd)`);
+{ const ct = Object.values(m.ct || {}); const by = {}; for (const e of ct) { const k = (e.rep ? 'R:' : '') + (e.sty || e.anim); (by[k] ||= []).push(e.min); if (e.f) ((m.eb ||= {})[k] ||= []).push(e.sum / e.f); }
+  console.log(`Q6 contact gap (closest hand / chest to runner, minus 0.22 body), per tackle: ${st(ct.map((e) => e.min))}`);
+  for (const [k, a] of Object.entries(by)) console.log(`  ${k.padEnd(12)} ${st(a)}  early ${m.eb?.[k] ? st(m.eb[k]) : '-'}`);
+  console.log('  early samples [center dist, tackler anim, runner anim, animT, gap]:', JSON.stringify((m.cd || []).slice(0, 100)));
+  const early = ct.filter((e) => e.f); console.log(`  mean gap in the first 0.4 s: ${(early.reduce((a, e) => a + e.sum / e.f, 0) / (early.length || 1)).toFixed(3)} yd`); }
 const fails = [];
 if (slide > T.SLIDE_MAX) fails.push('foot slide');
 if (clip > T.CLIP_MAX) fails.push('clipping');

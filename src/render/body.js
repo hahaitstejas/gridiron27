@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import foldUrl from '../assets/jersey_fold.png'; // soft cloth folds baked from the CC BY reference shirt (tools/bakefolds.mjs), see CREDITS.md
 import fabricUrl from '../assets/fabric_normal.jpg'; // ambientCG Fabric030 normal map (CC0), see CREDITS.md
 
 // One smooth, skinned football-player body (torso over shoulder pads, pelvis, arms with gloves, legs with socks),
@@ -366,7 +365,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.vertexShader = v;
 }
 
-export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, foldTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, night: { value: 0 },
+export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, night: { value: 0 },
   regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, elbowY: { value: 1.36 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */
@@ -381,9 +380,9 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
   m.onBeforeCompile = (sh) => {
     patchVertex(sh, true, rowOff, uShell);
     sh.uniforms.uUnder = uUnder;
-    sh.uniforms.foldTex = BODY_UNIFORMS.foldTex; sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow; sh.uniforms.uWet = BODY_UNIFORMS.wet; sh.uniforms.uNight = BODY_UNIFORMS.night;
+    sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.faceTex = BODY_UNIFORMS.faceTex; sh.uniforms.uSweat = BODY_UNIFORMS.sweat; sh.uniforms.uSnowCov = BODY_UNIFORMS.snow; sh.uniforms.uWet = BODY_UNIFORMS.wet; sh.uniforms.uNight = BODY_UNIFORMS.night;
     sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
-    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform sampler2D foldTex; uniform float uSweat; uniform float uSnowCov; uniform float uWet; uniform float uNight;
+    sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform float uSweat; uniform float uSnowCov; uniform float uWet; uniform float uNight;
 uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
@@ -591,7 +590,6 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
             // along their shared edges showed as jagged streaks on the shoulders.
             gFold *= 1.0 - smoothstep(0.55, 0.95, fside) * smoothstep(0.55, 0.85, fv);
             // Real folds from the reference shirt (unrolled around the torso): below the armpits only.
-            gFold += 0.0 * (textureGrad(foldTex, vec2(ja / 6.28318, 1.0 - fv), vec2(0.0), vec2(0.0)).r - 0.5) * smoothstep(0.7, 0.5, fv) * smoothstep(0.0, 0.04, fv);
           }
         } else if (region == 1) {
           float ang = atan(vBindN.z, vBindN.x);
@@ -1003,12 +1001,6 @@ export function bodyDepthMaterial(rowOff = { value: 0 }, shell = 0) {
     sh.fragmentShader = 'flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY;\n' + sh.fragmentShader;
   };
   return m;
-}
-
-{ // the baked folds (a 1024 x 512 height map: 0.5 = flat); wraps around the torso, clamps top / bottom
-  const t = new THREE.TextureLoader().load(foldUrl);
-  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
-  BODY_UNIFORMS.foldTex.value = t;
 }
 
 /** Jersey / pants fabric: a real fine knit (ambientCG Fabric030, CC0) as a tiling normal map; a procedural knit stands in until it loads. */

@@ -764,8 +764,7 @@ menus or trade dress.
 `tools/blender/build_player.py` builds the model (art/model, Blender via pip `bpy`); `tools/blender/export_game_body.py -- art/model
 [--tris 20000]` writes it in the game's body format as `src/assets/human_b.json` (bind pose with limbs straight down, the 60 bones
 folded into the 13, a region per vertex from the piece it came from, `part` left out so the shader uses the region as is, jersey /
-pants-stripe / face coordinates in `body`, the lineman build in `bulk`, flat printed-number / name patches in `decals` (dropped onto the shirt along z: the shader's angle-based print bent the back number and name); then `node tools/lod-human-b.mjs` = the sideline LOD, 30%: frame cost ~2.88M triangles, same as the old body). players.js `loadHuman` loads it by default (`?model=a` or
-localStorage `g27.model` = 'a' = the old buildhuman.mjs body) and then hides the rigid cleats (its own are in the mesh), turns off
+pants-stripe / face coordinates in `body`, the lineman build in `bulk`, flat printed-number / name patches in `decals` (dropped onto the shirt along z: the shader's angle-based print bent the back number and name); then `node tools/lod-human-b.mjs` = the sideline LOD, 30%: frame cost ~2.88M triangles, same as the old body). players.js `loadHuman` loads it (the old buildhuman.mjs body, human.json, was removed Dec 14 2026 to save ~1 MB) and then hides the rigid cleats (its own are in the mesh), turns off
 the undershirt layer / shell tuck (`m.userData.layer`) and the old body's hip / thigh take-in (`BODY_UNIFORMS.takeIn` = 0: it made
 the new legs sticks).
 Patches on the new body (Dec 2026): the export also writes the patch decals, kinds 3..7 (left / right chest `PATCH_Y` / `PATCH_X`, left /
@@ -972,7 +971,7 @@ takes over in the open field. Film: a scratchpad script screenshotting a speed-1
 `PlayerRenderer.limp()` (players.js) runs damped springs on head, arms and legs while `anim` is falling / tackle / tackle_dive / down (`LIMP_ANIMS`): a kick on impact scaled by speed, ~30% overshoot, settling on the ground, faded in / out so other animations are untouched. Rapier was approved for a full ragdoll but is not needed for this; the sim never sees any of it.
 
 ### Baked folds
-`tools/bakefolds.mjs` unrolls the CC BY reference shirt around the torso into `src/assets/jersey_fold.png` (x = our jersey angle, y = height waist..collar, 128 = flat); body.js used to add it to `gFold` below the armpits; it is off now (weight 0: it seamed against the arm triangles).
+`tools/bakefolds.mjs` unrolls the CC BY reference shirt around the torso into `src/assets/jersey_fold.png` (x = our jersey angle, y = height waist..collar, 128 = flat); it was dropped from the game (Dec 14 2026: weight 0 since it seamed against the arm triangles; the png is gone).
 
 ### Fabric
 `render/body.js` `fabricNormal()` loads `src/assets/fabric_normal.jpg` (ambientCG Fabric030, CC0) as the body's tiling normal map (repeat 0.6 of the geometry uv, normalScale 0.6); a flat normal stands in until it loads.

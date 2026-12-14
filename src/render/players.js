@@ -332,11 +332,10 @@ export class PlayerRenderer {
    */
   async loadHuman() {
     try {
-      // The new player model (tools/blender/export_game_body.py → human_b.json) is the default since Dec 3; the old MakeHuman
-      // body (tools/buildhuman.mjs → human.json) with ?model=a or localStorage g27.model = 'a'.
-      let useB = true;
-      try { useB = !(/[?&]model=a\b/.test(location.search) || localStorage.getItem('g27.model') === 'a'); } catch { /* no storage */ }
-      const h = (await (useB ? import('../assets/human_b.json') : import('../assets/human.json'))).default;
+      // The player model (tools/blender/export_game_body.py → human_b.json). The old MakeHuman body (human.json, ?model=a) was
+      // dropped Dec 14 2026 to save ~1 MB; tools/buildhuman.mjs can still rebuild it.
+      const useB = true;
+      const h = (await import('../assets/human_b.json')).default;
       this.modelB = useB;
       if (useB) {
         for (const k of ['shoe', 'shoeL']) if (this.parts[k]) this.parts[k].visible = false; // its cleats are in the mesh
@@ -907,7 +906,7 @@ export class PlayerRenderer {
       if (w && w.id >= 0) {
         const c = sim.players[w.id];
         const on = !!c && (p.anim === 'tackle' || p.anim === 'tackle_dive' || p.anim === 'down') && (c.anim === 'falling' || c.anim === 'down' || c.state === 'tackled');
-        w.k = on ? Math.min(1, w.k + dt * 7) : Math.max(0, w.k - dt * 3.5);
+        w.k = on ? Math.min(1, w.k + dt * 10) : Math.max(0, w.k - dt * 3.5);
         if (!c || (!on && w.k === 0)) w.id = -1;
         else {
           const cx = c.px + (c.x - c.px) * alpha, cz = c.pz + (c.z - c.pz) * alpha;
@@ -922,7 +921,7 @@ export class PlayerRenderer {
             pileLift = (0.14 + (w.lift || 0)) * k; pileFall = { fwd: 1, side: 0 };
           } else {
             const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz) || 1;
-            const want = 0.5 * (p.height / 2.06);
+            const want = 0.38 * (p.height / 2.06); // close enough that the reaching arms land on him (0.5 left the hands ~0.2 yd short)
             if (d > want) { x += (dx / d) * (d - want) * k; z += (dz / d) * (d - want) * k; }
             f += angDiff(Math.atan2(dz, dx), f) * k;
           }

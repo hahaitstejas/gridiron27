@@ -2805,6 +2805,14 @@ function computePose(p, time, sim) {
         pose.arms[0].out = pose.arms[1].out = -0.15;
         pose.legs[0].hip = 0.5 * pull - 0.2; pose.legs[1].hip = 0.3 * pull; pose.legs[0].knee = 0.9 + 0.4 * pull; pose.legs[1].knee = 1.0;
         pose.head = -0.2;
+        if ((p.id || 0) % 3 === 0) { // GA1: an arm tackle that doesn't hold the pads: his hands slide down the runner to the ankles as he goes flat
+          const sl = ss((t - 0.15) / 0.55);
+          pose.rootPitch += (1.5 - pose.rootPitch) * sl; pose.rootY -= 0.18 * sl; pose.lean += (0.1 - pose.lean) * sl;
+          for (const a of pose.arms) { a.pitch += (2.75 - a.pitch) * sl; a.elbow += (0.25 - a.elbow) * sl; a.out += (0.02 - a.out) * sl; }
+          pose.legs[0].hip += (-0.25 - pose.legs[0].hip) * sl; pose.legs[1].hip += (-0.1 - pose.legs[1].hip) * sl;
+          pose.legs[0].knee += (0.3 - pose.legs[0].knee) * sl; pose.legs[1].knee += (0.5 - pose.legs[1].knee) * sl;
+          pose.head += (0.15 - pose.head) * sl; // chin up, eyes on the feet he's holding
+        }
       } else if (style === 'shoulder') {
         // A head-on hit: shoulder leads (twisted into it), one arm wraps, the other drives; drives him back and down.
         const k = Math.min(1, t / 0.45), e = k * k * (3 - 2 * k), hit = Math.sin(Math.min(1, t / 0.2) * Math.PI);

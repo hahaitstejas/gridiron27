@@ -3848,6 +3848,11 @@ function cuesD2(pose, p, sim, time) {
     const da = wrapA(Math.atan2(b.z - p.z, b.x - p.x) - p.facing);
     if (Math.abs(da) > 1.2) pose.headYaw = (pose.headYaw || 0) + Math.sign(da) * Math.min(1.5, Math.abs(da) - 0.4);
   }
+  // IG8: the pitch man on an option keeps his eyes on the QB for the pitch.
+  if (live && p.task?.type === 'pitch_trail' && b?.state === 'held' && b.carrier !== p.id && sim.players[b.carrier]) {
+    const q = sim.players[b.carrier];
+    pose.headYaw = (pose.headYaw || 0) + Math.max(-1.4, Math.min(1.4, wrapA(Math.atan2(q.z - p.z, q.x - p.x) - p.facing))) * 0.8;
+  }
   // DF6: just caught it with a man on him: turns his body between the defender and the ball.
   if (p.anim === 'catch' && (p.animT || 0) < 0.5 && near && nd < 1.6) {
     const side = Math.sign(wrapA(Math.atan2(near.z - p.z, near.x - p.x) - p.facing)) || 1, w = 1 - nd / 1.6;

@@ -529,6 +529,7 @@ export class PlaySim {
         this.ball.state = 'snap';
         this.ball.t = 0;
         this.ball.T = 0.32 + (-qd - 4) * 0.03;
+        this.ball.muff = this.rng.next() < 0.004; // ND7: now and then the shotgun snap goes through his hands
         this.ball.from = { x: c.x, y: 0.4, z: c.z };
         this.ball.carrier = qb.id;
       } else {
@@ -684,6 +685,7 @@ export class PlaySim {
       b.y = b.from.y + (BALL_CARRY_HEIGHT - b.from.y) * k + Math.sin(k * Math.PI) * (this.kick?.badSnap ? 1.1 : 0.3); // GH2: a bad snap sails high
       if (k >= 1) {
         if (b.trick) { lateralArrived(this, qb); return; }
+        if (b.muff) { b.muff = false; b.carrier = qb.id; this.fumble(qb); b.vy = 1.2; b.vx *= 0.5; b.vz *= 0.5; return; }
         b.state = 'held';
         if (b.pitch) {
           b.pitch = false;

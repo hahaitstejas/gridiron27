@@ -716,7 +716,8 @@ function catchKick(sim, p) {
   // Securing a kick costs a beat before the return gets going.
   // DG3: one already moving upfield at the catch takes it in stride (catch and go in one motion).
   const inStride = -p.vx * sim.dir > 2;
-  p.speedCap = inStride ? 0.6 : 0.55; p.recoverAt = sim.t + (inStride ? 0.4 : 0.45); const keepV = inStride ? 0.55 : 0.4; p.vx *= keepV; p.vz *= keepV;
+  const crowded = sim.players.some((q) => q.team === sim.offIdx && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 3); // NB5: a cover man right there: he gathers himself first
+  p.speedCap = inStride ? 0.6 : 0.55; p.recoverAt = sim.t + (inStride ? 0.4 : 0.45) + (crowded ? 0.2 : 0); const keepV = inStride ? 0.55 : 0.4; p.vx *= keepV; p.vz *= keepV;
 }
 
 /** Kick play ends without a live return. */

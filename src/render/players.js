@@ -246,7 +246,6 @@ export class PlayerRenderer {
     this.limpS = []; // per-player spring state for the limp-limb layer (see limp())
 
     this._m = new THREE.Matrix4();
-    this._t = new THREE.Matrix4();
     this._s = new THREE.Matrix4();
     this._col = new THREE.Color();
     this._v = new THREE.Vector3();
@@ -1249,8 +1248,10 @@ export class PlayerRenderer {
   }
 
   bone(i, b, m, w) {
-    const o = bindOrigin(b, w, this._v);
-    const k = this._s.copy(m).multiply(this._t.makeTranslation(-o.x, -o.y, -o.z)).elements;
+    const o = bindOrigin(b, w, this._v), e = m.elements, k = this._s.elements;
+    // m x T(-o) without the full 4x4 multiply (LF1): the rotation columns copy over, the translation becomes m * (-o, 1)
+    for (let j = 0; j < 12; j++) k[j] = e[j];
+    for (let j = 0; j < 4; j++) k[12 + j] = e[12 + j] - (e[j] * o.x + e[4 + j] * o.y + e[8 + j] * o.z);
     this.boneData.set(k, (i * TEX_W + b * 4) * 4);
     const r = FLOOR_R[b];
     if (r !== undefined) { const y = m.elements[13] - r; if (y < this._low) this._low = y; }

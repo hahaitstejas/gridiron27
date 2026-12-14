@@ -36,6 +36,24 @@ function striped(mat, count, geo) {
   return attr;
 }
 
+/** A coach's call sheet: laminated card, columns of small play diagrams (O's, X's, route lines), a red header strip. */
+function sheetMaterial(envMap) {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const g = cv.getContext('2d');
+  g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = '#b3262a'; g.fillRect(0, 0, 128, 14);
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; // fixed seed: the same sheet everywhere
+  for (let row = 0; row < 6; row++) for (let col = 0; col < 2; col++) {
+    const x0 = 6 + col * 60, y0 = 20 + row * 39;
+    g.strokeStyle = '#9a9a9a'; g.lineWidth = 1; g.strokeRect(x0, y0, 56, 35);
+    g.fillStyle = '#222'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x0 + 12 + k * 8, y0 + 24, 2.2, 0, 7); g.fill(); }
+    g.strokeStyle = rnd() < 0.5 ? '#1d3f99' : '#b3262a'; g.lineWidth = 1.4;
+    for (let k = 0; k < 3; k++) { const sx = x0 + 6 + rnd() * 44, sy = y0 + 22; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (rnd() - 0.5) * 8, sy - 8 - rnd() * 8); g.lineTo(sx + (rnd() - 0.5) * 26, y0 + 4 + rnd() * 6); g.stroke(); }
+    g.fillStyle = '#444'; g.fillRect(x0 + 3, y0 + 30, 20 + rnd() * 20, 2);
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0, envMap, envMapIntensity: 0.4 }); // laminated: a little gloss
+}
+
 function part(geo, mat, count, shadow = true) {
   const m = new THREE.InstancedMesh(geo, mat, count);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -179,6 +197,7 @@ export class PlayerRenderer {
       // Gear: a tinted visor on some helmets, a towel tucked in the front of some skill players' pants.
       visor: part(new THREE.SphereGeometry(0.52, 10, 4, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.4, Math.PI * 0.16), Object.assign(mat(0.04, 0.2, 0.65), { transparent: true, opacity: 0.4, depthWrite: false }), MAX, false), // see-through: the face stays readable behind the tint
       towel: part(new THREE.BoxGeometry(0.11, 0.24, 0.015).translate(0, -0.12, 0), mat(0.9), MAX, false),
+      sheet: part(new THREE.BoxGeometry(0.11, 0.24, 0.006).translate(0, -0.12, 0), sheetMaterial(envMap), MAX, false), // a coach's laminated call sheet (printed plays)
       // Officials' / coaches' ball cap: a rounded six-panel crown and a curved front brim (unit sizes, scaled per instance).
       capC: part(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0.85), MAX, false),
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
@@ -640,7 +659,7 @@ export class PlayerRenderer {
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
-      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
+      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set('#ffffff')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
@@ -1120,7 +1139,7 @@ export class PlayerRenderer {
       // Officials and coaches: a bare head (the helmet part, skin-colored) under a cap: the towel part is the
       // crown, the helmet stripe the brim.
       P.helmet.setMatrixAt(i, this.human ? ZERO : cl(head).multiply(trans(0, 0.01, 0.01)).multiply(scaleM(0.23, 0.27, 0.25)));
-      P.towel.setMatrixAt(i, ZERO); P.stripe.setMatrixAt(i, ZERO);
+      P.towel.setMatrixAt(i, ZERO); P.stripe.setMatrixAt(i, ZERO); P.sheet.setMatrixAt(i, ZERO);
       const cy = this.human ? CAP.y : 0.1, cz = this.human ? CAP.z : 0;
       P.capC.setMatrixAt(i, cl(hg).multiply(trans(0, cy, cz)).multiply(scaleM(CAP.rx, CAP.ry, CAP.rz)));
       P.capB.setMatrixAt(i, cl(hg).multiply(trans(0, cy + 0.004, cz + CAP.bz)).multiply(rotX(CAP.tilt)).multiply(scaleM(CAP.bw, 0.008, CAP.bl)));
@@ -1150,7 +1169,7 @@ export class PlayerRenderer {
         const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0));
         tw = cl(hips).multiply(trans(0.07 * wide, 0.03, -0.2 * wide)).multiply(rotX(-0.12 - spd * 0.04 + Math.sin(time * 9 + i) * spd * 0.01)).multiply(rotY(Math.PI)).multiply(scaleM(1.0, 1.3, 1));
       }
-      P.towel.setMatrixAt(i, tw);
+      P.towel.setMatrixAt(i, tw); P.sheet.setMatrixAt(i, ZERO);
       // Decals on both sides (the left one mirrored through x), a little behind the ear hole.
       P.decal.setMatrixAt(i * 2, hg2);
       P.decal.setMatrixAt(i * 2 + 1, cl(hg2).multiply(scaleM(-1, 1, 1)));
@@ -1200,12 +1219,12 @@ export class PlayerRenderer {
             _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.17))); _shM.extractRotation(hg);
             _shP.lerp(_shH, 0.55);
           } else { // reading: turned to his eyes, from the hand toward the other hand
-            _shH.setFromMatrixPosition(hg); _shM.lookAt(_shP, _shH, Y_AXIS); _shX.setFromMatrixColumn(_shM, 0);
+            _shH.setFromMatrixPosition(hg); _shUp.set(Math.cos(p.facing), 0, Math.sin(p.facing)); _shM.lookAt(_shP, _shH, _shUp); _shX.setFromMatrixColumn(_shM, 0); // up = his facing: with up = Y and his eyes above the sheet the basis was degenerate
             _shP.addScaledVector(_shX, _shX.dot(_shH.copy(hd[0]).sub(_shP)) < 0 ? -0.13 : 0.13);
           }
           _shM.setPosition(_shP);
-          P.towel.setMatrixAt(i, cl(_shM).multiply(trans(0, 0.162, 0)).multiply(scaleM(2.4, 1.35, 1)));
-        } else P.towel.setMatrixAt(i, cl(el).multiply(trans(0, -B.fore - 0.1, 0.05)).multiply(rotX(-1.4)).multiply(scaleM(2.4, 1.35, 1)));
+          P.sheet.setMatrixAt(i, cl(_shM).multiply(trans(0, 0.162, 0)).multiply(scaleM(2.4, 1.35, 1)));
+        } else P.sheet.setMatrixAt(i, cl(el).multiply(trans(0, -B.fore - 0.1, 0.05)).multiply(rotX(-1.4)).multiply(scaleM(2.4, 1.35, 1)));
       }
     }
     // Legs.
@@ -1597,7 +1616,7 @@ export class PlayerRenderer {
     return out.set(x + Math.cos(f) * 0.12 + rx * 0.2 * sc, 1.25 * sc, z + Math.sin(f) * 0.12 + rz * 0.2 * sc);
   }
 }
-const _shH = new THREE.Vector3(), _shP = new THREE.Vector3(), _shX = new THREE.Vector3(), _shM = new THREE.Matrix4(); // the coach's play sheet
+const _shUp = new THREE.Vector3(), _shH = new THREE.Vector3(), _shP = new THREE.Vector3(), _shX = new THREE.Vector3(), _shM = new THREE.Matrix4(); // the coach's play sheet
 const Y_AXIS = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1), X_AXIS = new THREE.Vector3(1, 0, 0);
 const TMPQ = new THREE.Quaternion(), TMPQ2 = new THREE.Quaternion();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
@@ -5007,7 +5026,7 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
 const STACK_ANIMS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip']);
 const STACK_R = [0.12, 0.13, 0.12]; // hips, chest, head: how thick a body is there, for stacking (stackLift)
-const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'capC', 'capB'];
+const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a
 // forearm that goes through the ground bends out of it instead of lifting the whole body off the turf.

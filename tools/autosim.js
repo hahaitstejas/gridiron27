@@ -41,6 +41,7 @@ for (let i = 0; i < N; i++) {
   sim.snap();
   let ticks = 0, deadT = null;
   const evCount = {};
+  let throwDepth = null;
   while (!sim.finished && ticks < (MAX_PLAY_TIME + 5) / STEP) {
     sim.tick(STEP, null);
     for (const e of sim.events) {
@@ -51,6 +52,8 @@ for (let i = 0; i < N; i++) {
         let md = 99;
         for (const d of sim.players) if (d.team !== qb.team && !d.engagement && d.state === 'active') md = Math.min(md, Math.hypot(d.x - qb.x, d.z - qb.z));
         if (md < 3) add('pass:pressured');
+        const b = sim.ball, dep = (b.x + b.vx * b.T - sim.losX) * sim.dir;
+        throwDepth = dep < 5 ? '0-5' : dep < 15 ? '5-15' : '15+';
       }
     }
     ticks++;
@@ -74,9 +77,12 @@ for (let i = 0; i < N; i++) {
     if (r.passAttempt) add('pass:att');
     if (r.complete) { add('pass:cmp'); add('pass:yds', r.yards); add('pass:air', (r.catchX - r.losX) * r.dir); }
     if (r.interception) add('pass:int');
+    if (throwDepth && r.passAttempt) { add(`depth:${throwDepth}:att`); if (r.complete) add(`depth:${throwDepth}:cmp`); }
     if (r.sack) { add('pass:sack'); add('pass:pressured'); if (deadT > 4) add('pass:sackLate'); }
   } else {
     add('run:yds', r.yards); runList.push(r.yards);
+    const sch = op.run?.style || op.run?.scheme || 'other';
+    add(`scheme:${sch}:n`); add(`scheme:${sch}:yds`, r.yards);
   }
   if (r.touchdown !== null) add('td');
   if (r.safety) add('safety');
@@ -92,6 +98,8 @@ console.log(`Pass: ${stats['pass:cmp'] || 0}/${stats['pass:att'] || 0} (${(100 *
 console.log(`  time to throw ${((stats['pass:tthrow'] || 0) / Math.max(1, stats['pass:thrown'] || 0)).toFixed(2)}s, pressure ${(100 * (stats['pass:pressured'] || 0) / Math.max(1, passPlays)).toFixed(0)}%, sack ${(100 * (stats['pass:sack'] || 0) / Math.max(1, passPlays)).toFixed(1)}% (${stats['pass:sackLate'] || 0} after 4 s), INT ${(100 * (stats['pass:int'] || 0) / Math.max(1, stats['pass:att'] || 0)).toFixed(1)}%`);
 console.log(`  air yds/cmp ${((stats['pass:air'] || 0) / Math.max(1, stats['pass:cmp'] || 0)).toFixed(1)}`);
 console.log(`Run: ${((stats['run:yds'] || 0) / Math.max(1, runPlays)).toFixed(2)} yds/carry over ${runPlays} runs, ${(100 * runList.filter((y) => y < 0).length / Math.max(1, runList.length)).toFixed(1)}% for a loss`);
+console.log('  cmp by depth:', ['0-5', '5-15', '15+'].map((d) => `${d} ${(100 * (stats[`depth:${d}:cmp`] || 0) / Math.max(1, stats[`depth:${d}:att`] || 0)).toFixed(0)}% of ${stats[`depth:${d}:att`] || 0}`).join(', '));
+console.log('  ypc by scheme:', Object.keys(stats).filter((k) => /^scheme:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; return `${s} ${(stats[`scheme:${s}:yds`] / stats[k]).toFixed(1)} (${stats[k]})`; }).join(', '));
 console.log(`TDs ${stats.td || 0}, safeties ${stats.safety || 0}, turnovers ${stats.turnover || 0}, avg play ${(stats.time / stats.plays).toFixed(1)}s`);
 console.log('Reasons:', Object.entries(stats).filter(([k]) => k.startsWith('reason:')).map(([k, v]) => `${k.slice(7)}=${v}`).join(' '));
 console.log('Events:', Object.entries(stats).filter(([k]) => k.startsWith('ev:')).map(([k, v]) => `${k.slice(3)}=${v}`).join(' '));

@@ -73,7 +73,10 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   const s = m.situation();
   if (m.phase === 'kickoff') {
     const trailingLate = m.quarter >= 4 && m.clock < 150 && s.lead < 0 && s.lead >= -16;
-    return getOffPlay(trailingLate && rng.chance(0.8) ? 'st_onside' : 'st_kickoff');
+    if (trailingLate && rng.chance(0.8)) return getOffPlay('st_onside');
+    // IH3: keep it away from a dangerous returner: squib half the time vs a 90+ speed KR.
+    const rt = m.teams?.[1 - team], kr = rt?.roster?.find((p) => p.id === rt.depth?.KR?.[0]);
+    return getOffPlay((kr?.ratings?.speed ?? 0) >= 90 && rng.chance(0.5) ? 'st_squib' : 'st_kickoff');
   }
   if (m.phase === 'try') {
     if (chooseTry(m, team) !== '2pt') return getOffPlay('st_fg');

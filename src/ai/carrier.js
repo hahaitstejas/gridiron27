@@ -83,6 +83,8 @@ export function carrierAI(sim, p, dt) {
     }
     // GB9: only a back with the vision (AWR 72+) sees the backside lane open.
     if (n >= 3 && Math.abs(sum) >= n * 0.7 && fast >= n * 0.5 && sim.R(p, 'awareness') >= 72) cutSide = Math.sign(sum);
+    // OB4: a pursuer trailing him on the backside is waiting for exactly that cut
+    if (cutSide && opp.some((d) => (d.x - p.x) * td < 0 && Math.sign(d.z - p.z) === -cutSide && Math.hypot(d.x - p.x, d.z - p.z) < 4)) cutSide = 0;
   }
   const fwdW = 50 - p.x * td < 5 ? 2.2 : 1.4; // LB9: inside the 5 he lowers his shoulder for the goal line instead of dancing
   // NB3: just caught a crosser at speed: he keeps his momentum across the field for a beat instead of turning straight up
@@ -135,7 +137,11 @@ export function carrierAI(sim, p, dt) {
   // KB2: a blocker just ahead on his lane is still fighting for position (engaged under 0.4 s): he throttles down to let it set
   const setting = sim.players.some((q) => q.team === p.team && q.engagement?.b === q && q.engagement.t < 0.4 && (q.x - p.x) * td > 0.5
     && Math.hypot(q.x - p.x, q.z - p.z) < 2.5 && Math.cos(Math.atan2(q.z - p.z, q.x - p.x) - bestA) > 0.88);
-  moveDir(p, Math.cos(bestA), Math.sin(bestA), (p.protect ? 0.95 : 1) * (setting ? 0.85 : 1));
+  // OB1: two escorts 1-5 yds ahead on his lane with a defender still to beat: he stays behind them instead of outrunning the convoy
+  const lane = (q) => (q.x - p.x) * td > 1 && Math.hypot(q.x - p.x, q.z - p.z) < 5 && Math.cos(Math.atan2(q.z - p.z, q.x - p.x) - bestA) > 0.8;
+  const convoy = (sim.kick || p.team !== sim.offIdx) && sim.players.filter((q) => q.team === p.team && q !== p && q.state === 'active' && !q.engagement && lane(q)).length >= 2
+    && opp.some((d) => (d.x - p.x) * td > 3 && Math.hypot(d.x - p.x, d.z - p.z) < 12);
+  moveDir(p, Math.cos(bestA), Math.sin(bestA), (p.protect ? 0.95 : 1) * (setting ? 0.85 : convoy ? 0.9 : 1));
   aiMoves(sim, p);
 }
 

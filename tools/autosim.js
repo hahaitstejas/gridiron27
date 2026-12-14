@@ -83,6 +83,7 @@ for (let i = 0; i < N; i++) {
     if (r.complete) { add('pass:cmp'); add('pass:yds', r.yards); add('pass:air', (r.catchX - r.losX) * r.dir); }
     if (r.interception) add('pass:int');
     if (throwDepth && r.passAttempt) { add(`depth:${throwDepth}:att`); if (r.complete) add(`depth:${throwDepth}:cmp`); }
+    if (op.type === 'pass') { add(`drop${op.dropback || 0}:n`); if (r.sack) add(`drop${op.dropback || 0}:sack`); }
     if (r.sack) { add('pass:sack'); add('pass:pressured'); if (deadT > 4) add('pass:sackLate'); }
   } else {
     add('run:yds', r.yards); runList.push(r.yards);
@@ -105,6 +106,7 @@ console.log(`  time to throw ${((stats['pass:tthrow'] || 0) / Math.max(1, stats[
 console.log(`  air yds/cmp ${((stats['pass:air'] || 0) / Math.max(1, stats['pass:cmp'] || 0)).toFixed(1)}`);
 console.log(`Run: ${((stats['run:yds'] || 0) / Math.max(1, runPlays)).toFixed(2)} yds/carry over ${runPlays} runs, ${(100 * runList.filter((y) => y < 0).length / Math.max(1, runList.length)).toFixed(1)}% for a loss`);
 console.log('  cmp by depth:', ['0-5', '5-15', '15+'].map((d) => `${d} ${(100 * (stats[`depth:${d}:cmp`] || 0) / Math.max(1, stats[`depth:${d}:att`] || 0)).toFixed(0)}% of ${stats[`depth:${d}:att`] || 0}`).join(', '));
+console.log('  sack % by dropback:', Object.keys(stats).filter((k) => /^drop\d+:n$/.test(k)).sort().map((k) => { const d = k.slice(4, -2); return `${d}-step ${(100 * (stats[`drop${d}:sack`] || 0) / stats[k]).toFixed(1)}% (${stats[k]})`; }).join(', '));
 console.log('  yds/play by coverage:', Object.keys(stats).filter((k) => /^cov:.*:n$/.test(k)).map((k) => { const s = k.split(':')[1]; const f = (x) => (stats[`${x}:${s}:yds`] / stats[`${x}:${s}:n`]).toFixed(1); const pc = (x) => Math.round(100 * (stats[`${x}:${s}`] || 0) / (stats[`cva:${s}`] || 1)); return `${s} ${f('cov')} (${stats[k]}; pass ${f('cvp')} cmp ${pc('cvc')}% int ${pc('cvi')}% sacks ${stats[`cvs:${s}`] || 0}, run ${f('cvr')})`; }).join(', '));
 console.log('  coverage x depth (att, cmp%, yds/cmp):', Object.keys(stats).filter((k) => /^cd:.*:att$/.test(k)).sort().map((k) => { const b = k.slice(0, -4), a = stats[k], c = stats[`${b}:cmp`] || 0; return `${b.slice(3)} ${a} ${Math.round(100 * c / a)}% ${(c ? stats[`${b}:yds`] / c : 0).toFixed(1)}`; }).join(', '));
 console.log('  short catches, yac by route (n):', Object.keys(stats).filter((k) => /^yr:.*:n$/.test(k) && stats[k] >= 15).sort().map((k) => { const b = k.slice(0, -2); return `${b.slice(3)} ${(stats[`${b}:yac`] / stats[k]).toFixed(1)} (${stats[k]})`; }).join(', '));

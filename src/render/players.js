@@ -380,7 +380,7 @@ export class PlayerRenderer {
     const helm = teams.map((t) => logoFor(t, 'helmetLogo')); // the helmet's own logo when the team has one
     const logoSig = (l) => [l.shape, l.text, l.bg, l.fg, l.border, l._img ? (l._img.src || '').length + (l._img.src || '').slice(-24) : ''].join('/');
     const logoKey = helm.map(logoSig).join('|'); // a new logo repaints even when nothing else about the lineup changed
-    const key = logoKey + sim.players.map((p) => `${p.team}:${p.number}:${p.captain ? 'C' : ''}:${p.skin}:${p.skinColor || ''}:${p.photo ? p.photo.length + p.photo.slice(-24) : ''}:${p.look?.sleeves || ''}`).join(',') + ':f' + this.faceRev + JSON.stringify(unis) + ':' + (this.extra?.length || 0) + ':' + Math.round((this.dirt || 0) * 10) + (this.mud ? 'm' : '');
+    const key = logoKey + sim.players.map((p) => `${p.team}:${p.number}:${p.captain ? 'C' : ''}:${p.skin}:${p.skinColor || ''}:${p.photo ? p.photo.length + p.photo.slice(-24) : ''}:${p.look?.sleeves || ''}`).join(',') + ':f' + this.faceRev + JSON.stringify(unis) + ':' + (this.extra?.length || 0) + (this.extra || []).map((b) => (b.photo ? b.photo.length + b.photo.slice(-16) : '')).join('') + ':' + Math.round((this.dirt || 0) * 10) + (this.mud ? 'm' : '');
     if (key === this.colorsKey) return;
     this.colorsKey = key;
     const P = this.parts;
@@ -581,6 +581,7 @@ export class PlayerRenderer {
         (k ? P.shoe : P.shoeL).setColorAt(i, c.set(uni.cleats || (i % 3 ? '#151515' : '#f0f0f0')));
       }
     });
+    for (let i = sim.players.length; i < MAX; i++) this.faceAttr.setX(i, 0); // sideline faces are painted unless a coach has a photo (below)
     // Officials after the players: striped shirt, black pants, black cap (the referee wears white).
     for (let r = 0; r < 7; r++) {
       const i = sim.players.length + r;
@@ -626,7 +627,10 @@ export class PlayerRenderer {
       this.region(i, REGION.socks, b.staff ? '#2a2c31' : b.coach || tr ? '#b9a77c' : u.pants === 'white' ? team.colors.primary : '#f2f2f2');
       this.region(i, REGION.skin, skin); this.region(i, REGION.forearm, skin); this.region(i, REGION.gloves, skin);
       this.number(i, b.coach || tr ? -1 : b.number, numColor);
-      flags(i, false, b.coach || tr ? 0.35 : 0.3, b.coach || tr ? 0 : 1.3);
+      // A coach's photo (coaches.csv `face`): on his 3D face like a player's (atlas cells stop at 64; coaches sit right after the officials).
+      const img = b.photo && i < 64 ? faceImage({ face: b.photo }, () => { this.faceRev++; }, { fit: true }) : null;
+      if (img) { this.faceAttr.setX(i, 1); const fk = b.photo + (img.warped ? '#w' : ''); if (this._faceCell?.[i] !== fk) { this.paintFace(i, img); (this._faceCell ||= [])[i] = fk; this._facesDirty = true; } }
+      flags(i, false, b.coach || tr ? 0.35 : 0.3, b.coach || tr ? 0 : 1.3, img ? 1 : 0);
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin));
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
@@ -634,7 +638,6 @@ export class PlayerRenderer {
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
-    for (let i = sim.players.length; i < MAX; i++) this.faceAttr.setX(i, 0);
     this.faceAttr.needsUpdate = true;
     if (this._facesDirty) this.faceTex.needsUpdate = true;
     this.decalAttr.needsUpdate = true;

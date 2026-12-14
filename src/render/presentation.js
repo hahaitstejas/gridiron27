@@ -94,11 +94,11 @@ export class Presentation {
           state: 'active', move: null, x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: sit ? 'sit' : 'idle', animT: k * 0.37, cycle: 0 });
       });
       const x = 2 * side, z = side * (HALF_WIDTH + 3.4);
-      out.push({ id: 200 + out.length, team, coach: true, number: 0, skin: team * 3 + 1, height: 1.9, bulk: 0.2, state: 'active', move: null,
+      out.push({ id: 200 + out.length, team, coach: true, photo: t.coaches?.hc?.face || null, number: 0, skin: team * 3 + 1, height: 1.9, bulk: 0.2, state: 'active', move: null,
         x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0, cycle: 0 });
       // The coordinator (Dec 2026): a step behind the head coach's shoulder with his own play sheet (main.js coordinator cut).
       const cx = x + 2.2, cz = z - side * 0.5;
-      out.push({ id: 200 + out.length, team, coach: true, coord: true, number: 0, skin: team * 3 + 2, height: 1.88, bulk: 0.25, state: 'active', move: null,
+      out.push({ id: 200 + out.length, team, coach: true, coord: true, faces: { oc: t.coaches?.oc?.face || null, dc: t.coaches?.dc?.face || null }, photo: t.coaches?.oc?.face || null, number: 0, skin: team * 3 + 2, height: 1.88, bulk: 0.25, state: 'active', move: null,
         x: cx, z: cz, px: cx, pz: cz, hx: cx, hz: cz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0.6, cycle: 0 });
       // Team staff (Dec 2026): a few men in team polos behind the reserves, standing and watching (they were block figures).
       for (let k = 0; k < 5; k++) {

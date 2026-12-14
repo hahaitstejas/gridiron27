@@ -775,7 +775,13 @@ main.js: on every 5th play call (alternating the offense's OC and the defense's 
 sped-up, practice or watched games) `renderer.coachShot(team, 2.8)` (`boardKind` 'coach': a tight field-side shot of him) and
 `hud.coordCard(team, name, role)` (`#coordlt`, `.cr-*`: team-color band with logo and team name, the name on white, OFFENSIVE /
 DEFENSIVE COORDINATOR on a dark strip; above the scorebug, over the play-call band when that's open). Both end when the play call does.
-`PlayerRenderer` MAX is 60 for the two extra figures.
+`PlayerRenderer` MAX is 74 (coordinators + 5 `staff: true` figures a team in polos, drawn like officials: cap, no pads).
+During the cut the coordinator walks slowly reading his sheet (pose `readsheet`, both hands on it at the chest); head coaches cover
+their mouth with it (`playsheet`: the sheet sits in the right hand, oriented by the head). Coaches come first in the bench list so
+they get the full body (`nMain`), not the faceted LOD. Unpadded figures on the new body get narrower shoulders and painted hair
+(body.js, `flg.z < 0.01`). Coach photos: coaches.csv `face` (or `photo`) column per row (file in public/local/faces/, link or data
+URL) → `team.coaches.hc/oc/dc.face` → the head coach's / coordinator's 3D face (`coachShot(team, secs, 'oc'|'dc')` swaps the
+coordinator's photo; `presentation.benchRev` + `faceRev` repaint the bench in renderer.drawSim).
 
 ### Necks (Dec 2026)
 body.js `buildPos` (new body only): the neck between the collar (bind y ~1.82) and the skull (~1.93) is ~30% wider and its back is pushed

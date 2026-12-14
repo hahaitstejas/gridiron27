@@ -326,7 +326,11 @@ export class GameRenderer {
   boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'board'; }
   /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
   /** Coordinator cut-away (Dec 2026): a tight sideline shot of a team's coordinator with his play sheet up, from the field side. */
-  coachShot(team, secs = 2.8) { this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; this.presentation.coordCut = { team, t: secs }; }
+  coachShot(team, secs = 2.8, role = null) {
+    this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; this.presentation.coordCut = { team, t: secs };
+    const co = role && this.presentation.bench?.find((b) => b.coord && b.team === team);
+    if (co && co.photo !== co.faces[role]) { co.photo = co.faces[role]; this.presentation.benchRev = (this.presentation.benchRev || 0) + 1; } // the one coordinator figure wears the OC's or the DC's photo (players.setColors repaints on the change)
+  }
   /** Break cut (E6, Dec 2026): a slow crane from a high corner of the bowl down over the field; `side` ±1 picks the end, `corner` ±1 the sideline. */
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
   /** N3 / N4: a close-up of a player at the line (`p` = the sim player, `dir` = the way his face points: +1 / -1 along x). */
@@ -670,7 +674,9 @@ export class GameRenderer {
     players.snapIn = session?.cpuSnapIn?.() ?? null; // QB cadence gestures just before a CPU snap
     players.atLine = session?.state === 'presnap' ? session.presnapT : null;
     // The sidelines appear on the first presented frame: color them once.
-    if (pr?.bench && players.extra !== pr.bench) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); }
+    // (and again when a coach's photo changes or finishes loading: the coordinator cut swaps OC / DC, faces load late)
+    const bk = players.faceRev + ':' + (this.presentation.benchRev || 0);
+    if (pr?.bench && (players.extra !== pr.bench || this._benchKey !== bk)) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); this._benchKey = bk; }
     players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
     if (this.quality !== 'low') { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
     { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); this.stadium.setTurfSurface?.(sim.surface, this.cond?.type === 'rain' || this.cond?.type === 'snow'); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0 && this.quality !== 'low') this.spray.watch(sim, sdt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); else if (sdt > 0) this.wearTurf(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }

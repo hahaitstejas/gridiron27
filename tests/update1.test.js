@@ -83,8 +83,10 @@ describe('Update 1.0 franchise systems', () => {
     const { parseCSV } = await import('../src/data/csv.js');
     const teams = defaultTeams();
     const a = teams[0].abbr, b = teams[1].abbr;
-    X.importCoaches(teams, parseCSV(`team,role,first,last,run_pct,go_for_it\n${a},HC,Pat,Doe,,90\n${a},OC,Lee,Ray,60,`));
+    X.importCoaches(teams, parseCSV(`team,role,first,last,run_pct,go_for_it,face\n${a},HC,Pat,Doe,,90,doe.jpg\n${a},OC,Lee,Ray,60,,`));
     expect(teams[0].coach.aggr).toBeGreaterThan(0.5);
+    expect(teams[0].coaches.hc.face).toBe('doe.jpg'); expect(teams[0].coaches.oc.face).toBeUndefined();
+    expect(X.exportCoaches(teams).split('\n')[1]).toMatch(/,doe\.jpg$/);
     expect(teams[0].coach.runPct).toBe(60);
     X.importUniforms(teams, parseCSV(`team,kind,jersey,pants,number,number_outline,helmet\n${a},alt,#000000,#111111,#ffffff,#ff0000,#000000`));
     expect(teams[0].uniforms.alt.jersey).toBe('#000000');

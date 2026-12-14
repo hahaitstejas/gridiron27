@@ -1924,7 +1924,7 @@ function frameBody(now) {
       if (coordN % 5 === 2) {
         const off = coordN % 10 === 2, ti = off ? m.possession : 1 - m.possession, t = session.teams[ti], c = t.coaches?.[off ? 'oc' : 'dc'];
         const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
-        if (name) { renderer.coachShot(ti, 2.8); hud.coordCard(t, name, off ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 2.8); }
+        if (name) { renderer.coachShot(ti, 2.8, off ? 'oc' : 'dc'); hud.coordCard(t, name, off ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 2.8); }
       }
     }
     // N5: after a turnover, a beat later, the team that gave it up on its bench (never over a touchdown cut-away or a replay-worthy hold).

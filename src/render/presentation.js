@@ -551,6 +551,7 @@ export class Presentation {
         if (p.id === sim.stats?.tackler && sim.stats.assist == null && (p.energy ?? 1) > 0.6 && h > 0.5) d.upAt = HUDDLE_DELAY * 0.4;
         // HG5: the man who took a big hit stays down a beat longer (he hands the ball over late).
         if (this.hitSim === sim && p.id === this.hitId) d.upAt = HUDDLE_DELAY + 1.4;
+        if (sim.result?.sack && p.slot === 'QB' && p.team === sim.offIdx) d.upAt = Math.max(d.upAt, HUDDLE_DELAY + 1.1); // JF6: a sacked QB takes his time
       }
     });
     // A teammate helps a downed player up (about half the time, only someone standing within 4 yds, one helper each).

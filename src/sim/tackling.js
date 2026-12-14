@@ -120,7 +120,7 @@ export function updateMoves(sim, dt) {
         break;
       }
       case 'spin':
-        p.speedCap = 0.85;
+        p.speedCap = 0.85 - Math.max(0, 0.7 - (p.energy ?? 1)) * 0.3; // KB8: on tired legs the spin bleeds more speed
         break;
       case 'truck':
         p.speedCap = 0.95;

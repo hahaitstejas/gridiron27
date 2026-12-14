@@ -850,7 +850,7 @@ export class Screens {
         ['Play art', 'hold RT'], ['Timeout', 'View / Both triggers'],
       ]],
       ['Defense (live)', [
-        ['Sprint', 'RT'], ['Switch player', 'B'], ['Dive tackle', 'X'], ['Strip the ball', 'Y'], ['Hit stick (big hit, fumble or a whiff)', 'RS ↑'],
+        ['Sprint', 'RT'], ['Switch player', 'B'], ['Dive tackle (or dive on a fumble)', 'X'], ['Strip the ball · scoop a loose ball', 'Y'], ['Hit stick (big hit, fumble or a whiff)', 'RS ↑'],
         ['Jump / swat', 'A'], ['Pass rush when blocked: bull rush', 'A / RS ↑'], ['Swim', 'X / RS ←'], ['Spin', 'Y / RS →'], ['Rip', 'RS ↓'],
       ]],
       ['Kicking & returns', [

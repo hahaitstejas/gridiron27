@@ -47,7 +47,7 @@ for (const item of list) {
     if (window.__carrier) { sim.ball.state = 'held'; sim.ball.carrier = p.id; }
     // OPP=dx,dz[,anim]: an opponent placed that far from him (yards, world x / z), facing him (stiff-arm / contact checks).
     if (window.__opp) { const [ox, oz, oa] = window.__opp; const q = sim.players.find((o) => o.team !== p.team);
-      q.x = q.px = ox; q.z = q.pz = 20 + oz; q.vx = q.vz = 0; q.facing = q.pfacing = Math.atan2(-oz, -ox); q.anim = oa || 'idle'; q.animT = 0; }
+      q.x = q.px = ox; q.z = q.pz = 20 + oz; q.vx = q.vz = 0; q.facing = q.pfacing = Math.atan2(-oz, -ox); q.anim = oa || 'idle'; q.animT = 0; if (oa === 'down') q.state = 'down'; }
     const r = __g27.renderer.rig;
     // close views for patches / prints: chest, back2 (upper back), sleeves (sleeveL / sleeveR = the wearer's left / right)
     const CLOSE = { chest: { p: [1.45, 1.5, 20.02], l: [0, 1.42, 20] }, back2: { p: [-1.45, 1.5, 20.02], l: [0, 1.42, 20] },

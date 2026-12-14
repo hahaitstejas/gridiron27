@@ -3781,6 +3781,16 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
     pose.crouch -= 0.03 * w; pose.lean += 0.05 * w; pose.head += 0.12 * w;
     for (const a of pose.arms) a.pitch -= 0.15 * w;
   }
+  if (sp > 1.2) { // a man lying on the turf in his path: high knees over him instead of legs through the body
+    let near = 9;
+    for (const q of sim.players) if (q !== p && (q.state === 'down' || q.state === 'tackled')) near = Math.min(near, Math.hypot(q.x - p.x, q.z - p.z));
+    if (near < 1.0) {
+      const w = Math.min(1, (1.0 - near) / 0.45), c = Math.sin((g ? g.ph * 2 * Math.PI : time * 14 + p.id));
+      pose.legs[0].hip += 0.55 * w * Math.max(0, c); pose.legs[0].knee += 0.85 * w * Math.max(0, c); // only the swinging leg comes up
+      pose.legs[1].hip += 0.55 * w * Math.max(0, -c); pose.legs[1].knee += 0.85 * w * Math.max(0, -c);
+      pose.lean += 0.08 * w;
+    }
+  }
   const b = sim.ball; // V9
   if (live && sp > 6) pose.lean += 0.12 * Math.min(1, (sp - 6) / 3.5); // DD2: the faster he runs the more he leans into it
   if (live && b?.state === 'held' && b.carrier === p.id && sp > 5.5 && !p.diving) { // DD4: any open-field run now, not just the sideline

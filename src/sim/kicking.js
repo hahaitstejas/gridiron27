@@ -410,6 +410,7 @@ export function cpuKickParams(sim, kicker) {
     const full = kickRange('punt', sim.R(kicker, 'kickPower'));
     // Pin it deep: from midfield-ish, aim to land around the 10 instead of into the end zone.
     const power = toGoal - 10 < full ? clamp((toGoal - 10) / full, 0.45, 1) : clamp(0.92 + rng.gauss(0, 0.05), 0.7, 1);
+    if (toGoal < 50) return { type: 'punt', power: 1, accuracy: accErr, aim: rng.gauss(0, 0.25), style: 'pooch' }; // JH5: from their side of midfield, pooch it
     return { type: 'punt', power, accuracy: accErr, aim: rng.gauss(0, 0.25) };
   }
   const style = sim.offPlay.kick || 'deep';

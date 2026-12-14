@@ -70,7 +70,8 @@ export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   if (sit.angle === 'side' && sit.runSpeed > 4 && rng.next() < 0.6) return 'spindown';
   if (sit.angle === 'front' && sit.size > 18 && sit.close > 5 && rng.next() < 0.3) return 'lift';
   if (sit.cover && sit.angle === 'front' && rng.next() < 0.5) return 'hipdrag'; // MA8: corners grab and swing a receiver down more than they collide
-  if (sit.angle === 'front' && sit.close > 10 && sit.runSpeed > 4.5) return 'shoulder'; // a true collision, both at speed
+  // a true collision, both at speed; OA8: cover men on a return break down and wrap more often than they launch
+  if (sit.angle === 'front' && sit.close > 10 && sit.runSpeed > 4.5) return sim.kick && rng.next() < 0.5 ? 'form' : 'shoulder';
   return rng.next() < (sit.short ? 0.5 : 0.3) ? 'low' : 'form'; // OA7: a short man (under 5'10") goes at the legs more
 }
 

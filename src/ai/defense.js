@@ -490,8 +490,9 @@ function rush(sim, p) {
   if (!p._go && sim.down >= 3 && sim.firstDownX != null && (sim.firstDownX - sim.losX) * sim.dir >= 7) { p._go = true; p.accel *= 1.12; }
   // Y6: a lineman who reads the screen (awareness) peels off after ~0.7 s and sniffs out the target.
   const scr = sim.offPlay.screen;
-  if (scr && goal === qb && !p.task.blitz && /^(LE|RE|LDT|RDT|DT)/.test(p.slot) && sim.t > 0.7) {
-    p.sniff ??= sim.rng.next() < clamp((sim.R(p, 'awareness') - 60) / 50, 0, 0.8) ? 1 : 0;
+  // OC4: a blitzer can read it too (less often: he's running full tilt at the QB)
+  if (scr && goal === qb && (p.task.blitz || /^(LE|RE|LDT|RDT|DT)/.test(p.slot)) && sim.t > 0.7) {
+    p.sniff ??= sim.rng.next() < clamp((sim.R(p, 'awareness') - 60) / 50, 0, 0.8) * (p.task.blitz ? 0.25 : 1) ? 1 : 0;
     const tr = p.sniff && sim.bySlot(sim.possTeam, scr.target);
     if (tr) { tx = tr.x; tz = tr.z; }
   }

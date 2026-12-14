@@ -508,7 +508,9 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         }
       }
       vec4 flg = tex(${COL_FLAGS});
-      if (flg.x > 0.5 && (region == 0 || region == 1)) { float a = vBody.x; col *= fract(a * 1.909) < 0.5 ? 1.0 : 0.05; }
+      // Officials' stripes by angle round the torso fan out from the neck over the shoulder tops: on the front, back and top
+      // of the shirt they go by x instead (straight down the chest and over the shoulder, like the real shirt); angle on the sides.
+      if (flg.x > 0.5 && (region == 0 || region == 1)) { vec3 sn = normalize(vBindN); float a = abs(sn.x) < 0.6 || sn.y > 0.3 ? vBindX * 10.5 + 0.5 : vBody.x * 1.909; float sw = clamp((abs(fract(a) - 0.5) - 0.25) / max(fwidth(a) * 2.0, 1e-4) + 0.5, 0.0, 1.0); col *= mix(0.05, 1.0, sw); } // filtered edge: squeezed at a grazing angle they fade to grey, no shimmer
       if (region == 0 && vBody.y > -0.5 && uDecals < 0.5) {
         vec4 nb = tex(${COL_NUMBER});
         vec3 ncol = tex(${COL_NUMCOL}).rgb;

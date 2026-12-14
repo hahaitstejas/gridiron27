@@ -944,6 +944,7 @@ export class PlaySim {
         y = 0.18 + 1.0 * Math.cos(a) * sc;
       }
     }
+    else if (c.move?.type === 'dive') fwd += Math.min(1, c.move.t / 0.3) * 0.6 * sc; // IF6: a diving runner leads with the ball (the goal-line plane)
     // side: + = to his left in sim angles (render rootRoll = -side)
     return { x: c.x + fx * fwd - fz * side, z: c.z + fz * fwd + fx * side, y };
   }

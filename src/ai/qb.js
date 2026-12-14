@@ -119,6 +119,9 @@ export function qbDecide(sim, qb, dt) {
   const few = order.length <= 3;
   let threshold = 0.6 - clamp((t - 0.9) / (few ? 1.4 : 2.2), 0, 1) * 1.3;
   if (pressure > 0.55) threshold = Math.min(threshold, -0.5);
+  // IE2: a rusher pushing the pocket up the middle (in his face, inside 3 yds) gets the ball out a beat sooner.
+  const ql = sim.toLocal(qb.x, qb.z).lat;
+  if (sim.players.some((d) => d.team !== qb.team && d.state === 'active' && d.task?.type === 'rush' && Math.abs(sim.toLocal(d.x, d.z).lat - ql) < 2.5 && Math.hypot(d.x - qb.x, d.z - qb.z) < 3)) threshold -= 0.25;
   const noise = (100 - awr) * 0.02;
 
   // A free blitzer coming (UPDATE 5.1): an unblocked defender closing fast from within 7 yds that the QB can see — he

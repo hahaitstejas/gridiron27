@@ -87,10 +87,6 @@ function release(sim, qb, rec, kind, lead, place = null) {
       for (const d of sim.players) { if (d.team === qb.team || d.state !== 'active') continue; const dd = Math.hypot(d.x - tx, d.z - tz); if (dd < nb) { nb = dd; nd = d; } }
       if (nd && nb > 0.1) { const k = Math.min(0.8, (tha - 72) * 0.03) * (1 - nb / 6); tx += (tx - nd.x) / nb * k; tz += (tz - nd.z) / nb * k; }
     }
-    // ID4: a fade in the end zone goes to the back corner: away from the defender, toward the sideline, short of the end line.
-    if (!sim.isHumanControlled(qb) && /^fade/.test(rec.task?.name || '') && tx * sim.dir > 50) {
-      tz = clamp(tz + (Math.sign(rec.z) || 1) * 1.2, -HALF_WIDTH + 1.2, HALF_WIDTH - 1.2); tx = Math.min(tx * sim.dir, 58.5) * sim.dir;
-    }
     // Accuracy: worse under pressure, on the move, and with distance.
     const dist = Math.hypot(tx - qb.x, tz - qb.z);
     const pressure = pressureOn(sim, qb);
@@ -106,8 +102,6 @@ function release(sim, qb, rec, kind, lead, place = null) {
     // DF9: rolling one way and throwing back across his body to the other side: the ball floats and sails.
     const acrossBody = Math.abs(qb.vz) > 3 && qb.vz * (tz - qb.z) < 0 && Math.abs(tz - qb.z) > 5;
     if (acrossBody) sd *= 1.35;
-    // ID9: every QB here throws right-handed: rolling to his left he has to turn his shoulders back, so it is a touch less accurate.
-    if (sim.toLocal(qb.x + qb.vx, qb.z + qb.vz).lat - sim.toLocal(qb.x, qb.z).lat < -2.5) sd *= 1.15;
     // Hit as he throws: a wounded duck.
     const duck = pressure > 0.85 && rng.next() < 0.35;
     if (duck) sd *= 2.2;

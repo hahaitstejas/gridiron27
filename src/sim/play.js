@@ -785,6 +785,18 @@ export class PlaySim {
         }
       }
     }
+    // GA6: a defender who can't pull up and hits a QB who already slid (the slide gives himself up): unnecessary roughness, by awareness.
+    const sl = this.ball.state === 'held' ? this.players[this.ball.carrier] : null;
+    if (sl?.slideSpot && !this._slideHit && sl.slot === 'QB') {
+      for (const d of this.players) {
+        if (d.team === sl.team || d.state !== 'active' || this.isHumanControlled(d) || Math.hypot(d.x - sl.x, d.z - sl.z) > 0.9) continue;
+        const cl = ((sl.x - d.x) * d.vx + (sl.z - d.z) * d.vz) / (Math.hypot(sl.x - d.x, sl.z - d.z) || 1);
+        if (cl < 5) continue;
+        this._slideHit = true;
+        if (this.rng.next() < 0.3 * (1.2 - this.R(d, 'awareness') / 100) * foulRate(this)) { addFoul(this, 'unr_def', d.team, d, { spotX: sl.slideSpot.x }); this.emit('lateSlideHit', { player: d.id }); }
+        break;
+      }
+    }
     if (!this.passThrown && this.offPlay.type === 'pass' && this.t > 0.8 && this.t < 3) {
       for (const d of this.players) {
         if (d.task?.type !== 'man') continue;

@@ -104,7 +104,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
     if (acrossBody) sd *= 1.35;
     // Hit as he throws: a wounded duck.
     const duck = pressure > 0.85 && rng.next() < 0.35;
-    if (duck) sd *= 2.2;
+    if (duck) { sd *= 2.2; tx = qb.x + (tx - qb.x) * 0.9; tz = qb.z + (tz - qb.z) * 0.9; } // OE8: and it dies short
     // B15: how far off a clean spiral it comes out (render only: the ball's nose wobbles in flight).
     wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0) + (acrossBody ? 0.3 : 0) + Math.max(0, 75 - thp) * 0.015); // EE1: a weak arm never quite spins it tight
     if (sim.difficulty) sd *= qb.team !== sim.humanTeam ? sim.difficulty.cpuAccuracy ?? 1 : sim.difficulty.humanAccuracy ?? 1;
@@ -236,7 +236,7 @@ function batAtLine(sim, b) {
     b.batTried.add(d.id);
     // Lobs go over the line, bullets on a line get batted more; the closer to his hands, the likelier.
     const chance = (b.kind === 'lob' ? 0.18 : 0.42) * (1 - off / 1.1) + sim.R(d, 'passRush') * 0.0012;
-    const short = 1 + clamp((2.06 - (qb.height || 2.06)) * 36, 0, 4) * 0.12; // IE7: a short QB throws through the line's hands
+    const short = 1 + clamp((2.06 - (qb.height || 2.06)) * 36, -3, 4) * 0.12; // IE7: a short QB throws through the line's hands (OC7: a tall one over them)
     if (sim.rng.next() < chance * short) {
       deflect(sim, d, 0.7);
       b.batted = true;

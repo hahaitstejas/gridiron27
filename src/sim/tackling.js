@@ -424,7 +424,7 @@ function completeTackle(sim, d, c, o) {
     // DB3: a wrap he churned all the way through (nobody came to finish it) gets the same second effort.
     // A7: a runner going downhill who is stronger than the man in front of him falls forward through the tackle for a little
     // extra (lean, pads over the ball): a soft head-on / angled tackle, not a big hit. The spot follows the fall.
-    else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && front > 0.3 && (runIn > 3 || o.secondEffort) && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {
+    else if (!bigHit && !o.trip && c.tstyle !== 'shoulder' && c.tstyle !== 'sandwich' /* JA4: hit from both sides, he goes straight down */ && front > 0.3 && (runIn > 3 || o.secondEffort) && c.state === 'tackled' && !c.slideSpot && c.task?.type !== 'qb_pass') {
       const edge = sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 + c.bulk * 12 - (sim.R(d, 'strength') * 0.5 + sim.R(d, 'tackling') * 0.5 + d.bulk * 12);
       // IC6: on 3rd / 4th down just short of the sticks he lunges for it.
       const short = c.team === sim.offIdx && sim.down >= 3 && sim.firstDownX != null && (sim.firstDownX - c.x) * sim.dir > 0 && (sim.firstDownX - c.x) * sim.dir < 1.5;

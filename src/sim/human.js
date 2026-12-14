@@ -187,6 +187,12 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
     const fx = Math.cos(p.facing);
     const dir = Math.abs(fx) > 0.3 ? Math.sign(fx * cam) * want : want;
     startMove(sim, p, 'juke', dir || want);
+    // HI3: a juke has a timing window like the dive: cut with the tackler 1.5-3 yds in front and it shakes him; too late, he's on you.
+    if (p.move?.type === 'juke') {
+      let gap = 99;
+      for (const d of sim.players) if (d.team !== p.team && d.state === 'active' && Math.cos(p.facing) * (d.x - p.x) + Math.sin(p.facing) * (d.z - p.z) > 0) gap = Math.min(gap, Math.hypot(d.x - p.x, d.z - p.z));
+      p.move.timed = gap >= 1.5 && gap <= 3; p.move.late = gap < 1.1;
+    }
   }
 }
 

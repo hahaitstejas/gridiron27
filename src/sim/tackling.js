@@ -225,7 +225,7 @@ export function attemptTackle(sim, d, c, air) {
   let bigHit = false, stiff = false;
   const brokenBy = c.move?.type;
   // A juke only helps once he's cut (planted in front of a tackler he's a sitting duck).
-  if (moveActive(c, 'juke') && front > -0.1 && c.move.t >= 0.1) p *= 1 - (0.22 + sim.R(c, 'agility') * 0.0025) + sim.R(d, 'awareness') * 0.001;
+  if (moveActive(c, 'juke') && front > -0.1 && c.move.t >= 0.1) p *= (1 - (0.22 + sim.R(c, 'agility') * 0.0025) + sim.R(d, 'awareness') * 0.001) * (c.move.timed ? 0.85 : c.move.late ? 1.1 : 1);
   else if (moveActive(c, 'spin') && front > -0.4) p *= 1 - (0.15 + sim.R(c, 'agility') * 0.0025);
   else if (moveActive(c, 'stiffarm') && front > -0.3) {
     stiff = true;

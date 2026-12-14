@@ -1078,7 +1078,7 @@ export class PlaySim {
       c.fpT = this.t;
       if (c.fp === undefined || f > c.fp) { c.fp = f; c.fpZ = bp.z; }
       const pocketQB = c.slot === 'QB' && !this.passThrown && !this.qbCrossed;
-      if (f < c.fp - 2 && c.state === 'active' && !pocketQB) { this.emit('forwardProgress', { player: c.id }); this.tackleCarrier(c, null, 0); c.fallT = 0.1; return false; }
+      if (f < c.fp - (this.slick ? 1.5 : 2) && c.state === 'active' && !pocketQB) { this.emit('forwardProgress', { player: c.id }); this.tackleCarrier(c, null, 0); c.fallT = 0.1; return false; } // JA5: on a wet field he loses his feet sooner
     } else if (c.fp !== undefined && this.t - c.fpT > 0.35) c.fp = undefined;
     return false;
   }

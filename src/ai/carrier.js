@@ -21,7 +21,19 @@ export function carrierAI(sim, p, dt) {
   }
   if (t.aim && sim.t < t.aimUntil) {
     const d = seek(p, t.aim.x, t.aim.z, 1, 0.1);
-    if (d < 0.8) t.aimUntil = 0;
+    if (d < 0.8) {
+      t.aimUntil = 0;
+      // JB3: a lead blocker just ahead (fullback, puller) still looking for his man: follow him through the hole for a beat
+      const lead = sim.players.find((q) => q.team === p.team && q.task?.type === 'run_block' && !q.engagement && q.state === 'active'
+        && (q.slot === 'FB' || q.task.pull) && (q.x - p.x) * sim.teamDir(p.team) > 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < 3.5);
+      if (lead) { t.lead = lead.id; t.followUntil = sim.t + 0.4; }
+    }
+    aiMoves(sim, p);
+    return;
+  }
+  const ld = t.followUntil > sim.t ? sim.players[t.lead] : null;
+  if (ld && !ld.engagement && ld.state === 'active') {
+    seek(p, ld.x - sim.teamDir(p.team) * 1.1, ld.z, 1, 0.1);
     aiMoves(sim, p);
     return;
   }

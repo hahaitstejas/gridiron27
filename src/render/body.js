@@ -276,7 +276,20 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // Neck (Dec 2026, the owner: "the players don't have necks"): the MakeHuman neck is thin and set forward of the collar, so
     // from behind / above the field showed between the shoulder pads and the back of the helmet. Wider, and the back of the neck
     // pushed out toward the helmet's back edge (a football neck), between the collar and the bottom of the skull.
-    if (abs(p.x) < 0.12 && p.y > 1.81 && p.y < 1.96 && p.z < 0.1) {
+    // Coaches / officials (no pads, no helmet): the export has no skin under the shirt, and the neck tube ends in a ring
+    // ~6 cm across inside a collar twice as wide (front 1.78 up, back 1.84): the bottom of the neck flares out to the collar
+    // like the trapezius under a polo, or the field shows through the gap.
+    bool bare = fl.z < 0.01 && uTakeIn < 0.5;
+    if (bare && aRegion > 4.5 && aRegion < 5.5 && abs(p.x) < 0.1 && p.y > 1.74 && p.y < 1.92) {
+      vec2 d = q.xz - vec2(0.0, 0.03);
+      float back = smoothstep(0.02, -0.04, d.y), ring = mix(1.78, 1.84, back);
+      float w = smoothstep(ring + 0.05, ring, p.y);
+      d.x *= 1.0 + 1.6 * w;
+      d.y *= 1.0 + mix(0.5, 1.7, back) * w;
+      q.xz = vec2(0.0, 0.03) + d;
+      q.y -= w * mix(0.03, 0.06, back); // down under the collar edge (it sits lower than the ring at the back)
+    }
+    if (!bare && abs(p.x) < 0.12 && p.y > 1.81 && p.y < 1.96 && p.z < 0.1) {
       float nw = smoothstep(1.815, 1.84, p.y) * smoothstep(1.95, 1.88, p.y) * smoothstep(-0.075, -0.035, p.z);
       vec2 d = q.xz - vec2(0.0, 0.07);
       d.x *= 1.0 + 0.32 * nw;
@@ -747,7 +760,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         vec3 hn = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
         float line = mix(1.895, 1.975, smoothstep(-0.2, 0.55, hn.z));
         float hairK = smoothstep(line - 0.006, line + 0.006, vBindY) * smoothstep(0.75, 0.55, hn.z);
-        if (vBody.y > 5.0) hairK *= smoothstep(0.3, 0.42, abs(vBody.x - 0.5)) + smoothstep(0.86, 0.95, vBody.y - 10.0); // never over the face
+        if (vBody.y > 5.0) hairK *= smoothstep(0.24, 0.34, abs(vBody.x - 0.5)) + smoothstep(0.8, 0.9, vBody.y - 10.0); // never over the face
         vec3 hair = hh < 0.35 ? vec3(0.07, 0.05, 0.035) : hh < 0.55 ? vec3(0.16, 0.11, 0.07) : hh < 0.7 ? vec3(0.03) : hh < 0.86 ? vec3(0.3, 0.29, 0.28) : vec3(0.55, 0.54, 0.52);
         float strand = vn(vec2(atan(hn.x, hn.z) * 60.0, vBindY * 260.0)) * 0.6 + vn(vec2(atan(hn.x, hn.z) * 140.0, vBindY * 90.0)) * 0.4;
         hair *= 0.75 + 0.5 * strand;

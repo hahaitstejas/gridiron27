@@ -114,6 +114,7 @@ function runCombos(sim) {
       if (!h.task?.combo) continue;
       const lb = sim.players.find((q) => q.team !== h.team && LB_POS.has(q.pos) && q.state === 'active' && !q.engagement && Math.hypot(q.x - h.x, q.z - h.z) < 3.5);
       if (!lb && e.t < 0.35) continue;
+      if (e.bal > 2 && e.t < 0.8) continue; // IE3: don't climb off a down lineman who is still winning; seal him first
       e.helpers.splice(e.helpers.indexOf(h), 1);
       h.engagement = null; h.task.combo = false; h.task.climbed = true;
       if (lb) h.task.target = lb.id;

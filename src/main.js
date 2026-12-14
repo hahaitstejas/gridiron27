@@ -1085,7 +1085,7 @@ function soundFor(e) {
     case 'recovery': cheer(e.team, 0.7); break;
     case 'tackle': SFX.hit(Math.min(1.2, 0.35 + (e.power || 0) * 0.6)); if (sim?.result?.sack) cheer(1 - sim.offIdx, 0.6); break;
     case 'leadHit': SFX.hit(0.55 + 0.4 * (e.power || 0)); break;
-    case 'bigHit': SFX.hit(1.3); cheer(teamOf(e.tackler), 0.45); break;
+    case 'bigHit': SFX.hit(1.3); cheer(teamOf(e.tackler), 0.45); if (!boardFlash) flashBoard('BIG HIT', teamOf(e.tackler)); break; // OI9
     case 'brokenTackle': SFX.hit(0.6); cheer(teamOf(e.player), 0.35); break;
     case 'ballKicked': case 'puntCheck': SFX.ballBounce(1, 0.7); break;
     case 'fgDoink': SFX.hit(0.5); SFX.ballBounce(2, 0.8); break;
@@ -1212,6 +1212,7 @@ function onSessionEvent(e) {
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
+  if (e.type === 'whiff' && session?.sim && !session.fast) renderer.players.gesture(e.player, 'hands', session.sim, 1.1, 1.2); // OI6: the man who laid out and missed
   if (e.type === 'touchdown' && session?.sim?.kick && e.team !== session.sim.offIdx && !session.fast) { // OI7: a return touchdown: the cover team can only watch
     const sm = session.sim;
     for (const q of sm.players) if (q.team === sm.offIdx && q.state === 'active' && sm.players[sm.kick.kickerId] !== q) renderer.players.gesture(q.id, 'dismay', sm, 0.5 + (q.id % 5) * 0.1, 1.4);

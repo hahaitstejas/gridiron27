@@ -1,6 +1,7 @@
 import { frontBonus } from '../ai/defense.js';
 // Offensive line blocking, pass rush and block shedding.
 import { has } from '../data/traits.js';
+import { clamp } from '../core/math.js';
 import { addFoul, foulRate, rollReturnFoul } from './fouls.js';
 const ENGAGE_DIST = 1.05;
 const CONTACT_DIST = 0.85;
@@ -197,6 +198,12 @@ function updateEngagement(sim, e, dt) {
     h.anim = 'block';
   }
 
+  // KD3: a strong tackle can split a (non-combo) run double team once, about 0.4 s in: strength + shed vs the pair's average
+  if (!pass && !e.splitTried && e.t > 0.4 && e.helpers.length && !e.helpers[0].task?.combo && d.pos === 'DT') {
+    e.splitTried = true;
+    const h = e.helpers[0], pair = (sim.R(b, 'runBlock') + sim.R(b, 'strength') + sim.R(h, 'runBlock') + sim.R(h, 'strength')) / 4;
+    if (rng.next() < clamp(((sim.R(d, 'strength') + sim.R(d, 'blockShed')) / 2 - pair) * 0.02, 0, 0.3)) { shed(sim, e, gx, gz, 'rip'); sim.emit('split', { player: d.id }); return; }
+  }
   // Holding: a beaten blocker grabs, mostly when the defender is about to make a play.
   if (e.bal > 6 && !sim.kick) {
     const target = pass ? qb : carrier;

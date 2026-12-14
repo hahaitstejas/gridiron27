@@ -626,6 +626,7 @@ export class PlaySim {
       if (this.coopTeam !== null && this.coopId >= 0 && input?.coop) this.withCoop(() => applyHuman(this, input.coop, dt));
       updateMoves(this, dt);
       updateBlocking(this, dt);
+      const goingDown = this.ballLiveRun && b.state === 'held' ? this.carrier() : null; // OA1: see below
       for (const p of this.players) {
         if (p.state === 'down') { const f = p.diveSlide > this.t ? 0.95 : 0.85; p.vx *= f; p.vz *= f; p.x += p.vx * dt; p.z += p.vz * dt; continue; }
         if (p.state === 'tackled') continue;
@@ -642,6 +643,11 @@ export class PlaySim {
         if (p.wrap) { const w = p.wrap, k = w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); p.desired.x = w.dx * k; p.desired.z = w.dz * k; }
         // Tripped (tackling.js startTrip): his feet are gone, he stumbles on along his line, slowing, until he goes down.
         else if (p.trip) { const tr = p.trip, k = tr.speed * (1 - 0.6 * Math.min(1, tr.t / tr.dur)); p.desired.x = tr.dx * k; p.desired.z = tr.dz * k; }
+        // OA1: once the runner is going down, CPU players still 2+ yds away ease up instead of flying into the pile (no late hit look).
+        if (goingDown?.state === 'tackled' && p !== goingDown && !p.move && !this.isHumanControlled(p)) {
+          const k = clamp((Math.hypot(p.x - goingDown.x, p.z - goingDown.z) - 2.2) / 3, 0, 1) * 0.5;
+          p.desired.x *= 1 - k; p.desired.z *= 1 - k;
+        }
         const pvx = p.vx, pvz = p.vz;
         integrate(p, dt);
         if (this.slick) this.footing(p, pvx, pvz, dt);
@@ -1041,7 +1047,7 @@ export class PlaySim {
       const toLine = c.team === this.offIdx && this.firstDownX != null ? (this.firstDownX - c.x) * td : -1;
       // KA6: a man hitting him from the side ties up the ball arm: he gets it out less often
       const side = tackler && tackler !== c ? Math.abs(-Math.sin(c.facing) * (c.x - tackler.x) + Math.cos(c.facing) * (c.z - tackler.z)) / (Math.hypot(c.x - tackler.x, c.z - tackler.z) || 1) : 0;
-      if ((toGoal > 0 && toGoal < 2.2) || (toLine > 0 && toLine < 1.8)) c.reachOut = this.rng.next() < (side > 0.7 ? 0.4 : 0.75);
+      if (((toGoal > 0 && toGoal < 2.2) || (toLine > 0 && toLine < 1.8)) && Math.abs(c.z) < HALF_WIDTH - 0.8) c.reachOut = this.rng.next() < (side > 0.7 ? 0.4 : 0.75);
     }
     this.stats.tackler = tackler ? tackler.id : null;
     this.emit('tackle', { player: c.id, tackler: tackler?.id, power });

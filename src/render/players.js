@@ -2852,10 +2852,11 @@ function computePose(p, time, sim) {
       } else if (style === 'drag') {
         // From behind: grabs the shoulder pads, sits back to pull him over, then falls on top of him.
         const k = Math.min(1, t / 0.6), e = k * k * (3 - 2 * k), pull = Math.sin(Math.min(1, t / 0.35) * Math.PI);
-        pose.rootPitch = e * 1.25 - pull * 0.25; pose.rootRoll = -e * f.side * 0.5; pose.rootY = -e * 0.12 - pull * 0.08; pose.lean = 0.3;
-        pose.arms[0].pitch = pose.arms[1].pitch = 2.5; pose.arms[0].elbow = pose.arms[1].elbow = 1.1;
+        // (leaning into him, hands at his pads: sitting back with the arms over his head read as two men standing in a hug)
+        pose.rootPitch = 0.22 + e * 1.03 - pull * 0.1; pose.rootRoll = -e * f.side * 0.5; pose.rootY = -0.04 - e * 0.1 - pull * 0.06; pose.lean = 0.4;
+        pose.arms[0].pitch = pose.arms[1].pitch = 1.95 + 0.4 * e; pose.arms[0].elbow = pose.arms[1].elbow = 1.1;
         pose.arms[0].out = pose.arms[1].out = -0.15;
-        pose.legs[0].hip = 0.5 * pull - 0.2; pose.legs[1].hip = 0.3 * pull; pose.legs[0].knee = 0.9 + 0.4 * pull; pose.legs[1].knee = 1.0;
+        pose.legs[0].hip = -0.3 + 0.15 * pull; pose.legs[1].hip = 0.1 * pull; pose.legs[0].knee = 0.6 + 0.25 * pull; pose.legs[1].knee = 0.8; // legs driving behind him
         pose.head = -0.2;
         if ((p.id || 0) % 3 === 0) { // GA1: an arm tackle that doesn't hold the pads: his hands slide down the runner to the ankles as he goes flat
           const sl = ss((t - 0.15) / 0.55);
@@ -2879,7 +2880,7 @@ function computePose(p, time, sim) {
         // Form tackle: head up, eyes on the target, drive the legs and squeeze with the arms (the runner is carried a
         // step), then roll over onto the pile as the runner hits the turf: two beats, not an instant pitch onto his face.
         const drive = ss(tt / 0.2), fall = ss((tt - 0.28) / 0.45);
-        pose.rootPitch = drive * 0.5 + fall * 0.85; pose.rootRoll = -fall * f.side * 0.6; pose.rootY = -drive * 0.1 - fall * 0.07; pose.lean = 0.35 + 0.15 * drive;
+        pose.rootPitch = 0.28 + drive * 0.24 + fall * 0.85; pose.rootRoll = -fall * f.side * 0.6; pose.rootY = -0.05 - drive * 0.06 - fall * 0.07; pose.lean = 0.5 + 0.05 * drive; // pads already down at contact: he came in low, he doesn't stand up into the hit
         pose.arms[0].pitch = pose.arms[1].pitch = 1.5 + 0.2 * drive; pose.arms[0].elbow = pose.arms[1].elbow = 1.15 + 0.3 * fall;
         pose.arms[0].out = pose.arms[1].out = -0.15 - 0.25 * drive; // wrapped around the ball carrier
         pose.legs[0].hip = -0.3 + 0.55 * fall + stepL * 0.5 * churn; pose.legs[1].hip = 0.25 + 0.4 * fall - stepL * 0.5 * churn;

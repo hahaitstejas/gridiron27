@@ -302,7 +302,10 @@ export class GameSession {
     const m = this.match;
     if (m.phase === 'kickoff') return offPlay ? defenseForSpecial(offPlay) || getDefPlay('st_kick_return') : getDefPlay('st_kick_return');
     if (offPlay) { const st = defenseForSpecial(offPlay); if (st) return st; }
-    const blitz = Math.max(0.03, (DIFFICULTY[this.settings.difficulty] || DIFFICULTY.pro).blitz + (this.teams[this.defTeam].coach?.blitz || 0) * 0.08);
+    let blitz = Math.max(0.03, (DIFFICULTY[this.settings.difficulty] || DIFFICULTY.pro).blitz + (this.teams[this.defTeam].coach?.blitz || 0) * 0.08);
+    // JH3: 3rd & long vs a young quarterback (24 or under): bring more pressure
+    const ot = this.teams[this.offTeam], qbId = ot.depth?.QB?.[0];
+    if (m.down === 3 && m.toGo >= 7 && (ot.roster.find((p) => p.id === qbId)?.age ?? 30) <= 24) blitz *= 1.4;
     return chooseDefense(m, this.defTeam, this.rng, blitz);
   }
 
@@ -495,6 +498,8 @@ export class GameSession {
     const sim = this.sim;
     this.ndDef = false; // the no-huddle defense's last chance to change has passed
     if (sim.offPlay.trick || sim.offPlay.fake) { const k = `${m.possession}:${sim.offPlay.id}`; this.tricksRun[k] = (this.tricksRun[k] || 0) + 1; }
+    // JH4: each defense's blitz rate this game (the CPU offense answers a blitz-heavy one with screens)
+    if (!sim.isKick && sim.defPlay?.assign) { const d = m.possession ^ 1, t = (m.defCalls ||= [[0, 0], [0, 0]])[d]; t[0]++; if (Object.values(sim.defPlay.assign).includes('blitz')) t[1]++; }
     // Jet motion plays: the snap call starts the motion; the ball is snapped as he reaches the QB (see tick).
     const mo = sim.offPlay.motion;
     if (mo && !sim.isKick && !this.jetGo) {

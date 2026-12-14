@@ -239,6 +239,9 @@ export function attemptTackle(sim, d, c, air) {
   if (dSpeed > 4 && -(d.vx * rx + d.vz * rz) < 0.2 * dSpeed) p -= 0.06;
   // KA3: a much bigger runner breaks a small man's tackle more often
   p -= Math.max(0, (c.bulk || 0) - (d.bulk || 0) - 0.3) * 0.12;
+  // LA1: caught mid-cut (his run still turning hard toward where he wants to go) he has no base to break it.
+  const cv = Math.hypot(c.vx, c.vz), cd = Math.hypot(c.desired.x, c.desired.z);
+  if (cv > 3 && cd > 1 && (c.vx * c.desired.x + c.vz * c.desired.z) / (cv * cd) < 0.8) p += 0.05;
   if (d.engagement) p = 0.18 + (tak - btk) * 0.003;
   // QB sneak / short-yardage pile: the surge behind him is hard to stop right at the line.
   if (c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8) {

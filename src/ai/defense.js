@@ -306,7 +306,9 @@ function stunts(sim) {
   const k = 1.2 - 0.002 * (sim.R(e, 'awareness') + sim.R(t, 'awareness'));
   t.task.stunt = { crash: true, lat: el, k }; // lat = the lane he is heading for
   e.task.stunt = { crash: false, lat: tl, k };
-  e.noEngageT = 0.55;
+  // IE1: a line that slid away from the twist has the man-blocking side handle it: the looper is free a beat longer.
+  const slide = sim.offPlay.prot === 'left' ? -1 : sim.offPlay.prot === 'right' ? 1 : Math.sign(sim.creepSlide || 0);
+  e.noEngageT = slide && slide !== Math.sign(el) ? 0.75 : 0.55;
 }
 
 /**

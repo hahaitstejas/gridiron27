@@ -380,6 +380,7 @@ function resolveCatch(sim, reach, late = false) {
     // GC8: on a high ball the traffic counts 12% more per inch the defender is taller (less if shorter), up to 4 inches.
     const tall = b.y > 1.9 ? 1 + clamp(((d.height || 2.06) - (r.height || 2.06)) * 36 - up, -4, 4) * 0.12 : 1;
     if (dd < 2) contest += (2 - dd) * 0.13 * (sim.R(d, 'coverage') / 80) * tall;
+    if (b.T > 1.5 && dd < 2.5 && Math.hypot(d.x - b.x, d.z - b.z) < Math.hypot(r.x - b.x, r.z - b.z) - 0.3) contest += 0.08; // LC4: an underthrown deep ball comes down on the trailing man
   }
   // Catch types: aggressive halves the effect of traffic, run-after-catch makes it worse, possession is surer when clean.
   const ct = b.catchType && r.id === b.intended ? b.catchType : null;

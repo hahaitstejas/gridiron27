@@ -1943,6 +1943,11 @@ function dbCues(pose, p, sim, loc, time, defending, carrier) {
     const [lx, lz] = loc(qb);
     pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, Math.atan2(lx, Math.abs(lz) + 0.5))) * Math.min(1, t / 0.4);
   }
+  // LF6: a deep ball already over his head and going away: arms up, flapping (he lost it)
+  if (isDB && b?.state === 'air' && b.y > 2.6 && !eg) {
+    const [, lz, d] = loc(b);
+    if (d < 4 && lz < -0.5) { const w = Math.min(1, (4 - d) / 1.5); pose.arms.forEach((a, i) => { lerpTo(a, 'pitch', 2.5, w); lerpTo(a, 'elbow', 0.4, w); lerpTo(a, 'out', 0.45 + Math.sin(time * 11 + i * 2) * 0.2, w); }); pose.head -= 0.35 * w; }
+  }
   // AM5: trail technique: a man defender a step behind his receiver, head and near hand on the receiver's hands
   if (tt === 'man' && !eg && b?.state === 'held' && t > 0.6) {
     const r = sim.players[p.task.target];

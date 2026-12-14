@@ -193,7 +193,7 @@ export function updateBallFlight(sim, dt) {
   b.t += dt;
   b.vy -= GRAVITY * dt;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
-  b.spin += dt * 20;
+  b.spin += dt * 20 * (1 - 0.4 * Math.min(1, b.t / 3)); // GF9: a long lob's spiral slows (look only)
 
   if (b.kind === 'throwaway') {
     if (b.y <= 0.15 || Math.abs(b.z) > HALF_WIDTH + 0.5) incomplete(sim, 'throwaway');

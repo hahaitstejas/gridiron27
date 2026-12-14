@@ -920,6 +920,10 @@ Slim build, sole to head: shoulder width ~0.64 yd, chest depth ~0.30 and hip / t
 - Depth of field is off (`setQuality`): ~21 texture reads a pixel over the stands.
 - Quality ladder (`GameRenderer.adapt` / `shedStep`): while the median frame is over 18.5 ms, one step per check, never back up in a
   session: 4096 -> 2048 shadow map, the pixel-ratio steps, bloom off, MSAA 4 -> 2.
+  Dec 14 2026 (the owner at ~30 fps): then MSAA off, then no post chain (`noPost`: the 'low' direct render), then pixel ratio 0.875 / 0.75.
+  Sideline figures (refs past the 7 officials) standing still are re-posed every 3rd frame (players.js `_refAt`), arms skip the floor fix
+  when the shoulders are higher than the arm is long: pose JS ~4.2 -> ~3 ms a frame in the container (Dec 11 build: 2.5).
+  `node tools/shots/profile.mjs [url]` = a JS profile (self + inclusive) of a live CPU game with the GPU draw stubbed out.
 
 ### Sideline LOD
 `human.json` carries `lodIndex` (~4.2k tris, same vertices, `tools/buildhuman.mjs`). Instances after the 22 players + 7 officials (the bench and coaches) are drawn by `parts.bodyLod`, a second body mesh whose material reads the bone texture from row `rowOff` (shader uniform `uRowOff`); printed numbers are skipped for them. Measured: 2.6M triangles per frame in a live play (was 3.4M).

@@ -743,12 +743,19 @@ export class PlayerRenderer {
     P.shell.count = nMain;
     P.shadowBody.count = nMain;
     // A new play: poses start fresh (no crossfade from the last play's players).
-    if (sim !== this.poseSim) { this.poseSim = sim; this.lastAnim.length = 0; this.fadeT.length = 0; this.fallAnim.length = 0; }
+    this._refAt ||= [];
+    if (sim !== this.poseSim) { this.poseSim = sim; this._refAt.length = 0; this.lastAnim.length = 0; this.fadeT.length = 0; this.fallAnim.length = 0; }
     const dt = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));
     this.lastTime = time;
     for (let i = 0; i < sim.players.length; i++) this.drawPlayer(sim, this.display?.[i] || sim.players[i], i, alpha, time, dt);
     this.updateStains(sim);
-    if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) this.drawPlayer(sim, refs[r], sim.players.length + r, alpha, time, dt, r < 7 || !!refs[r].coach || !!refs[r].crew || !!refs[r].trainer);
+    if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) {
+      const q = refs[r], la = (this._refAt[r] ||= { x: NaN, z: NaN, f: -9 });
+      // Frame time: a sideline figure standing still (bench, staff) is re-posed every 3rd frame; its last bones stay in the texture.
+      if (r >= 7 && this.frameNo - la.f < 3 && Math.abs(q.x - la.x) + Math.abs(q.z - la.z) < 0.03) continue;
+      la.x = q.x; la.z = q.z; la.f = this.frameNo;
+      this.drawPlayer(sim, q, sim.players.length + r, alpha, time, dt, r < 7 || !!q.coach || !!q.crew || !!q.trainer);
+    }
     // Catch / interception pulse under the player with the ball.
     if (this.pulseT > 0) {
       this.pulseT -= dt;
@@ -1156,7 +1163,7 @@ export class PlayerRenderer {
       const side = s === 0 ? -1 : 1; // -1 = left
       const a = pose.arms[s];
       if (s === 0) this._torsoLow = Math.min(this._low, Math.min(shoulderY(pel, -B.shX * w, B.shY, B.shZ), shoulderY(pel, B.shX * w, B.shY, B.shZ)) - FLOOR_R[BONE.shL]);
-      fixLimb(a, FLOOR_ARM, (q) => armLow(pel, side, q, B, w), -Math.min(0, this._torsoLow)); // an arm through the turf bends instead of lifting him
+      if (this._torsoLow < B.upper + B.fore + 0.12) fixLimb(a, FLOOR_ARM, (q) => armLow(pel, side, q, B, w), -Math.min(0, this._torsoLow)); // (shoulders higher than the arm is long: it can't reach the turf) // an arm through the turf bends instead of lifting him
       const sh = cl(pel).multiply(trans(side * B.shX * w, B.shY, B.shZ)).multiply(rotX(-a.pitch)).multiply(rotZ(side * a.out)).multiply(rotY(side * (a.twist || 0)));
       const el = cl(sh).multiply(trans(0, -B.upper, 0)).multiply(rotX(-a.elbow));
       this.bone(i, s ? BONE.shR : BONE.shL, sh, w);

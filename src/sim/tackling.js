@@ -72,6 +72,7 @@ export function updateMoves(sim, dt) {
             p.desired.x = sx * s + fx * s * 0.45;
             p.desired.z = sz * s + fz * s * 0.45;
             if (p.desired.x * td < 0) p.desired.x = 0;
+            if (Math.abs(p.z) > HALF_WIDTH - 3 && p.desired.z * p.z > 0) p.desired.z = 0; // GB5: never sidestep out of bounds
             p.vx += (p.desired.x - p.vx) * Math.min(1, dt * 14);
             p.vz += (p.desired.z - p.vz) * Math.min(1, dt * 14);
           }
@@ -94,6 +95,8 @@ export function updateMoves(sim, dt) {
           p.vz += (p.desired.z - p.vz) * Math.min(1, dt * 16);
           if (!m.fooled) { m.fooled = true; jukeDefenders(sim, p, m); }
         }
+        // GB5: a cut toward a sideline he's already on stops short of it instead of carrying him out
+        if (Math.abs(p.z) > HALF_WIDTH - 1.4 && p.vz * p.z > 0) { p.desired.z = 0; p.vz *= 0.3; }
         break;
       }
       case 'spin':

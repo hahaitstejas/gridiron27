@@ -533,7 +533,7 @@ export class GameRenderer {
     // softening few people notice. The pass stays built for a future toggle.
     if (this.dof) this.dof.enabled = false;
     if (this.lens) this.lens.enabled = this._lensK > 0 && q !== 'low';
-    this.shed = 0; // quality ladder (adapt) starts over
+    this.shed = 0; this.noPost = false; // quality ladder (adapt) starts over
     for (const fx of [this.spray, this.breath, this.pyro]) fx.points.visible = q !== 'low'; // AJ3: particle effects off on low
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
@@ -576,7 +576,7 @@ export class GameRenderer {
   /** Draw the scene through the post chain (or straight to the screen on low). */
   draw(cam) {
     if (this.stadium.flare) { cam.userData.drawH = this.renderer.domElement.height; this.stadium.flare(cam); }
-    if (this.quality === 'low' || !this.composer) { this.renderer.render(this.scene, cam); return; }
+    if (this.quality === 'low' || this.noPost || !this.composer) { this.renderer.render(this.scene, cam); return; }
     this.renderPass.camera = cam;
     if (this.dof?.enabled) {
       const u = this.dof.uniforms;
@@ -645,6 +645,10 @@ export class GameRenderer {
       for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 2; t.dispose(); }
       this._adaptAt = now; return true;
     }
+    // Still slow (Dec 14 2026, the owner at ~30 fps): no MSAA, then no post chain at all (the 'low' path), then under 1x pixels.
+    if (rt && rt.samples > 0) { for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 0; t.dispose(); } this._adaptAt = now; return true; }
+    if (!this.noPost && this.composer) { this.noPost = true; this._adaptAt = now; return true; }
+    if (this.pixelRatio > 0.75) { this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio); this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.125); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); this._adaptAt = now; return true; }
     return false;
   }
 

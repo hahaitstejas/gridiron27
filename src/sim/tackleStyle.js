@@ -49,6 +49,7 @@ export function tackleSituation(sim, d, c, o) {
     // CA6: how much bigger / stronger the tackler is (strength + bulk)
     size: (sim.R(d, 'strength') + d.bulk * 25) - (sim.R(c, 'strength') + c.bulk * 25),
     dive: !!o.dive,
+    short: (d.height || 2.06) < 1.95,
     cover: (d.pos === 'CB' || d.pos === 'FS' || d.pos === 'SS') && (c.pos === 'WR' || c.pos === 'TE'), // MA8: a DB bringing down a receiver
     hit: !!(o.bigHit || o.stick),
   };
@@ -70,7 +71,7 @@ export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   if (sit.angle === 'front' && sit.size > 18 && sit.close > 5 && rng.next() < 0.3) return 'lift';
   if (sit.cover && sit.angle === 'front' && rng.next() < 0.5) return 'hipdrag'; // MA8: corners grab and swing a receiver down more than they collide
   if (sit.angle === 'front' && sit.close > 10 && sit.runSpeed > 4.5) return 'shoulder'; // a true collision, both at speed
-  return rng.next() < 0.3 ? 'low' : 'form';
+  return rng.next() < (sit.short ? 0.5 : 0.3) ? 'low' : 'form'; // OA7: a short man (under 5'10") goes at the legs more
 }
 
 /** Mark both players with the style and open a log entry (yards after contact are filled in when he's down). */

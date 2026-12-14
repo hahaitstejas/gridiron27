@@ -220,7 +220,7 @@ export class Presentation {
     if (!session.fast) {
       const big = (team, td = false) => { if (!(this.bigPlay && this.bigPlay.td && !td && this.bigPlay.t < 2)) this.bigPlay = { team, t: 0, td }; };
       if (e.type === 'touchdown' && e.team !== undefined) big(e.team, true);
-      else if (e.type === 'bigHit') { const tk = sim.players.find((q) => q.id === e.tackler); if (tk) big(tk.team); }
+      else if (e.type === 'bigHit') { const tk = sim.players.find((q) => q.id === e.tackler); if (tk) big(tk.team); this.hitSim = sim; this.hitId = e.player; }
       else if (e.type === 'result' && e.result && !e.result.touchdown) {
         const r = e.result;
         if (r.sack || r.interception) big(1 - r.offTeam);
@@ -549,6 +549,8 @@ export class Presentation {
         d.upAt = sim.ball.carrier === i ? HUDDLE_DELAY : HUDDLE_DELAY + h * h * 1.8;
         // EB10: a fresh man who made the tackle alone pops straight up half the time.
         if (p.id === sim.stats?.tackler && sim.stats.assist == null && (p.energy ?? 1) > 0.6 && h > 0.5) d.upAt = HUDDLE_DELAY * 0.4;
+        // HG5: the man who took a big hit stays down a beat longer (he hands the ball over late).
+        if (this.hitSim === sim && p.id === this.hitId) d.upAt = HUDDLE_DELAY + 1.4;
       }
     });
     // A teammate helps a downed player up (about half the time, only someone standing within 4 yds, one helper each).

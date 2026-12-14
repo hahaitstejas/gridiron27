@@ -3873,6 +3873,8 @@ function cuesD2(pose, p, sim, time) {
   }
   // DG4: a squib is a short punchy swing: less leg through, the body stays over the ball.
   if (p.anim === 'kick' && k?.type === 'kickoff' && k.style === 'squib') { pose.legs[1].hip *= 0.6; pose.lean += 0.12; }
+  // HG8: the follow-through rises with how hard he hit it (b.pow, live only).
+  else if (p.anim === 'kick' && sim.ball?.kicker === p.id && sim.ball.pow != null) pose.legs[1].hip *= 0.8 + 0.25 * Math.min(1, sim.ball.pow);
   // DG8: a gunner fighting the vise before the punt: hands swiping at the jammer's arms.
   if (live && k?.type === 'punt' && !k.launched && (p.slot === 'GL' || p.slot === 'GR') && near && nd < 1.4) {
     const c = Math.sin(time * 11 + p.id), w = 1 - nd / 1.4;

@@ -6,42 +6,32 @@ import { ZONES } from '../ai/zones.js';
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 const cache = new Map();
 
-function setup(w, h, dark = false, los = 0.64) {
+function setup(w, h, dark = false) {
   const c = document.createElement('canvas');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = w * dpr; c.height = h * dpr;
   c.style.width = w + 'px'; c.style.height = h + 'px';
   const g = c.getContext('2d');
   g.scale(dpr, dpr);
-  const sy = dark ? w / 50 : h / 34; // dark (play-call) cards: same yards across and up, ~20 yds in view
-  const losY = h * (dark ? los : 0.72);
+  const sy = h / 34;
+  const losY = h * 0.72;
   if (dark) {
-    // Play-call look (EK8, the owner's picture): near-black field, white yard lines with hash ticks, big sideways
-    // numbers, a light striped line of scrimmage and a yellow striped line to gain.
-    g.fillStyle = 'rgba(8,9,11,0.86)';
+    // Play-call style: dark field, faint yard lines with sideways numbers, gold line of scrimmage.
+    const grd = g.createLinearGradient(0, 0, 0, h);
+    // Translucent: the field and the huddle show through the play-call overlay (UPDATE 3.1 slide 3).
+    grd.addColorStop(0, 'rgba(21,25,31,0.62)'); grd.addColorStop(1, 'rgba(11,14,18,0.78)');
+    g.fillStyle = grd;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1.4;
+    g.strokeStyle = 'rgba(255,255,255,0.16)';
+    g.lineWidth = 1;
     for (let d = -10; d <= 30; d += 5) { const y = losY - d * sy; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    g.strokeStyle = 'rgba(255,255,255,0.42)'; g.lineWidth = 1;
-    for (let d = -10; d <= 30; d++) {
-      if (d % 5 === 0) continue;
-      const y = losY - d * sy;
-      g.beginPath();
-      for (const x of [w * 0.02, w * 0.4, w * 0.6, w * 0.98]) { g.moveTo(x - w * 0.012, y); g.lineTo(x + w * 0.012, y); }
-      g.stroke();
-    }
-    g.fillStyle = 'rgba(255,255,255,0.82)';
-    g.font = `700 ${Math.round(sy * 3.4)}px "Oswald", "Saira Condensed", sans-serif`;
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    g.font = `800 ${Math.round(sy * 3.2)}px "Saira Condensed", sans-serif`;
     g.textAlign = 'center';
-    for (const [d, n] of [[-5, '50'], [5, '40'], [15, '30']]) {
-      for (const x of [w * 0.11, w * 0.89]) { g.save(); g.translate(x, losY - d * sy); g.rotate(x < w / 2 ? Math.PI / 2 : -Math.PI / 2); g.fillText(n, 0, sy * 1.2); g.restore(); }
+    for (const [d, n] of [[10, '30'], [20, '20']]) {
+      for (const x of [w * 0.12, w * 0.88]) { g.save(); g.translate(x, losY - d * sy); g.rotate(x < w / 2 ? Math.PI / 2 : -Math.PI / 2); g.fillText(n, 0, sy * 1.1); g.restore(); }
     }
-    g.lineWidth = 3;
-    const stripe = (y, a, c) => { g.setLineDash([5, 4]); g.strokeStyle = a; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.lineDashOffset = 4.5; g.strokeStyle = c; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; };
-    stripe(losY - 10 * sy, 'rgba(242,214,60,0.9)', 'rgba(120,100,20,0.6)');
-    stripe(losY, 'rgba(225,228,235,0.85)', 'rgba(90,95,105,0.7)');
-    const sx = w / 50;
-    return { c, g, P: (down, lat) => [w / 2 + lat * sx, losY - down * sy], sx, sy, w, h };
+    g.strokeStyle = 'rgba(255,214,80,0.75)';
   } else {
     // Turf with yard lines.
     g.fillStyle = '#1f5a2a';
@@ -58,7 +48,6 @@ function setup(w, h, dark = false, los = 0.64) {
 }
 
 function arrow(g, pts, color, dashed = false, head = true, lw = 2) {
-  g.lineJoin = 'round';
   if (pts.length < 2) return;
   g.strokeStyle = color;
   g.fillStyle = color;
@@ -97,9 +86,6 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
   const { c, g, P } = setup(w, h, dark);
   const routes = play.routes || {};
   let ci = 0;
-  // Dark (play-call) cards: the first read red, backs blue, everyone else yellow; thicker lines.
-  const col = (s) => !dark ? ROUTE_COLORS[ci++ % ROUTE_COLORS.length] : s === play.read?.[0] ? '#ec3346' : /^(RB|FB|HB)$/.test(s) ? '#3d8bff' : '#f3e23b';
-  const LW = dark ? 3.2 : 2;
   for (const p of f.players) {
     const [x, y] = P(p.at[0], p.at[1]);
     const a = routes[p.s];
@@ -107,17 +93,17 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
       const mesh = play.run.mesh ? P(play.run.mesh[0], play.run.mesh[1]) : [x, y];
       const aim = P(play.run.aim[0], play.run.aim[1]);
       const beyond = P(play.run.aim[0] + 6, play.run.aim[1] + (play.run.aim[1] > 0 ? 1 : -1) * 1.5);
-      arrow(g, [[x, y], mesh, aim, beyond], '#ff4d4d', play.run.style === 'pitch', true, LW);
+      arrow(g, [[x, y], mesh, aim, beyond], '#ff4d4d', play.run.style === 'pitch');
     } else if (a && ROUTES[a.replace(/_(l|r)$/, '')]) {
       const tpl = ROUTES[a.replace(/_(l|r)$/, '')];
       const side = a.endsWith('_l') ? -1 : a.endsWith('_r') ? 1 : Math.abs(p.at[1]) < 0.5 ? 1 : Math.sign(p.at[1]);
       const pts = [[x, y], ...tpl.pts.map(([d, o]) => P(p.at[0] + d, p.at[1] + o * side))];
       if (tpl.option) {
         // Option route: stem plus a three-way fork.
-        const cl = col(p.s);
+        const col = ROUTE_COLORS[ci++ % ROUTE_COLORS.length];
         const [sd] = tpl.pts[0];
-        arrow(g, pts, cl, false, true, LW);
-        for (const [dd, ll] of [[-0.5, 3.5], [-1.3, 0.01], [0.5, -4]]) arrow(g, [pts[1], P(p.at[0] + sd + dd, p.at[1] + ll * side)], cl, ll === 0.01, true, LW);
+        arrow(g, pts, col);
+        for (const [dd, ll] of [[-0.5, 3.5], [-1.3, 0.01], [0.5, -4]]) arrow(g, [pts[1], P(p.at[0] + sd + dd, p.at[1] + ll * side)], col, ll === 0.01);
         continue;
       }
       if (tpl.end === 'continue' && tpl.pts.length) {
@@ -126,7 +112,7 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
         const L = Math.hypot(d2 - d1, o2 - o1) || 1;
         pts.push(P(p.at[0] + d2 + ((d2 - d1) / L) * 5, p.at[1] + (o2 + ((o2 - o1) / L) * 5) * side));
       }
-      arrow(g, pts, col(p.s), false, true, LW);
+      arrow(g, pts, ROUTE_COLORS[ci++ % ROUTE_COLORS.length]);
     } else if (!OL.has(p.s) && p.s !== 'QB' && play.routes) {
       tBlock(g, x, y);
     } else if (OL.has(p.s) && play.type) tBlock(g, x, y);
@@ -135,13 +121,6 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
   // Players on top.
   for (const p of f.players) {
     const [x, y] = P(p.at[0], p.at[1]);
-    if (dark && !OL.has(p.s)) {
-      // Skill players: a small white x (the QB a dot), linemen white blocks, as in the picture.
-      g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 2.2; g.beginPath();
-      if (p.s === 'QB') { g.arc(x, y, 3.6, 0, Math.PI * 2); g.fill(); }
-      else { g.moveTo(x - 3.5, y - 3.5); g.lineTo(x + 3.5, y + 3.5); g.moveTo(x + 3.5, y - 3.5); g.lineTo(x - 3.5, y + 3.5); g.stroke(); }
-      continue;
-    }
     g.fillStyle = OL.has(p.s) ? '#d8dde6' : p.s === 'QB' ? '#ffffff' : '#ffffff';
     g.strokeStyle = '#0b1530';
     g.lineWidth = 1.5;
@@ -159,7 +138,7 @@ export function defenseArt(play, w = 210, h = 120, dark = false, pressure = fals
   const key = `d:${play.id || play.formation}:${w}x${h}:${dark}${pressure ? ':p' : ''}`;
   if (cache.has(key)) return cloneCanvas(cache.get(key));
   const f = getDefFormation(play.formation);
-  const { c, g, P, sx, sy } = setup(w, h, dark, 0.84); // defense: the deep shells in view
+  const { c, g, P, sx, sy } = setup(w, h, dark);
   const assign = play.assign || {};
   for (const p of f.players) {
     const [x, y] = P(p.at[0], p.at[1]);

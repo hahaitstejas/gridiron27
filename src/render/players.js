@@ -2087,7 +2087,7 @@ function headsetGeometry() {
   const mic = new THREE.SphereGeometry(0.011, 8, 6).translate(b.x, b.y, b.z);
   return mergeGeometries([cup(0.109), cup(-0.109), band, boom, mic].map((g) => g.toNonIndexed()));
 }
-const CAP = { y: 0.012, z: 0.012, rx: 0.1, ry: 0.094, rz: 0.134, bz: 0.118, bw: 0.088, bl: 0.09, tilt: 0.2 }; // worn up off the eyes (it sat on the nose bridge: faces read blank) // the tackler's style for this tackle (PlayerRenderer.tackleStyle): form | low | drag | shoulder
+const CAP = { y: 0.02, z: -0.014, rx: 0.1, ry: 0.097, rz: 0.156, bz: 0.144, bw: 0.088, bl: 0.09, tilt: 0.2 }; // worn up off the eyes (it sat on the nose bridge: faces read blank) // the tackler's style for this tackle (PlayerRenderer.tackleStyle): form | low | drag | shoulder
 /**
  * The wind-up before a kick (render only): the sim launches the ball the moment the kick starts, so the last steps of the
  * approach carry the kicking leg back, the plant and the arms out. Kickoff: by the distance to the ball on the tee; field

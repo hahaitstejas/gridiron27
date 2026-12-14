@@ -39,7 +39,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       const cs = c ? Math.hypot(c.vx, c.vz) : 0;
       const beaten = (q) => c && c.team !== q.team && cs > 3 && ((q.x - c.x) * c.vx + (q.z - c.z) * c.vz) / cs < -1;
       const cands = sim.players.filter((q) => q.team === p.team && q.state !== 'down')
-        .map((q) => ({ q, d: Math.hypot(q.x - at.x, q.z - at.z) + (q.engagement ? 3 : 0) + (beaten(q) ? 3 : 0) })).sort((a, c) => a.d - c.d);
+        .map((q) => ({ q, d: Math.hypot(q.x - at.x, q.z - at.z) + (q.engagement ? 3 : 0) + (beaten(q) ? 3 : 0) + (q.state === 'stumble' ? 3 : 0) })).sort((a, c) => a.d - c.d);
       const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
       if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
     }

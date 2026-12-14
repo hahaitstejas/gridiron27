@@ -1039,6 +1039,7 @@ function passCallout(e) {
     const ang = sim.teamDir(p.team) > 0 ? 0 : Math.PI;
     for (const q of sim.players) if (q !== p && q.team === p.team && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 14 && q.id !== sim.ball.carrier) renderer.players.gesture(q.id, 'point', sim, 0.25 + (q.id % 4) * 0.08, 1.3, ang);
   }
+  if (e.type === 'interception') { const qb = sim.players.find(q => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'hands', sim, 0.6, 1.4); } // KF4: the passer's hands go to his helmet
   if (!prefs.resultText) return; // Settings → Play result text (default Off: a broadcast has no arcade callouts)
   const recent = hud.calloutAt && performance.now() - hud.calloutAt < 900;
   if (e.type === 'catch') { hud.callout('CAUGHT', who, '#3ddc84'); renderer.players.flash(e.player, col(p)); }

@@ -373,11 +373,12 @@ function resolveCatch(sim, reach, late = false) {
   const rc = offC[0];
   const r = rc.p;
   let contest = 0;
+  const up = b.catchType === 'aggressive' && r.id === b.intended ? 2 : 0; // KG5: Y = he goes up early, worth 2 inches on a high ball
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down') continue;
     const dd = Math.hypot(d.x - r.x, d.z - r.z);
     // GC8: on a high ball the traffic counts 12% more per inch the defender is taller (less if shorter), up to 4 inches.
-    const tall = b.y > 1.9 ? 1 + clamp(((d.height || 2.06) - (r.height || 2.06)) * 36, -4, 4) * 0.12 : 1;
+    const tall = b.y > 1.9 ? 1 + clamp(((d.height || 2.06) - (r.height || 2.06)) * 36 - up, -4, 4) * 0.12 : 1;
     if (dd < 2) contest += (2 - dd) * 0.13 * (sim.R(d, 'coverage') / 80) * tall;
   }
   // Catch types: aggressive halves the effect of traffic, run-after-catch makes it worse, possession is surer when clean.

@@ -5223,6 +5223,10 @@ function kickCues3(pose, p, sim, time) {
       pointArm(pose, lx >= 0 ? 1 : 0, lx * 3, 0.1, Math.max(0.4, lz * 3), 0.1, w); pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, -rel)) * w;
     }
   }
+  if (p.id === k.kickerId && k.launched && sim.ball.state === 'air' && p.anim !== 'kick') { // KF6: the kicker's eyes stay on the ball in flight
+    const b = sim.ball, d = Math.hypot(b.x - p.x, b.z - p.z) + 0.5;
+    pose.head -= Math.min(0.9, Math.atan2(b.y - 1.7, d)) * 0.8; pose.headYaw = (pose.headYaw || 0) + Math.max(-0.8, Math.min(0.8, wrapA(Math.atan2(b.z - p.z, b.x - p.x) - p.facing))) * 0.6;
+  }
   if (p.slot === 'LS' && k.launched && p.team === sim.offIdx && (k.type === 'punt' || k.type === 'fg')) { // BD10: after the snap he looks up and sets to block
     const w = smooth01(0, 0.25, (sim.t || 0) - (k.launchT ?? 0)); pose.head -= 0.3 * w; pose.lean -= 0.1 * w; for (const a of pose.arms) { lerpTo(a, 'pitch', 0.9, w); lerpTo(a, 'elbow', 0.7, w); lerpTo(a, 'out', 0.35, w); }
   }

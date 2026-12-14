@@ -975,7 +975,9 @@ export class PlaySim {
         const near = Math.hypot(q.x - p.x, q.z - p.z) < 4 ? 0.2 : 1;
         // A QB crossing the line is in front of the zone defenders' eyes (they were reading him): quick reaction.
         const qbRun = how === 'scramble' ? (q.task?.type !== 'man' ? 0.3 : 0.75) : 1;
-        q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * (how === 'handoff' ? 1.3 : 1) };
+        // HA9 / IA2: a zone defender already playing the ball (breaking on the throw, rallying to it) is moving at the catch: quicker read.
+        const onBall = how === 'catch' && q.task?.type === 'ball' && q.task.prev?.type === 'zone' ? (q.task.rally ? 0.8 : 0.6) : 1;
+        q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (how === 'handoff' ? 1.3 : 1) };
         // Kick coverage keeps its lanes while closing so the returner can't find a seam.
         if (this.kick && q.team === this.offIdx) q.task.lane = (q.alignZ - this.ballZ) * 0.35;
       }
@@ -1259,5 +1261,6 @@ export function reactionDelay(sim, p) {
   const ag = p.team === sim.defIdx ? sim.defAdj?.aggr : null;
   if (ag) d *= ag === 'aggressive' ? 0.78 : 1.15;
   if (p.task?.type === 'zone') d *= 0.8; // HA5: zone eyes are on the QB, they see the release
+  else if (p.task?.type === 'man') d *= 1.3; // IA10: a man defender's eyes are on his receiver, he finds the ball late
   return Math.max(0.08, d);
 }

@@ -711,7 +711,7 @@ function playBall(sim, p) {
   const b = sim.ball;
   if (b.state !== 'air' || !b.target) {
     const prev = p.task.prev;
-    p.task = sim.ballLiveRun ? { type: 'pursue', at: sim.t + (p.task.rally ? 0 : 0.2) } : prev || { type: 'zone', zone: 'hook_middle' };
+    p.task = sim.ballLiveRun ? { type: 'pursue', at: sim.t + 0.2 } : prev || { type: 'zone', zone: 'hook_middle' };
     return;
   }
   const qb = sim.players[b.thrower];

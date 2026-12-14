@@ -24,7 +24,7 @@ export const MOVES = {
 export function startMove(sim, p, type, dir = 0) {
   const m = MOVES[type];
   if (!m || p.move || (p.wrap && type !== 'spin') || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
-  p.move = { type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing };
+  p.move = { type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing, n: type === 'juke' ? (p.jukes = (p.jukes || 0) + 1) : 1 };
   // A sliding runner gives himself up: the ball is spotted where the slide begins.
   if (type === 'slide' && sim.ball.state === 'held' && sim.ball.carrier === p.id) p.slideSpot = sim.carrierBallPos(p);
   p.anim = type;
@@ -254,7 +254,7 @@ export function attemptTackle(sim, d, c, air) {
   let bigHit = false, stiff = false;
   const brokenBy = c.move?.type;
   // A juke only helps once he's cut (planted in front of a tackler he's a sitting duck).
-  if (moveActive(c, 'juke') && front > -0.1 && c.move.t >= 0.1) p *= (1 - (0.22 + sim.R(c, 'agility') * 0.0025) + sim.R(d, 'awareness') * 0.001) * (c.move.timed ? 0.85 : c.move.late ? 1.1 : 1);
+  if (moveActive(c, 'juke') && front > -0.1 && c.move.t >= 0.1) p *= (1 - (0.22 + sim.R(c, 'agility') * 0.0025) * Math.max(0.4, 1 - 0.2 * (c.move.n - 1)) /* LB7: the third juke on a play fools nobody */ + sim.R(d, 'awareness') * 0.001) * (c.move.timed ? 0.85 : c.move.late ? 1.1 : 1);
   else if (moveActive(c, 'spin') && front > -0.4) p *= 1 - (0.15 + sim.R(c, 'agility') * 0.0025);
   else if (moveActive(c, 'stiffarm') && front > -0.3) {
     stiff = true;

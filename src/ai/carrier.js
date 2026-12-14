@@ -79,11 +79,12 @@ export function carrierAI(sim, p, dt) {
     // GB9: only a back with the vision (AWR 72+) sees the backside lane open.
     if (n >= 3 && Math.abs(sum) >= n * 0.7 && fast >= n * 0.5 && sim.R(p, 'awareness') >= 72) cutSide = Math.sign(sum);
   }
+  const fwdW = 50 - p.x * td < 5 ? 2.2 : 1.4; // LB9: inside the 5 he lowers his shoulder for the goal line instead of dancing
   let bestA = base, bestS = -1e9, keepS = -1e9;
   for (const a0 of ANGLES) {
     const a = base + a0;
     const dx = Math.cos(a), dz = Math.sin(a);
-    let s = Math.cos(a0) * 1.4;
+    let s = Math.cos(a0) * fwdW;
     for (const r of [1.5, 3.5, 6.5]) {
       const px = p.x + dx * r, pz = p.z + dz * r;
       let md = 99;

@@ -8,7 +8,7 @@ await pg.addInitScript(() => { localStorage.setItem('g27.settings', JSON.stringi
 await pg.goto('http://localhost:5173/?auto&speed=2&q=1&seed=' + (process.env.SEED || 5)); await pg.waitForFunction(() => window.__g27?.session, null, { timeout: 60000 });
 await pg.evaluate(() => {
   const g = __g27, r = g.renderer, P = r.players; r.draw = () => {}; r.adapt = () => {};
-  const M = (window.__m = { n: 0, hit: {}, ex: [] }); const orig = r.drawSim.bind(r); let lf = -1;
+  const M = (window.__m = { n: 0, hit: {}, ex: [], c: {} }); const orig = r.drawSim.bind(r); let lf = -1;
   r.drawSim = (sim, alpha, time, session) => {
     orig(sim, alpha, time, session);
     if (P.frameNo === lf) return; lf = P.frameNo;
@@ -16,7 +16,7 @@ await pg.evaluate(() => {
     for (let i = 0; i < Math.min(22, sim.players.length); i++) {
       const ft = P._ft?.[i], jt = P._jt?.[i]; if (!ft || !jt) continue; M.n++;
       const hip = jt[0][1], hi = Math.max(ft[0][1], ft[1][1]);
-      if (hi > hip + 0.2) { const p = ps[i] || sim.players[i]; const k = p.anim; M.hit[k] = (M.hit[k] || 0) + 1; if (M.ex.length < 25) M.ex.push([k, +(p.animT || 0).toFixed(2), p.state, +(hi - hip).toFixed(2), +hip.toFixed(2), g.app, sim.state]); }
+      if (hi > hip + 0.2) { const p = ps[i] || sim.players[i]; const k = p.anim; M.hit[k] = (M.hit[k] || 0) + 1; if ((M.c[k] = (M.c[k] || 0) + 1) <= 6) M.ex.push([k, +(p.animT || 0).toFixed(2), p.state, +(hi - hip).toFixed(2), +hip.toFixed(2), p.fallDir ? +p.fallDir.fwd.toFixed(2) : null, p.tstyle || '', g.app, sim.state]); }
     }
   };
 });

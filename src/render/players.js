@@ -84,6 +84,11 @@ function paintNumberAtlas(tex, fontId) {
   tex.needsUpdate = true;
 }
 
+// Face down, a thigh swung back past flat (rootPitch - hip > lim) or a shin folded up behind it put his feet in the air.
+function flatLegs(pose, lim) {
+  for (const l of pose.legs) { l.hip = Math.max(l.hip, pose.rootPitch - lim); l.knee = Math.min(l.knee, Math.max(0, lim + 0.25 - pose.rootPitch + l.hip)); }
+}
+
 export class PlayerRenderer {
   constructor(scene, envMap = null) {
     this.scene = scene;
@@ -1506,6 +1511,9 @@ export class PlayerRenderer {
       TMP[kn] = Math.max(0, Math.min(2.6, TMP[kn]));
     }
     unpackPose(TMP, pose);
+    // the leg kick must not stand a lying man's legs up in the air (face down: behind him; on his back: over him)
+    if (st.w > 0 && pose.rootPitch > 0.6) flatLegs(pose, 1.45);
+    else if (st.w > 0 && pose.rootPitch < -0.6) for (const l of pose.legs) l.hip = Math.min(l.hip, 2.2 + pose.rootPitch);
   }
 
   /** The runner a tackler is wrapping: the nearest opponent going down within 2.2 yd (the carrier, usually). */
@@ -2775,7 +2783,7 @@ function computePose(p, time, sim) {
       if (back) {
         pose.arms[0].pitch = pose.arms[1].pitch = 1.2 + 1.2 * e; pose.arms[0].elbow = pose.arms[1].elbow = 0.6;
         pose.arms[0].out = pose.arms[1].out = 0.4 + e * 0.5;
-        pose.legs[0].hip = 0.9 * e + 0.2; pose.legs[1].hip = 0.5 * e + 0.1; pose.legs[0].knee = 0.9 + 0.5 * e; pose.legs[1].knee = 0.6 + 0.4 * e;
+        pose.legs[0].hip = 0.6 * e + 0.15; pose.legs[1].hip = 0.35 * e + 0.1; pose.legs[0].knee = 0.9 + 0.5 * e; pose.legs[1].knee = 0.6 + 0.4 * e;
         pose.head = 0.45;
       } else {
         // free arm (left unless the ball is in the left arm) reaches down and forward to catch himself
@@ -2797,7 +2805,7 @@ function computePose(p, time, sim) {
         pose.arms.forEach((q, a) => { if (pose.carryArm !== 2 && pose.carryArm !== a) { q.out += 0.5 * y; q.pitch += 0.3 * y; } }); // the ball arm keeps its cradle
       }
       pose.twist += -im.right * 0.7 * snap;
-      pose.legs[0].hip += 0.55 * snap; pose.legs[1].hip -= 0.45 * snap;
+      if (!back) { pose.legs[0].hip += 0.55 * snap; pose.legs[1].hip -= 0.45 * snap; } // on his back that kick stood the legs straight up
       pose.rootY += (0.04 + 0.34 * im.power) * air * (im.style === 'low' ? 0.5 : 1);
       if (im.style === 'low' && !back) {
         const tr = Math.min(1, tt / 0.3);
@@ -2823,6 +2831,7 @@ function computePose(p, time, sim) {
         pose.lean += 0.75 * y; pose.head += 0.3 * y; pose.twist *= 1 - y;
         pose.arms.forEach((q, a) => { if (pose.carryArm !== 2 && pose.carryArm !== a) { q.pitch += 0.8 * y; q.out += 0.4 * y; } });
       }
+      if (!back) flatLegs(pose, 1.45);
       break;
     }
     case 'tackle': {
@@ -2882,6 +2891,8 @@ function computePose(p, time, sim) {
       // Lying out on the pile his legs trail behind him: face down, a bent knee stood his shins up in the air.
       const prone = Math.max(0, Math.min(1, (pose.rootPitch - 0.85) / 0.45));
       for (const l of pose.legs) if (l.knee > 0.5) l.knee += (0.5 - l.knee) * prone;
+      // face down, a thigh swung back past flat (rootPitch - hip > 1.5) put his feet in the air: keep thigh and shin near the turf
+      flatLegs(pose, 1.35);
       break;
     }
     case 'down': {

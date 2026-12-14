@@ -446,7 +446,7 @@ export function updateSpecial(sim, dt, input) {
       // Approach and kick off the tee.
       // Approach right away; kick once at the ball and the meter is set.
       if (sim.t > 0.3) {
-        const d = seek(kicker, b.x - sim.dir * 0.4, b.z, 0.75, ready ? 0.05 : 1.2);
+        const d = seek(kicker, b.x - sim.dir * 0.4, b.z, sim.offPlay.kick === 'squib' ? 0.6 : 0.75, ready ? 0.05 : 1.2); // IH7: a softer approach for a squib
         kicker.face = { x: b.x + sim.dir * 10, z: b.z };
         if (ready && d < 0.5) { kicker.anim = 'kick'; kicker.animT = 0; launchKick(sim, kicker, params()); }
       } else stop(kicker);

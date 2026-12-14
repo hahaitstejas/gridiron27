@@ -752,7 +752,7 @@ export class PlaySim {
     for (const p of this.players) {
       if (p.state !== 'active') continue;
       // II6: a man laying out at it (a dive, X) reaches it from farther and gets his body on it more often.
-      const dv = p.move?.type === 'tackle_dive' || p.move?.type === 'dive', d = Math.hypot(p.x - b.x, p.z - b.z) - (dv ? 0.55 : 0);
+      const dv = p.move?.type === 'tackle_dive' || p.move?.type === 'dive' || (this.kick?.blocked && p.task?.type === 'hold_kick'), /* IH8: the holder falls on a blocked kick */ d = Math.hypot(p.x - b.x, p.z - b.z) - (dv ? 0.55 : 0);
       if (d < bd) { bd = d; best = p; dove = dv; }
     }
     if (best && this.rng.next() < 0.18 + this.R(best, 'awareness') * 0.002 + (dove ? 0.35 : 0)) {

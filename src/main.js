@@ -1766,6 +1766,8 @@ function frameBody(now) {
       const r = sim.players[session.twoPlayer ? sim.controlled[sim.defIdx] ?? -1 : sim.controlledId];
       if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8 }; camPhase = 'return'; }
     }
+    // JG9: a human's return run: the shot leads him by his speed upfield (up to 4 yds), so he sees the lanes coming
+    if (humanReturn && phase === 'return' && sim.ball.state === 'held') { const c = sim.players[sim.ball.carrier]; if (c) focus = { ...focus, lead: Math.max(0, Math.min(4, -c.vx * sim.dir * 0.4)) }; }
     // Kickoffs / punts (Dec 2026, E4 / E5): a high camera behind the kicking team that follows the ball, then drops behind the returner
     // (eased in camera.js). Not for a human returner (his own camera above), 2-player (one shared camera), watched snaps or replays.
     if (kickOn && !humanReturn && !session.twoPlayer && !session.watching && renderer.rig.mode === 'broadcast'

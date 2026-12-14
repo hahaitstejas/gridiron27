@@ -195,6 +195,7 @@ export class CameraRig {
           back *= 1 - 0.12 * rz; height *= 1 - 0.16 * rz;
         }
         // AF6: a long count at the line eases the shot in a touch (up to 8% closer after ~4 s set).
+        if (phase === 'return' && focus.lead) ahead += focus.lead;
         if (phase === 'presnap' && focus.count > 0) { const c = Math.min(1, focus.count / 4); back *= 1 - 0.08 * c; height *= 1 - 0.05 * c; }
         // A pass in the air (the reference clips): the shot turns toward where it's going and comes down and in as it arrives, so
         // the catch is already framed the way the run after it will be.

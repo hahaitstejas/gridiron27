@@ -114,7 +114,7 @@ export class Gait {
 
     // ---- gait phase: one full cycle = two steps; the distance covered drives it ----
     // DD7: a big back getting going (behind the line, still under 6 yd/s) takes short choppy steps; long strides once through.
-    const L = stepLen(sp) * (p.task?.type === 'carrier' && (p.bulk || 0) > 0.4 && sp < 6 ? 0.78 : 1), duty = sp > 0.35 ? dutyOf(sp) : 1;
+    const L = stepLen(sp) * (p.task?.type === 'carrier' && (p.bulk || 0) > 0.4 && sp < 6 ? 0.78 : 1), duty = sp > 0.35 ? Math.min(dutyOf(sp), 0.9 / (2 * L)) : 1; // HG1: stance travel kept inside the leg's reach (a longer one dragged the planted foot)
     const cycleT = sp > 0.35 ? (2 * L) / sp : 1;
     if (sp > 0.35) g.ph = (g.ph + dt / cycleT) % 1;
     // Motion capture for running: arms, torso, head and the bob come from the clip at this phase (legs: the IK below,

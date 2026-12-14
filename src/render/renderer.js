@@ -258,6 +258,7 @@ export class GameRenderer {
         w.ang = ang; w.x = p.x; w.z = p.z;
       } else if (d >= 10) { w.x = p.x; w.z = p.z; w.ang = 0; }
       if (down && !w.down) st.wearTurf(p.x, p.z, 0.45, 0.07 * goal, 0.5);
+      if (p.anim === 'toetap') st.wearTurf(p.x, p.z, 0.16, 0.05, 0.45); // PG4: the dragged toes scuff the turf at the sideline
       w.down = down;
     }
   }

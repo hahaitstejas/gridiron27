@@ -908,6 +908,12 @@ export class GameRenderer {
     const k = snap ? 1 : 1 - Math.exp(-dt * 6);
     f.x += (focus.x - f.x) * k; f.y += (focus.y - f.y) * k; f.z += (focus.z - f.z) * k;
     cam.position.set(f.x + Math.cos(yaw) * Math.cos(pitch) * dist, f.y + Math.sin(pitch) * dist, f.z + Math.sin(yaw) * Math.cos(pitch) * dist);
+    // the orbit used to pass through bodies (a helmet filling the frame): rise over anyone within 1.7 yd of the lens
+    let lift = 0;
+    const da = this.players.drawnAt, fr = this.players.frameNo;
+    if (da) for (const a of da) if (a && fr - a.frame < 3) lift = Math.max(lift, (3.8 - cam.position.y) * THREE.MathUtils.clamp((1.7 - Math.hypot(a.x - cam.position.x, a.z - cam.position.z)) / 0.7, 0, 1));
+    this._rLift = snap ? lift : (this._rLift || 0) + (lift - (this._rLift || 0)) * (1 - Math.exp(-dt * (lift > (this._rLift || 0) ? 10 : 2)));
+    cam.position.y += this._rLift;
     cam.lookAt(f.x, f.y, f.z);
     this._ca = true; // S9
     this.draw(cam);

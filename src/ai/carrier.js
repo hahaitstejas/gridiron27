@@ -64,6 +64,11 @@ export function carrierAI(sim, p, dt) {
   const pastSticks = fx === null || fx === undefined || (p.x - fx) * td >= 0.3;
   const needSticks = (sim.down || 0) >= 3 && !pastSticks;
   const out = sim.cfg.clockOut && ours && !needSticks && ahead < 7;
+  // NB4: a yard short of the sticks on 3rd / 4th with a tackler right in front: no dancing, pads down and straight at the marker.
+  if (ours && needSticks && (fx - p.x) * td < 1.5 && opp.some((d) => !d.engagement && (d.x - p.x) * td > 0 && Math.hypot(d.x - p.x, d.z - p.z) < 2.5)) {
+    seek(p, p.x + td * 3, p.z, 1, 0.1);
+    return;
+  }
   const side = Math.sign(p.z) || 1;
   const outK = out ? (closest < 4.5 ? 1.0 : Math.abs(p.z) > 18 ? 0.35 : 0) : 0;
   // Protecting a lead late: stay in bounds so the clock keeps running.

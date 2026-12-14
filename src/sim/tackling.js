@@ -318,7 +318,7 @@ export function attemptTackle(sim, d, c, air) {
       // DB6: he carries on past the runner along the line he committed to (not left standing in front of him).
       const ds = Math.max(2, Math.min(5, dSpeed)); d.vx = -rx * ds; d.vz = -rz * ds;
     }
-    c.speedCap = Math.min(c.speedCap, 0.8);
+    c.speedCap = Math.min(c.speedCap, 0.88 - 0.16 * Math.max(0, front)); // IC9: a square hit he ran through costs more speed than a glancing one
     c.recoverAt = sim.t + 0.35;
     // A6: a glancing arm tackle he ran through (no move of his own) knocks him off balance: he lurches away from the hit and
     // touches the turf with a hand, then carries on (render: 'stagger'; the speed cap above is the only gameplay effect).

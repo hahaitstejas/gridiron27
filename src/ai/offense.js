@@ -489,7 +489,8 @@ function runBlock(sim, p) {
     const w = sim.toWorld(Math.max(2, sim.toLocal(p.x, p.z).down + 2), play.run?.aim?.[1] ?? 0);
     seek(p, w.x, w.z, 0.9, 0.5);
   } else {
-    const w = sim.toWorld(3, sim.toLocal(p.x, p.z).lat + side);
+    const c = sim.carrier(), cl = c && c.team === p.team && sim.toLocal(c.x, c.z); // OD7: trail the run downfield, don't stand at 3 yds
+    const w = cl && cl.down > 3 ? sim.toWorld(cl.down - 2, cl.lat) : sim.toWorld(3, sim.toLocal(p.x, p.z).lat + side);
     seek(p, w.x, w.z, 0.6, 1);
   }
 }

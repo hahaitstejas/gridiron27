@@ -1212,6 +1212,10 @@ function onSessionEvent(e) {
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
   if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
+  if (e.type === 'touchdown' && session?.sim?.kick && e.team !== session.sim.offIdx && !session.fast) { // OI7: a return touchdown: the cover team can only watch
+    const sm = session.sim;
+    for (const q of sm.players) if (q.team === sm.offIdx && q.state === 'active' && sm.players[sm.kick.kickerId] !== q) renderer.players.gesture(q.id, 'dismay', sm, 0.5 + (q.id % 5) * 0.1, 1.4);
+  }
   if ((e.type === 'fieldGoal' || e.type === 'fgMiss') && session?.sim?.kick && !session.fast) { // M10: the kicker's reaction (render only)
     const sm = session.sim, kk = sm.players[sm.kick.kickerId];
     if (kk && kk.state === 'active') {

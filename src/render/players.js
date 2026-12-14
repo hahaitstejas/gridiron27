@@ -1231,7 +1231,7 @@ export class PlayerRenderer {
     for (let s = 0; s < 2; s++) {
       const side = s === 0 ? -1 : 1;
       const l = pose.legs[s];
-      fixLimb(l, FLOOR_LEG, (q) => legLow(root, side, q, B, w, pose.crouch, this.sole), -Math.min(0, this._torsoLow)); // same for a leg
+      if (this._torsoLow < B.thigh + B.shin * 0.6) fixLimb(l, FLOOR_LEG, (q) => legLow(root, side, q, B, w, pose.crouch, this.sole), -Math.min(0, this._torsoLow)); // same for a leg (hips high = upright: groundFeet keeps his soles on the turf)
       const hip = cl(root).multiply(trans(side * B.hipX * w, B.hipH + pose.crouch, 0)).multiply(rotX(-l.hip)).multiply(rotZ(side * (l.out || 0)));
       const kz = B.kneeZ ?? 0; // the new model's knee / ankle sit behind the hip joint: bend where its mesh bends
       const knee = cl(hip).multiply(trans(0, -B.thigh, kz)).multiply(rotX(l.knee));

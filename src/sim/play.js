@@ -657,8 +657,10 @@ export class PlaySim {
       for (const p of this.players) {
         if (p.engagement) { p.engagement = null; }
         if (p.state === 'tackled' || p.state === 'down') { p.vx *= 0.8; p.vz *= 0.8; p.x += p.vx * dt; p.z += p.vz * dt; continue; }
-        p.desired.x *= 0.9; p.desired.z *= 0.9;
-        if (this.deadT > 0.6) { p.desired.x = 0; p.desired.z = 0; }
+        // JA1: a runner who went out of bounds carries on toward the bench, slowing over a second
+        const oob = this.result?.outOfBounds && p.id === this.result.carrierId && this.deadT < 1.1;
+        p.desired.x *= oob ? 0.975 : 0.9; p.desired.z *= oob ? 0.975 : 0.9;
+        if (this.deadT > 0.6 && !oob) { p.desired.x = 0; p.desired.z = 0; }
         integrate(p, dt);
       }
       this.engagements.length = 0;

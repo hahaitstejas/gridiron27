@@ -102,6 +102,8 @@ function release(sim, qb, rec, kind, lead, place = null) {
     // DF9: rolling one way and throwing back across his body to the other side: the ball floats and sails.
     const acrossBody = Math.abs(qb.vz) > 3 && qb.vz * (tz - qb.z) < 0 && Math.abs(tz - qb.z) > 5;
     if (acrossBody) sd *= 1.35;
+    // ID9: every QB here throws right-handed: rolling to his left he has to turn his shoulders back, so it is a touch less accurate.
+    if (sim.toLocal(qb.x + qb.vx, qb.z + qb.vz).lat - sim.toLocal(qb.x, qb.z).lat < -2.5) sd *= 1.15;
     // Hit as he throws: a wounded duck.
     const duck = pressure > 0.85 && rng.next() < 0.35;
     if (duck) sd *= 2.2;

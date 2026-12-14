@@ -712,7 +712,7 @@ export class PlaySim {
           const turnA = this.rng.range(-0.7, 0.7), c = Math.cos(turnA), sn = Math.sin(turnA);
           const k = this.rng.range(0.45, 0.8);
           [b.vx, b.vz] = [(b.vx * c - b.vz * sn) * k, (b.vx * sn + b.vz * c) * k];
-          b.vy = Math.abs(b.vy) * this.rng.range(0.2, 0.6) * (1 - 0.25 * Math.min(1, this.slick)); // GF1: wet / snowy turf deadens the hop
+          b.vy = Math.abs(b.vy) * this.rng.range(0.2, 0.6) * (1 - 0.25 * Math.min(1, this.slick)) * (this.surface === 'turf' && !this.slick ? 1.15 : 1); // GF1: wet / snowy turf deadens the hop; KE1: dry carpet pops it up more
           b.hop = Math.abs(turnA) > 0.35; // EE4 (look only): a sharp turn is a point hop, it tumbles faster on screen
         } else { const f = this.slick ? 0.95 : this.surface === 'turf' ? 0.935 : 0.92; b.vy = 0; /* HF1: a loose ball skids on wet grass and slick turf */ b.vx *= f; b.vz *= f; }
       }

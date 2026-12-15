@@ -112,8 +112,11 @@ function release(sim, qb, rec, kind, lead, place = null) {
     // Wind: deep balls wander and drift with it.
     const wv = Math.hypot(sim.wind.x, sim.wind.z);
     sd *= 1 + wv * 0.025 * Math.min(2, dist / 25);
+    const fwd0 = (tx - qb.x) * sim.dir;
     tx += rng.gauss(0, sd) + sim.wind.x * T * 0.1;
     tz += rng.gauss(0, sd) + sim.wind.z * T * 0.1;
+    // TF9: scatter never turns a forward throw into one that goes backwards (a wild short throw stays a forward pass)
+    if (fwd0 > 0 && (tx - qb.x) * sim.dir < Math.min(fwd0, 0.5)) tx = qb.x + Math.min(fwd0, 0.5) * sim.dir;
     // Arm strength limit.
     const maxD = maxThrowDist(thp);
     const d2 = Math.hypot(tx - qb.x, tz - qb.z);

@@ -728,7 +728,11 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
   come out: per second 5% in the clear + 2.2·(closeness)² with the nearest free defender inside 6 yds (~60%/s at 3 yds).
 - Catch timing (Dec 15, the owner; Settings → Catch timing, `prefs.catchTiming`, default Off, never online): `cfg.catchTiming` makes the
   catch button's timing the skill (passing.js: pressed in the last 0.2 s before the ball arrives +0.10, 0.2-0.45 s +0.04, earlier -0.06;
-  `catchTiming` event → top-right pill PERFECT / GOOD TIMING / TOO EARLY). Off: the old +0.04 for a press in the last 0.5 s.
+  `catchTiming` event). Off: the old +0.04 for a press in the last 0.5 s.
+  UB8 (the owner's reference clip): hud.js `#catchmeter` over the human's receiver from `CM_SPAN` 0.45 s before the ball arrives: yellow
+  (0.45-0.2 = good) | green (< 0.2 = perfect) | red (a `CM_LATE` 0.07 s tail), a white needle sweeping to the arrival; a press fills the
+  bar with its zone, it fades 0.6 s after the ball comes down; the air icon hides meanwhile. Film: scratchpad cmfilm.mjs (CPU game, sets
+  `cfg.catchTiming` / `humanTeam` mid-flight and fakes the press).
 - Pocket feel (Y8, main.js `pocketRumble`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
   free rusher closes inside 2.5 yd.
 - Passing: hold LB (high) / LT (low) while throwing (`b.place`: harder for defenders to play, -5% catch, no YAC);

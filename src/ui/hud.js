@@ -6,6 +6,8 @@ import { KEY_HELP } from '../input/keyboard.js';
 import { logoDataURL } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { downText, yardLineText, clockText } from '../game/match.js';
+import { clamp } from '../core/math.js';
+const CM_SPAN = 0.45, CM_LATE = 0.07; // UB8: the catch bar shows from 0.45 s before the ball arrives (the 'good' grade) to a 0.07 s late tail
 import { METER } from '../sim/kicking.js';
 import { TRAITS } from '../data/traits.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -160,6 +162,7 @@ export class Hud {
       <div id="noise" class="hidden"></div><div id="milestone" class="hidden"></div>
       <div id="replay" class="hidden"><div class="rp-badge">REPLAY</div><div class="rp-bar"><div class="rp-fill"></div></div><div class="rp-help"></div></div>
       <div id="celwheel" class="hidden"></div>
+      <div id="catchmeter" class="hidden"><div class="cm-bar"><i class="cm-y"></i><i class="cm-g"></i><i class="cm-r"></i><div class="cm-needle"></div></div></div>
       <div id="pushmeter" class="hidden"><div class="pm-bar"><div class="pm-needle"></div></div><div class="pm-label"><b class="btn A">A</b> Snap in the green</div></div>
       <div id="kickmeter" class="hidden"><svg class="km-arc" viewBox="-24 -124 214 152"><defs><linearGradient id="kmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${JL + JR}" y2="${-JR - JV}"><stop offset="0" stop-color="#173a86"/><stop offset="0.45" stop-color="#2468d8"/><stop offset="0.8" stop-color="#22c8e8"/><stop offset="1" stop-color="#3ff2c4"/></linearGradient></defs>
         <path class="km-track" d="${J}"/><path class="km-fill" d="${J}" stroke="url(#kmg)"/><path class="km-cap" d="${J}" pathLength="100"/>
@@ -327,7 +330,7 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -990,13 +993,30 @@ export class Hud {
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).
     const airTo = sim && !two && sim.humanTeam === sim.offIdx && sim.ball.state === 'air' && sim.ball.kind !== 'pitch' ? sim.ball.intended : -1;
     for (const [btn, elx] of Object.entries(this.icons)) {
-      const id = iconSet?.[btn], air = airTo >= 0 && id === airTo;
+      const id = iconSet?.[btn], air = airTo >= 0 && id === airTo && !this._cm; // the catch bar takes its place
       elx.classList.toggle('air', air);
       if (!(showIcons || air) || id === undefined) { elx.style.display = 'none'; continue; }
       const p = sim.players[id];
       const s = renderer.project(p.x, p.height + 0.25, p.z);
       elx.style.display = s.visible ? 'flex' : 'none';
       elx.style.transform = `translate(${s.x - 14}px, ${s.y - 30}px)`;
+    }
+    // UB8: catch-timing bar over the human's receiver (Settings → Catch timing), the reference: yellow | green | red, the needle
+    // sweeping to the ball's arrival; a press fills the bar with the zone it hit, then it fades. Zones match passing.js grades.
+    const cmEl = this.$('catchmeter'), b = sim?.ball;
+    if (sim?.cfg.catchTiming && b.state === 'air' && b.intended >= 0 && b.kind !== 'pitch' && b.kind !== 'throwaway' && sim.humanTeam === sim.offIdx) {
+      const left = b.T - b.t, early = b.ctAt != null ? b.T - b.ctAt : null;
+      if (left < CM_SPAN) this._cm = { id: b.intended, x: 1 - (left + CM_LATE) / (CM_SPAN + CM_LATE), fill: early == null ? null : early < 0.2 ? 'g' : early < 0.45 ? 'y' : 'r', fade: 0 };
+    } else if (this._cm && !this._cm.fade) this._cm.fade = performance.now();
+    const cm = this._cm, cmA = cm ? (cm.fade ? 1 - (performance.now() - cm.fade) / 600 : 1) : 0;
+    if (cmA <= 0) this._cm = null;
+    const cmP = cmA > 0 && sim?.players[cm.id], cmS = cmP && renderer.project(cmP.x, cmP.height + 0.55, cmP.z);
+    cmEl.classList.toggle('hidden', !cmS?.visible);
+    if (cmS?.visible) {
+      cmEl.style.transform = `translate(${Math.round(cmS.x)}px, ${Math.round(cmS.y)}px) translate(-50%, -100%)`;
+      cmEl.style.opacity = cmA;
+      cmEl.dataset.fill = cm.fill || '';
+      cmEl.querySelector('.cm-needle').style.left = `${clamp(cm.x, 0, 1) * 100}%`;
     }
     // Tush push timing bar.
     const pm = this.$('pushmeter');

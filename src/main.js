@@ -1245,7 +1245,6 @@ function onSessionEvent(e) {
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
   else if (e.type === 'handoff') carrierStat(e);
-  else if (e.type === 'catchTiming') hud.pill(e.grade === 'perfect' ? 'PERFECT TIMING' : e.grade === 'good' ? 'GOOD TIMING' : 'TOO EARLY', '', e.grade === 'early' ? '#e04a3a' : '#2fbf5a', 1100);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');

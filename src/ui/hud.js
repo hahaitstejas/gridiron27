@@ -710,7 +710,7 @@ export class Hud {
     const bl = session.sim?.ball;
     const ct = bl && bl.state === 'air' ? (bl.catchType || (bl.pickT ? 'pick' : null)) : null;
     if (ct && ct !== this._ct) {
-      const P = { aggressive: ['AGGRESSIVE CATCH!', 'Y', '#e0a01a'], rac: ['RUN AFTER CATCH!', 'X', '#2a7bff'], possession: ['POSSESSION CATCH!', 'B', '#2fbf5a'], pick: ['GOING FOR THE PICK!', 'Y', '#e04a3a'] }[ct];
+      const P = { aggressive: ['AGGRESSIVE CATCH!', 'Y', '#e0a01a'], rac: ['RUN AFTER CATCH!', 'X', '#2a7bff'], possession: ['POSSESSION CATCH!', 'A', '#2fbf5a'], spectacular: ['SPECTACULAR CATCH!', 'LB', '#c050e0'], pick: ['GOING FOR THE PICK!', 'Y', '#e04a3a'] }[ct];
       if (P) this.pill(P[0], P[1], P[2]);
     }
     this._ct = ct;

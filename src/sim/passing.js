@@ -421,7 +421,12 @@ function resolveCatch(sim, reach, late = false) {
   contest -= sure;
   let pCatch = 0.50 + sim.R(r, 'catching') * 0.0036 - contest - clamp((rc.d - 0.8) * 0.15, 0, 0.15);
   if (b.kind === 'bullet' && b.T < 0.45) pCatch -= 0.05;
-  if (ct && b.T - (b.ctAt ?? -9) < 0.5) pCatch += 0.04; // II2: a catch button pressed right as it arrives
+  const early = b.T - (b.ctAt ?? -9); // how long before the ball arrived the catch button went down
+  if (sim.cfg.catchTiming && ct) { // Settings → Catch timing: the press itself is the skill
+    const g = early < 0.2 ? 'perfect' : early < 0.45 ? 'good' : 'early';
+    pCatch += g === 'perfect' ? 0.1 : g === 'good' ? 0.04 : -0.06;
+    sim.emit('catchTiming', { player: r.id, grade: g });
+  } else if (ct && early < 0.5) pCatch += 0.04; // II2: a catch button pressed right as it arrives
   if (late) pCatch -= 0.15;
   if (rc.dive) pCatch -= 0.16 - sim.R(r, 'catching') * 0.0006; // a diving grab
   if (b.tipped) pCatch -= 0.2;

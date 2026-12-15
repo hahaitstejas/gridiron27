@@ -1116,7 +1116,7 @@ export class PlayerRenderer {
         pose.legs[0].hip += drive; pose.legs[1].hip -= drive; pose.legs[0].out = pose.legs[1].out = 0.22; // staggered, feet driving
         pose.twist += (inside ? -1 : 1) * 0.08 * w;
       }
-      f += angDiff(Math.atan2(oz - z, ox - x), f) * 0.8;
+      f += angDiff(Math.atan2(oz - z, ox - x), f) * Math.min(0.8, 0.05 + (p.animT || 0) * 4); // squares up over ~0.2 s (a snap turn swung the hands a yard in one frame)
     }
     if (!official) defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time);
     if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)

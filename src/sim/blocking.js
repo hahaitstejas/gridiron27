@@ -242,7 +242,7 @@ function updateEngagement(sim, e, dt) {
   if (pass && !sim.kick && !e.ctr && e.t > 0.75 && (b.slot === 'LT' || b.slot === 'RT') && !e.helpers.length && !sim.isHumanControlled(d)) {
     e.ctr = true;
     const edge = sim.R(d, 'speed') - sim.R(b, 'agility') - 18;
-    if (edge > 0 && rng.next() < Math.min(0.12, edge * 0.008)) { sim.emit('counterInside', { d: d.id, b: b.id }); shed(sim, e, gx, gz, 'spin'); return; }
+    if (edge > 0 && rng.next() < Math.min(0.12, edge * 0.008) * (1 - rushTired(d) * 3)) { rushSpend(sim, d); sim.emit('counterInside', { d: d.id, b: b.id }); shed(sim, e, gx, gz, 'spin'); return; }
   }
   if (e.t > 0.5 && rng.next() < rate * dt) shed(sim, e, gx, gz);
 }
@@ -282,6 +282,16 @@ export const RUSH_MOVES = {
   disengage: { atk: (s, d) => s.R(d, 'blockShed') * 0.7 + s.R(d, 'strength') * 0.3, def: (s, b) => Math.max(s.R(b, 'runBlock'), s.R(b, 'passBlock')) * 0.7 + s.R(b, 'strength') * 0.3 },
 };
 
+// Rush stamina: every move costs energy (less for a great rusher, `rushSpent` is charged again in fatigue.js after the play),
+// and a winded rusher's moves land less often (nothing below 0.75 energy is free; fresh = unchanged).
+export function rushSpend(sim, d) {
+  const cost = 0.006 + 0.014 * clamp((95 - sim.R(d, 'passRush')) / 45, 0, 1);
+  d.energy = Math.max(0, (d.energy ?? 1) - cost);
+  d.rushSpent = (d.rushSpent || 0) + cost;
+  return cost;
+}
+export const rushTired = (d) => Math.max(0, 0.75 - (d.energy ?? 1)) * 0.4;
+
 export function passRushMove(sim, d, type, bonus = 0) {
   const e = d.engagement;
   // AI4: after a missed move a different one (the counter) comes back sooner than the same move again, and a bit better.
@@ -291,7 +301,8 @@ export function passRushMove(sim, d, type, bonus = 0) {
   const mv = RUSH_MOVES[type] || RUSH_MOVES.swim;
   const edge = mv.atk(sim, d) - mv.def(sim, e.b) + (has(d, 'edgeBender') ? 10 : 0) - (has(e.b, 'brickWall') ? 8 : 0);
   // Quick get-off (a move early in the rep) helps; each extra blocker hurts. FI6: but not before the hands are on him (the first 0.2 s of contact).
-  const p = Math.max(0.12, Math.min(0.85, 0.2 + edge * 0.013 + (e.t < 0.2 ? -0.06 : e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) + bonus - e.helpers.length * 0.18));
+  const p = Math.max(0.12, Math.min(0.85, 0.2 + edge * 0.013 + (e.t < 0.2 ? -0.06 : e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) + bonus - e.helpers.length * 0.18 - rushTired(d)));
+  rushSpend(sim, d);
   sim.emit('rushMove', { player: d.id, kind: type });
   d.moveVis = { kind: type, t: sim.t, side: d.id % 2 ? 1 : -1, tried: true }; // render-only: the attempt shows even if it fails
   const qb = sim.bySlot(sim.offIdx, 'QB');

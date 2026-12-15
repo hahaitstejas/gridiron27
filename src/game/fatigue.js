@@ -32,6 +32,7 @@ export function applyPlayFatigue(energy, sim, duration, mult = [1, 1]) {
       const t = p.task?.type;
       if (p.id === sim.result?.carrierId || t === 'carrier') cost += 0.03;
       else if (t === 'route' || t === 'rush' || t === 'blitz' || t === 'pursue') cost += 0.006 * scale;
+      cost += p.rushSpent || 0; // pass-rush moves (blocking.js rushSpend)
       if (sim._spr?.id === p.id) cost += Math.min(0.02, sim._spr.total * 0.004); // MG1: a human who held RT all play pays for it later
       energy[team].set(p.rid, Math.max(0, energyOf(energy, team, p.rid) - cost));
     }

@@ -705,6 +705,9 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
   the blocker back, may shed), X swim, Y spin, RS↓ rip (pass rush / agility); odds from the rating contest, get-off
   bonus, double teams hurt; fail = lost ground and a longer cooldown. Holding the stick gives a little leverage.
   `npm run bot` userEdgeMoves vs userEdgeStick measures it (~16% vs ~7% sacks).
+  Rush stamina (Dec 2026): every move (and the CPU's counterInside) costs energy (`rushSpend`: 0.006 for PRS 95+ up to 0.02 at
+  PRS 50, added to the play's fatigue cost via `p.rushSpent`); below 0.75 energy moves land less often (`rushTired`, -0.1 at 0.5,
+  -0.3 at 0). tests/rushStamina.test.js.
 - Catch types (ball in the air to the user's receiver, `b.catchType`): Y aggressive (traffic ×0.55, no run after), X run after
   catch (traffic ×1.35, full speed after), B possession (+6% clean, feet in at the sideline). Defense: Y = go for the pick
   (`b.pickT`: big INT bonus, fewer swats). `npm run bot` smartTapAggressive / RAC / Possession.

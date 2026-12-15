@@ -138,7 +138,7 @@ export class CameraRig {
           // Kickoffs / punts (Dec 2026, E4 / E5): high behind the kicking team, rising as the ball goes up and following its flight;
           // when a returner has it live the camera drops and swings (eased ~0.8 s) behind him, facing upfield like the carry shot.
           const kc = focus.kc, kd = kc.kd;
-          this._kr = Math.max(0, Math.min(1, (this._kr || 0) + (kc.run ? dt : -dt) * 1.25));
+          this._kr = Math.max(0, Math.min(1, (this._kr || 0) + (kc.run ? dt : -dt) * 2.2)); // ~0.45 s to the returner once the ball is away
           const e = this._kr * this._kr * (3 - 2 * this._kr), z0 = this.zoom;
           // A: behind the kicker
           const ay = Math.min(1, (focus.y || 0) / 25);
@@ -217,8 +217,8 @@ export class CameraRig {
       this.pos.copy(p);
       this.look.copy(l);
     } else {
-      const k = 1 - Math.exp(-dt * (shot ? (shot.close >= 0.6 ? 4 : 2.2) : phase === 'presnap' ? 3 : 4.2));
-      const kl = 1 - Math.exp(-dt * (shotEase ? 2.5 : 6));
+      const k = 1 - Math.exp(-dt * (shot ? (shot.close >= 0.6 ? 4 : 2.2) : focus?.fast ? 8 : phase === 'presnap' ? 3 : 4.2)); // fast: a human returner's shot once the kick is away
+      const kl = 1 - Math.exp(-dt * (shotEase ? 2.5 : focus?.fast ? 10 : 6));
       this.pos.lerp(p, k);
       this.look.lerp(l, kl);
     }

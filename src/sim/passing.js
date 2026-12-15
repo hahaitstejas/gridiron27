@@ -490,7 +490,7 @@ function resolveCatch(sim, reach, late = false) {
     r.anim = r.toeTap ? 'toetap' : 'catch'; r.animT = 0;
     sim.emit('catch', { player: r.id, contested: contest > 0.15 });
     // Securing the catch costs a step, more so in traffic: gives defenders a chance to close.
-    r.speedCap = contest > 0.15 ? 0.5 : 0.66;
+    r.speedCap = contest > 0.15 ? 0.5 : contest < 0.05 && Math.hypot(r.vx, r.vz) > 6 ? 0.74 : 0.66; // TB4: a clean catch at speed stays in stride
     r.recoverAt = sim.t + 0.42;
     // Going up or down for the ball costs the run after the catch.
     if (b.place) { r.speedCap = Math.min(r.speedCap, b.place === 'low' ? 0.35 : 0.45); r.recoverAt = sim.t + 0.6; }

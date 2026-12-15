@@ -890,7 +890,13 @@ export class PlayerRenderer {
     let f = p.pfacing + angDiff(p.facing, p.pfacing) * alpha;
     { // TG1: a blocker squaring up to his man turns at most 9 rad/s on screen (the sim turns him at once; at speed the hands popped)
       const fp = (this._fPrev ||= [])[i] ||= { sim: null, f: 0, fr: -9 };
-      if (!official && p.anim === 'block' && fp.sim === sim && fp.fr === (this.frameNo || 0) - 1) { const d = angDiff(f, fp.f), m = 9 * Math.max(dt, 1 / 120); if (Math.abs(d) > m) f = fp.f + Math.sign(d) * m; }
+      // TC7: running fast the other way from his facing (a deep zone bail, a receiver under a deep ball): the body turns to the run
+      // (anim.js only says 'run' then); turns ease at 11 rad/s for 0.35 s after, so the flip back isn't a pop either.
+      const sp = Math.hypot(p.vx || 0, p.vz || 0), vh = Math.atan2(p.vz || 0, p.vx || 0);
+      if (!official && p.anim === 'run' && sp > 5.5 && Math.abs(angDiff(vh, f)) > 1.2) { f = vh; fp.ovT = 0.35; } // the gait already turns the head toward the ball
+      else { fp.ovT = Math.max(0, (fp.ovT || 0) - dt); }
+      const lim = p.anim === 'block' ? 9 : fp.ovT > 0 ? 11 : 0;
+      if (!official && lim && fp.sim === sim && fp.fr === (this.frameNo || 0) - 1) { const d = angDiff(f, fp.f), m = lim * Math.max(dt, 1 / 120); if (Math.abs(d) > m) f = fp.f + Math.sign(d) * m; }
       fp.sim = sim; fp.f = f; fp.fr = this.frameNo || 0;
     }
     // Contact: a tackler wraps the runner he hits and stays with him to the ground: he closes to wrap distance during
@@ -1226,8 +1232,13 @@ export class PlayerRenderer {
           if (p.anim === 'playsheet') { // square to his face, between the hand and the mouth
             _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.17))); _shM.extractRotation(hg);
             _shP.lerp(_shH, 0.4);
-            _shX.setFromMatrixColumn(hg, 2).normalize(); // then in front of the whole hand, fingertips too, along his facing: at the hand's depth it cut through his fingers
-            const dd = _shX.dot(_shH.copy(hd[1]).sub(_shP)) + 0.11; if (dd > 0) _shP.addScaledVector(_shX, Math.min(0.16, dd));
+            // Beside the hand, not over it: the sheet's outer edge in his fingers (at the hand's depth, its edge 1.5 cm into the hand),
+            // the sheet itself over his mouth. Over the hand the open fingers either poked through it or it floated off them.
+            _shH.copy(hd[1]).sub(_shP);
+            _shX.setFromMatrixColumn(hg, 2).normalize(); _shP.addScaledVector(_shX, _shX.dot(_shH));
+            _shX.setFromMatrixColumn(hg, 0).normalize();
+            const hx = _shX.dot(_shH), sx = _shX.dot(_shH.copy(hd[1]).sub(_shUp.setFromMatrixPosition(hg))) >= 0 ? 1 : -1;
+            _shP.addScaledVector(_shX, hx - sx * 0.147);
           } else { // reading: turned to his eyes, from the hand toward the other hand
             _shH.setFromMatrixPosition(hg); _shUp.set(Math.cos(p.facing), 0, Math.sin(p.facing)); _shM.lookAt(_shP, _shH, _shUp); _shX.setFromMatrixColumn(_shM, 0); // up = his facing: with up = Y and his eyes above the sheet the basis was degenerate
             _shP.addScaledVector(_shX, _shX.dot(_shH.copy(hd[0]).sub(_shP)) < 0 ? -0.13 : 0.13);
@@ -4501,7 +4512,9 @@ function offensePost(pose, p, sim, time) {
   const st = cueState(p, time), b = sim.ball, dt = st.dt || 0;
   const holder = b && b.state === 'held' && b.carrier === p.id;
   // --- K3 scramble
-  const scr = isScrambling(p, sim);
+  // The free arm points in short bursts (~1 s in 3), not held out the whole scramble.
+  // Only while he can still throw (behind the line; past it he just runs, ball tucked).
+  const scr = isScrambling(p, sim) && !sim.qbCrossed && (p.x - sim.losX) * (sim.dir || 1) < -0.5 && Math.sin(time * 2.1 + p.id * 1.3) > 0.35;
   st.scr += ((scr ? 1 : 0) - st.scr) * Math.min(1, dt * 8);
   if (st.scr > 0.02) {
     const free = st.arm === 0 ? 1 : 0, fs = free ? 1 : -1;

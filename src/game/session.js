@@ -458,7 +458,7 @@ export class GameSession {
     if (this.lock !== null) this.lockOn(this.sim);
     else if (this.userLock) { // LS twice at the line: stay on that player every snap he's on the field
       const me = this.sim.players.find((p) => p.rid === this.userLock.rid && p.team === this.userLock.team);
-      if (me && !this.sim.isKick) { this.sim.lockId = me.id; this.sim.withHuman(me.team, () => { this.sim.controlledId = me.id; }); }
+      if (me && !this.sim.isKick && me.slot !== 'QB') { this.sim.lockId = me.id; this.sim.withHuman(me.team, () => { this.sim.controlledId = me.id; }); }
     }
     if (this.drill) drillControl(this.sim, this.drill);
     // Return schemes (kickoffs: wall left / middle / right; punts: block / return / safe). The CPU picks by situation;
@@ -812,7 +812,7 @@ export class GameSession {
     } else mh[team] = 0;
     if (f.pressed.LS && this.lock === null && !this.twoPlayer) {
       const lc = (this._lsClick ||= [-9, -9]);
-      if (this.presnapT - lc[team] < 0.45 && p) {
+      if (this.presnapT - lc[team] < 0.45 && p && (p.slot !== 'QB' || this.userLock)) { // never lock the QB: a handoff would leave you on him
         lc[team] = -9;
         this.userLock = this.userLock?.rid === p.rid ? null : { team, rid: p.rid };
         sim.lockId = this.userLock ? p.id : -1;
@@ -952,7 +952,9 @@ export class GameSession {
         }
       }
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.isKick) this.presnapControls(team, f, dt);
-      const lineup = this.fast || sim.isKick ? 0 : LINEUP_T; // players still running to the line: wait for them
+      // holdSnap (main.js): a camera cut-away is still on screen (a face close-up, the huddle push-in...): nobody snaps into it.
+      const hold = !!this.holdSnap && !this.fast;
+      const lineup = hold ? Infinity : this.fast || sim.isKick ? 0 : LINEUP_T; // players still running to the line: wait for them
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
       if (sim.offPlay.push && !sim.isKick && this.calls(off) && this.isHuman(off)) {
@@ -963,7 +965,7 @@ export class GameSession {
       // the accuracy on the way back down, and that last press (or the needle running out) snaps the ball; the kick follows.
       if (sim.isKick && sim.meter && this.calls(off) && this.isHuman(off)) {
         const m = sim.meter;
-        if (offIn?.pressed.A) { if (m.phase === 'idle') { m.phase = 'power'; m.t = 0; m.value = 0; } else meterPress(m); }
+        if (offIn?.pressed.A && !(hold && m.phase === 'idle')) { if (m.phase === 'idle') { m.phase = 'power'; m.t = 0; m.value = 0; } else meterPress(m); }
         if (m.phase === 'power' || m.phase === 'accuracy') updateMeter(m, dt);
         if (m.phase === 'done') { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       } else if (offIn?.pressed.A && this.presnapT >= lineup && this.calls(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
@@ -980,7 +982,7 @@ export class GameSession {
         if (this.rng.next() < 0.7) sim.creep = true;
       }
       // CPU offense snaps after a short beat at the line (instantly in fast mode).
-      if (!humanOff && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { this.cpuAudible(); this.snap(); return; }
+      if (!humanOff && !hold && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { this.cpuAudible(); this.snap(); return; }
       sim.tick(dt, input);
       return;
     }

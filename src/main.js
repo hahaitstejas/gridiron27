@@ -872,6 +872,7 @@ function cutsOk() {
     && (session.humanTeams?.length || session.humanTeam !== null);
 }
 let timeoutN = 0;
+let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
 let fgAlt = null, fgAltN = 0, huddleFor = null, walkCut = null; // AP2 / AP4 / AP8 cut-aways
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
@@ -984,6 +985,7 @@ function bugNote(e) {
   if (e.type === 'iced') return hud.note('ICING THE KICKER', e.team);
   if (e.type === 'hardCount') return e.result === 'none' ? hud.note('HARD COUNT', off, 1.8) : null;
   if (e.type === 'motion') return hud.note('MOTION', off, 2);
+  if (e.type === 'playerLock') return hud.note(e.on ? 'PLAYER LOCK ON' : 'PLAYER LOCK OFF', off, 2);
   const team = e.type === 'hotRoute' || e.side === 'offense' ? off : def;
   if (session.twoPlayer) return hud.note(team === off ? 'OFFENSE ADJUSTS' : 'DEFENSE ADJUSTS', team);
   if (e.type === 'hotRoute' || e.play === 'Hot route') return hud.note('HOT ROUTE', team);
@@ -1211,7 +1213,7 @@ function onSessionEvent(e) {
       }
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
-  if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced'].includes(e.type)) bugNote(e);
+  if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced', 'playerLock'].includes(e.type)) bugNote(e);
   if (e.type === 'whiff' && session?.sim && !session.fast) renderer.players.gesture(e.player, 'hands', session.sim, 1.1, 1.2); // OI6: the man who laid out and missed
   if (e.type === 'touchdown' && session?.sim?.kick && e.team !== session.sim.offIdx && !session.fast) { // OI7: a return touchdown: the cover team can only watch
     const sm = session.sim;
@@ -1634,6 +1636,14 @@ function frameBody(now) {
     // Events raised between ticks (a timeout from the play-call screen, audibles, the hard count) would otherwise be
     // wiped by the next tick before anyone saw them: handle them first. Each tick's own events are cleared once read.
     for (const e of session.events.splice(0)) onSessionEvent(e);
+    // The owner: never snap while a cut-away (a face close-up, the huddle push-in, the crowd...) is on screen or the camera is
+    // still swinging back from it: the session holds the snap; a human's A at the line ends the cut at once (the next A snaps).
+    // Not online / watched games (the hold must be the same on every computer).
+    if (session.state === 'presnap' && !session.online && !session.watching && !session.fast) {
+      if (renderer.boardT > 0 && gameInput?.pressed?.A && !pcOpen) renderer.boardT = 0;
+      camSettle = renderer.boardT > 0 ? 0 : camSettle + dt;
+      session.holdSnap = camSettle < 0.45;
+    } else { session.holdSnap = false; camSettle = 9; }
     // 2 players: only the pad whose panel is open is held back (a no-huddle defense picking at the line mustn't freeze the
     // offense's snap).
     const tickInput = two ? { perTeam: true, [p1]: playcall.open ? null : f, [1 - p1]: playcall2.open ? null : input2.frame } : pcOpen ? null : gameInput;
@@ -1800,7 +1810,7 @@ function frameBody(now) {
     let camPhase = phase;
     if (humanReturn && phase === 'kick' && sim.ball.bounces === 0) {
       const r = sim.players[session.twoPlayer ? sim.controlled[sim.defIdx] ?? -1 : sim.controlledId];
-      if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8 }; camPhase = 'return'; }
+      if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8, fast: true }; camPhase = 'return'; }
     }
     // JG9: a human's return run: the shot leads him by his speed upfield (up to 4 yds), so he sees the lanes coming
     if (humanReturn && phase === 'return' && sim.ball.state === 'held') { const c = sim.players[sim.ball.carrier]; if (c) focus = { ...focus, lead: Math.max(0, Math.min(4, -c.vx * sim.dir * 0.4)) }; }
@@ -1812,8 +1822,14 @@ function frameBody(now) {
       const settle = sim.state !== 'live';
       if (rc || !settle || sim.ball.state === 'kick' || sim.ball.state === 'air' || sim.ball.state === 'held') {
         camPhase = 'kickcam';
-        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rc,
-          rx: rc ? rc.x : undefined, rz: rc ? rc.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
+        // The owner: the shot goes to the returner as soon as the ball is kicked (not after the catch): the deep man nearest the ball.
+        let rr = rc;
+        if (!rr && sim.kick?.launched && (b.state === 'kick' || b.state === 'loose') && !settle) {
+          let bd = 1e9;
+          for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
+        }
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr,
+          rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }
     }
     // Field goals and PATs (not fakes): low behind the kicker with the uprights ahead, from the line-up through the kick, like

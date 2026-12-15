@@ -43,7 +43,11 @@ export function updateAnimations(sim, dt) {
     // Backpedal when moving opposite to facing.
     const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
     const along = speed > 0.5 ? (p.vx * fx + p.vz * fz) / speed : 1;
+    // TC7: nobody backpedals / shuffles at full speed: past ~6.8 yd/s he turns and runs (the render turns the body to the run
+    // and keeps the eyes back over the shoulder); hysteresis so he doesn't flicker between the two.
+    const fast = speed > (p.anim === 'run' ? 6.0 : 6.8);
     if (speed < 0.4) setAnim(p, 'idle');
+    else if (fast) setAnim(p, 'run');
     else if (along < -0.3) setAnim(p, 'backpedal');
     else if (Math.abs(along) <= 0.3) setAnim(p, 'shuffle');
     else setAnim(p, 'run');

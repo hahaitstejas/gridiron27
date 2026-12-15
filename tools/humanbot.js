@@ -55,6 +55,7 @@ const strategies = {
 
 let holdT = 0;
 for (const [name, st] of Object.entries(strategies)) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) continue; // ONLY=<regex>: just those strategies
   const ops = listOffPlays().filter(st.plays);
   let yds = 0, n = 0, td = 0, big = 0, cmp = 0, att = 0, yac = 0, air = 0, ints = 0, sep = 0, sepN = 0;
   for (let i = 0; i < N; i++) {

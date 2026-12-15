@@ -227,6 +227,13 @@ mat4 boneMat(int b) {
   return mat4(texelFetch(boneTex, ivec2(c, gl_InstanceID + uRowOff), 0), texelFetch(boneTex, ivec2(c + 1, gl_InstanceID + uRowOff), 0),
               texelFetch(boneTex, ivec2(c + 2, gl_InstanceID + uRowOff), 0), texelFetch(boneTex, ivec2(c + 3, gl_InstanceID + uRowOff), 0));
 }
+// Coaches / officials: the neck's lighting normal comes from the padded player's shape (its base turns up into the pad tops and lit as a
+// flat pale band); a bare neck gets a round one.
+vec3 bareNeckN(vec3 p, vec3 n) {
+  if (aKind < 4.5 || aRegion < 4.5 || aRegion > 5.5 || abs(p.x) > 0.12 || p.y < 1.7 || p.y > 1.92 || uTakeIn > 0.5) return n;
+  if (texelFetch(boneTex, ivec2(${COL_FLAGS}, gl_InstanceID + uRowOff), 0).z > 0.01) return n;
+  return normalize(mix(n, normalize(vec3(p.x, 1e-4, p.z - 0.01)), smoothstep(1.92, 1.85, p.y)));
+}
 vec3 buildPos(vec3 p, vec3 nrm) {
   vec4 prm = texelFetch(boneTex, ivec2(${COL_PARAMS}, gl_InstanceID + uRowOff), 0); // width, limb, chest depth
   if (aKind < 0.5) { float pad = mix(1.0, prm.w, smoothstep(1.38, 1.56, p.y)); return vec3(p.x * prm.x * pad, p.y, p.z * prm.z); }
@@ -287,9 +294,9 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // ...and the neck's bottom ring (front 1.78, back 1.84) runs straight on down inside the shirt, so no gap shows round it
     if (bare && aRegion > 4.5 && aRegion < 5.5 && abs(p.x) < 0.1 && p.y > 1.77 && p.y < 1.92) {
       float back = smoothstep(0.03, -0.03, p.z), ring = mix(1.78, 1.84, back);
-      float w = smoothstep(ring + 0.04, ring, p.y);
+      float w = smoothstep(ring + 0.08, ring - 0.01, p.y); // a long taper (a 0.04 band stretched into a box-like step)
       q.y -= w * mix(0.1, 0.07, back);
-      q.z -= w * back * 0.035; q.x *= 1.0 + 0.2 * w; // out to the collar's back and sides
+      q.z -= w * back * 0.035; q.x *= 1.0 + 0.12 * w; // out to the collar's back and sides
     }
     if (!bare && abs(p.x) < 0.12 && p.y > 1.81 && p.y < 1.96 && p.z < 0.1) {
       float nw = smoothstep(1.815, 1.84, p.y) * smoothstep(1.95, 1.88, p.y) * smoothstep(-0.075, -0.035, p.z);
@@ -360,7 +367,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.uniforms.uTakeIn = BODY_UNIFORMS.takeIn;
   sh.uniforms.uRowOff = rowOff || { value: 0 };
   let v = VERT_HEAD + 'mat4 gSk;\n' + sh.vertexShader;
-  if (normals) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\ngSk = skinMat();\nobjectNormal = normalize(mat3(gSk) * objectNormal);');
+  if (normals) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\ngSk = skinMat();\nobjectNormal = normalize(mat3(gSk) * bareNeckN(position, objectNormal));');
   v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${normals ? '' : 'gSk = skinMat();'}\ntransformed = (gSk * vec4(buildPos(position, normal), 1.0)).xyz;\nvInst = float(gl_InstanceID + uRowOff); vRegion = aRegion; vBody = aBody; vPart = aPart; vBindY = position.y;${normals ? ' vBindN = normal; vBindX = position.x; vAOP = (modelMatrix * vec4(transformed, 1.0)).xyz;' : ''}`);
   sh.vertexShader = v;
 }
@@ -509,7 +516,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       vec4 flg = tex(${COL_FLAGS});
       // Officials' stripes by angle round the torso fan out from the neck over the shoulder tops: on the front, back and top
       // of the shirt they go by x instead (straight down the chest and over the shoulder, like the real shirt); angle on the sides.
-      if (flg.x > 0.5 && (region == 0 || region == 1)) { vec3 sn = normalize(vBindN); float a = abs(sn.x) < 0.6 || sn.y > 0.3 ? vBindX * 10.5 + 0.5 : vBody.x * 1.909; float sw = clamp((abs(fract(a) - 0.5) - 0.25) / max(fwidth(a) * 2.0, 1e-4) + 0.5, 0.0, 1.0); col *= mix(0.05, 1.0, sw); } // filtered edge: squeezed at a grazing angle they fade to grey, no shimmer
+      if (flg.x > 0.5 && (region == 0 || region == 1)) { float a = abs(vBindX) < 0.235 || vBindY > 1.56 ? vBindX * 10.5 + 0.5 : vBody.x * 1.909; /* chosen by position (a straight side-panel seam): by the normal it zigzagged over the shoulders */ float sw = clamp((abs(fract(a) - 0.5) - 0.25) / max(fwidth(a) * 2.0, 1e-4) + 0.5, 0.0, 1.0); col *= mix(0.05, 1.0, sw); } // filtered edge: squeezed at a grazing angle they fade to grey, no shimmer
       if (region == 0 && vBody.y > -0.5 && uDecals < 0.5) {
         vec4 nb = tex(${COL_NUMBER});
         vec3 ncol = tex(${COL_NUMCOL}).rgb;

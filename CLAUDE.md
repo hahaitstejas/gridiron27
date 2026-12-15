@@ -258,6 +258,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,
   gamepad button 17) calls a timeout between plays; the pause menu has Call Timeout too.
+  Clock per snap (Dec 2026, session.js `runoffBudget`, only while the clock runs): a human no-huddle burns `NO_HUDDLE_T` 12 game s
+  from the play call to the snap, a spike `SPIKE_T` 6 (`hurry = 'spike'`), a huddle 40 - the accelerated clock but never under 12
+  (`HUDDLE_2MIN_T` 22 in the two-minute drill, where the accelerated clock is suspended); real time past that counts too. CPU hurry-up
+  10-15 s, CPU spike 5-7. No-huddle line-ups skip the clap and run (presentation.js `noHuddle`). tests/tempo.test.js.
 - Injuries (`sim/injuries.js`): each successful tackle may hurt the carrier (`injuryChance`: power, big hits, age;
   rarely the tackler) when `cfg.injuryRate` > 0 (league "Injuries" slider, 0 = off, never in practice). `rollInjury`:
   ~40% out for the game, else 1–6 weeks, ~6% the season. The session collects `sim.injuries` into `session.injuries`

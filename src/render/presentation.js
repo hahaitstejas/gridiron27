@@ -341,6 +341,7 @@ export class Presentation {
     if (this.moment && mode !== 'huddle') this.moment = null;
     if (this.cel && (this.cel.t > CEL_T || (mode !== 'huddle' && sim.state === 'presnap'))) this.cel = null;
     this.hurry = !!session.hurry || (m.clock < 120 && (m.quarter === 2 || m.quarter >= 4)); // no strolling in a hurry-up
+    this.noHuddle = !!session.hurry; // no-huddle / spike: no huddle break to clap, everyone hustles straight to the line
     if (this.tossT !== null && this.tossT !== undefined) display = this.tossScene(sim, this.tossT, dt);
     else if (this.introT !== null && this.introT !== undefined) display = this.runout(sim, this.introT);
     else if (mode === 'huddle') display = this.huddle(sim, m, dir, losX, ballZ, dt);
@@ -928,7 +929,7 @@ export class Presentation {
    */
   lineup(sim, t, dt) {
     const count = [0, 0];
-    const CLAP = 0.28, END = LINEUP_T - 0.12;
+    const CLAP = this.noHuddle ? 0 : 0.28, END = LINEUP_T - 0.12;
     sim.players.forEach((p, i) => {
       const k = count[p.team]++;
       const from = this.spots.get(`${p.team}:${k}`);
@@ -951,7 +952,7 @@ export class Presentation {
       // hips); receivers / backs / DBs fix a glove on the way (one hand to the wrist, `d.glove`); linemen clap once on arriving.
       const sty = (p.id * 7 + p.number) % 6, line = p.pos === 'T' || p.pos === 'G' || p.pos === 'C' || p.pos === 'DE' || p.pos === 'DT';
       const stroll = !line && sty <= 1 && dist < 4.5 && dist > 1.2 && !this.hurry;
-      const T = Math.max(0.5, Math.min(stroll ? dist / 2.4 : dist / 6, END - t0));
+      const T = Math.max(0.5, Math.min(stroll ? dist / 2.4 : dist / (this.noHuddle ? 7.5 : 6), END - t0)); // no-huddle: a run, not a jog
       const u = Math.min(1, (t - t0) / T);
       d.glove = !line && sty >= 3 && sty <= 4 && dist > 5 && u < 1 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.6))) : 0;
       // accelerate out of the huddle over the first quarter, cruise, ease into the spot over the last (peak 1.33x the average; the

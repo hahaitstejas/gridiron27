@@ -64,6 +64,14 @@ export function carrierAI(sim, p, dt) {
   const pastSticks = fx === null || fx === undefined || (p.x - fx) * td >= 0.3;
   const needSticks = (sim.down || 0) >= 3 && !pastSticks;
   const out = sim.cfg.clockOut && ours && !needSticks && ahead < 7;
+  // Ahead / tied at the end of the game with the win guaranteed by kneels (session downShort): no touchdown that hands the
+  // ball back, he takes a knee short of the goal line.
+  const ds = ours && sim.cfg.downShort;
+  if (ds && (fx != null && (p.x - fx) * td >= 0 ? ds.fresh : ds.keep) && 50 - p.x * td < 2.5 && 50 - p.x * td > 1) {
+    p.vx = p.vz = 0; p.kneeling = true; p.anim = 'kneel'; sim.tackleCarrier(p, null, 0); p.fallT = 0.15; p.fallDir = { fwd: 0, side: 0 }; // ball stays short of the plane
+    sim.emit('downShort', { player: p.id });
+    return;
+  }
   // NB4: a yard short of the sticks on 3rd / 4th with a tackler right in front: no dancing, pads down and straight at the marker.
   if (ours && needSticks && (fx - p.x) * td < 1.5 && opp.some((d) => !d.engagement && (d.x - p.x) * td > 0 && Math.hypot(d.x - p.x, d.z - p.z) < 2.5)) {
     seek(p, p.x + td * 3, p.z, 1, 0.1);

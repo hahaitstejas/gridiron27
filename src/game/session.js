@@ -2,6 +2,9 @@ import { meterPress, updateMeter } from '../sim/kicking.js';
 import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
+// Game seconds from the whistle to the snap with a running clock (real football): a no-huddle snap ~10-15 s, a spike ~5-8 s.
+// A human's between-plays runoff never goes under these (the real time he takes at the line counts on top once they're used).
+export const NO_HUDDLE_T = 12, SPIKE_T = 6, HUDDLE_2MIN_T = 22; // HUDDLE_2MIN_T: a huddle in the two-minute drill (accelerated clock suspended)
 export const LINEUP_T = 3.2; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
 export const INJURY_T = 6.5; // trainers out to a hurt player and back off with him (presentation.js startInjury)
 export const MEASURE_T = 5.4; // a measurement (render/presentation.js measure): chains out, the referee looks, the signal, chains back
@@ -21,7 +24,7 @@ import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS,
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
-import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags } from '../ai/playcaller.js';
+import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG } from '../ai/playcaller.js';
 import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
 import { traitsOf, goalProgress } from '../data/traits.js';
@@ -276,7 +279,7 @@ export class GameSession {
     if (this.drill) { const d = drillPlays(this.drill); this.choice = { off: this.drill.pick ? null : d.off, def: d.def }; this.flushMessages(); this.emit('playcall', { human: this.humanSide }); return; }
     if (!this.calls(off)) {
       this.choice.off = chooseOffense(m, off, this.rng, this.smart);
-      this.tempoTarget = cpuTempo(m, off, this.rng);
+      this.tempoTarget = this.choice.off?.id === 'st_spike' ? SPIKE_T - 1 + this.rng.next() * 2 : cpuTempo(m, off, this.rng);
       // A human on defense gets time to look at the formation, switch players and audible (hurry-up: a quick snap).
       const hurry = this.tempoTarget < 20;
       this.cpuSnapAt = hurry ? 2.6 + this.rng.next() * 0.8 : 5 + this.rng.next() * 2.5;
@@ -382,7 +385,7 @@ export class GameSession {
     if (this.state !== 'presnap' || this.humanSide !== 'offense' || this.match.phase !== 'scrimmage' || this.sim?.isKick) return false;
     this.choice.off = getOffPlay('st_spike');
     this.rebuildPresnap();
-    this.hurry = true;
+    this.hurry = 'spike'; // truthy like a no-huddle; runoffBudget reads the spike's shorter runoff
     this.snap();
     return true;
   }
@@ -453,7 +456,9 @@ export class GameSession {
       sidelinePass: m.phase === 'scrimmage' && m.timeouts[m.possession] === 0 && ((m.quarter >= 4 && m.score[m.possession] <= m.score[1 - m.possession] && m.clock <= 150)
         || (m.quarter === 2 && m.clock <= 70 && m.yardLine >= 30)),
       // ...and the team protecting a lead late stays in bounds (keep the clock running).
-      clockIn: m.phase === 'scrimmage' && m.quarter >= 4 && m.score[m.possession] > m.score[1 - m.possession] && m.clock <= 300,
+      clockIn: m.phase === 'scrimmage' && m.score[m.possession] > m.score[1 - m.possession] && ((m.quarter >= 4 && m.clock <= 300)
+        || (m.quarter === 2 && m.inTwoMinutes && m.yardLine < 20)),
+      downShort: this.downShort(),
       lastGasp: m.phase === 'scrimmage' && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession] && m.score[1 - m.possession] - m.score[m.possession] <= 8)) && m.clock <= 6,
     });
     if (this.lock !== null) this.lockOn(this.sim);
@@ -1033,8 +1038,23 @@ export class GameSession {
   }
 
   /**
+   * Late in the 4th, ahead or tied near the goal line: going down short of it still wins (a kneel-out, or kneels and a
+   * walk-off field goal) while a touchdown would give the ball back with time left. `fresh` = true if he goes down with a
+   * new set of downs (past the sticks), `keep` = going down short of them. Checked with the clock at the snap (the play's
+   * own seconds only make it safer). Tied: only with 40+ s left (with less, scoring the touchdown is the safer win).
+   */
+  downShort() {
+    const m = this.match, off = m.possession, lead = m.score[off] - m.score[1 - off];
+    if (m.phase !== 'scrimmage' || m.quarter !== 4 || lead < 0 || m.yardLine < 80 || (lead === 0 && m.clock < 40)) return null;
+    const ok = (down) => down <= 4 && (lead > 0 ? m.clock <= kneelKill(down, m.timeouts[1 - off]) : !!drainForFG(m, off, { down, yl: 98, running: true }));
+    const r = { fresh: ok(1), keep: ok(m.down + 1) };
+    return r.fresh || r.keep ? r : null;
+  }
+
+  /**
    * Game seconds that run between the whistle and the snap while the clock is running: the CPU offense's tempo, or
-   * for a human offense the accelerated-clock runoff (0 = real time only; none when hurrying or in a two-minute drill).
+   * for a human offense the accelerated-clock runoff, at least NO_HUDDLE_T (a no-huddle NO_HUDDLE_T, a spike SPIKE_T; a huddle in the
+   * two-minute drill HUDDLE_2MIN_T); real time past it counts too.
    */
   runoffBudget() {
     const m = this.match;
@@ -1043,7 +1063,9 @@ export class GameSession {
       const t = this.tempoTarget ?? cpuTempo(m, this.offTeam, this.rng);
       return accel && t >= 25 ? Math.max(t, 40 - m.settings.accelClock) : t; // a CPU offense at its normal pace keeps to the accelerated clock too
     }
-    return this.hurry || !accel ? 0 : 40 - m.settings.accelClock;
+    if (this.hurry) return this.hurry === 'spike' ? SPIKE_T : NO_HUDDLE_T;
+    // A huddle never takes less than hustling to the line; in the two-minute drill (accelerated clock suspended) it costs a real huddle.
+    return Math.max(NO_HUDDLE_T, accel ? 40 - m.settings.accelClock : m.settings.accelClock > 0 ? HUDDLE_2MIN_T : 0);
   }
 
   realtimePresnap(dt) {

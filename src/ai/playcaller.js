@@ -88,6 +88,8 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   const q4 = m.quarter >= 4;
   // Victory formation.
   if (shouldKneel(m, team)) return getOffPlay('st_kneel');
+  const drain = drainForFG(m, team); // tied: kneel it down, then the walk-off field goal
+  if (drain) return getOffPlay(drain === 'fg' ? 'st_fg' : 'st_kneel');
   // Spike to stop the clock in a hurry.
   // Only when it helps: never on 3rd down unless it sets up a field goal, and before the half only in range of points.
   if (m.inTwoMinutes && m.clockRunning && m.timeouts[team] === 0 && m.clock < 35 && m.clock > 4) {
@@ -110,7 +112,9 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   // The clock stopped, a makeable kick that ties / wins (or ends the half with points), little time: kick it now rather
   // than risk one more play running the clock out.
   const comfy = fgDistance(m.yardLine) <= kickerMaxFG(m.teams[team], m, team, false);
-  if (!m.clockRunning && comfy && m.down >= 2 && ((q4 && lead >= -3 && lead <= 0 && m.clock <= 20) || (m.quarter === 2 && m.clock <= 12))) return getOffPlay('st_fg');
+  // With a timeout left there's time for one more play first (then the timeout): kick only when it's the last chance.
+  const early = m.timeouts[team] > 0 ? 8 : 0;
+  if (!m.clockRunning && comfy && m.down >= 2 && ((q4 && lead >= -3 && lead <= 0 && m.clock <= (early || 20)) || (m.quarter === 2 && m.clock <= (early || 12)))) return getOffPlay('st_fg');
 
   // Last play, too far for a kick, needing a touchdown: Hail Mary.
   const needTD = m.quarter === 2 ? fgDist > lastShot : q4 && lead < 0 && lead >= -8;
@@ -131,6 +135,7 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   // stay away from runs in the middle of the field that keep the clock moving.
   const drill = hurryUp(m, team);
   if (drill) run = m.timeouts[team] === 0 ? 0.02 : 0.1;
+  else if (m.quarter === 2 && m.inTwoMinutes) run = 0.7; // ahead and backed up before the half: run it, keep the clock going
   // Needing points with the clock nearly gone (no time to line up again after a tackle in bounds): throw, never run.
   if (q4 && lead > 0 && m.clock < 360) run = 0.75;
   if (q4 && lead < -8 && m.clock < 480) run *= 0.5;
@@ -191,17 +196,37 @@ function pickPlay(m, rng, want) {
 
 export function shouldKneel(m, team) {
   const lead = m.score[team] - m.score[1 - team];
-  if (lead <= 0 || m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
-  const oppTO = m.timeouts[1 - team];
-  // Snaps left before a turnover on downs, each burning ~40s, minus opponent timeouts.
-  // Snaps left before a turnover on downs: each kneel takes ~2 s and the play clock runs ~40 s before the next one,
-  // unless the opponent stops it with a timeout. A 4th-down kneel hands the ball over, so it only works when that
-  // snap ends the game (or the half).
-  const snaps = 5 - m.down;
-  const killable = snaps * 2 + Math.max(0, snaps - 1 - oppTO) * 38;
-  if (m.quarter >= 4 && m.clock <= killable) return true;
+  if (m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
+  // End of the half deep in its own end (any score): nothing to gain, a turnover to lose.
+  if (m.quarter === 2 && m.clock <= 40 && m.yardLine < 25 && (m.down < 4 || m.clock <= 2)) return true;
+  if (lead <= 0) return false;
+  if (m.quarter >= 4 && m.clock <= kneelKill(m.down, m.timeouts[1 - team])) return true;
   if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2)) return true;
   return false;
+}
+
+/**
+ * Seconds a lead can surely kneel off from `down`: each kneel takes ~2 s and the play clock runs ~38 s before the next one
+ * unless the opponent stops it with a timeout. A 4th-down kneel hands the ball over, so it only counts when it ends the game.
+ */
+export function kneelKill(down, oppTO) {
+  const snaps = 5 - down;
+  return snaps * 2 + Math.max(0, snaps - 1 - oppTO) * 38;
+}
+
+/**
+ * Tied late in the 4th with a chip-shot field goal: kneel the clock down and kick it as the last play of the game.
+ * Returns 'kneel' | 'fg' while that plan works (the kneels before 4th down plus the play clocks the defense can't stop
+ * take the clock down to ~3 s), else null. `o` overrides the state (session: the spot a runner could go down at).
+ */
+export function drainForFG(m, team, o = {}) {
+  const { down = m.down, yl = m.yardLine, running = m.clockRunning, clock = m.clock } = o;
+  if (m.quarter !== 4 || m.phase !== 'scrimmage' || m.score[team] !== m.score[1 - team]) return null;
+  const k = 4 - down; // kneels before the kick (each loses ~2 yds)
+  if (fgDistance(yl) + 2 * k > Math.min(38, kickerMaxFG(m.teams[team], m, team))) return null;
+  const run = running ? 37 : 0; // play clock before the next snap
+  if (clock - 3 > run + k * 2 + Math.max(0, k - m.timeouts[1 - team]) * 37) return null;
+  return k === 0 || clock <= run + 4 ? 'fg' : 'kneel';
 }
 
 /**
@@ -307,7 +332,11 @@ export function defenseForSpecial(offPlay) {
 export function cpuTempo(m, team, rng) {
   const lead = m.score[team] - m.score[1 - team];
   if (m.phase === 'scrimmage' && m.possession === team && shouldKneel(m, team)) return 39.5; // victory formation: let the play clock run all the way down
-  if (hurryUp(m, team) && (m.quarter !== 2 || lead <= 0)) return 8 + rng.next() * 6; // hurry-up
+  const drain = m.phase === 'scrimmage' && m.possession === team ? drainForFG(m, team) : null;
+  if (drain === 'kneel') return 39.5;
+  if (drain === 'fg') return Math.min(39.5, Math.max(0, m.clock - 3)); // snap the walk-off kick with ~3 s left
+  if (hurryUp(m, team) && (m.quarter !== 2 || lead <= 0)) return 10 + rng.next() * 5; // hurry-up: 10-15 s whistle to snap
+  if (m.quarter === 2 && m.inTwoMinutes && !hurryUp(m, team)) return 37 + rng.next() * 2; // not driving before the half: no hurry
   if (m.quarter >= 4 && m.clock < 480 && lead < -8) return 14 + rng.next() * 6; // down two scores: quicker before the two-minute warning
   if (m.quarter >= 4 && lead > 0 && m.clock < 360) return 37 + rng.next() * 2; // milk the clock
   return 31 + rng.next() * 7; // pro offenses snap with a few seconds left on the 40-second clock
@@ -330,7 +359,7 @@ export function wantsIce(m, defTeam, kickTeam) {
  *  - offense: trailing / tied late in the 4th (tied: only past its own 30, deep in its own end it plays for overtime), or
  *    driving before the half (past its own 40, or past its 25 with 30+ s left); never when ahead,
  *  - defense: only while trailing / tied in the 4th (to get the ball back), or before the half when the other team is backed
- *    up in its own end (a punt could give us a shot); never when ahead.
+ *    up in its own end and not kneeling (a punt could give us a shot); never when ahead.
  */
 export function cpuTimeout(m, team) {
   if (m.timeouts[team] <= 0 || !m.clockRunning || m.over || m.phase !== 'scrimmage') return false;
@@ -348,5 +377,5 @@ export function cpuTimeout(m, team) {
     return m.yardLine >= 40 || (m.yardLine >= 25 && m.clock >= 30);
   }
   if (q4) return lead <= 0;
-  return lead <= 7 && m.yardLine < 30 && m.clock < 60;
+  return lead <= 0 && m.yardLine < 30 && m.clock < 60 && !shouldKneel(m, 1 - team); // never when ahead, or vs a kneel
 }

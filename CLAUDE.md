@@ -961,10 +961,10 @@ bent at the waist, arms locked low around his hips, legs trailing). ~25% of tack
 
 ### Carry and pass camera (Dec 2026, the owner's reference clips gameplay1-8)
 main.js `carrySim`: once a scrimmage carrier who isn't the passer is 0.5+ yd past the line, the broadcast camera's phase is `carry`
-(camera.js): it eases (~0.8 s, `_carryK`) from the live framing down to 7.8 back / 3.7 up / 48 deg behind him and swings with his path
-(`rig.yaw`, up to 0.62 rad off the attack direction, weighted by speed, eased at 1.5/s), so a run to the sideline is seen along his line;
+(camera.js): it eases (~0.8 s, `_carryK`) from the live framing down to 7.8 back / 3.7 up / 48 deg behind him, nearly straight
+downfield (`rig.yaw` capped at `YAW_MAX` 0.12 rad: Dec 15, the owner: the camera zooms but never swings; it used to swing 0.62);
 after the whistle (`settle`) it holds on the pile and pushes in. Passes: `focus.air` { k = flight progress, ang = QB to target angle } turns
-the broadcast shot toward the target (up to 0.45 rad) and brings it down / in over the last half of the flight. The breakaway chase still
+the broadcast shot a touch toward the target (YAW_MAX 0.12 rad) and brings it down / in over the last half of the flight. The breakaway chase still
 takes over in the open field. Film: a scratchpad script screenshotting a speed-1 CPU game.
 
 ### Limp limbs (render-only ragdoll stand-in)
@@ -1433,8 +1433,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   (hemi) is lower and the rim stronger in `TIME_LOOKS`; the turf has floodlight pools from the eight tower banks (`uPool`, stadium
   `setPool`, `pool` per time: day 0.15, dusk 0.6, night 1) and a stronger mowing sheen; night fog is a lighter haze over the bowl.
 - Breakaway camera (Dec 2026, HANDOFF step 4): a scrimmage ball carrier 12+ yds past the line with nobody within 6 yds in front
-  (main.js `breakaway`, side kept in `breakSide`) turns the broadcast camera (only that mode) into a low chase shot from the side
-  (camera.js phase 'breakaway': 9 back, 6.5 to the side (the field side when he is within 13 of a sideline), 2.6 up, 50 deg) until the play is over; `sim.camDir` stays, so the stick
+  (main.js `breakaway`, side kept in `breakSide`) turns the broadcast camera (only that mode) into a low chase shot straight behind him
+  (camera.js phase 'breakaway': straight behind him, 8.5 back, 3.4 up, 50 deg; Dec 15: no more side-on shot) until the play is over; `sim.camDir` stays, so the stick
   doesn't change. Film: `node tools/shots/breakaway-cam.mjs <dir>`.
   Speed check (`node tools/breakaway.mjs`, measured before changing anything; nothing changed): top speed 3.5 + SPD x 0.0718
   (SPD 56 7.5, 90 10.0, 99 10.6 yd/s), the carrier runs at 95% of it with the ball (play.js) and ~92% in the open. Open-field

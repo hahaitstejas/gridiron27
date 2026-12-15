@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
 // Camera rig with smoothed follow. Modes: broadcast (behind the offense), endzone, sky, follow.
+// Dec 15 (the owner): the game camera stays nearly straight down the field (it zooms, it doesn't swing); 0.62 rad swings looked like a spin.
+const YAW_MAX = 0.12;
+
 export class CameraRig {
   constructor(aspect) {
     this.camera = new THREE.PerspectiveCamera(54, aspect, 0.3, 2500);
@@ -128,9 +131,10 @@ export class CameraRig {
           // A runner in the open (main.js `breakaway`): a low chase shot from one side (the field side when he's near a sideline), about 9 yds behind and 6 to
           // the side, just over helmet height, looking a little ahead of him, so the pursuit behind him is in frame and you
           // can see whether he pulls away.
-          const side = focus.side || 1, bd = focus.dir || dir; // returns pass their own direction
-          p.set(focus.x - bd * 9, 2.6, Math.max(-25.5, Math.min(25.5, focus.z + side * 6.5)));
-          l.set(focus.x + bd * 4, 1.0, focus.z * 0.9);
+          // Dec 15 (the owner: "camera angles should be relatively straight all the time but can zoom"): straight behind him, not side-on.
+          const bd = focus.dir || dir; // returns pass their own direction
+          p.set(focus.x - bd * 8.5 * this.zoom, 3.4 * this.zoom, focus.z);
+          l.set(focus.x + bd * 5, 1.0, focus.z);
           fov = 50;
           break;
         }
@@ -148,7 +152,7 @@ export class CameraRig {
           const sp = Math.hypot(kc.vx || 0, kc.vz || 0), w = Math.min(1, Math.max(0, (sp - 1.5) / 4));
           let want = sp > 0.5 ? Math.atan2(kc.vz, kc.vx * -kd) : this.yaw;
           if (Math.abs(want) > Math.PI / 2) want = Math.sign(want) * (Math.PI - Math.abs(want)) * 0.5;
-          want = Math.max(-0.62, Math.min(0.62, want)) * w + this.yaw * (1 - w);
+          want = Math.max(-YAW_MAX, Math.min(YAW_MAX, want)) * w + this.yaw * (1 - w);
           this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (kc.settle ? 0.6 : 1.5)));
           const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 7.4 : 7.8) * z0, ru = (kc.settle ? 4.4 : 3.7) * z0;
           const rx = (kc.rx ?? focus.x), rz = (kc.rz ?? focus.z);
@@ -165,7 +169,7 @@ export class CameraRig {
           const sp = Math.hypot(focus.vx || 0, focus.vz || 0), w = Math.min(1, Math.max(0, (sp - 1.5) / 4));
           let want = sp > 0.5 ? Math.atan2(focus.vz, focus.vx * dir) : this.yaw;
           if (Math.abs(want) > Math.PI / 2) want = Math.sign(want) * (Math.PI - Math.abs(want)) * 0.5; // running back: keep facing upfield
-          want = Math.max(-0.62, Math.min(0.62, want)) * w + this.yaw * (1 - w);
+          want = Math.max(-YAW_MAX, Math.min(YAW_MAX, want)) * w + this.yaw * (1 - w);
           this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (focus.settle ? 0.6 : 1.5)));
           const fx = dir * Math.cos(this.yaw), fzz = Math.sin(this.yaw), c = focus.settle ? 1 : 0;
           this._carryK = Math.min(1, (this._carryK || 0) + dt * 1.2); // ease from the snap framing over ~0.8 s
@@ -204,7 +208,7 @@ export class CameraRig {
           const a = Math.min(1, Math.max(0, (focus.air.k - 0.45) / 0.55));
           const pin = focus.air.deep ? 0.35 : 1; // AP7: deep balls stay wider so the receiver and the deep defender are both in view
           back -= 4.2 * a * pin; height -= 2.2 * a * pin; ahead -= 2 * a * pin;
-          want = Math.max(-0.45, Math.min(0.45, focus.air.ang)) * (0.35 + 0.65 * a);
+          want = Math.max(-YAW_MAX, Math.min(YAW_MAX, focus.air.ang)) * (0.35 + 0.65 * a);
         }
         if (phase === 'presnap' || snap) this.yaw = 0;
         else this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (phase === 'air' ? 1.4 : 0.8)));

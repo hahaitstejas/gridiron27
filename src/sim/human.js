@@ -83,6 +83,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   if (sim.kick && p.task?.type === 'returner' && sim.ball.state === 'kick') {
     if (inp.pressed.Y && sim.kick.type === 'punt' && !p.fairCatch) { p.fairCatch = true; sim.emit('fairCatchSignal', { player: p.id }); }
     if (inp.pressed.X) p.kneel = true;
+    if (inp.pressed.A && sim.kick.type === 'punt' && !p.fairCatch) p.upfield = { x0: null }; // TB2: A at the catch = take it straight up
   }
 
   // Dynamic kickoff: until the ball hits the ground or a player, nobody but the kicker and the returners moves (the
@@ -125,6 +126,11 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
 
   const b = sim.ball;
   const hasBall = b.state === 'held' && b.carrier === p.id;
+  if (p.upfield && hasBall && !p.userActive && !p.move) { // TB2: straight up the field for ~6 yds, then the assist takes over
+    const u = p.upfield; u.x0 ??= p.x; const td = sim.teamDir(p.team);
+    if ((p.x - u.x0) * td > 6) p.upfield = null;
+    else { p.desired.x = td * p.maxSpeed * p.speedCap; p.desired.z = 0; }
+  } else if (p.upfield && (p.userActive || (b.state !== 'kick' && !hasBall))) p.upfield = null;
   // LT without the ball: strafe (face the ball / the runner while moving, a little slower).
   const strafe = inp.lt > 0.5 && !hasBall && !p.engagement && p.userActive && p.task?.type !== 'qb_pass' && !releaseWindow(sim, p);
   if (strafe) {
@@ -238,7 +244,7 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   if (inp.pressed.LB && !p.task?.option) { const to = lateralTarget(sim, p); if (to && lateral(sim, p, to, 'run')) return; }
   // LT + RS up: effort reach (stretch the ball out for the line / the goal line as he goes down).
   if (inp.lt > 0.5 && inp.flick.up) { p.reachT = sim.t; sim.emit('effortReach', { player: p.id }); return; }
-  if (inp.pressed.A) startMove(sim, p, 'stiffarm');
+  if (inp.pressed.A && !p.upfield) startMove(sim, p, 'stiffarm'); // TB2: the A that called the run up the field isn't a stiff arm
   else if (inp.pressed.B) startMove(sim, p, 'spin');
   else if (inp.pressed.X || p.slidePend) {
     // X: a tap slides (a QB) / gives himself up (anyone else), spotted where it starts; holding it dives for the yards.

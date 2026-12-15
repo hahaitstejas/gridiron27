@@ -180,7 +180,7 @@ function updateEngagement(sim, e, dt) {
   ax /= al; az /= al;
   // Defender rotates around the blocker toward his goal when winning.
   const side = Math.sign((gx - mx) * az - (gz - mz) * ax) || 1;
-  const rot = Math.max(0, e.bal) * 0.004 * side * dt * 60;
+  const rot = Math.min(Math.max(0, e.bal) * 0.004 * 60, 2.6) * side * dt; // TC1: at most 2.6 rad/s round him (a winning blitzer used to whip round a back at up to 7)
   const cr = Math.cos(rot), sr = Math.sin(rot);
   const nax = ax * cr - az * sr, naz = ax * sr + az * cr;
   b.x = nmx - nax * CONTACT_DIST / 2; b.z = nmz - naz * CONTACT_DIST / 2;

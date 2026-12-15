@@ -739,7 +739,9 @@ export class PlaySim {
     b.state = 'loose';
     // OE6: a passer stripped in the pocket drops it behind him (his arm is cocked back), not in a random direction
     const sacked = c.task?.type === 'qb_pass' && !this.passThrown;
-    const a = sacked ? (this.dir > 0 ? Math.PI : 0) + this.rng.range(-1.1, 1.1) : this.rng.range(0, Math.PI * 2);
+    // TB5: a hit knocks it out away from the hitter (off the side he came in on), a random squirt only with no one on him
+    const hit = by && by !== c && Math.hypot(by.x - c.x, by.z - c.z) < 3;
+    const a = sacked ? (this.dir > 0 ? Math.PI : 0) + this.rng.range(-1.1, 1.1) : hit ? Math.atan2(c.z - by.z, c.x - by.x) + this.rng.range(-1.1, 1.1) : this.rng.range(0, Math.PI * 2);
     const sp = this.rng.range(1.5, 4.5);
     b.vx = c.vx * 0.4 + Math.cos(a) * sp; b.vz = c.vz * 0.4 + Math.sin(a) * sp; b.vy = this.rng.range(2.6, 4.6) + Math.max(0, power - 0.6) * 3.5; // B16: it pops out and up (FF1: a big hit knocks it higher than a strip)
     // LE3: squeezed out of a pile (3+ bodies around him) it squirts out low and quick along the turf
@@ -878,7 +880,7 @@ export class PlaySim {
     if (!qb || this.ball.carrier !== qb.id || this.ball.state !== 'held') return;
     const t = qb.task?.type;
     if (t === 'kneel' && this.t > 0.35 && qb.state === 'active') { qb.kneeling = true; qb.anim = 'kneel'; this.tackleCarrier(qb, null, 0); qb.fallT = 0.15; qb.vx = qb.vz = 0; }
-    else if (t === 'spike' && this.t > 0.3 && qb.state === 'active') { this.ball.vx = this.ball.vz = 0; this.ball.vy = -6; this.ball.y = 1.6; qb.anim = 'throw'; qb.animT = 0.2; this.stats.spike = true; incomplete(this, 'spike'); }
+    else if (t === 'spike' && this.t > 0.3 && qb.state === 'active') { this.ball.vx = this.ball.vz = 0; this.ball.vy = -6; this.ball.y = 1.6; qb.anim = 'throw'; qb.animT = 0.2; this.stats.spike = true; this.stats.spikeT = this.t; incomplete(this, 'spike'); }
     // Designed QB runs ride the mesh with the back for a beat so the blocks set up (draws sell the pass longer).
     else if (t === 'qb_keep' && this.t > (this.offPlay.run.style === 'draw' ? 0.6 : qb.task.option || this.toLocal(qb.x, qb.z).down > -2 ? 0.15 : 0.6)) {
       const run = this.offPlay.run;

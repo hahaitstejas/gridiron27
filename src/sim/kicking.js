@@ -815,6 +815,11 @@ function runSpecialAI(sim, dt) {
       case 'kr_block': {
         // Dynamic kickoff: the setup zone can't move until the ball hits the ground or a player.
         if (k.type === 'kickoff' && dynamicKickoff(sim) && (b.state === 'tee' || (b.state === 'kick' && !b.bounces))) { stop(p); break; }
+        { // TC2: a cover man inside 5 yd: he turns to face him (drops back shuffling) instead of showing him his back
+          let cm = null, cd = 5;
+          for (const q of sim.players) if (q.team === sim.offIdx && q.state === 'active' && !q.engagement) { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < cd) { cd = dd; cm = q; } }
+          p.face = cm ? { x: cm.x, z: cm.z } : null;
+        }
         // Set up a wall in front of the landing spot, then block whoever comes through.
         if (b.state === 'kick' && b.bounces > 0 && Math.hypot(b.x - p.x, b.z - p.z) < 10) { seek(p, b.x, b.z, 1, 0.1); break; } // loose ball: fall on it
         if (b.state === 'kick' && k.style === 'onside' && b.t > 0.35 && b.target && Math.hypot(b.target.x - p.x, b.target.z - p.z) < 25) {

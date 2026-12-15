@@ -46,11 +46,13 @@ export function updateAnimations(sim, dt) {
     // TC7: nobody backpedals / shuffles at full speed: past ~6.8 yd/s he turns and runs (the render turns the body to the run
     // and keeps the eyes back over the shoulder); hysteresis so he doesn't flicker between the two.
     const fast = speed > (p.anim === 'run' ? 6.0 : 6.8);
-    if (speed < 0.4) setAnim(p, 'idle');
+    // TC8: a band around each threshold that favors the current anim (a spy mirroring the QB flickered run / shuffle / idle ~2.4 times a second)
+    const cur = p.anim, h = 0.12;
+    if (speed < (cur === 'idle' ? 0.65 : 0.4)) setAnim(p, 'idle');
     else if (fast) setAnim(p, 'run');
-    else if (along < -0.3) setAnim(p, 'backpedal');
-    else if (Math.abs(along) <= 0.3) setAnim(p, 'shuffle');
-    else setAnim(p, 'run');
+    else if (along < (cur === 'backpedal' ? -0.3 + h : -0.3 - h)) setAnim(p, 'backpedal');
+    else if (along > (cur === 'run' ? 0.3 - h : 0.3 + h)) setAnim(p, 'run');
+    else setAnim(p, 'shuffle');
   }
 }
 

@@ -908,6 +908,10 @@ export class PlayerRenderer {
       if ((p.anim === 'tackle' || p.anim === 'tackle_dive') && !(w && w.id >= 0)) {
         const c0 = this.wrapTarget(sim, p, x, z);
         if (c0) w = this.wrap[i] = { id: c0.id, k: 0, side: ((i % 3) - 1) * 0.22 + (i % 2 ? 0.06 : -0.06), lift: p.gang ? 0.12 : 0 }; // gang tacklers land beside and on top of the first
+        if (c0 && (p.gang || p.tstyle === 'gang')) { // TA2: a second man lands on the side he came from (the index-picked side swung him through the runner)
+          const ux = Math.cos(c0.facing), uz = Math.sin(c0.facing), rx = x - c0.x, rz = z - c0.z, b = -rx * uz + rz * ux;
+          w.side = (b < 0 ? -1 : 1) * (0.26 + (i % 3) * 0.06); w.front = rx * ux + rz * uz > 0.25;
+        }
       }
       if (w && w.id >= 0) {
         const c = sim.players[w.id];
@@ -919,11 +923,13 @@ export class PlayerRenderer {
           const k = w.k * w.k * (3 - 2 * w.k);
           if (p.anim === 'down' || (p.anim === 'tackle' && (p.animT || 0) > 0.55)) {
             // On the ground: over the runner's legs, lying the way he fell.
-            const cf = c.facing + (this.fall[w.id] && this.fall[w.id].fwd < -0.25 ? Math.PI : 0);
+            const back = !!(this.fall[w.id] && this.fall[w.id].fwd < -0.25), cf = c.facing + (back ? Math.PI : 0);
             const ux = Math.cos(cf), uz = Math.sin(cf);
-            const tx = cx - ux * 0.55 * (p.height / 2.06) - uz * w.side, tz = cz - uz * 0.55 * (p.height / 2.06) + ux * w.side;
+            const side = w.front != null && back ? -w.side : w.side, head = w.front != null && w.front !== back; // TA2: he came from the end the runner fell toward
+            const al = (head ? -0.15 : 0.55) * (p.height / 2.06);
+            const tx = cx - ux * al - uz * side, tz = cz - uz * al + ux * side;
             x += (tx - x) * k; z += (tz - z) * k;
-            f += angDiff(cf, f) * k;
+            f += angDiff(head ? cf + Math.PI : cf, f) * k;
             pileLift = (0.14 + (w.lift || 0)) * k; pileFall = { fwd: 1, side: 0 };
           } else {
             const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz) || 1;
@@ -983,6 +989,7 @@ export class PlayerRenderer {
     if (sim?.ball?.state === 'air') this.airY = sim.ball.y;
     if (p.anim === 'pick') { const pk = (this.pickH ||= []); if (!pk[i] || p.animT < pk[i].t - 0.02) pk[i] = { h: this.airY ?? 1.5, t: p.animT }; else pk[i].t = p.animT; PICKH = Math.max(0, Math.min(1, (pk[i].h - 1.55) / 0.75)); }
     ONFIELD = !!sim && i < sim.players.length; // officials, coaches and the bench keep a plain stand
+    GAIT_PH = this.gait?.s?.[i]?.w > 0.3 ? this.gait.s[i].ph : -1; // TB10: the stride phase (last frame's) for the ball-arm switch
     const pose = this.blend(i, holdingKick(p, sim) ? 'hold' : p.anim, computePose(p, time, sim), dt);
     const gs = !official && this.gestures?.get(p.id);
     if (gs) {
@@ -1665,7 +1672,9 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
     // A jump ball (Dec 2026): receiver and defender both go up, highest as the ball arrives (b.T - b.t = time to the catch).
     const tl = (b.T ?? 0) - (b.t ?? 0), tj = Math.max(0, Math.min(1, 1 - Math.abs(tl - 0.04) / 0.42));
     const j = Math.min(1, (rel - 0.05) / 0.4) * near * tj;
-    pose.rootY += 0.4 * j; pose.legs[0].hip += 0.8 * j; pose.legs[0].knee += 1.15 * j; pose.legs[1].hip += 0.2 * j; pose.legs[1].knee += 0.6 * j;
+    pose.rootY += 0.4 * j;
+    // TB3: a two-footed jump: both legs blend to the same tuck (adding to the gait's stride left one foot on the turf a beat longer)
+    for (const [s, l] of pose.legs.entries()) { l.hip += (0.55 - 0.08 * s - l.hip) * j; l.knee += (1.0 - 0.1 * s - l.knee) * j; }
     pose.lean -= 0.12 * j; // chest up, reaching
     shY += 0.4 * j;
   } else if (!swat && rel > 0.4 && near > 0) {
@@ -2019,6 +2028,13 @@ function dbCues(pose, p, sim, loc, time, defending, carrier) {
   if (tt === 'zone' && !eg && qb && qb.team !== p.team && qb.slot === 'QB') {
     const [lx, lz] = loc(qb);
     pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, Math.atan2(lx, Math.abs(lz) + 0.5))) * Math.min(1, t / 0.4);
+    // TC6: a backer dropping to a hook / curl landmark opens his hips toward it (the chest stays square-ish to the QB)
+    const sp = Math.hypot(p.vx || 0, p.vz || 0);
+    if (isLB && sp > 1.5) {
+      const sn = Math.sin(p.facing), cs = Math.cos(p.facing), a = Math.atan2(-((p.vx || 0) * sn - (p.vz || 0) * cs), (p.vx || 0) * cs + (p.vz || 0) * sn); // sim angle of his run off his facing
+      const o = Math.sign(a) * 0.6 * Math.abs(Math.sin(a)) * Math.min(1, (sp - 1.5) / 2) * Math.min(1, t / 0.25);
+      pose.rootYaw = (pose.rootYaw || 0) - o; pose.twist += o * 0.65; // render yaw turns the opposite way to sim angles
+    }
   }
   // LF6: a deep ball already over his head and going away: arms up, flapping (he lost it)
   if (isDB && b?.state === 'air' && b.y > 2.6 && !eg) {
@@ -2349,6 +2365,7 @@ function groundFeet(pose, p, sole) {
 }
 
 let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
+let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
 function presnapHands(pose, p, sim, time) {
   if (sim?.state !== 'presnap' || !ONFIELD) return;
   const hp = time * 2.4 + p.id * 2.1;
@@ -2919,13 +2936,15 @@ function computePose(p, time, sim) {
         }
       } else if (style === 'shoulder') {
         // A head-on hit: shoulder leads (twisted into it), one arm wraps, the other drives; drives him back and down.
-        const k = Math.min(1, t / 0.45), e = k * k * (3 - 2 * k), hit = Math.sin(Math.min(1, t / 0.2) * Math.PI);
+        // TA3: the feet keep driving a beat through contact (pads stay over the knees ~0.2 s), then he goes down with him.
+        const e = ss((tt - 0.18) / 0.42), hit = Math.sin(Math.min(1, t / 0.2) * Math.PI), dr = Math.max(0, 1 - tt / 0.62) * (0.7 + 0.5 * im.power);
         const sd = (p.id || 0) % 2 ? 1 : -1;
         pose.rootPitch = e * 1.2 + hit * 0.15; pose.rootRoll = -e * f.side * 0.6; pose.rootY = -e * 0.15; pose.lean = 0.7;
         pose.twist = sd * 0.45 * (1 - e * 0.5);
         pose.arms[0].pitch = 1.5; pose.arms[1].pitch = 1.1; pose.arms[0].elbow = 1.35; pose.arms[1].elbow = 1.7;
         pose.arms[0].out = -0.4; pose.arms[1].out = -0.1;
-        pose.legs[0].hip = -0.55 + stepL * 0.45 * churn; pose.legs[1].hip = 0.35 - stepL * 0.45 * churn; pose.legs[0].knee = 0.5 + Math.max(0, -stepL) * 0.4 * churn; pose.legs[1].knee = 1.0 + Math.max(0, stepL) * 0.4 * churn;
+        pose.rootPitch = Math.max(pose.rootPitch, 0.3 * ss(tt / 0.12)); // pads down into the hit from the first frame
+        pose.legs[0].hip = -0.55 + stepL * 0.5 * dr; pose.legs[1].hip = 0.35 - stepL * 0.5 * dr; pose.legs[0].knee = 0.5 + Math.max(0, -stepL) * 0.45 * dr; pose.legs[1].knee = 1.0 + Math.max(0, stepL) * 0.45 * dr;
         pose.head = -0.5;
       } else {
         // Form tackle: head up, eyes on the target, drive the legs and squeeze with the arms (the runner is carried a
@@ -3967,8 +3986,9 @@ function cuesD2(pose, p, sim, time) {
   let near = null, nd = 99;
   for (const q of sim.players) if (q.team !== p.team && q.state === 'active') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < nd) { nd = d; near = q; } }
   // EF8: a spike: the throwing arm whips straight down at the turf and he bends over it.
-  if (sim.stats?.spike && p.slot === 'QB' && p.anim === 'throw') {
-    const w = bump((p.animT || 0) - 0.12, 0, 0.6);
+  if (sim.stats?.spike && p.slot === 'QB' && p.team === sim.offIdx && sim.stats.spikeT != null) {
+    // TB8: on the sim's clock, not the throw anim's: the arm is down as the ball hits (~0.1 s), held, then eased off (no pop at the anim change)
+    const st = sim.t - sim.stats.spikeT, w = st < 0 ? 0 : st < 0.1 ? st / 0.1 : st < 0.5 ? 1 : Math.max(0, 1 - (st - 0.5) / 0.4);
     mixArm(pose.arms[1], 0.25, 0.1, 0.05, w); pose.lean += 0.35 * w; pose.head += 0.25 * w;
   }
   // EG9: closing on the ball carrier from the side, the near arm reaches out for him.
@@ -4482,11 +4502,12 @@ function armShut(p, sim, toArm) {
 }
 /** K13: the arm the ball is visibly in. The sim flips `ballArm` instantly (outside arm, away from the sideline traffic): the picture
  *  waits until the flip has held 0.25 s, then takes 0.45 s to move the ball across the chest (st.s 0..1, st.from -> st.arm). */
+// TB10: the switch starts on a footfall (stride phase 0 / 0.5), never mid-stride (a cap of 0.7 s keeps it from waiting forever).
 function ballArmState(p, time, carrying, shut) {
   const st = cueState(p, time), want = p.ballArm === -1 ? 0 : 1;
   if (!carrying) { st.arm = want; st.s = 1; st.wantT = 0; return st; }
   if (st.s < 1) st.s = Math.min(1, st.s + st.dt / 0.45);
-  else if (want !== st.arm) { st.wantT = shut && shut(want) ? 0 : st.wantT + st.dt; if (st.wantT > 0.25) { st.from = st.arm; st.arm = want; st.s = 0; st.wantT = 0; } }
+  else if (want !== st.arm) { st.wantT = shut && shut(want) ? 0 : st.wantT + st.dt; if (st.wantT > 0.25 && (GAIT_PH < 0 || GAIT_PH % 0.5 < 0.14 || st.wantT > 0.7)) { st.from = st.arm; st.arm = want; st.s = 0; st.wantT = 0; } }
   else st.wantT = 0;
   return st;
 }

@@ -197,7 +197,7 @@ export class PlayerRenderer {
       decal: part(decalGeo, decalMat, MAX * 2, false),
       // Gear: a tinted visor on some helmets, a towel tucked in the front of some skill players' pants.
       visor: part(new THREE.SphereGeometry(0.52, 10, 4, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.4, Math.PI * 0.16), Object.assign(mat(0.04, 0.2, 0.65), { transparent: true, opacity: 0.4, depthWrite: false }), MAX, false), // see-through: the face stays readable behind the tint
-      towel: part(new THREE.BoxGeometry(0.11, 0.24, 0.015).translate(0, -0.12, 0), mat(0.9), MAX, false),
+      towel: part(towelGeometry(), Object.assign(mat(0.95), { side: THREE.DoubleSide }), MAX, false),
       sheet: part(new THREE.BoxGeometry(0.11, 0.24, 0.006).translate(0, -0.12, 0), sheetMaterial(envMap), MAX, false), // a coach's laminated call sheet (printed plays)
       // Officials' / coaches' ball cap: a rounded six-panel crown and a curved front brim (unit sizes, scaled per instance).
       capC: part(mergeGeometries([new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(0.09, 8, 4).scale(1, 0.6, 1).translate(0, 1, 0)].map((g) => g.toNonIndexed())), mat(0.85), MAX, false), // + the button on top (PG5)
@@ -1185,7 +1185,7 @@ export class PlayerRenderer {
       let tw = ZERO;
       if (g.towel) {
         const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0)), dtn = Math.atan2(Math.sin(p.facing - (p.pfacing ?? p.facing)), Math.cos(p.facing - (p.pfacing ?? p.facing)));
-        tw = cl(hips).multiply(trans(-0.13 * wide, 0.04, 0.165 * wide)).multiply(rotY(-0.55)).multiply(rotZ(-0.12 + Math.max(-0.7, Math.min(0.7, dtn * 6)) + Math.sin(time * 11 + i) * spd * 0.012))
+        tw = cl(hips).multiply(trans(-0.13 * wide, 0.04, 0.172 * wide)).multiply(rotY(-0.55)).multiply(rotZ(-0.12 + Math.max(-0.7, Math.min(0.7, dtn * 6)) + Math.sin(time * 11 + i) * spd * 0.012))
           .multiply(rotX(0.08 - spd * 0.05 + Math.sin(time * 9 + i * 2) * spd * 0.02)).multiply(scaleM(0.85, 1.05, 1)); // on the front of the hip, not across the fly
       }
       // Hand towel hanging from the back of the belt (plan U7): about a third of the linemen; sways a little with speed.
@@ -4131,6 +4131,19 @@ function qbCarriage(pose, p, sim, time) {
 
 // Includes going down and getting up: a tackled runner keeps the ball cradled (drawn in his hand), so it never looks loose.
 const CARRY_ANIMS = new Set(['smother', 'drive', 'trip', 'stagger', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'goalleap', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
+
+/** A hand towel as cloth, not a card: pinched where it's tucked in the belt, wrapped a little round the thigh, soft vertical folds
+ * that grow toward the free end (y 0 = belt, hanging to -0.24). */
+function towelGeometry() {
+  const g = new THREE.PlaneGeometry(0.11, 0.24, 6, 8).translate(0, -0.12, 0), a = g.attributes.position;
+  for (let k = 0; k < a.count; k++) {
+    const x = a.getX(k), y = a.getY(k), d = -y / 0.24; // 0 at the belt, 1 at the hem
+    const w = 0.55 + 0.45 * Math.min(1, d * 2.5); // gathered at the tuck
+    a.setXYZ(k, x * w, y, -x * x * 2.2 + Math.sin(x * 70 + 0.6) * 0.007 * d + 0.004 * d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 
 /** Per-player gear, stable by number: visors on ~35% (more for skill players), towels on QBs and some skill players. */
 function gearOf(p) {

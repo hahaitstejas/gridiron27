@@ -251,3 +251,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 15 batch 7: UB13 move prompts over the runner + sprint bar, Settings → Move prompts (default On). vitest 264/264, smoke clean.
 - Dec 15 batch 8: UB14 X inside the 4 dives for the goal line (ball stretched). vitest 265/265, sim 2000 no violations, bot ran, smoke clean.
 - Dec 15 batch 9: UB9 sideline catch camera (sooner, lower, behind the receiver; yaw cap kept). vitest 265/265, smoke clean.
+- Dec 15 batch 10: UB15 (partly) defenders near a TD scorer jog straight out sideways instead of walking upfield through the close-up. vitest 265/265, smoke clean, 1 TD filmed.

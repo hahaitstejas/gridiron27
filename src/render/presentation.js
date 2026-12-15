@@ -536,10 +536,11 @@ export class Presentation {
       return true;
     }
     if (p.team !== c.team) {
-      // Defenders near him walk off, out of the close-up's line (it looks from the field at him): sideways and back upfield.
+      // Defenders near him clear out of the close-up (it looks from the field at him): straight out sideways, a quick jog while
+      // close (UB15: walking off upfield at 1.9 yd/s crossed the shot), a walk once 4+ yds off his line.
       if (d.down || c.t > celEnd(c) - 0.4 || Math.hypot(d.x - c.x, d.z - c.z) > 10) return false;
-      const ex = c.dir > 0 ? -1 : 1, lz = Math.sign(d.z - c.z) || (p.id % 2 ? 1 : -1);
-      const wx = ex * 0.5, wz = lz, wl = Math.hypot(wx, wz), v = 1.9;
+      const lz = Math.sign(d.z - c.z) || (p.id % 2 ? 1 : -1);
+      const wx = 0, wz = lz, wl = 1, v = Math.abs(d.z - c.z) < 4 ? 3.4 : 1.9;
       d.vx = (wx / wl) * v; d.vz = (wz / wl) * v; d.x += d.vx * dt; d.z += d.vz * dt;
       d.facing = turn(d.facing, Math.atan2(wz, wx), dt * 5);
       if (d.anim !== 'walk_hips') { d.anim = 'walk_hips'; d.animT = 0; }

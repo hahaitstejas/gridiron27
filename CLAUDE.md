@@ -1240,7 +1240,7 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   session leaves `post`. Film it: `node tools/shots/td-sequence.mjs <dir>`.
   Dec 15 (the owner: "janky"): the scorer jogs ~2.5 yds clear of the pile (slowing from his run, `cel.out`) before his own
   celebration (`cel.outT`), the four-man mob joins 1 s after that, the rest wait in an arc 3.4-4.8 yds back (only those within 15 yds),
-  defenders within 10 yds walk off sideways out of the shot, the shot closes to 0.5 once he's clear, `CEL_T` 3.8, and the crowd
+  defenders within 10 yds clear straight out sideways (UB15: a jog inside 4 yds, then a walk), the shot closes to 0.5 once he's clear, `CEL_T` 3.8, and the crowd
   cut-away waits until the celebration is over (session TD hold 6.4 s).
   Dec 15 batch 4 (the owner: "several different dances, spikes, not the same every time"): `CEL_STYLES` = SPIKES (spike, slam, spinball
   = the ball spun on its point, toss = straight up) + DANCES (shuffle, robot, rock, shimmy, roof, dance) + kneel / point / flex / leap / bow /

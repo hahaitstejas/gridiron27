@@ -715,7 +715,10 @@ function pursue(sim, p, dt) {
   // DB8: on a reverse / bootleg an aware backside edge man stays home for a beat instead of chasing the flow away from him.
   const flip = sim.offPlay?.trick?.type === 'reverse' || sim.offPlay?.boot;
   if (flip && edge && sim.t < 1.6 && c.vz * (c.z - p.z) > 0 && Math.abs(c.vz) > 2.5 && sim.R(p, 'awareness') >= 68) tz = p.z;
-  seek(p, tx, tz, 1, 0.05);
+  // UA9: a pursuer 10+ yds behind a faster runner eases off to ~85% after 1.5 s of a hopeless chase (out of reach).
+  const behind = (c.x - p.x) * td >= 10 && c.maxSpeed > p.maxSpeed;
+  p.task.gaveT = behind ? (p.task.gaveT || 0) + dt : 0;
+  seek(p, tx, tz, p.task.gaveT > 1.5 ? 0.85 : 1, 0.05);
   if (sim.isHumanControlled(p)) return;
   // Occasional dive at an escaping runner, or a big hit head-on.
   if (!p.move && (p.moveCd || 0) < sim.t && dist > 1.2 && dist < 2.6) {

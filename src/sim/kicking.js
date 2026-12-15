@@ -122,6 +122,9 @@ function blockCheck(sim, kicker, type, range) {
     const reach = Math.pow((lay - dist) / lay, 1.5) * (lay > 2.6 ? 0.6 : 0.26) * low; // owner: blocks were too easy (0.38 -> 0.26)
     if (sim.rng.next() < reach) {
       const b = sim.ball;
+      // TD3: it comes off the blocker's raised hands (it used to pop up from the kicker's foot, a yard or two short of him).
+      const hx = d.x - b.x, hz = d.z - b.z, hd = Math.hypot(hx, hz) || 1, go = Math.max(0, hd - 0.45) / hd;
+      b.x += hx * go; b.z += hz * go; b.y = 1.9;
       // The ball pops up and dies short of the line.
       b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
       b.vx -= sim.dir * (type === 'punt' ? 2.5 : 1.5); // KE4 / ME4: a blocked kick comes off the rusher's hands back toward the kicking team's goal
@@ -888,6 +891,8 @@ function runSpecialAI(sim, dt) {
         break;
       }
       case 'kicker':
+        // TD1: the plant foot stays down through contact: he stops on it instead of running on through the kick pose.
+        if (k.launched && p.anim === 'kick' && p.animT < 0.3) { p.vx *= 0.8; p.vz *= 0.8; stop(p); break; }
         if (k.launched) {
           // After the kick the kicker is the safety valve: stay back, then pursue.
           const tgt = b.state === 'kick' && b.target ? b.target : b;

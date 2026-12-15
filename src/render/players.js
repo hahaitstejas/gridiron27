@@ -1259,7 +1259,7 @@ export class PlayerRenderer {
     for (let s = 0; s < 2; s++) {
       const side = s === 0 ? -1 : 1;
       const l = pose.legs[s];
-      if (this._torsoLow < B.thigh + B.shin * 0.6) fixLimb(l, FLOOR_LEG, (q) => legLow(root, side, q, B, w, pose.crouch, this.sole), -Math.min(0, this._torsoLow)); // same for a leg (hips high = upright: groundFeet keeps his soles on the turf)
+      if (this._torsoLow < B.thigh + B.shin * 0.6 && !(this.gait.s[i]?.w > 0.5)) fixLimb(l, FLOOR_LEG, (q) => legLow(root, side, q, B, w, pose.crouch, this.sole), -Math.min(0, this._torsoLow)); // same for a leg (hips high = upright: groundFeet keeps his soles on the turf; TG2: not while the gait plants the feet, the nudge dragged planted feet on runs)
       const hip = cl(root).multiply(trans(side * B.hipX * w, B.hipH + pose.crouch, 0)).multiply(rotX(-l.hip)).multiply(rotZ(side * (l.out || 0)));
       const kz = B.kneeZ ?? 0; // the new model's knee / ankle sit behind the hip joint: bend where its mesh bends
       const knee = cl(hip).multiply(trans(0, -B.thigh, kz)).multiply(rotX(l.knee));
@@ -1619,7 +1619,7 @@ export class PlayerRenderer {
     const bh = this.ballHand?.[i] ?? -1;
     if (hs && bh >= 0) { if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing); return out.copy(hs[bh]); }
     if (hs && p.anim === 'catch' && p.oneHandArm >= 0 && (p.animT || 0) < 0.45) { if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing); return out.copy(hs[p.oneHandArm]); } // CD4: in the catching hand
-    if (hs && twoHands) {
+    if (hs && (twoHands || this.display?.[i]?.anim === 'cel_slide')) { // UA3: the touchdown slider keeps it in both hands, held up on his back
       // Between the hands, the ball crosswise to the body (as a passer holds it at the chest, or a catcher secures it).
       // Between the hands; with the hands spread (a pick's arms flung up) it stays in the higher hand instead of the air between them.
       const sp = hs[0].distanceTo(hs[1]);
@@ -2196,7 +2196,9 @@ function holdingKick(p, sim) {
   if (!sim || p.slot !== 'H' || p.team !== sim.offIdx || (sim.offPlay?.type !== 'fg' && !(sim.offPlay?.fake === 'fg' && sim.state === 'presnap'))) return false; // R16: a fake FG kneels like the real one until the snap, then he's up
   if (sim.state === 'presnap' && Math.hypot(p.vx || 0, p.vz || 0) > 0.6) return false;
   const b = sim.ball;
-  return sim.state === 'presnap' || b.state === 'snap' || (b.state === 'held' && b.carrier === p.id);
+  // TD5: still down on the knee a beat after the kick, while he hasn't started to move
+  const k = sim.kick, after = k?.type === 'fg' && k.launched && sim.t - (k.launchT ?? sim.t) < 0.4 && Math.hypot(p.vx || 0, p.vz || 0) < 1;
+  return sim.state === 'presnap' || b.state === 'snap' || (b.state === 'held' && b.carrier === p.id) || after;
 }
 
 // ---- Pre-snap stances (UPDATE 5.0) ----
@@ -2344,7 +2346,7 @@ function stance2(pose, p, sim, time) {
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
-const GROUND_SKIP = new Set(['sit', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
+const GROUND_SKIP = new Set(['sit', 'cel_slide', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
 const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'chestbump', 'slap', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
@@ -3200,6 +3202,32 @@ function computePose(p, time, sim) {
       pose.head = 0.3 * e;
       break;
     }
+    case 'cel_slide': {
+      // UA3 touchdown slide (presentation.js, a clear runner ~1 in 4): feet first into the end zone like the QB slide with the ball
+      // at the chest, then down flat on his back with the ball held up in both hands, the legs kicking; at the end (p.slideUp) he
+      // sits up over one knee and stands, like the getup from his back.
+      const ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const a = ss(t / 0.28), b = ss((t - 0.45) / 0.45), c = ss((t - 0.8) / 0.4);
+      const u = p.slideUp || 0, u1 = ss(u / 0.5), u2 = ss((u - 0.5) / 0.5), up = 1 - u2;
+      const kick = c * Math.max(0, 1 - Math.max(0, t - 2.6) / 0.8), s1 = Math.sin(t * 11), s2 = Math.sin(t * 11 + 2.4);
+      pose.noGait = true;
+      const lie = -0.62 * a - 0.8 * b;
+      pose.rootPitch = lie * (1 - u1) + 0.55 * u1 * up; pose.rootY = (-0.58 * a + 0.55 * b) * (1 - u1); pose.lean = 0; pose.crouch = -0.35 * u1 * up;
+      const L = pose.legs;
+      L[0].hip = ((0.25 + 0.42 * a) * (1 - b) + (0.55 + 0.4 * kick * s1) * b) * (1 - u1) + (0.4 + 1.1 * u1) * u1 * up;
+      L[0].knee = ((0.5 * (1 - a) + 0.08) * (1 - b) + (0.7 + 0.6 * kick * Math.max(0, s1)) * b) * (1 - u1) + (0.6 + 1.3 * u1) * u1 * up;
+      L[1].hip = ((0.2 + 0.1 * a) * (1 - b) + (0.4 + 0.4 * kick * s2) * b) * (1 - u1) + (0.3 + 0.3 * u1) * u1 * up;
+      L[1].knee = ((0.5 + 1.5 * a) * (1 - b) + (0.6 + 0.6 * kick * Math.max(0, s2)) * b) * (1 - u1) + (0.5 + 0.9 * u1) * u1 * up;
+      L[1].out = 0.2 * a * (1 - b) * (1 - u1);
+      const pump = 0.12 * Math.sin(t * 5) * c * (1 - u1);
+      for (const ar of pose.arms) {
+        ar.pitch = ((0.45 * (1 - c) + 1.45 * c + pump) * (1 - u1) + 0.6 * u1) * up;
+        ar.elbow = ((1.95 * (1 - c) + 0.3 * c) * (1 - u1) + 0.5 * u1) * up;
+        ar.out = -0.15 * (1 - u1);
+      }
+      pose.head = (0.3 * a * (1 - b) + 0.15 * b) * (1 - u1);
+      break;
+    }
     case 'strip':
       runLegs(Math.min(1, run));
       pose.arms[1].pitch = 2.2; pose.arms[1].elbow = 0.2;
@@ -3359,6 +3387,11 @@ function computePose(p, time, sim) {
         const u = Math.sin(Math.PI * Math.min(1, sim.ball.t / (sim.ball.T || 0.7)));
         pose.lean -= 0.5 * u; pose.crouch += 0.2 * u; pose.head -= 0.5 * u;
         for (const a of pose.arms) { a.pitch += 1.6 * u; a.elbow *= 1 - 0.6 * u; }
+      }
+      if (sim?.kick?.launched) { // TD5: the hands come off the ball as the foot arrives: pulled back up to the chest
+        const u = Math.min(1, Math.max(0, (sim.t - (sim.kick.launchT ?? sim.t)) / 0.12));
+        for (const a of pose.arms) { a.pitch += (0.45 - a.pitch) * u; a.elbow += (1.5 - a.elbow) * u; a.out += (0.15 - a.out) * u; }
+        pose.head += (-0.15 - pose.head) * u; // eyes up after the ball
       }
       break;
     case 'kneel':
@@ -4288,6 +4321,13 @@ function accents(pose, p, sim, time) {
   const dirv = sim.dir || 1, down = -(p.vx || 0) * dirv, lat = Math.abs(p.vz || 0); // `down` > 0 = coming up toward the line
   const defending = sim.possTeam !== undefined && p.team !== sim.possTeam;
   const k = sim.kick, st = ACC.get(p) || (ACC.set(p, { scrape: -9 }), ACC.get(p));
+  // UA8: linemen locked up when the whistle blows on a run keep driving their feet for ~0.5 s (short fast steps, pads low).
+  if (live && eg) { st.engSim = sim; st.engAt = sim.t; }
+  if (sim.state === 'dead' && st.engSim === sim && sim.deadT < 0.55 && sim.t - sim.deadT - st.engAt < 0.05 && sim.offPlay?.type === 'run' && LINE_SLOTS.has(p.slot)) {
+    const w = Math.min(1, (0.55 - sim.deadT) / 0.2), q = time * 15 + p.id * 1.3;
+    for (let j = 0; j < 2; j++) { const ph = q + j * Math.PI; pose.legs[j].hip += 0.45 * w * Math.sin(ph); pose.legs[j].knee += (0.55 * Math.max(0, Math.sin(ph + 1)) + 0.25) * w; }
+    pose.lean += 0.25 * w; pose.crouch -= 0.06 * w;
+  }
   // L3: a blocker losing to a bull rush is walked back: torso bent back, legs stiff and out in front, feet skidding.
   if (eg && eg.b === p && eg.d?.moveVis?.kind === 'bull' && p.anim === 'block') {
     const dt = sim.t - eg.d.moveVis.t, w = dt >= 0 && dt < 1 ? Math.min(1, dt / 0.12) * Math.min(1, (1 - dt) / 0.3) : 0, lose = Math.max(0, Math.min(1, (eg.bal || 0) / 10 + 0.35));
@@ -5381,6 +5421,10 @@ function kickCues3(pose, p, sim, time) {
   const k = sim?.kick;
   if (!sim?.isKick || !k || p.state !== 'active' || p !== sim.players[p.id] || !ONFIELD) return;
   if (k.type === 'fg' && sim.state === 'presnap' && p.team === sim.offIdx && LINE_SLOTS.has(p.slot) && p.anim === 'stance3') { pose.crouch -= 0.05; pose.lean += 0.08; } // BD3: the wall sits low
+  // TD9: after the snap the wall stays down (low, chest over the knees) until the kick is away, not up in a pass set
+  if (k.type === 'fg' && sim.state === 'live' && p.team === sim.offIdx && p.task?.type === 'pass_block' && (!k.launched || sim.t - (k.launchT ?? 0) < 0.15)) {
+    pose.crouch = Math.min(pose.crouch, -0.2); pose.lean = Math.max(pose.lean, 0.55); pose.head = Math.min(pose.head, -0.2); // eyes up on the rush
+  }
   if (k.type === 'fg' && k.fgGood && p.slot === 'H' && p.team === sim.offIdx && k.launched) { // BD7: the holder's hand goes up for the make
     const w = smooth01(0, 0.2, Math.max(0, (sim.t || 0) - (k.launchT ?? 0) - 0.6)); lerpTo(pose.arms[1], 'pitch', 2.7, w); lerpTo(pose.arms[1], 'elbow', 0.2, w);
   }

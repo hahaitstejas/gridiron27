@@ -5,7 +5,7 @@
 //  - a seven-man officiating crew works every play: positions by the ball, signals (touchdown, incomplete,
 //    first down, penalties) and the referee faces the camera to announce fouls.
 import { LINEUP_T, MEASURE_T } from '../game/session.js';
-import { HALF_WIDTH } from '../core/constants.js';
+import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
 import { TOSS_FLIP } from './intro.js';
 import { MONITOR } from './sideline.js';
 
@@ -46,7 +46,7 @@ function proxyOf(p) {
 
 // Between plays the figures walk on scripted paths with no physics: push upright ones apart (shoulder to shoulder at most) and
 // keep walkers off men still lying on the turf, so nobody walks through anybody (the owner: "players go through each other").
-const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'smother', 'slide']);
+const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'smother', 'slide', 'cel_slide']);
 function separate(ds, help) {
   for (let pass = 0; pass < 3; pass++) for (let i = 0; i < ds.length; i++) {
     const a = ds[i]; if (!a) continue;
@@ -247,7 +247,11 @@ export class Presentation {
       // The scorer celebrates (style by player, so a star keeps his own) and his teammates join him.
       const idx = ball.carrier >= 0 ? ball.carrier : -1;
       const sp = sim.players[idx];
-      if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, style: pickStyle(CEL_STYLES, sp, session), x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
+      if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, st: 0, style: pickStyle(CEL_STYLES, sp, session), x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
+      // UA3: a runner who scores in the clear (nobody within 4 yds, still at speed) slides in feet first about one time in four
+      // and ends on his back with the ball held up (players.js 'cel_slide'; from the whistle, so the slide carries his momentum).
+      if (this.cel && sp.state === 'active' && Math.hypot(sp.vx, sp.vz) > 4 && ((sp.id ?? 0) * 7 + (session.match.playLog?.length ?? 0) * 3) % 4 === 0
+        && !sim.players.some((q) => q.team !== sp.team && Math.hypot(q.x - sp.x, q.z - sp.z) < 4)) this.cel.style = 'cel_slide';
     } else if (e.type === 'safety') {
       const a = nearest(ball.x, ball.z), b = nearest(ball.x, ball.z, this.refs.indexOf(a));
       for (const r of [a, b]) this.signal(r, 'sig_safety', 3);
@@ -337,6 +341,7 @@ export class Presentation {
     if (mode !== 'huddle') this.inj = null;
     this.modeT += dt;
     if (this.cel && mode === 'huddle') this.cel.t += dt;
+    if (this.cel) this.cel.st += dt; // time since the score (the slide's clock, from the whistle)
     if (this.spot) { if (mode === 'huddle') this.spot.t += dt; else if (this.spot.t > 0) this.spot = null; }
     if (this.moment && mode !== 'huddle') this.moment = null;
     if (this.cel && (this.cel.t > CEL_T || (mode !== 'huddle' && sim.state === 'presnap'))) this.cel = null;
@@ -347,6 +352,11 @@ export class Presentation {
     else if (mode === 'huddle') display = this.huddle(sim, m, dir, losX, ballZ, dt);
     else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt);
     else if (!mode && sim.state === 'presnap') this.spots.clear();
+    else if (!mode && this.cel?.style === 'cel_slide' && sim.state === 'dead') { // UA3: the slide starts at the whistle, before the huddle proxies
+      const d = (this._slideD ||= {});
+      Object.assign(d, sim.players[this.cel.idx], { anim: 'cel_slide', animT: this.cel.st, slideUp: 0 });
+      display = []; display[this.cel.idx] = d;
+    }
     if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
     if (display) separate(display, this.helpers);
@@ -448,6 +458,12 @@ export class Presentation {
   /** Touchdown: the scorer celebrates facing the field; teammates run over and celebrate around him. */
   celebrate(sim, i, d, dt) {
     const c = this.cel, p = sim.players[i];
+    if (i === c.idx && c.style === 'cel_slide') { // on his back where the slide stopped, the ball up; he sits up and stands at the end
+      d.vx = d.vz = 0;
+      d.anim = 'cel_slide'; d.animT = c.st; d.slideUp = Math.max(0, Math.min(1, (c.t - (CEL_T - 0.75)) / 0.6));
+      c.x = d.x; c.z = d.z;
+      return true;
+    }
     if (i === c.idx) {
       d.vx = d.vz = 0;
       const bump = c.style === 'cel_chest' && c.t > 1.1 && c.mob?.length ? this.disp[c.mob[0]] : null;
@@ -466,7 +482,7 @@ export class Presentation {
     }
     const mi = c.mob.indexOf(i), close = mi >= 0 && c.t > 1.1;
     const a = (c.dir > 0 ? 0 : Math.PI) + (mi >= 0 ? (mi / 3 - 0.5) * 2.9 : ((i % 11) / 10 - 0.5) * 2.6);
-    const r = close ? 0.72 + (mi % 2) * 0.12 : 1.5 + (i % 3) * 0.55;
+    const r = close ? (c.style === 'cel_slide' ? 1.15 : 0.72) + (mi % 2) * 0.12 : 1.5 + (i % 3) * 0.55; // UA3: round a man lying down, not on him
     const tx = c.x + Math.cos(a) * r, tz = c.z + Math.sin(a) * r;
     const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
     if (dist > 0.4) {
@@ -488,7 +504,7 @@ export class Presentation {
   /** The ball carrier, up again, waits for the official coming for the ball (a couple of seconds at most), facing him. */
   handing(sim, i, d, dt) {
     const s = this.spotting;
-    if (!s || s.phase !== 'fetch' || s.from !== i || d.down || this.modeT > 3.2) return false;
+    if (!s || s.phase !== 'fetch' || s.from !== i || d.down || this.modeT > Math.max(3.2, this.carrierUp + 1.2)) return false;
     const r = this.refs[s.i];
     d.vx = d.vz = 0;
     d.facing = turn(d.facing, Math.atan2(r.z - d.z, r.x - d.x), dt * 6);
@@ -575,13 +591,28 @@ export class Presentation {
         if (sim.result?.sack && p.slot === 'QB' && p.team === sim.offIdx) d.upAt = Math.max(d.upAt, HUDDLE_DELAY + 1.1); // JF6: a sacked QB takes his time
       }
     });
+    // UA1: a pile on a downed ball carrier untangles top-down: the men lying on him get up one by one (the higher draw index is
+    // the higher in the pile, players.js stackLift), the carrier at the bottom last, ~1.5-2.5 s after the whistle; nobody pops up.
+    this.pile = null; this.carrierUp = 0;
+    const ci = sim.ball.carrier, cd = ci != null && ci >= 0 ? this.disp[ci] : null;
+    if (cd?.down && !sim.result?.sack) {
+      const pile = [];
+      sim.players.forEach((p, i) => { const d = this.disp[i]; if (i !== ci && d?.down && Math.hypot(d.x - cd.x, d.z - cd.z) < 2.2) pile.push(i); });
+      if (pile.length) {
+        pile.sort((a, b) => b - a);
+        const step = (this.hurry ? 0.6 : 1.4) / pile.length;
+        pile.forEach((i, k) => { this.disp[i].upAt = HUDDLE_DELAY + 0.2 + k * step; });
+        cd.upAt = HUDDLE_DELAY + 0.35 + (this.hurry ? 0.6 : 1.4);
+        this.pile = new Set([ci, ...pile]); this.carrierUp = cd.upAt;
+      }
+    }
     // A teammate helps a downed player up (about half the time, only someone standing within 4 yds, one helper each).
     this.helpers = new Map(); // down player index -> { by, t, arrived }
     const used = new Set();
     sim.players.forEach((p, i) => {
       const d = this.disp[i];
       // AE7: a downed lineman always gets a hand (the big men look after each other), the rest about half the time.
-      if (!d?.down || (!BIG.has(p.slot) && (p.id * 7 + p.number) % 2) || this.moment?.idx === i) return;
+      if (!d?.down || (!BIG.has(p.slot) && (p.id * 7 + p.number) % 2) || this.moment?.idx === i || this.pile?.has(i)) return;
       let best = -1, bd = 4;
       sim.players.forEach((q, k) => {
         const e = this.disp[k];
@@ -1039,6 +1070,15 @@ export class Presentation {
     }
     const spot = this.spotting;
     if (spot) spot.t += dt;
+    // UA7: pick the wing official once a scrimmage runner (not the passer) is 20+ yds past the line.
+    const cr = live ? sim.carrier?.() : null;
+    if (this.longRun?.sim !== sim) this.longRun = null;
+    if (cr && !this.longRun && !sim.isKick && cr.team === sim.offIdx && (cr.x - losX) * dir >= 20) {
+      let wi = -1, wd = 1e9;
+      CREW.forEach((c, k) => { const r = this.refs[k], dd = Math.abs(r.z - cr.z); if (typeof c[2] === 'string' && dd < wd) { wd = dd; wi = k; } });
+      this.longRun = { sim, wing: wi };
+    }
+    const lr = live && cr ? this.longRun : null;
     this.refs.forEach((r, i) => {
       r.px = r.x; r.pz = r.z; r.pfacing = r.facing;
       r.animT += dt;
@@ -1062,6 +1102,10 @@ export class Presentation {
           const ahead = rx * ux + rz * uz, side = rx * -uz + rz * ux;
           if (ahead > 0 && ahead < 8 && Math.abs(side) < 2.5) { const k = Math.sign(side) || 1; tx = r.x - uz * k * 3; tz = r.z + ux * k * 3; }
         }
+        // UA7: a 20+ yd run: the wing official on the runner's side races down his sideline trailing the runner, the back judge
+        // heads for the goal line.
+        if (lr && i === lr.wing) { tx = cr.x - dir * 2.5; tz = base.z; }
+        else if (lr && spec[0] === 'BJ') { tx = dir * GOAL_X; tz = bz * 0.6; }
         face = { x: bx, z: bz };
       } else if (ms && ms.t >= M_CUT && i === 0) {
         // The referee at the measurement: behind the chain, facing the camera (the other sideline); he bends over the ball
@@ -1086,7 +1130,7 @@ export class Presentation {
         if (!th.has) {
           const dd = Math.hypot(sc.x - r.x, sc.z - r.z);
           tx = sc.x + (r.x - sc.x) / (dd || 1) * 0.9; tz = sc.z + (r.z - sc.z) / (dd || 1) * 0.9; face = sc;
-          if (dd < 1.3 && (!this.cel || this.cel.t > 0.9)) { th.has = true; r.refBall = true; if (this.disp[th.idx]) this.disp[th.idx].noBall = true; }
+          if (dd < 1.3 && (!this.cel || this.cel.t > (this.cel.style === 'cel_slide' ? CEL_T - 0.8 : 0.9))) { th.has = true; r.refBall = true; if (this.disp[th.idx]) this.disp[th.idx].noBall = true; }
         } else { const p2 = place(spec); tx = p2.x; tz = p2.z; face = { x: tx, z: tz }; }
       } else if (spot && spot.i === i && spot.phase !== 'done') {
         ({ tx, tz, face } = this.spotStep(spot, r, sim, losX, ballZ, dir));
@@ -1119,7 +1163,7 @@ export class Presentation {
       const signaling = r.sigT > 0 && r.sig !== 'sig_flag';
       if (dist > 0.3 && !signaling) {
         // Officials run at a real stride (no creeping at a few inches a second when nearly there).
-        const v = Math.min(live ? 7.5 : th?.i === i ? 6.5 : spot?.i === i && spot.phase !== 'done' ? (spot.walk && spot.phase === 'carry' ? 2.6 : 6) : 4.5, Math.max(dist * 2.5, Math.min(1.6, dist / dt)), dist / dt);
+        const v = Math.min(live ? (lr && (i === lr.wing || spec[0] === 'BJ') ? 9.6 : 7.5) : th?.i === i ? 6.5 : spot?.i === i && spot.phase !== 'done' ? (spot.walk && spot.phase === 'carry' ? 2.6 : 6) : 4.5, Math.max(dist * 2.5, Math.min(1.6, dist / dt)), dist / dt);
         r.vx = (dx / dist) * v; r.vz = (dz / dist) * v;
         r.x += r.vx * dt; r.z += r.vz * dt;
         const moveF = Math.atan2(r.vz, r.vx);

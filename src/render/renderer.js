@@ -107,6 +107,7 @@ export class GameRenderer {
     this.ball = makeBall(); // pointed leather ball with laces (render/ball.js)
     this.ball.castShadow = true;
     scene.add(this.ball);
+    this._tees = new WeakMap();
     this.tee = makeTee(); // kickoff tee: stays on the turf after the kick until the play is over
     scene.add(this.tee);
     // The coin for the pregame toss (E9): a small gold disc (a real one is 1.5 in; this one is a touch bigger so it reads from the camera).
@@ -341,6 +342,24 @@ export class GameRenderer {
   /** N9 / N10: a high wide aerial over the bowl; `low` = the weather establishing shot (closer, over the near sideline), else the blimp. */
   /** AP4: a slow push in on the offense's huddle at (x, z); `dir` = the offense's direction. */
   huddleShot(x, z, dir, secs = 6) { this.shotAt = { x, z, dir }; this.boardT = this.boardDur = secs; this.boardKind = 'huddle'; }
+  /**
+   * UA2: a tight shot from behind / beside two players walking back after an ordinary play (linemen first), so the name and
+   * number on the back read. False when no pair is up and walking (the caller skips the cut).
+   */
+  pairShot(secs = 1.6) {
+    const ds = this.presentation.disp || [], LINE = /^(LT|LG|C|RG|RT|LE|RE|LDT|RDT|NT|DT\d?)$/;
+    const up = ds.map((d, i) => ({ d, i })).filter(({ d }) => d && !d.down && d.anim !== 'getup' && Math.hypot(d.vx, d.vz) > 0.6);
+    let best = null, bs = 1e9;
+    for (const a of up) for (const b of up) {
+      if (b.i <= a.i || a.d.team !== b.d.team) continue;
+      const gap = Math.hypot(a.d.x - b.d.x, a.d.z - b.d.z), sc = gap + (LINE.test(a.d.slot) && LINE.test(b.d.slot) ? 0 : 4);
+      if (gap > 0.7 && gap < 3.2 && sc < bs) { bs = sc; best = [a.i, b.i]; }
+    }
+    if (!best) return false;
+    this.pair = best; this.pairSide = (best[0] + best[1]) % 2 ? 1 : -1; this.pairU = null;
+    this.boardT = this.boardDur = secs; this.boardKind = 'pair';
+    return true;
+  }
   /** AP8: a sideline shot of `team`'s players walking back to their bench. */
   walkShot(team, secs = 1.5) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'walk'; }
   aerialShot(side = 1, low = false, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.aerialLow = low; this.boardT = this.boardDur = secs; this.boardKind = 'aerial'; }
@@ -786,11 +805,11 @@ export class GameRenderer {
     }
     // Kickoff tee: the ball stands on it (tilted back a touch), and it stays where it was after the kick until the next play.
     if (b.state === 'tee') {
-      this._teeAt = { sim, x: b.x, z: b.z, dir: sim.dir || 1 };
+      this._tees.set(sim, { x: b.x, z: b.z, dir: sim.dir || 1 }); // TD10: per sim, so a kickoff replay's ghost doesn't take the live tee away
       bm.position.set(b.x, 0.25, b.z); bm.rotation.set(0, 0, Math.PI / 2 - 0.2 * (sim.dir || 1));
     }
-    const ta = this._teeAt;
-    this.tee.visible = !!ta && ta.sim === sim;
+    const ta = this._tees.get(sim);
+    this.tee.visible = !!ta;
     if (this.tee.visible) { this.tee.position.set(ta.x, 0, ta.z); this.tee.rotation.y = ta.dir > 0 ? 0 : Math.PI; }
     if (pr?.ballAt) {
       const k = pr.ballAt.ref, ri = sim.players.length + (k ?? 0), cr = k !== undefined && players.cradle[ri];
@@ -1024,6 +1043,20 @@ export class GameRenderer {
         this.rig.setFov(34);
         cam.position.set(h.x - h.dir * (7 - k * 2), 2.3, h.z - sz * (9 - k * 2.5));
         cam.lookAt(h.x, 1.3, h.z);
+      } else if (this.boardKind === 'pair') {
+        // UA2: behind the two (opposite the way they walk) and a step to one side, chest high, a slow push in on their backs.
+        const a = this.presentation.disp[this.pair[0]], b = this.presentation.disp[this.pair[1]];
+        if (!a || !b) this.boardT = 0;
+        else {
+          const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, vx = a.vx + b.vx, vz = a.vz + b.vz, v = Math.hypot(vx, vz);
+          const ux = v > 0.3 ? vx / v : Math.cos(a.facing), uz = v > 0.3 ? vz / v : Math.sin(a.facing);
+          if (!this.pairU) this.pairU = { x: ux, z: uz };
+          const u = this.pairU; u.x += (ux - u.x) * 0.05; u.z += (uz - u.z) * 0.05; // smoothed: their walking line wobbles
+          const back = 5.2 - k * 1.2, side = 1.6 * this.pairSide;
+          this.rig.setFov(30);
+          cam.position.set(x - u.x * back - u.z * side, 1.75, z - u.z * back + u.x * side);
+          cam.lookAt(x + u.x * 0.6, 1.35, z + u.z * 0.6);
+        }
       } else if (this.boardKind === 'walk') {
         const g = this.presentation.disp.filter((d) => d.team === this.coachTeam);
         if (!g.length) this.boardT = 0;

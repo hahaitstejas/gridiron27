@@ -875,6 +875,7 @@ let timeoutN = 0;
 let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
 let fgAlt = null, fgAltN = 0, huddleFor = null, walkCut = null; // AP2 / AP4 / AP8 cut-aways
+let pairFor = null, pairCut = null, pairN = 0; // UA2
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
@@ -1971,6 +1972,23 @@ function frameBody(now) {
       renderer.huddleShot(losX, m.ballZ, m.dirOf(m.possession), 6);
     }
     if (renderer.boardKind === 'huddle' && renderer.boardT > 0 && session.state !== 'playcall') renderer.boardT = 0;
+    // UA2: every 4th ordinary scrimmage play in a human game, ~1.5 s after the whistle, a tight shot of two players (linemen first)
+    // walking back, from behind so the name and number read. Never hurried, under 2:00, or over another cut (spotlight, TD, measure,
+    // injury, flag, review).
+    if (sim && session.state === 'post' && pairFor !== sim) {
+      pairFor = sim;
+      const r = sim.result || {}, late = (m.quarter === 2 || m.quarter >= 4) && m.clock < 120;
+      const plain = !sim.isKick && r.touchdown == null && !r.turnover && !r.safety && !sim.fouls?.length && !sim.injuries?.length && m.phase === 'scrimmage';
+      pairCut = plain && !late && !session.hurry && !((session.tempoTarget ?? 99) < 20) && cutsOk() && !session.twoPlayer && pairN++ % 4 === 3 ? { t: 1.5 } : null;
+    }
+    if (pairCut && (!cutsOk() || session.state === 'presnap' || session.state === 'live')) pairCut = null;
+    else if (pairCut && (pairCut.t -= dt) <= 0) {
+      const pr = renderer.presentation;
+      if (!(renderer.boardT > 0) && !tdCut && !walkCut && !turnCut && !breakCut && !pr.spot && !pr.inj && !pr.measure && !pr.announce && !hud.artOn
+        && (session.state === 'post' || session.state === 'playcall')) renderer.pairShot(1.6);
+      pairCut = null;
+    }
+    if (renderer.boardKind === 'pair' && renderer.boardT > 0 && (session.state === 'presnap' || session.state === 'live')) renderer.boardT = 0;
     coordLast = session.state;
     boardFrame(m, dt);
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);

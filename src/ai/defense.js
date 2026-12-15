@@ -171,8 +171,14 @@ export function disguiseAlign(sim) {
     // Not disguised: the low safety stays where the formation (or his man) put him.
     if (disguise) put(low, 6.5, Math.sign(lat(low) || 1) * 4.5);
   }
-  if (disguise) sim.disguise = { real, shown };
+  if (disguise) sim.disguise = { real, shown, hold: 0 };
+  // Delayed rotation (CPU, `defAdj.delay`): the safeties sit in the shown shell for a beat after the snap, the
+  // aware ones longer (they still get there), then rotate; the QB's misread lasts that much longer (qb.js `fool`).
+  if (disguise && sim.defAdj.delay) for (const d of [a, b]) sim.disguise.hold = Math.max(sim.disguise.hold, d.holdShell = rotateHold(sim.R(d, 'awareness')));
 }
+
+/** Seconds a delayed-rotation safety holds the shown shell after the snap: AWR 50 = 0.3, 90 = 0.7. */
+export const rotateHold = (awr) => clamp(0.3 + (awr - 50) * 0.01, 0.3, 0.7);
 
 /** Zone corners (and man corners without a man) move to press or off depth. */
 function alignCorners(sim, manOnly = false) {
@@ -285,7 +291,14 @@ export function assignDefense(sim) {
   pressJams(sim);
   // Press-bail: the corners don't jam; they bail at the snap.
   if (sim.defAdj?.cover === 'bail') for (const d of sim.defense()) if (CB_SLOTS.has(d.slot) && (d.task?.type === 'man' || d.task?.type === 'zone')) d.task.bail = 0.5;
-  if (sim.defAdj?.show === 'sim' && !/^st_/.test(sim.defPlay.id || '')) simPressure(sim);
+  // A bluffed sim look (`bluff`, vs a human offense): nobody extra comes, the walked-up men bail to their drops.
+  if (sim.defAdj?.show === 'sim' && !sim.defAdj.bluff && !/^st_/.test(sim.defPlay.id || '')) simPressure(sim);
+  // Timed blitz (session.js `blitzTiming`): a blitzer who read the cadence is already moving at the snap.
+  for (const d of sim.defense()) if (d.timedBlitz && d.task?.type === 'rush') {
+    const qb = sim.bySlot(sim.offIdx, 'QB');
+    const dx = (qb?.x ?? d.x - sim.dir) - d.x, dz = (qb?.z ?? d.z) - d.z, l = Math.hypot(dx, dz) || 1;
+    d.vx = dx / l * 3; d.vz = dz / l * 3; d.accel *= 1.1;
+  }
   if (sim.defAdj?.bracket) bracketStar(sim);
 }
 
@@ -431,6 +444,8 @@ export function runDefenseAI(sim, dt) {
       }
       else if (dist < 22 && p.task.type !== 'rush') p.task = { type: 'ball', prev: p.task, rally: true };
     }
+    // Delayed rotation: the safety sits in the shell he showed until his beat is up (a thrown ball or a run past him frees him).
+    if (p.holdShell && sim.t < p.holdShell && p.task.type !== 'ball' && !sim.ballLiveRun) { stop(p); continue; }
     // Play action: linebackers and safeties step up to the run fake; less aware players bite longer.
     const flea = sim.offPlay?.trick?.type === 'flea' || sim.offPlay?.trick?.type === 'reverse';
     if (sim.offPlay?.pa && sim.ball.state !== 'air' && (p.task.type === 'zone' || p.task.type === 'man' || p.task.type === 'spy') && (flea || !/CB|NB|DB/.test(p.slot))) {

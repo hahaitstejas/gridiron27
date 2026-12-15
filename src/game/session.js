@@ -293,6 +293,8 @@ export class GameSession {
       if (runs >= 2 && this.rng.next() < Math.min(0.85, 0.3 + runs * 0.12)) this.defAdj = { ...(this.defAdj || {}), spy: true };
       // GE8: corners beaten at the line twice this game play off instead of pressing.
       if ((this.pressBeat?.[def] || 0) >= 2 && this.defAdj?.cover === 'press') this.defAdj = { ...this.defAdj, cover: 'off' };
+      // Vs a human offense the CPU now and then walks everyone up and bails at the snap (a bluffed sim look, defense.js).
+      if (this.calls(off) && m.phase === 'scrimmage' && !this.defAdj?.show && this.rng.next() < 0.07) this.defAdj = { ...(this.defAdj || {}), show: 'sim', bluff: true };
     }
     // CPU offense: sometimes motion a receiver before the snap (only when someone's watching).
     if (!this.isHuman(off) && this.humanTeam !== null && !this.fast && m.phase === 'scrimmage' && this.rng.next() < 0.3) this.cpuMotionAt = 0.35;
@@ -981,6 +983,16 @@ export class GameSession {
         this.cpuMotionAt = 0;
         const c = sim.motionCandidates().filter((p) => p.task?.type !== 'run_path' && p.pos !== 'HB' && p.pos !== 'FB');
         if (c.length) sim.startMotion(this.rng.pick(c).id, this.rng.next() < 0.7);
+      }
+      // Timed blitz vs a human offense: an aware blitzer reads the cadence (a quicker first step at the snap, defense.js
+      // assignDefense); a careless one sometimes gives it away early (creeps from the start, a tell: play.js updateCreep).
+      if (humanOff && !this.isHuman(def) && !sim.isKick && !sim.timingRolled && this.presnapT > LINEUP_T) {
+        sim.timingRolled = true;
+        for (const d of sim.defense()) if (sim.defPlay.assign?.[d.slot] === 'blitz') {
+          const awr = sim.R(d, 'awareness');
+          if (this.rng.next() < clamp((awr - 65) / 30, 0, 0.8)) d.timedBlitz = true;
+          else if (this.rng.next() < clamp((72 - awr) / 40, 0, 0.5)) d.earlyCreep = true;
+        }
       }
       // A human offense holding the ball at the line: the CPU's blitzers creep up (most of the time; sometimes they wait).
       if (humanOff && !this.isHuman(def) && !sim.isKick && !sim.creepRolled && this.presnapT > LINEUP_T + 2.2) {

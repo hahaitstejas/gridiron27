@@ -452,9 +452,9 @@ export class PlaySim {
 
   /** CPU defense, late in a long count: the blitzers creep toward the line (a tell, a step closer to the QB). */
   updateCreep(dt) {
-    if (!this.creep || this.isKick) return;
+    if (this.isKick) return;
     for (const d of this.defense()) {
-      if (this.humanTeams.includes(d.team) || this.defPlay.assign?.[d.slot] !== 'blitz') continue;
+      if (!(this.creep || d.earlyCreep) || this.humanTeams.includes(d.team) || this.defPlay.assign?.[d.slot] !== 'blitz') continue;
       const l = this.toLocal(d.x, d.z);
       d.creepTo ??= Math.max(1.3, l.down - 2.2);
       if (l.down <= d.creepTo + 0.02) { if (d.anim === 'shuffle') { d.vx = d.vz = 0; d.anim = stanceFor(d); } continue; }

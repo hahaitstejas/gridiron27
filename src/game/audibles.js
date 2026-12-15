@@ -129,6 +129,8 @@ export const COVERAGE_CALLS = [
 ];
 
 export const DISGUISE_RATE = 0.25;
+/** Share of CPU disguises that hold the shown shell for a beat after the snap (defense.js `rotateHold`). */
+export const DELAY_RATE = 0.4;
 
 // Front calls (defense RB at the line): line splits and linebacker / safety depth.
 export const FRONT_CALLS = [
@@ -152,7 +154,7 @@ export function cpuCoverageCall(defPlay, rng, m = null) {
   let call = defPlay.coverage === 'man' ? (r < 0.3 ? { cover: 'press' } : r < 0.42 ? { cover: 'off' } : null)
     : (r < 0.12 ? { cover: 'press' } : r < 0.27 ? { cover: 'off' } : null);
   // About a quarter of snaps the CPU disguises its safety shell.
-  if (rng.next() < DISGUISE_RATE) call = { ...call, disguise: true };
+  if (rng.next() < DISGUISE_RATE) call = { ...call, disguise: true, delay: rng.next() < DELAY_RATE };
   // Fronts by situation: short yardage pinches and crowds, obvious passing downs spread the rush.
   if (m && m.phase === 'scrimmage') {
     const f = rng.next();

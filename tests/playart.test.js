@@ -53,6 +53,22 @@ describe('disguised coverage', async () => {
       expect(dis.state).not.toBe('presnap');
     }
   });
+  it('a delayed rotation holds the shown shell for 0.3-0.7 s after the snap, then rotates', async () => {
+    const { rotateHold } = await import('../src/ai/defense.js');
+    expect(rotateHold(40)).toBe(0.3);
+    expect(rotateHold(70)).toBeCloseTo(0.5);
+    expect(rotateHold(99)).toBe(0.7);
+    const off = listOffPlays().find((p) => p.type === 'pass' && !p.pa);
+    const sim = new PlaySim({ rng: new RNG(3), teams: [teams[4], teams[5]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: off, defPlay: getDefPlay('43_cover3'), defAdj: { disguise: true, delay: true } });
+    const fs = sim.defense().find((d) => d.slot === 'FS');
+    expect(sim.disguise.hold).toBeGreaterThanOrEqual(fs.holdShell);
+    const at = { x: fs.x, z: fs.z };
+    sim.snap();
+    while (sim.t < fs.holdShell - 0.05) sim.tick(1 / 60, null);
+    expect(Math.hypot(fs.x - at.x, fs.z - at.z)).toBeLessThan(0.3);
+    for (let j = 0; j < 60 && sim.ball.state !== 'air'; j++) sim.tick(1 / 60, null);
+    expect(Math.hypot(fs.x - at.x, fs.z - at.z)).toBeGreaterThan(0.5);
+  });
 });
 
 describe('pass protection calls', async () => {

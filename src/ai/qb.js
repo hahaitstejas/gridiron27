@@ -23,7 +23,9 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
   let lane = 0;
   // A disguised safety still rotating: the QB reads the shell he was shown and underrates how far that safety
   // can get (less so with awareness, and less as the rotation finishes).
-  const fool = sim.disguise && sim.t < 1.6 ? clamp(0.5 - (sim.R(qb, 'awareness') - 65) * 0.012, 0.1, 0.5) * (1 - sim.t / 1.6) : 0;
+  // A delayed rotation (defense.js `rotateHold`) starts the fade only once the safeties move.
+  const rt = sim.t - (sim.disguise?.hold || 0);
+  const fool = sim.disguise && rt < 1.6 ? clamp(0.5 - (sim.R(qb, 'awareness') - 65) * 0.012, 0.1, 0.5) * Math.min(1, 1 - rt / 1.6) : 0;
   const lx = pred.x - qb.x, lz = pred.z - qb.z;
   const ll = Math.hypot(lx, lz) || 1;
   for (const d of sim.players) {

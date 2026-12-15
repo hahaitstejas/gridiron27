@@ -53,14 +53,16 @@ the scratchpad are gone with the container): list 22 rows UA11-UA15 came from th
 ### Latest numbers (Dec 15, after the last merges)
 vitest 259 pass; `npm run games -- --games 16 --quarter 15 --seed 1` 26.2 pts / 372 yds (seed 7, 24 games: 25.8 / 371);
 sim cmp ~61%, sacks ~6%; anim-qa (NODRAW, 90 s): foot slide 7.6 per 1000 (was ~45), clipping 0.0, pose pops 2.3 per 1000 (worst:
-run > block hands on kick-return blockers), ball-to-hand p95 0.35; fgblock CPU ~3%, human edge with a dive ~4-5%.
+run > block hands on kick-return blockers; 2.0 after the block ease-in), ball-to-hand p95 0.35; fgblock CPU ~3%, human edge with a
+dive ~4-5%; clockbot leader timeouts before the half 39 -> 18; bot: smartTap 7.4 yds, holdBall sacked at 4.1 s, scramble 2.7.
 
 ### Owner requests still open (Dec 15)
 1. Watch every uploaded clip (`/root/.claude/uploads/<session>/*.mov`, `/mnt/user-data/uploads/*/*.mov`; frames with
    `ffmpeg -i clip.mov -vf "fps=4,scale=830:-1" out_%03d.png`, grids with `tile=2x3`) and close the gameplay gap: list 22 is the start.
 2. Owner priorities (his list): catching / possession seen at 1x, every tackle variation at 1x, foot sliding / clipping, hands / faces /
    clothes, AI situational tests, stadium lighting, performance on the real MacBook Air (~60 fps), a real two-computer online test.
-3. render/players.js is very large: move new pose work into its own modules instead of piling more special cases in it.
+3. render/players.js is very large: the situational pose cues now live in `render/poseCues.js` (players.js 5,448 -> ~4,340 lines);
+   put new pose work there or in another module like it.
 4. The owner said NO to: floating text callouts mid-screen (PASS BROKEN UP etc.: off for good), music / commentary, quarter-end banners,
    field green changes.
 

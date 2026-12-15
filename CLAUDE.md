@@ -1885,6 +1885,12 @@ now also prints the events below):
 - Penalty walk-off (D14, presentation.js `penWalk`, spotting phase `old`): an accepted foul of 5+ yds: an official walks to the old spot,
   picks up the ball and walks it off at 2.6 yd/s. Sideline reactions (D15, `bigPlay` / `sideReact`): touchdowns, big hits, sacks, picks and
   20+ yd gains: the team's head coach claps / cheers, coordinator fists up, reserves cheer; the other side's coach is frustrated (1.5-3 s).
+### Defense follows a flip (Dec 15 2026, from the owner's clips)
+When the offense flips its play at the line (RB / the pre-snap menu), the session mirrors the defense too (`session.flipDefense()` ->
+playbook.js `mirrorDefPlay`: alignment mirrored, `_l` / `_r` zones and man L# / R# swapped, `__flip` id; twice = the original), so the
+coverage and blitz sides follow the strength; the scorebug note reads FLIPPED · COVERAGE FOLLOWS. defense.js ends' contain side reads
+`sim.defPlay.flipped` (LE is on the right then). `BOTHFLIP=1` / `OFFFLIP=1` / `DEFFLIP=1 npm run sim` compare. tests/defFlip.test.js.
+
 ### Pose cue module (Dec 15 2026)
 The situational pose overlays (cuesD2, eventCues, qbCues2, lineCues / lineCues2, accents, kickCues, offensePost, offenseCues, backCues,
 passCues, polishCues, defCues3, kickCues3 and their helpers) live in `render/poseCues.js` (players.js imports them; they import

@@ -26,7 +26,7 @@ import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
 import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG } from '../ai/playcaller.js';
 import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
-import { getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
+import { getOffPlay, getDefPlay, getOffFormation, mirrorDefPlay, isScrimmagePlay } from '../data/playbook.js';
 import { traitsOf, goalProgress } from '../data/traits.js';
 
 /**
@@ -656,6 +656,14 @@ export class GameSession {
     this.sim?.computeIcons();
   }
 
+  /** The offense flipped its play at the line: the defense sets to the new strength (coverage, blitz sides and alignment follow). */
+  flipDefense() {
+    const d = this.choice.def;
+    if (!d || !isScrimmagePlay(d)) return false;
+    this.choice.def = mirrorDefPlay(d);
+    return this.choice.def !== d;
+  }
+
   audibleInput(input) {
     const a = this.audible;
     const humanOff = this.offTeam === a.team;
@@ -667,7 +675,7 @@ export class GameSession {
       this.audible = null;
       if (opt.key === 'spike') { this.spike(); return; }
       const flip = offenseAudibles(this.sim.offPlay).find((o) => o.label === 'Flip play');
-      if (flip) { this.choice.off = flip.play; this.rebuildPresnap(); this.emit('audible', { label: 'Flip play', play: flip.play.name, side: 'offense' }); }
+      if (flip) { this.choice.off = flip.play; const defFlip = this.flipDefense(); this.rebuildPresnap(); this.emit('audible', { label: 'Flip play', play: flip.play.name, side: 'offense', defFlip }); }
       return;
     }
     if (a.mode === 'adjust') {
@@ -722,9 +730,10 @@ export class GameSession {
       const opt = a.options.find((o) => input.pressed[o.btn]);
       if (!opt) return;
       if (humanOff) this.choice.off = opt.play; else this.choice.def = opt.play;
+      const defFlip = humanOff && opt.label === 'Flip play' && this.flipDefense();
       this.audible = null;
       this.rebuildPresnap();
-      this.emit('audible', { label: opt.label, play: opt.play.name, side: humanOff ? 'offense' : 'defense' });
+      this.emit('audible', { label: opt.label, play: opt.play.name, side: humanOff ? 'offense' : 'defense', defFlip });
       return;
     }
     // Hot route: pick a receiver, then a direction (or A to keep him in to block).

@@ -513,7 +513,7 @@ function rush(sim, p) {
   }
   // Edge rushers keep contain early in the down.
   if (((p.slot === 'LE' || p.slot === 'RE') && sim.t < 1.6 && !p.task.blitz) || (p.task.contain && sim.t < 2.2)) {
-    const side = p.task.contain ? Math.sign(sim.toLocal(p.x, p.z).lat) || 1 : p.slot === 'LE' ? -1 : 1;
+    const side = p.task.contain ? Math.sign(sim.toLocal(p.x, p.z).lat) || 1 : (p.slot === 'LE' ? -1 : 1) * (sim.defPlay.flipped ? -1 : 1); // a flipped defense has LE on the right
     const w = sim.toLocal(goal.x, goal.z);
     // OD1: already inside the QB's shoulder (won inside): straight at him, no loop back out to the contain point
     if (side * (sim.toLocal(p.x, p.z).lat - w.lat) > 0.8 || p.task.contain) {

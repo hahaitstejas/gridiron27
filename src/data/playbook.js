@@ -41,6 +41,21 @@ export function setCustomDefPlays(plays) {
 const swapSide = (r) => (r.endsWith('_l') ? r.slice(0, -2) + '_r' : r.endsWith('_r') ? r.slice(0, -2) + '_l' : r);
 
 /** Mirror an offensive play left/right ("flip" on the play-call screen). */
+/** The defense set to the other side (the offense flipped its strength at the line): alignment mirrored, left / right zones,
+ * man rules and blitz sides swapped. Mirroring twice gives back the original play. */
+export function mirrorDefPlay(play) {
+  const flipped = /__flip$/.test(play.id), base = flipped ? play.id.replace(/__flip$/, '') : play.id;
+  if (flipped) return getDefPlay(base) || play;
+  const f = getDefFormation(play.formation);
+  if (!f) return play;
+  const fid = play.formation + '__flip', sw = (v) => (v === 'L1' ? 'R1' : v === 'R1' ? 'L1' : v);
+  defFormations[fid] ||= { ...f, name: f.name + ' (Flip)', players: f.players.map((q) => ({ ...q, at: [q.at[0], -q.at[1]], ...(q.align ? { align: sw(q.align) } : {}) })) };
+  const side = (z) => z.replace(/_(l|r|ll|rr|lm|rm)$/, (_, x) => '_' + x.replace(/[lr]/g, (c) => (c === 'l' ? 'r' : 'l')));
+  const assign = {};
+  for (const [k, v] of Object.entries(play.assign || {})) assign[k] = v.startsWith('zone:') ? side(v) : v.startsWith('man:') ? v.replace(/^man:([LR])(?=\d)/, (_, c) => 'man:' + (c === 'L' ? 'R' : 'L')) : v;
+  return { ...play, id: base + '__flip', formation: fid, assign, flipped: true };
+}
+
 export function mirrorOffPlay(play) {
   const f = getOffFormation(play.formation);
   const fid = play.formation + '__flip';

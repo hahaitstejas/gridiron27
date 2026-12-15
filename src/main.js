@@ -994,7 +994,7 @@ function bugNote(e) {
   if (e.play === 'Protection') return hud.note(({ 'Slide left': 'SLIDE LEFT', 'Slide right': 'SLIDE RIGHT', 'Max protect': 'MAX PROTECT', 'Everyone out': 'EVERYONE OUT' })[e.label] || 'PROTECTION', team);
   if (e.play === 'Front') return hud.note(/^Pinch/.test(e.label) ? 'LINE PINCHED' : /^Spread/.test(e.label) ? 'LINE SPREAD' : /^Show blitz/.test(e.label) ? 'SHOWING BLITZ' : /^Crowd/.test(e.label) ? 'CROWDING THE LINE' : /^Simulated/.test(e.label) ? 'SIM PRESSURE' : 'FRONT CHANGE', team);
   if (e.play === 'Coverage' || e.play === 'Return') return hud.note(e.side === 'defense' ? 'DEFENSE ADJUSTS' : 'ADJUSTMENT', team);
-  if (e.label === 'Flip play') return hud.note(team === off ? 'OFFENSE FLIPPED' : 'DEFENSE FLIPPED', team);
+  if (e.label === 'Flip play') return hud.note(team !== off ? 'DEFENSE FLIPPED' : e.defFlip ? 'FLIPPED · COVERAGE FOLLOWS' : 'OFFENSE FLIPPED', team);
   return hud.note(team === off ? 'AUDIBLE' : 'DEFENSE AUDIBLE', team);
 }
 

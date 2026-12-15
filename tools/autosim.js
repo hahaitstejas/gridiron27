@@ -8,7 +8,7 @@ import { pressureOf } from '../src/data/pressure.js';
 import { STEP } from '../src/core/constants.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
-import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
+import { listOffPlays, listDefPlays, mirrorOffPlay, mirrorDefPlay } from '../src/data/playbook.js';
 import { PlaySim, MAX_PLAY_TIME } from '../src/sim/play.js';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => a.startsWith('--') ? [a.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true] : null).filter(Boolean));
@@ -30,8 +30,9 @@ const runList = [];
 // DEFONLY=<regex on defensive play id>: only those defenses (e.g. DEFONLY=blitz|fire|cover0)
 const DEF_POOL = process.env.DEFONLY ? listDefPlays().filter((p) => new RegExp(process.env.DEFONLY, 'i').test(p.id)) : listDefPlays();
 for (let i = 0; i < N; i++) {
-  const op = rng.pick(OFF_POOL);
-  const dp = rng.pick(DEF_POOL);
+  let op = rng.pick(OFF_POOL);
+  let dp = rng.pick(DEF_POOL);
+  if (process.env.BOTHFLIP) { op = mirrorOffPlay(op); dp = mirrorDefPlay(dp); } else if (process.env.OFFFLIP) op = mirrorOffPlay(op); else if (process.env.DEFFLIP) dp = mirrorDefPlay(dp); // BOTHFLIP=1: both sides flipped (should play like the unflipped pair)
   const offIdx = rng.int(0, 1);
   const dir = rng.chance(0.5) ? 1 : -1;
   const losX = rng.range(-40, 40);

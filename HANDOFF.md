@@ -56,6 +56,11 @@ sim cmp ~61%, sacks ~6%; anim-qa (NODRAW, 90 s): foot slide 7.6 per 1000 (was ~4
 run > block hands on kick-return blockers; 2.0 after the block ease-in), ball-to-hand p95 0.35; fgblock CPU ~3%, human edge with a
 dive ~4-5%; clockbot leader timeouts before the half 39 -> 18; bot: smartTap 7.4 yds, holdBall sacked at 4.1 s, scramble 2.7.
 
+### Checks added Dec 15
+`node tools/shots/online-tabs.mjs [secs]` (online game between two tabs, mock backend, reports desync), `tools/shots/light-times.mjs`
+(day / dusk / night from the game camera), `pose-live.mjs` view `belt` and `HIDE=<parts>`, `ONLY=<regex> npm run bot`,
+`BOTHFLIP=1 | OFFFLIP=1 | DEFFLIP=1 npm run sim`.
+
 ### Owner requests still open (Dec 15)
 1. Watch every uploaded clip (`/root/.claude/uploads/<session>/*.mov`, `/mnt/user-data/uploads/*/*.mov`; frames with
    `ffmpeg -i clip.mov -vf "fps=4,scale=830:-1" out_%03d.png`, grids with `tile=2x3`) and close the gameplay gap: list 22 is the start.

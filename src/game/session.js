@@ -301,8 +301,41 @@ export class GameSession {
     // The human's special-teams unit comes on automatically (kick return, punt return, FG block). (This used to be an
     // `else` of the motion roll above, so ~30% of the time a human returner got the defensive play-call screen.)
     if (m.phase === 'kickoff' || (this.choice.off && defenseForSpecial(this.choice.off))) this.choice.def = this.cpuDefenseFor(this.choice.off);
+    this.applyQuick();
     this.flushMessages();
     this.emit('playcall', { human: this.humanSide });
+  }
+
+  /**
+   * The owner (Dec 15): no-huddle (Y), spike (B) and timeout (View) can be called as soon as the play is dead, not only once
+   * the play-call screen is up (where Y picks a play). Pressed in 'post', queued in `this.quick` and applied by `applyQuick`
+   * when the play call opens; a queued no-huddle / spike never shows the play-call screen.
+   */
+  postQuick(input) {
+    if (this.fast || this.drill || this.match.over) return;
+    const q = (this.quick ||= {});
+    for (const t of [0, 1]) {
+      if (!this.isHuman(t)) continue;
+      const f = this.inputFor(input, t);
+      if (f?.pressed.View && q.timeout == null && this.match.timeouts[t] > 0) { q.timeout = t; this.emit('quick', { kind: 'timeout', team: t }); }
+    }
+    const m = this.match, off = this.offTeam, f = this.isHuman(off) && this.calls(off) ? this.inputFor(input, off) : null;
+    if (!f || m.phase !== 'scrimmage' || this.practice || !this.lastOffPlay || m.justWarned) return;
+    if (f.pressed.Y && q.kind !== 'nohuddle') { q.kind = 'nohuddle'; this.emit('quick', { kind: 'nohuddle', team: off }); }
+    else if (f.pressed.B && q.kind !== 'spike') { q.kind = 'spike'; this.emit('quick', { kind: 'spike', team: off }); }
+  }
+
+  applyQuick() {
+    const q = this.quick; this.quick = null;
+    this.quickSpike = false;
+    if (!q || this.state !== 'playcall') return;
+    if (q.timeout != null) this.callTimeout(q.timeout);
+    if (q.kind === 'nohuddle') this.noHuddle();
+    else if (q.kind === 'spike' && this.humanSide === 'offense' && this.match.phase === 'scrimmage' && !this.match.justWarned) {
+      this.choice.off = getOffPlay('st_spike');
+      this.hurry = 'spike'; // the spike's own short runoff (runoffBudget)
+      this.quickSpike = true; // snapped as soon as the line is set (presnap)
+    }
   }
 
   cpuDefenseFor(offPlay) {
@@ -972,6 +1005,7 @@ export class GameSession {
       // holdSnap (main.js): a camera cut-away is still on screen (a face close-up, the huddle push-in...): nobody snaps into it.
       const hold = !!this.holdSnap && !this.fast;
       const lineup = hold ? Infinity : this.fast || sim.isKick ? 0 : LINEUP_T; // players still running to the line: wait for them
+      if (this.quickSpike && this.presnapT >= Math.min(lineup, 1.8) && this.calls(off)) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
       if (sim.offPlay.push && !sim.isKick && this.calls(off) && this.isHuman(off)) {
@@ -1053,6 +1087,7 @@ export class GameSession {
     }
 
     if (this.state === 'post') {
+      this.postQuick(input);
       this.wait -= dt;
       if (this.wait <= 0) this.enterPlaycall();
     }
@@ -1101,6 +1136,10 @@ export class GameSession {
       const cpuOff = !this.calls(this.offTeam);
       if (left > 0) {
         if (cpuOff && this.state === 'presnap' && this.cpuSnapAt) gdt = Math.max(dt, left * dt / Math.max(dt, this.cpuSnapAt - this.presnapT));
+        // The owner (Dec 15): "run to 20s" should read :20 on the play clock at the line. A human offense's play call runs in real
+        // time; reaching the line takes the rest of the runoff at once (less the line-up), then the clock counts down 1:1 to the snap (it used to
+        // run 4x / 2.5x and dump the leftover ~15-20 s at the snap, so the play clock still read ~:28 when he snapped).
+        else if (!cpuOff) gdt = this.state === 'presnap' ? Math.max(dt, left - Math.max(0, LINEUP_T - this.presnapT)) : dt; // the line-up's own seconds count 1:1, so it reads :20 when they're set
         else gdt = dt * (this.state === 'playcall' ? 4 : 2.5);
         gdt = Math.min(gdt, Math.max(dt, left));
       } else if (cpuOff) gdt = this.state === 'presnap' ? dt : 0; // the CPU is set: it snaps on its count

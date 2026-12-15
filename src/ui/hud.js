@@ -708,7 +708,7 @@ export class Hud {
     if (this.tdUp && !(this._tgPlace > performance.now())) { this._tgPlace = performance.now() + 250; this.placeTd(); }
     // Catch-type / go-for-the-pick confirmation pill (top right).
     const bl = session.sim?.ball;
-    const ct = bl && bl.state === 'air' ? (bl.catchType || (bl.pickT ? 'pick' : null)) : null;
+    const ct = bl && bl.state === 'air' ? (bl.catchType || (bl.pickT?.size ? 'pick' : null)) : null;
     if (ct && ct !== this._ct) {
       const P = { aggressive: ['AGGRESSIVE CATCH!', 'Y', '#e0a01a'], rac: ['RUN AFTER CATCH!', 'X', '#2a7bff'], possession: ['POSSESSION CATCH!', 'A', '#2fbf5a'], spectacular: ['SPECTACULAR CATCH!', 'LB', '#c050e0'], pick: ['GOING FOR THE PICK!', 'Y', '#e04a3a'] }[ct];
       if (P) this.pill(P[0], P[1], P[2]);

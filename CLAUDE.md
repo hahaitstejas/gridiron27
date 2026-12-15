@@ -45,6 +45,7 @@ URL flags (dev server):
 Optional browser smoke test (needs Playwright: `npm i -D playwright && npx playwright install chromium`):
 `node tools/smoke.mjs http://localhost:5173/ test-output` — drives the menus, a stretch of a human game (play
 calls, snaps, kicks), the pause menu and a full 1-minute-quarter CPU game; fails on console errors.
+`node tools/shots/menu-crawl.mjs [url] [dir]` — opens every home card (and one row inside), backs out, fails on console errors.
 
 Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards; UPDATE 6.0: the Controls screen look, `.cr-*`, rows grouped by `GROUP`) show the attribution CC BY / CMU assets require; add a row there for any new asset that asks for credit.
 
@@ -262,6 +263,12 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   from the play call to the snap, a spike `SPIKE_T` 6 (`hurry = 'spike'`), a huddle 40 - the accelerated clock but never under 12
   (`HUDDLE_2MIN_T` 22 in the two-minute drill, where the accelerated clock is suspended); real time past that counts too. CPU hurry-up
   10-15 s, CPU spike 5-7. No-huddle line-ups skip the clap and run (presentation.js `noHuddle`). tests/tempo.test.js.
+  How it shows (Dec 15, the owner: "accelerated clock doesn't look like it's working"): a human offense's play call runs in real
+  time; reaching the line takes the rest of the budget at once less the line-up (`realtimePresnap`), so the play clock reads the setting
+  (:20) when the team is set, then counts 1:1 to the snap (it used to run 4x / 2.5x and dump the leftover ~15-20 s at the snap).
+  Calls while the play is dead (Dec 15, the owner; session `postQuick` / `applyQuick`): in state 'post' the human offense's Y queues a
+  no-huddle, B a spike (st_spike, snapped as soon as the line is set: `quickSpike`), either human's View a timeout; applied when the play
+  call opens, so the play-call screen (where Y picks a play) never opens for them; scorebug note via the `quick` event. tests/quickCalls.test.js.
 - Injuries (`sim/injuries.js`): each successful tackle may hurt the carrier (`injuryChance`: power, big hits, age;
   rarely the tackler) when `cfg.injuryRate` > 0 (league "Injuries" slider, 0 = off, never in practice). `rollInjury`:
   ~40% out for the game, else 1–6 weeks, ~6% the season. The session collects `sim.injuries` into `session.injuries`
@@ -722,6 +729,8 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
 - Catch timing (Dec 15, the owner; Settings → Catch timing, `prefs.catchTiming`, default Off, never online): `cfg.catchTiming` makes the
   catch button's timing the skill (passing.js: pressed in the last 0.2 s before the ball arrives +0.10, 0.2-0.45 s +0.04, earlier -0.06;
   `catchTiming` event → top-right pill PERFECT / GOOD TIMING / TOO EARLY). Off: the old +0.04 for a press in the last 0.5 s.
+- Pocket feel (Y8, main.js `pocketRumble`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
+  free rusher closes inside 2.5 yd.
 - Passing: hold LB (high) / LT (low) while throwing (`b.place`: harder for defenders to play, -5% catch, no YAC);
   LS click = pump fake (coverage defenders may freeze ~0.4 s, less with awareness).
 

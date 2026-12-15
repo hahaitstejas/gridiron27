@@ -870,7 +870,7 @@ export class Screens {
       ]],
       ['Game & menus', [
         ['Pause', 'Menu'], ['Timeout', 'View / Both triggers'], ['Instant replay (play-call screen)', 'RS click'],
-        ['No-huddle (play-call screen)', 'LS click'], ['Flip play (play-call screen)', 'RT'], ['Change formation tab / page', 'LB / RB'],
+        ['No-huddle (play-call screen)', 'LS click'], ['No-huddle (play just ended)', 'Y'], ['Spike (play just ended)', 'B'], ['Timeout (play just ended)', 'View'], ['Flip play (play-call screen)', 'RT'], ['Change formation tab / page', 'LB / RB'],
         ['Celebration after your touchdown', 'Right stick'], ['Menus: move · select · back', 'Left stick / A / B'],
         ['Controls panel in a game', ''], ['FPS overlay', ''],
       ]],

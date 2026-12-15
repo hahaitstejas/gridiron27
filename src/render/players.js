@@ -850,7 +850,7 @@ export class PlayerRenderer {
     // used to stay drawn on the pile.)
     if (!official && sim?.players && sim.ball && sim.ball.carrier >= 0 && p === sim.players[i]) {
       const c = sim.players[sim.ball.carrier], g = (this.gang[i] ||= { t: 0, on: false });
-      const going = c && c !== p && c.team !== p.team && (c.state === 'tackled' || c.state === 'down' || c.anim === 'falling');
+      const going = c && c !== p && c.team !== p.team && (c.state === 'tackled' || c.state === 'down' || c.anim === 'falling') && !c.slideSpot; // a QB who slid gave himself up: nobody piles on (list 23, owner clip)
       const free = p.state === 'active' && !p.engagement && p.anim !== 'tackle' && p.anim !== 'tackle_dive' && !p.kneeling;
       const d = going ? Math.hypot(p.x - c.x, p.z - c.z) : 9;
       if (going && free && (g.on || (d < 1.7 && c.state !== 'down'))) {

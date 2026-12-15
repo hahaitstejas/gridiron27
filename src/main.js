@@ -984,6 +984,7 @@ else screens.title(padName, LEAGUE.logo);
 function bugNote(e) {
   const m = session.match, off = m.possession, def = 1 - off;
   if (e.type === 'iced') return hud.note('ICING THE KICKER', e.team);
+  if (e.type === 'quick') return hud.note({ nohuddle: 'NO HUDDLE', spike: 'SPIKE', timeout: 'TIMEOUT' }[e.kind], e.team, 2.2); // called while the play was dead
   if (e.type === 'hardCount') return e.result === 'none' ? hud.note('HARD COUNT', off, 1.8) : null;
   if (e.type === 'motion') return hud.note('MOTION', off, 2);
   if (e.type === 'playerLock') return hud.note(e.on ? 'PLAYER LOCK ON' : 'PLAYER LOCK OFF', off, 2);
@@ -1214,7 +1215,7 @@ function onSessionEvent(e) {
       }
     }
   } // (the play-by-play strip is gone: Pause → Play History lists every play)
-  if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced', 'playerLock'].includes(e.type)) bugNote(e);
+  if (['audible', 'motion', 'hotRoute', 'hardCount', 'iced', 'playerLock', 'quick'].includes(e.type)) bugNote(e);
   if (e.type === 'whiff' && session?.sim && !session.fast) renderer.players.gesture(e.player, 'hands', session.sim, 1.1, 1.2); // OI6: the man who laid out and missed
   if (e.type === 'touchdown' && session?.sim?.kick && e.team !== session.sim.offIdx && !session.fast) { // OI7: a return touchdown: the cover team can only watch
     const sm = session.sim;
@@ -1323,6 +1324,20 @@ let animTime = 0;
 // a human freezes ~1.8 s while the camera swings around behind the new ball carrier (the field he runs at in front of him,
 // the stick turned to match), then play goes on from that frame.
 let turnFreeze = null; // { sim, t }
+// Y8: a human QB holding the ball feels the pocket close: a light pad rumble that grows as the nearest free rusher gets within
+// 2.5 yd (render / input side only; throttled so it pulses instead of buzzing).
+let pocketT = 0;
+function pocketRumble(dt) {
+  const s = session?.sim;
+  if ((pocketT -= dt) > 0 || !s || session.state !== 'live' || session.watching || s.passThrown) return;
+  const qb = s.players[s.controlledId];
+  if (!qb || qb.pos !== 'QB' || s.ball.carrier !== qb.id || (qb.x - s.losX) * s.dir > 0) return;
+  let near = 9;
+  for (const o of s.players) if (o.team !== qb.team && o.state === 'active' && !o.engagement) near = Math.min(near, Math.hypot(o.x - qb.x, o.z - qb.z));
+  if (near > 2.5) return;
+  input.rumble(0.15 + 0.35 * (1 - near / 2.5), 70);
+  pocketT = 0.25;
+}
 let halfWalk = 0; // AF10: seconds left of the jog to the tunnels before the halftime board
 let hitSlow = null; // A12: { sim, t } a big hit's slow-motion beat
 const HIT_SLOW = 0.6; // s of real time: drops to 0.3x at once, eases back to full speed
@@ -1662,6 +1677,7 @@ function frameBody(now) {
     }
     if (steps >= 6 * sp) acc = 0;
     if (booth && steps && boothOn()) boothAudio.say(booth.tick(session.sim)); // the breakaway call ("he's got room!", the yard lines)
+    if (!two) pocketRumble(dt);
     // Quick-start card: hide after three plays. (Counted by plays: the sim's 'snap' event is cleared by its next tick
     // before the session copies it.)
     if (firstHelp && session.plays >= firstHelp) { firstHelp = 0; hud.quickstart(false); }

@@ -346,7 +346,11 @@ export function attemptTackle(sim, d, c, air) {
     } else if (!d.engagement && d.state === 'active' && cSpeedHit(c, d) > 4 && !sim.isHumanControlled(d) && rng.next() < 0.35
       && startMove(sim, d, 'tackle_dive')) {
       // A11: a whiff at speed: he lunges where the runner was and lays out past him (the dive's own move and pose).
-      d.facing = Math.atan2(c.z - d.z, c.x - d.x);
+      // List 23 (owner clip): aimed at the runner, the lunge went straight through him; aim beside and a step behind him, on
+      // the tackler's own side, so the miss reads as a miss.
+      const cv = Math.hypot(c.vx, c.vz) || 1, ux = c.vx / cv, uz = c.vz / cv, side = ux * (d.z - c.z) - uz * (d.x - c.x) >= 0 ? 1 : -1;
+      const ax = c.x - c.vx * 0.2 - uz * side * 0.9, az = c.z - c.vz * 0.2 + ux * side * 0.9;
+      d.facing = Math.atan2(az - d.z, ax - d.x);
       d.tackleCd = 2;
       sim.emit('whiff', { player: d.id, carrier: c.id });
     } else {

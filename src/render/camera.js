@@ -203,17 +203,19 @@ export class CameraRig {
         if (phase === 'presnap' && focus.count > 0) { const c = Math.min(1, focus.count / 4); back *= 1 - 0.08 * c; height *= 1 - 0.05 * c; }
         // A pass in the air (the reference clips): the shot turns toward where it's going and comes down and in as it arrives, so
         // the catch is already framed the way the run after it will be.
-        let want = 0;
+        let want = 0, zk = 0.85;
         if (phase === 'air' && focus.air) {
-          const a = Math.min(1, Math.max(0, (focus.air.k - 0.45) / 0.55));
+          const sd = focus.air.side; // UB9: a sideline ball drops sooner and lower, lined up behind the receiver (it zooms, never swings)
+          const a = Math.min(1, Math.max(0, (focus.air.k - (sd ? 0.25 : 0.45)) / (sd ? 0.5 : 0.55)));
           const pin = focus.air.deep ? 0.35 : 1; // AP7: deep balls stay wider so the receiver and the deep defender are both in view
-          back -= 4.2 * a * pin; height -= 2.2 * a * pin; ahead -= 2 * a * pin;
+          back -= (sd ? 5.4 : 4.2) * a * pin; height -= (sd ? 3.1 : 2.2) * a * pin; ahead -= (sd ? 2.6 : 2) * a * pin;
+          if (sd) zk = 0.85 + 0.13 * a;
           want = Math.max(-YAW_MAX, Math.min(YAW_MAX, focus.air.ang)) * (0.35 + 0.65 * a);
         }
         if (phase === 'presnap' || snap) this.yaw = 0;
         else this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (phase === 'air' ? 1.4 : 0.8)));
         const fx = dir * Math.cos(this.yaw), fzz = Math.sin(this.yaw);
-        p.set(focus.x - fx * back * this.zoom, height * this.zoom, fz * 0.85 - fzz * back * this.zoom);
+        p.set(focus.x - fx * back * this.zoom, height * this.zoom, fz * zk - fzz * back * this.zoom);
         l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
       }
     }

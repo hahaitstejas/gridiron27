@@ -1008,7 +1008,9 @@ main.js `carrySim`: once a scrimmage carrier who isn't the passer is 0.5+ yd pas
 (camera.js): it eases (~0.8 s, `_carryK`) from the live framing down to 7.8 back / 3.7 up / 48 deg behind him, nearly straight
 downfield (`rig.yaw` capped at `YAW_MAX` 0.12 rad: Dec 15, the owner: the camera zooms but never swings; it used to swing 0.62);
 after the whistle (`settle`) it holds on the pile and pushes in. Passes: `focus.air` { k = flight progress, ang = QB to target angle } turns
-the broadcast shot a touch toward the target (YAW_MAX 0.12 rad) and brings it down / in over the last half of the flight. The breakaway chase still
+the broadcast shot a touch toward the target (YAW_MAX 0.12 rad) and brings it down / in over the last half of the flight. UB9 (Dec 15): a short ball
+to the sideline (`focus.air.side`: target |z| > 17, not deep) starts coming down at 25% of the flight, ends lower and closer (back -5.4,
+height -3.1) and slides across to line up behind the receiver (camera z 85% -> 98% of the ball's); still no swing past YAW_MAX. The breakaway chase still
 takes over in the open field. Film: a scratchpad script screenshotting a speed-1 CPU game.
 
 ### Limp limbs (render-only ragdoll stand-in)

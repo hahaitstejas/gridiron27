@@ -1929,7 +1929,7 @@ function frameBody(now) {
     if (focus && sim?.result?.touchdown != null && (camPhase === 'carry' || camPhase === 'breakaway' || camPhase === 'kickcam')) focus.td = true; // camera.js holds the follow a beat before the celebration shot
     if (camPhase === 'air' && sim?.ball.target && sim.ball.T > 0 && !sim.isKick) {
       const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), bt = sim.ball.target, ox = qb ? qb.x : sim.losX, oz = qb ? qb.z : sim.ballZ;
-      focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir), deep: Math.hypot(bt.x - ox, bt.z - oz) > 25 };
+      focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir), deep: Math.hypot(bt.x - ox, bt.z - oz) > 25, side: Math.abs(bt.z) > 17 && Math.hypot(bt.x - ox, bt.z - oz) <= 25 };
     }
     // The home crowd gets on its feet when the visitors are at the line on a big down (penalties.js crowdNoise).
     const noise = !live && !session.practice ? crowdNoise(m) : 0;

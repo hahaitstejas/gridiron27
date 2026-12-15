@@ -602,7 +602,7 @@ export class PlayerRenderer {
       P.mask.setColorAt(i, c.set(facemask));
       const vl = p.look?.visor;
       P.visor.setColorAt(i, c.set(VISOR_COLORS[vl] || (p.number % 3 === 0 ? VISOR_COLORS.dark : p.number % 3 === 1 ? VISOR_COLORS.clear : VISOR_COLORS.gold)));
-      P.towel.setColorAt(i, c.set('#f4f4f4')); P.capC.setColorAt(i, c.set('#f4f4f4')); P.capB.setColorAt(i, c.set('#f4f4f4'));
+      P.towel.setColorAt(i, c.set('#dcdcd6')); P.capC.setColorAt(i, c.set('#f4f4f4')); P.capB.setColorAt(i, c.set('#f4f4f4'));
       for (let k = 0; k < 2; k++) {
         this.decalAttr.setXY(i * 2 + k, p.team, k);
         (k ? P.shoe : P.shoeL).setColorAt(i, c.set(uni.cleats || (i % 3 ? '#151515' : '#f0f0f0')));
@@ -4139,7 +4139,7 @@ function towelGeometry() {
   for (let k = 0; k < a.count; k++) {
     const x = a.getX(k), y = a.getY(k), d = -y / 0.24; // 0 at the belt, 1 at the hem
     const w = 0.55 + 0.45 * Math.min(1, d * 2.5); // gathered at the tuck
-    a.setXYZ(k, x * w, y, -x * x * 2.2 + Math.sin(x * 70 + 0.6) * 0.007 * d + 0.004 * d);
+    a.setXYZ(k, x * w, y, -x * x * 2.2 + Math.sin(x * 70 + 0.6) * 0.016 * d + 0.004 * d);
   }
   g.computeVertexNormals();
   return g;

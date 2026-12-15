@@ -839,6 +839,11 @@ stadium.js: a ring of glass suites on both long sides between the top row and th
 band, `pressBandMat`) standing on the far (+z) rim at midfield. One canvas of window bays (mullions, ceiling light strip, a few people
 per box) on `suiteMat` (basic): toned down by day, warm lit at night (`applyDim`). docs/renders/suites-night-2026-12-11.jpg.
 
+### Stadium shadow (Dec 15, UB10, the owner's sunny reference clips)
+stadium.js field shader (`uShade`, set by renderer.setConditions: clear day 0.8, dusk 1, overcast 0.15, night / dome 0): the far (+z)
+stands shade the field past z ~9 (an edge with the aisles' notches) and the two inner light towers throw long streaks across it. It is
+strong on purpose (`min(0.82, uShade)`): tone mapping squashed the old 18% band to nothing. Players in it darken too (body.js `uFieldShade`, same band on the world position `vAOP`; renderer passes `stadium.shade` each frame). Helmets stay lit.
+
 ### Snow field tracks (Dec 2026, the owner's snow reference)
 stadium.js: the snow layer's opacity follows `setSnowDepth(k)` (main.js: 0.35 → 1 over a snow game) and its `alphaMap` is a field-sized wear
 canvas (`WEAR_PX` 8 per yd): renderer `wearSnow(sim)` stamps alternating footprints every 0.6 yd along each player's path plus a faint

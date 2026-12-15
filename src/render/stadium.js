@@ -284,7 +284,13 @@ export function buildStadium(renderer, home, away) {
         vec2 cp = vGW.xz * 0.04 + vec2(uCloudSh.y * 0.022, uCloudSh.y * 0.009);
         float cn = cN(cp) * 0.62 + cN(cp * 2.4 + 7.3) * 0.38;
         light *= 1.0 - uCloudSh.x * smoothstep(0.42, 0.62, (cn - 0.5) * 1.7 + 0.5) * 0.4;
-        light *= 1.0 - uShade * 0.18 * smoothstep(11.0, 16.0, vGW.z + vGW.x * 0.12); // AQ6: soft-edged band, slanted a little
+        // AQ6 / UB10: the far stands' shadow across the turf (day / dusk): a firm edge with the aisles' notches, plus the two
+        // inner light towers' long streaks reaching across the field along the sun.
+        float shEdge = 9.0 - vGW.x * 0.12 + 0.45 * step(0.55, fract(vGW.x * 0.11));
+        float shBand = smoothstep(shEdge - 0.7, shEdge + 0.7, vGW.z);
+        float shTw = 0.0;
+        for (int k = 0; k < 2; k++) { float px = vGW.x - (k == 0 ? -33.4 : 33.4) + (67.0 - vGW.z) * 0.3; shTw = max(shTw, 1.0 - smoothstep(0.6, 1.2, abs(px))); }
+        light *= 1.0 - min(0.82, uShade * max(shBand, shTw * 0.85)); // strong: tone mapping squashes a mild one to nothing
         float grainK = mix(0.35, 1.0, step(0.32, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.8)); // less on paint
         // Patchy color over a few yards (real grass is never one flat green): darker clumps, lighter dry spots.
         float macro = texture2D(tDetail, vGW.xz * 0.018 + 0.11).r * 0.6 + texture2D(tDetail, vGW.xz * 0.043 + 0.53).r * 0.4;
@@ -1363,7 +1369,7 @@ export function buildStadium(renderer, home, away) {
   const seatBase = standMat.color.clone();
   const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); windU.uDim.value = Math.max(0.35, dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); skylineMat.opacity = 0.3 + 0.7 * Math.min(1, (1 - dim) / 0.3); openEnd.userData.backMat.opacity = skylineMat.opacity; };
   return {
-    group,
+    group, get shade() { return uShade.value; },
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).
     boardX: WALL_X + backOff + 2, boardY: topY + 14, endLineX: 60,
     sky: skyUniforms,

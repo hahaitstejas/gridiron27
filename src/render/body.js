@@ -372,7 +372,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.vertexShader = v;
 }
 
-export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, night: { value: 0 },
+export const BODY_UNIFORMS = { takeIn: { value: 1 }, numTex2: { value: null }, patchTex: { value: null }, boneTex: { value: null }, numTex: { value: null }, nameTex: { value: null }, nameRows: { value: 56 }, faceTex: { value: null }, sweat: { value: 0 }, snow: { value: 0 }, wet: { value: 0 }, night: { value: 0 }, fieldShade: { value: 0 },
   regionY: { value: new THREE.Vector4(1.156, 1.531, 1.113, 0.488) }, shoeY: { value: 0.109 }, elbowY: { value: 1.36 }, collarY: { value: 1.79 }, decals: { value: 0 } };
 
 /** The body's material: per-instance region colors, numbers / name printed on the jersey, fabric sheen. */
@@ -995,6 +995,14 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       }
       float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
       diffuseColor.rgb *= ao * mix(1.0, 0.85, smoothstep(0.7, 0.95, lum));`);
+    // UB10: a man standing in the stadium's shadow on the turf (same band as stadium.js) loses most of the sun.
+    sh.uniforms.uFieldShade = BODY_UNIFORMS.fieldShade;
+    sh.fragmentShader = 'uniform float uFieldShade;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `if (uFieldShade > 0.0) {
+        float shEdge = 9.0 - vAOP.x * 0.12 + 0.45 * step(0.55, fract(vAOP.x * 0.11)), shTw = 0.0;
+        for (int k = 0; k < 2; k++) shTw = max(shTw, 1.0 - smoothstep(0.6, 1.2, abs(vAOP.x - (k == 0 ? -33.4 : 33.4) + (67.0 - vAOP.z) * 0.3)));
+        outgoingLight *= 1.0 - min(0.6, uFieldShade * 0.7 * max(smoothstep(shEdge - 0.7, shEdge + 0.7, vAOP.z), shTw * 0.85));
+      }
+      #include <opaque_fragment>`);
   };
   return m;
 }

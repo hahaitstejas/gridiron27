@@ -296,7 +296,7 @@ export class GameRenderer {
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
     const wetNight = wet ? (c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0) : 0;
-    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, shade: c.time === 'night' ? 0 : c.type === 'clear' ? (c.time === 'dusk' ? 1 : 0.8) : 0.3, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
+    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, shade: c.time === 'night' ? 0 : c.type === 'clear' ? (c.time === 'dusk' ? 1 : 0.8) : 0.15, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
     this.players.setNight?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0); // AQ9
     this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
     this.stadium.clearSnowWear?.(); this._wear?.clear();
@@ -688,6 +688,7 @@ export class GameRenderer {
     const kk = sim.kick; this.stadium.setNet?.(kk?.type === 'fg' && !kk.resolved); this.stadium.setCards?.(kk?.type === 'kickoff' && !kk.launched && !session?.fast);
     this.ball.visible = true;
     this._fbP ||= new THREE.Vector3();
+    this.players.setFieldShade(this.stadium.shade || 0); // UB10: players in the stands' shadow darken too
     const dt = Math.min(0.1, Math.max(0, time - (this._presT ?? time)));
     this._presT = time;
     const ch = this.lines.chains;

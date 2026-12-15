@@ -383,6 +383,7 @@ export class PlayerRenderer {
 
   /** Snow settling on the players' cloth (0 none .. 1 heavy), body shader. */
   setSnow(k) { BODY_UNIFORMS.snow.value = k; }
+  setFieldShade(k) { BODY_UNIFORMS.fieldShade.value = k; }
   /** Sweat sheen on skin and jerseys, 0..1 (main.js: game progress, rain). */
   setSweat(k) { BODY_UNIFORMS.sweat.value = k; }
   /** AQ9: the chain crew's bibs glow a little after dark (under the bloom threshold). */

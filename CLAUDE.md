@@ -1135,7 +1135,8 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   the session's line-up window (`LINEUP_T` 2.0 s in session.js: a human can't snap before it ends). Dec 3: a TV huddle
   (`huddleSpot`: the QB / the defense's signal caller out front, poses `callplay` / `callsignal`, two curved rows: `huddle` hands on
   knees in front, `huddle_stand` behind) and a real break (`lineup`: the clap, then each man leaves a beat apart and runs out at a
-  pace that fits his distance, turns into the formation and sets). Films: `tools/shots/huddle.mjs`, `tools/shots/huddle-break.mjs`.
+  pace that fits his distance, turns into the formation and sets). Dec 15 (the owner): everyone comes back first: a man not yet in the huddle when the play is
+  called runs in (7.5 yd/s) and the team claps once the last one is there (capped at LINEUP_T - 1.72 s; `spots` keep the huddle spot `hx/hz`). Films: `tools/shots/huddle.mjs`, `tools/shots/huddle-break.mjs`.
   Feet: `groundFeet` (players.js) keeps every upright pose's soles on the turf (`tools/shots/feet.mjs` measures it).
   Nobody under the turf (Dec 11 2026, the owner saw it): after the bones are written `floorLift(i)` lifts the whole player when a torso
   joint (less `FLOOR_R`, the body's thickness there) or a sole point is under the ground, moving the bone rows, the rigid parts
@@ -1200,7 +1201,8 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   Change of possession (the user's reference): an interception or a fumble the defense recovers, in a game with a human (not
   kicks, sped-up or watched snaps), freezes the game `TURN_FREEZE` 1.8 s (main.js `turnFreeze`: no sim ticks, `animTime` stops)
   while the camera swings behind the new ball carrier (`sim.turnCam` → camDir = -sim.dir; `sim.camDir` too, so the stick
-  matches), then play resumes from that frame.
+  matches), then play resumes from that frame. Dec 15 (the owner): the freeze starts 0.4 s of game time after the pick / recovery
+  (`turnFreeze.wait`: the ball is in his hands by then) and the camera stays with the new offense after the whistle.
 - `passCallout` (main.js): CAUGHT / INTERCEPTED / DROPPED / BROKEN UP… callout plus a pulse ring on the player.
 - Pause menu: hub-style tiles under a situation banner (`Screens.pause({ game })`, `pauseInfo` in main.js); it covers the whole screen (solid black) and hides the scorebug / ticker / milestone bar (UPDATE 5.2: it used to stop 58 px short and the field showed through around the prime-time bugs).
 - Touchdowns: the scorer does one of `CEL_STYLES` (spike, point, flex, leap) facing the field, teammates gather in an arc

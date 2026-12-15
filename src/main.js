@@ -1115,7 +1115,7 @@ function onSessionEvent(e) {
   if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && !tsim.isKick
       && (e.type === 'interception' || (e.type === 'recovery' && e.team !== tsim.offIdx))) {
     tsim.turnCam = true; tsim.camDir = -tsim.dir; // the camera and the stick follow the new ball carrier's way
-    turnFreeze = { sim: tsim, t: TURN_FREEZE };
+    turnFreeze = { sim: tsim, t: TURN_FREEZE, wait: 0.4 }; // the owner (Dec 15): the catch / scoop plays out first, then the freeze (it used to stop before the ball was in his hands)
   }
   // JI5: a muffed punt holds the frame half a second on the loose ball (same games as the turnover freeze)
   if (tsim && e.type === 'muff' && !onlineFlow.link && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null))
@@ -1644,11 +1644,12 @@ function frameBody(now) {
       hud.skipCard(skipping ? session : null);
       if (skipping) input.consume();
     } else if (skipping) { skipping = false; session.fast = false; hud.skipCard(null); }
-    if (turnFreeze && (turnFreeze.sim !== session.sim || (turnFreeze.t -= dt) <= 0)) turnFreeze = null;
+    if (turnFreeze && (turnFreeze.sim !== session.sim || (!(turnFreeze.wait > 0) && (turnFreeze.t -= dt) <= 0))) turnFreeze = null;
+    const frozen = !!turnFreeze && !(turnFreeze.wait > 0);
     if (hitSlow && (hitSlow.sim !== session.sim || (hitSlow.t += dt) >= HIT_SLOW)) hitSlow = null;
     if (halfWalk > 0 && (halfWalk -= dt) <= 0) showHalftimeBoard();
     if (halfWalk <= 0 && renderer.presentation.walkT != null) renderer.presentation.walkT = null;
-    const sp = turnFreeze || halfWalk > 0 ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK();
+    const sp = frozen || halfWalk > 0 ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK();
     acc += dt * sp;
     let steps = 0;
     // Events raised between ticks (a timeout from the play-call screen, audibles, the hard count) would otherwise be
@@ -1670,7 +1671,8 @@ function frameBody(now) {
       for (const e of session.events.splice(0)) onSessionEvent(e);
       if (two) { if (!playcall.open) input.consume(); if (!playcall2.open) input2.consume(); }
       else if (!pcOpen) { input.consume(); input2.consume(); }
-      if (turnFreeze) { acc = 0; break; } // the change-of-possession freeze starts on this frame
+      if (turnFreeze?.wait > 0) turnFreeze.wait -= STEP;
+      if (turnFreeze && !(turnFreeze.wait > 0)) { acc = 0; break; } // the change-of-possession freeze starts on this frame
       acc -= STEP;
       steps++;
       if (app !== 'game') break;
@@ -1693,7 +1695,7 @@ function frameBody(now) {
   }
 
   // ---- Render ----
-  const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) * (1 - 0.55 * (replay.push || 0)) : 0) : app === 'game' && session ? (turnFreeze ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
+  const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) * (1 - 0.55 * (replay.push || 0)) : 0) : app === 'game' && session ? (turnFreeze && !(turnFreeze.wait > 0) ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
   animTime += dt * animRate;
   renderer.players.countDowns = app === 'game' && !!session && !session.practice && !session.watching; // dirt progression: falls this game
   const sim = session?.sim || null;
@@ -1822,7 +1824,7 @@ function frameBody(now) {
     const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.online
       && (session.humanSide === 'defense' || (session.twoPlayer && sim.kick?.launched));
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
-    const flipped = sim && sim.turnCam && sim.state === 'live';
+    const flipped = sim && sim.turnCam && sim.state !== 'presnap'; // after the whistle too: stays with the team that now has the ball (the owner, Dec 15)
     const camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
     // While the kick is in the air, a human returner's camera stays on him (behind him, looking at the ball coming
     // down onto the marker), so he can choose to field it, back off or let it bounce.

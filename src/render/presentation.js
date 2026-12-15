@@ -948,7 +948,7 @@ export class Presentation {
           if (d.anim !== ha) { d.anim = ha; d.animT = 0; }
         }
       }
-      this.spots.set(`${p.team}:${k}`, { x: d.x, z: d.z, f: d.facing });
+      this.spots.set(`${p.team}:${k}`, { x: d.x, z: d.z, f: d.facing, hx: s.x, hz: s.z, hf: Math.atan2(s.lz - s.z, s.lx - s.x) });
     });
     return this.disp;
   }
@@ -960,10 +960,33 @@ export class Presentation {
    */
   lineup(sim, t, dt) {
     const count = [0, 0];
-    const CLAP = this.noHuddle ? 0 : 0.28, END = LINEUP_T - 0.12;
+    const END = LINEUP_T - 0.12, HV = 7.5; // HV: a man still out of the huddle hustles in at this pace
+    // The owner (Dec 15): EVERYONE comes back to the huddle before it breaks. Men who hadn't got there yet when the play was called
+    // run in first; the team claps once the last one is in (capped so the break still fits the line-up).
+    const late = (sp) => (this.noHuddle || !sp || sp.hx == null ? 0 : Math.hypot(sp.hx - sp.x, sp.hz - sp.z) / HV);
+    const clapAt = [0, 0];
+    if (!this.noHuddle) {
+      const seen = [0, 0];
+      for (const p of sim.players) clapAt[p.team] = Math.max(clapAt[p.team], late(this.spots.get(`${p.team}:${seen[p.team]++}`)));
+      for (const t of [0, 1]) clapAt[t] = Math.min(clapAt[t] + (clapAt[t] > 0 ? 0.15 : 0), END - 1.6);
+    }
     sim.players.forEach((p, i) => {
       const k = count[p.team]++;
-      const from = this.spots.get(`${p.team}:${k}`);
+      const sp = this.spots.get(`${p.team}:${k}`);
+      const CLAP = this.noHuddle ? 0 : clapAt[p.team] + 0.28;
+      const arr = Math.min(late(sp), clapAt[p.team]);
+      const from = sp && sp.hx != null && !this.noHuddle ? { x: sp.hx, z: sp.hz, f: sp.hf } : sp;
+      if (sp && arr > 0 && t < arr) { // still coming in to the huddle
+        const d = (this.disp[i] ||= proxyOf(p));
+        Object.assign(d, { id: p.id, team: p.team, number: p.number, skin: p.skin, height: p.height, bulk: p.bulk, slot: p.slot, pos: p.pos });
+        d.px = d.x; d.pz = d.z; d.pfacing = d.facing;
+        const u = t / arr, nx = sp.x + (sp.hx - sp.x) * u, nz = sp.z + (sp.hz - sp.z) * u;
+        d.vx = (nx - d.x) / Math.max(dt, 1e-3); d.vz = (nz - d.z) / Math.max(dt, 1e-3); d.x = nx; d.z = nz;
+        d.facing = turn(d.facing, Math.atan2(sp.hz - sp.z, sp.hx - sp.x), dt * 10);
+        if (d.anim !== 'run') { d.anim = 'run'; d.animT = 0; }
+        d.cycle += dt * (2.2 + HV * 1.05); d.animT += dt;
+        return;
+      }
       const d = (this.disp[i] ||= proxyOf(p));
       Object.assign(d, { id: p.id, team: p.team, number: p.number, skin: p.skin, height: p.height, bulk: p.bulk, slot: p.slot, pos: p.pos });
       d.px = d.x; d.pz = d.z; d.pfacing = d.facing;
@@ -973,7 +996,8 @@ export class Presentation {
       const t0 = CLAP + Math.max(0, 0.22 - dist * 0.012) + ((p.id * 37) % 7) * 0.012;
       if (t < t0) {
         d.x = from.x; d.z = from.z; d.facing = from.f; d.vx = d.vz = 0;
-        if (t < CLAP) { if (d.anim !== 'clap') { d.anim = 'clap'; d.animT = 0; } }
+        if (t < CLAP - 0.28) { const ha = d.anim === 'huddle' || d.anim === 'huddle_stand' || d.anim === 'callplay' || d.anim === 'callsignal' ? d.anim : 'huddle_stand'; if (d.anim !== ha) { d.anim = ha; d.animT = 0; } } // waiting for the last man in
+        else if (t < CLAP) { if (d.anim !== 'clap') { d.anim = 'clap'; d.animT = 0; } }
         else if (d.anim === 'clap') { d.anim = 'idle'; d.animT = 0; }
         d.animT += dt;
         return;

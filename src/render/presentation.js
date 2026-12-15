@@ -17,7 +17,7 @@ const HUDDLE_T = 3; // N14: officials' huddle before the referee announces a fou
 const CEL_T = 3.2; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
 const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap', 'cel_bow', 'cel_heel', 'cel_salute', 'cel_spin', 'cel_chest'];
 // D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
-const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
+const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin', 'cel_helmet'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
 const pickStyle = (list, p, session) => list[((p?.id ?? 0) + (p?.number ?? 0) + (session.match.playLog?.length ?? 0)) % list.length];
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).

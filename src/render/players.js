@@ -3319,6 +3319,17 @@ function computePose(p, time, sim) {
       pose.rootY = k * Math.abs(Math.sin(t * 6)) * 0.04;
       break;
     }
+    case 'cel_helmet': {
+      // Sack (the reference clips): up off the turf, one hand on top of the helmet and the other tugging the facemask straight,
+      // head bowed a touch, then a nod and the hands come down.
+      const k = Math.min(1, t / 0.3) * (1 - Math.min(1, Math.max(0, (t - 1.7) / 0.4))), tug = Math.sin(t * 9) * 0.06;
+      pose.lean = -0.05; pose.head = 0.18 * k + 0.12 * Math.max(0, Math.sin((t - 1.3) * 5)) * (t > 1.3 && t < 1.95 ? 1 : 0); pose.headYaw = 0.15 * k;
+      pose.legs[0].out = pose.legs[1].out = 0.14; pose.legs[0].knee = pose.legs[1].knee = 0.12;
+      const [L, R] = pose.arms;
+      R.pitch = 0.2 + 2.85 * k; R.elbow = 0.3 + 2.05 * k; R.out = 0.15 + 0.2 * k;
+      L.pitch = 0.2 + (2.25 + tug) * k; L.elbow = 0.3 + 2.15 * k; L.out = 0.1 - 0.4 * k;
+      break;
+    }
     case 'cel_spin': {
       // A slow spin with the arms out (one full turn over ~1.6 s).
       const u = Math.min(1, t / 1.6), e = u * u * (3 - 2 * u);

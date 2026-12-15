@@ -802,11 +802,13 @@ export class PlayerRenderer {
     this.contact.count = n; this.contact.instanceMatrix.needsUpdate = true;
     this.boneTex.needsUpdate = true;
     const b = sim.ball;
-    const mark = b && b.state === 'kick' && !b.bounces && b.target && b.kind !== 'fg' && sim.humanTeam !== null && sim.humanTeam === sim.defIdx;
-    this.landMark.material.opacity = mark ? 0.85 : 0;
+    const kickMark = b && b.state === 'kick' && !b.bounces && b.target && b.kind !== 'fg' && sim.humanTeam !== null && sim.humanTeam === sim.defIdx;
+    const passMark = b && b.state === 'air' && b.target && b.kind !== 'throwaway' && sim.humanTeam != null && !sim.replay; // the reference: where the pass comes down, for both sides
+    const mark = kickMark || passMark;
+    this.landMark.material.opacity = mark ? (passMark ? 0.6 : 0.85) : 0;
     if (mark) {
       this.landMark.position.x = b.target.x; this.landMark.position.z = b.target.z;
-      this.landMark.scale.setScalar(1 + 0.12 * Math.sin(time * 8));
+      this.landMark.scale.setScalar((passMark ? 0.45 : 1) * (1 + 0.12 * Math.sin(time * 8)));
     }
     const ids = Array.isArray(controlledId) ? controlledId : [controlledId];
     [this.ring, this.ring2].forEach((ring, i) => {

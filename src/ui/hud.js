@@ -176,7 +176,7 @@ export class Hud {
       const d = document.createElement('div');
       d.className = 'icon';
       d.textContent = b;
-      d.style.background = ICON_COLORS[b];
+      d.style.background = ICON_COLORS[b]; d.style.setProperty('--c', ICON_COLORS[b]);
       this.$('icons').appendChild(d);
       this.icons[b] = d;
     }
@@ -987,9 +987,12 @@ export class Hud {
     const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && sim.offPlay.type === 'pass')) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
     if (two && (!sim._allIcons || sim._allIconsKey !== sim.offPlay)) { sim._allIcons = sim.iconMap(true); sim._allIconsKey = sim.offPlay; }
     const iconSet = two ? sim._allIcons : sim?.icons;
+    // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).
+    const airTo = sim && !two && sim.humanTeam === sim.offIdx && sim.ball.state === 'air' && sim.ball.kind !== 'pitch' ? sim.ball.intended : -1;
     for (const [btn, elx] of Object.entries(this.icons)) {
-      const id = iconSet?.[btn];
-      if (!showIcons || id === undefined) { elx.style.display = 'none'; continue; }
+      const id = iconSet?.[btn], air = airTo >= 0 && id === airTo;
+      elx.classList.toggle('air', air);
+      if (!(showIcons || air) || id === undefined) { elx.style.display = 'none'; continue; }
       const p = sim.players[id];
       const s = renderer.project(p.x, p.height + 0.25, p.z);
       elx.style.display = s.visible ? 'flex' : 'none';

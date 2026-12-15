@@ -1221,6 +1221,13 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   celebration (`cel.outT`), the four-man mob joins 1 s after that, the rest wait in an arc 3.4-4.8 yds back (only those within 15 yds),
   defenders within 10 yds walk off sideways out of the shot, the shot closes to 0.5 once he's clear, `CEL_T` 3.8, and the crowd
   cut-away waits until the celebration is over (session TD hold 6.4 s).
+  Dec 15 batch 4 (the owner: "several different dances, spikes, not the same every time"): `CEL_STYLES` = SPIKES (spike, slam, spinball
+  = the ball spun on its point, toss = straight up) + DANCES (shuffle, robot, rock, shimmy, roof, dance) + kneel / point / flex / leap / bow /
+  heel / salute / spin / chest; `celPick` skips the last 6 used (`celRecent`), so a game rarely repeats one. The ball really leaves his hand:
+  spikes at their beat (`CEL_REL`), dances flick it aside first (`celFlick`); `releaseBall` / `stepBall` (render-only: gravity, bounces,
+  a spun ball stands on its point until it slows and tips) → `ballAt.free`, and the official walks over and picks it up once it settles.
+  A scorer under a pile gets up faster and jogs less; `celEnd(c)` stretches the shot to 2.4 s past his start. Film: scratchpad celfilm.mjs
+  (STYLE / SEED / FR env).
   Picking a celebration (UPDATE 5.4) resets its clock to give ~2.5 s of close-up, the shot keeps following the scorer (he is
   often still running through the end zone when it starts) and the camera eases in faster (rate 4 for close shots).
 - Pregame intro (`render/intro.js` `introShot(t)`, app state `intro` in main.js, `Hud.intro()` lower-third): sweep, midfield

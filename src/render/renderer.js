@@ -687,6 +687,7 @@ export class GameRenderer {
     // BE3 / BE7: kick nets up for field goals / PATs; the home fans' card stunt while a kickoff waits on the tee.
     const kk = sim.kick; this.stadium.setNet?.(kk?.type === 'fg' && !kk.resolved); this.stadium.setCards?.(kk?.type === 'kickoff' && !kk.launched && !session?.fast);
     this.ball.visible = true;
+    this._fbP ||= new THREE.Vector3();
     const dt = Math.min(0.1, Math.max(0, time - (this._presT ?? time)));
     this._presT = time;
     const ch = this.lines.chains;
@@ -813,7 +814,16 @@ export class GameRenderer {
     if (this.tee.visible) { this.tee.position.set(ta.x, 0, ta.z); this.tee.rotation.y = ta.dir > 0 ? 0 : Math.PI; }
     if (pr?.ballAt) {
       const k = pr.ballAt.ref, ri = sim.players.length + (k ?? 0), cr = k !== undefined && players.cradle[ri];
-      if (cr) bm.position.copy(cr[1]), bm.quaternion.copy(players.foreQ[ri][1]).multiply(Q_ALONG).multiply(this._q.setFromAxisAngle(_X, time * 2.6 + Math.sin(time * 1.3) * 0.5)); // an official carrying it to the spot, turning it in his hands (AB9)
+      const fb = pr.ballAt.free;
+      if (fb) { // a scorer's spike / flick / spun ball (presentation.js stepBall), eased in from where his hand had it
+        if (this._fb !== fb) { this._fb = fb; this._fbOff = bm.position.clone().sub(this._fbP.set(fb.x, fb.y, fb.z)); if (this._fbOff.length() > 3) this._fbOff.set(0, 0, 0); }
+        this._fbOff.multiplyScalar(Math.max(0, 1 - dt * 14));
+        bm.position.set(fb.x, fb.y, fb.z).add(this._fbOff);
+        const tilt = fb.fell ? Math.min(1, (fb.t - fb.tipT) / 0.3) : 0;
+        if (fb.spinR !== undefined) bm.rotation.set(0, fb.rot, (Math.PI / 2) * (1 - tilt), 'XYZ'); // stood on its point, then tips over
+        else bm.rotation.set(fb.rot * 0.7, fb.yaw, fb.rot, 'XYZ'); // tumbling
+        if (fb.gone) bm.position.set(0, -30, 0); // tossed into the stands
+      } else if (cr) bm.position.copy(cr[1]), bm.quaternion.copy(players.foreQ[ri][1]).multiply(Q_ALONG).multiply(this._q.setFromAxisAngle(_X, time * 2.6 + Math.sin(time * 1.3) * 0.5)); // an official carrying it to the spot, turning it in his hands (AB9)
       else bm.position.set(pr.ballAt.x, 0.12, pr.ballAt.z), bm.rotation.set(0, 0, 0); // spotted for the next play
     }
     this.ballShadow.position.x = bm.position.x;

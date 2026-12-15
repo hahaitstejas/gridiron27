@@ -15,10 +15,24 @@ const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to th
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
 const HUDDLE_T = 3; // N14: officials' huddle before the referee announces a foul
 const CEL_T = 3.8; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
-const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap', 'cel_bow', 'cel_heel', 'cel_salute', 'cel_spin', 'cel_chest'];
+// Dec 15 (the owner: "several different dances, spikes, not the same every time"): spikes, ball tricks and dances, picked in a
+// rotation that skips the last few used this game (`celRecent`).
+const SPIKES = ['cel_spike', 'cel_slam', 'cel_spinball', 'cel_toss'];
+const DANCES = ['cel_shuffle', 'cel_robot', 'cel_rock', 'cel_shimmy', 'cel_roof', 'cel_dance'];
+const CEL_STYLES = [...SPIKES, ...DANCES, 'cel_kneel', 'cel_point', 'cel_flex', 'cel_leap', 'cel_bow', 'cel_heel', 'cel_salute', 'cel_spin', 'cel_chest'];
+// When the ball leaves his hands (s after he's clear) and how: spikes / tricks their own way, dances flick it aside first.
+const CEL_REL = { cel_spike: [0.5, 'spike'], cel_slam: [0.62, 'slam'], cel_spinball: [0.52, 'top'], cel_toss: [0.42, 'toss'] };
+const CEL_FLICK = new Set([...DANCES, 'cel_kneel', 'cel_bow', 'cel_heel', 'cel_spin', 'cel_salute', 'cel_chest']);
+// A celebration runs CEL_T, or 2.4 s past the moment he's clear when that comes late (a goal-line pile).
+const celEnd = (c) => (c.style === 'cel_slide' || c.outT == null ? CEL_T : Math.max(CEL_T, c.outT + 2.4));
+const BALL_G = 10.7, BALL_R = 0.11; // yd/s^2; the ball's half-thickness lying on the turf
 // D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
 const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin', 'cel_helmet'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
-const pickStyle = (list, p, session) => list[((p?.id ?? 0) + (p?.number ?? 0) + (session.match.playLog?.length ?? 0)) % list.length];
+const pickStyle = (list, p, session, recent = null) => {
+  const s = (p?.id ?? 0) + (p?.number ?? 0) + (session.match.playLog?.length ?? 0);
+  for (let k = 0; k < list.length; k++) { const st = list[(s + k * 7) % list.length]; if (!recent?.includes(st)) return st; } // 7 is coprime with every list length here
+  return list[s % list.length];
+};
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
 const CREW = [
@@ -247,7 +261,8 @@ export class Presentation {
       // The scorer celebrates (style by player, so a star keeps his own) and his teammates join him.
       const idx = ball.carrier >= 0 ? ball.carrier : -1;
       const sp = sim.players[idx];
-      if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, st: 0, style: pickStyle(CEL_STYLES, sp, session), x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
+      this.tdBall = null;
+      if (sp && !session.fast) this.cel = { idx, team: sp.team, t: 0, st: 0, style: this.celPick(CEL_STYLES, sp, session), x: sp.x, z: sp.z, dir: session.match.dirOf(sp.team) };
       // UA3: a runner who scores in the clear (nobody within 4 yds, still at speed) slides in feet first about one time in four
       // and ends on his back with the ball held up (players.js 'cel_slide'; from the whistle, so the slide carries his momentum).
       if (this.cel && sp.state === 'active' && Math.hypot(sp.vx, sp.vz) > 4 && ((sp.id ?? 0) * 7 + (session.match.playLog?.length ?? 0) * 3) % 4 === 0
@@ -341,10 +356,11 @@ export class Presentation {
     if (mode !== 'huddle') this.inj = null;
     this.modeT += dt;
     if (this.cel && mode === 'huddle') this.cel.t += dt;
+    if (this.tdBall) { if (mode === 'huddle') this.stepBall(this.tdBall, dt); else this.tdBall = null; }
     if (this.cel) this.cel.st += dt; // time since the score (the slide's clock, from the whistle)
     if (this.spot) { if (mode === 'huddle') this.spot.t += dt; else if (this.spot.t > 0) this.spot = null; }
     if (this.moment && mode !== 'huddle') this.moment = null;
-    if (this.cel && (this.cel.t > CEL_T || (mode !== 'huddle' && sim.state === 'presnap'))) this.cel = null;
+    if (this.cel && (this.cel.t > celEnd(this.cel) || (mode !== 'huddle' && sim.state === 'presnap'))) this.cel = null;
     this.hurry = !!session.hurry || (m.clock < 120 && (m.quarter === 2 || m.quarter >= 4)); // no strolling in a hurry-up
     this.noHuddle = !!session.hurry; // no-huddle / spike: no huddle break to clap, everyone hustles straight to the line
     if (this.tossT !== null && this.tossT !== undefined) display = this.tossScene(sim, this.tossT, dt);
@@ -407,6 +423,7 @@ export class Presentation {
     if (mode !== 'huddle') return null;
     if (this.measure && this.measure.t >= M_CUT) return { x: this.measure.spot, z: this.measure.z };
     if (this.tdHand?.has) return { ref: this.tdHand.i };
+    if (this.tdBall) return { free: this.tdBall };
     const s = this.spotting;
     if (!s) return this.modeT > HUDDLE_DELAY + 0.5 ? { x: losX, z: ballZ } : null;
     if (s.phase === 'carry') return { ref: s.i };
@@ -416,9 +433,16 @@ export class Presentation {
 
   /** Close-up camera target while a touchdown celebration runs: { x, z, dir } or null. */
   /** The celebration wheel (RS after your touchdown): Dance / Flex / Spike / Team. */
+  celPick(list, sp, session) {
+    const st = pickStyle(list, sp, session, (this.celRecent ||= []));
+    this.celRecent.push(st); if (this.celRecent.length > 6) this.celRecent.shift();
+    return st;
+  }
+
   pickCelebration(style) {
-    if (!this.cel) return false;
-    this.cel.style = style === 'team' ? 'cel_leap' : style === 'dance' ? 'cel_dance' : style === 'spike' ? 'cel_spike' : 'cel_flex';
+    if (!this.cel || this.cel.ball) return false; // the ball's already gone: too late to switch
+    const sp = this.lastSim?.players[this.cel.idx], ses = { match: { playLog: { length: this.celRecent?.length ?? 0 } } };
+    this.cel.style = style === 'team' ? 'cel_leap' : style === 'dance' ? this.celPick(DANCES, sp, ses) : style === 'spike' ? this.celPick(SPIKES, sp, ses) : this.celPick(['cel_flex', 'cel_roof'], sp, ses);
     this.cel.team = style === 'team' ? this.cel.team : this.cel.team;
     this.cel.teamParty = style === 'team';
     this.cel.picked = true;
@@ -443,7 +467,7 @@ export class Presentation {
       }
     }
     const c = this.cel;
-    if (!c || c.t > CEL_T - 0.3) return null;
+    if (!c || c.t > celEnd(c) - 0.3) return null;
     // Until the huddle phase starts (the whistle's wind-down) the display proxies are last play's: use the live player.
     const d = (this.mode === 'huddle' && this.disp[c.idx]) || this.lastSim?.players[c.idx];
     if (!d) return null;
@@ -475,7 +499,8 @@ export class Presentation {
         c.out = { x: ex * Math.min(57, Math.max(52.5, Math.abs(d.x) + 2.5)), z: Math.max(-23, Math.min(23, d.z + side * 2.2)) };
       }
       const ox = c.out.x - d.x, oz = c.out.z - d.z, od = Math.hypot(ox, oz);
-      if (od > 0.35 && c.t < 1.3 && !c.picked) {
+      c.upT ??= c.t; // up off the turf (a goal-line pile keeps him down a beat): the jog clear counts from here
+      if (od > 0.35 && c.t - c.upT < (c.upT > 0.5 ? 0.7 : 1.3) && !c.picked) {
         c.v = Math.max(3.5, (c.v ?? Math.hypot(d.vx, d.vz)) - 9 * dt); // slows from his run instead of stopping dead
         const v = Math.min(c.v, od / dt);
         d.vx = (ox / od) * v; d.vz = (oz / od) * v; d.x += d.vx * dt; d.z += d.vz * dt;
@@ -487,6 +512,10 @@ export class Presentation {
       }
       if (c.outT == null) c.outT = c.t; // he's clear: his own celebration starts now
       d.vx = d.vz = 0;
+      const k = c.t - c.outT, rel = CEL_REL[c.style] || (CEL_FLICK.has(c.style) ? [0.22, 'flick'] : null);
+      if (CEL_FLICK.has(c.style)) d.flickT = k;
+      if (rel && k >= rel[0] && !c.ball) c.ball = this.tdBall = this.releaseBall(d, rel[1], c.dir);
+      if (c.ball) d.noBall = true;
       const bump = c.style === 'cel_chest' && c.t > (c.outT ?? 0) + 1.0 && c.mob?.length ? this.disp[c.mob[0]] : null;
       d.facing = turn(d.facing, bump ? Math.atan2(bump.z - d.z, bump.x - d.x) : c.dir > 0 ? Math.PI : 0, dt * 5); // back toward the field (and the camera); the chest bump faces his partner
       if (d.anim !== c.style) { d.anim = c.style; d.animT = 0; }
@@ -495,7 +524,7 @@ export class Presentation {
     }
     if (p.team !== c.team) {
       // Defenders near him walk off, out of the close-up's line (it looks from the field at him): sideways and back upfield.
-      if (d.down || c.t > CEL_T - 0.4 || Math.hypot(d.x - c.x, d.z - c.z) > 10) return false;
+      if (d.down || c.t > celEnd(c) - 0.4 || Math.hypot(d.x - c.x, d.z - c.z) > 10) return false;
       const ex = c.dir > 0 ? -1 : 1, lz = Math.sign(d.z - c.z) || (p.id % 2 ? 1 : -1);
       const wx = ex * 0.5, wz = lz, wl = Math.hypot(wx, wz), v = 1.9;
       d.vx = (wx / wl) * v; d.vz = (wz / wl) * v; d.x += d.vx * dt; d.z += d.vz * dt;
@@ -531,6 +560,36 @@ export class Presentation {
       if (d.anim !== ca) { d.anim = ca; d.animT = 0; }
     }
     return true;
+  }
+
+  /** The scorer lets go of the ball (render only): it flies / bounces on its own (`stepBall`) until an official picks it up. */
+  releaseBall(d, kind, dir) {
+    const f = d.facing, fx = Math.cos(f), fz = Math.sin(f), sd = d.ballArm === -1 ? -1 : 1, lx = -fz * sd, lz = fx * sd;
+    const at = (fwd, lat, y) => ({ x: d.x + fx * fwd + lx * lat, y, z: d.z + fz * fwd + lz * lat });
+    const b = kind === 'spike' ? { ...at(0.45, 0.2, 0.95), vx: fx * 2.5, vy: -13, vz: fz * 2.5 }
+      : kind === 'slam' ? { ...at(0.5, 0, 1.2), vx: fx * 2, vy: -15, vz: fz * 2 }
+      : kind === 'top' ? { ...at(0.6, 0.1, 0.2), vx: 0, vy: 0, vz: 0, spinR: 24 }
+      : kind === 'toss' ? { ...at(-0.2, 0.25, 2.3), vx: dir * 8.5, vy: 9, vz: lz * 1.5 } // over his shoulder into the end-zone stands
+      : { ...at(0.3, 0.45, 1.05), vx: lx * 2.6 + fx * 0.8, vy: 1.6, vz: lz * 2.6 + fz * 0.8 }; // flicked aside
+    return { ...b, kind, rot: 0, yaw: f, rest: false, gone: false, t: 0 };
+  }
+
+  stepBall(b, dt) {
+    b.t += dt;
+    if (b.gone) return;
+    if (b.kind === 'top' && b.spinR > 3) { // spinning on its point, slowing, then it tips over
+      b.rot += b.spinR * dt; b.spinR -= 7 * dt; b.y = 0.19;
+      return;
+    }
+    if (b.kind === 'top' && !b.fell) { b.fell = true; b.tipT = b.t; b.kind = 'down'; b.vx = Math.cos(b.yaw) * 0.6; b.vz = Math.sin(b.yaw) * 0.6; b.y = 0.19; }
+    if (b.rest) return;
+    b.vy -= BALL_G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    b.rot += Math.hypot(b.vx, b.vy, b.vz) * 2.2 * dt;
+    if (Math.abs(b.x) > 61.5) { b.gone = true; return; } // into the stands
+    if (b.y < BALL_R) {
+      b.y = BALL_R; b.vy = -b.vy * 0.48; b.vx *= 0.6; b.vz *= 0.6;
+      if (b.vy < 0.9) { b.vy = 0; if (Math.hypot(b.vx, b.vz) < 0.25) b.rest = true; else { b.vx *= 0.9; b.vz *= 0.9; } }
+    }
   }
 
   /** The ball carrier, up again, waits for the official coming for the ball (a couple of seconds at most), facing him. */
@@ -632,9 +691,9 @@ export class Presentation {
       sim.players.forEach((p, i) => { const d = this.disp[i]; if (i !== ci && d?.down && Math.hypot(d.x - cd.x, d.z - cd.z) < 2.2) pile.push(i); });
       if (pile.length) {
         pile.sort((a, b) => b - a);
-        const step = (this.hurry ? 0.6 : 1.4) / pile.length;
+        const td = this.cel?.idx === ci, step = (td ? 0.5 : this.hurry ? 0.6 : 1.4) / pile.length; // a scorer's pile comes off fast (Dec 15)
         pile.forEach((i, k) => { this.disp[i].upAt = HUDDLE_DELAY + 0.2 + k * step; });
-        cd.upAt = HUDDLE_DELAY + 0.35 + (this.hurry ? 0.6 : 1.4);
+        cd.upAt = HUDDLE_DELAY + 0.35 + (td ? 0.5 : this.hurry ? 0.6 : 1.4);
         this.pile = new Set([ci, ...pile]); this.carrierUp = cd.upAt;
       }
     }
@@ -1182,11 +1241,16 @@ export class Presentation {
         r.bend = Math.hypot(tx - r.x, tz - r.z) < 0.5;
       } else if (th && th.i === i) {
         // N13: the nearest official takes the ball from the scorer (a short jog in, then a hand-over), then carries it out.
-        const sc = this.disp[th.idx] || sim.players[th.idx];
-        if (!th.has) {
+        const tb = this.tdBall && !this.tdBall.gone ? this.tdBall : null, sc = tb || this.disp[th.idx] || sim.players[th.idx];
+        if (!th.has && tb) { // the scorer let go of it: the official walks to the ball, bends and picks it up once it has settled
+          const dd = Math.hypot(tb.x - r.x, tb.z - r.z), settled = tb.rest || (tb.kind !== 'top' && tb.y <= BALL_R + 0.01 && Math.hypot(tb.vx, tb.vz) < 1.2);
+          tx = tb.x + (r.x - tb.x) / (dd || 1) * 0.45; tz = tb.z + (r.z - tb.z) / (dd || 1) * 0.45; face = tb;
+          r.bend = dd < 0.9 && settled;
+          if (dd < 0.75 && settled && (!this.cel || this.cel.t > 1.6)) { th.has = true; r.refBall = true; r.bend = false; this.tdBall = null; }
+        } else if (!th.has) {
           const dd = Math.hypot(sc.x - r.x, sc.z - r.z);
           tx = sc.x + (r.x - sc.x) / (dd || 1) * 0.9; tz = sc.z + (r.z - sc.z) / (dd || 1) * 0.9; face = sc;
-          if (dd < 1.3 && (!this.cel || this.cel.t > (this.cel.style === 'cel_slide' ? CEL_T - 0.8 : 0.9))) { th.has = true; r.refBall = true; if (this.disp[th.idx]) this.disp[th.idx].noBall = true; }
+          if (dd < 1.3 && (!this.cel || (this.cel.t > (this.cel.style === 'cel_slide' ? CEL_T - 0.8 : 0.9) && !((CEL_REL[this.cel.style] || CEL_FLICK.has(this.cel.style)) && !this.cel.ball)))) { /* not before a spike / flick lets it go */ th.has = true; r.refBall = true; if (this.disp[th.idx]) this.disp[th.idx].noBall = true; }
         } else { const p2 = place(spec); tx = p2.x; tz = p2.z; face = { x: tx, z: tz }; }
       } else if (spot && spot.i === i && spot.phase !== 'done') {
         ({ tx, tz, face } = this.spotStep(spot, r, sim, losX, ballZ, dir));

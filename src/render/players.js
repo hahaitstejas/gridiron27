@@ -1651,6 +1651,20 @@ const _shUp = new THREE.Vector3(), _shH = new THREE.Vector3(), _shP = new THREE.
 const Y_AXIS = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1), X_AXIS = new THREE.Vector3(1, 0, 0);
 const TMPQ = new THREE.Quaternion(), TMPQ2 = new THREE.Quaternion();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
+/** Eased keyframes: ks = [[t, v], ...], smoothstep between them (Dec 15 celebration rework). */
+const kf = (t, ks) => {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) if (t < ks[i][0]) { const [t0, v0] = ks[i - 1], [t1, v1] = ks[i], u = (t - t0) / (t1 - t0); return v0 + (v1 - v0) * u * u * (3 - 2 * u); }
+  return ks[ks.length - 1][1];
+};
+/** A dancer's first 0.5 s: the ball arm flicks the ball aside (presentation.js lets it go at 0.22 s: `p.flickT`). */
+const celFlick = (p, pose) => {
+  if (!(p.flickT >= 0 && p.flickT < 0.5)) return;
+  const k = Math.sin(Math.PI * p.flickT / 0.5), A = pose.arms[p.ballArm === -1 ? 0 : 1];
+  A.pitch += (1.3 - A.pitch) * k; A.out += (0.95 - A.out) * k; A.elbow += (0.25 - A.elbow) * k;
+};
+// The robot's stiff poses: [L pitch, L elbow, L out, R pitch, R elbow, R out, twist, head yaw].
+const ROBOT = [[1.57, 1.57, 0.2, 0.2, 0.2, 0.2, 0.3, 0.45], [0.2, 0.2, 0.2, 1.57, 1.57, 0.2, -0.3, -0.45], [1.57, 0.05, 0.35, 1.57, 0.05, 0.35, 0, 0], [2.6, 1.57, 0.9, 0.3, 1.57, 0.9, 0.25, 0.3], [0.3, 1.57, 0.9, 2.6, 1.57, 0.9, -0.25, -0.3]];
 
 // ---------- Arm IK: hands go to the ball ----------
 const ARM_RATE = 14, ARM_FAST = new Set(['throw', 'swat', 'stiffarm', 'kick', 'pump', 'spike']);
@@ -2351,7 +2365,7 @@ function stance2(pose, p, sim, time) {
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
-const GROUND_SKIP = new Set(['sit', 'cel_slide', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
+const GROUND_SKIP = new Set(['sit', 'cel_slide', 'cel_kneel', 'cel_spinball', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
 const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'chestbump', 'slap', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
   if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
@@ -3255,23 +3269,145 @@ function computePose(p, time, sim) {
     }
     // ---- touchdown celebrations (scorer) ----
     case 'cel_spike': {
-      // Wind up and spike the ball, then arms out.
-      const k = Math.min(1, t / 0.55);
-      pose.lean = k < 0.6 ? -0.15 : 0.35 * (1 - (k - 0.6) / 0.4) + 0.05;
-      pose.arms[1].pitch = k < 0.6 ? 2.9 : 2.9 - (k - 0.6) / 0.4 * 2.6; pose.arms[1].elbow = 0.3;
-      if (t > 0.8) { pose.arms[0].pitch = pose.arms[1].pitch = 2.5; pose.arms[0].out = pose.arms[1].out = 0.7; pose.lean = -0.1; }
+      // Dec 15 rework (the owner: "janky"): every beat eased (kf), the ball arm up overhead, a step into a hard spike (the ball leaves
+      // the hand at 0.5 s: presentation.js releaseBall), then a roar with both arms flexed out.
+      const B = p.ballArm === -1 ? 0 : 1, A = pose.arms[B], F = pose.arms[1 - B], r = smooth01(1.0, 1.3, t), pu = r * Math.sin((t - 1.1) * 8);
+      A.pitch = kf(t, [[0, 0.7], [0.3, 3.05], [0.4, 3.15], [0.55, 0.5], [0.75, 0.4], [1.1, 1.6]]) + pu * 0.08;
+      A.elbow = kf(t, [[0, 1.5], [0.3, 0.7], [0.4, 1.0], [0.55, 0.15], [0.75, 0.3], [1.1, 1.7]]);
+      A.out = kf(t, [[0, 0.1], [0.4, 0.2], [0.55, 0.05], [1.1, 0.9]]) + pu * 0.06;
+      F.pitch = kf(t, [[0, 0.4], [0.3, 1.3], [0.55, 0.2], [1.1, 1.6]]) + pu * 0.08; F.elbow = kf(t, [[0, 1.2], [0.55, 0.6], [1.1, 1.7]]);
+      F.out = kf(t, [[0, 0.25], [0.55, 0.5], [1.1, 0.9]]) + pu * 0.06;
+      pose.lean = kf(t, [[0, 0], [0.35, -0.25], [0.55, 0.5], [0.8, 0.35], [1.15, -0.12]]);
+      pose.crouch = kf(t, [[0, 0], [0.4, 0], [0.55, -0.16], [0.85, -0.1], [1.15, -0.06]]);
+      pose.rootY = kf(t, [[0, 0], [0.3, 0.04], [0.45, 0]]);
+      pose.head = kf(t, [[0, 0], [0.55, 0.35], [0.9, 0.2], [1.2, -0.35]]);
+      pose.legs[1 - B].hip = kf(t, [[0, 0], [0.4, 0.1], [0.55, 0.6], [1.15, 0.2]]); pose.legs[1 - B].knee = kf(t, [[0, 0.1], [0.55, 0.7], [1.15, 0.3]]);
+      pose.legs[B].hip = kf(t, [[0, 0], [0.55, -0.25], [1.15, 0.05]]); pose.legs[B].knee = 0.3;
+      pose.legs[0].out = pose.legs[1].out = 0.12;
       break;
     }
-    case 'cel_point':
-      // Point to the sky with both hands.
-      pose.lean = -0.2; pose.head = -0.45;
-      pose.arms[0].pitch = 2.7; pose.arms[1].pitch = 2.95; pose.arms[0].elbow = 0.35; pose.arms[1].elbow = 0.05; pose.arms[0].out = 0.25; pose.arms[1].out = 0.1;
+    case 'cel_slam': {
+      // Two hands over the head, a hop, slammed down (released 0.62 s), then both arms up in a V.
+      const cr = kf(t, [[0, 0], [0.25, -0.15], [0.35, 0], [0.65, -0.2], [1.0, -0.12], [1.3, -0.04]]), v = smooth01(1.0, 1.35, t);
+      pose.rootY = kf(t, [[0, 0], [0.3, 0], [0.43, 0.22], [0.56, 0.04], [0.65, 0]]); pose.crouch = cr;
+      pose.lean = kf(t, [[0, 0], [0.42, -0.35], [0.65, 0.6], [0.9, 0.45], [1.3, -0.15]]);
+      pose.head = kf(t, [[0, 0], [0.42, -0.3], [0.7, 0.4], [1.3, -0.35]]);
+      for (const L of pose.legs) { L.hip = -cr * 2.2; L.knee = -cr * 4; L.out = 0.14; }
+      for (const A of pose.arms) {
+        A.pitch = kf(t, [[0, 0.8], [0.35, 3.2], [0.5, 3.25], [0.66, 0.6], [0.9, 0.5], [1.3, 2.55]]) + v * Math.sin(t * 7) * 0.12;
+        A.elbow = kf(t, [[0, 1.4], [0.35, 1.6], [0.5, 1.7], [0.66, 0.2], [1.3, 0.35]]);
+        A.out = kf(t, [[0, 0.15], [0.66, 0.1], [1.3, 0.6]]);
+      }
       break;
-    case 'cel_flex':
-      // Wide stance, both arms flexed.
-      pose.crouch = -0.08; pose.legs[0].out = pose.legs[1].out = 0.28; pose.legs[0].knee = pose.legs[1].knee = 0.3;
-      pose.arms[0].pitch = pose.arms[1].pitch = 1.5; pose.arms[0].out = pose.arms[1].out = 0.85 + Math.sin(t * 7) * 0.06; pose.arms[0].elbow = pose.arms[1].elbow = 1.75;
+    }
+    case 'cel_spinball': {
+      // Down on his haunches, he spins the ball on its point (released 0.52 s), stands and watches it, arms out.
+      const B = p.ballArm === -1 ? 0 : 1, A = pose.arms[B], F = pose.arms[1 - B];
+      const cr = kf(t, [[0, 0], [0.4, -0.42], [0.75, -0.42], [1.15, -0.05]]);
+      pose.crouch = cr; pose.lean = kf(t, [[0, 0], [0.4, 0.55], [0.75, 0.55], [1.15, 0.08]]);
+      for (const L of pose.legs) { L.hip = -cr * 2.4; L.knee = -cr * 3.4; L.out = 0.2; }
+      pose.head = kf(t, [[0, 0], [0.4, 0.25], [1.15, 0.45]]);
+      A.pitch = kf(t, [[0, 0.7], [0.4, 0.6], [0.5, 0.75], [0.6, 0.55], [1.2, 1.2]]); A.elbow = kf(t, [[0, 1.4], [0.4, 0.15], [0.75, 0.2], [1.2, 0.15]]);
+      A.out = kf(t, [[0, 0.1], [0.48, 0.15], [0.58, 0.7], [1.2, 1.1]]) + smooth01(1.2, 1.5, t) * Math.sin(t * 4) * 0.08;
+      F.pitch = kf(t, [[0, 0.4], [0.4, 0.5], [1.2, 1.2]]); F.elbow = 0.3; F.out = kf(t, [[0, 0.2], [1.2, 1.1]]) - smooth01(1.2, 1.5, t) * Math.sin(t * 4) * 0.08;
+      pose.noGait = true;
       break;
+    }
+    case 'cel_toss': {
+      // Flips the ball back over his shoulder into the stands (released 0.42 s), then raises the roof.
+      const B = p.ballArm === -1 ? 0 : 1, A = pose.arms[B], F = pose.arms[1 - B], r = smooth01(0.9, 1.2, t), w = Math.sin(t * 9);
+      A.pitch = kf(t, [[0, 0.7], [0.22, 0.25], [0.44, 3.4], [0.6, 3.0], [0.95, 2.4]]) * (1 - r) + (2.4 + 0.3 * w) * r;
+      A.elbow = kf(t, [[0, 1.4], [0.22, 0.6], [0.44, 0.2], [0.95, 0.9]]) * (1 - r) + (0.9 - 0.4 * w) * r;
+      A.out = kf(t, [[0, 0.1], [0.44, 0.15], [0.95, 0.6]]);
+      F.pitch = kf(t, [[0, 0.4], [0.44, 0.8], [0.95, 2.2]]) * (1 - r) + (2.4 + 0.3 * w) * r; F.elbow = kf(t, [[0, 1.0], [0.95, 0.9]]) * (1 - r) + (0.9 - 0.4 * w) * r;
+      F.out = kf(t, [[0, 0.25], [0.95, 0.6]]);
+      pose.lean = kf(t, [[0, 0], [0.22, 0.18], [0.44, -0.3], [0.8, -0.1]]); pose.head = kf(t, [[0, 0], [0.44, -0.4], [1.0, -0.25]]);
+      pose.rootY = r * Math.abs(w) * 0.05; pose.legs[0].knee = pose.legs[1].knee = 0.15 + r * 0.15 * (1 - Math.abs(w));
+      break;
+    }
+    // ---- dances (Dec 15): the ball is flicked aside first (celFlick), then a loop on his own beat ----
+    case 'cel_shuffle': {
+      // Heel-toe shuffle: knees lifting in turn, arms pumping opposite, hips swinging.
+      const w = Math.sin(t * 14.5), u = Math.abs(Math.sin(t * 14.5));
+      pose.rootY = u * 0.05; pose.crouch = -0.12; pose.twist = w * 0.25; pose.rootRoll = w * 0.06; pose.headYaw = w * 0.15; pose.lean = 0.08;
+      pose.legs[0].hip = 0.25 + 0.4 * Math.max(0, w); pose.legs[0].knee = 0.35 + 0.7 * Math.max(0, w);
+      pose.legs[1].hip = 0.25 + 0.4 * Math.max(0, -w); pose.legs[1].knee = 0.35 + 0.7 * Math.max(0, -w);
+      pose.legs[0].out = pose.legs[1].out = 0.14;
+      pose.arms[0].pitch = 0.7 + 0.7 * w; pose.arms[1].pitch = 0.7 - 0.7 * w;
+      for (const A of pose.arms) { A.elbow = 1.7; A.out = 0.25; }
+      celFlick(p, pose);
+      break;
+    }
+    case 'cel_robot': {
+      // The robot: snaps from one stiff pose to the next every 0.3 s.
+      const K = ROBOT, n = Math.floor(t / 0.3), e = smooth01(0, 0.22, (t % 0.3) / 0.3), a = K[(n + K.length - 1) % K.length], b = K[n % K.length];
+      const m = (j) => a[j] + (b[j] - a[j]) * e;
+      pose.arms[0].pitch = m(0); pose.arms[0].elbow = m(1); pose.arms[0].out = m(2);
+      pose.arms[1].pitch = m(3); pose.arms[1].elbow = m(4); pose.arms[1].out = m(5);
+      pose.twist = m(6); pose.headYaw = m(7); pose.crouch = -0.03 * (1 - e); pose.lean = 0;
+      pose.legs[0].knee = pose.legs[1].knee = 0.06; pose.legs[0].out = pose.legs[1].out = 0.12;
+      celFlick(p, pose);
+      break;
+    }
+    case 'cel_rock': {
+      // Rock the baby: arms cradled in front, rocking side to side, looking down at them.
+      const w = Math.sin(t * 8.8);
+      for (const A of pose.arms) { A.pitch = 1.05; A.elbow = 1.9; A.out = -0.25; }
+      pose.arms[0].pitch += w * 0.12; pose.arms[1].pitch -= w * 0.12;
+      pose.twist = w * 0.4; pose.rootRoll = w * 0.07; pose.headYaw = w * 0.2; pose.head = 0.35; pose.lean = 0.1;
+      pose.legs[0].out = pose.legs[1].out = 0.18; pose.legs[0].knee = pose.legs[1].knee = 0.25 + Math.abs(w) * 0.1;
+      celFlick(p, pose);
+      break;
+    }
+    case 'cel_shimmy': {
+      // Knees bent, shoulders shimmying fast, sinking down and back up.
+      const cr = -(0.1 + 0.2 * (0.5 - 0.5 * Math.cos(t * 2.4))), sh = Math.sin(t * 24);
+      pose.crouch = cr; for (const L of pose.legs) { L.hip = -cr * 2.2; L.knee = -cr * 3.4; L.out = 0.25; }
+      pose.twist = sh * 0.14; pose.lean = 0.15; pose.head = -0.15;
+      pose.arms[0].pitch = 1.0 + sh * 0.12; pose.arms[1].pitch = 1.0 - sh * 0.12;
+      for (const A of pose.arms) { A.elbow = 1.4; A.out = 0.55; }
+      celFlick(p, pose);
+      break;
+    }
+    case 'cel_roof': {
+      // Raise the roof: palms pushing up on the beat, a bounce in the knees, playing to both sides of the stands.
+      const ph = t * 13.8, up = Math.max(0, Math.sin(ph)), side = Math.sin(ph / 4);
+      pose.rootY = Math.abs(Math.sin(ph)) * 0.05; pose.legs[0].knee = pose.legs[1].knee = 0.25 + 0.2 * (1 - Math.abs(Math.sin(ph)));
+      pose.legs[0].out = pose.legs[1].out = 0.14;
+      for (const A of pose.arms) { A.pitch = 2.35 + 0.4 * up; A.elbow = 1.15 - 0.75 * up; A.out = 0.65; }
+      pose.head = -0.25; pose.headYaw = side * 0.35; pose.twist = side * 0.2;
+      celFlick(p, pose);
+      break;
+    }
+    case 'cel_kneel': {
+      // Down to one knee, head bowed, then one hand up to the sky.
+      const B = p.ballArm === -1 ? 0 : 1, k = kf(t, [[0, 0], [0.6, 1]]);
+      pose.noGait = true; pose.crouch = -0.48 * k;
+      pose.lean = kf(t, [[0, 0], [0.6, 0.35], [1.4, 0.35], [1.8, 0.02]]);
+      pose.head = kf(t, [[0, 0], [0.6, 0.5], [1.4, 0.5], [1.8, -0.5]]);
+      pose.legs[0].hip = 1.35 * k; pose.legs[0].knee = 1.55 * k; pose.legs[0].out = 0.12;
+      pose.legs[1].hip = -0.1 * k; pose.legs[1].knee = 1.6 * k; pose.legs[1].out = 0.05;
+      pose.arms[1 - B].pitch = 0.8; pose.arms[1 - B].elbow = 0.9; pose.arms[1 - B].out = 0.1;
+      pose.arms[B].pitch = kf(t, [[0, 0.5], [1.4, 0.5], [1.8, 2.95]]); pose.arms[B].elbow = kf(t, [[0, 1.0], [1.4, 1.2], [1.8, 0.05]]); pose.arms[B].out = 0.12;
+      celFlick(p, pose);
+      break;
+    }
+    case 'cel_point': {
+      // Point to the sky with both hands (rising into it, then a slow bob).
+      const k = kf(t, [[0, 0], [0.45, 1]]), b = Math.sin(t * 3) * 0.04 * k;
+      pose.lean = -0.2 * k; pose.head = -0.45 * k;
+      pose.arms[0].pitch = 0.4 + 2.3 * k + b; pose.arms[1].pitch = 0.4 + 2.55 * k - b; pose.arms[0].elbow = 1.2 - 0.85 * k; pose.arms[1].elbow = 1.2 - 1.15 * k;
+      pose.arms[0].out = 0.25; pose.arms[1].out = 0.1;
+      break;
+    }
+    case 'cel_flex': {
+      // Wide stance, both arms flexed, squeezing on a beat.
+      const k = kf(t, [[0, 0], [0.4, 1]]), sq = Math.max(0, Math.sin(t * 6)) * k;
+      pose.crouch = -0.08 * k - 0.04 * sq; pose.legs[0].out = pose.legs[1].out = 0.28 * k; pose.legs[0].knee = pose.legs[1].knee = 0.3 * k + 0.1 * sq;
+      pose.lean = -0.05 - 0.08 * sq; pose.head = -0.15 * sq;
+      for (const A of pose.arms) { A.pitch = 0.5 + 1.0 * k; A.out = 0.3 + 0.55 * k + sq * 0.08; A.elbow = 1.0 + 0.75 * k + sq * 0.2; }
+      break;
+    }
     case 'cel_leap': {
       // Jump with arms up, every 1.1 s: a squat, the jump (about a foot off the turf, it used to be two), a give at the landing.
       const c = (t % 1.1) / 1.1;

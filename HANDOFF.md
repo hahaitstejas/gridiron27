@@ -46,9 +46,14 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
 `docs/plan-2027-01-01-next100u.md` (list 22: gaps from the owner's running clips). Push with
 `git push -q origin HEAD:claude/zen-euler-02rb0r && git push -q origin HEAD:main`.
 
-### Unmerged agent work (left in local worktrees; gone if the container resets)
-Background agents hit the usage limit mid-task; their uncommitted diffs sit in `.claude/worktrees/agent-*`. Merged and gated items
-are noted in the plan Log; whatever is not there was dropped. Do not trust an unreviewed diff: read it, gate it, then apply it.
+### Agent work
+All agent worktrees were reviewed, gated and merged or dropped on Dec 15 (none left). Clips 7.23-7.35 PM were reviewed (frames in
+the scratchpad are gone with the container): list 22 rows UA11-UA15 came from them.
+
+### Latest numbers (Dec 15, after the last merges)
+vitest 259 pass; `npm run games -- --games 16 --quarter 15 --seed 1` 26.2 pts / 372 yds (seed 7, 24 games: 25.8 / 371);
+sim cmp ~61%, sacks ~6%; anim-qa (NODRAW, 90 s): foot slide 7.6 per 1000 (was ~45), clipping 0.0, pose pops 2.3 per 1000 (worst:
+run > block hands on kick-return blockers), ball-to-hand p95 0.35; fgblock CPU ~3%, human edge with a dive ~4-5%.
 
 ### Owner requests still open (Dec 15)
 1. Watch every uploaded clip (`/root/.claude/uploads/<session>/*.mov`, `/mnt/user-data/uploads/*/*.mov`; frames with

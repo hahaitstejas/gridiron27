@@ -1017,10 +1017,22 @@ function flagGestures(e) {
   if (t !== 'holding_off' && t !== 'holding_def') G(o.id, 'jolt');
 }
 
+// The reference: while a ball carrier runs, the middle of the scorebug shows his game line so far (2.5 s).
+function carrierStat(e) {
+  if (!gfxOk() || hud.pkg || session.twoPlayer || !session.sim || session.sim.isKick) return;
+  const sim = session.sim, p = sim.players[e.type === 'handoff' ? e.to : e.player];
+  if (!p || p.team !== sim.offIdx || p.slot === 'QB' || session.humanTeam !== p.team) return;
+  const s = session.match.stats.players[`${p.team}:${p.rid}`];
+  const run = e.type === 'handoff', yds = Math.round(run ? s?.rushYds || 0 : s?.recYds || 0);
+  hud.bugTake = { text: `${run ? `${s?.rushAtt || 0} CAR` : `${s?.rec || 0} REC`} · ${yds} ${run ? 'RUSHING' : 'REC'} YDS`, team: p.team, until: performance.now() + 2500 };
+  hud._bugKey = null;
+}
+
 function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
   const p = sim.players[e.player];
+  if (e.type === 'catch') carrierStat(e);
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
@@ -1231,6 +1243,7 @@ function onSessionEvent(e) {
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
+  else if (e.type === 'handoff') carrierStat(e);
   else if (e.type === 'catchTiming') hud.pill(e.grade === 'perfect' ? 'PERFECT TIMING' : e.grade === 'good' ? 'GOOD TIMING' : 'TOO EARLY', '', e.grade === 'early' ? '#e04a3a' : '#2fbf5a', 1100);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');

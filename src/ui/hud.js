@@ -196,7 +196,7 @@ export class Hud {
       ['Play call', 'LB/RB tabs · A select · B back · X flip play · View timeout'],
       ['Passing', 'Receivers A B X Y RB · tap = lob, hold = bullet · double tap = pump fake · LB high · LT + LS free form · LS + RT scramble · LT + RS playmaker · RT + RS QB moves · RS click throw away'],
       ['Ball in air', 'A possession / play receiver · X RAC / swat · Y aggressive / ball hawk · LB spectacular / defensive assist · B switch · LT strafe · RT sprint'],
-      ['Running', 'RT sprint · A stiff arm · B spin · X slide / give up (tap), dive (hold) · Y hurdle · LB pitch · RB protect · RS ↑ truck · RS ↓ dead leg · RS ←→ juke · rotate RS spin · LT + RS ↑ effort reach · LT + RT + A celebrate'],
+      ['Running', 'RT sprint · A stiff arm · B spin · X slide / give up (tap), dive (hold; inside the 4 any X dives) · Y hurdle · LB pitch · RB protect · RS ↑ truck · RS ↓ dead leg · RS ←→ juke · rotate RS spin · LT + RS ↑ effort reach · LT + RT + A celebrate'],
       ['Blocking', 'LS move / block on collision · B switch · RT effort · RS ↑ impact block · RS ↓ cut block'],
       ['Preplay defense', 'A hot route · B switch · X audible · Y coverage audibles · RB defensive keys · LB custom adjustments · LT global coverage · RT play art · RS ←→ DL / LB shift · RS click pre-play menu · D-pad ▲▼ zoom, ◀ coach vision, ▶ subs'],
       ['Defense engaged', 'A disengage · Y swat · RS ↑ bull rush · RS ↑◀▶ club · RS ←→ rip · rotate RS spin · RS ↓◀▶ swim · RS ↓ long arm'],
@@ -349,7 +349,9 @@ export class Hud {
       }
       const ahead = near ? (near.x - c.x) * sim.dir : 0, side = near ? Math.abs(near.z - c.z) : 0;
       let mv = null;
-      if (near && nd < 4.5 && ahead > -0.5) {
+      const toGoal = 50 - c.x * (c.team === sim.offIdx ? sim.dir : -sim.dir); // UB14: inside 4 yds any X dives for the plane
+      if (toGoal > 0.4 && toGoal < 4 && !(c.slot === 'QB' && !sim.qbCrossed)) mv = ['X', 'DIVE'];
+      else if (near && nd < 4.5 && ahead > -0.5) {
         if (near.anim === 'tackle_dive' && nd < 3) mv = ['Y', 'HURDLE'];
         else if (nd < 1.7) mv = ['A', 'STIFF ARM'];
         else if (side > ahead * 0.8) mv = ['B', 'SPIN'];

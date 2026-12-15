@@ -41,7 +41,7 @@ export const GAME_DAYS = {
 };
 export const GAME_DAY_KEYS = Object.keys(GAME_DAYS);
 export const OPTION_HELP = {
-  'move prompts': 'On: while you carry the ball, the move that fits shows over your runner for a moment (SPRINT in the open, JUKE or TRUCK at a tackler in front, SPIN from the side, STIFF ARM up close, HURDLE over a diving tackler) with its button, and a small bar under it for your sprint. Off: nothing over him.',
+  'move prompts': 'On: while you carry the ball, the move that fits shows over your runner for a moment (SPRINT in the open, JUKE or TRUCK at a tackler in front, SPIN from the side, STIFF ARM up close, HURDLE over a diving tackler, DIVE inside the 4) with its button, and a small bar under it for your sprint. Off: nothing over him.',
   'catch timing': 'On: when you press a catch button (A / X / Y / LB) matters. Right as the ball gets there is a much surer catch, a press way too early makes it harder. Off: the press only picks the kind of catch.',
   'ability goals': 'On: a star\'s trait (Sure Hands, Lockdown, Cannon...) starts each game switched off and comes on once he meets its goal, like two catches or a pass defended. Hold RT at the line to see your stars\' progress. Off: traits work from the first snap.',
   'franchise style': 'Basic: contracts come up at the end of the season and morale stays level (no extension or trade demands); trades, trade offers, free agents and injuries work as usual. Advanced: everything in Basic plus the deal room (extend players during the season with base salary, signing bonus and years), player personas, morale that moves with results, playing time and contracts, extension and trade demands.',
@@ -839,7 +839,7 @@ export class Screens {
         ['OFF spectacular catch · DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
       ]],
       ['Running', [
-        ['Sprint', 'RT'], ['Stiff arm', 'A'], ['Spin', 'B / Rotate RS'], ['Slide / give up (tap), dive (hold)', 'X'], ['Hurdle', 'Y'],
+        ['Sprint', 'RT'], ['Stiff arm', 'A'], ['Spin', 'B / Rotate RS'], ['Slide / give up (tap), dive (hold; any press inside the 4: dive for the goal line)', 'X'], ['Hurdle', 'Y'],
         ['Pitch', 'LB'], ['Protect ball', 'RB'], ['Truck', 'RS ↑'], ['Dead leg', 'RS ↓'], ['Juke', 'RS ←/→'],
         ['Effort reach', 'LT + RS ↑'], ['Celebration', 'LT + RT + A'],
       ]],

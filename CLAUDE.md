@@ -738,6 +738,9 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
   from the nearest free defender (HURDLE Y over a diver, STIFF ARM A inside 1.7 yd, SPIN B from the side, TRUCK RS ↑ for a big back or
   JUKE RS ←→ head-on, SPRINT RT with nobody inside 7 yd), and a small sprint bar under it (CH9 `sim._spr`: empties over 4 s, red when
   tired). UI only. Film: scratchpad mpfilm.mjs (CPU game, hands the carrier to a "human" mid-run).
+- Goal-line dive (Dec 15, UB14, the owner: "X to dive"): inside 4 yds of the goal line any X (tap or hold) dives (human.js; a QB behind the
+  line still slides) with `reachT` set, so the ball leads and stays stretched out as he lands (play.js reach + the plane check while
+  falling); players.js shows the ball in his hand during it; the move prompt reads X DIVE there. tests/goalDive.test.js.
 - Pocket feel (Y8, main.js `pocketRumble`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
   free rusher closes inside 2.5 yd.
 - Passing: hold LB (high) / LT (low) while throwing (`b.place`: harder for defenders to play, -5% catch, no YAC);

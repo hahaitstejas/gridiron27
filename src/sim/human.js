@@ -1,3 +1,4 @@
+import { GOAL_X } from '../core/constants.js';
 import { lateral, lateralTarget } from './tricks.js';
 import { startThrow } from './passing.js';
 import { startMove } from './tackling.js';
@@ -248,9 +249,14 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   else if (inp.pressed.B) startMove(sim, p, 'spin');
   else if (inp.pressed.X || p.slidePend) {
     // X: a tap slides (a QB) / gives himself up (anyone else), spotted where it starts; holding it dives for the yards.
-    p.slidePend = true;
-    if (!inp.down.X) { p.slidePend = false; startMove(sim, p, 'slide'); }
-    else if (inp.held.X >= 0.22) { p.slidePend = false; startMove(sim, p, 'dive'); }
+    // UB14: inside 4 yds of the goal line any X dives for the plane with the ball stretched out (giving up there is never wanted).
+    const toGoal = GOAL_X - p.x * sim.teamDir(p.team);
+    if (toGoal > 0 && toGoal < 4 && !(p.slot === 'QB' && !sim.qbCrossed)) { p.slidePend = false; if (startMove(sim, p, 'dive')) p.reachT = sim.t; }
+    else {
+      p.slidePend = true;
+      if (!inp.down.X) { p.slidePend = false; startMove(sim, p, 'slide'); }
+      else if (inp.held.X >= 0.22) { p.slidePend = false; startMove(sim, p, 'dive'); }
+    }
   }
   else if (inp.pressed.Y) startMove(sim, p, 'hurdle');
   else stickMove(sim, p, inp, cam);

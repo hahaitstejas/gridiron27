@@ -1885,6 +1885,12 @@ now also prints the events below):
 - Penalty walk-off (D14, presentation.js `penWalk`, spotting phase `old`): an accepted foul of 5+ yds: an official walks to the old spot,
   picks up the ball and walks it off at 2.6 yd/s. Sideline reactions (D15, `bigPlay` / `sideReact`): touchdowns, big hits, sacks, picks and
   20+ yd gains: the team's head coach claps / cheers, coordinator fists up, reserves cheer; the other side's coach is frustrated (1.5-3 s).
+### Pose cue module (Dec 15 2026)
+The situational pose overlays (cuesD2, eventCues, qbCues2, lineCues / lineCues2, accents, kickCues, offensePost, offenseCues, backCues,
+passCues, polishCues, defCues3, kickCues3 and their helpers) live in `render/poseCues.js` (players.js imports them; they import
+`ONFIELD` / `GAIT_PH` / `BRACE_NO` / `bump` / `pointArm` / `sideOf` / `CUTBACKS` back). players.js went 5,448 -> 4,340 lines. New cues go there
+or in another module like it, not in players.js.
+
 ### Line and QB poses (Dec 11 2026, plan D1 / D5 / D6 / G7, players.js)
 `kickSlide` (pass-blocking linemen, first 0.62 s: outside foot back and out, punch at ~0.4 s; tackles full, guards 0.6, center 0.3),
 `getOff` (first 0.35 s after the snap: low pads, long first step, arms ripping), QB drop rhythm in `qbCarriage` (hip / shoulder swing, a

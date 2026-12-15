@@ -162,6 +162,7 @@ export class Hud {
       <div id="noise" class="hidden"></div><div id="milestone" class="hidden"></div>
       <div id="replay" class="hidden"><div class="rp-badge">REPLAY</div><div class="rp-bar"><div class="rp-fill"></div></div><div class="rp-help"></div></div>
       <div id="celwheel" class="hidden"></div>
+      <div id="moveprompt" class="hidden"><div class="mp-row"><b class="mp-btn"></b><span class="mp-word"></span></div><div class="mp-bar"><i></i></div></div>
       <div id="catchmeter" class="hidden"><div class="cm-bar"><i class="cm-y"></i><i class="cm-g"></i><i class="cm-r"></i><div class="cm-needle"></div></div></div>
       <div id="pushmeter" class="hidden"><div class="pm-bar"><div class="pm-needle"></div></div><div class="pm-label"><b class="btn A">A</b> Snap in the green</div></div>
       <div id="kickmeter" class="hidden"><svg class="km-arc" viewBox="-24 -124 214 152"><defs><linearGradient id="kmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${JL + JR}" y2="${-JR - JV}"><stop offset="0" stop-color="#173a86"/><stop offset="0.45" stop-color="#2468d8"/><stop offset="0.8" stop-color="#22c8e8"/><stop offset="1" stop-color="#3ff2c4"/></linearGradient></defs>
@@ -330,7 +331,44 @@ export class Hud {
   }
 
   toggleHelp(force) { this.$('help').classList.toggle('hidden', force === undefined ? undefined : !force); }
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); }
+  /**
+   * UB13 (Settings → Move prompts, default On): over the human's ball carrier, the move that fits right now with its button (held
+   * 0.7 s so it doesn't flicker) and a small sprint bar under it (CH9: full = fresh, empties over 4 s of sprint, red once tired).
+   */
+  movePrompt(sim, renderer) {
+    const el = this.$('moveprompt'), c = sim?.players[sim.controlledId], b = sim?.ball;
+    const on = this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
+    if (!on) { el.classList.add('hidden'); this._mp = null; return; }
+    const now = performance.now();
+    if (!this._mp || now > this._mp.until) {
+      let near = null, nd = 1e9;
+      for (const d of sim.players) {
+        if (d.team === c.team || d.state !== 'active' || d.engagement) continue;
+        const dist = Math.hypot(d.x - c.x, d.z - c.z);
+        if (dist < nd) { nd = dist; near = d; }
+      }
+      const ahead = near ? (near.x - c.x) * sim.dir : 0, side = near ? Math.abs(near.z - c.z) : 0;
+      let mv = null;
+      if (near && nd < 4.5 && ahead > -0.5) {
+        if (near.anim === 'tackle_dive' && nd < 3) mv = ['Y', 'HURDLE'];
+        else if (nd < 1.7) mv = ['A', 'STIFF ARM'];
+        else if (side > ahead * 0.8) mv = ['B', 'SPIN'];
+        else mv = c.bulk > 0.45 ? ['RS ↑', 'TRUCK'] : ['RS ←→', 'JUKE'];
+      } else if (nd > 7 && !(sim._spr?.id === c.id && sim._spr.run > 0)) mv = ['RT', 'SPRINT'];
+      this._mp = { mv, until: now + 700 };
+    }
+    const s = renderer.project(c.x, c.height + 0.12, c.z);
+    el.classList.toggle('hidden', !s.visible);
+    if (!s.visible) return;
+    const mv = this._mp.mv, row = el.querySelector('.mp-row');
+    row.style.visibility = mv ? 'visible' : 'hidden';
+    if (mv) { const bt = el.querySelector('.mp-btn'); bt.textContent = mv[0]; bt.style.background = ICON_COLORS[mv[0]] || '#2b2f36'; el.querySelector('.mp-word').textContent = mv[1]; }
+    const sp = sim._spr?.id === c.id ? sim._spr : null, left = sp?.tired ? 0 : 1 - Math.min(1, (sp?.run || 0) / 4);
+    const bar = el.querySelector('.mp-bar i'); bar.style.width = `${Math.round(left * 100)}%`; bar.classList.toggle('tired', !!sp?.tired);
+    el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
+  }
+
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'moveprompt', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -1018,6 +1056,7 @@ export class Hud {
       cmEl.dataset.fill = cm.fill || '';
       cmEl.querySelector('.cm-needle').style.left = `${clamp(cm.x, 0, 1) * 100}%`;
     }
+    this.movePrompt(sim, renderer);
     // Tush push timing bar.
     const pm = this.$('pushmeter');
     // At the line before the snap (the reference video): over the middle of the line, the needle sweeping; the old in-play window too.

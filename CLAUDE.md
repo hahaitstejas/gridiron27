@@ -733,6 +733,11 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
   (0.45-0.2 = good) | green (< 0.2 = perfect) | red (a `CM_LATE` 0.07 s tail), a white needle sweeping to the arrival; a press fills the
   bar with its zone, it fades 0.6 s after the ball comes down; the air icon hides meanwhile. Film: scratchpad cmfilm.mjs (CPU game, sets
   `cfg.catchTiming` / `humanTeam` mid-flight and fakes the press).
+- Move prompts (Dec 15, UB13, the owner's reference; Settings → Move prompts, `prefs.movePrompts`, default On): hud.js `movePrompt` puts
+  `#moveprompt` over the human's ball carrier (not a QB behind the line, not while being tackled): the move that fits, picked every 0.7 s
+  from the nearest free defender (HURDLE Y over a diver, STIFF ARM A inside 1.7 yd, SPIN B from the side, TRUCK RS ↑ for a big back or
+  JUKE RS ←→ head-on, SPRINT RT with nobody inside 7 yd), and a small sprint bar under it (CH9 `sim._spr`: empties over 4 s, red when
+  tired). UI only. Film: scratchpad mpfilm.mjs (CPU game, hands the carrier to a "human" mid-run).
 - Pocket feel (Y8, main.js `pocketRumble`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
   free rusher closes inside 2.5 yd.
 - Passing: hold LB (high) / LT (low) while throwing (`b.place`: harder for defenders to play, -5% catch, no YAC);

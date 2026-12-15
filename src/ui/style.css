@@ -2655,6 +2655,12 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 @keyframes adLate { 50% { background: #7a0f14; } }
 
 /* UB8: catch-timing bar over the receiver (widths follow CM_SPAN / CM_LATE in hud.js: yellow 0.45-0.2 s, green 0.2-0, red the late tail) */
+#moveprompt { position: absolute; left: 0; top: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+#moveprompt .mp-row { display: flex; align-items: center; gap: 5px; background: rgba(8,10,14,0.78); padding: 2px 8px 2px 2px; border-radius: 3px; font: 600 14px var(--fo, sans-serif); letter-spacing: 0.06em; color: #fff; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.45); }
+#moveprompt .mp-btn { min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+#moveprompt .mp-bar { width: 46px; height: 4px; background: rgba(0,0,0,0.6); box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+#moveprompt .mp-bar i { display: block; height: 100%; background: #4fe0c8; }
+#moveprompt .mp-bar i.tired { background: #e0403a; }
 #catchmeter { position: absolute; left: 0; top: 0; width: 120px; pointer-events: none; }
 #catchmeter .cm-bar { position: relative; display: flex; height: 9px; box-shadow: 0 0 0 2px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.5); }
 #catchmeter i { display: block; height: 100%; transition: background 0.08s; }

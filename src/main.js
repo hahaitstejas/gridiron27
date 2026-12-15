@@ -1020,8 +1020,6 @@ function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
   const p = sim.players[e.player];
-  const who = p ? `#${p.number} ${p.name || ''}`.trim() : '';
-  const col = (pl) => { const c = session.teams[pl.team].colors; return pl.team === 1 && isDarkHex(c.primary) ? '#ffffff' : c.primary; };
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
@@ -1054,17 +1052,7 @@ function passCallout(e) {
   if (e.type === 'catch' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 20) { const qb = sim.players.find((q) => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'point', sim, 0.2, 1.2, Math.atan2(p.z - qb.z, p.x - qb.x)); } // MI9
   if (e.type === 'gangPush') renderer.players.gesture(e.by, 'shove', sim, 0, 0.5, 0, e.player); // KA9: the second man's late shove shows
   if (e.type === 'interception') { const qb = sim.players.find(q => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'hands', sim, 0.6, 1.4); } // KF4: the passer's hands go to his helmet
-  if (!prefs.resultText) return; // Settings → Play result text (default Off: a broadcast has no arcade callouts)
-  const recent = hud.calloutAt && performance.now() - hud.calloutAt < 900;
-  if (e.type === 'catch') { hud.callout('CAUGHT', who, '#3ddc84'); renderer.players.flash(e.player, col(p)); }
-  else if (e.type === 'interception') { hud.callout('INTERCEPTED', who, '#ff4d4d', 2200); renderer.players.flash(e.player, '#ff4d4d'); }
-  else if (e.type === 'drop') hud.callout('DROPPED', who, '#ffb84d');
-  else if (e.type === 'fingertips') hud.callout('OFF THE FINGERTIPS', who, '#ffb84d');
-  else if (e.type === 'oobCatch') hud.callout('OUT OF BOUNDS', who, '#ffb84d');
-  else if (e.type === 'deflection' && p && p.team !== sim.possTeam && !recent) hud.callout('BROKEN UP', who, '#7fc4ff');
-  else if (e.type === 'incomplete' && e.why !== 'spike' && !recent) hud.callout('INCOMPLETE', '', '#d0d6e0');
 }
-const isDarkHex = (h) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) < 90; };
 
 /** Sounds for game events (audio/audio.js). Team 0 is the home crowd; neutral sites and practice have none. */
 function soundFor(e) {

@@ -102,6 +102,9 @@ function markDue(sim, kicker) {
 }
 const WALL_R = 1.5, WALL_MIN = 0.5;
 
+/** Field-goal block: only the two edge corners (B1 / B8) come off the edge with a real shot at the kick. */
+const edgeMan = (d) => d.slot === 'B1' || d.slot === 'B8';
+
 function blockCheck(sim, kicker, type, range) {
   const kl = sim.toLocal(kicker.x, kicker.z);
   // Long field goals come off the foot lower (and the kicker swings harder): far more of them get blocked.
@@ -109,13 +112,14 @@ function blockCheck(sim, kicker, type, range) {
   const k = sim.kick, lateOK = k.dueAt && sim.t - k.dueT < LATE_GRACE;
   for (const d of sim.players) {
     if (d.team === kicker.team || d.state !== 'active' || d.engagement) continue;
+    if (type === 'fg' && sim.isHumanControlled(d) && !edgeMan(d)) continue; // a human only blocks a field goal from the edge (owner: no switching to an inside man)
     let dist = Math.hypot(d.x - kicker.x, d.z - kicker.z);
     // A late human kick is judged from where the CPU rush was when the kick was due (momentum carries them in).
     if (lateOK && !sim.isHumanControlled(d) && k.dueAt[d.id] != null) dist = Math.max(dist, k.dueAt[d.id]);
     // A free punt-block rusher lays out at the kick from further away.
     const lay = type === 'punt' && d.task?.free ? 4.2 : 2.6;
     if (dist > lay || sim.toLocal(d.x, d.z).down < kl.down + 0.4) continue;
-    const reach = Math.pow((lay - dist) / lay, 1.5) * (lay > 2.6 ? 0.6 : 0.38) * low;
+    const reach = Math.pow((lay - dist) / lay, 1.5) * (lay > 2.6 ? 0.6 : 0.26) * low; // owner: blocks were too easy (0.38 -> 0.26)
     if (sim.rng.next() < reach) {
       const b = sim.ball;
       // The ball pops up and dies short of the line.
@@ -144,7 +148,8 @@ function flightBlock(sim) {
   const longF = k.type === 'fg' ? 0.6 + Math.max(0, dist - 30) / 25 : 1;
   for (const d of sim.players) {
     if (d.team === sim.offIdx || (d.state !== 'active' && !(d.blockDive && sim.t - d.blockJump < 0.7)) || d.engagement || k.flightTried.has(d.id)) continue;
-    const human = sim.isHumanControlled(d);
+    const human = sim.isHumanControlled(d) && (k.type !== 'fg' || edgeMan(d));
+    if (!human && sim.isHumanControlled(d)) continue; // an inside man the human switched to can't block it
     const jumped = human && d.blockJump != null && sim.t - d.blockJump < 0.6;
     const dove = jumped && d.blockDive;
     const off = Math.hypot(d.x - b.x, d.z - b.z);
@@ -155,7 +160,7 @@ function flightBlock(sim) {
     const reach = (dove ? 2.45 : 2.25) + (jumped && !dove ? 0.65 : 0) + (d.pos === 'DE' || d.pos === 'DT' ? 0.15 : 0) + (cpuJump ? 0.3 : 0);
     if (b.y > reach) continue;
     k.flightTried.add(d.id);
-    const chance = (human ? (dove ? 0.85 : jumped ? 0.22 : 0.1) : 0.02) * (1 - off / (dove ? 3.2 : 1.4)) * longF;
+    const chance = (human ? (dove ? 0.6 : jumped ? 0.16 : 0.07) : 0.012) * (1 - off / (dove ? 3.2 : 1.4)) * longF;
     if (sim.rng.next() < chance) {
       b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
       b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };

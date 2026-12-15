@@ -1,6 +1,6 @@
-# Gridiron 27: handoff for a new Claude Code session (Dec 11 2026)
+# Gridiron 27: handoff for a new Claude Code session (Dec 15 2026)
 
-Start the new chat with: **"Read HANDOFF.md, CLAUDE.md and docs/plan-2026-12-11-overnight.md in the repo first, then keep working through the plan."**
+Start the new chat with: **"Read HANDOFF.md, CLAUDE.md and docs/plan-2027-01-01-next100u.md in the repo first, then keep working through the plan."**
 CLAUDE.md is the full developer guide (every system, file and tool); this file is the short version plus where we are.
 
 ## Who and how
@@ -13,7 +13,7 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
 - **Batches (the owner's rule, Dec 11):** a cohesive group of changes → the gates that fit → read the diff → commit → push only
   when the gates pass. Never force-push, never commit half-done work. After each batch add a line to the Log at the end of
   `docs/plan-2026-12-11-overnight.md`. Push with
-  `git push -q origin HEAD:claude/remove-ref-game-name && git push -q origin HEAD:main`.
+  `git push -q origin HEAD:<your branch> && git push -q origin HEAD:main`.
 - Owner requests that arrive mid-run come first: do them, commit, then go back to the plan.
   Send screenshots of every visual change (SendUserFile). Say plainly what you checked and what you didn't.
 - **The owner's Mac update routine:**
@@ -35,47 +35,29 @@ CLAUDE.md is the full developer guide (every system, file and tool); this file i
   for credit).
 - **Personal content** (real names, logos, photos) stays in git-ignored `public/local/` only. Never commit it.
 - **The sim is pure and deterministic:** `src/core`, `sim`, `ai`, `game`, `data` have no DOM / Three.js and no `Math.random()`.
-- **Before each commit:** `npx vitest run` (227 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
+- **Before each commit:** `npx vitest run` (250 tests now) and, for anything visual, `node tools/smoke.mjs http://localhost:5173/ <dir>`
   (fails on console errors). Gameplay changes also need `npm run sim -- --plays 2000` and `npm run bot` (targets in CLAUDE.md).
 - **Never touch the helmet** ("the helmet is good, stop touching it"). Confirm dialogs always start on No.
 - Update CLAUDE.md when you add or change a system.
 
-## Where we are (Dec 11 2026, all on main, last commit `b459142` + this handoff)
-The overnight plan `docs/plan-2026-12-11-overnight.md` (~100 items, sections A tackles, B readable plays, C play art, then animation,
-camera, AI, graphics, modes / UI, robustness) is the work list. The owner reviewed it: foundations first, readability is a formal goal
-(the readability table in section B), items are done only when their acceptance criteria hold, 20 games for regression and 100-200
-seeded games for balance. Its Log section says what each batch did and measured.
+## Where we are (Dec 15 2026, on main; branch `claude/zen-euler-02rb0r`)
+~430 commits from Dec 11 to Dec 15. Summary in `docs/progress-2026-12-11-to-15.md`. Every batch is logged in the plan files
+`docs/plan-2026-12-1*.md` / `docs/plan-2026-12-2*.md` / `docs/plan-2026-12-3*.md` (lists 2-21, each ~100 rows) and
+`docs/plan-2027-01-01-next100u.md` (list 22: gaps from the owner's running clips). Push with
+`git push -q origin HEAD:claude/zen-euler-02rb0r && git push -q origin HEAD:main`.
 
-Done in this run (details in the plan Log and CLAUDE.md):
-- A0 tackle system: one style picker in the sim (`sim/tackleStyle.js`) that the renderer and replays read; `node tools/tacklemix.mjs
-  --games 16` counts the mix (shoulder ~27%, wrap ~26%, form 13%, drag 13%, trip 8%, dive 8%, low 5%; ~1.0 yd after contact).
-- A1 wrap-ups, A2 shoestring trips, A6 stagger after a broken arm tackle, A8 reaching the ball out at the goal line / sticks, A10 piles
-  (bodies stack on each other, render only).
-- Nobody goes under the turf (`floorLift` / `fixLimb` in render/players.js).
-- The owner's notes: RT play-art camera wider (all 22 in frame), hard count never snaps the ball (a jump = dead-ball offsides), the
-  FB depth chart is honoured, backs really scan / chip / release in protection.
-- Also: Player of the Game card, defensive pressure view (hold RT on the defense play-call screen), 2-player returner camera, FG clock,
-  3-4 edge rushers, play art closer to the reference shots.
-- Owner asks at the end: Community Files → Menu → "A league.csv File" shares a CSV straight from disk (`shareCsv` in ui/online.js);
-  Edit League → Rosters has a 6th tile, Free Agents (`faActions` in ui/rosterEditor.js; the pool is `BOOK.freeAgents`).
+### Unmerged agent work (left in local worktrees; gone if the container resets)
+Background agents hit the usage limit mid-task; their uncommitted diffs sit in `.claude/worktrees/agent-*`. Merged and gated items
+are noted in the plan Log; whatever is not there was dropped. Do not trust an unreviewed diff: read it, gate it, then apply it.
 
-## Next steps (in order)
-1. **Finish B0** (film every play result and judge it against the readability table). Clear already: incomplete, deflection, catch.
-   Still to do: re-film **drop** (the last sheet caught the wrong moment), **interception** and **fumble** (their films broke because a
-   src edit reloaded the page). Script: `/tmp/.../scratchpad/b0b.sh` is gone with the container; the command is
-   `OUT=<dir> SEED=5 SPEED=8 node tools/shots/filmstrip.mjs <event> 8 0.45 0.15` (events: incomplete deflection drop interception
-   fumble catch), then tile the frames into one sheet and look. **Don't edit anything under src/ while a film or measurement runs**
-   (Vite reloads the page and the Playwright script dies).
-2. Fix whatever doesn't read (B1-B16 in the plan), e.g. a livelier bounce on incompletions (passing.js `incomplete()`, horizontal
-   speed x0.3).
-3. Remaining tackle items: A3 hip drag, A4 high wrap, A5 gang push, A7 fall forward, A9 push out of bounds, A11 missed-tackle dive,
-   A12 big-hit slow-down, A14 goal-line pile.
-4. G16 pass-rush retune, I6-I8, then the rest of the plan in its order. Camera moves matched to the owner's gameplay videos are an
-   open thread too.
-
-Gates used in this run: `npx vitest run` (227), `npm run -s sim -- --plays 2000 [--seed 9]` (~4.4-4.8 ypc, no invariant
-violations), `npm run -s games -- --games 20 --quarter 15` (~23-27 pts, ~370-390 yds, no violations), `npm run -s bot`,
-`node tools/smoke.mjs http://localhost:5173/ <dir>` (no console errors), `node tools/tacklemix.mjs --games 16`.
+### Owner requests still open (Dec 15)
+1. Watch every uploaded clip (`/root/.claude/uploads/<session>/*.mov`, `/mnt/user-data/uploads/*/*.mov`; frames with
+   `ffmpeg -i clip.mov -vf "fps=4,scale=830:-1" out_%03d.png`, grids with `tile=2x3`) and close the gameplay gap: list 22 is the start.
+2. Owner priorities (his list): catching / possession seen at 1x, every tackle variation at 1x, foot sliding / clipping, hands / faces /
+   clothes, AI situational tests, stadium lighting, performance on the real MacBook Air (~60 fps), a real two-computer online test.
+3. render/players.js is very large: move new pose work into its own modules instead of piling more special cases in it.
+4. The owner said NO to: floating text callouts mid-screen (PASS BROKEN UP etc.: off for good), music / commentary, quarter-end banners,
+   field green changes.
 
 ## Older history
 Dec 3-11 runs (new player body, arm animation, cleats on the turf, cut-scenes, touchdown graphic and crowd cut-away, patches on the new

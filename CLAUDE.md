@@ -130,7 +130,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - Blocked kicks (`sim/kicking.js`): `blockCheck` at launch (rusher right at the kicker) plus `flightBlock` (a defender in the
   ball's path while it's still under his reach; a human's A jump / X lay-out `blockJump` raises it). A human kicker who is slow
   on the meter is judged from where the CPU rush was when the kick was due (`markDue`/`dueAt`, `LATE_GRACE`).
-  `node tools/fgblock.js`: CPU ~1.5-2%, human kicker ~2% even with a slow meter, a human interior rusher ~3.5-6%, the human edge (B1/B8, chipped by the wing on ~55% of snaps: `kick.edgeChip`) ~2.5% with the X dive.
+  Dec 15 (the owner: too easy, switching from the edge to the MLB): a human can only block a field goal from the edge (`edgeMan`: B1 / B8,
+  now corners), an inside man he switches to gets no chance. `node tools/fgblock.js --n 800`: CPU ~3%, a human kicker ~3%, the human edge
+  with the X dive ~4-5% (chipped by the wing on ~55% of snaps: `kick.edgeChip`).
 - Special teams live in the sim (`sim/kicking.js`): kick meter (`METER`), kick physics/flight, field-goal
   plane, returns, fair catches, touchbacks, onside kicks.
   Human kicks (UPDATE 5.x, from the user's reference video / picture): the meter runs AT THE LINE (session.js presnap: A starts
@@ -1174,9 +1176,8 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   Reading the play without text (the user's goal is to drop the arcade callouts later): `PlayerRenderer.gesture(id, kind, sim)`
   (render only, arms over the live pose, cleared on a new play, not in replays): the defender who broke a pass up waves it off
   (`nope`), a receiver who dropped it puts his hands to his helmet (`hands`); a recovered fumble gets the nearest official pointing
-  the recovering team's way (`signal(..., faceAng)`). Settings → Play result text (`prefs.resultText`, default Off since UPDATE 5.4; the
-  old `callouts` key is ignored so everyone gets the new default) shows the CAUGHT / BROKEN UP / DROPPED callouts, pulse rings and
-  the INTERCEPTED / FUMBLE banners (`hud.message`; TURNOVER ON DOWNS always shows).
+  the recovering team's way (`signal(..., faceAng)`). The mid-screen result text (CAUGHT / BROKEN UP / DROPPED / INTERCEPTED / FUMBLE) is gone for good (Dec 15, the owner); only
+  TURNOVER ON DOWNS still shows.
   Change of possession (the user's reference): an interception or a fumble the defense recovers, in a game with a human (not
   kicks, sped-up or watched snaps), freezes the game `TURN_FREEZE` 1.8 s (main.js `turnFreeze`: no sim ticks, `animTime` stops)
   while the camera swings behind the new ball carrier (`sim.turnCam` → camDir = -sim.dir; `sim.camDir` too, so the stick

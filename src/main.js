@@ -1940,7 +1940,7 @@ function frameBody(now) {
     else if (sim && sim.state === 'live' && sim.isKick && sim.ballLiveRun && sim.ball.carrier >= 0) gainX = 12; // a return under way
     const excite = sim && sim.state === 'live' ? Math.min(1, 0.35 + (sim.ball.state === 'air' ? 0.3 : 0) + Math.max(0, gainX - 6) / 28) : hud.bannerT > 0 || hud.tdUp || renderer.boardKind === 'crowd' && renderer.boardT > 0 ? 1 : 0.15 + noise * 0.7;
     if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
-    else if (tdCut && (tdCut.t -= dt) <= 0) { renderer.crowdShot(tdCut.side, 2.1); walkCut = cutsOk() && !session.twoPlayer ? { t: 2.1, team: m.possession } : null; tdCut = null; }
+    else if (tdCut && (tdCut.t -= dt) <= 0 && !renderer.presentation.cel) { /* never in the middle of the celebration (the owner: janky) */ renderer.crowdShot(tdCut.side, 1.3); walkCut = cutsOk() && !session.twoPlayer ? { t: 1.3, team: m.possession } : null; tdCut = null; }
     // AP8: after the crowd cut, a sideline shot of the scorers walking back (camera only: the session's own timing is unchanged).
     if (walkCut && (!cutsOk() || session.state === 'presnap' || session.state === 'live')) walkCut = null;
     else if (walkCut && (walkCut.t -= dt) <= 0) { renderer.walkShot(walkCut.team, 1.5); walkCut = null; }

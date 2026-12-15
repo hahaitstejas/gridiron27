@@ -1373,7 +1373,7 @@ export class GameSession {
     this.state = 'post';
     // A touchdown gets a few seconds for the celebration (render/presentation.js) and the crowd cut-away after it
     // (main.js tdCut, renderer.crowdShot); the clock is stopped anyway.
-    this.wait = this.fast ? 0 : r.touchdown !== null && r.touchdown !== undefined && !this.practice ? 5.2 : 0.7;
+    this.wait = this.fast ? 0 : r.touchdown !== null && r.touchdown !== undefined && !this.practice ? 6.4 : 0.7; // the celebration (presentation CEL_T 3.8, from ~1.3 s) then the crowd cut
     if (close) this.wait = MEASURE_T;
     // An injury: the trainers jog out and help him off (render/presentation.js startInjury); the clock is stopped for it.
     else if (!this.fast && !this.practice && sim.injuries?.length) this.wait = Math.max(this.wait, INJURY_T);

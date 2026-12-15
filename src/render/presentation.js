@@ -14,7 +14,7 @@ const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
 const HUDDLE_T = 3; // N14: officials' huddle before the referee announces a foul
-const CEL_T = 3.2; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
+const CEL_T = 3.8; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
 const CEL_STYLES = ['cel_spike', 'cel_point', 'cel_flex', 'cel_leap', 'cel_bow', 'cel_heel', 'cel_salute', 'cel_spin', 'cel_chest'];
 // D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
 const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin', 'cel_helmet'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
@@ -452,7 +452,7 @@ export class Presentation {
     // ...but it stays on him: he's often still running through the end zone when the shot starts.
     c.camAt.x += (d.x - c.camAt.x) * 0.12; c.camAt.z += (d.z - c.camAt.z) * 0.12;
     // Once you've picked a celebration the camera moves in close on him (a team one stays wider for the group).
-    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing, t: c.t, close: c.picked ? (c.teamParty ? 0.6 : 1) : 0 };
+    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing, t: c.t, close: c.picked ? (c.teamParty ? 0.6 : 1) : c.outT != null ? 0.5 : 0.15 };
   }
 
   /** Touchdown: the scorer celebrates facing the field; teammates run over and celebrate around him. */
@@ -465,14 +465,46 @@ export class Presentation {
       return true;
     }
     if (i === c.idx) {
+      // The owner (Dec 15): celebrations looked bad, mostly because the scorer stayed buried in the pile and the close-up showed
+      // linemen's backs. He first jogs a few yards clear (deeper into the end zone, away from the crowd round him), then celebrates.
+      if (!c.out) {
+        let n = 0, cz = 0;
+        for (const e of this.disp) if (e && e !== d && Math.hypot(e.x - d.x, e.z - d.z) < 3.5) { n++; cz += e.z; }
+        const side = n ? Math.sign(d.z - cz / n) || 1 : 0;
+        const ex = c.dir > 0 ? 1 : -1;
+        c.out = { x: ex * Math.min(57, Math.max(52.5, Math.abs(d.x) + 2.5)), z: Math.max(-23, Math.min(23, d.z + side * 2.2)) };
+      }
+      const ox = c.out.x - d.x, oz = c.out.z - d.z, od = Math.hypot(ox, oz);
+      if (od > 0.35 && c.t < 1.3 && !c.picked) {
+        c.v = Math.max(3.5, (c.v ?? Math.hypot(d.vx, d.vz)) - 9 * dt); // slows from his run instead of stopping dead
+        const v = Math.min(c.v, od / dt);
+        d.vx = (ox / od) * v; d.vz = (oz / od) * v; d.x += d.vx * dt; d.z += d.vz * dt;
+        d.facing = turn(d.facing, Math.atan2(oz, ox), dt * 8);
+        if (d.anim !== 'run') { d.anim = 'run'; d.animT = 0; }
+        d.cycle += dt * (2.2 + v * 1.05);
+        c.x = d.x; c.z = d.z;
+        return true;
+      }
+      if (c.outT == null) c.outT = c.t; // he's clear: his own celebration starts now
       d.vx = d.vz = 0;
-      const bump = c.style === 'cel_chest' && c.t > 1.1 && c.mob?.length ? this.disp[c.mob[0]] : null;
+      const bump = c.style === 'cel_chest' && c.t > (c.outT ?? 0) + 1.0 && c.mob?.length ? this.disp[c.mob[0]] : null;
       d.facing = turn(d.facing, bump ? Math.atan2(bump.z - d.z, bump.x - d.x) : c.dir > 0 ? Math.PI : 0, dt * 5); // back toward the field (and the camera); the chest bump faces his partner
       if (d.anim !== c.style) { d.anim = c.style; d.animT = 0; }
       c.x = d.x; c.z = d.z;
       return true;
     }
-    if (p.team !== c.team || Math.hypot(d.x - c.x, d.z - c.z) > 28) return false;
+    if (p.team !== c.team) {
+      // Defenders near him walk off, out of the close-up's line (it looks from the field at him): sideways and back upfield.
+      if (d.down || c.t > CEL_T - 0.4 || Math.hypot(d.x - c.x, d.z - c.z) > 10) return false;
+      const ex = c.dir > 0 ? -1 : 1, lz = Math.sign(d.z - c.z) || (p.id % 2 ? 1 : -1);
+      const wx = ex * 0.5, wz = lz, wl = Math.hypot(wx, wz), v = 1.9;
+      d.vx = (wx / wl) * v; d.vz = (wz / wl) * v; d.x += d.vx * dt; d.z += d.vz * dt;
+      d.facing = turn(d.facing, Math.atan2(wz, wx), dt * 5);
+      if (d.anim !== 'walk_hips') { d.anim = 'walk_hips'; d.animT = 0; }
+      d.cycle += dt * (2.2 + v * 1.05);
+      return true;
+    }
+    if (Math.hypot(d.x - c.x, d.z - c.z) > (c.mob?.includes(i) ? 28 : 15)) return false; // far men head for the sideline / huddle
     // The four teammates nearest him mob him (Dec 2026): in tight around his back and sides, jumping, once his own
     // celebration has had a beat; the rest make an arc behind him (toward the end line) so the camera in front sees everyone.
     if (!c.mob) {
@@ -480,13 +512,13 @@ export class Presentation {
         .filter(({ k, q, e }) => k !== c.idx && q.team === c.team && e)
         .sort((a, b) => Math.hypot(a.e.x - c.x, a.e.z - c.z) - Math.hypot(b.e.x - c.x, b.e.z - c.z)).slice(0, 4).map(({ k }) => k);
     }
-    const mi = c.mob.indexOf(i), close = mi >= 0 && c.t > 1.1;
+    const mi = c.mob.indexOf(i), close = mi >= 0 && c.outT != null && c.t > c.outT + 1.0; // the mob waits for his own moment
     const a = (c.dir > 0 ? 0 : Math.PI) + (mi >= 0 ? (mi / 3 - 0.5) * 2.9 : ((i % 11) / 10 - 0.5) * 2.6);
-    const r = close ? (c.style === 'cel_slide' ? 1.15 : 0.72) + (mi % 2) * 0.12 : 1.5 + (i % 3) * 0.55; // UA3: round a man lying down, not on him
+    const r = close ? (c.style === 'cel_slide' ? 1.15 : 0.95) + (mi % 2) * 0.12 : 3.4 + (i % 3) * 0.7; // UA3 (the rest stay back in an arc: he was buried in them, Dec 15): round a man lying down, not on him
     const tx = c.x + Math.cos(a) * r, tz = c.z + Math.sin(a) * r;
     const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
     if (dist > 0.4) {
-      const v = Math.min(7, dist / dt);
+      const v = Math.min(7, dist * 2.5, dist / dt); // eases in over the last couple of yards
       d.vx = (dx / dist) * v; d.vz = (dz / dist) * v;
       d.x += d.vx * dt; d.z += d.vz * dt;
       d.facing = turn(d.facing, Math.atan2(dz, dx), dt * 9);

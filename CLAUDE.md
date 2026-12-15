@@ -1213,6 +1213,10 @@ bring a league over with League → Saves & Files → export / import `.g27.json
   the fans going wild (excitement 1) in the end-zone stands with the video board above them, drifting across (`boardKind` 'crowd' in
   the timeout cut-away's `boardT` path); then the PAT play call. Not in sped-up (> 1.5x), fast or practice games; cancelled when the
   session leaves `post`. Film it: `node tools/shots/td-sequence.mjs <dir>`.
+  Dec 15 (the owner: "janky"): the scorer jogs ~2.5 yds clear of the pile (slowing from his run, `cel.out`) before his own
+  celebration (`cel.outT`), the four-man mob joins 1 s after that, the rest wait in an arc 3.4-4.8 yds back (only those within 15 yds),
+  defenders within 10 yds walk off sideways out of the shot, the shot closes to 0.5 once he's clear, `CEL_T` 3.8, and the crowd
+  cut-away waits until the celebration is over (session TD hold 6.4 s).
   Picking a celebration (UPDATE 5.4) resets its clock to give ~2.5 s of close-up, the shot keeps following the scorer (he is
   often still running through the end zone when it starts) and the camera eases in faster (rate 4 for close shots).
 - Pregame intro (`render/intro.js` `introShot(t)`, app state `intro` in main.js, `Hud.intro()` lower-third): sweep, midfield

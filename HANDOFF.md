@@ -59,7 +59,10 @@ dive ~4-5%; clockbot leader timeouts before the half 39 -> 18; bot: smartTap 7.4
 ### Checks added Dec 15
 `node tools/shots/online-tabs.mjs [secs]` (online game between two tabs, mock backend, reports desync), `tools/shots/light-times.mjs`
 (day / dusk / night from the game camera), `pose-live.mjs` view `belt` and `HIDE=<parts>`, `ONLY=<regex> npm run bot`,
-`BOTHFLIP=1 | OFFFLIP=1 | DEFFLIP=1 npm run sim`.
+`BOTHFLIP=1 | OFFFLIP=1 | DEFFLIP=1 npm run sim`, `tools/shots/live-play.mjs <out> [nth]` (a CPU game at the line and
+0.8 / 1.8 / 2.8 s after the nth scrimmage snap).
+Late Dec 15: pass-rush shed x2.15 (sacks had fallen to ~1.7 a team a game; sim now 6-7%), blockers square up to their man over the
+first ~0.2 s of a block instead of snapping (players.js).
 
 ### Owner requests still open (Dec 15)
 1. Watch every uploaded clip (`/root/.claude/uploads/<session>/*.mov`, `/mnt/user-data/uploads/*/*.mov`; frames with

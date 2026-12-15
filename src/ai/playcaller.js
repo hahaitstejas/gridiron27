@@ -374,7 +374,7 @@ export function cpuTimeout(m, team) {
       if (lead === 0 && m.yardLine < 30) return false;
       return m.clock < 75;
     }
-    return m.yardLine >= 40 || (m.yardLine >= 25 && m.clock >= 30);
+    return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 25 && m.clock >= 30); // a leader only stops the clock once a field goal is in reach
   }
   if (q4) return lead <= 0;
   return lead <= 0 && m.yardLine < 30 && m.clock < 60 && !shouldKneel(m, 1 - team); // never when ahead, or vs a kneel

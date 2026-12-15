@@ -20,7 +20,7 @@ import { CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cu
 const SKIN = SKIN_TONES;
 const WHITE = new THREE.Color('#ffffff');
 const MUD = new THREE.Color('#4a3a28'); // muddy / grass-stained uniforms (setColors, this.dirt)
-const MAX = 74; // 22 players + 7 officials + 24 on the sidelines (reserves, coaches, coordinators) + the chain crew + 4 trainers + 10 staff (+ spare)
+const MAX = 114; // 22 players + 7 officials + 64 on the sidelines (30 reserves, coach, coordinator a team) + the chain crew + 4 trainers + 10 staff (+ spare)
 
 // Proportions for a 6'2" player, in yards: the body's skeleton (render/body.js BIND, set from the MakeHuman asset at boot).
 const B = BIND;

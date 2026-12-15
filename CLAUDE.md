@@ -815,7 +815,7 @@ main.js: on every 5th play call (alternating the offense's OC and the defense's 
 sped-up, practice or watched games) `renderer.coachShot(team, 2.8)` (`boardKind` 'coach': a tight field-side shot of him) and
 `hud.coordCard(team, name, role)` (`#coordlt`, `.cr-*`: team-color band with logo and team name, the name on white, OFFENSIVE /
 DEFENSIVE COORDINATOR on a dark strip; above the scorebug, over the play-call band when that's open). Both end when the play call does.
-`PlayerRenderer` MAX is 74 (coordinators + 5 `staff: true` figures a team in polos, drawn like officials: cap, no pads).
+`PlayerRenderer` MAX is 114 (coordinators + 5 `staff: true` figures a team in polos, drawn like officials: cap, no pads).
 During the cut the coordinator walks slowly reading his sheet (pose `readsheet`, both hands on it at the chest); head coaches cover
 their mouth with it (`playsheet`: the sheet sits in the right hand, oriented by the head). Coaches come first in the bench list so
 they get the full body (`nMain`), not the faceted LOD. Unpadded figures on the new body get narrower shoulders and painted hair
@@ -843,6 +843,12 @@ per box) on `suiteMat` (basic): toned down by day, warm lit at night (`applyDim`
 stadium.js field shader (`uShade`, set by renderer.setConditions: clear day 0.8, dusk 1, overcast 0.15, night / dome 0): the far (+z)
 stands shade the field past z ~9 (an edge with the aisles' notches) and the two inner light towers throw long streaks across it. It is
 strong on purpose (`min(0.82, uShade)`): tone mapping squashed the old 18% band to nothing. Players in it darken too (body.js `uFieldShade`, same band on the world position `vAOP`; renderer passes `stadium.shade` each frame). Helmets stay lit.
+
+### Busier sideline (Dec 15, UB12, the owner's reference clips)
+presentation.js `makeBench`: 30 reserves a team (was 10): the 20 extra stand in a loose crowd along the front of the team area (x -24..24,
+3-6 yds off the sideline, clear of the head coach); `PlayerRenderer` MAX 74 -> 114. They step back from a play coming at them (EH9), and a
+runner who goes out of bounds into them knocks the men within 1.4 yd back (`bumpT` 0.9 s, `stagger` pose, pushed along his path, then they
+drift back). Film: scratchpad side2.mjs (`renderer.benchShot(team, secs)`, bump forced by hand).
 
 ### Snow field tracks (Dec 2026, the owner's snow reference)
 stadium.js: the snow layer's opacity follows `setSnowDepth(k)` (main.js: 0.35 → 1 over a snow game) and its `alphaMap` is a field-sized wear

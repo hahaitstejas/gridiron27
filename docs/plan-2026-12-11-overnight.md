@@ -247,3 +247,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 15 batch 3: UB8 catch-timing bar over the receiver (Settings → Catch timing). Gates: vitest 264, smoke clean; filmed (sim untouched).
 - Dec 15 batch 4: touchdown celebrations: 23 styles (4 spikes, 6 dances…), no repeats of the last 6, the ball is spiked / flicked / spun and bounces for real, the official picks it up. Gates: vitest 264, smoke clean, films (spike, spinball, shuffle); sim untouched.
 - Dec 15 batch 5: UB10 stadium shadow on the field (and players in it) on clear day / dusk games. Gates: smoke clean, screenshots; sim untouched.
+- Dec 15 batch 6: UB12 busier sideline (30 reserves a team, MAX 114) and a stagger when an out-of-bounds runner hits them. vitest 264/264, smoke clean.

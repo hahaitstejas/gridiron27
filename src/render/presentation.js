@@ -98,11 +98,13 @@ export class Presentation {
     const out = [];
     session.teams.forEach((t, team) => {
       const side = team === 0 ? -1 : 1;
-      const reserves = [...t.roster].sort((a, b) => a.ovr - b.ovr).slice(0, 10);
+      const reserves = [...t.roster].sort((a, b) => a.ovr - b.ovr).slice(0, 30);
       reserves.forEach((rp, k) => {
         // About four in ten sit on the benches (sideline.js: three 11-yd benches at x -14 / 0 / 14, z 8.8 off the sideline); the rest stand.
-        const sit = k % 5 === 1 || k % 5 === 3;
+        // UB12: the 20 after the first 10 stand in a crowd along the front of the team area (x -24..24), never on the coach's spot.
+        const sit = k < 10 && (k % 5 === 1 || k % 5 === 3);
         let x = -16 + k * 3.4 + (k % 2) * 0.8, z = side * (HALF_WIDTH + 4.2 + (k % 3) * 1.3);
+        if (k >= 10) { x = -24 + (k - 10) * 2.5 + ((k * 7) % 3) * 0.4; z = side * (HALF_WIDTH + 3.1 + ((k * 7) % 4) * 0.85); if (Math.abs(x - 3 * side) < 2.6) z += side * 2.2; }
         if (sit) { const bx = [-14, 0, 14].reduce((a, c) => (Math.abs(c - x) < Math.abs(a - x) ? c : a)); x = Math.max(bx - 4.8, Math.min(bx + 4.8, x)); z = side * (HALF_WIDTH + 8.75); }
         out.push({ id: 200 + out.length, team, sit, number: rp.number, skin: rp.skin ?? k, height: 1.95 + (rp.height ? (rp.height - 74) * 0.02 : 0), bulk: ['T', 'G', 'C', 'DT', 'DE'].includes(rp.pos) ? 0.8 : 0.25,
           state: 'active', move: null, x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: sit ? 'sit' : 'idle', animT: k * 0.37, cycle: 0 });
@@ -155,6 +157,17 @@ export class Presentation {
       p.animT += dt;
       if (p.crew) { this.chainMan(p, dt); continue; }
       if (p.trainer) { this.trainerStep(p, dt, b); continue; }
+      // UB12: a runner who went out of bounds into them knocks the men in his way back (`stagger`, 0.9 s), pushed along his path.
+      const r = sim.state === 'dead' && sim.result?.outOfBounds ? sim.players.find((q) => q.id === sim.result.carrierId) : null;
+      if (r && !p.sit && !p.coach && !(p.bumpT > -2) && Math.hypot(r.x - p.x, r.z - p.z) < 1.4) {
+        p.bumpT = 0.9; p.bv = [r.vx * 0.5, r.vz * 0.5]; p.stag = (r.x - p.x) * Math.sign(p.z) > 0 ? 1 : -1;
+      }
+      if (p.bumpT > -3) p.bumpT -= dt; else p.bumpT = undefined;
+      if (p.bumpT > 0) {
+        const k = p.bumpT / 0.9; p.x += p.bv[0] * k * dt; p.z += p.bv[1] * k * dt;
+        if (p.anim !== 'stagger') { p.anim = 'stagger'; p.animT = 0; }
+        continue;
+      }
       const react = this.sideReact(p);
       if (p.sit) {
         // On the bench facing the field; up on his feet (and cheering) for his team's touchdown.

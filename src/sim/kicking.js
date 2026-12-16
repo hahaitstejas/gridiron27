@@ -16,7 +16,8 @@ export const CROSSBAR = 3.33; // 10 ft
 // ---------- Kick meter (classic three-press) ----------
 // Press 1 starts the power bar rising, press 2 sets power, then the needle falls back; press 3
 // near the accuracy line sets accuracy. Error is how far from the line the third press was.
-export const METER = { riseTime: 1.0, fallSpeed: 1.5, accLine: 0.08, floor: -0.22 };
+export const METER = { riseTime: 2.0, fallSpeed: 0.61, // the owner: 2 s up, 2 s from the top back to the end
+  accLine: 0.08, floor: -0.22 };
 
 export function newMeter() {
   return { phase: 'idle', t: 0, value: 0, power: 0, accuracy: 0, needle: 0 };

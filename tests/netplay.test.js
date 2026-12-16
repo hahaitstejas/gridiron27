@@ -45,14 +45,15 @@ describe('online lockstep', () => {
         wire[me] = wire[me].filter(([at, m]) => { if (at <= step) { L[me].receive(m); return false; } return true; });
         const s = S[me], ls = L[me], r = pick[me];
         // This side's player: calls a play when asked (a command), else mashes buttons and the stick.
-        if (s.needsCallFrom(me) && !ls.pendingCmds.length && !ls.sentFor?.includes(s.plays)) {
+        if (s.state !== 'playcall') ls.called = false; // a dead-ball flag can reopen the call without a new play
+        if (s.state === 'playcall' && s.needsCallFrom(me) && !ls.pendingCmds.length && !ls.called) {
           const off = me === s.offTeam;
           let play;
           if (s.match.phase === 'kickoff') play = getOffPlay('st_kickoff');
           else if (off && s.match.phase === 'scrimmage' && s.match.down === 4) play = getOffPlay('st_punt');
           else { const list = off ? listOffPlays() : listDefPlays(); play = list[r.int(0, list.length - 1)]; if (off && r.chance(0.3)) play = mirrorOffPlay(play); }
           ls.command({ c: 'call', play: { id: play.id.replace(/__flip$/, ''), flip: !!play.flipped, side: off ? 'offense' : 'defense' } });
-          (ls.sentFor ||= []).push(s.plays);
+          ls.called = true;
           calls++;
         }
         const f = emptyFrame();

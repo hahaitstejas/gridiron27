@@ -138,8 +138,11 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   plane, returns, fair catches, touchbacks, onside kicks.
   Human kicks (UPDATE 5.x, from the user's reference video / picture): the meter runs AT THE LINE (session.js presnap: A starts
   the needle up, A sets power, A sets accuracy on the way back down; that press, or the needle running out, snaps the ball and
-  the kick follows). hud.js draws it as a "J" bar on the turf beside the holder's spot / tee / punter (`J` / `jPt`: a flat run
-  bending up into a short vertical end with a red cap, blue to cyan, white needle, the A button where the next press belongs).
+  the kick follows). hud.js draws it as a "J" bar on the turf beside the holder's spot / tee / punter (Dec 16, matched to the owner's
+  kickoff-meter picture: `J` / `jPt` over an arc-length table `JLUT`: a fat band with a dark outline, a short flat run, a quarter-ellipse sweep
+  into a short upright end with a thin red cap, navy -> blue -> teal; a white start line, the accuracy notch = a dark gap with white
+  triangles and a blue glow, the needle a white line with a pointer and the power number outside and the green A button inside).
+  `METER` riseTime 2 s up, fallSpeed 0.61 = 2 s from the top back to the end (the owner).
   `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real
   flight of his full-power kick at that aim with the wind (`fgPreview` in kicking.js, same physics, no RNG) from the holder's spot until it
   crosses the goalpost plane or lands short, green = through, red = short / wide (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors

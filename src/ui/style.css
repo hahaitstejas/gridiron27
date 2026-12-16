@@ -130,16 +130,18 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #kickmeter { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .km-label { font: 600 16px var(--fo, var(--fd)); letter-spacing: 1px; text-shadow: 0 2px 6px #000; }
 /* Kick meter: the "J" bar beside the ball (hud.js J / jPt). */
-.km-arc { width: 214px; height: 152px; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.55)); }
+.km-arc { width: 316px; height: 172px; overflow: visible; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.5)); }
 .km-arc path { fill: none; stroke-linecap: butt; }
-.km-arc .km-track { stroke: rgba(4,10,30,0.75); stroke-width: 30; }
-.km-arc .km-fill { stroke-width: 24; }
-.km-arc .km-cap { stroke: #e2384a; stroke-width: 24; stroke-dasharray: 0 95.5 4.5 0; }
-.km-arc .km-top { stroke: #fff; stroke-width: 3; }
-.km-arc .km-zone { stroke: rgba(255,255,255,0.85); stroke-width: 3; }
-.km-arc .km-set { stroke: #9ff; stroke-width: 3; }
-.km-arc .km-needle { stroke: #fff; stroke-width: 4.5; filter: drop-shadow(0 0 3px #fff); }
-.km-arc .km-btn circle { fill: #0b1530; stroke: #fff; stroke-width: 2.5; } .km-arc .km-btn text { fill: #fff; font: 700 13px var(--fo, sans-serif); }
+.km-arc .km-track { stroke: #08122c; stroke-width: 36; }
+.km-arc .km-fill { stroke-width: 32; }
+.km-arc .km-cap { stroke: #d83a3a; stroke-width: 32; stroke-dasharray: 0 97.6 2.4 0; }
+.km-arc .km-start { stroke: #fff; stroke-width: 2.5; }
+.km-arc .km-zone { stroke: #1a3070; stroke-width: 6; }
+.km-arc .km-tri path { fill: #fff; stroke: none; }
+.km-arc .km-set { stroke: rgba(255,255,255,0.6); stroke-width: 2; }
+.km-arc .km-needle { stroke: #fff; stroke-width: 3.5; }
+.km-arc .km-ptr path { fill: #fff; stroke: none; } .km-arc .km-ptr text { fill: #fff; font: 700 16px var(--fo, sans-serif); paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 2px; }
+.km-arc .km-btn circle { fill: #5cb82e; stroke: #1d3d10; stroke-width: 1.5; } .km-arc .km-btn text { fill: #10200a; font: 700 15px var(--fo, sans-serif); }
 #kickmeter.near .km-label { display: none; }
 #kickmeter.near { right: auto; transform: none; }
 
@@ -2590,7 +2592,7 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .pg-center:has(.pg-potg) .pg-qbstats { margin-top: 2px; }
 
 /* P7: a perfect accuracy press: the line and needle flare */
-#kickmeter.perfect .km-zone, #kickmeter.perfect .km-needle { stroke: #fff6a0; animation: km-perfect 0.6s ease-out 1; filter: drop-shadow(0 0 6px #ffe94d) drop-shadow(0 0 14px #ffd000); }
+#kickmeter.perfect .km-needle { stroke: #fff6a0; animation: km-perfect 0.6s ease-out 1; filter: drop-shadow(0 0 6px #ffe94d) drop-shadow(0 0 14px #ffd000); }
 #kickmeter.perfect .km-label::after { content: ' · PERFECT'; color: #ffe94d; }
 @keyframes km-perfect { 0% { stroke-width: 12; } 100% { stroke-width: 4.5; } }
 /* P8: possession change: the dot / arrow / wedge pops twice */

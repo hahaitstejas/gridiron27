@@ -20,19 +20,29 @@ const Q = ['', '1st', '2nd', '3rd', '4th', 'OT'];
 // Kick meter (the user's reference video): a "J" bar beside the ball: a flat run along the turf from the start (where the
 // accuracy press belongs), bending up into a short vertical end (full power, a red cap). Blue to cyan along its length; a white
 // needle rides it up for power and back down for accuracy. u = 0..1 along the bar.
-const JL = 110, JR = 55, JV = 45, JT = JL + (Math.PI / 2) * JR + JV;
-const J = `M 0 0 H ${JL} A ${JR} ${JR} 0 0 0 ${JL + JR} ${-JR} V ${-JR - JV}`;
+// Shape from the owner's kickoff-meter picture: a fat band, a short flat run, a long sweep (a quarter ellipse) into a short upright end.
+const JW = 32, JL = 92, JRX = 136, JRY = 104, JV = 30;
+const J = `M 0 0 H ${JL} A ${JRX} ${JRY} 0 0 0 ${JL + JRX} ${-JRY} V ${-JRY - JV}`;
+// Arc-length table along the bar (the ellipse has no closed form): [x, y, cumulative length].
+const JLUT = (() => {
+  const pts = [[0, 0], [JL, 0]];
+  for (let i = 1; i <= 120; i++) { const a = (i / 120) * Math.PI / 2; pts.push([JL + Math.sin(a) * JRX, -JRY + Math.cos(a) * JRY]); }
+  pts.push([JL + JRX, -JRY - JV]);
+  let d = 0; return pts.map((q, i) => { if (i) d += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); return [q[0], q[1], d]; });
+})();
+const JT = JLUT[JLUT.length - 1][2];
 /** Point and unit tangent at u along the bar. */
 function jPt(u) {
   const d = Math.max(0, Math.min(1, u)) * JT;
-  if (d <= JL) return { x: d, y: 0, tx: 1, ty: 0 };
-  if (d <= JL + (Math.PI / 2) * JR) { const a = (d - JL) / JR; return { x: JL + Math.sin(a) * JR, y: -JR + Math.cos(a) * JR, tx: Math.cos(a), ty: -Math.sin(a) }; }
-  return { x: JL + JR, y: -JR - (d - JL - (Math.PI / 2) * JR), tx: 0, ty: -1 };
+  let i = 1; while (i < JLUT.length - 1 && JLUT[i][2] < d) i++;
+  const [x0, y0, d0] = JLUT[i - 1], [x1, y1, d1] = JLUT[i], L = d1 - d0 || 1, k = (d - d0) / L;
+  return { x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k, tx: (x1 - x0) / L, ty: (y1 - y0) / L };
 }
 const meterU = (v) => (v - METER.floor) / (1 - METER.floor);
 /** A line across the bar at u (half-length h). */
 function setTick(el, u, h) { const p = jPt(u); const nx = -p.ty, ny = p.tx; el.setAttribute('x1', p.x - nx * h); el.setAttribute('y1', p.y - ny * h); el.setAttribute('x2', p.x + nx * h); el.setAttribute('y2', p.y + ny * h); }
-function setAt(el, u) { const p = jPt(u); el.setAttribute('transform', `translate(${p.x} ${p.y})`); }
+/** Move a group to u, `off` across the bar (+ = the outside: right of the upright end, below the flat run). */
+function setAt(el, u, off = 0) { const p = jPt(u); el.setAttribute('transform', `translate(${p.x - p.ty * off} ${p.y + p.tx * off})`); }
 
 function bugStat(m) {
   const S = m.stats?.team; if (!S) return null;
@@ -165,10 +175,12 @@ export class Hud {
       <div id="moveprompt" class="hidden"><div class="mp-row"><b class="mp-btn"></b><span class="mp-word"></span></div><div class="mp-bar"><i></i></div></div>
       <div id="catchmeter" class="hidden"><div class="cm-bar"><i class="cm-y"></i><i class="cm-g"></i><i class="cm-r"></i><div class="cm-needle"></div></div></div>
       <div id="pushmeter" class="hidden"><div class="pm-bar"><div class="pm-needle"></div></div><div class="pm-label"><b class="btn A">A</b> Snap in the green</div></div>
-      <div id="kickmeter" class="hidden"><svg class="km-arc" viewBox="-24 -124 214 152"><defs><linearGradient id="kmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${JL + JR}" y2="${-JR - JV}"><stop offset="0" stop-color="#173a86"/><stop offset="0.45" stop-color="#2468d8"/><stop offset="0.8" stop-color="#22c8e8"/><stop offset="1" stop-color="#3ff2c4"/></linearGradient></defs>
-        <path class="km-track" d="${J}"/><path class="km-fill" d="${J}" stroke="url(#kmg)"/><path class="km-cap" d="${J}" pathLength="100"/>
-        <line class="km-top" x1="0" y1="0" x2="0" y2="0"/><line class="km-zone" x1="0" y1="0" x2="0" y2="0"/><line class="km-set" x1="0" y1="0" x2="0" y2="0"/><line class="km-needle" x1="0" y1="0" x2="0" y2="0"/>
-        <g class="km-btn"><circle r="11"/><text y="4.5" text-anchor="middle">A</text></g></svg><div class="km-label">KICK</div></div>
+      <div id="kickmeter" class="hidden"><svg class="km-arc" viewBox="-38 -150 316 172"><defs><linearGradient id="kmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${JL + JRX}" y2="${-JRY - JV}"><stop offset="0" stop-color="#213d86"/><stop offset="0.42" stop-color="#22409a"/><stop offset="0.62" stop-color="#2a6ad4"/><stop offset="0.78" stop-color="#3796e6"/><stop offset="0.92" stop-color="#55c6dc"/><stop offset="1" stop-color="#76dcc8"/></linearGradient>
+        <linearGradient id="kmglow" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8cff" stop-opacity="0"/><stop offset="0.42" stop-color="#4f98ff" stop-opacity="0.8"/><stop offset="0.5" stop-color="#4f98ff" stop-opacity="0"/><stop offset="0.58" stop-color="#4f98ff" stop-opacity="0.85"/><stop offset="1" stop-color="#3f8cff" stop-opacity="0"/></linearGradient></defs>
+        <path class="km-track" d="M -2 0 H ${JL} A ${JRX} ${JRY} 0 0 0 ${JL + JRX} ${-JRY} V ${-JRY - JV - 2}"/><path class="km-fill" d="${J}" stroke="url(#kmg)"/><rect class="km-glow" x="0" y="${-JW / 2}" width="0" height="${JW}" fill="url(#kmglow)"/><path class="km-cap" d="${J}" pathLength="100"/>
+        <line class="km-start" x1="0" y1="0" x2="0" y2="0"/><line class="km-zone" x1="0" y1="0" x2="0" y2="0"/><g class="km-tri"><path class="t1" d="M -6 0 L 6 0 L 0 8 Z"/><path class="t2" d="M -6 0 L 6 0 L 0 -8 Z"/></g><line class="km-set" x1="0" y1="0" x2="0" y2="0"/><line class="km-needle" x1="0" y1="0" x2="0" y2="0"/>
+        <g class="km-ptr"><path d="M 0 0 L 9 -6 L 9 6 Z"/><text x="12" y="6">100</text></g>
+        <g class="km-btn"><circle r="12"/><text y="5" text-anchor="middle">A</text></g></svg><div class="km-label">KICK</div></div>
       <div id="help" class="hidden"></div>
       <div id="quickstart" class="hidden"></div>
       <div id="fps"></div>
@@ -1081,23 +1093,32 @@ export class Hud {
       const fgSpot = sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? { x: sim.losX - sim.dir * 7, z: sim.ballZ } : null; // the holder's spot (before the snap the ball is at the center)
       const at = kp || fgSpot || sim.ball;
       const sp = at && renderer.project(at.x, 0, at.z);
-      const near = sp && sp.visible && sp.x > 40 && sp.x < innerWidth - 240 && sp.y > 150 && sp.y < innerHeight - 40;
+      const near = sp && sp.visible && sp.x > 40 && sp.x < innerWidth - 330 && sp.y > 160 && sp.y < innerHeight - 40;
       km.classList.toggle('near', !!near);
-      if (near) { km.style.left = `${Math.round(sp.x + 32 - 24)}px`; km.style.top = `${Math.round(sp.y + 4 - 124)}px`; } else { km.style.left = ''; km.style.top = ''; }
-      setTick(km.querySelector('.km-zone'), meterU(METER.accLine), 15);
-      setTick(km.querySelector('.km-top'), 0.955, 15);
+      if (near) { km.style.left = `${Math.round(sp.x + 32 - 38)}px`; km.style.top = `${Math.round(sp.y + 4 - 150)}px`; } else { km.style.left = ''; km.style.top = ''; }
+      const zu = meterU(METER.accLine), zp = jPt(zu);
+      setTick(km.querySelector('.km-zone'), zu, JW / 2);
+      setTick(km.querySelector('.km-start'), 3 / JT, JW / 2 - 4);
+      const tri = km.querySelector('.km-tri');
+      tri.querySelector('.t1').setAttribute('transform', `translate(${zp.x} ${zp.y - JW / 2 - 1})`);
+      tri.querySelector('.t2').setAttribute('transform', `translate(${zp.x} ${zp.y + JW / 2 + 1})`);
+      const glow = km.querySelector('.km-glow'); glow.setAttribute("x", zp.x - 28); glow.setAttribute("width", 56);
       const ph = meter.phase;
       const needle = ph === 'power' ? meter.value : ph === 'accuracy' ? meter.needle : ph === 'done' ? meter.accuracy + METER.accLine : -9;
-      const nd = km.querySelector('.km-needle'), st = km.querySelector('.km-set');
-      nd.style.display = needle > -1 ? '' : 'none';
-      if (needle > -1) setTick(nd, meterU(needle), 17);
+      const nd = km.querySelector('.km-needle'), st = km.querySelector('.km-set'), ptr = km.querySelector('.km-ptr');
+      nd.style.display = ptr.style.display = needle > -1 ? '' : 'none';
+      if (needle > -1) {
+        setTick(nd, meterU(needle), JW / 2 + 2); setAt(ptr, meterU(needle), JW / 2 + 2);
+        const pp = jPt(meterU(needle)); ptr.firstChild.setAttribute('transform', `rotate(${Math.atan2(pp.tx, -pp.ty) * 180 / Math.PI})`);
+        ptr.querySelector('text').textContent = Math.round(Math.max(0, ph === 'power' ? needle : meter.power) * 100);
+      }
       st.style.display = ph === 'accuracy' || ph === 'done' ? '' : 'none';
-      if (st.style.display === '') setTick(st, meterU(meter.power), 15);
-      // The button sits where the next press belongs: the start to begin, the top while power rises, the start for accuracy.
+      if (st.style.display === '') setTick(st, meterU(meter.power), JW / 2);
       km.classList.toggle('perfect', ph === 'done' && Math.abs(meter.accuracy) < 0.025); // P7: a press right on the line glows
       const btn = km.querySelector('.km-btn');
       btn.style.display = ph === 'done' ? 'none' : '';
-      setAt(btn, ph === 'power' ? 1 : ph === 'accuracy' ? meterU(METER.accLine) : 0);
+      // beside the needle on the inside of the bar (the picture: left of the upright end)
+      setAt(btn, ph === 'power' ? meterU(meter.value) : ph === 'accuracy' ? zu : 0, -(JW / 2 + 15));
       const fgYds = `FG ${Math.ceil(Math.abs(60 * sim.dir - sim.losX) + 7 - 1e-6)} yd`;
       km.querySelector('.km-label').textContent = sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? fgYds : sim.offPlay.fake ? 'PUNT' : sim.offPlay.name.toUpperCase();
     }

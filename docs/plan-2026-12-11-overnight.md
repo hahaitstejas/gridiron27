@@ -252,3 +252,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 15 batch 8: UB14 X inside the 4 dives for the goal line (ball stretched). vitest 265/265, sim 2000 no violations, bot ran, smoke clean.
 - Dec 15 batch 9: UB9 sideline catch camera (sooner, lower, behind the receiver; yaw cap kept). vitest 265/265, smoke clean.
 - Dec 15 batch 10: UB15 (partly) defenders near a TD scorer jog straight out sideways instead of walking upfield through the close-up. vitest 265/265, smoke clean, 1 TD filmed.
+- Dec 16 batch 11 (owner request): situational depth spots 3DRB / PWHB / SLWR / NB / SUBLB / KOS / RLE / RRE / RDT, used by PlaySim.place, in the depth editor and league.csv [DEPTH]; new signings go ahead of off-position fill-ins. vitest 267/267 (2 seed-luck tests re-pointed), sim 2000 no violations, bot ran, smoke run.

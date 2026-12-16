@@ -7,7 +7,23 @@ export const DEPTH_SLOTS = {
   LE: ['DE', 'OLB', 'DT'], RE: ['DE', 'OLB', 'DT'], DT: ['DT', 'DE'], LOLB: ['OLB', 'MLB', 'DE'], MLB: ['MLB', 'OLB'],
   ROLB: ['OLB', 'MLB', 'DE'], CB: ['CB', 'FS', 'SS'], FS: ['FS', 'SS', 'CB'], SS: ['SS', 'FS', 'CB'], K: ['K', 'P'], P: ['P', 'K'], LS: ['LS', 'C', 'G'],
   KR: ['WR', 'HB', 'CB'], PR: ['WR', 'CB', 'HB'],
+  // Situational spots (the owner, Dec 2026): who comes in on 3rd down / short yardage, in the slot, as the nickel back or the
+  // backer left in sub packages, on kickoffs and as field-goal-block rushers. PlaySim.specialist in play.js picks when.
+  '3DRB': ['HB', 'FB'], PWHB: ['HB', 'FB'], SLWR: ['WR', 'TE', 'HB'], NB: ['CB', 'FS', 'SS'], SUBLB: ['MLB', 'OLB'],
+  KOS: ['K', 'P'], RLE: ['DE', 'OLB', 'DT'], RRE: ['DE', 'OLB', 'DT'], RDT: ['DT', 'DE'],
 };
+// How good a player is at a situational spot (0-99, from the ratings that job needs).
+const SPEC_SCORE = {
+  '3DRB': (r) => (2 * r.catching + r.routeRunning + r.passBlock + r.agility + r.carrying) / 6,
+  PWHB: (r) => (2 * r.breakTackle + 2 * r.strength + r.carrying + r.acceleration) / 6,
+  SLWR: (r) => (2 * r.catching + 2 * r.routeRunning + r.agility + r.acceleration) / 6,
+  NB: (r) => (2 * r.coverage + r.agility + r.acceleration + r.speed + r.awareness) / 6,
+  SUBLB: (r) => (2 * r.coverage + r.speed + r.tackling + r.awareness + r.agility) / 6,
+  KOS: (r) => (3 * r.kickPower + r.kickAccuracy) / 4,
+  RLE: (r) => (r.speed + 2 * r.acceleration + r.blockShed + r.agility) / 5,
+  RDT: (r) => (2 * r.strength + 2 * r.blockShed + r.acceleration) / 5,
+};
+SPEC_SCORE.RRE = SPEC_SCORE.RLE;
 const SLOT_DEPTH = { WR: 5, CB: 5, DT: 3, LS: 2 };
 
 /** Builds {slot: [playerId,...]} ordered best first. OL/edge pairs split so L and R starters differ. */
@@ -42,6 +58,15 @@ export function buildDepthChart(roster) {
   const fast = [...roster].filter((p) => ['WR', 'HB', 'CB'].includes(p.pos)).sort((a, b) => b.ratings.speed - a.ratings.speed);
   depth.KR = fast.slice(0, 3).map((p) => p.id);
   depth.PR = fast.slice(0, 3).map((p) => p.id);
+  // Situational spots: best at that job; the slot receiver / nickel back skip the two outside starters (they already play).
+  const skip = { SLWR: depth.WR.slice(0, 2), NB: depth.CB.slice(0, 2) };
+  for (const slot of Object.keys(SPEC_SCORE)) {
+    const positions = DEPTH_SLOTS[slot], step = slot === 'KOS' ? 40 : 6;
+    depth[slot] = roster.filter((p) => positions.includes(p.pos) && !skip[slot]?.includes(p.id))
+      .map((p) => ({ id: p.id, s: SPEC_SCORE[slot](p.ratings) - positions.indexOf(p.pos) * step })).sort((a, b) => b.s - a.s)
+      .slice(0, 3).map((x) => x.id);
+  }
+  if (depth.RLE.length > 1) depth.RRE = [depth.RLE[1], depth.RLE[0], ...depth.RLE.slice(2)];
   return depth;
 }
 
@@ -89,6 +114,7 @@ export function eligibleForSlot(team, slot) {
 
 /** A player's overall rating if he plays `slot`. */
 export function slotRating(p, slot) {
+  if (SPEC_SCORE[slot]) return Math.round(SPEC_SCORE[slot](p.ratings));
   return overall({ ...p, pos: (DEPTH_SLOTS[slot] || [slot in FALLBACK ? slot : p.pos])[0] });
 }
 

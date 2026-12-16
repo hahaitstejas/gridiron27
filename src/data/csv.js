@@ -230,7 +230,8 @@ export function importTeamsRows(teams, rows) {
 }
 
 // ---------- Depth charts ----------
-export const DEPTH_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'LE', 'RE', 'DT', 'LOLB', 'MLB', 'ROLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS', 'KR', 'PR'];
+export const DEPTH_ORDER = ['QB', 'HB', 'FB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT', 'LE', 'RE', 'DT', 'LOLB', 'MLB', 'ROLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS', 'KR', 'PR',
+  '3DRB', 'PWHB', 'SLWR', 'NB', 'SUBLB', 'KOS', 'RLE', 'RRE', 'RDT'];
 
 export function exportDepthCSV(teams) {
   const rows = [];

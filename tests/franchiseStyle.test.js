@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { createFranchise, weekInBetween } from '../src/franchise/franchise.js';
-import { canExtend, dealRoom, roomMove, roomExtension, personaOf, capHit, extStore, applyExtension, franchiseStyle } from '../src/franchise/negotiation.js';
+import { canExtend, dealRoom, roomMove, roomExtension, personaOf, dealbreakerOf, capHit, extStore, applyExtension, franchiseStyle } from '../src/franchise/negotiation.js';
 import { deadMoney } from '../src/franchise/contracts.js';
 
 // Basic / Advanced franchises (Dec 2026, the owner's request).
@@ -36,7 +36,7 @@ describe('franchise styles', () => {
   it('deal room: raising the offer gets him signed; holding firm runs out his patience', () => {
     const lg = generateLeagueRosters(defaultTeams(), 74);
     const f = createFranchise(lg, { userTeam: 2, weeks: 6, seed: 4 });
-    const team = lg[2], [a, b] = [...team.roster].sort((x, y) => y.ovr - x.ovr);
+    const team = lg[2], [a, b] = [...team.roster].filter((p) => !dealbreakerOf(p)).sort((x, y) => y.ovr - x.ovr); // a dealbreaker needs more than raises
     let r, n = 0;
     const sa = {};
     do { r = roomMove(f, lg, team, a, 'base10', sa); n++; } while (r.result === 'counter' && n < 12);
@@ -52,7 +52,7 @@ describe('franchise styles', () => {
   it('a signing bonus is spread over the deal and accelerates as dead money', () => {
     const lg = generateLeagueRosters(defaultTeams(), 75);
     const f = createFranchise(lg, { userTeam: 0, weeks: 6, seed: 5 });
-    const team = lg[0], p = team.roster.find((q) => !q.career);
+    const team = lg[0], p = team.roster.find((q) => !q.career && !dealbreakerOf(q) && q.ovr >= 75); // a big enough deal that the bonus shows after rounding
     p.years = 1;
     let r, n = 0;
     do { r = roomExtension(f, lg, team, p, n % 2 ? 'base10' : 'bonus20'); n++; } while (r.result === 'counter' && n < 12);

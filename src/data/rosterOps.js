@@ -21,7 +21,12 @@ export function addPlayer(team, p) {
   p.number = freeNumber(team, p.number, p.pos);
   p.ovr = overall(p);
   team.roster.push(p);
-  for (const slot of homeSlots(p.pos)) (team.depth[slot] ||= []).push(p.id);
+  // End of his position's order, but ahead of fill-ins from other positions (a new kicker goes ahead of the punter).
+  const posOf = (id) => team.roster.find((q) => q.id === id)?.pos;
+  for (const slot of homeSlots(p.pos)) {
+    const list = (team.depth[slot] ||= []), at = list.findIndex((id) => posOf(id) !== p.pos);
+    list.splice(at < 0 ? list.length : at, 0, p.id);
+  }
   repairDepth(team);
   return p;
 }

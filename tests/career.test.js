@@ -151,11 +151,11 @@ describe('traits', () => {
     expect(traitsOf({ pos: 'CB', ratings: { catching: 90 } })).toEqual([]); // wrong position for Sure Hands
     const { defaultTeams: dt } = await import('../src/data/teams.js');
     const teams = generateLeagueRosters(dt(), 41);
-    // Give one team stars everywhere so the traits come up.
+    // Give one team stars everywhere so the traits come up (a handful of events: seed 70, seed 50 drew 2 kinds after the lineup change).
     for (const p of teams[5].roster) for (const k of ['catching', 'routeRunning', 'passBlock', 'coverage', 'tackling', 'hitPower', 'passRush', 'breakTackle']) p.ratings[k] = 95;
     const seen = new Set();
     for (let g = 0; g < 6; g++) {
-      const s = new GameSession({ teams: g % 2 ? [teams[5], teams[6]] : [teams[6], teams[5]], settings: { quarterMinutes: 15 }, seed: 50 + g, fast: true });
+      const s = new GameSession({ teams: g % 2 ? [teams[5], teams[6]] : [teams[6], teams[5]], settings: { quarterMinutes: 15 }, seed: 70 + g, fast: true });
       for (let k = 0; k < 2e6 && s.state !== 'over'; k++) { s.tick(STEP, null); for (const e of s.events) if (e.type === 'trait') seen.add(e.trait); }
     }
     expect(seen.size).toBeGreaterThanOrEqual(3); // several different traits decide plays

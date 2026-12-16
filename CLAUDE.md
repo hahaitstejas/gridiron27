@@ -221,6 +221,14 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   next snap uses it; it shows each player's overall at that spot and his current energy. In-game edits are for that game
   only: `startGame` keeps `session.depthSnapshot` and `restoreDepth()` (leaveGame / toMenu) puts the saved charts back;
   nothing autosaves from the in-game editor. League → Depth Charts (and the franchise hub) edit the real, saved chart.
+  Situational spots (Dec 16, the owner's list; `DEPTH_SLOTS` / `SPEC_SCORE` in depthChart.js): 3DRB (3rd down back), PWHB (power back),
+  SLWR (slot WR), NB (nickel back), SUBLB (the backer left in sub packages), KOS (kickoff specialist), RLE / RRE / RDT (field-goal-block
+  rushers), next to LS / KR / PR. Built best-at-the-job (SLWR / NB skip the two outside starters, so default lineups don't change);
+  the editor's OVR there is that job's score. `PlaySim.specialist(fp, side, formation)` maps a formation spot to one: HB d0 → PWHB at
+  2 or fewer to go (or the goal line), else 3DRB on 3rd / 4th down; WR d2 → SLWR; CB d2 → NB; MLB d0 in a 3-CB look → SUBLB; the
+  kickoff K → KOS; fg_block B2 / B6 / DTs → RLE / RRE / RDT. `place()` picks those men first (so a WR1 put at SLWR plays the slot and
+  WR2 takes his outside spot); a no-huddle keep wins. In league.csv's [DEPTH] (`DEPTH_ORDER`); old files / saves build them.
+  tests/specialSlots.test.js.
 - `boxscore.js`: full player stats by category (`STAT_TABS`: passing incl. passer rating, rushing, receiving,
   defense, kicking) from `match.stats.players`; `statRows(m, tab, team)`. Shown by `ui/statsScreen.js` from the
   final screen (Full Stats) and the pause menu (Game Stats, also in practice): LB/RB category, X team filter; a header card (`.st-card`) shows the focused player's photo on his team color and this tab's line.

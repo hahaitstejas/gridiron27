@@ -12,7 +12,9 @@ const SLOT_NAMES = {
   QB: 'Quarterback', HB: 'Halfback', FB: 'Fullback', WR: 'Wide receiver', TE: 'Tight end', LT: 'Left tackle', LG: 'Left guard',
   C: 'Center', RG: 'Right guard', RT: 'Right tackle', LE: 'Left end', RE: 'Right end', DT: 'Defensive tackle',
   LOLB: 'Left OLB', MLB: 'Middle LB', ROLB: 'Right OLB', CB: 'Cornerback', FS: 'Free safety', SS: 'Strong safety',
-  K: 'Kicker', P: 'Punter', KR: 'Kick returner', PR: 'Punt returner',
+  K: 'Kicker', P: 'Punter', LS: 'Long snapper', KR: 'Kick returner', PR: 'Punt returner',
+  '3DRB': '3rd down back', PWHB: 'Power back', SLWR: 'Slot receiver', NB: 'Nickel back', SUBLB: 'Sub package LB',
+  KOS: 'Kickoff specialist', RLE: 'Kick block left edge', RRE: 'Kick block right edge', RDT: 'Kick block tackle',
 };
 
 /**
@@ -125,14 +127,14 @@ export function depthChartScreen(screens, team, { energy = null, onDone, onChang
         if (!st.snap) st.snap = Object.fromEntries(SLOTS.map((sl) => [sl, [...(team.depth[sl] || [])]]));
         st.mode = Math.min(2, st.mode + 1);
         for (const sl of SLOTS) {
-          if (['K', 'P', 'LS', 'KR', 'PR'].includes(sl)) continue;
+          if (['K', 'P', 'LS', 'KR', 'PR', 'KOS', 'RLE', 'RRE', 'RDT'].includes(sl)) continue;
           const base = st.snap[sl] || [];
           team.depth[sl] = st.mode === 1 ? [...base.slice(1), ...base.slice(0, 1)] : [...base].reverse();
         }
         BENCH.set(team, st);
       } else {
         for (const sl of SLOTS) {
-          if (['K', 'P', 'LS', 'KR', 'PR'].includes(sl)) continue;
+          if (['K', 'P', 'LS', 'KR', 'PR', 'KOS', 'RLE', 'RRE', 'RDT'].includes(sl)) continue;
           team.depth[sl] = st.snap ? [...(st.snap[sl] || [])]
             : [...(team.depth[sl] || [])].filter((id) => byId.has(id)).sort((a, b) => slotRating(byId.get(b), sl) - slotRating(byId.get(a), sl));
         }

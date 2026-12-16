@@ -216,6 +216,15 @@ export class PlaySim {
     const noFB = !team.roster.some((p) => p.pos === 'FB' && !used.has(p.id)) && !(team.depth.FB || []).some((id) => byId.has(id) && !used.has(id));
     // A 3-4 team in a four-man front: its edge OLBs play end (depthChart.js frontLists).
     const front = side === 'D' ? frontLists(team, formation) : null;
+    // Situational depth spots (depthChart.js): their man is picked first, so a WR1 the owner put at SLWR plays the slot and
+    // the next receiver takes his outside spot. An empty spot or a no-huddle keep leaves the normal pick.
+    const pre = new Map();
+    for (const fp of formation.players) {
+      const s = this.specialist(fp, side, formation), keep = this.cfg.keep?.[teamIdx]?.[fp.s];
+      if (!s || (keep !== undefined && byId.has(keep) && !used.has(keep))) continue;
+      const id = (team.depth[s] || []).find((x) => byId.has(x) && !used.has(x) && x !== qb1);
+      if (id !== undefined) { pre.set(fp, id); used.add(id); }
+    }
     for (const fp of formation.players) {
       const src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
       // Never the starting QB on another spot, and no quarterback returning kicks.
@@ -224,6 +233,7 @@ export class PlaySim {
       // No-huddle: the same eleven stay on the field (nobody had time to sub).
       const keep = this.cfg.keep?.[teamIdx]?.[fp.s];
       if (keep !== undefined && byId.has(keep) && !used.has(keep)) rp = byId.get(keep);
+      if (!rp && pre.has(fp)) rp = byId.get(pre.get(fp));
       // Rotation: a tired player at this spot sits if someone fresher further down the depth chart can go.
       const rotate = this.energy && !KICK_PLAYS.has(this.offPlay.type);
       const tired = (id) => rotate && byId.has(id) && needsRest(this.energy, teamIdx, byId.get(id), this.subRelax);
@@ -268,6 +278,25 @@ export class PlaySim {
       sp.align = fp.align;
       this.players.push(sp);
     }
+  }
+
+  /** The situational depth slot (3DRB, SLWR, NB, KOS, ...) that fills formation spot `fp` on this snap, or null. */
+  specialist(fp, side, formation) {
+    const ot = this.offPlay.type, dt = this.defPlay.type;
+    if (side === 'O') {
+      if (ot === 'kickoff') return fp.p === 'K' ? 'KOS' : null;
+      if (KICK_PLAYS.has(ot) || ot === 'kneel' || ot === 'spike' || this.offPlay.fake) return null;
+      if (fp.p === 'WR' && fp.d === 2) return 'SLWR';
+      if (fp.p !== 'HB' || fp.d !== 0 || !this.down) return null;
+      const toGo = this.firstDownX != null ? (this.firstDownX - this.losX) * this.dir : 10;
+      if (toGo <= 2 || GOAL_X - this.losX * this.dir <= 2) return 'PWHB';
+      return this.down >= 3 ? '3DRB' : null;
+    }
+    if (dt === 'block') return fp.s === 'B2' ? 'RLE' : fp.s === 'B6' ? 'RRE' : fp.p === 'DT' ? 'RDT' : null;
+    if (dt === 'return' || KICK_PLAYS.has(ot)) return null;
+    if (fp.p === 'CB' && fp.d === 2) return 'NB';
+    // Sub packages (a third corner on the field): the first backer is the one who stays on.
+    return fp.p === 'MLB' && fp.d === 0 && formation.players.some((q) => q.p === 'CB' && q.d === 2) ? 'SUBLB' : null;
   }
 
   /** Receivers on each side of the ball, outermost first. */

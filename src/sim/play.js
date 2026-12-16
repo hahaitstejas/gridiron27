@@ -15,7 +15,7 @@ import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
-import { setupSpecialSnap, updateSpecial, newMeter, fgCoast } from './kicking.js';
+import { setupSpecialSnap, updateSpecial, newMeter, fgCoast, fgWall } from './kicking.js';
 import { startMove } from './tackling.js';
 import { incomplete } from './passing.js';
 import { addFoul, foulRate, applyReturnFoul } from './fouls.js';
@@ -697,6 +697,7 @@ export class PlaySim {
         if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) this.bodyTrip(p);
       }
       resolveCollisions(this.players);
+      if (this.kick) fgWall(this);
       updateTackles(this, dt);
       this.checkLateHits(dt);
       this.updateTackledCarrier(dt);

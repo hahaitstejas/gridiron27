@@ -81,15 +81,17 @@ export function resolveCollisions(players) {
       const overlap = minD - d;
       const ma = 1 + a.bulk + a.r.strength / 100;
       const mb = 1 + b.bulk + b.r.strength / 100;
-      const fa = a.engagement ? 0.15 : mb / (ma + mb);
-      const fb = b.engagement ? 0.15 : ma / (ma + mb);
+      // A planted holder / kicker (kicking.js protectionWall) doesn't give: the other man takes the whole overlap.
+      let fa = a.engagement ? 0.15 : mb / (ma + mb);
+      let fb = b.engagement ? 0.15 : ma / (ma + mb);
+      if (a.planted || b.planted) { fa = a.planted ? 0 : 1; fb = b.planted ? 0 : 1; }
       // Two men on the exact same spot (stacked alignments) part across the field, not never.
       const nx = d > 1e-4 ? dx / d : 0, nz = d > 1e-4 ? dz / d : 1;
       a.x -= nx * overlap * fa; a.z -= nz * overlap * fa;
       b.x += nx * overlap * fb; b.z += nz * overlap * fb;
       // Momentum: a much bigger body running hard into a smaller opponent knocks him off balance (not blockers in
       // an engagement, not the ball carrier: tackling.js handles those).
-      if (a.team !== b.team && !a.engagement && !b.engagement && a.state === 'active' && b.state === 'active') {
+      if (a.team !== b.team && !a.engagement && !b.engagement && !a.planted && !b.planted && a.state === 'active' && b.state === 'active') {
         const closing = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; // > 0: a is running into b
         if (Math.abs(closing) > 5.5) {
           const [big, small, mBig, mSmall] = closing > 0 ? [a, b, ma, mb] : [b, a, mb, ma];

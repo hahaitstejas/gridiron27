@@ -68,13 +68,18 @@ export function kickRange(type, kpw, power = 1) {
 export function protectionWall(sim) {
   const k = sim.kick;
   if (!k || (k.type !== 'fg' && k.type !== 'punt')) return;
+  // The holder, the kicker and the punter are planted until the kick: a rusher in front of them can't shove them (or the ball).
+  const plant = !k.launched && (sim.ball.state === 'snap' || sim.ball.state === 'held');
+  const holder = k.type === 'fg' ? sim.bySlot(sim.offIdx, 'H') : null;
+  for (const p of sim.players) p.planted = plant && (p === holder || p.id === k.kickerId);
+  let edgeLat = 0;
+  for (const o of sim.players) if (o.team === sim.offIdx && o.task?.type === 'pass_block') edgeLat = Math.max(edgeLat, Math.abs(sim.toLocal(o.x, o.z).lat));
+  k.edgeLat = edgeLat;
   for (const p of sim.players) {
     if (p.team === sim.offIdx || p.engagement || p.state !== 'active') continue;
     let wall = 1;
     // Coming off the edge, outside the wing: nobody to wade through (the long way round, though).
     const lat = Math.abs(sim.toLocal(p.x, p.z).lat);
-    let edgeLat = 0;
-    for (const o of sim.players) if (o.team === sim.offIdx && o.task?.type === 'pass_block') edgeLat = Math.max(edgeLat, Math.abs(sim.toLocal(o.x, o.z).lat));
     if (!k.launched && lat < edgeLat + 0.5) {
       for (const o of sim.players) {
         if (o.team !== sim.offIdx || o.task?.type !== 'pass_block') continue;
@@ -94,6 +99,25 @@ export function protectionWall(sim) {
 }
 const LATE_GRACE = 1.0;
 
+/**
+ * Field-goal wall (Dec 16, the owner: "so easy for blockers to get in", playing a goal-line defense): before the kick,
+ * nobody lined up inside the wings gets more than `WALL_DOWN` yds into the backfield, whatever defense was called. The
+ * line is shoulder to shoulder; he can slide along it to the edge and come round the long way. Run after the collisions.
+ */
+export function fgWall(sim) {
+  const k = sim.kick;
+  if (!k || k.type !== 'fg' || k.launched || !k.edgeLat || (sim.ball.state !== 'snap' && sim.ball.state !== 'held')) return;
+  for (const p of sim.players) {
+    if (p.team === sim.offIdx || p.state === 'down') continue;
+    const l = sim.toLocal(p.x, p.z);
+    // Inside the wings and still at the line (a man already deep came round the edge: leave him be).
+    if (Math.abs(l.lat) > k.edgeLat - 0.3 || l.down >= WALL_DOWN || l.down < WALL_DOWN - 0.6) continue;
+    p.x = sim.losX + sim.dir * WALL_DOWN;
+    if (p.vx * sim.dir < 0) p.vx = 0;
+  }
+}
+const WALL_DOWN = -1.2;
+
 /** The moment a CPU kicker would kick: remember how far each rusher was (see blockCheck). */
 function markDue(sim, kicker) {
   const k = sim.kick;
@@ -112,8 +136,13 @@ function blockCheck(sim, kicker, type, range) {
   const low = type === 'fg' ? 0.4 + Math.max(0, range - 30) / 18 : 0.45;
   const k = sim.kick, lateOK = k.dueAt && sim.t - k.dueT < LATE_GRACE;
   for (const d of sim.players) {
-    if (d.team === kicker.team || d.state !== 'active' || d.engagement) continue;
+    if (d.team === kicker.team || d.state !== 'active') continue;
     if (type === 'fg' && sim.isHumanControlled(d) && !edgeMan(d)) continue; // a human only blocks a field goal from the edge (owner: no switching to an inside man)
+    // A CPU lineman at the wall (fgWall) gets a hand up over the kick now and then (real blocks are mostly these):
+    // ~1% of 35-yarders, ~1.5% of 50s, engaged or not.
+    const wl = type === 'fg' && !sim.isHumanControlled(d) && (d.pos === 'DT' || d.pos === 'DE') ? sim.toLocal(d.x, d.z) : null;
+    if (wl && wl.down < 0.6 && Math.abs(wl.lat - kl.lat) < 1.8 && sim.rng.next() < 0.0025 * low) { popBlock(sim, d, type); return true; }
+    if (d.engagement) continue;
     let dist = Math.hypot(d.x - kicker.x, d.z - kicker.z);
     // A late human kick is judged from where the CPU rush was when the kick was due (momentum carries them in).
     if (lateOK && !sim.isHumanControlled(d) && k.dueAt[d.id] != null) dist = Math.max(dist, k.dueAt[d.id]);
@@ -121,22 +150,24 @@ function blockCheck(sim, kicker, type, range) {
     const lay = type === 'punt' && d.task?.free ? 4.2 : 2.6;
     if (dist > lay || sim.toLocal(d.x, d.z).down < kl.down + 0.4) continue;
     const reach = Math.pow((lay - dist) / lay, 1.5) * (lay > 2.6 ? 0.6 : 0.26) * low; // owner: blocks were too easy (0.38 -> 0.26)
-    if (sim.rng.next() < reach) {
-      const b = sim.ball;
-      // TD3: it comes off the blocker's raised hands (it used to pop up from the kicker's foot, a yard or two short of him).
-      const hx = d.x - b.x, hz = d.z - b.z, hd = Math.hypot(hx, hz) || 1, go = Math.max(0, hd - 0.45) / hd;
-      b.x += hx * go; b.z += hz * go; b.y = 1.9;
-      // The ball pops up and dies short of the line.
-      b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
-      b.vx -= sim.dir * (type === 'punt' ? 2.5 : 1.5); // KE4 / ME4: a blocked kick comes off the rusher's hands back toward the kicking team's goal
-      b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };
-      b.T = 0.8;
-      sim.kick.blocked = true; sim.kick.blockedBy = d.id; sim.kick.blockedAt = sim.t; // (render: his arms stay up)
-      sim.emit('kickBlocked', { player: d.id, kind: type });
-      return true;
-    }
+    if (sim.rng.next() < reach) { popBlock(sim, d, type); return true; }
   }
   return false;
+}
+
+/** The ball comes off a blocker's raised hands. */
+function popBlock(sim, d, type) {
+  const b = sim.ball;
+  // TD3: it comes off the blocker's raised hands (it used to pop up from the kicker's foot, a yard or two short of him).
+  const hx = d.x - b.x, hz = d.z - b.z, hd = Math.hypot(hx, hz) || 1, go = Math.max(0, hd - 0.45) / hd;
+  b.x += hx * go; b.z += hz * go; b.y = 1.9;
+  // The ball pops up and dies short of the line.
+  b.vx = b.vx * 0.12 + sim.rng.gauss(0, 1.5); b.vz = b.vz * 0.12 + sim.rng.gauss(0, 2); b.vy = sim.rng.range(2, 5);
+  b.vx -= sim.dir * (type === 'punt' ? 2.5 : 1.5); // KE4 / ME4: a blocked kick comes off the rusher's hands back toward the kicking team's goal
+  b.target = { x: b.x + b.vx * 0.8, z: b.z + b.vz * 0.8 };
+  b.T = 0.8;
+  sim.kick.blocked = true; sim.kick.blockedBy = d.id; sim.kick.blockedAt = sim.t; // (render: his arms stay up)
+  sim.emit('kickBlocked', { player: d.id, kind: type });
 }
 
 /**

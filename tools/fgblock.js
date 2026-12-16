@@ -13,12 +13,12 @@ const ni = process.argv.indexOf('--n');
 const N = ni > 0 ? +process.argv[ni + 1] : 400;
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 
-function run(name, { human = null, meter = null, rush = null, yl = 25 }) {
+function run(name, { human = null, meter = null, rush = null, yl = 25, def = 'st_fg_block' }) {
   let blocked = 0, through = 0, good = 0;
   for (let i = 0; i < N; i++) {
     const losX = 50 - yl; // yards from the goal line the offense attacks (+x)
     const sim = new PlaySim({ rng: new RNG(7000 + i), teams: [teams[i % 32], teams[(i + 5) % 32]], offIdx: 0, dir: 1, losX, ballZ: 0,
-      offPlay: getOffPlay('st_fg'), defPlay: getDefPlay('st_fg_block'), humanTeam: human, camDir: 1 });
+      offPlay: getOffPlay('st_fg'), defPlay: getDefPlay(def), humanTeam: human, camDir: 1 });
     let me = null;
     if (rush && !rush.edge) {
       const rs = sim.players.filter((p) => p.team === 1 && p.task?.type !== 'returner');
@@ -77,4 +77,6 @@ run('human rusher + A swat', { human: 1, rush: { swat: 'A' } });
 run('human edge 35yd, X dive', { human: 1, rush: { edge: true, swat: 'X' }, yl: 18 });
 run('human edge 50yd, X dive', { human: 1, rush: { edge: true, swat: 'X' }, yl: 33 });
 run('human edge 50yd, early X', { human: 1, rush: { edge: true, swat: 'X', early: true }, yl: 33 });
+run('goal line D, human inside', { human: 1, rush: { swat: 'A' }, def: 'gl_man' });
+run('goal line D, cpu', { def: 'gl_man' });
 run('human edge 50yd, no dive', { human: 1, rush: { edge: true }, yl: 33 });

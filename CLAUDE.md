@@ -134,6 +134,11 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Dec 15 (the owner: too easy, switching from the edge to the MLB): a human can only block a field goal from the edge (`edgeMan`: B1 / B8,
   now corners), an inside man he switches to gets no chance. `node tools/fgblock.js --n 800`: CPU ~3%, a human kicker ~3%, the human edge
   with the X dive ~4-5% (chipped by the wing on ~55% of snaps: `kick.edgeChip`).
+  Dec 16 (the owner: rushers walked through the line in FG block and goal-line D, the holder got shoved): `fgWall` (run after the
+  collisions) keeps every defender lined up inside the wings from getting past `WALL_DOWN` -1.2 yds before the kick, whatever defense
+  was called; only the edge comes round. The holder and kicker are `planted` (movement.js: collisions never move them or the ball). CPU
+  DT / DE at the wall get a hand up now and then (blockCheck, 0.0025 x low). `node tools/fgblock.js --n 800`: CPU 35 yd ~1%, 50 yd ~2%,
+  human kicker ~2%, an inside human (any defense, goal line incl.) never gets close, the human edge with the X dive ~4-5%.
 - Special teams live in the sim (`sim/kicking.js`): kick meter (`METER`), kick physics/flight, field-goal
   plane, returns, fair catches, touchbacks, onside kicks.
   Human kicks (UPDATE 5.x, from the user's reference video / picture): the meter runs AT THE LINE (session.js presnap: A starts

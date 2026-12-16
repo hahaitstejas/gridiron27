@@ -85,38 +85,19 @@ export class CameraRig {
         break;
       default: {
         if (phase === 'fg') {
-          // Kick shot: about 4 yds behind the holder (7 behind the line), just above knee height and a step to the side, looking
-          // through the line at the uprights.
-          // (UPDATE 5.x, the user's reference video) Behind the kicker and a little to his side, high enough to see the whole line,
-          // the holder and the posts; once the ball is away, ride behind it to the uprights.
-          if (focus.ball && focus.post) {
-            // N11: a long field goal's last stretch seen from behind the posts, low, looking back at the ball coming in.
-            const b = focus.ball, pd = Math.sign(focus.post.x) || 1;
-            p.set(focus.post.x + pd * 8, 3, b.z * 0.3);
-            l.set(b.x, Math.max(1.5, b.y), b.z);
-            fov = 42;
-            break;
-          }
+          // Dec 16 (the owner's reference clip): one high shot straight down the field behind the holder (the line in the upper
+          // part of the frame, the holder and kicker low), and once the kick is away the same camera only tilts up and zooms in
+          // to follow the ball to the posts. No cuts, no ride, no end-zone or behind-the-posts shots.
+          const cx = focus.x - dir * 27, cy = 18;
+          p.set(cx, cy, fz);
+          l.set(focus.x - dir * 4, 0, fz);
+          fov = 24;
           if (focus.ball) {
-            const b = focus.ball;
-            // Stops ~10 yds short of the goal line so the posts stay in front of the lens even on a long miss.
-            const cx = dir > 0 ? Math.min(b.x - 7, 40) : Math.max(b.x + 7, -40);
-            p.set(cx, Math.max(2.2, Math.min(6, b.y + 1.4)), b.z * 0.85 + fz * 0.15);
-            l.set(60 * dir, 4.2, b.z * 0.5);
-            fov = 50;
-            break;
+            const b = focus.ball, gx = 60 * dir, k = Math.max(0, Math.min(1, (b.x - focus.x) * dir / Math.max(10, (gx - focus.x) * dir)));
+            const e = Math.min(1, k * 1.6), e2 = e * e * (3 - 2 * e);
+            l.set(focus.x - dir * 4 + (b.x - focus.x + dir * 4) * e2, b.y * e2, fz + (b.z - fz) * e2);
+            fov = 24 - 6 * e2;
           }
-          if (focus.endzone) {
-            // AP2: low in the end zone beside the posts, looking back at the kick; the ball is followed once it is away.
-            const b = focus.ball || { x: focus.x, y: 1, z: fz };
-            p.set(60 * dir + dir * 2, 1.3, fz > 0 ? -6 : 6);
-            l.set(b.x, Math.max(1, b.y), b.z);
-            fov = 36;
-            break;
-          }
-          p.set(focus.x - dir * 14.5, 3.9, fz - 2.2);
-          l.set(focus.x + dir * 9, 0.2, fz + 0.6);
-          fov = 50;
           break;
         }
         if (phase === 'goalline') {

@@ -155,8 +155,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   letters inside each end of the zone, at the goal line and the 20, thin neon sideline lines, no fill; shown on every kickoff in a
   game with a human, kicking or returning, until the ball comes down) plus, for the kicker, a target ring at the predicted landing
   spot; punts the ring (both locked to the setup spot taken before the snap, `KickAim.anchor`: they used to slide back with the snapped ball). FG camera (camera.js
-  `fg`): behind the kicker / a step to his side (14.5 back, 3.9 up, 50 deg), then rides behind the ball toward the posts (stops
-  ~10 yds short of the goal line). The FG panel adds an AIM KICK (LS) cell.
+  `fg`, Dec 16 from the owner's reference clip): one high shot straight behind the holder (27 back of the line, 18 up, 24 deg: solved so the line sits 30% down the frame and the holder 62%, like the reference), then the
+  same camera tilts up after the ball and zooms to 18 deg on the posts. No cuts: the end-zone / behind-the-posts shots (AP2 / N11) are gone. The FG line is tight like the reference (special.json field_goal / fg_fake: 1.0-yd splits, wings at [-1.9, ±4.5]). The FG panel adds an AIM KICK (LS) cell.
   Kickoffs use the NFL's dynamic kickoff (`dynamicKickoff(sim)`: every kickoff except a declared onside): formation
   `kickoff` puts the kicker's ten teammates at the receiving 40 (25 yds from a kick at the 35), `kick_return` has nine in the
   setup zone (their 30-35) and two returners deep; nobody but the kicker and returners moves until the ball hits the ground

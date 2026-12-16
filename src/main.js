@@ -874,7 +874,7 @@ function cutsOk() {
 let timeoutN = 0;
 let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
-let fgAlt = null, fgAltN = 0, huddleFor = null, walkCut = null; // AP2 / AP4 / AP8 cut-aways
+let huddleFor = null, walkCut = null; // AP4 / AP8 cut-aways
 let pairFor = null, pairCut = null, pairN = 0; // UA2
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
@@ -1856,17 +1856,10 @@ function frameBody(now) {
     // a TV game's kick shot. A block or a fumble (the ball comes loose) goes back to the broadcast view for the rest of the play.
     if (sim && sim.offPlay?.type === 'fg' && sim.ball.state === 'loose') fgBroke = sim;
     if (sim && (sim.offPlay?.type === 'fg' || (sim.fakeLook && sim.offPlay.fake === 'fg')) && fgBroke !== sim && session.state !== 'playcall' && sim.state !== 'finished' && !session.watching) {
-      // Once the kick is away the camera rides behind the ball to the posts (the reference video's follow shot).
+      // Once the kick is away the camera tilts up after the ball (camera.js `fg`).
       const kb = sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'air') ? sim.ball : null;
       focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
-      // AP2: every other kick (a CPU kicker, or nobody on the stick) is seen from the end zone beside the posts; a human kicker keeps the aim shot.
-      if (fgAlt?.sim !== sim) fgAlt = { sim, on: fgAltN++ % 2 === 1 };
-      if (fgAlt.on && session.humanSide !== 'offense' && !session.twoPlayer) { focus.endzone = true; focus.post = null; }
-      // N11: a 45+ yd field goal (not a PAT / fake) cuts to a camera behind the posts for the last ~35% of the flight (camera.js).
-      if (kb && sim.offPlay?.type === 'fg' && !sim.fakeLook && cutsOk() && !session.twoPlayer) {
-        const px = 60 * sim.dir, x0 = kb.kickedFrom ? kb.kickedFrom.x : losX, len = Math.abs(px - x0), k = (kb.x - x0) / (px - x0);
-        if (len >= 45 && k >= 0.65 && k <= 1.15) focus.post = { x: px, dir: sim.dir };
-      }
+      // Dec 16 (the owner): no end-zone / behind-the-posts cuts any more; camera.js `fg` just tilts up after the ball.
     }
     // Breakaway (Dec 2026, HANDOFF step 4: the 2004-era clips): once a ball carrier on a scrimmage play is 12+ yds past the line with
     // nobody within 6 yds in front of him, the broadcast camera drops into a low chase shot from the side, behind him with the

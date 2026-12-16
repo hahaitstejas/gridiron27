@@ -381,15 +381,15 @@ export function playerCard(ctx, ti, id, focus = 0, tab = 0) {
         if (!POSITIONS.includes(pos)) return;
         if (team.roster.includes(p)) changePosition(team, p, pos); else { p.pos = pos; p.ovr = overall(p); } // practice squad: no depth chart
       }),
-      row('Jersey #', () => `#${p.number}`, (d, v) => {
+      // A opens the open-numbers grid (numberPicker): typing used to hit 'taken / retired' over and over.
+      Object.assign(row('Jersey #', () => `#${p.number}`, (d) => {
         // Taken, retired and position-illegal numbers (QB 0-19, OL 50-79, ...) are skipped.
         const used = new Set([...team.roster.filter((q) => q !== p).map((q) => q.number), ...(team.retired || []).map((r) => (typeof r === 'object' ? +r.number : +r))]);
         const bad = (x) => used.has(x) || !numberAllowed(p.pos, x);
-        let n = v !== undefined ? clampInt(parseInt(v, 10) || p.number, 0, 99) : p.number;
-        if (v === undefined) { let k = 0; do { n = (n + d + 100) % 100; } while (bad(n) && ++k < 100); }
+        let n = p.number, k = 0;
+        do { n = (n + d + 100) % 100; } while (bad(n) && ++k < 100);
         if (!bad(n)) p.number = n;
-        else if (v !== undefined) notice(`#${n} isn't available for a ${p.pos} (taken, retired, or outside the position's numbers).`);
-      }, 'num'),
+      }), { activate: () => { const at = screens.nav.index; numberPicker(screens, team, p, () => { changed(); playerCard(ctx, ti, id, at, tab); }); } }),
       num('Age', 'age', 20, 45),
       row('Height', () => feet(p.height), (d, v) => {
         if (v !== undefined) { const m = v.match(/(\d+)\D+(\d+)/); p.height = clampInt(m ? +m[1] * 12 + +m[2] : parseInt(v, 10) || p.height, 60, 84); }

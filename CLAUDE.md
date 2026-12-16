@@ -139,6 +139,11 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   was called; only the edge comes round. The holder and kicker are `planted` (movement.js: collisions never move them or the ball). CPU
   DT / DE at the wall get a hand up now and then (blockCheck, 0.0025 x low). `node tools/fgblock.js --n 800`: CPU 35 yd ~1%, 50 yd ~2%,
   human kicker ~2%, an inside human (any defense, goal line incl.) never gets close, the human edge with the X dive ~4-5%.
+- Punt coverage (Dec 16, the owner: "2-3 on the returner at once", "the punting team never downs the ball"): cover men break down 8 yds
+  short of the catch (was 6); on the safe call the hold men turn and block at the kick like the rush unit; a punt coming down inside the
+  16 sends the cover to the goal line and a cover man reaching a bouncing punt short of the goal line downs it (kicking.js `catchable`
+  loop); the CPU punter aims to land at the 14 (was the 10). Measured (returner running away, punt from the 48): touchbacks 86% -> 22%,
+  downed ~the 4; free cover men within 6 yds of a still returner 0.6 s after the catch: return 0.77 -> 0.20, safe 2.85 -> 0.03.
 - Special teams live in the sim (`sim/kicking.js`): kick meter (`METER`), kick physics/flight, field-goal
   plane, returns, fair catches, touchbacks, onside kicks.
   Human kicks (UPDATE 5.x, from the user's reference video / picture): the meter runs AT THE LINE (session.js presnap: A starts

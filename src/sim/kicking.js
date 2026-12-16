@@ -362,8 +362,8 @@ export function launchKick(sim, kicker, params) {
   for (const p of sim.players) {
     // Dynamic kickoff: the coverage stays put at the receiving 40 until the ball hits the ground or a player.
     if (p.team === sim.offIdx && p.task && ['pass_block', 'hold_kick', 'cover_wait'].includes(p.task.type)) p.task = { type: 'cover', safety: !!p.task.safety, hold: dynamicKickoff(sim) };
-    // The punt-rush unit turns and blocks for the return (it used to just jog back without blocking anyone).
-    if (p.team !== sim.offIdx && p.task?.type === 'st_rush' && type === 'punt') p.task = { type: 'kr_block', drive: { x: -sim.dir, z: 0 } };
+    // The punt-rush unit (and the safe call's hold men) turns and blocks for the return (it used to just jog back without blocking anyone).
+    if (p.team !== sim.offIdx && (p.task?.type === 'st_rush' || p.task?.type === 'st_hold') && type === 'punt') p.task = { type: 'kr_block', drive: { x: -sim.dir, z: 0 } };
     if (p.engagement) sim.breakEngagement(p.engagement);
   }
   // A human on the kicking team takes over a coverage man in the middle of the field.
@@ -452,8 +452,8 @@ export function cpuKickParams(sim, kicker) {
   if (type === 'punt') {
     const toGoal = (GOAL_X - sim.ball.x * sim.dir);
     const full = kickRange('punt', sim.R(kicker, 'kickPower'));
-    // Pin it deep: from midfield-ish, aim to land around the 10 instead of into the end zone.
-    const power = toGoal - 10 < full ? clamp((toGoal - 10) / full, 0.45, 1) : clamp(0.92 + rng.gauss(0, 0.05), 0.7, 1);
+    // Pin it deep: from midfield-ish, aim to land around the 14 (Dec 16: landing at the 10 rolled into the end zone ~85% of the time).
+    const power = toGoal - 14 < full ? clamp((toGoal - 14) / full, 0.45, 1) : clamp(0.92 + rng.gauss(0, 0.05), 0.7, 1);
     if (toGoal < 50) return { type: 'punt', power: 1, accuracy: accErr, aim: rng.gauss(0, 0.25), style: 'pooch' }; // JH5: from their side of midfield, pooch it
     return { type: 'punt', power, accuracy: accErr, aim: rng.gauss(0, 0.25) };
   }
@@ -589,6 +589,8 @@ function updateKickFlight(sim, dt) {
       if (k.muffed && (p.recoverTry || 0) > sim.t) continue; // the muffer can't re-grab it at once
       if (d > (isRet || onGround ? 1.2 : 0.7)) continue;
       // Only the receiving team fields kicks in the air (kicking team must let it land, except onside).
+      // Dec 16 (the owner: the punting team never downs it): a cover man who gets to a bouncing punt short of the goal line downs it there.
+      if (p.team === sim.offIdx && k.type === 'punt' && b.bounces > 0 && !k.muffed && d < 1 && b.x * sim.dir < GOAL_X - 0.3 && !sim.isHumanControlled(p)) { kickDead(sim, 'downed'); return; }
       if (p.team === sim.offIdx && !(k.type === 'kickoff' && b.bounces > 0 && traveled >= 10) && !k.muffed) continue;
       if (p.team === sim.defIdx && !isRet && b.bounces === 0) {
         // FF8: a punt coming down onto an up-man's back / helmet is touched by the receiving team: a live ball, either side's.
@@ -810,11 +812,14 @@ function runSpecialAI(sim, dt) {
         if (b.state === 'kick' && (k.style === 'onside' || b.bounces > 0)) {
           // Onside or loose kick: race to where it comes down, then attack the ball itself.
           if (!b.bounces && b.target) seek(p, b.target.x, b.target.z, 1, 0.05);
+          else if (k.type === 'punt' && b.vx * sim.dir > 0) seek(p, b.x + b.vx * 0.6, b.z + b.vz * 0.6, 1, 0.05); // get in front of a punt rolling for the end zone
           else seek(p, b.x + b.vx * 0.25, b.z + b.vz * 0.25, 1, 0.05);
         } else if (b.state === 'kick') {
           // Ball still in the air: get downfield in your lane, then break down a few yards short of the catch
           // (no contact before the catch), so the returner gets a moment to start.
-          const stopAt = k.type === 'punt' ? 6 : 4;
+          // Dec 16 (the owner): a punt coming down inside the 16: race to the goal line to stop it bouncing in, then down it.
+          if (k.type === 'punt' && GOAL_X - tgt.x * sim.dir < 16) { seek(p, sim.dir * (GOAL_X - 1.5), tgt.z + sim.dir * lat0 * 0.15, 1, 0.3); break; }
+          const stopAt = k.type === 'punt' ? 8 : 4; // Dec 16 (the owner: 2-3 on the returner at once): punts give him a beat more
           seek(p, tgt.x - sim.dir * stopAt, laneZ, d < stopAt + 5 ? 0.5 : 1, 0.6);
         } else if (ret && d < 14) seek(p, ret.x, ret.z, 1, 0.1);
         else seek(p, tgt.x - sim.dir * (d > 15 ? 4 : 0), laneZ, 1, 0.5);

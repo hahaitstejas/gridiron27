@@ -789,7 +789,7 @@ navy gradients, filled panels with no outlines, the focused item white; team col
   Depth chart (`depthChartScreen`, Dec 16 redo from the owner's reference): the focused player's `playerHero` (with DT: STARTER / 2ND
   STRING...) over one table SLOT | PLAYER | POS | OVR | AGE | that slot's rating columns (| ENERGY in games): the slot's order numbered,
   then eligible players not on it as "--" rows. A picks up / puts down (or adds a "--" man), X removes, Y reorders the slot best first,
-  LB/RB = slot, LT/RT = team (`opts.teams`: League only, never the franchise), Menu = whole-chart panel (Rebuild Best First, Play the
+  LT/RT = slot (a tap steps, holding opens the slot list like Manage Players), LB/RB = team (`opts.teams`: League only, never the franchise), Menu = whole-chart panel (Rebuild Best First, Play the
   Backups, Worst First, Starters Back In). Old `.dx-*` CSS stays for the cut-down screen.
   Class prefixes rx- / rt- / rh- / pcd- / dx- (pc2- belongs to the play-call screen).
 - UPDATE 3.3: settings-style screens (`setup-screen` / `gs-screen`: Practice, Settings, New Franchise...) get a right-hand

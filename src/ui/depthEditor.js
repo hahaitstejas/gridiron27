@@ -40,7 +40,7 @@ export function depthChartScreen(screens, team, opts) {
     return el('span.dc-energy', {}, el('i', { style: { width: `${Math.round(e * 100)}%`, background: e > 0.75 ? '#3fbf3f' : e > 0.5 ? '#e8c32c' : '#e0403a' } }));
   };
 
-  // One table per position (the owner's Dec 16 reference): the focused player's card on top, LB / RB position and LT / RT team
+  // One table per position (the owner's Dec 16 reference): the focused player's card on top, LT / RT position (hold = the list) and LB / RB team
   // chips, then SLOT / PLAYER / POS / OVR / AGE / ratings: the depth order numbered, everyone else who can play it as "--".
   const SLOTS = Object.keys(DEPTH_SLOTS);
   let cur = 0;
@@ -83,29 +83,55 @@ export function depthChartScreen(screens, team, opts) {
     const bench = BENCH.get(team);
     screens.frame('mono-screen rt-screen dx2-screen', hero,
       el('div.rt-filters', {},
-        el('div.rt-chip', { html: `${teams ? '<b class="btn LT">LT</b><b class="btn RT">RT</b> ' : ''}${(team.name || team.abbr).toUpperCase()}` }),
-        el('div.rt-chip', { html: `<b class="btn LB">LB</b><b class="btn RB">RB</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
+        el('div.rt-chip', { html: `${teams ? '<b class="btn LB">LB</b><b class="btn RB">RB</b> ' : ''}${(team.name || team.abbr).toUpperCase()}` }),
+        el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
         el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
         ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'
-        : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> POSITION</span><span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
-    const goSlot = (d) => { if (holding) return; cur = (cur + d + SLOTS.length) % SLOTS.length; draw(0); };
-    screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goSlot,
+        : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LT">LT</b><b class="btn RT">RT</b> POSITION (HOLD: LIST)</span>${teams ? '<span><b class="btn LB">LB</b><b class="btn RB">RB</b> TEAM</span>' : ''}<span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
+    const goTeam = (d) => { if (holding || !teams) return; const n = teams.length, i = teams.indexOf(team); depthChartScreen(screens, teams[(i + d + n) % n], { ...opts, slot: cur }); };
+    screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goTeam,
       onBack: () => (holding ? draw(focusIdx) : (screens.extraButtons = null, onDone())) });
     if (!rows.length) show(null);
     screens.extraButtons = (f) => {
       if (holding) return;
+      if (trig?.list) return slotTrigger(f); // the position list is open
       if (f.pressed.X && depthRows.includes(screens.nav.current)) screens.nav.current.removePlayer();
       else if (f.pressed.Y) {
         // This position best first (hurt players last).
         team.depth[slot] = [...list].sort((x, y) => (out(byId.get(x)) - out(byId.get(y))) || slotRating(byId.get(y), slot) - slotRating(byId.get(x), slot));
         onChange(); draw(0);
-      } else if (teams && (f.pressed.LT || f.pressed.RT)) {
-        const n = teams.length, i = teams.indexOf(team);
-        depthChartScreen(screens, teams[(i + (f.pressed.RT ? 1 : -1) + n) % n], { ...opts, slot: cur });
       } else if (f.pressed.Menu) wholeChart();
+      slotTrigger(f);
     };
+  }
+
+  // Positions on the triggers, like Manage Players: a tap steps one (LT back, RT forward); holding one opens the list,
+  // ▲▼ to pick, let go (or A) to jump to it.
+  let trig = null;
+  function slotTrigger(f) {
+    const now = performance.now();
+    if (f.pressed.LT || f.pressed.RT) { trig = { at: now, d: f.pressed.RT ? 1 : -1, list: null }; return; }
+    if (!trig) return;
+    const t = trig, held = f.down.LT || f.down.RT || (f.lt || 0) > 0.4 || (f.rt || 0) > 0.4;
+    if (held && !t.list && now - t.at > 320) t.list = slotList();
+    if (held) return;
+    trig = null;
+    if (t.list) { const sl = t.list.pick(); if (sl) cur = SLOTS.indexOf(sl); }
+    else cur = (cur + t.d + SLOTS.length) % SLOTS.length;
+    draw(0);
+  }
+  function slotList() {
+    const items = SLOTS.map((sl, i) => {
+      const it = el(`div.rx-pos${i === cur ? '.on' : ''}`, { text: `${sl} · ${SLOT_NAMES[sl].toUpperCase()}` });
+      it.slot = sl;
+      it.activate = () => { trig = null; cur = i; draw(0); };
+      return it;
+    });
+    screens.root.append(el('div.rx-poslist', {}, items));
+    screens.nav.set(items, { columns: 1, index: cur, onBack: () => { trig = null; draw(0); } });
+    return { pick: () => screens.nav.current?.slot };
   }
 
   // Menu: the whole chart at once. Blowouts work only among the players already listed at each spot (kickers and returners

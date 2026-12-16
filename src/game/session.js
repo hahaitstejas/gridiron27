@@ -556,7 +556,7 @@ export class GameSession {
     const mo = sim.offPlay.motion;
     if (mo && !sim.isKick && !this.jetGo) {
       const p = sim.offense().find((q) => q.slot === mo.slot);
-      if (p && !sim.motion) sim.startMotion(p.id, mo.across !== false, { depth: mo.depth ?? null, speed: mo.speed ?? null });
+      if (p && !sim.motion) sim.startMotion(p.id, mo.across !== false, { depth: mo.depth ?? null, speed: mo.speed ?? null, to: mo.to ?? null });
       if (sim.motion) { this.jetWait = true; return; }
     }
     const cpuOff = !this.calls(this.offTeam);
@@ -942,7 +942,7 @@ export class GameSession {
       this.presnapT += dt;
       if (this.jetWait) {
         const p = sim.players[sim.motion.id];
-        const lat = sim.toLocal(p.x, p.z).lat - (sim.offPlay.run?.mesh?.[1] ?? 0);
+        const lat = sim.toLocal(p.x, p.z).lat - (sim.offPlay.motion?.to ?? sim.offPlay.run?.mesh?.[1] ?? 0);
         if (Math.abs(lat) < 1.3 || sim.motion.done) {
           this.jetWait = false;
           this.jetGo = true;

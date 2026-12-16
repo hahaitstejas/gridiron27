@@ -59,6 +59,6 @@ describe('trick plays', () => {
     const { RNG } = await import('../src/core/rng.js');
     const m = mk({ phase: 'scrimmage', yardLine: 50, toGo: 10, down: 1, score: [14, 20], quarter: 4, clock: 4, clockRunning: false, inTwoMinutes: true, possession: 0,
       situation() { return { lead: -6 }; } });
-    expect(chooseOffense(m, 0, new RNG(1)).id).toBe('trick_hail_mary');
+    expect(chooseOffense(m, 0, new RNG(1)).id).toBe('hail_mary_hail_mary__hail_mary');
   });
 });

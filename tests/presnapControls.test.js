@@ -12,7 +12,7 @@ function atLine(humanTeam, possession) {
   const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeam, seed: 5 });
   s.match.newPossession(possession, 30, 0);
   s.enterPlaycall();
-  s.humanChoose(humanTeam === possession ? getOffPlay('gun_doubles_mesh') : getDefPlay('43_cover3'));
+  s.humanChoose(humanTeam === possession ? getOffPlay('gun_doubles__mesh') : getDefPlay('43_cover3'));
   for (let i = 0; i < 5 && s.state !== 'presnap'; i++) s.tick(STEP, null);
   return s;
 }

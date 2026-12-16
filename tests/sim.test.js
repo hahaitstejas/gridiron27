@@ -55,14 +55,13 @@ describe('playbook', () => {
 
 describe('play simulation', () => {
   it('every play ends with a valid result against a spread of opponents', () => {
-    // Every offensive play against 6 defenses and every defensive play against 6 offenses
-    // (the full cross product is ~7000 plays, too slow for a unit test).
+    // The playbook has ~8.7k offensive plays: a spread of ~1,500 of them (every k-th) against varied defenses here,
+    // and every defensive play against 2 offenses; tools/playaudit.mjs runs every play.
     const offs = listOffPlays(), defs = listDefPlays();
     const pairs = [];
-    // Generated plays (ids g_*, tools/genplays.mjs: built from the same concept tables) get 2 opponents each.
-    const n = (p) => (p.id.startsWith('g_') ? 2 : 6);
-    offs.forEach((op, i) => { for (let k = 0; k < n(op); k++) pairs.push([op, defs[(i * 7 + k * 9) % defs.length]]); });
-    defs.forEach((dp, i) => { for (let k = 0; k < n(dp); k++) pairs.push([offs[(i * 11 + k * 23) % offs.length], dp]); });
+    const k = Math.max(1, Math.ceil(offs.length / 1500));
+    offs.forEach((op, i) => { if (i % k === 0) pairs.push([op, defs[(i * 7) % defs.length]]); });
+    defs.forEach((dp, i) => { for (let j = 0; j < 2; j++) pairs.push([offs[(i * 11 + j * 23) % offs.length], dp]); });
     for (const [op, dp] of pairs) {
       const sim = runPlay(5, op, dp);
       expect(sim.result, `${op.id} vs ${dp.id}`).toBeTruthy();
@@ -289,7 +288,7 @@ describe('gameplay extras', () => {
     const dp = listDefPlays().find((d) => d.coverage === 'zone');
     let pitched = 0;
     for (let s = 1; s <= 6; s++) {
-      const sim = run(getOffPlay('spread_speed_option'), dp, s);
+      const sim = run(getOffPlay('gun_spread_flex__speed_option'), dp, s);
       sim.snap();
       let n = 0;
       while (!sim.finished && n < 4000) { sim.tick(STEP, null); if (sim.events.some((e) => e.type === 'pitch')) pitched++; n++; }

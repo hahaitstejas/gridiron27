@@ -235,7 +235,7 @@ describe('audibles and hot routes', () => {
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
     const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeam: 0, seed: 2, fast: false });
     s.match.newPossession(0, 30, 0);
-    s.choice = { off: getOffPlay('gun_doubles_mesh'), def: getDefPlay('43_cover3') };
+    s.choice = { off: getOffPlay('gun_doubles__mesh'), def: getDefPlay('43_cover3') };
     s.state = 'playcall';
     s.tick(STEP, null);
     return { s, STEP };
@@ -330,7 +330,7 @@ describe('no-huddle and spike', () => {
     const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false }, humanTeam: 0, seed: 12, fast: true });
     s.match.newPossession(0, 30, 0);
     s.enterPlaycall();
-    s.humanChoose(getOffPlay('gun_doubles_mesh'));
+    s.humanChoose(getOffPlay('gun_doubles__mesh'));
     s.choice.def = getDefPlay('43_cover3');
     s.tick(STEP, null);
     expect(s.state).toBe('presnap');
@@ -338,7 +338,7 @@ describe('no-huddle and spike', () => {
     for (let i = 0; i < 4000 && s.state !== 'playcall'; i++) s.tick(STEP, null);
     expect(s.state).toBe('playcall');
     expect(s.noHuddle()).toBe(true);
-    expect(s.choice.off.id).toBe('gun_doubles_mesh');
+    expect(s.choice.off.id).toBe('gun_doubles__mesh');
     s.choice.def = getDefPlay('43_cover3');
     s.tick(STEP, null);
     expect(s.state).toBe('presnap');
@@ -361,7 +361,7 @@ describe('penalty choice', () => {
     const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false }, humanTeam: 0, seed: 21 }); // only the planted foul
     s.match.newPossession(0, 30, 0);
     s.enterPlaycall();
-    s.humanChoose(getOffPlay('gun_doubles_iz'));
+    s.humanChoose(getOffPlay('gun_doubles__inside_zone'));
     s.choice.def = getDefPlay('43_cover3');
     s.tick(STEP, null);
     s.snap();
@@ -401,7 +401,7 @@ describe('local 2-player', () => {
     s.enterPlaycall();
     expect(s.needsHumanCall).toBe(true);
     expect(s.humanSide).toBe('offense');       // offense (team 0) calls first
-    s.humanChoose(getOffPlay('gun_doubles_mesh'));
+    s.humanChoose(getOffPlay('gun_doubles__mesh'));
     expect(s.humanTeam).toBe(1);               // then the defense (team 1)
     expect(s.humanSide).toBe('defense');
     s.humanChoose(getDefPlay('43_cover3'));
@@ -439,7 +439,7 @@ describe('2-player play calling (UPDATE 5.8)', () => {
     expect(s.waitingForOffense(1)).toBe(true);   // the defense waits...
     expect(s.needsCallFrom(1)).toBe(false);
     expect(s.needsCallFrom(0)).toBe(true);
-    const off = getOffPlay('gun_doubles_mesh');
+    const off = getOffPlay('gun_doubles__mesh');
     s.humanChooseFor(0, off);
     expect(s.needsCallFrom(1)).toBe(true);       // ...then calls, on a clock
     expect(s.defClock).toBe(DEF_CALL_T);

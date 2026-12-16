@@ -75,7 +75,8 @@ describe('pass protection calls', async () => {
   const { protectCall } = await import('../src/game/audibles.js');
   const { getOffPlay } = await import('../src/data/playbook.js');
   it('max protect keeps backs and tight ends in, everyone out releases them, reset restores the call', () => {
-    for (const play of listOffPlays().filter((p) => p.type === 'pass')) {
+    const passes = listOffPlays().filter((p) => p.type === 'pass');
+    for (const play of passes.filter((p, i) => i % Math.ceil(passes.length / 300) === 0)) { // ~300 of the ~5,900
       const max = protectCall(play, 'max');
       expect(max.read.length).toBeGreaterThan(0);
       for (const s of max.read) expect(max.routes[s]).not.toBe('block');
@@ -90,6 +91,6 @@ describe('pass protection calls', async () => {
         for (let k = 0; k < 600 && !sim.finished; k++) sim.tick(1 / 60, null);
       }
     }
-    expect(protectCall(getOffPlay('gun_doubles_iz'), 'max').type).toBe('run'); // runs ignore protection calls
+    expect(protectCall(getOffPlay('gun_doubles__inside_zone'), 'max').type).toBe('run'); // runs ignore protection calls
   }, 60000);
 });

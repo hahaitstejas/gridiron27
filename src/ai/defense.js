@@ -94,6 +94,24 @@ export function alignMan(sim, walk = 0) {
 const SAFETIES = new Set(['FS', 'SS']);
 const ENDS = new Set(['LE', 'RE']), TACKLES = new Set(['LDT', 'RDT', 'DT', 'NT']), BACKERS = new Set(['LOLB', 'MLB', 'ROLB', 'LILB', 'RILB', 'WLB', 'SLB']);
 
+const BLITZ_DBS = new Set(['NB', 'DB', 'DC', 'FS', 'SS']);
+/**
+ * Nickel / dime / safety blitzers line up near the line (the owner: from depth they never got home):
+ * 3.5 yds off the ball (2.5 made 16% sacks on these blitzes, 3.5 = 12.5%, from depth 6%), outside the guards, no wider than 7.
+ */
+export function blitzAlign(sim) {
+  if (/^st_/.test(sim.defPlay.id || '')) return;
+  const assign = sim.defPlay.assign || {};
+  for (const d of sim.defense()) {
+    if (!BLITZ_DBS.has(d.slot) || assign[d.slot] !== 'blitz') continue;
+    const l = sim.toLocal(d.x, d.z);
+    const side = Math.sign(l.lat || 1);
+    const lat = side * clamp(Math.abs(l.lat), 3.5, 7);
+    const w = sim.toWorld(Math.min(l.down, 3.5), lat);
+    d.x = w.x; d.z = clamp(w.z, -25.5, 25.5); d.disguised = false;
+  }
+}
+
 /**
  * Front calls (defAdj.front / defAdj.show, defense RB at the line): pinch the line inside or spread it wide,
  * walk the linebackers up to show blitz, or crowd the line with safeties and backers in the box.

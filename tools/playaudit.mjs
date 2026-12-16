@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs every offensive play N times against random defenses (CPU vs CPU) and ranks them.
-//   node tools/playaudit.mjs [--n 60] [--only <regex>] [--csv out.csv]
+//   node tools/playaudit.mjs [--n 60] [--only <regex>] [--type run|pass] [--csv out.csv]
 // Columns: n, yds/play, median, loss% (< 0), stuff% (<= 0 on runs), success% (>= 4 yds), big% (>= 15), int%, sack%, fumble lost%.
 import { RNG } from '../src/core/rng.js';
 import { STEP } from '../src/core/constants.js';
@@ -15,7 +15,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a, i, arr) => a.start
 const N = +(args.n || 60);
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 const defs = listDefPlays();
-const plays = listOffPlays().filter((p) => !args.only || new RegExp(args.only).test(p.id));
+const plays = listOffPlays().filter((p) => (!args.only || new RegExp(args.only).test(p.id)) && (!args.type || p.type === args.type));
 const rows = [];
 for (const [pi, op] of plays.entries()) {
   const rng = new RNG(1000 + pi);

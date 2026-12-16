@@ -74,7 +74,7 @@ describe('pre-snap movement', () => {
     const { STEP } = await import('../src/core/constants.js');
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
     const lg = generateLeagueRosters(defaultTeams(), 3);
-    const sim = new PlaySim({ rng: new RNG(2), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -10, ballZ: 0, offPlay: getOffPlay('ace_inside_zone'), defPlay: getDefPlay('43_cover3'), humanTeam: 1, camDir: -1 });
+    const sim = new PlaySim({ rng: new RNG(2), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -10, ballZ: 0, offPlay: getOffPlay('singleback_ace__hb_duo'), defPlay: getDefPlay('43_cover3'), humanTeam: 1, camDir: -1 });
     const me = sim.players[sim.controlledId];
     expect(me.team).toBe(1);
     const x0 = me.x, z0 = me.z;
@@ -134,13 +134,13 @@ describe('RPO', () => {
     const lg = generateLeagueRosters(defaultTeams(), 8);
     let pulls = 0, gives = 0;
     for (let i = 0; i < 40; i++) {
-      const sim = new PlaySim({ rng: new RNG(50 + i), teams: [lg[i % 32], lg[(i + 3) % 32]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('rpo_iz_slant'), defPlay: listDefPlays()[i % listDefPlays().length], humanTeam: null });
+      const sim = new PlaySim({ rng: new RNG(50 + i), teams: [lg[i % 32], lg[(i + 3) % 32]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('gun_duo__rpo_alert_slant'), defPlay: listDefPlays()[i % listDefPlays().length], humanTeam: null });
       sim.snap();
       for (let k = 0; k < 900 && !sim.finished; k++) { sim.tick(STEP, null); if (sim.events.some((e) => e.type === 'rpoPull')) pulls++; if (sim.events.some((e) => e.type === 'handoff')) gives++; }
     }
     expect(pulls).toBeGreaterThan(3);
     expect(gives).toBeGreaterThan(3);
-    const sim = new PlaySim({ rng: new RNG(5), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('rpo_iz_slant'), defPlay: listDefPlays()[0], humanTeam: 0 });
+    const sim = new PlaySim({ rng: new RNG(5), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('gun_duo__rpo_alert_slant'), defPlay: listDefPlays()[0], humanTeam: 0 });
     sim.snap();
     const f = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 1, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: {} };
     let pulled = false;
@@ -154,15 +154,15 @@ describe('audible packages', () => {
   it('the audible menu uses the saved package for that formation', async () => {
     const { offenseAudibles, setAudiblePackages, defaultPackage } = await import('../src/game/audibles.js');
     const { getOffPlay, listOffPlays } = await import('../src/data/playbook.js');
-    const play = getOffPlay('ace_inside_zone');
+    const play = getOffPlay('singleback_ace__hb_duo');
     const def = defaultPackage('off', 'singleback_ace');
     expect(Object.keys(def).length).toBeGreaterThan(2);
     const ace = listOffPlays().filter((p) => p.formation === 'singleback_ace').map((p) => p.id);
-    setAudiblePackages({ off: { singleback_ace: { A: 'ace_seams', B: 'ace_smash', X: 'ace_power_l', Y: 'ace_counter' } } });
+    setAudiblePackages({ off: { singleback_ace: { A: 'singleback_ace__te_seam_option', B: 'singleback_ace__z_spot', X: 'singleback_ace__hb_off_tackle', Y: 'singleback_ace__hb_counter' } } });
     const opts = offenseAudibles(play);
     expect(opts.map((o) => o.btn)).toEqual(['A', 'B', 'X', 'Y', 'RB']);
-    expect(opts[0].play.id).toBe('ace_seams');
-    expect(ace.includes('ace_seams')).toBe(true);
+    expect(opts[0].play.id).toBe('singleback_ace__te_seam_option');
+    expect(ace.includes('singleback_ace__te_seam_option')).toBe(true);
     setAudiblePackages({});
     expect(offenseAudibles(play).length).toBeGreaterThan(2);
   });
@@ -178,7 +178,7 @@ describe('pre-snap read', () => {
     const lg = generateLeagueRosters(defaultTeams(), 4);
     let right = 0, n = 0;
     for (const dp of listDefPlays()) {
-      const sim = new PlaySim({ rng: new RNG(3), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('ace_drive'), defPlay: dp, humanTeam: 0 });
+      const sim = new PlaySim({ rng: new RNG(3), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('singleback_ace__flanker_drive'), defPlay: dp, humanTeam: 0 });
       const r = coverageRead(sim);
       expect(r.text.length).toBeGreaterThan(5);
       n++; if (r.shell === Math.min(2, shellOf(dp))) right++;
@@ -247,7 +247,7 @@ describe('local co-op', () => {
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
     const lg = generateLeagueRosters(defaultTeams(), 13);
     for (const humanTeam of [0, 1]) {
-      const sim = new PlaySim({ rng: new RNG(1), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('ace_drive'), defPlay: getDefPlay('43_cover3'), humanTeam, coop: true, camDir: humanTeam === 0 ? 1 : -1 });
+      const sim = new PlaySim({ rng: new RNG(1), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('singleback_ace__flanker_drive'), defPlay: getDefPlay('43_cover3'), humanTeam, coop: true, camDir: humanTeam === 0 ? 1 : -1 });
       const p2 = sim.players[sim.coopId];
       expect(p2.team).toBe(humanTeam);
       expect(p2.id).not.toBe(sim.controlled[humanTeam]);

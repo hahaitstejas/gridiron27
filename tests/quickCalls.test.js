@@ -13,7 +13,7 @@ function deadBall(accel = 20) {
   const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false, accelClock: accel }, humanTeam: 0, seed: 5 });
   const m = s.match;
   m.newPossession(0, 30, 0); m.quarter = 1; m.clock = 600; m.clockRunning = true; m.playClock = 40;
-  s.lastOffPlay = getOffPlay('gun_doubles_mesh');
+  s.lastOffPlay = getOffPlay('gun_doubles__mesh');
   s.state = 'post'; s.wait = 0.5;
   return s;
 }
@@ -46,7 +46,7 @@ describe('calls while the play is dead (Y no-huddle, B spike, View timeout)', ()
   it('accelerated clock: the play clock reads the setting as soon as the offense is at the line', () => {
     const s = deadBall(20);
     toPlaycall(s);
-    s.humanChoose(getOffPlay('gun_doubles_mesh')); s.choice.def = getDefPlay('43_cover3');
+    s.humanChoose(getOffPlay('gun_doubles__mesh')); s.choice.def = getDefPlay('43_cover3');
     while (s.state === 'playcall') s.tick(STEP, null);
     s.tick(STEP, null);
     expect(s.match.playClock).toBeLessThan(24); // the jump happens on reaching the line

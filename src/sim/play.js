@@ -13,7 +13,7 @@ import { getOffFormation, getDefFormation } from '../data/playbook.js';
 import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
 import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
-import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign } from '../ai/defense.js';
+import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign, blitzAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
 import { setupSpecialSnap, updateSpecial, newMeter, fgCoast, fgWall } from './kicking.js';
 import { startMove } from './tackling.js';
@@ -126,6 +126,7 @@ export class PlaySim {
     alignMan(this);
     disguiseAlign(this);
     frontAlign(this);
+    blitzAlign(this);
     // Whatever the alignment rules said, nobody lines up behind his own end line.
     for (const d of this.defense()) {
       const l = this.toLocal(d.x, d.z);
@@ -385,13 +386,13 @@ export class PlaySim {
    * side (jet / across motion), otherwise out wider. He's still moving at the snap (a running start)
    * and his route starts from wherever he is.
    */
-  startMotion(id, across = true, { depth = null, speed = null } = {}) {
+  startMotion(id, across = true, { depth = null, speed = null, to: toLat = null } = {}) {
     const p = this.players[id];
     if (!p || this.state !== 'presnap' || this.motion) return false;
     const l = this.toLocal(p.x, p.z);
     const side = Math.abs(l.lat) < 1 ? 1 : Math.sign(l.lat);
     const lim = HALF_WIDTH - 2;
-    let lat = across ? -side * Math.max(3, Math.abs(l.lat) * 0.6) : l.lat + side * 6;
+    let lat = toLat ?? (across ? -side * Math.max(3, Math.abs(l.lat) * 0.6) : l.lat + side * 6); // to = the play's own motion spot
     const wz = clamp(this.toWorld(0, lat).z, -lim, lim);
     lat = this.toLocal(this.losX, wz).lat;
     const down = depth ?? Math.min(l.down, -1);
@@ -617,7 +618,7 @@ export class PlaySim {
         break;
       }
     }
-    return { type: 'route', name: base, pts, idx: 0, end, settled: false };
+    return { type: 'route', name: tpl.kind || base, pts, idx: 0, end, settled: false }; // kind: what a drawn route plays like (go, curl ...)
   }
 
   // ---- main tick ----

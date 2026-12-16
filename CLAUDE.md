@@ -254,12 +254,17 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   concept with 3+ plays) / Coverage (`shellName`: Cover 0 / 1 / 2, Tampa 2, Cover 3, Quarters, Cover 6, Prevent), then the formations.
   Cards name the formation under the play. ▲▼ jumps between these families.
   Pressure view (defense, H2): hold RT on the defensive call screen (RT is free there; LT + RT stays the timeout) and every card redraws via `defenseArt(play, w, h, true, true)` (own cache key) with rushers / blitzers bold red, zone drops and man shells faded, plus a text line from `data/pressure.js` `pressureOf(play)` -> `{ rushers, blitzers, gaps, label }` ("5-MAN PRESSURE · LB BLITZ A GAP", "4-MAN RUSH · COVER 3"; tests/pressure.test.js); release = the normal diagram.
-- Playbook size (UPDATE 6.0): 300 offensive / 300 defensive plays. `node tools/genplays.mjs` builds the "g_" plays into
-  offense.json / defense.json from concept tables (16 pass concepts by alignment: o1 / o2 / o3 = outermost to inner receiver on the
-  strong side, a tag on the weak side; 6 runs both ways; 8 coverage shells x 10 pressures, man coverage puts nickel backs / spare
-  safeties on the slots and backers on the TE / back), round-robin over formations; rerunning replaces only g_ plays.
-  tests/sim.test.js runs generated plays against 2 opponents (hand-made: 6). Measured with them: 65% cmp, 2.9% INT, 7.8% sacks,
-  4.1 yds/carry; full games 26 pts / 386 yds per team.
+- Playbook (Dec 16 2026, the owner: "starting from scratch"): ~8,700 offense plays in 420 formations read from public play
+  pictures, with the pictures' own play / formation names (ids `slug(formation)__slug(play)`, e.g. `gun_doubles__mesh`). The reader /
+  converter and the pictures stay OUT of the repo (scratchpad only); only the generated offense.json / formations.json / routes.json
+  (15k drawn routes as `{ pts, end, kind }`, used as `name_r` / `name_l`, merged into ROUTES by routes.js) are committed. Art colors:
+  red line on a run = the carrier (RPO: red = the pass read), light blue = pre-snap motion (`play.motion.to` = where he stops), white
+  = blocks. Converter rules: receivers carry only on jet / sweep / reverse / end-around names (run as `jet`), only power / counter /
+  trap-type runs pull (tackles only on counters), reads mesh beside the QB, shotgun handoffs at [-4.8, ±0.5]. Measured (sim 2000):
+  4.24 yds a carry, 13.6% for a loss, 60% cmp, 7.0% sacks. tools/playaudit.mjs (`--type run|pass`, `--csv`) runs every play;
+  tests/sim.test.js samples ~1,500 of them. tools/genplays.mjs (the old "g_" generator) is out of date. Defense is still the old book.
+  Blitz alignment (`blitzAlign` in defense.js, the owner: from depth they never got home): nickel / dime / safety blitzers line up
+  3.5 yds off the ball, outside the guards (DB-blitz sacks 6% -> 12.5%).
   Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues; a franchise keeps its own
   list, `franchise.starred`, started as a copy and saved with it: main.js `setStarScope(() => league.franchise, …)`): LT + X / A / Y on the
   play-call screen stars / unstars that card (★ on the card), the "★ Starred" strip sits right after Suggested (offense and

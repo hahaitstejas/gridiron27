@@ -1,4 +1,5 @@
 import { listOffPlays, listDefPlays, getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
+import { ROUTES } from '../data/routes.js';
 import { fgDistance } from '../sim/kicking.js';
 import { fourthOptions, convRate, fgMake, puntResult, wpFor, lateGame } from '../game/winprob.js';
 
@@ -11,7 +12,7 @@ const QUICK = new Set(['slant', 'quick_out', 'hitch', 'flat', 'swing', 'screen',
 /** Tags derived from a play's routes so the caller can pick by depth. */
 export function playTags(p) {
   if (p._tags) return p._tags;
-  const routes = Object.values(p.routes || {}).map((r) => r.replace(/_(l|r)$/, ''));
+  const routes = Object.values(p.routes || {}).map((r) => r.replace(/_(l|r)$/, '')).map((r) => ROUTES[r]?.kind || r);
   const deep = routes.filter((r) => DEEP.has(r)).length;
   const quick = routes.filter((r) => QUICK.has(r)).length;
   const f = getOffFormation(p.formation);
@@ -118,7 +119,7 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
 
   // Last play, too far for a kick, needing a touchdown: Hail Mary.
   const needTD = m.quarter === 2 ? fgDist > lastShot : q4 && lead < 0 && lead >= -8;
-  if ((m.quarter === 2 || q4) && needTD && m.yardLine >= 35 && m.yardLine < 75 && (m.clock <= 6 || (m.clock <= 12 && m.timeouts[team] === 0 && m.clockRunning))) return getOffPlay('trick_hail_mary');
+  if ((m.quarter === 2 || q4) && needTD && m.yardLine >= 35 && m.yardLine < 75 && (m.clock <= 6 || (m.clock <= 12 && m.timeouts[team] === 0 && m.clockRunning))) return getOffPlay('hail_mary_hail_mary__hail_mary');
   // Now and then a trick play, early downs with room to work (never in the red zone or a two-minute drill).
   if (m.down <= 2 && m.yardLine >= 35 && m.yardLine <= 75 && !m.inTwoMinutes && rng.next() < 0.012) {
     const tricks = listOffPlays().filter((p) => p.trick);

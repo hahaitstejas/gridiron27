@@ -1,0 +1,35 @@
+# To-do list (the owner's open requests)
+
+One place for everything asked for and not done yet. Newest asks at the top of each part.
+Tick an item off (move it to Done) only when it's in the game and checked.
+
+## Now: plays (the owner, Dec 16: finish the plays first, start nothing else)
+- [ ] Offense playbook from the play pictures: ~8,700 plays, the site's own names. Runs fixed (4.2 yds a carry). Commit it.
+- [ ] Defense playbook from the play pictures: all ~1,530 plays / 88 formations, the site's own names (keep special teams `st_*`).
+- [ ] Look at the last 9 pictures the converter couldn't read.
+- [ ] Smart-coach Suggested: more variety with the big book.
+- [ ] Drop or update tools/genplays.mjs (the old generated plays are gone).
+
+## Next (asked Dec 16)
+- [ ] More cut-scenes between plays: players on the bench looking at a tablet, coaches talking to players, players sitting and
+      talking, drinking from cups. Less "play after play with nothing in between"; the little things make it feel premium.
+- [ ] Field goals: moving the aim up makes 70+ yd kicks easy. Cap the kick's reach by distance and the kicker's power / accuracy.
+- [ ] Kick meter too fast for a human (easy to shank): about 1 s up and 1 s down.
+- [ ] Search the CMU motion library for more animations we can use (CC0-style terms, list each in CREDITS.md).
+
+## Earlier asks still open
+- [ ] Play-call screen like the owner's reference (right-hand picture): tabs FORMATION / CONCEPT / PLAY TYPE / PLAYER /
+      PERSONNEL GROUP / FAVORITES / RECENT on LB/RB, family list with uses % and avg yds, "TRIO - 2 PLAYS" header with the
+      alignment as numbered dots, KEY PLAYERS with a star, the bottom hint bar, a "SELECT A PLAY" rail. Our own styling.
+- [ ] Tackles look more real (all kinds).
+- [ ] Hit stick: a big hit you can see, knocked back a couple of yards, the hitter celebrates.
+- [ ] Players glide: running should look like running (feet plant, stride matches speed).
+- [ ] Fumbles: a free man scoops and runs (scoop and score); nobody just stays down.
+- [ ] Ball in the hands / tucked arm for receivers, picks, backs, QBs.
+- [ ] Speed: a 97 speed WR is never run down from behind by an 80 speed LB.
+- [ ] Sideline catch camera; a defender in the touchdown shot; motion blur (last).
+- [ ] Catch timing and huddle order follow-ups.
+
+## Done recently
+- Nickel / safety blitzers line up near the line (3.5 yds off the ball).
+- Light-blue lines in the play pictures read as pre-snap motion.

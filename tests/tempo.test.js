@@ -12,7 +12,7 @@ function burned(mode, { accel = 20, running = true } = {}) {
   const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false, accelClock: accel }, humanTeam: 0, seed: 5 });
   const m = s.match;
   m.newPossession(0, 30, 0); m.quarter = 1; m.clock = 600;
-  s.lastOffPlay = getOffPlay('gun_doubles_mesh');
+  s.lastOffPlay = getOffPlay('gun_doubles__mesh');
   m.clockRunning = running;
   s.enterPlaycall();
   const c0 = m.clock;

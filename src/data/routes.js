@@ -1,3 +1,5 @@
+import drawn from './playbooks/routes.json' with { type: 'json' };
+
 // Route templates. Each point is [downfield, outside] in yards relative to the receiver's
 // alignment. "outside" is toward the sideline on the receiver's side of the ball (negative = inside).
 // end: 'continue' keeps running along the last segment, 'settle' sits down and works open.
@@ -41,6 +43,8 @@ export const ROUTES = {
   mid_screen: { pts: [[1.5, 2.5], [2.6, 3.6]], end: 'settle' }, // the back slides out behind the guard, outside the tackles' rush lanes (Dec 2026: it sat in them)
   te_screen: { pts: [[1.5, 0], [0.3, 1.5], [-0.2, 3.2]], end: 'settle' }, // TE chips, then slips out behind the tackle (Dec 2026: inside put him in the rush)
 };
+// The playbook's drawn routes (generated from the play art: one template per distinct route; kind = the classic route it plays like).
+Object.assign(ROUTES, drawn);
 
 // Non-route assignments for skill players.
 export const NON_ROUTES = new Set(['block', 'stalk', 'run', 'fake']);

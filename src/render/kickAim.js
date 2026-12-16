@@ -3,11 +3,13 @@ import { GOAL_X, HALF_WIDTH } from '../core/constants.js';
 import { kickRange, LANDING_ZONE, fgPreview } from '../sim/kicking.js';
 
 // Kick aiming on the field (render only, the user's reference video / picture):
-// - field goals / PATs: a dashed green arc from the holder over the crossbar where the kick is aimed (left stick moves it);
+// - field goals / PATs: a teal-blue arc from the holder over the crossbar where the kick is aimed (left stick moves it) and three
+//   yellow rings where it crosses the posts at full / 90% / 80% power (the owner's reference: no green / red);
 // - kickoffs: the landing zone as a neon green rectangle on the turf (the receiving goal line to the 20, sideline to sideline),
 //   plus a target ring where the kick will come down at the current power and aim;
 // - punts: just the target ring.
 const NEON = 0x12f04a;
+const _X = new THREE.Vector3(1, 0, 0), _t = new THREE.Vector3();
 
 export class KickAim {
   constructor(scene) {
@@ -22,14 +24,16 @@ export class KickAim {
       uniforms: { uColor: { value: new THREE.Color(NEON) }, uT: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 uColor; uniform float uT; varying vec2 vUv; void main(){
-        float dash = step(0.42, fract(vUv.x * 26.0 - uT * 1.6));
         float ends = smoothstep(0.0, 0.05, vUv.x);
-        gl_FragColor = vec4(uColor * 0.85, ends * mix(0.35, 0.9, dash)); }`,
+        vec3 c = mix(vec3(0.10, 0.36, 0.95), vec3(0.30, 0.92, 0.85), vUv.x); // blue at the ball -> teal at the posts
+        gl_FragColor = vec4(c * 0.9, ends * 0.9); }`,
     });
     this.arc = new THREE.Mesh(new THREE.BufferGeometry(), this.arcMat);
     this.arc.renderOrder = 4;
     this.arcKey = '';
     this.group.add(this.arc);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xf2dc3c, toneMapped: false, fog: false });
+    this.rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.07, 8, 40).rotateY(Math.PI / 2), ringMat); r.renderOrder = 4; this.group.add(r); return r; });
     // Landing zone (the user's landingzone.jpeg): a neon band with "LANDING ZONE" in black block letters across each end of the zone
     // (at the goal line and at the 20), thin neon lines up the sidelines, no fill. The text reads from the receiving end zone.
     const neon = new THREE.MeshBasicMaterial({ color: NEON, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -83,20 +87,31 @@ export class KickAim {
     }
     const A = this.anchor;
     this.arc.visible = aiming && fgLook;
+    if (!this.arc.visible) for (const r of this.rings) r.visible = false;
     this.zone.visible = zoneOn;
     this.ring.visible = aiming && !fgLook && sim.offPlay.kick !== 'onside';
     if (this.arc.visible) {
       // The real flight (Dec 2026, the owner's call): his full-power kick at this aim with the wind, from the holder's spot until it
       // crosses the goalpost plane (or lands short), so you can see whether it gets there; green = through, red = short / wide.
       const sx = A.fgX, sz = A.z;
-      const key = `${sim.id ?? ''},${sx.toFixed(2)},${sz.toFixed(2)},${aim.toFixed(3)}`;
+      const loft = sim.kickLoft || 0, key = `${sim.id ?? ''},${sx.toFixed(2)},${sz.toFixed(2)},${aim.toFixed(3)},${loft.toFixed(3)}`;
       if (key !== this.arcKey || this.arcSim !== sim) {
         this.arcKey = key; this.arcSim = sim;
-        const f = fgPreview(sim, sx, sz, aim);
+        const f = fgPreview(sim, sx, sz, aim, 1, loft);
         const pts = f ? f.pts.map(([x, y, z]) => new THREE.Vector3(x, Math.max(0.05, y), z)) : [new THREE.Vector3(sx, 0.5, sz), new THREE.Vector3((GOAL_X + 10) * dir, 4, aim * 6)];
-        this.arcMat.uniforms.uColor.value.set(!f || f.good ? NEON : '#ff4a4a');
+        // Rings: where the kick crosses the posts' plane at full / 90% / 80% power (hidden when that power falls short of it).
+        [1, 0.9, 0.8].forEach((pw, i) => {
+          const q = pw === 1 ? f : fgPreview(sim, sx, sz, aim, pw, loft), e = q?.pts[q.pts.length - 1];
+          this.rings[i].visible = !!e && e[1] > 0.3;
+          if (!e) return;
+          // Face along the flight where it crosses (the owner: the rings tilt with the kick's angle, not always upright).
+          const d = q.pts[q.pts.length - 2] || e;
+          this.rings[i].position.set(e[0], e[1], e[2]);
+          _t.set(e[0] - d[0], e[1] - d[1], e[2] - d[2]);
+          if (_t.lengthSq() > 1e-6) this.rings[i].quaternion.setFromUnitVectors(_X, _t.normalize());
+        });
         this.arc.geometry.dispose();
-        this.arc.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.07, 6, false);
+        this.arc.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.11, 8, false);
       }
       this.arcMat.uniforms.uT.value = t;
       return;

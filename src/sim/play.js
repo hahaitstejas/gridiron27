@@ -192,7 +192,7 @@ export class PlaySim {
         this.meter = newMeter();
         if (this.cfg.iced) this.meter.fall = 1.12;
         this.meter.wob = Math.min(0.014, Math.hypot(this.wind.x, this.wind.z) * 0.0015); // JG8: the needle wobbles in a strong wind
-        this.kickAim = 0;
+        this.kickAim = 0; this.kickLoft = 0;
         this.controlledId = this.bySlot(this.offIdx, this.offPlay.type === 'punt' ? 'P' : 'K')?.id ?? -1;
       } else if (this.humanTeam === this.defIdx) {
         // Field goals: you're the edge rusher coming off the end of the line (B8), diving (X) across the kick.
@@ -202,7 +202,7 @@ export class PlaySim {
       this.controlledId = this.bySlot(this.offIdx, 'QB')?.id ?? -1;
       // A fake punt / field goal (the owner, Dec 16): the same kick meter at the line and the ring on the kicker, so nothing gives it
       // away; the meter only times the snap (session.snap hands the human the QB).
-      if (this.offPlay.fake) { this.meter = newMeter(); this.kickAim = 0; this.controlledId = this.bySlot(this.offIdx, this.offPlay.fake === 'punt' ? 'P' : 'K')?.id ?? this.controlledId; }
+      if (this.offPlay.fake) { this.meter = newMeter(); this.kickAim = 0; this.kickLoft = 0; this.controlledId = this.bySlot(this.offIdx, this.offPlay.fake === 'punt' ? 'P' : 'K')?.id ?? this.controlledId; }
     } else if (this.humanTeam === this.defIdx && this.offPlay.fake) {
       this.controlledId = (this.bySlot(this.defIdx, 'PR') || this.bySlot(this.defIdx, 'B8') || this.bySlot(this.defIdx, 'B9') || this.defense()[0]).id;
     } else if (this.humanTeam === this.defIdx) this.controlledId = this.defaultDefender();
@@ -441,6 +441,7 @@ export class PlaySim {
     const f = input.perTeam ? input[this.offIdx] : this.humanTeam === this.offIdx ? input : null;
     if (!f) return;
     this.kickAim = clamp(this.kickAim + (f.lx || 0) * dt * 1.2 * (this.camDir > 0 ? 1 : -1), -1, 1);
+    if (this.offPlay.type === 'fg' || this.offPlay.fake === 'fg') this.kickLoft = clamp((this.kickLoft || 0) - (f.ly || 0) * dt * 1.2, -1, 1);
     if (this.offPlay.type === 'punt' || this.offPlay.fake === 'punt') {
       const styles = ['normal', 'coffin', 'pooch'];
       const k = styles.indexOf(this.kickStyle || 'normal');

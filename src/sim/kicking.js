@@ -259,12 +259,17 @@ export const fgDistance = (yardLine) => Math.ceil(100 - yardLine + 17 - 1e-6);
  * at full power with no hook or slice (his best kick at that aim, wind included), traced from (sx, sz) until it crosses the
  * goalpost plane or comes down short. Pure: no RNG. Returns { pts: [[x, y, z]], good, short } or null without a kicker.
  */
-export function fgPreview(sim, sx, sz, aim) {
+/** The owner (Dec 16): the left stick up / down lifts or lowers a field goal (FG_LOFT deg each way at the same leg speed): higher
+ *  clears the line and the bar sooner but carries no farther; lower goes a touch shorter and is easier to block. */
+export const FG_LOFT = 7;
+export const fgAngle = (loft) => ((KICKS.fg.angle + clamp(loft || 0, -1, 1) * FG_LOFT) * Math.PI) / 180;
+
+export function fgPreview(sim, sx, sz, aim, power = 1, loft = 0) {
   const kicker = sim.players.find((p) => p.team === sim.offIdx && p.slot === 'K') || sim.players.find((p) => p.team === sim.offIdx && p.slot === 'P');
   if (!kicker) return null;
   const kpw = sim.R(kicker, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0);
-  const R = KICKS.fg.range(kpw) * (1 + 0.15 * sim.sl(kicker.team, 'fgPower'));
-  const theta = (KICKS.fg.angle * Math.PI) / 180, v = Math.sqrt((R * GRAVITY) / Math.sin(2 * theta));
+  const R = KICKS.fg.range(kpw) * power * (1 + 0.15 * sim.sl(kicker.team, 'fgPower'));
+  const v = Math.sqrt((R * GRAVITY) / Math.sin((2 * KICKS.fg.angle * Math.PI) / 180)), theta = fgAngle(loft);
   const plane = (GOAL_X + 10) * sim.dir, az = clamp(aim || 0, -1, 1) * 6, yaw = Math.atan2(az - sz, plane - sx);
   let x = sx, y = 0.5, z = sz, vx = Math.cos(yaw) * v * Math.cos(theta), vz = Math.sin(yaw) * v * Math.cos(theta), vy = v * Math.sin(theta);
   const pts = [[x, y, z]], dt = 1 / 60;
@@ -297,8 +302,9 @@ export function launchKick(sim, kicker, params) {
   const power = shank && type === 'punt' ? 0.45 + sim.rng.next() * 0.15 : clamp(params.power, type === 'fg' ? 0.05 : type === 'squib' ? 0.6 : 0.45, 1);
   const kickKey = type === 'fg' ? 'fg' : type === 'punt' ? 'punt' : 'kickoff';
   const R = (type === 'onside' ? spec.range(kpw) : spec.range(kpw) * power) * (1 + 0.15 * sim.sl(kicker.team, kickKey + 'Power'));
-  const theta = (spec.angle * Math.PI) / 180;
+  let theta = (spec.angle * Math.PI) / 180;
   let v = Math.sqrt((R * GRAVITY) / Math.sin(2 * theta));
+  if (type === 'fg') theta = fgAngle(params.loft); // same leg speed, launched higher / lower
   // Aim: a point downfield; field goals aim at the posts.
   let ax, az;
   const sx = b.x, sz = b.z;
@@ -490,10 +496,11 @@ export function updateSpecial(sim, dt, input) {
     if (input?.pressed.A && sim.meter.phase !== 'done' && sim.meter.phase !== 'idle') meterPress(sim.meter);
     updateMeter(sim.meter, dt);
     if (input) sim.kickAim = clamp(sim.kickAim + input.lx * dt * 1.2 * (sim.camDir > 0 ? 1 : -1), -1, 1);
+    if (input && sim.offPlay.type === 'fg') sim.kickLoft = clamp((sim.kickLoft || 0) - (input.ly || 0) * dt * 1.2, -1, 1);
   }
   const ready = !humanKicks || (sim.meter && sim.meter.phase === 'done');
   const params = () => humanKicks
-    ? { type: sim.offPlay.type === 'kickoff' ? sim.offPlay.kick || 'deep' : sim.offPlay.type, power: sim.meter.power, accuracy: sim.meter.accuracy, over: sim.meter.over, aim: sim.kickAim, style: sim.kickStyle }
+    ? { type: sim.offPlay.type === 'kickoff' ? sim.offPlay.kick || 'deep' : sim.offPlay.type, power: sim.meter.power, accuracy: sim.meter.accuracy, over: sim.meter.over, aim: sim.kickAim, loft: sim.kickLoft, style: sim.kickStyle }
     : cpuKickParams(sim, kicker);
 
   if (!k.launched && kicker && kicker.state === 'active') {

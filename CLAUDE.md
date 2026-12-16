@@ -157,7 +157,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   a kickoff flies out of bounds (ball at the 40), a punt goes 45-60% power and 17-31 deg off line, a field goal is aimed 2-5 yds outside an upright. tests/overkick.test.js.
   `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real
   flight of his full-power kick at that aim with the wind (`fgPreview` in kicking.js, same physics, no RNG) from the holder's spot until it
-  crosses the goalpost plane or lands short, green = through, red = short / wide (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors
+  crosses the goalpost plane or lands short, blue at the ball to teal at the posts (Dec 16, the owner's reference: no green / red), plus three yellow rings (`KickAim.rings`) where it crosses the posts at full / 90% / 80% power (`fgPreview(..., power, loft)`; hidden when that power falls short; each ring faces along the flight where it crosses, so it tilts with the kick). Left stick up / down = the kick's height (`sim.kickLoft` -1..1 → `fgAngle`: 33 ± `FG_LOFT` 7 deg at the same leg speed; params.loft in launchKick; CPU kicks 0; tests/fgLoft.test.js) (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors
   stay <= 1 and untonemapped so bloom ignores it); kickoffs the landing zone (the user's landingzone.jpeg: a neon band with black "LANDING ZONE" block
   letters inside each end of the zone, at the goal line and the 20, thin neon sideline lines, no fill; shown on every kickoff in a
   game with a human, kicking or returning, until the ball comes down) plus, for the kicker, a target ring at the predicted landing

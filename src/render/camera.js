@@ -128,8 +128,8 @@ export class CameraRig {
           const e = this._kr * this._kr * (3 - 2 * this._kr), z0 = this.zoom;
           // A: behind the kicker
           const ay = Math.min(1, (focus.y || 0) / 25);
-          const aBack = (kc.punt && !kc.launched ? 16 : 22 + 12 * ay) * z0, aUp = (kc.punt && !kc.launched ? 9 : 12 + 12 * ay) * z0;
-          const ax = focus.x - kd * aBack, az = focus.z * 0.5;
+          const aBack = (kc.punt && !kc.launched ? 16 : 22 + 12 * ay) * z0, aUp = (kc.punt && !kc.launched ? (kc.px != null ? 7 : 9) : 12 + 12 * ay) * z0;
+          const ax = kc.px != null && kc.punt && !kc.launched ? kc.px - kd * 12 * z0 : focus.x - kd * aBack, az = focus.z * 0.5;
           // B: behind the returner, facing upfield (-kd)
           const sp = Math.hypot(kc.vx || 0, kc.vz || 0), w = Math.min(1, Math.max(0, (sp - 1.5) / 4));
           let want = sp > 0.5 ? Math.atan2(kc.vz, kc.vx * -kd) : this.yaw;

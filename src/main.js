@@ -1852,6 +1852,14 @@ function frameBody(now) {
           rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }
     }
+    // Punts (the owner: the punter wasn't in the shot, real or fake): at the line and until the kick is away (a real punt), the kick
+    // camera sits behind the PUNTER, not the ball, so he's in view; a fake goes back to the broadcast view at the snap.
+    const puntLook = sim && (sim.offPlay?.type === 'punt' || (sim.kickLook && sim.offPlay?.fake === 'punt'));
+    if (puntLook && session.state !== 'playcall' && !session.watching && !session.twoPlayer && renderer.rig.mode === 'broadcast'
+      && !sim.kick?.launched && (sim.state === 'presnap' || (sim.offPlay.type === 'punt' && sim.state === 'live'))) {
+      const pu = sim.players.find((q) => q.team === sim.offIdx && q.slot === 'P');
+      if (pu) { camPhase = 'kickcam'; focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: true, launched: false, run: false, px: pu.x, settle: false } }; }
+    }
     // Field goals and PATs (not fakes): low behind the kicker with the uprights ahead, from the line-up through the kick, like
     // a TV game's kick shot. A block or a fumble (the ball comes loose) goes back to the broadcast view for the rest of the play.
     if (sim && sim.offPlay?.type === 'fg' && sim.ball.state === 'loose') fgBroke = sim;

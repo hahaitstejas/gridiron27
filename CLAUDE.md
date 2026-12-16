@@ -1033,6 +1033,10 @@ runner at `wrap.speed`, easing off; anim.js: runner `drive`, tackler `wrap` (pla
 bent at the waist, arms locked low around his hips, legs trailing). ~25% of tackles, ~0.4 s, ~0.8 yd after contact. Scratch counter:
 `globalThis` hooks aren't kept; count `wrap` events in a headless game.
 
+### Punt camera (Dec 16, the owner: the punter wasn't in the shot)
+main.js `puntLook`: at the line (real or fake punt) and until a real punt is away, the `kickcam` shot sits 12 yds behind the PUNTER
+(`kc.px`, 7 up) instead of behind the ball; a fake goes back to the broadcast view at the snap.
+
 ### Carry and pass camera (Dec 2026, the owner's reference clips gameplay1-8)
 main.js `carrySim`: once a scrimmage carrier who isn't the passer is 0.5+ yd past the line, the broadcast camera's phase is `carry`
 (camera.js): it eases (~0.8 s, `_carryK`) from the live framing down to 7.8 back / 3.7 up / 48 deg behind him, nearly straight

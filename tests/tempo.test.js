@@ -17,7 +17,7 @@ function burned(mode, { accel = 20, running = true } = {}) {
   s.enterPlaycall();
   const c0 = m.clock;
   if (mode === 'huddle') { for (let i = 0; i < 120; i++) s.tick(STEP, null); s.humanChoose(s.lastOffPlay); } else s.noHuddle();
-  s.choice.def = getDefPlay('43_cover3');
+  s.choice.def = getDefPlay('4_3_over__cover_3_sky');
   while (s.state === 'playcall') s.tick(STEP, null);
   if (mode === 'spike') s.spike();
   else { while (s.presnapT < LINEUP_T) s.tick(STEP, null); s.snap(); }

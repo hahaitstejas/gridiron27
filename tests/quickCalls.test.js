@@ -46,7 +46,7 @@ describe('calls while the play is dead (Y no-huddle, B spike, View timeout)', ()
   it('accelerated clock: the play clock reads the setting as soon as the offense is at the line', () => {
     const s = deadBall(20);
     toPlaycall(s);
-    s.humanChoose(getOffPlay('gun_doubles__mesh')); s.choice.def = getDefPlay('43_cover3');
+    s.humanChoose(getOffPlay('gun_doubles__mesh')); s.choice.def = getDefPlay('4_3_over__cover_3_sky');
     while (s.state === 'playcall') s.tick(STEP, null);
     s.tick(STEP, null);
     expect(s.match.playClock).toBeLessThan(24); // the jump happens on reaching the line

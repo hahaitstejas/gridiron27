@@ -74,7 +74,7 @@ describe('pre-snap movement', () => {
     const { STEP } = await import('../src/core/constants.js');
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
     const lg = generateLeagueRosters(defaultTeams(), 3);
-    const sim = new PlaySim({ rng: new RNG(2), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -10, ballZ: 0, offPlay: getOffPlay('singleback_ace__hb_duo'), defPlay: getDefPlay('43_cover3'), humanTeam: 1, camDir: -1 });
+    const sim = new PlaySim({ rng: new RNG(2), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -10, ballZ: 0, offPlay: getOffPlay('singleback_ace__hb_duo'), defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam: 1, camDir: -1 });
     const me = sim.players[sim.controlledId];
     expect(me.team).toBe(1);
     const x0 = me.x, z0 = me.z;
@@ -247,7 +247,7 @@ describe('local co-op', () => {
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
     const lg = generateLeagueRosters(defaultTeams(), 13);
     for (const humanTeam of [0, 1]) {
-      const sim = new PlaySim({ rng: new RNG(1), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('singleback_ace__flanker_drive'), defPlay: getDefPlay('43_cover3'), humanTeam, coop: true, camDir: humanTeam === 0 ? 1 : -1 });
+      const sim = new PlaySim({ rng: new RNG(1), teams: [lg[0], lg[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('singleback_ace__flanker_drive'), defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam, coop: true, camDir: humanTeam === 0 ? 1 : -1 });
       const p2 = sim.players[sim.coopId];
       expect(p2.team).toBe(humanTeam);
       expect(p2.id).not.toBe(sim.controlled[humanTeam]);
@@ -302,7 +302,7 @@ describe('play designer', () => {
     expect(back.spec.routes[slot]).toBe('cr_test');
     expect(back.routes[0].pts).toEqual(route.pts);
     // A custom defense: all-out blitz from the base 4-3.
-    const ds = D.newDefSpec('mydef_test', '43_base');
+    const ds = D.newDefSpec('mydef_test', '4_3_over');
     for (const s of ['MLB', 'LOLB', 'ROLB']) ds.assign[s] = 'blitz';
     D.registerCustomDefPlays([ds]);
     expect(listDefPlays().some((p) => p.id === 'mydef_test' && p.custom)).toBe(true);
@@ -365,7 +365,7 @@ describe('fullback depth chart (Dec 2026, the owner: someone outside his top 3 p
     const hb3 = t.roster.filter((p) => p.pos === 'HB').sort((a, b) => a.ovr - b.ovr)[0]; // his pick: the weakest back
     t.depth.FB = [hb3.id];
     const play = listOffPlays().find((p) => getOffFormation(p.formation).players.some((q) => q.p === 'FB'));
-    const sim = new PlaySim({ rng: new RNG(3), teams: [t, teams[4]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: play, defPlay: getDefPlay('43_cover3'), humanTeam: null, camDir: 1 });
+    const sim = new PlaySim({ rng: new RNG(3), teams: [t, teams[4]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: play, defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam: null, camDir: 1 });
     const fbSlot = getOffFormation(play.formation).players.find((q) => q.p === 'FB').s;
     expect(sim.players.find((p) => p.team === 0 && p.slot === fbSlot).rid).toBe(hb3.id);
   });

@@ -14,7 +14,7 @@ describe('fake kicks look like the kick until the snap', () => {
     const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false }, humanTeam: 0, seed: 7 });
     s.match.newPossession(0, 62, 0); s.match.down = 4; s.match.toGo = 2;
     s.enterPlaycall();
-    s.humanChoose(getOffPlay(id)); s.choice.def = s.choice.def || getDefPlay('43_cover3');
+    s.humanChoose(getOffPlay(id)); s.choice.def = s.choice.def || getDefPlay('4_3_over__cover_3_sky');
     for (let i = 0; i < 400 && s.state !== 'presnap'; i++) s.tick(STEP, null);
     const sim = s.sim;
     expect(sim.kickLook).toBe(true);

@@ -262,7 +262,14 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   = blocks. Converter rules: receivers carry only on jet / sweep / reverse / end-around names (run as `jet`), only power / counter /
   trap-type runs pull (tackles only on counters), reads mesh beside the QB, shotgun handoffs at [-4.8, ±0.5]. Measured (sim 2000):
   4.24 yds a carry, 13.6% for a loss, 60% cmp, 7.0% sacks. tools/playaudit.mjs (`--type run|pass`, `--csv`) runs every play;
-  tests/sim.test.js samples ~1,500 of them. tools/genplays.mjs (the old "g_" generator) is out of date. Defense is still the old book.
+  tests/sim.test.js samples ~1,500 of them. tools/genplays.mjs (the old "g_" generator) is out of date.
+  Defense (Dec 16 2026, same way): 1,521 plays in 87 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
+  e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
+  quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1
+  for the corners, slots by side, safeties on the TE, backers on the RB); a DL line pointing at the offense = contain rush; 'spy' in
+  the name = the middle backer spies. One-play pre-snap disguises are folded into the main formation of that name. The CPU picks
+  defenses by formation `family` (Nickel / Dime / Quarter / Goal / 4-4 / 46 ...) and `play.blitz` (playcaller.js `pickDefense`).
+  Measured (sim 2000): 61% cmp, 7.0% sacks, INT 2.2%, 4.47 yds a carry.
   Blitz alignment (`blitzAlign` in defense.js, the owner: from depth they never got home): nickel / dime / safety blitzers line up
   3.5 yds off the ball, outside the guards (DB-blitz sacks 6% -> 12.5%).
   Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues; a franchise keeps its own

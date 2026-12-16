@@ -77,6 +77,6 @@ run('human rusher + A swat', { human: 1, rush: { swat: 'A' } });
 run('human edge 35yd, X dive', { human: 1, rush: { edge: true, swat: 'X' }, yl: 18 });
 run('human edge 50yd, X dive', { human: 1, rush: { edge: true, swat: 'X' }, yl: 33 });
 run('human edge 50yd, early X', { human: 1, rush: { edge: true, swat: 'X', early: true }, yl: 33 });
-run('goal line D, human inside', { human: 1, rush: { swat: 'A' }, def: 'gl_man' });
-run('goal line D, cpu', { def: 'gl_man' });
+run('goal line D, human inside', { human: 1, rush: { swat: 'A' }, def: 'goal_line_6_2__60_base' });
+run('goal line D, cpu', { def: 'goal_line_6_2__60_base' });
 run('human edge 50yd, no dive', { human: 1, rush: { edge: true }, yl: 33 });

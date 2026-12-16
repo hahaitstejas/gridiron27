@@ -34,7 +34,7 @@ export function matchMan(sim) {
     else pending.push(d);
   }
   // Greedy nearest matching for the rest. DBs prefer split receivers, LBs prefer backs/TEs.
-  const isDB = (d) => ['LCB', 'RCB', 'NB', 'DB', 'FS', 'SS'].includes(d.slot);
+  const isDB = (d) => ['LCB', 'RCB', 'NB', 'DB', 'DC', 'FS', 'SS'].includes(d.slot);
   const pairs = [];
   for (const d of pending) for (const r of sets.elig) {
     if (covered.has(r.id)) continue;
@@ -53,7 +53,7 @@ export function matchMan(sim) {
   return out;
 }
 
-const CB_SLOTS = new Set(['LCB', 'RCB', 'NB', 'DB']);
+const CB_SLOTS = new Set(['LCB', 'RCB', 'NB', 'DB', 'DC']);
 
 /** Corner depth for the pre-snap coverage call: press (1 yd), off (8 yds) or the play's default. */
 function cbDepth(sim, def) {

@@ -39,7 +39,7 @@ describe('disguised coverage', async () => {
   const { getDefPlay } = await import('../src/data/playbook.js');
   it('shows the other safety shell before the snap and rotates after it', () => {
     const off = listOffPlays().find((p) => p.type === 'pass');
-    for (const id of ['43_cover3', '43_cover2']) {
+    for (const id of ['4_3_over__cover_3_sky', '4_3_over__cover_2_hard_flat']) {
       const play = getDefPlay(id);
       const mk = (disguise) => new PlaySim({ rng: new RNG(3), teams: [teams[4], teams[5]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: off, defPlay: play, defAdj: disguise ? { disguise: true } : null });
       const plain = mk(false), dis = mk(true);
@@ -59,7 +59,7 @@ describe('disguised coverage', async () => {
     expect(rotateHold(70)).toBeCloseTo(0.5);
     expect(rotateHold(99)).toBe(0.7);
     const off = listOffPlays().find((p) => p.type === 'pass' && !p.pa);
-    const sim = new PlaySim({ rng: new RNG(3), teams: [teams[4], teams[5]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: off, defPlay: getDefPlay('43_cover3'), defAdj: { disguise: true, delay: true } });
+    const sim = new PlaySim({ rng: new RNG(3), teams: [teams[4], teams[5]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: off, defPlay: getDefPlay('4_3_over__cover_3_sky'), defAdj: { disguise: true, delay: true } });
     const fs = sim.defense().find((d) => d.slot === 'FS');
     expect(sim.disguise.hold).toBeGreaterThanOrEqual(fs.holdShell);
     const at = { x: fs.x, z: fs.z };

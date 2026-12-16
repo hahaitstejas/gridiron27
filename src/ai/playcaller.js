@@ -1,4 +1,4 @@
-import { listOffPlays, listDefPlays, getOffPlay, getDefPlay, getOffFormation } from '../data/playbook.js';
+import { listOffPlays, listDefPlays, getOffPlay, getDefPlay, getOffFormation, getDefFormation } from '../data/playbook.js';
 import { ROUTES } from '../data/routes.js';
 import { fgDistance } from '../sim/kicking.js';
 import { fourthOptions, convRate, fgMake, puntResult, wpFor, lateGame } from '../game/winprob.js';
@@ -302,19 +302,21 @@ function pickDefense(m, rng, all, blitzRate) {
   const blitz = rng.chance(blitzRate * (m.down === 3 ? 1.5 : 1));
   const prevent = m.inTwoMinutes && m.score[1 - m.possession] - m.score[m.possession] >= 4;
   return rng.weighted(all, (p) => {
-    const f = p.formation;
+    const fam = getDefFormation(p.formation)?.family || '';
     let w = 1;
-    const nickelish = /nickel|dime/.test(f);
-    const goal = /goal/.test(f);
+    const nickelish = /Nickel|Dime|Dollar|Quarter|Prevent|3-3-5|4-2-5|2-4-5|2-5/.test(fam);
+    const goal = fam === 'Goal';
+    const heavy = /4-4|46|5-2/.test(fam);
+    const shell = /Quarter|Prevent/.test(fam);
     if (passDown) w *= nickelish ? 4 : 0.6;
     if (shortYds) w *= goal ? 6 : nickelish ? 0.3 : 1.5;
     if (!shortYds && goal) w *= 0.05;
-    // Heavy run fronts on short yardage, the prevent shell only when protecting a lead late or on very long downs.
-    if (f === 'big_44') w *= shortYds ? 3 : passDown ? 0.15 : 0.6;
-    if (f === 'quarter') w *= prevent ? 6 : passDown && toGo >= 15 ? 0.8 : 0.02;
-    const isBlitz = /blitz|fire|zero|cover0|double_a/i.test(p.id);
+    // Heavy run fronts on short yardage, the prevent shells only when protecting a lead late or on very long downs.
+    if (heavy) w *= shortYds ? 3 : passDown ? 0.15 : 0.6;
+    if (shell) w *= prevent ? 6 : passDown && toGo >= 15 ? 0.8 : 0.02;
+    const isBlitz = !!p.blitz || /blitz|fire|zero/i.test(p.name);
     w *= blitz ? (isBlitz ? 4 : 0.6) : (isBlitz ? 0.3 : 1);
-    if (prevent) w *= /cover4|quarters|prevent|cover3|deep/i.test(p.id) ? 4 : 0.4;
+    if (prevent) w *= /cover 4|quarters|prevent|cover 3|cover 6|deep/i.test(p.name) ? 4 : 0.4;
     return w;
   });
 }

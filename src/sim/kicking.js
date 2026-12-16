@@ -966,6 +966,11 @@ export function fgCoast(sim, dt) {
   const past = (b.x - (GOAL_X + 10) * sim.dir) * sim.dir;
   b.vy -= GRAVITY * dt;
   b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.spin += dt * 12;
-  if (past > 9 && b.vx * sim.dir > 0) { b.vx *= -0.1; b.vz *= 0.3; } // the net behind the posts catches it
+  // The net hangs 1.5 yds behind the posts from the crossbar up (stadium.js nets): it catches the ball, which drops straight down.
+  if (past > 1.5 && b.vx * sim.dir > 0 && !k.netHit && b.y > 3.3 && b.y < 13.3 && Math.abs(b.z) < 6) {
+    k.netHit = { y: b.y, z: b.z };
+    b.vx = -sim.dir * 0.8; b.vz *= 0.15; b.vy = Math.min(b.vy, 0) * 0.3 - 3;
+  }
+  if (past > 9 && b.vx * sim.dir > 0) { b.vx *= -0.1; b.vz *= 0.3; } // a ball over or wide of the net: the wall behind the end zone
   if (b.y <= 0.12) { b.y = 0.12; b.vy = Math.abs(b.vy) > 1.5 ? -b.vy * 0.3 : 0; b.vx *= 0.6; b.vz *= 0.6; }
 }

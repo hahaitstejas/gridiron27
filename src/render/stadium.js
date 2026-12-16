@@ -433,15 +433,29 @@ export function buildStadium(renderer, home, away) {
   const netMat = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
     g.fillStyle = '#e8ecf0'; g.fillRect(0, 0, 16, 2); g.fillRect(0, 0, 2, 16); // strands keep their share when mipmapped far away
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 33); // ~0.3 yd mesh
-    return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(72, 60); // ~0.17 yd mesh: reads as a light haze from the broadcast shots, like a real kick net
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, fog: false });
   })();
   const nets = [-1, 1].map((sg) => {
     // about the width of the uprights, hung from crossbar height just behind them
-    const g = new THREE.PlaneGeometry(12, 10); g.rotateY(Math.PI / 2); g.translate(0, 5, 0);
-    const m = new THREE.Mesh(g, netMat); m.position.set(sg * 61.5, 3.3, 0); m.visible = false; m.scale.y = 0.001; group.add(m); return m;
+    const g = new THREE.PlaneGeometry(12, 10, 24, 20); g.rotateY(Math.PI / 2); g.translate(0, 5, 0);
+    const m = new THREE.Mesh(g, netMat); m.position.set(sg * 61.5, 3.3, 0); m.visible = false; m.scale.y = 0.001; group.add(m);
+    m.userData = { sg, base: g.attributes.position.array.slice(), hit: null }; return m;
   });
   let netWant = 0, netK = 0;
+  // The ball hitting a net: it bags out behind the posts around the spot (~0.9 yd deep) and swings back over ~1 s.
+  const netBulge = (m, dt) => {
+    const u = m.userData, h = u.hit; if (!h) return;
+    h.t += dt;
+    const a = h.t < 0.12 ? h.t / 0.12 : Math.exp(-(h.t - 0.12) * 3.2) * Math.cos((h.t - 0.12) * 7);
+    const pos = m.geometry.attributes.position, arr = pos.array, b = u.base;
+    for (let i = 0; i < arr.length; i += 3) {
+      const d2 = (b[i + 1] - h.y) ** 2 + (b[i + 2] - h.z) ** 2;
+      arr[i] = b[i] + u.sg * 0.9 * a * Math.exp(-d2 / 6);
+    }
+    pos.needsUpdate = true;
+    if (h.t > 2.5) { arr.set(b); u.hit = null; }
+  };
 
   // Stands: stepped rows on all four sides plus corner fills. Stair aisles every AISLE yds and tunnel mouths in the lower bowl
   // (the stand shader paints them; no seats there).
@@ -1475,7 +1489,7 @@ export function buildStadium(renderer, home, away) {
       }
       crowdUniforms.uThin.value += (thinWant - crowdUniforms.uThin.value) * Math.min(1, dt * 0.4);
       netK += (netWant - netK) * Math.min(1, dt * 1.6); // BE3: the nets rise over ~1.5 s
-      for (const n of nets) { n.visible = netK > 0.02; n.scale.y = Math.max(0.001, netK); }
+      for (const n of nets) { n.visible = netK > 0.02; n.scale.y = Math.max(0.001, netK); netBulge(n, dt); }
       crowdUniforms.uCards.value = cardsWant; crowdUniforms.uTowel.value += (Math.max(towelWant, cardsWant) - crowdUniforms.uTowel.value) * Math.min(1, dt * 1.5);
       // Flashes: a trickle under the lights, a storm when the place goes wild (~flashBase .. ~70 a second over the bowl).
       const ex = crowdUniforms.uExcite.value;
@@ -1494,6 +1508,8 @@ export function buildStadium(renderer, home, away) {
     setTowels(k) { towelWant = k; },
     setCards(on) { cardsWant = on ? 1 : 0; },
     setNet(on) { netWant = on ? 1 : 0; },
+    /** The kicked ball hit the net at that end (sg = sign of x) at height y / across z (world yards). */
+    netHit(sg, y, z) { const m = nets[sg > 0 ? 1 : 0]; m.userData.hit = { y: (y - 3.3) / Math.max(0.05, netK), z, t: 0 }; },
     /** O9: the upper deck thins out in a late blowout (0 = full .. 1 = most of the deck has gone home); eased. */
     setBlowout(k) { thinWant = k; },
     get thin() { return crowdUniforms.uThin.value; }, // dev check

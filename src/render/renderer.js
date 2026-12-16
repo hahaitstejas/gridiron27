@@ -685,7 +685,8 @@ export class GameRenderer {
     const players = this.players;
     this._lastSim = sim;
     // BE3 / BE7: kick nets up for field goals / PATs; the home fans' card stunt while a kickoff waits on the tee.
-    const kk = sim.kick; this.stadium.setNet?.(kk?.type === 'fg' && !kk.resolved); this.stadium.setCards?.(kk?.type === 'kickoff' && !kk.launched && !session?.fast);
+    const kk = sim.kick; this.stadium.setNet?.(kk?.type === 'fg'); // up through the whole kick; down for the next snap
+    if (kk?.type === 'fg' && kk.netHit && this._netKick !== kk) { this._netKick = kk; this.stadium.netHit?.(sim.dir, kk.netHit.y, kk.netHit.z); } this.stadium.setCards?.(kk?.type === 'kickoff' && !kk.launched && !session?.fast);
     this.ball.visible = true;
     this._fbP ||= new THREE.Vector3();
     this.players.setFieldShade(this.stadium.shade || 0); // UB10: players in the stands' shadow darken too

@@ -269,13 +269,13 @@ league.onRosters = (back = () => league.menu(0)) => {
   const ctx = { ...rosterCtx, onBack: back,
     // Outside a franchise a player released in the editor joins the league's free agents (Rosters → Free Agents).
     onRelease: (p) => { if (!league.franchise) BOOK.freeAgents = [...(BOOK.freeAgents || []), p]; },
-    onDepth: (b) => screens.teamPicker(teams, prefs.home, { title: 'Depth chart: pick a team', onPick: (i) => depthChartScreen(screens, teams[i], { onDone: b, onChange: () => league.changed() }), onBack: b }),
+    onDepth: (b) => screens.teamPicker(teams, prefs.home, { title: 'Depth chart: pick a team', onPick: (i) => depthChartScreen(screens, teams[i], { teams, onDone: b, onChange: () => league.changed() }), onBack: b }),
     onSpreadsheets: (b) => spreadsheetScreen({ screens, teams, prefs, onBack: b, onChange: () => { savePrefs(prefs); league.changed(); } }) };
   rosterHub(ctx);
 };
 league.onDepth = () => {
   // Pick a team, then edit its depth chart.
-  const pick = (i) => depthChartScreen(screens, teams[i], { onDone: () => league.menu(2), onChange: () => league.changed() });
+  const pick = (i) => depthChartScreen(screens, teams[i], { teams, onDone: () => league.menu(2), onChange: () => league.changed() });
   screens.teamPicker(teams, prefs.home, { title: 'Depth chart: pick a team', onPick: pick, onBack: () => league.menu(2) });
 };
 /** X7: the pregame conditions card. Temperature isn't simulated: a plausible one from the sky, time and game seed. */

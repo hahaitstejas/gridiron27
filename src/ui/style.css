@@ -2667,3 +2667,9 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #catchmeter .cm-y { flex: 25; background: #f3d21b; } #catchmeter .cm-g { flex: 20; background: #2ee86a; } #catchmeter .cm-r { flex: 7; background: #e3262c; }
 #catchmeter[data-fill="g"] i { background: #2ee86a; } #catchmeter[data-fill="y"] i { background: #f3d21b; } #catchmeter[data-fill="r"] i { background: #e3262c; }
 #catchmeter .cm-needle { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 4px #fff; }
+/* Depth chart, Dec 16 (the owner's reference): SLOT | PLAYER | the rest in equal columns. */
+.rt-row.dx2 { grid-template-columns: 76px 230px; }
+.rt-row.dx2 .rt-c:first-child { text-align: left; font-family: var(--fo); color: #fff; }
+.rt-row.dx2.holding { background: rgba(255,255,255,0.22); }
+.rt-row.dx2.hurt .rt-c.name { color: #e0605a; }
+.rt-row.dx2 .dc-energy { justify-self: end; width: 80px; margin-right: 12px; }

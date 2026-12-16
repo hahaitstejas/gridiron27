@@ -29,7 +29,7 @@ const ALL_EXTRA = ['catching', 'breakTackle', 'throwPower', 'passBlock', 'passRu
 const POS_FILTERS = ['ALL', ...POSITIONS];
 
 /** Rating columns for a position filter: the five athletic ones, then what that position is rated on. */
-function ratingCols(pos) {
+export function ratingCols(pos) {
   if (pos === 'ALL') return [...BASE_COLS, ...ALL_EXTRA];
   const w = OVERALL_WEIGHTS[pos] || {};
   const extra = Object.keys(w).filter((k) => !BASE_COLS.includes(k)).sort((a, b) => w[b] - w[a]).slice(0, 5);
@@ -40,7 +40,7 @@ function ratingCols(pos) {
  * The player header shared by the roster table and the player card: a team-colored photo panel (face or number over
  * the team logo), first name thin / last name bold, bio lines and traits.
  */
-export function playerHero(p, team, { big = false } = {}) {
+export function playerHero(p, team, { big = false, depth = null } = {}) {
   const face = faceImg(p, 'rh-face');
   const photo = el('div.rh-photo', { style: { '--tc': team?.colors?.primary || '#333', '--tc2': team?.colors?.secondary || '#111' } },
     team ? el('div.rh-logo', {}, logoCanvas(team.logo, 150)) : null,
@@ -50,6 +50,7 @@ export function playerHero(p, team, { big = false } = {}) {
   return el(`div.rh${big ? '.big' : ''}`, {}, photo,
     el('div.rh-id', {}, el('div.rh-first', { text: p.first.toUpperCase() }), el('div.rh-last', { text: p.last.toUpperCase() }),
       el('div.rh-bio', { html: `HT/WT: <b>${feet(p.height)}, ${p.weight} LBS</b>` }),
+      depth ? el('div.rh-bio', { html: `DT: <b>${depth}</b>` }) : null,
       el('div.rh-bio', { html: `COLLEGE: <b>${p.college || '—'}</b>` }),
       el('div.rh-bio', { html: `AGE: <b>${p.age}</b>${p.exp !== undefined ? ` &nbsp; EXP: <b>${p.exp}</b>` : ''}${team ? ` &nbsp; TEAM: <b>${team.abbr}</b>` : ''}${p.injury ? ` &nbsp; <b class="rh-inj">INJURED ${p.injury.weeks >= 8 ? 'SEASON' : p.injury.weeks + ' WK'}</b>` : ''}` })),
     el('div.rh-traits', {}, traits.map((t) => el('div.rh-trait', { html: `<span>★</span>${TRAITS[t].name.toUpperCase()}` }))));

@@ -1,5 +1,8 @@
 import { el } from './nav.js';
-import { playerHero } from './rosterEditor.js';
+import { playerHero, ratingCols, actionsPanel } from './rosterEditor.js';
+import { OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
+
+const CODE = Object.fromEntries(RATINGS);
 import { DEPTH_SLOTS, eligibleForSlot, slotRating, placeInDepth, removeFromDepth, buildDepthChart } from '../data/depthChart.js';
 import { confirmBox } from './dialog.js';
 
@@ -21,9 +24,9 @@ const SLOT_NAMES = {
  * Coaching: depth chart editor for one team (changes apply from the next snap).
  * energy(id) -> 0..1 shows how fresh each player is during a game (optional).
  */
-export function depthChartScreen(screens, team, { energy = null, onDone, onChange = () => {}, inGame = false, status = null }) {
+export function depthChartScreen(screens, team, opts) {
+  const { energy = null, onDone, onChange = () => {}, inGame = false, status = null, teams = null } = opts;
   const byId = new Map(team.roster.map((p) => [p.id, p]));
-  const who = (p) => `#${p.number} ${p.first[0]}. ${p.last}`;
   // Why a player isn't playing: hurt today (status(id) from the game: 'OUT' / 'QUES'), or a roster injury.
   const hurt = (p) => {
     const st = status?.(p.id);
@@ -37,115 +40,113 @@ export function depthChartScreen(screens, team, { energy = null, onDone, onChang
     return el('span.dc-energy', {}, el('i', { style: { width: `${Math.round(e * 100)}%`, background: e > 0.75 ? '#3fbf3f' : e > 0.5 ? '#e8c32c' : '#e0403a' } }));
   };
 
-  // One screen (the user's reference): positions down the left, the picked position's depth order and the players
-  // who could play it on the right, with the starter's header on top. ▲▼ moves, ▶ goes into the order, ◀ back out.
+  // One table per position (the owner's Dec 16 reference): the focused player's card on top, LB / RB position and LT / RT team
+  // chips, then SLOT / PLAYER / POS / OVR / AGE / ratings: the depth order numbered, everyone else who can play it as "--".
   const SLOTS = Object.keys(DEPTH_SLOTS);
   let cur = 0;
-  function slots(focus = 0) { cur = Math.max(0, focus); draw('left'); }
-  function edit(slot, focusIdx = 0, holding = null) { cur = SLOTS.indexOf(slot); draw('right', focusIdx, holding); }
+  const ORD = ['STARTER', '2ND STRING', '3RD STRING'];
+  const blowSkip = ['K', 'P', 'LS', 'KR', 'PR', 'KOS', 'RLE', 'RRE', 'RDT'];
 
-  function draw(side = 'left', focusIdx = 0, holding = null) {
+  function draw(focusIdx = 0, holding = null) {
     screens.extraButtons = null;
     const slot = SLOTS[cur];
-    const left = SLOTS.map((sl, i) => {
-      const starter = byId.get(team.depth[sl]?.[0]);
-      const it = el(`div.dx-pos${i === cur ? '.on' : ''}${starter && out(starter) ? '.hurt' : ''}`, {},
-        el('b', { text: sl }), el('span', { text: starter ? `${starter.first[0]}. ${starter.last}` : '—' }), el('em', { text: starter ? String(slotRating(starter, sl)) : '' }));
-      it.onfocusitem = () => { if (i !== cur && !holding) { cur = i; queueMicrotask(() => draw('left')); } };
-      it.activate = () => draw('right', 0);
-      return it;
-    });
-    const list = team.depth[slot] || [];
-    const row = (p, rank, cls = '') => el(`div.dx-row${cls}${out(p) ? '.hurt' : ''}`, {},
-      el('span.dx-rank', { text: rank }), el('span.dx-name', { text: who(p) + hurt(p) }), el('span.dx-c', { text: p.pos }), el('span.dx-c', { text: String(p.age) }),
-      el('span.dx-c.ovr', { text: String(slotRating(p, slot)) }), fresh(p) || el('span'));
+    const rcols = ratingCols(OVERALL_WEIGHTS[slot] ? slot : DEPTH_SLOTS[slot][0]);
+    const list = (team.depth[slot] || []).filter((id) => byId.has(id));
+    const listed = new Set(list);
+    const others = eligibleForSlot(team, slot).filter((p) => !listed.has(p.id));
+    const hero = el('div.rh-host');
+    const show = (p, i) => { hero.innerHTML = ''; if (p) hero.append(playerHero(p, team, { depth: i < 0 ? 'NOT LISTED' : ORD[i] || `${i + 1}TH STRING` })); };
+    const cells = (p, rank) => [rank, `${p.first[0]}. ${p.last}${hurt(p)}`, p.pos, slotRating(p, slot), p.age, ...rcols.map((k) => p.ratings[k])]
+      .map((v, i) => el(`span.rt-c${i === 1 ? '.name' : ''}`, { text: String(v) }));
+    const mk = (p, rank, cls) => el(`div.rt-row.dx2${cls}${out(p) ? '.hurt' : ''}`, {}, cells(p, rank), energy ? fresh(p) : null);
     const depthRows = list.map((id, i) => {
       const p = byId.get(id);
-      const r = row(p, String(i + 1), holding === id ? '.holding' : '');
-      r.activate = () => draw('right', i, holding === id ? null : id); // A: pick up / put down
+      const r = mk(p, `${i + 1}.`, holding === id ? '.holding' : '');
+      r.activate = () => draw(i, holding === id ? null : id); // A: pick up / put down
       r.onfocusitem = () => {
+        show(p, i);
         // Moving the stick while holding a player carries him to the new spot.
-        if (holding && holding !== id) { placeInDepth(team, slot, holding, i); onChange(); queueMicrotask(() => draw('right', i, holding)); }
+        if (holding && holding !== id) { placeInDepth(team, slot, holding, i); onChange(); queueMicrotask(() => draw(i, holding)); }
       };
-      r.removePlayer = () => { removeFromDepth(team, slot, id); onChange(); draw('right', Math.min(i, team.depth[slot].length - 1)); };
-      r.navTo = { left: left[cur] };
+      r.removePlayer = () => { removeFromDepth(team, slot, id); onChange(); draw(Math.min(i, list.length - 2)); };
       return r;
     });
-    const avail = eligibleForSlot(team, slot).slice(0, 12).map((p) => {
-      const r = row(p, '+', '.avail');
-      r.activate = () => { placeInDepth(team, slot, p.id, team.depth[slot]?.length ?? 0); onChange(); draw('right', team.depth[slot].length - 1, p.id); };
-      r.navTo = { left: left[cur] };
+    const rest = others.map((p) => {
+      const r = mk(p, '--', '.dim');
+      r.onfocusitem = () => show(p, -1);
+      r.activate = () => { placeInDepth(team, slot, p.id, list.length); onChange(); draw(list.length, p.id); };
       return r;
     });
-    const right = [...depthRows, ...avail];
-    left[cur].navTo = { right: right[0] };
-    const starter = byId.get(list[0]);
-    const head = el('div.dx-row.dx-head', {}, el('span.dx-rank', { text: '#' }), el('span.dx-name', { text: 'PLAYER' }), el('span.dx-c', { text: 'POS' }),
-      el('span.dx-c', { text: 'AGE' }), el('span.dx-c.ovr', { text: 'OVR' }), el('span', { text: energy ? 'ENERGY' : '' }));
-    screens.frame('mono-screen dx-screen',
-      el('div.dx-top', {}, el('h1', { text: `${team.name} Depth Chart` }),
-        inGame ? el('div.dx-note', { text: 'Changes last for this game only. Players marked OUT are skipped automatically.' }) : null),
-      el('div.dx-main', {},
-        el('div.dx-left', {}, left),
-        el('div.dx-right', {}, starter ? playerHero(starter, team) : el('div.dx-empty', { text: SLOT_NAMES[slot] }),
-          el('div.dx-title', { text: `${SLOT_NAMES[slot]} (${slot})` }),
-          el('div.dx-table', {}, head, el('div.dx-h', { text: 'DEPTH ORDER' }), depthRows, avail.length ? el('div.dx-h', { text: 'AVAILABLE' }) : null, avail))),
+    const rows = [...depthRows, ...rest];
+    const head = el('div.rt-row.dx2.rt-head', {}, ['SLOT', 'PLAYER', 'POS', 'OVR', 'AGE', ...rcols.map((k) => CODE[k])].map((h, i) => el(`span.rt-c${i === 1 ? '.name' : ''}`, { text: h })),
+      energy ? el('span.rt-c', { text: 'ENERGY' }) : null);
+    const bench = BENCH.get(team);
+    screens.frame('mono-screen rt-screen dx2-screen', hero,
+      el('div.rt-filters', {},
+        el('div.rt-chip', { html: `${teams ? '<b class="btn LT">LT</b><b class="btn RT">RT</b> ' : ''}${(team.name || team.abbr).toUpperCase()}` }),
+        el('div.rt-chip', { html: `<b class="btn LB">LB</b><b class="btn RB">RB</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
+        el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : `${list.length} on the depth chart · ${others.length} more can play it` })),
+      el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
         ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'
-        : side === 'left'
-          ? `<span><b class="btn A">A</b> EDIT POSITION</span><span><b class="btn X">X</b> ${BENCH.get(team)?.mode === 1 ? 'WORST FIRST' : 'PLAY THE BACKUPS'}</span><span><b class="btn Y">Y</b> ${BENCH.get(team) ? 'STARTERS BACK IN' : 'BEST FIRST'}</span><span><b class="btn Menu">☰</b> REBUILD BEST FIRST</span><span><b class="btn B">B</b> DONE</span>`
-          : '<span><b class="btn A">A</b> PICK UP / ADD</span><span><b class="btn X">X</b> REMOVE</span><span>◀ POSITIONS</span><span><b class="btn B">B</b> BACK</span>' }));
-    const items = [...left, ...right];
-    const index = side === 'left' ? cur : left.length + Math.min(focusIdx, right.length - 1);
-    screens.nav.set(items, { spatial: true, index: Math.max(0, index),
-      onBack: () => (holding ? draw('right', focusIdx) : side === 'right' || screens.nav.index >= left.length ? draw('left') : (screens.extraButtons = null, onDone())) });
+        : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> POSITION</span><span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
+    const goSlot = (d) => { if (holding) return; cur = (cur + d + SLOTS.length) % SLOTS.length; draw(0); };
+    screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goSlot,
+      onBack: () => (holding ? draw(focusIdx) : (screens.extraButtons = null, onDone())) });
+    if (!rows.length) show(null);
     screens.extraButtons = (f) => {
-      const onLeft = screens.nav.index < left.length;
-      if (!onLeft) { if (f.pressed.X && !holding && depthRows.includes(screens.nav.current)) screens.nav.current.removePlayer(); return; }
-      if (f.pressed.Menu && !holding) {
-        // The whole chart rebuilt from the roster, best first at every spot (the owner's ask): hurt / practice-squad players left off.
-        screens.extraButtons = null;
-        confirmBox(`Rebuild the ${team.abbr || team.name} depth chart from the whole roster, best player first at every position? Your order is replaced.`, { yes: 'Rebuild', no: 'Cancel', title: 'Depth Chart' })
-          .then((yes) => {
-            if (yes) {
-              const fresh = buildDepthChart(team.roster.filter((p) => !p.practiceSquad && !p.injury?.ir && !out(p)));
-              for (const k of Object.keys(fresh)) team.depth[k] = fresh[k];
-              for (const p of team.roster) delete p.pinned;
-              BENCH.delete(team);
-              onChange();
-            }
-            draw('left');
-          });
-        return;
-      }
-      if (!f.pressed.X && !f.pressed.Y) return;
-      // Blowouts, position by position and only among the players already listed there (kickers and returners
-      // untouched). X once: the backups move up (A B C -> B C A); X again: worst first (C B A). Y puts the order from
-      // before the first X back (or, with nothing to undo, sorts each list best first).
-      const st = BENCH.get(team) || { mode: 0, snap: null };
-      if (f.pressed.X) {
-        if (!st.snap) st.snap = Object.fromEntries(SLOTS.map((sl) => [sl, [...(team.depth[sl] || [])]]));
-        st.mode = Math.min(2, st.mode + 1);
-        for (const sl of SLOTS) {
-          if (['K', 'P', 'LS', 'KR', 'PR', 'KOS', 'RLE', 'RRE', 'RDT'].includes(sl)) continue;
-          const base = st.snap[sl] || [];
-          team.depth[sl] = st.mode === 1 ? [...base.slice(1), ...base.slice(0, 1)] : [...base].reverse();
-        }
-        BENCH.set(team, st);
-      } else {
-        for (const sl of SLOTS) {
-          if (['K', 'P', 'LS', 'KR', 'PR', 'KOS', 'RLE', 'RRE', 'RDT'].includes(sl)) continue;
-          team.depth[sl] = st.snap ? [...(st.snap[sl] || [])]
-            : [...(team.depth[sl] || [])].filter((id) => byId.has(id)).sort((a, b) => slotRating(byId.get(b), sl) - slotRating(byId.get(a), sl));
-        }
-        BENCH.delete(team);
-      }
-      onChange();
-      draw('left');
+      if (holding) return;
+      if (f.pressed.X && depthRows.includes(screens.nav.current)) screens.nav.current.removePlayer();
+      else if (f.pressed.Y) {
+        // This position best first (hurt players last).
+        team.depth[slot] = [...list].sort((x, y) => (out(byId.get(x)) - out(byId.get(y))) || slotRating(byId.get(y), slot) - slotRating(byId.get(x), slot));
+        onChange(); draw(0);
+      } else if (teams && (f.pressed.LT || f.pressed.RT)) {
+        const n = teams.length, i = teams.indexOf(team);
+        depthChartScreen(screens, teams[(i + (f.pressed.RT ? 1 : -1) + n) % n], { ...opts, slot: cur });
+      } else if (f.pressed.Menu) wholeChart();
     };
   }
 
-  slots();
+  // Menu: the whole chart at once. Blowouts work only among the players already listed at each spot (kickers and returners
+  // untouched): the backups move up (A B C -> B C A), then worst first (C B A); "starters back in" puts the order from before back.
+  function wholeChart() {
+    const back = () => draw(screens.nav.index);
+    const st = BENCH.get(team) || { mode: 0, snap: null };
+    const blow = (mode) => {
+      if (!st.snap) st.snap = Object.fromEntries(SLOTS.map((sl) => [sl, [...(team.depth[sl] || [])]]));
+      st.mode = mode;
+      for (const sl of SLOTS) {
+        if (blowSkip.includes(sl)) continue;
+        const base = st.snap[sl] || [];
+        team.depth[sl] = mode === 1 ? [...base.slice(1), ...base.slice(0, 1)] : [...base].reverse();
+      }
+      BENCH.set(team, st); onChange(); draw(0);
+    };
+    actionsPanel(screens, `${team.abbr || team.name} depth chart`, [
+      ['Rebuild Best First', () => confirmBox(`Rebuild the ${team.abbr || team.name} depth chart from the whole roster, best player first at every position? Your order is replaced.`, { yes: 'Rebuild', no: 'Cancel', title: 'Depth Chart' })
+        .then((yes) => {
+          if (yes) {
+            // Hurt / practice-squad players left off (the owner's ask).
+            const fresh = buildDepthChart(team.roster.filter((p) => !p.practiceSquad && !p.injury?.ir && !out(p)));
+            for (const k of Object.keys(fresh)) team.depth[k] = fresh[k];
+            for (const p of team.roster) delete p.pinned;
+            BENCH.delete(team); onChange();
+          }
+          draw(0);
+        }), 'every position, from the whole roster'],
+      st.mode < 1 && ['Play the Backups', () => blow(1), 'backups move up everywhere (blowouts)'],
+      st.mode === 1 && ['Worst First', () => blow(2), 'every list turned upside down'],
+      st.snap && ['Starters Back In', () => {
+        for (const sl of SLOTS) if (!blowSkip.includes(sl)) team.depth[sl] = [...(st.snap[sl] || [])];
+        BENCH.delete(team); onChange(); draw(0);
+      }, 'the order from before'],
+    ], back);
+  }
+
+  cur = Math.max(0, SLOTS.indexOf(opts.slot ?? 'QB'));
+  if (typeof opts.slot === 'number') cur = opts.slot;
+  draw(0);
 }
 
 /**

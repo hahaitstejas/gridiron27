@@ -85,19 +85,20 @@ export class CameraRig {
         break;
       default: {
         if (phase === 'fg') {
-          // Dec 16 (the owner's reference clip): one high shot straight down the field behind the holder (the line in the upper
-          // part of the frame, the holder and kicker low), and once the kick is away the same camera only tilts up and zooms in
-          // to follow the ball to the posts. No cuts, no ride, no end-zone or behind-the-posts shots.
-          const cx = focus.x - dir * 27, cy = 18;
-          p.set(cx, cy, fz);
-          l.set(focus.x - dir * 4, 0, fz);
-          fov = 24;
+          // Dec 16 (the owner's full-screen reference clip, fitted to it: holder 70% down the frame, the line 57%, the posts in
+          // view at the top): 17 yds behind the holder, 8.25 up, 15 deg down, 50 deg lens. Once the kick is away the camera
+          // follows the ball down the field (no cuts) and comes down to stand 16 yds in front of the posts, looking up at them.
+          const gx = 60 * dir, c0 = focus.x - dir * 24;
+          let e2 = 0;
           if (focus.ball) {
-            const b = focus.ball, gx = 60 * dir, k = Math.max(0, Math.min(1, (b.x - focus.x) * dir / Math.max(10, (gx - focus.x) * dir)));
-            const e = Math.min(1, k * 1.6), e2 = e * e * (3 - 2 * e);
-            l.set(focus.x - dir * 4 + (b.x - focus.x + dir * 4) * e2, b.y * e2, fz + (b.z - fz) * e2);
-            fov = 24 - 6 * e2;
+            const bx = dir * Math.min(dir * focus.ball.x, 61);
+            const k = Math.max(0, Math.min(1, (bx - c0 - dir * 7) * dir / Math.max(10, (gx - c0 - dir * 7) * dir)));
+            const e = Math.min(1, k * 1.1); e2 = e * e * (3 - 2 * e);
           }
+          const cx = c0 + (gx - dir * 16 - c0) * e2, cy = 8.25 - 4.25 * e2, pitch = (15.2 - 16.1 * e2) * Math.PI / 180;
+          fov = 50.6 - 10.6 * e2;
+          p.set(cx, cy, fz * (1 - e2));
+          l.set(cx + dir * 10, cy - 10 * Math.tan(pitch), fz * (1 - e2) * 0.5);
           break;
         }
         if (phase === 'goalline') {

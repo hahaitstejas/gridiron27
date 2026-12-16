@@ -178,7 +178,7 @@ export class Hud {
       <div id="kickmeter" class="hidden"><svg class="km-arc" viewBox="-38 -150 316 172"><defs><linearGradient id="kmg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${JL + JRX}" y2="${-JRY - JV}"><stop offset="0" stop-color="#213d86"/><stop offset="0.42" stop-color="#22409a"/><stop offset="0.62" stop-color="#2a6ad4"/><stop offset="0.78" stop-color="#3796e6"/><stop offset="0.92" stop-color="#55c6dc"/><stop offset="1" stop-color="#76dcc8"/></linearGradient>
         <linearGradient id="kmglow" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8cff" stop-opacity="0"/><stop offset="0.42" stop-color="#4f98ff" stop-opacity="0.8"/><stop offset="0.5" stop-color="#4f98ff" stop-opacity="0"/><stop offset="0.58" stop-color="#4f98ff" stop-opacity="0.85"/><stop offset="1" stop-color="#3f8cff" stop-opacity="0"/></linearGradient></defs>
         <path class="km-track" d="M -2 0 H ${JL} A ${JRX} ${JRY} 0 0 0 ${JL + JRX} ${-JRY} V ${-JRY - JV - 2}"/><path class="km-fill" d="${J}" stroke="url(#kmg)"/><rect class="km-glow" x="0" y="${-JW / 2}" width="0" height="${JW}" fill="url(#kmglow)"/><path class="km-cap" d="${J}" pathLength="100"/>
-        <line class="km-start" x1="0" y1="0" x2="0" y2="0"/><line class="km-zone" x1="0" y1="0" x2="0" y2="0"/><g class="km-tri"><path class="t1" d="M -6 0 L 6 0 L 0 8 Z"/><path class="t2" d="M -6 0 L 6 0 L 0 -8 Z"/></g><line class="km-set" x1="0" y1="0" x2="0" y2="0"/><line class="km-needle" x1="0" y1="0" x2="0" y2="0"/>
+        <line class="km-start" x1="0" y1="0" x2="0" y2="0"/><line class="km-start km-100" x1="0" y1="0" x2="0" y2="0"/><line class="km-zone" x1="0" y1="0" x2="0" y2="0"/><g class="km-tri"><path class="t1" d="M -6 0 L 6 0 L 0 8 Z"/><path class="t2" d="M -6 0 L 6 0 L 0 -8 Z"/></g><line class="km-set" x1="0" y1="0" x2="0" y2="0"/><line class="km-needle" x1="0" y1="0" x2="0" y2="0"/>
         <g class="km-ptr"><path d="M 0 0 L 9 -6 L 9 6 Z"/><text x="12" y="6">100</text></g>
         <g class="km-btn"><circle r="12"/><text y="5" text-anchor="middle">A</text></g></svg><div class="km-label">KICK</div></div>
       <div id="help" class="hidden"></div>
@@ -1106,12 +1106,12 @@ export class Hud {
       const ph = meter.phase;
       const needle = ph === 'power' ? meter.value : ph === 'accuracy' ? meter.needle : ph === 'done' ? meter.accuracy + METER.accLine : -9;
       const nd = km.querySelector('.km-needle'), st = km.querySelector('.km-set'), ptr = km.querySelector('.km-ptr');
-      nd.style.display = ptr.style.display = needle > -1 ? '' : 'none';
-      if (needle > -1) {
-        setTick(nd, meterU(needle), JW / 2 + 2); setAt(ptr, meterU(needle), JW / 2 + 2);
-        const pp = jPt(meterU(needle)); ptr.firstChild.setAttribute('transform', `rotate(${Math.atan2(pp.tx, -pp.ty) * 180 / Math.PI})`);
-        ptr.querySelector('text').textContent = Math.round(Math.max(0, ph === 'power' ? needle : meter.power) * 100);
-      }
+      nd.style.display = needle > -1 ? '' : 'none';
+      if (needle > -1) setTick(nd, meterU(needle), JW / 2 + 2);
+      // the owner's clip: a fixed white "100" line just under the red cap = where to set full power
+      const u100 = meterU(METER.red - 0.004), pp = jPt(u100);
+      setTick(km.querySelector('.km-100'), u100, JW / 2); setAt(ptr, u100, JW / 2 + 2);
+      ptr.firstChild.setAttribute('transform', `rotate(${Math.atan2(pp.tx, -pp.ty) * 180 / Math.PI})`);
       st.style.display = ph === 'accuracy' || ph === 'done' ? '' : 'none';
       if (st.style.display === '') setTick(st, meterU(meter.power), JW / 2);
       km.classList.toggle('perfect', ph === 'done' && Math.abs(meter.accuracy) < 0.025); // P7: a press right on the line glows

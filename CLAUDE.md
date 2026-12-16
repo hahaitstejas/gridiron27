@@ -152,8 +152,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   kickoff-meter picture: `J` / `jPt` over an arc-length table `JLUT`: a fat band with a dark outline, a short flat run, a quarter-ellipse sweep
   into a short upright end with a thin red cap, navy -> blue -> teal; a white start line, the accuracy notch = a dark gap with white
   triangles and a blue glow, the needle a white line with a pointer and the power number outside and the green A button inside).
-  `METER` riseTime 0.6 s up, fallSpeed 2.03 = 0.6 s from the top back to the end (the owner's full-screen clip; less when power is set early). A fixed white line with "100" sits just under the red cap (`.km-100`, `.km-ptr`): where to set full power.
-  Red cap = overkick (Dec 16, the owner): power set at `METER.red` 0.976+ (or left to run out) sets `meter.over`; launchKick then shanks it:
+  `METER` riseTime 0.6 s up, fallSpeed 2.03 = 0.6 s from the top back to the end (the owner's full-screen clip; less when power is set early). A fixed white line with "100" (`.km-100`, `.km-ptr`) sits ~9% of the bar below the tip like the reference: where to set full power; past it the bar runs on to `METER.top` 1.116 (still full power, launchKick clamps to 1).
+  Red cap = overkick (Dec 16, the owner): power set at `METER.red` 1.084+ (or left to run out) sets `meter.over`; launchKick then shanks it:
   a kickoff flies out of bounds (ball at the 40), a punt goes 45-60% power and 17-31 deg off line, a field goal is aimed 2-5 yds outside an upright. tests/overkick.test.js.
   `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real
   flight of his full-power kick at that aim with the wind (`fgPreview` in kicking.js, same physics, no RNG) from the holder's spot until it

@@ -17,7 +17,9 @@ export const CROSSBAR = 3.33; // 10 ft
 // Press 1 starts the power bar rising, press 2 sets power, then the needle falls back; press 3
 // near the accuracy line sets accuracy. Error is how far from the line the third press was.
 export const METER = { riseTime: 0.6, fallSpeed: 2.03, // the owner: 0.6 s up, 0.6 s from the top back to the end (less when power is set early)
-  accLine: 0.08, floor: -0.22, red: 0.976 }; // red = where the bar's red cap starts (hud.js / style.css .km-cap, the last 2.4%)
+  accLine: 0.08, floor: -0.22, top: 1.116, red: 1.084 };
+// The owner's clip: the fixed 100 line (value 1) sits ~9% of the bar below the tip; past it the bar keeps going (still full power,
+// launchKick clamps to 1) to `top`; red = where the bar's red cap starts (hud.js / style.css .km-cap, the last 2.4%) = an overkick.
 
 export function newMeter() {
   return { phase: 'idle', t: 0, value: 0, power: 0, accuracy: 0, needle: 0 };
@@ -32,8 +34,8 @@ export function meterPress(m) {
 export function updateMeter(m, dt) {
   if (m.phase === 'power') {
     m.t += dt;
-    m.value = Math.min(1, m.t / METER.riseTime);
-    if (m.value >= 1) { m.power = 1; m.over = true; m.phase = 'accuracy'; m.t = 0; m.needle = 1; }
+    m.value = Math.min(METER.top, m.t / METER.riseTime);
+    if (m.value >= METER.top) { m.power = METER.top; m.over = true; m.phase = 'accuracy'; m.t = 0; m.needle = METER.top; }
   } else if (m.phase === 'accuracy') {
     m.t += dt;
     m.needle = m.power - m.t * METER.fallSpeed * (m.fall || 1); // an iced kicker's needle runs a little faster

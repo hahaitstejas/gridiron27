@@ -6,6 +6,7 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 import { getOffPlay, getDefPlay } from '../src/data/playbook.js';
 import { PlaySim } from '../src/sim/play.js';
 import { emptyFrame } from '../src/input/actions.js';
+import { METER } from '../src/sim/kicking.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
 
@@ -20,7 +21,7 @@ function kick(off, def, losX, seed, red) {
   for (let k = 0; k < 3000 && !sim.finished; k++) {
     for (const b in f.pressed) f.pressed[b] = false;
     const m = sim.meter;
-    if (m?.phase === 'power' && m.value >= (red ? 0.985 : 0.9)) f.pressed.A = true;
+    if (m?.phase === 'power' && m.value >= (red ? METER.red + 0.01 : 0.9)) f.pressed.A = true;
     if (m?.phase === 'accuracy' && m.needle <= 0.02) f.pressed.A = true;
     if ((m?.phase === 'idle' || m?.phase === undefined) && k % 30 === 0) f.pressed.A = true;
     sim.tick(STEP, f);

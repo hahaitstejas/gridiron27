@@ -38,7 +38,7 @@ function jPt(u) {
   const [x0, y0, d0] = JLUT[i - 1], [x1, y1, d1] = JLUT[i], L = d1 - d0 || 1, k = (d - d0) / L;
   return { x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k, tx: (x1 - x0) / L, ty: (y1 - y0) / L };
 }
-const meterU = (v) => (v - METER.floor) / (1 - METER.floor);
+const meterU = (v) => (v - METER.floor) / (METER.top - METER.floor);
 /** A line across the bar at u (half-length h). */
 function setTick(el, u, h) { const p = jPt(u); const nx = -p.ty, ny = p.tx; el.setAttribute('x1', p.x - nx * h); el.setAttribute('y1', p.y - ny * h); el.setAttribute('x2', p.x + nx * h); el.setAttribute('y2', p.y + ny * h); }
 /** Move a group to u, `off` across the bar (+ = the outside: right of the upright end, below the flat run). */
@@ -854,7 +854,7 @@ export class Hud {
       const two = session.twoPlayer; // 2 players on one screen: nothing here may tell the defense run / pass / fake
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
-      if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the top' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
+      if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
       else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; Left stick ◀▶: aim${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; ▲▼ punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : `<b class="btn A">A</b> Snap &nbsp; <b class="btn B">B</b> Switch player &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Hot route &nbsp; ${(sim.offPlay.type === 'pass' || two) && session.match.phase === 'scrimmage' ? `<b class="btn LT">LT</b> Protection${two ? '' : protTag(sim.offPlay)} &nbsp; ` : ''}${session.hardCounted || session.match.phase !== 'scrimmage' ? '' : '<b class="btn RB">RB</b> Fake snap &nbsp; '}<b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}<b class="btn view">View</b> Timeout`;
     } else if (pre && session.humanSide === 'defense') h = `${fgTag(session, sim)}<b class="btn B">B</b> Switch player &nbsp; ${sim.kickLook ? '' : `<b class="btn A">A</b> Hot route &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Coverage &nbsp; <b class="btn LT">LT</b> Global &nbsp; <b class="btn RB">RB</b> Keys &nbsp; <b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}`}${retTag(sim)}${sim.kickLook && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout${session.twoPlayer ? '' : coverageTag(session.defAdj)}`;
@@ -1108,8 +1108,8 @@ export class Hud {
       const nd = km.querySelector('.km-needle'), st = km.querySelector('.km-set'), ptr = km.querySelector('.km-ptr');
       nd.style.display = needle > -1 ? '' : 'none';
       if (needle > -1) setTick(nd, meterU(needle), JW / 2 + 2);
-      // the owner's clip: a fixed white "100" line just under the red cap = where to set full power
-      const u100 = meterU(METER.red - 0.004), pp = jPt(u100);
+      // the owner's clip: a fixed white "100" line ~9% of the bar below the tip = where to set full power
+      const u100 = meterU(1), pp = jPt(u100);
       setTick(km.querySelector('.km-100'), u100, JW / 2); setAt(ptr, u100, JW / 2 + 2);
       ptr.firstChild.setAttribute('transform', `rotate(${Math.atan2(pp.tx, -pp.ty) * 180 / Math.PI})`);
       st.style.display = ph === 'accuracy' || ph === 'done' ? '' : 'none';

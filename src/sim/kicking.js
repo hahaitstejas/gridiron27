@@ -17,7 +17,7 @@ export const CROSSBAR = 3.33; // 10 ft
 // Press 1 starts the power bar rising, press 2 sets power, then the needle falls back; press 3
 // near the accuracy line sets accuracy. Error is how far from the line the third press was.
 export const METER = { riseTime: 2.0, fallSpeed: 0.61, // the owner: 2 s up, 2 s from the top back to the end
-  accLine: 0.08, floor: -0.22 };
+  accLine: 0.08, floor: -0.22, red: 0.976 }; // red = where the bar's red cap starts (hud.js / style.css .km-cap, the last 2.4%)
 
 export function newMeter() {
   return { phase: 'idle', t: 0, value: 0, power: 0, accuracy: 0, needle: 0 };
@@ -25,7 +25,7 @@ export function newMeter() {
 
 export function meterPress(m) {
   if (m.phase === 'idle') { m.phase = 'power'; m.t = 0; m.value = 0; }
-  else if (m.phase === 'power') { m.power = m.value; m.phase = 'accuracy'; m.t = 0; m.needle = m.value; }
+  else if (m.phase === 'power') { m.power = m.value; m.over = m.value >= METER.red; m.phase = 'accuracy'; m.t = 0; m.needle = m.value; }
   else if (m.phase === 'accuracy') { m.accuracy = m.needle - METER.accLine; m.phase = 'done'; }
 }
 
@@ -289,7 +289,10 @@ export function launchKick(sim, kicker, params) {
   const style = type === 'punt' ? params.style || 'normal' : null;
   const spec = style === 'pooch' ? KICKS.pooch : KICKS[type];
   // A mis-timed meter press is a shank, not a dribbler that dies at the tee.
-  const power = clamp(params.power, type === 'fg' ? 0.05 : type === 'squib' ? 0.6 : 0.45, 1);
+  // Dec 16 (the owner): power in the red cap (or left to run out) = an overkick: a kickoff sails out of bounds (their ball at the 40),
+  // a punt is shanked short and sideways, a field goal is shanked wide.
+  const shank = !!params.over && type !== 'onside';
+  const power = shank && type === 'punt' ? 0.45 + sim.rng.next() * 0.15 : clamp(params.power, type === 'fg' ? 0.05 : type === 'squib' ? 0.6 : 0.45, 1);
   const kickKey = type === 'fg' ? 'fg' : type === 'punt' ? 'punt' : 'kickoff';
   const R = (type === 'onside' ? spec.range(kpw) : spec.range(kpw) * power) * (1 + 0.15 * sim.sl(kicker.team, kickKey + 'Power'));
   const theta = (spec.angle * Math.PI) / 180;
@@ -321,12 +324,17 @@ export function launchKick(sim, kicker, params) {
     }
   }
   let yaw = Math.atan2(az - sz, ax - sx);
+  const side = shank ? (sim.rng.next() < 0.5 ? -1 : 1) : 0;
+  if (shank && type === 'fg') yaw = Math.atan2(side * (GOALPOST_HALF_WIDTH + 2 + sim.rng.next() * 3) - sz, ax - sx);
+  else if (shank && type === 'punt') yaw += side * (0.3 + sim.rng.next() * 0.25);
+  else if (shank) yaw = Math.atan2(side * (HALF_WIDTH + 4) - sz, sim.dir * R * 0.8); // kickoff: out of bounds in the air
   // Accuracy: meter error (hook/slice) scaled by the kicker's accuracy, plus a little natural noise.
   // Real kickers miss: ~2.4 deg spread for an 85-accuracy CPU kicker (NFL: ~82% from 40-49, ~65-70% from 50+). A human's meter press replaces
   // most of that randomness with skill.
   const human = sim.humanTeam === sim.offIdx;
   const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (sim.kick?.badSnap ? 1.6 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
-  const errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise) + (params.over ? sim.rng.gauss(0, 5) : 0); // MG4: a meter left to run out over the top shanks
+  let errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise);
+  if (shank) errDeg = side * Math.abs(errDeg) * (type === 'fg' ? 1 : 0.3); // the miss only gets worse (+ deg is always toward +z)
   const errRad = (errDeg * Math.PI) / 180 * (sim.dir > 0 ? 1 : -1);
   // HF9: a field goal's miss is partly a hook / slice: 60% off the foot, the rest curves in over the flight (same end point).
   const curl = type === 'fg' ? 0.4 : 0;

@@ -153,6 +153,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   into a short upright end with a thin red cap, navy -> blue -> teal; a white start line, the accuracy notch = a dark gap with white
   triangles and a blue glow, the needle a white line with a pointer and the power number outside and the green A button inside).
   `METER` riseTime 2 s up, fallSpeed 0.61 = 2 s from the top back to the end (the owner).
+  Red cap = overkick (Dec 16, the owner): power set at `METER.red` 0.976+ (or left to run out) sets `meter.over`; launchKick then shanks it:
+  a kickoff flies out of bounds (ball at the 40), a punt goes 45-60% power and 17-31 deg off line, a field goal is aimed 2-5 yds outside an upright. tests/overkick.test.js.
   `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real
   flight of his full-power kick at that aim with the wind (`fgPreview` in kicking.js, same physics, no RNG) from the holder's spot until it
   crosses the goalpost plane or lands short, green = through, red = short / wide (LS; UPDATE 5.8: the old tall beam bloomed into a screen-wide glare; colors

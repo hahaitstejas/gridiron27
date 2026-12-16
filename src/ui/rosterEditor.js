@@ -84,7 +84,7 @@ export function rosterHub(ctx, focus = 0) {
 }
 
 /**
- * Manage Players: one table for the whole league or one team (LB/RB), filtered by position (LT/RT), sortable
+ * Manage Players: one table for the whole league or one team (LT; LB/RB step too), filtered by position (RT), sortable
  * (◀▶ column, X sort), with the focused player's header on top. A opens his actions (edit / trade / release).
  * ctx = { screens, teams, onBack, onChange, pickTeam, onTrade?, onRelease?, trading? }. ti = team index, -1 = all teams.
  */
@@ -122,8 +122,8 @@ export function rosterScreen(ctx, ti, focus = 0) {
   const teamLabel = ctx.fa ? (ti < 0 ? 'SIGN TO: PICK A TEAM' : `SIGN TO: ${teams[ti].name.toUpperCase()}`) : ti < 0 ? 'ALL TEAMS' : `${teams[ti].name.toUpperCase()}`;
   const count = ctx.fa ? `FREE AGENTS · ${list.length} players${ti >= 0 ? ` · ${teams[ti].abbr} has ${teams[ti].roster.length}` : ''}` : ti < 0 ? `${list.length} players` : `${teams[ti].roster.length} players · avg OVR ${Math.round(teams[ti].roster.reduce((a, p) => a + p.ovr, 0) / Math.max(1, teams[ti].roster.length))}`;
   screens.frame('mono-screen rt-screen', hero,
-    el('div.rt-filters', {}, el('div.rt-chip', { html: `<b class="btn LB">LB</b><b class="btn RB">RB</b> ${teamLabel}` }),
-      el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${v.pos === 'ALL' ? 'ALL POSITIONS' : v.pos}` }),
+    el('div.rt-filters', {}, el('div.rt-chip', { html: `<b class="btn LT">LT</b> ${teamLabel}` }),
+      el('div.rt-chip', { html: `<b class="btn RT">RT</b> ${v.pos === 'ALL' ? 'ALL POSITIONS' : v.pos}` }),
       el('div.rt-count', { text: ctx.trading ? `TRADE PLAYERS · ${count}` : count })),
     el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: ctx.fa ? 'No free agents. Add a [FREE_AGENTS] part to league.csv (Spreadsheets), or release players: they land here.' : 'No players.' }))),
     el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${ctx.trading ? 'TRADE' : 'ACTIONS'}</span><span>◀▶ COLUMN</span><span><b class="btn X">X</b> SORT</span>${ti >= 0 && !ctx.fa ? '<span><b class="btn Y">Y</b> CREATE PLAYER</span>' : ''}<span><b class="btn B">B</b> BACK</span>` }));
@@ -137,33 +137,38 @@ export function rosterScreen(ctx, ti, focus = 0) {
     } else if (f.pressed.Y && ti >= 0 && !ctx.fa) newPlayer(ctx, ti);
     posTrigger(f);
   };
-  // Positions on the triggers: a tap steps one (LT back, RT forward); holding one opens the list right there —
+  // LT = team, RT = position (the owner's call): a tap steps to the next one; holding opens that list right there —
   // ▲▼ to pick, let go (or A) to jump to it.
+  const teamOpts = [-1, ...order];
+  const lists = {
+    LT: { cls: '.lt', opts: teamOpts, cur: () => ti, label: (o) => (o < 0 ? (ctx.fa ? 'PICK A TEAM' : 'ALL TEAMS') : teams[o].name.toUpperCase()), go: (o) => rosterScreen(ctx, o) },
+    RT: { opts: POS_FILTERS, cur: () => v.pos, label: (o) => (o === 'ALL' ? 'ALL POSITIONS' : o), go: (o) => { v.pos = o; v.focus = 0; rosterScreen(ctx, ti); } },
+  };
   const posTrigger = (f) => {
     const now = performance.now();
-    if (f.pressed.LT || f.pressed.RT) { v.trig = { at: now, d: f.pressed.RT ? 1 : -1, list: null }; return; }
+    if (f.pressed.LT || f.pressed.RT) { v.trig = { at: now, k: f.pressed.LT ? 'LT' : 'RT', list: null }; return; }
     const t = v.trig;
     if (!t) return;
-    const held = f.down.LT || f.down.RT || (f.lt || 0) > 0.4 || (f.rt || 0) > 0.4;
-    if (held && !t.list && now - t.at > 320) t.list = openPosList();
+    const held = t.k === 'LT' ? f.down.LT || (f.lt || 0) > 0.4 : f.down.RT || (f.rt || 0) > 0.4;
+    if (held && !t.list && now - t.at > 320) t.list = openList(lists[t.k]);
     if (!held) {
       v.trig = null;
-      if (t.list) { const pos = t.list.pick(); if (pos) { v.pos = pos; v.focus = 0; } rosterScreen(ctx, ti); return; }
-      const i = POS_FILTERS.indexOf(v.pos);
-      v.pos = POS_FILTERS[(i + t.d + POS_FILTERS.length) % POS_FILTERS.length];
-      v.focus = 0; rosterScreen(ctx, ti);
+      const L = lists[t.k];
+      if (t.list) { const o = t.list.pick(); if (o !== undefined) L.go(o); else rosterScreen(ctx, ti); return; }
+      const i = L.opts.indexOf(L.cur());
+      L.go(L.opts[(i + 1) % L.opts.length]);
     }
   };
-  const openPosList = () => {
-    const items = POS_FILTERS.map((pos) => {
-      const it = el(`div.rx-pos${pos === v.pos ? '.on' : ''}`, { text: pos === 'ALL' ? 'ALL POSITIONS' : pos });
-      it.pos = pos;
-      it.activate = () => { v.pos = pos; v.focus = 0; v.trig = null; rosterScreen(ctx, ti); };
+  const openList = (L) => {
+    const items = L.opts.map((o) => {
+      const it = el(`div.rx-pos${o === L.cur() ? '.on' : ''}`, { text: L.label(o) });
+      it.opt = o;
+      it.activate = () => { v.trig = null; L.go(o); };
       return it;
     });
-    screens.root.append(el('div.rx-poslist', {}, items));
-    screens.nav.set(items, { columns: 1, index: Math.max(0, POS_FILTERS.indexOf(v.pos)), onBack: () => { v.trig = null; rosterScreen(ctx, ti); } });
-    return { pick: () => screens.nav.current?.pos };
+    screens.root.append(el(`div.rx-poslist${L.cls || ''}`, {}, items));
+    screens.nav.set(items, { columns: 1, index: Math.max(0, L.opts.indexOf(L.cur())), onBack: () => { v.trig = null; rosterScreen(ctx, ti); } });
+    return { pick: () => screens.nav.current?.opt };
   };
 }
 

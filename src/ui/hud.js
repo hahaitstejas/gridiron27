@@ -797,7 +797,7 @@ export class Hud {
     if (this.driveT > 0 && (this.driveT -= dt) <= 0) dc.classList.add('hidden');
     // Milestone watch over the scorebug: at the line on every fourth play (6 s), never with a kick or in practice.
     const ms = this.$('milestone');
-    const msOn = session.state === 'presnap' && sim?.state === 'presnap' && !sim.isKick && !session.practice && !playcallOpen
+    const msOn = session.state === 'presnap' && sim?.state === 'presnap' && !sim.kickLook && !session.practice && !playcallOpen
       && (m.playLog?.length || 0) >= 8 && m.playLog.length % 4 === 2 && performance.now() - (this._bugSince || 0) < 6000;
     const mi = msOn ? milestone(m) : null;
     ms.classList.toggle('hidden', !mi);
@@ -840,12 +840,12 @@ export class Hud {
       h = `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.slot}) &nbsp; the CPU calls and snaps &nbsp; <b class="btn view">View</b> Timeout`;
     } else if (pre && session.humanSide === 'offense') {
       const two = session.twoPlayer; // 2 players on one screen: nothing here may tell the defense run / pass / fake
-      const kickLook = sim.isKick || (two && sim.offPlay.fake);
+      const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the top' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
       else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; Left stick ◀▶: aim${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; ▲▼ punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : `<b class="btn A">A</b> Snap &nbsp; <b class="btn B">B</b> Switch player &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Hot route &nbsp; ${(sim.offPlay.type === 'pass' || two) && session.match.phase === 'scrimmage' ? `<b class="btn LT">LT</b> Protection${two ? '' : protTag(sim.offPlay)} &nbsp; ` : ''}${session.hardCounted || session.match.phase !== 'scrimmage' ? '' : '<b class="btn RB">RB</b> Fake snap &nbsp; '}<b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}<b class="btn view">View</b> Timeout`;
-    } else if (pre && session.humanSide === 'defense') h = `${fgTag(session, sim)}<b class="btn B">B</b> Switch player &nbsp; ${sim.isKick ? '' : `<b class="btn A">A</b> Hot route &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Coverage &nbsp; <b class="btn LT">LT</b> Global &nbsp; <b class="btn RB">RB</b> Keys &nbsp; <b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}`}${retTag(sim)}${sim.isKick && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout${session.twoPlayer ? '' : coverageTag(session.defAdj)}`;
+    } else if (pre && session.humanSide === 'defense') h = `${fgTag(session, sim)}<b class="btn B">B</b> Switch player &nbsp; ${sim.kickLook ? '' : `<b class="btn A">A</b> Hot route &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Coverage &nbsp; <b class="btn LT">LT</b> Global &nbsp; <b class="btn RB">RB</b> Keys &nbsp; <b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}`}${retTag(sim)}${sim.kickLook && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout${session.twoPlayer ? '' : coverageTag(session.defAdj)}`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
     else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
     else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
@@ -1027,7 +1027,7 @@ export class Hud {
     // look like passes); the buttons are the same ones a pass play gives (sim.computeIcons, 2P).
     const qbHas = sim && sim.ball.carrier >= 0 && sim.players[sim.ball.carrier]?.slot === 'QB' && sim.ball.state === 'held';
     const two = session.twoPlayer && sim && !sim.isKick && !sim.offPlay.fake && (sim.state === 'presnap' || (sim.offPlay.type !== 'pass' && qbHas && sim.t < 2.5));
-    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && sim.offPlay.type === 'pass')) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
+    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && sim.offPlay.type === 'pass' && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
     if (two && (!sim._allIcons || sim._allIconsKey !== sim.offPlay)) { sim._allIcons = sim.iconMap(true); sim._allIconsKey = sim.offPlay; }
     const iconSet = two ? sim._allIcons : sim?.icons;
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).
@@ -1073,12 +1073,11 @@ export class Hud {
     // Kick meter.
     const km = this.$('kickmeter');
     const meter = sim?.meter;
-    const fakeMeter = !meter && sim?.fakeLook && !playcallOpen; // 2P: a fake shows the meter at rest, like the kick
-    const showMeter = (meter && sim.isKick && (sim.state === 'presnap' || !sim.kick?.launched) && !playcallOpen) || fakeMeter;
+    const showMeter = meter && sim.kickLook && (sim.state === 'presnap' || !sim.kick?.launched) && !playcallOpen;
     km.classList.toggle('hidden', !showMeter);
     if (showMeter) {
       // On the turf just right of the ball (the holder's spot / the tee / the punter), like the reference; else the right side.
-      const kp = sim.offPlay.type === 'punt' ? sim.players.find((p) => p.team === sim.offIdx && p.slot === 'P') : null;
+      const kp = sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? sim.players.find((p) => p.team === sim.offIdx && p.slot === 'P') : null;
       const fgSpot = sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? { x: sim.losX - sim.dir * 7, z: sim.ballZ } : null; // the holder's spot (before the snap the ball is at the center)
       const at = kp || fgSpot || sim.ball;
       const sp = at && renderer.project(at.x, 0, at.z);
@@ -1087,8 +1086,8 @@ export class Hud {
       if (near) { km.style.left = `${Math.round(sp.x + 32 - 24)}px`; km.style.top = `${Math.round(sp.y + 4 - 124)}px`; } else { km.style.left = ''; km.style.top = ''; }
       setTick(km.querySelector('.km-zone'), meterU(METER.accLine), 15);
       setTick(km.querySelector('.km-top'), 0.955, 15);
-      const ph = fakeMeter ? 'idle' : meter.phase;
-      const needle = fakeMeter ? -9 : ph === 'power' ? meter.value : ph === 'accuracy' ? meter.needle : ph === 'done' ? meter.accuracy + METER.accLine : -9;
+      const ph = meter.phase;
+      const needle = ph === 'power' ? meter.value : ph === 'accuracy' ? meter.needle : ph === 'done' ? meter.accuracy + METER.accLine : -9;
       const nd = km.querySelector('.km-needle'), st = km.querySelector('.km-set');
       nd.style.display = needle > -1 ? '' : 'none';
       if (needle > -1) setTick(nd, meterU(needle), 17);
@@ -1100,7 +1099,7 @@ export class Hud {
       btn.style.display = ph === 'done' ? 'none' : '';
       setAt(btn, ph === 'power' ? 1 : ph === 'accuracy' ? meterU(METER.accLine) : 0);
       const fgYds = `FG ${Math.ceil(Math.abs(60 * sim.dir - sim.losX) + 7 - 1e-6)} yd`;
-      km.querySelector('.km-label').textContent = fakeMeter ? (sim.offPlay.fake === 'fg' ? fgYds : 'PUNT') : sim.offPlay.type === 'fg' ? fgYds : sim.offPlay.name.toUpperCase();
+      km.querySelector('.km-label').textContent = sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? fgYds : sim.offPlay.fake ? 'PUNT' : sim.offPlay.name.toUpperCase();
     }
     // FPS
     this.fpsAcc += frameMs; this.fpsN++;
@@ -1266,8 +1265,8 @@ function coverageTag(adj) {
 /** "53-yard attempt" before a field goal (whole yards, rounded up). */
 /** Receiving a kickoff / punt: the return call buttons and what's called now. */
 function retTag(sim) {
-  if (!sim.isKick || sim.offPlay.type === 'fg') return '';
-  if (sim.offPlay.type === 'punt') {
+  if (!sim.kickLook || sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg') return '';
+  if (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') {
     const s = sim.returnScheme || 'return';
     const b = (btn, key, label) => `<b class="btn ${btn}">${btn}</b> ${s === key ? `<u>${label}</u>` : label}`;
     return `${b('X', 'block', 'Block')} &nbsp; ${b('Y', 'return', 'Return')} &nbsp; ${b('B', 'safe', 'Safe')} &nbsp; `;

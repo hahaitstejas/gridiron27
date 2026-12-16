@@ -138,6 +138,7 @@ export class PlaySim {
       p.facing = p.pfacing = p.side === 'O' ? oFace : oFace + Math.PI;
       p.px = p.x; p.pz = p.z;
       p.alignX = p.x; p.alignZ = p.z;
+      p.lookSlot = p.team === this.offIdx ? FAKE_LOOK[this.offPlay.fake]?.[p.slot] : undefined; // a fake's men stand like the kick's
       p.anim = stanceFor(p);
     }
     const c = this.bySlot(this.offIdx, 'C');
@@ -197,8 +198,14 @@ export class PlaySim {
         // Field goals: you're the edge rusher coming off the end of the line (B8), diving (X) across the kick.
         this.controlledId = (this.bySlot(this.defIdx, 'KR') || this.bySlot(this.defIdx, 'PR') || this.bySlot(this.defIdx, 'B8') || this.bySlot(this.defIdx, 'B9') || this.defense()[0]).id;
       }
-    } else if (this.humanTeam === this.offIdx) this.controlledId = this.bySlot(this.offIdx, 'QB')?.id ?? -1;
-    else if (this.humanTeam === this.defIdx) this.controlledId = this.defaultDefender();
+    } else if (this.humanTeam === this.offIdx) {
+      this.controlledId = this.bySlot(this.offIdx, 'QB')?.id ?? -1;
+      // A fake punt / field goal (the owner, Dec 16): the same kick meter at the line and the ring on the kicker, so nothing gives it
+      // away; the meter only times the snap (session.snap hands the human the QB).
+      if (this.offPlay.fake) { this.meter = newMeter(); this.kickAim = 0; this.controlledId = this.bySlot(this.offIdx, this.offPlay.fake === 'punt' ? 'P' : 'K')?.id ?? this.controlledId; }
+    } else if (this.humanTeam === this.defIdx && this.offPlay.fake) {
+      this.controlledId = (this.bySlot(this.defIdx, 'PR') || this.bySlot(this.defIdx, 'B8') || this.bySlot(this.defIdx, 'B9') || this.defense()[0]).id;
+    } else if (this.humanTeam === this.defIdx) this.controlledId = this.defaultDefender();
   }
 
   place(formation, teamIdx, side) {
@@ -399,7 +406,7 @@ export class PlaySim {
    * He stays on the defense's side of the neutral zone and inside the field; his new spot becomes his alignment.
    */
   presnapMove(input, dt) {
-    if (!input || this.isKick) return;
+    if (!input || this.kickLook) return;
     for (const t of this.humanTeams) {
       if (t === this.offIdx) continue;
       const f = input.perTeam ? input[t] : t === this.humanTeam ? input : null;
@@ -430,11 +437,11 @@ export class PlaySim {
    * with up / down: Normal → Coffin corner (out of bounds deep in their end) → Pooch (high, short, lands soft).
    */
   presnapKickAim(input, dt) {
-    if (!this.isKick || !this.meter || !input) return;
+    if (!this.kickLook || !this.meter || !input) return;
     const f = input.perTeam ? input[this.offIdx] : this.humanTeam === this.offIdx ? input : null;
     if (!f) return;
     this.kickAim = clamp(this.kickAim + (f.lx || 0) * dt * 1.2 * (this.camDir > 0 ? 1 : -1), -1, 1);
-    if (this.offPlay.type === 'punt') {
+    if (this.offPlay.type === 'punt' || this.offPlay.fake === 'punt') {
       const styles = ['normal', 'coffin', 'pooch'];
       const k = styles.indexOf(this.kickStyle || 'normal');
       const step = f.pressed?.Up || f.flick?.up ? 1 : f.pressed?.Down || f.flick?.down ? -1 : 0;
@@ -510,11 +517,15 @@ export class PlaySim {
     alignMan(this, dt);
   }
 
+  /** A kick, or a fake punt / FG before the snap: it looks and plays like the kick until then (the owner, Dec 16). */
+  get kickLook() { return this.isKick || (!!this.offPlay.fake && this.state === 'presnap'); }
+
   // ---- snap ----
   snap() {
     if (this.state !== 'presnap') return;
     this.state = 'live';
     this.t = 0;
+    if (this.offPlay.fake) this.meter = null; // the fake's meter only timed the snap
     if (this.isKick) {
       setupSpecialSnap(this);
       if (this.meter && this.meter.phase === 'idle') this.meter.phase = 'power'; // the snap press starts the meter
@@ -1300,10 +1311,14 @@ export class PlaySim {
   get finished() { return this.state === 'dead' && this.deadT > 1.6; }
 }
 
+// Fake punt / FG spots -> the real kick formation's spot in the same place (special.json punt_fake / fg_fake vs punt / field_goal).
+const FAKE_LOOK = { punt: { Y: 'LW', H: 'RW', X: 'GL', Z: 'GR', QB: 'PP' }, fg: { Y: 'LE', Z: 'RE', H: 'LW', F: 'RW', QB: 'H' } };
+
 function stanceFor(p) {
-  if (['K', 'P', 'H', 'KR', 'KR2', 'PR'].includes(p.slot)) return 'stance2';
-  if (p.slot === 'QB') return 'stance_qb';
-  if (['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'RE', 'LDT', 'RDT', 'DT', 'NT'].includes(p.slot)) return 'stance3';
+  const slot = p.lookSlot || p.slot;
+  if (['K', 'P', 'H', 'KR', 'KR2', 'PR'].includes(slot)) return 'stance2';
+  if (slot === 'QB') return 'stance_qb';
+  if (['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'RE', 'LDT', 'RDT', 'DT', 'NT'].includes(slot)) return 'stance3';
   return 'stance2';
 }
 

@@ -716,6 +716,10 @@ default behind your player = rig mode `follow` for non-QBs; a defender's stick i
 - Fakes (`special.json`, `fake: 'punt'|'fg'`, formations `punt_fake` / `fg_fake`): scrimmage plays the defense reads as a
   kick (`defenseForSpecial`); unassigned special-teams defenders rush up front / zone behind (`fakeKickAssign`). Hidden
   from the normal lists (`isScrimmagePlay`), offered in the 4th-down Special Teams tab; the CPU fakes ~3% on 4th & short.
+  No tells (Dec 16, the owner): `sim.kickLook` (= isKick, or a fake before the snap) drives everything a kick shows at the line:
+  a human runs the kick meter with the K / P controlled and the FG / punt aim (ring, arc, panel, camera, kick stances via `FAKE_LOOK` →
+  `p.lookSlot`: the fake FG's holder kneels); the snap drops the meter and hands him the QB. `fakeLook` is on in every game, receiver
+  icons stay hidden. tests/fakeKick.test.js.
 - Pass rush (user DL/edge engaged with a blocker): `RUSH_MOVES` in blocking.js — A / RS↑ bull rush (strength; drives
   the blocker back, may shed), X swim, Y spin, RS↓ rip (pass rush / agility); odds from the rating contest, get-off
   bonus, double teams hurt; fail = lost ground and a longer cooldown. Holding the stick gives a little leverage.
@@ -778,7 +782,8 @@ navy gradients, filled panels with no outlines, the focused item white; team col
   the board (# / GRADE / NEED fit from `needs()`), the wall of picks so far, a pick strip (THE PICKS), your roster needs.
 - UPDATE 3.2 (the user's reference screenshots, black / white): Edit League and Rosters are tile hubs (`rx-tile`: title top-left,
   big line icon bottom-right; `rosterHub` in rosterEditor.js: Manage Players, Create Player, Order Depth Chart, Trade Players,
-  Spreadsheets). Manage Players (`rosterScreen`, ti -1 = all teams) is one sortable table (LB/RB team, LT/RT position, ◀▶ column,
+  Spreadsheets). Manage Players (`rosterScreen`, ti -1 = all teams) is one sortable table (LT team, RT position: a tap steps to the next, holding opens
+  that list (`.rx-poslist`, `.lt` under the team chip); LB/RB still step teams; ◀▶ column,
   X sort; rating columns = SPD STR AGI ACC AWR + the position's `OVERALL_WEIGHTS` keys) under the focused player's header
   (`playerHero`: team-colored photo panel, first name thin / last name bold, bio, traits); A = Actions panel (Edit / Trade /
   Release). Player card (`playerCard`) = header + LB/RB tabs Player Info / Ratings (attribute tiles with bars) / Appearance.

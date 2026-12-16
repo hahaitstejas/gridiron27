@@ -67,7 +67,7 @@ export class KickAim {
   update(sim, t) {
     const type = sim?.offPlay?.type;
     const fgLook = type === 'fg' || sim?.offPlay?.fake === 'fg';
-    const aiming = !!sim && ((sim.meter && sim.isKick && !(sim.kick && sim.kick.launched)) || !!sim.fakeLook);
+    const aiming = !!sim && sim.meter && sim.kickLook && !(sim.kick && sim.kick.launched);
     const zoneOn = !!sim && type === 'kickoff' && sim.offPlay.kick !== 'onside' && (sim.humanTeams?.length || sim.humanTeam != null)
       && sim.state !== 'dead' && sim.state !== 'finished' && (!sim.kick?.launched || sim.ball.state === 'kick');
     this.group.visible = aiming || zoneOn;

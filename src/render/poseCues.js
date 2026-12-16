@@ -153,7 +153,7 @@ export function eventCues(pose, p, sim, time) {
   }
 }
 export function qbCues2(pose, p, sim, time) {
-  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || !ONFIELD || sim.isKick) return;
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || !ONFIELD || sim.kickLook) return;
   const b = sim.ball, live = sim.state === 'live';
   if (live && p.slot === 'QB' && p.team === sim.offIdx && b) {
     const st = cueState(p, time);
@@ -202,7 +202,7 @@ function lookAt(pose, p, q, k, max = 0.7) { // turn the head toward q (same sign
   pose.headYaw = (pose.headYaw || 0) + Math.max(-max, Math.min(max, rel * 0.6)) * k;
 }
 export function lineCues(pose, p, sim, time) {
-  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.isKick || !ONFIELD) return;
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.kickLook || !ONFIELD) return;
   const st = LC.get(p) || (LC.set(p, {}), LC.get(p));
   const eg = p.engagement;
   // AE2: a man in motion crosses a lineman's spot: the lineman glances over, rises a touch, then sets again (~0.8 s)
@@ -248,7 +248,7 @@ export function lineCues(pose, p, sim, time) {
 // AO (render only, plan AO): linemen II, over the live pose before the planted-feet IK.
 const pulse = (t, a, b) => Math.sin(Math.PI * Math.max(0, Math.min(1, (t - a) / (b - a)))); // 0 outside a..b, 1 mid
 export function lineCues2(pose, p, sim, time) {
-  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.isKick || !ONFIELD || !LINE_SLOTS.has(p.slot)) return;
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.kickLook || !ONFIELD || !LINE_SLOTS.has(p.slot)) return;
   const live = sim.state === 'live', pre = sim.state === 'presnap', off = p.side === 'O', t = sim.t || 0;
   const sp = Math.hypot(p.vx || 0, p.vz || 0), pass = sim.offPlay?.type === 'pass';
   // AO1: in the stance the weight settles now and then: a slow rock onto the hand, hips a touch higher, then back
@@ -998,7 +998,7 @@ const bodyLoc = (p, q) => { const dx = q.x - p.x, dz = q.z - p.z, f = p.facing |
 // BH6-BH10 / CI1 / CI8 (render only): small idle life over the live pose, between plays and at the line.
 const PCS = new Map(); // player id -> { f: facing last frame, t: clock then, turn: how much he is turning, hurt: limp seed }
 export function polishCues(pose, p, sim, time) {
-  if (!sim?.players || p.state !== 'active' || !ONFIELD || p.coach || sim.isKick) return;
+  if (!sim?.players || p.state !== 'active' || !ONFIELD || p.coach || sim.kickLook) return;
   const a = p.anim, id = p.id ?? 0, live = sim.state === 'live', pre = sim.state === 'presnap';
   const st = PCS.get(id) || { f: p.facing, t: time, turn: 0 }; PCS.set(id, st);
   const dt = time - st.t; st.t = time;
@@ -1058,7 +1058,7 @@ export function polishCues(pose, p, sim, time) {
 }
 
 export function defCues3(pose, p, sim, time) {
-  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.isKick || !ONFIELD || BRACE_NO.has(p.anim)) return;
+  if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.kickLook || !ONFIELD || BRACE_NO.has(p.anim)) return;
   const pre = sim.state === 'presnap', live = sim.state === 'live', dfn = p.team !== sim.offIdx, t = sim.t || 0, b = sim.ball;
   if (dfn && pre && LB_SLOTS.has(p.slot) && p.anim !== 'walk_hips') { // BC1: a backer points to the strong side (the tight end's), a beat at a time
     const te = sim.players.find((q) => q.team === sim.offIdx && q.state === 'active' && (q.slot === 'Y' || q.slot === 'TE'));

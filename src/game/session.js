@@ -800,7 +800,7 @@ export class GameSession {
   cpuAudible() {
     const sim = this.sim, adj = this.defAdj, m = this.match;
     const show = adj?.show;
-    if (!sim || sim.isKick || m.phase !== 'scrimmage' || this.audibled) return;
+    if (!sim || sim.kickLook || m.phase !== 'scrimmage' || this.audibled) return;
     // JH2: a pass call on an early down vs a light box (6 or fewer within 4.5 yds of the ball, 7 deep) checks to a run sometimes.
     // KH8: and a run into 8 or more in the box checks to a quick pass (not in short yardage)
     const run = sim.offPlay.type === 'run' && m.toGo > 2;
@@ -832,7 +832,7 @@ export class GameSession {
 
   /** Seconds until a CPU offense snaps (read by the renderer for the QB's cadence gestures); null if a human snaps it. */
   cpuSnapIn() {
-    if (this.state !== 'presnap' || !this.sim || this.sim.isKick || this.calls(this.offTeam)) return null;
+    if (this.state !== 'presnap' || !this.sim || this.sim.kickLook || this.calls(this.offTeam)) return null;
     const at = this.fast ? 0 : this.humanTeam !== null ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2;
     return at - this.presnapT;
   }
@@ -965,7 +965,7 @@ export class GameSession {
       // Hold both triggers = timeout (same as View).
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && bothTriggers(f) && this.calls(team) && this.callTimeout(team)) return;
       for (const [team, f] of [[off, offIn], [def, defIn]]) {
-        if (!f || sim.isKick || !this.calls(team)) continue;
+        if (!f || sim.kickLook || !this.calls(team)) continue;
         const scrim = this.match.phase === 'scrimmage';
         // The owner's layout. Offense: X audible, Y hot route, LT protection, LB custom adjustments, RS click pre-play menu.
         // Defense: X audible, Y coverage audibles, A hot route, LT global coverage, RB keys, LB custom adjustments, RS pre-play.
@@ -989,8 +989,8 @@ export class GameSession {
       }
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f?.pressed.View) this.callTimeout(team);
       // Receiving a kick: pick the return.
-      if (sim.isKick && sim.offPlay.type !== 'fg' && defIn && this.calls(def)) {
-        const kt = sim.offPlay.type, cam = sim.camDir;
+      if (sim.kickLook && sim.offPlay.type !== 'fg' && sim.offPlay.fake !== 'fg' && defIn && this.calls(def)) {
+        const kt = sim.offPlay.fake ? 'punt' : sim.offPlay.type, cam = sim.camDir;
         let call = null;
         if (kt === 'kickoff' && sim.offPlay.kick !== 'onside') call = defIn.pressed.X ? { returnSide: -cam, label: 'Return left' } : defIn.pressed.B ? { returnSide: cam, label: 'Return right' } : defIn.pressed.Y ? { returnSide: 0, label: 'Return middle' } : null;
         else if (kt === 'punt') call = defIn.pressed.X ? { returnScheme: 'block', label: 'Punt block' } : defIn.pressed.B ? { returnScheme: 'safe', label: 'Safe (stop the fake)' } : defIn.pressed.Y ? { returnScheme: 'return', label: 'Punt return' } : null;
@@ -1001,10 +1001,10 @@ export class GameSession {
           this.emit('audible', { label, play: 'Return', side: 'defense' });
         }
       }
-      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.isKick) this.presnapControls(team, f, dt);
+      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.kickLook) this.presnapControls(team, f, dt);
       // holdSnap (main.js): a camera cut-away is still on screen (a face close-up, the huddle push-in...): nobody snaps into it.
       const hold = !!this.holdSnap && !this.fast;
-      const lineup = hold ? Infinity : this.fast || sim.isKick ? 0 : LINEUP_T; // players still running to the line: wait for them
+      const lineup = hold ? Infinity : this.fast || sim.kickLook ? 0 : LINEUP_T; // players still running to the line: wait for them
       if (this.quickSpike && this.presnapT >= Math.min(lineup, 1.8) && this.calls(off)) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
@@ -1014,15 +1014,15 @@ export class GameSession {
       }
       // A human kick (the user's reference video): the meter runs at the line: A starts the needle up, A sets the power, A sets
       // the accuracy on the way back down, and that last press (or the needle running out) snaps the ball; the kick follows.
-      if (sim.isKick && sim.meter && this.calls(off) && this.isHuman(off)) {
+      if (sim.kickLook && sim.meter && this.calls(off) && this.isHuman(off)) {
         const m = sim.meter;
         if (offIn?.pressed.A && !(hold && m.phase === 'idle')) { if (m.phase === 'idle') { m.phase = 'power'; m.t = 0; m.value = 0; } else meterPress(m); }
         if (m.phase === 'power' || m.phase === 'accuracy') updateMeter(m, dt);
         if (m.phase === 'done') { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       } else if (offIn?.pressed.A && this.presnapT >= lineup && this.calls(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
-      if (defIn?.pressed.B && sim.isKick === false && this.lock === null) sim.withHuman(def, () => cyclePresnapDefender(sim));
+      if (defIn?.pressed.B && !sim.kickLook && this.lock === null) sim.withHuman(def, () => cyclePresnapDefender(sim));
       const humanOff = this.calls(off); // career: a non-QB doesn't snap the ball, the CPU keeps the tempo
-      if (this.cpuMotionAt && this.presnapT >= this.cpuMotionAt && !sim.isKick) {
+      if (this.cpuMotionAt && this.presnapT >= this.cpuMotionAt && !sim.kickLook) {
         this.cpuMotionAt = 0;
         const c = sim.motionCandidates().filter((p) => p.task?.type !== 'run_path' && p.pos !== 'HB' && p.pos !== 'FB');
         if (c.length) sim.startMotion(this.rng.pick(c).id, this.rng.next() < 0.7);

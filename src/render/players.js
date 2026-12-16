@@ -2213,7 +2213,7 @@ function snapperPose(p, sim, pose) {
 
 /** The holder on a field goal / PAT kneels from the set until the kick (render-only; standing still, so not while jogging to the line). */
 function holdingKick(p, sim) {
-  if (!sim || p.slot !== 'H' || p.team !== sim.offIdx || (sim.offPlay?.type !== 'fg' && !(sim.offPlay?.fake === 'fg' && sim.state === 'presnap'))) return false; // R16: a fake FG kneels like the real one until the snap, then he's up
+  if (!sim || (p.lookSlot || p.slot) !== 'H' || p.team !== sim.offIdx || (sim.offPlay?.type !== 'fg' && !(sim.offPlay?.fake === 'fg' && sim.state === 'presnap'))) return false; // R16: a fake FG kneels like the real one until the snap, then he's up
   if (sim.state === 'presnap' && Math.hypot(p.vx || 0, p.vz || 0) > 0.6) return false;
   const b = sim.ball;
   // TD5: still down on the knee a beat after the kick, while he hasn't started to move

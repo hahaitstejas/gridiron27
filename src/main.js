@@ -1592,7 +1592,7 @@ function frameBody(now) {
       startReplay(true, null, kind); input.consume(); requestAnimationFrame(frame); return;
     }
     // At the line (the owner's layout): D-pad ▲ / ▼ zoom the camera in / out, ◀ coach vision (the play art stays up).
-    const atLine = session.state === 'presnap' && session.sim?.state === 'presnap' && !session.sim.isKick && !pcOpenNow() && !session.audible;
+    const atLine = session.state === 'presnap' && session.sim?.state === 'presnap' && !session.sim.kickLook && !pcOpenNow() && !session.audible;
     if (atLine && (f.pressed.Up || f.pressed.Down)) {
       prefs.camZoom = Math.round(Math.max(0.8, Math.min(1.3, (prefs.camZoom || 1) + (f.pressed.Up ? -0.1 : 0.1))) * 10) / 10;
       savePrefs(prefs); applyCamera();
@@ -1624,7 +1624,7 @@ function frameBody(now) {
     const pcOpen = playcall.open || playcall2.open;
     // 2 players: hold D-pad ▲ to see a pre-snap menu (only the pad of the player whose menu it is).
     hud.peek = !!(two && session.audible && (session.audible.team === p1 ? f : input2.frame).down?.Up);
-    if (session.sim) session.sim.fakeLook = two && session.sim.state === 'presnap' && !!session.sim.offPlay?.fake; // a fake dresses like the kick
+    if (session.sim) session.sim.fakeLook = session.sim.state === 'presnap' && !!session.sim.offPlay?.fake; // a fake dresses like the kick
     // Co-op: player 2's frame rides along (PlaySim runs his man with it, sim.withCoop).
     const gameInput = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : session.settings.coop && input2.connected ? { ...f, coop: input2.frame } : f;
     // Career: snaps your player sits out are simmed headless (session.fast) in a few seconds, up to the next snap he's
@@ -1803,7 +1803,7 @@ function frameBody(now) {
       : sim.ball.state === 'air' || sim.ball.state === 'kick' ? 'air' : sim.state === 'dead' ? 'dead' : 'live';
     let focus;
     if (session.state === 'playcall' || session.state === 'post' || (session.state === 'penalty' && !sim)) focus = { x: m.xOf(m.possession, m.yardLine), z: m.phase === 'scrimmage' ? m.ballZ : 0 };
-    else if (!live) focus = { x: losX, z: sim.ballZ, count: session.state === 'presnap' && !sim.isKick ? session.presnapT - LINEUP_T : 0 };
+    else if (!live) focus = { x: losX, z: sim.ballZ, count: session.state === 'presnap' && !sim.kickLook ? session.presnapT - LINEUP_T : 0 };
     else focus = { x: b.x, z: b.z };
     // Career: keep your player in the shot until the ball comes to him (QBs already are).
     const me = live && sim.lockId >= 0 && !session.watching ? sim.players[sim.lockId] : null;
@@ -1861,7 +1861,7 @@ function frameBody(now) {
       focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
       // AP2: every other kick (a CPU kicker, or nobody on the stick) is seen from the end zone beside the posts; a human kicker keeps the aim shot.
       if (fgAlt?.sim !== sim) fgAlt = { sim, on: fgAltN++ % 2 === 1 };
-      if (fgAlt.on && session.humanSide !== 'offense' && !session.twoPlayer && !sim.fakeLook) { focus.endzone = true; focus.post = null; }
+      if (fgAlt.on && session.humanSide !== 'offense' && !session.twoPlayer) { focus.endzone = true; focus.post = null; }
       // N11: a 45+ yd field goal (not a PAT / fake) cuts to a camera behind the posts for the last ~35% of the flight (camera.js).
       if (kb && sim.offPlay?.type === 'fg' && !sim.fakeLook && cutsOk() && !session.twoPlayer) {
         const px = 60 * sim.dir, x0 = kb.kickedFrom ? kb.kickedFrom.x : losX, len = Math.abs(px - x0), k = (kb.x - x0) / (px - x0);
@@ -1978,7 +1978,7 @@ function frameBody(now) {
     }
     // N3 / N4: 3rd down in a big moment (Q4 within a score, or the red zone): once the line is set, ~1.4 s on the QB's face, then
     // (alternating) the defense's signal caller. Camera only: the play clock, the line-up window and the snap carry on.
-    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.isKick && m.phase === 'scrimmage' && m.down === 3 && faceFor !== sim && session.presnapT > 0.5
+    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && faceFor !== sim && session.presnapT > 0.5
       && cutsOk() && !session.twoPlayer && !(renderer.boardT > 0) && !session.practice && !artView) {
       faceFor = sim;
       const big = (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) || m.yardLine >= 80;
@@ -1988,7 +1988,7 @@ function frameBody(now) {
       }
     }
     // X3: third down, a beat after the line sets: that offense's third-down record today (and RED ZONE inside the 20) over its end of the bug.
-    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.isKick && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== sim && session.presnapT > 0.5 && gfxOk()) {
+    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== sim && session.presnapT > 0.5 && gfxOk()) {
       thirdFor = sim;
       const T = m.stats?.team?.[m.possession];
       if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${Math.max(1, Math.round(m.toGo))}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
@@ -2037,7 +2037,7 @@ function frameBody(now) {
     }
     if (!skipping) renderer.render(dt, focus, camDir, camPhase, snapCam, excite); // career sim-ahead: the card covers a still frame
     // The QB's "Set!" once the line-up is done (then "hut" at the snap), once per play, scrimmage snaps only.
-    if (sim && sim.state === 'presnap' && session.state === 'presnap' && !sim.isKick && !setCalled.has(sim) && session.presnapT > 1.8
+    if (sim && sim.state === 'presnap' && session.state === 'presnap' && !sim.kickLook && !setCalled.has(sim) && session.presnapT > 1.8
       && !session.fast && !session.watching && speed <= 2 && session.match.phase === 'scrimmage') { setCalled.add(sim); SFX.setCall(sim.offIdx ? 1.08 : 0.95); }
     // The home crowd chants on the visitors' big downs at the line (crowdNoise: 3rd / 4th down, red zone, late and close).
     SFX.setChant(!live && session.state === 'presnap' && crowdLevel !== undefined && !session.practice && !session.fast && speed <= 2 ? Math.max(0, noise - 0.25) * 1.3 : 0);

@@ -273,6 +273,13 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Motion art: light blue (`ART_COLORS.motion`) in both the RT play art (game/playArt.js) and the play-call diagrams (ui/playart.js);
   the man's route / run is drawn from where the motion ends (`PlaySim.motionTarget`). RPO: the receiver buttons show until the
   handoff (sim.iconMap / hud showIcons); a human pressing one at the mesh pulls and throws there (human.js qb_handoff -> forceKeep / rpoBtn).
+  Second pass (Dec 17, "check ALL the plays"): light blue is also a plain route color in the pictures (most light-blue lines end
+  in an arrowhead), so it is motion only on plays named for one (mtn / motion / orbit / zoom / fly / shift / jet / return / trade);
+  585 motions on other plays were dropped and those lines became routes. Light-blue lines were re-traced on their own color and each
+  route that missed its picture was re-picked from the man's drawn lines, keeping whichever lands more on the picture (bad routes
+  1,315 -> ~300 of ~26,000). Boomerang / return / cheat men whose line only runs in along the line: a motion in + `jetflat` back out.
+  Known gap: some pictures put a man at another split than his formation spot (e.g. Singleback Wing "close" vs wide Z); plays have
+  no per-play alignment yet.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

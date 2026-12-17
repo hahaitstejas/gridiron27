@@ -356,7 +356,7 @@ export class PlaySim {
   /** Button -> player id map for the receivers (every eligible man with `all`). */
   iconMap(all = false) {
     const icons = {};
-    if (this.offPlay.type !== 'pass' && !all) return icons;
+    if (this.offPlay.type !== 'pass' && !this.offPlay.rpo && !all) return icons; // RPO: the pass half's buttons show until the handoff
     const routes = this.offPlay.routes || {};
     const runners = this.offense().filter((p) => (all ? !OL_SLOTS.has(p.slot) && p.slot !== 'QB' : routes[p.slot] && ROUTES[routes[p.slot].replace(/_(l|r)$/, '')]));
     const loc = (p) => this.toLocal(p.x, p.z);
@@ -386,9 +386,15 @@ export class PlaySim {
    * side (jet / across motion), otherwise out wider. He's still moving at the snap (a running start)
    * and his route starts from wherever he is.
    */
-  startMotion(id, across = true, { depth = null, speed = null, to: toLat = null } = {}) {
+  startMotion(id, across = true, opts = {}) {
     const p = this.players[id];
     if (!p || this.state !== 'presnap' || this.motion) return false;
+    this.motion = { id, to: this.motionTarget(p, across, opts), speed: opts.speed ?? 5.5 + this.R(p, 'speed') * 0.01 };
+    return true;
+  }
+
+  /** Where a man sent in motion stops (world), for startMotion and the play art. */
+  motionTarget(p, across = true, { depth = null, to: toLat = null } = {}) {
     const l = this.toLocal(p.x, p.z);
     const side = Math.abs(l.lat) < 1 ? 1 : Math.sign(l.lat);
     const lim = HALF_WIDTH - 2;
@@ -396,10 +402,7 @@ export class PlaySim {
     const wz = clamp(this.toWorld(0, lat).z, -lim, lim);
     lat = this.toLocal(this.losX, wz).lat;
     const down = depth ?? Math.min(l.down, -1);
-    if (depth !== null) { const w = this.toWorld(down, l.lat); p.x = w.x; p.z = w.z; } // jet: drop off the line first
-    const to = this.toWorld(down, lat);
-    this.motion = { id, to, speed: speed ?? 5.5 + this.R(p, 'speed') * 0.01 };
-    return true;
+    return this.toWorld(down, lat);
   }
 
   /**

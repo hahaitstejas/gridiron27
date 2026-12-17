@@ -63,6 +63,8 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   if (p.task?.type === 'qb_handoff') {
     // Read option: hold LT through the mesh to keep it yourself.
     if (inp.lt > 0.5 && (sim.offPlay.run?.style === 'read' || sim.offPlay.rpo)) p.task.forceKeep = true; // RPO: LT pulls it to throw
+    const rpoBtn = sim.offPlay.rpo && RECEIVER_BUTTONS.find((k) => inp.pressed[k] && sim.icons[k] !== undefined);
+    if (rpoBtn) { p.task.forceKeep = true; p.task.rpoBtn = rpoBtn; } // RPO: a receiver's button pulls it and throws to him
     p.userActive = false;
     return;
   }

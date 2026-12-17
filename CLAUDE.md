@@ -263,6 +263,16 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   trap-type runs pull (tackles only on counters), reads mesh beside the QB, shotgun handoffs at [-4.8, ±0.5]. Measured (sim 2000):
   4.24 yds a carry, 13.6% for a loss, 60% cmp, 7.0% sacks. tools/playaudit.mjs (`--type run|pass`, `--csv`) runs every play;
   tests/sim.test.js samples ~1,500 of them.
+  Data fixes (Dec 17, the owner: backwards routes / motions, jet sweeps, RPO buttons; scratchpad scripts, numbers from the run):
+  drawn routes ended in the arrowhead's jitter and the game runs on along the last leg, so men ran backward: tails under 1.5 are cut
+  (9,359 routes), a last leg coming back toward the line = settle; WR / TE paths that never leave the backfield (a crossing line
+  read onto the wrong man) became stalk / block unless he is the screen / RPO target; motions are re-read from the pictures'
+  light-blue pixels (which man, where he stops: ~1,800 plays); screen linemen release toward the target's route; toss / pitch runs
+  aim outside (|lat| >= 7). Jet sweep / touch pass plays: `run.style 'jet'` (toss on touch passes), a short jet motion
+  (`motion.depth` / `to` near the mesh); other jet-name plays send the jet man on `jetflat`.
+  Motion art: light blue (`ART_COLORS.motion`) in both the RT play art (game/playArt.js) and the play-call diagrams (ui/playart.js);
+  the man's route / run is drawn from where the motion ends (`PlaySim.motionTarget`). RPO: the receiver buttons show until the
+  handoff (sim.iconMap / hud showIcons); a human pressing one at the mesh pulls and throws there (human.js qb_handoff -> forceKeep / rpoBtn).
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

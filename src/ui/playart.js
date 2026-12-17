@@ -86,7 +86,17 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
   const { c, g, P } = setup(w, h, dark);
   const routes = play.routes || {};
   let ci = 0;
-  for (const p of f.players) {
+  const mo = play.motion;
+  for (const p0 of f.players) {
+    let p = p0;
+    if (mo && mo.slot === p0.s) {
+      // Pre-snap motion in light blue (same end spot as PlaySim.motionTarget); his route / run starts where it ends.
+      const [d, l] = p0.at, side = Math.abs(l) < 1 ? 1 : Math.sign(l);
+      const end = [mo.depth ?? Math.min(d, -1), mo.to ?? (mo.across !== false ? -side * Math.max(3, Math.abs(l) * 0.6) : l + side * 6)];
+      const [ax, ay] = P(d, l), [bx, by] = P(end[0], end[1]);
+      g.save(); g.strokeStyle = '#7fd8ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.restore();
+      p = { ...p0, at: end };
+    }
     const [x, y] = P(p.at[0], p.at[1]);
     const a = routes[p.s];
     if (play.run && play.run.carrier === p.s) {

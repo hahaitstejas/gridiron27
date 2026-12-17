@@ -1039,7 +1039,7 @@ export class Hud {
     // look like passes); the buttons are the same ones a pass play gives (sim.computeIcons, 2P).
     const qbHas = sim && sim.ball.carrier >= 0 && sim.players[sim.ball.carrier]?.slot === 'QB' && sim.ball.state === 'held';
     const two = session.twoPlayer && sim && !sim.isKick && !sim.offPlay.fake && (sim.state === 'presnap' || (sim.offPlay.type !== 'pass' && qbHas && sim.t < 2.5));
-    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && sim.offPlay.type === 'pass' && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
+    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && (sim.offPlay.type === 'pass' || (sim.offPlay.rpo && !sim.handedOff)) && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
     if (two && (!sim._allIcons || sim._allIconsKey !== sim.offPlay)) { sim._allIcons = sim.iconMap(true); sim._allIconsKey = sim.offPlay; }
     const iconSet = two ? sim._allIcons : sim?.icons;
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).

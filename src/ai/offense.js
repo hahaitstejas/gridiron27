@@ -137,9 +137,20 @@ function qbHandoff(sim, p) {
     }
     return;
   }
+  // Jet touch pass: the QB flips it forward to the jet man as he comes past (a pitch that homes on him).
+  if (play.run.toss && rb && rb.state === 'active' && sim.ball.carrier === p.id && sim.ball.state === 'held' && sim.t > 0.1 && Math.hypot(rb.x - p.x, rb.z - p.z) < 3.2) {
+    const b = sim.ball;
+    b.state = 'snap'; b.t = 0; b.T = 0.22; b.from = { x: p.x, y: 1.2, z: p.z }; b.carrier = rb.id; b.pitch = true;
+    p.anim = 'throw'; p.animT = 0.15;
+    p.task = { type: 'qb_fake', to: sim.toWorld(sim.toLocal(p.x, p.z).down - 1.5, -(play.run.side || 1) * 3) };
+    sim.emit('pitch', { from: p.id, to: rb.id });
+    return;
+  }
   // RPO: at the mesh the QB reads the conflict defender; if he plays the run, pull it and throw the quick route.
-  if (play.rpo && p.task.rpo === undefined && sim.t > 0.32 && sim.ball.carrier === p.id && sim.ball.state === 'held') {
-    p.task.rpo = sim.isHumanControlled(p) ? !!p.task.forceKeep : rpoRead(sim, p);
+  // A human pulls it any time before the handoff (LT, or a receiver's button = pull and throw to him).
+  const human = sim.isHumanControlled(p);
+  if (play.rpo && p.task.rpo === undefined && sim.ball.carrier === p.id && sim.ball.state === 'held' && (human ? p.task.forceKeep : sim.t > 0.32)) {
+    p.task.rpo = human || rpoRead(sim, p);
     if (p.task.rpo) { rpoPull(sim, p, rb); return; }
   }
   const mesh = play.run.mesh ? sim.toWorld(play.run.mesh[0] + 0.6, play.run.mesh[1] - (play.run.side || 1) * 0.9) : { x: p.x - sim.dir, z: p.z };
@@ -156,7 +167,7 @@ function qbHandoff(sim, p) {
   }
   seek(p, mesh.x, mesh.z, play.run.style === 'draw' ? 0.55 : 0.75, 0.6);
   if (rb) p.face = play.run.style === 'draw' && sim.t < 0.8 ? { x: p.x + sim.dir * 10, z: p.z } : { x: rb.x, z: rb.z };
-  const minT = play.run.style === 'draw' ? 1.0 : play.run.style === 'jet' ? 0.05 : play.run.style === 'read' ? 0.62 : 0.35;
+  const minT = play.run.style === 'draw' ? 1.0 : play.run.style === 'jet' ? 0.05 : play.run.style === 'read' || (play.rpo && human) ? 0.62 : 0.35; // a human RPO gets a read-option ride to decide
   if (sim.ball.carrier === p.id && sim.ball.state === 'held' && rb && rb.state === 'active' && sim.t > minT && Math.hypot(rb.x - p.x, rb.z - p.z) < 1.3) {
     sim.handedOff = true;
     sim.emit('handoff', { from: p.id, to: rb.id });
@@ -216,7 +227,9 @@ function rpoRead(sim, qb) {
 function rpoPull(sim, qb, rb) {
   const play = sim.offPlay;
   sim.offPlay = { ...play, type: 'pass', dropback: 0, read: [play.rpo.target, ...(play.rpo.also || [])], rpoPulled: true };
+  const btn = qb.task.rpoBtn;
   qb.task = { type: 'qb_pass', drop: 0, phase: 'set', start: { x: qb.x, z: qb.z }, dropTo: { x: qb.x - sim.dir * 0.6, z: qb.z }, setT: sim.t };
+  if (btn) sim._passBtn = { btn, t0: sim.t, tap: null, tapT: 0 }; // the button that pulled it throws: a tap lobs, held = bullet
   if (rb && rb.task?.type === 'run_path') rb.task = { type: 'pa_fake', to: sim.toWorld(sim.toLocal(rb.x, rb.z).down + 2.5, sim.toLocal(rb.x, rb.z).lat - (play.run.side || 1) * 2) };
   sim.emit('rpoPull', { qb: qb.id, target: play.rpo.target });
 }

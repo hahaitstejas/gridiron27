@@ -8,7 +8,7 @@ import { matchMan } from '../ai/defense.js';
 
 // Receiver colors follow their button icons.
 export const ART_COLORS = { A: '#3ddc5a', B: '#ff4a4a', X: '#3d8bff', Y: '#ffd23d', RB: '#e6e6e6', run: '#ff6a3d', block: '#c9d2e0',
-  deepZone: '#3f6cff', zone: '#9be33c', flat: '#2fd3c4', man: '#c08cff', rush: '#ff7d62', blitz: '#ff3b3b', spy: '#ff9df5' };
+  deepZone: '#3f6cff', zone: '#9be33c', flat: '#2fd3c4', man: '#c08cff', rush: '#ff7d62', blitz: '#ff3b3b', spy: '#ff9df5', motion: '#7fd8ff' };
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 const TAIL = 7; // yards a "keep running" route is drawn past its last break
 
@@ -28,7 +28,14 @@ function offenseArt(sim, out) {
   const btnOf = {};
   for (const [btn, id] of Object.entries(sim.icons || {})) btnOf[id] = btn;
   const fwd = (p, d, lat = 0) => sim.toWorld(sim.toLocal(p.x, p.z).down + d, sim.toLocal(p.x, p.z).lat + lat);
-  for (const p of sim.offense()) {
+  // Pre-snap motion (light blue): from where he stands to where he'll be at the snap; his route / run is drawn from there.
+  const mo = play.motion, live = sim.motion && !sim.motion.done ? sim.players[sim.motion.id] : null;
+  const mman = live || (mo && sim.state === 'presnap' && !sim.motion ? sim.offense().find((q) => q.slot === mo.slot) : null);
+  const mEnd = live ? sim.motion.to : mman ? sim.motionTarget(mman, mo.across !== false, { depth: mo.depth ?? null, to: mo.to ?? null }) : null;
+  if (mman) out.lines.push({ pts: [{ x: mman.x, z: mman.z }, mEnd], color: ART_COLORS.motion, head: !(routes[mman.slot] && ROUTES[routes[mman.slot].replace(/_(l|r)$/, '')]) && play.run?.carrier !== mman.slot, width: 0.4 });
+  for (const p0 of sim.offense()) {
+    // The motion man's art starts where the motion ends (makeRoute reads his spot).
+    const p = p0 === mman ? Object.assign(Object.create(Object.getPrototypeOf(p0)), p0, mEnd) : p0;
     const a = routes[p.slot];
     const run = play.type === 'run' && play.run;
     if (run && run.carrier === p.slot) {

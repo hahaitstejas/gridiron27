@@ -557,7 +557,7 @@ export class GameSession {
     if (mo && !sim.isKick && !this.jetGo) {
       const p = sim.offense().find((q) => q.slot === mo.slot);
       if (p && !sim.motion) sim.startMotion(p.id, mo.across !== false, { depth: mo.depth ?? null, speed: mo.speed ?? null, to: mo.to ?? null });
-      if (sim.motion) { this.jetWait = true; return; }
+      if (sim.motion) { this.jetWait = true; this.jetWaitT = 0; return; }
     }
     const cpuOff = !this.calls(this.offTeam);
     // Clock between plays.
@@ -943,7 +943,8 @@ export class GameSession {
       if (this.jetWait) {
         const p = sim.players[sim.motion.id];
         const lat = sim.toLocal(p.x, p.z).lat - (sim.offPlay.motion?.to ?? sim.offPlay.run?.mesh?.[1] ?? 0);
-        if (Math.abs(lat) < 1.3 || sim.motion.done) {
+        this.jetWaitT += dt;
+        if (Math.abs(lat) < 1.3 || sim.motion.done || this.jetWaitT > 2.6) { // a long motion across the field: snap with him still moving
           this.jetWait = false;
           this.jetGo = true;
           this.snap();

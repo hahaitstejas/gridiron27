@@ -146,7 +146,7 @@ export class PlayCallScreen {
     const noRuns = this.side === 'offense' && hurryUp(m, team) && m.timeouts[team] === 0;
     for (let i = 0; i < 60 && out.length < 6; i++) {
       const p = this.side === 'offense' ? chooseOffense(m, team, this.rng) : chooseDefense(m, team, this.rng, 0.2);
-      if (!p || out.includes(p) || /^st_/.test(p.id) || p.trick) continue;
+      if (!p || out.some((q) => q.name === p.name) || /^st_/.test(p.id) || p.trick) continue; // one of each play name: the same call from another formation isn't a new idea
       if (noRuns && p.type === 'run') continue;
       out.push(p);
     }

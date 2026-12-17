@@ -18839,6 +18839,126 @@
    "blitz": true
   },
   {
+   "id": "goal_line_5_3__gaps_a_b",
+   "name": "GAPS A B",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "MLB": "blitz",
+    "RILB": "man:RB",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1"
+   },
+   "blitz": true
+  },
+  {
+   "id": "goal_line_5_3__gaps_ab",
+   "name": "GAPS AB",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "MLB": "blitz",
+    "RILB": "man:RB",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1"
+   },
+   "blitz": true
+  },
+  {
+   "id": "goal_line_5_3__gaps_all",
+   "name": "GAPS ALL",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "blitz",
+    "ROLB": "blitz",
+    "MLB": "man:RB",
+    "RILB": "man:TE",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1"
+   },
+   "blitz": true
+  },
+  {
+   "id": "goal_line_5_3__gaps_all_lb",
+   "name": "GAPS ALL LB",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "man:RB",
+    "ROLB": "blitz",
+    "MLB": "blitz",
+    "RILB": "blitz",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "RCB": "man:R1"
+   },
+   "blitz": true
+  },
+  {
+   "id": "goal_line_5_3__gaps_b",
+   "name": "GAPS B",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "man:RB",
+    "ROLB": "blitz",
+    "MLB": "man:TE",
+    "RILB": "blitz",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "blitz",
+    "RCB": "man:R1"
+   },
+   "blitz": true
+  },
+  {
+   "id": "goal_line_5_3__gl_man",
+   "name": "GL MAN",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "man:RB",
+    "ROLB": "blitz",
+    "MLB": "man:TE",
+    "RILB": "zone:hook_middle",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1"
+   },
+   "blitz": true
+  },
+  {
    "id": "nickel_load_dbl_mug__guard_key_sim_2",
    "name": "GUARD KEY SIM 2",
    "formation": "nickel_load_dbl_mug",
@@ -21412,6 +21532,26 @@
     "RCB": "zone:deep_third_r",
     "FS": "zone:deep_third_m",
     "SS": "zone:hook_middle"
+   },
+   "blitz": true
+  },
+  {
+   "id": "goal_line_5_3__mlb_gap_a",
+   "name": "MLB GAP A",
+   "formation": "goal_line_5_3",
+   "coverage": "man",
+   "assign": {
+    "LOLB": "man:RB",
+    "ROLB": "man:TE",
+    "MLB": "blitz",
+    "RILB": "zone:hook_middle",
+    "LE": "rush",
+    "LDT": "rush",
+    "NT": "rush",
+    "RDT": "rush",
+    "RE": "rush",
+    "LCB": "man:L1",
+    "RCB": "man:R1"
    },
    "blitz": true
   },

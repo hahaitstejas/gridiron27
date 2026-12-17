@@ -4,11 +4,11 @@ One place for everything asked for and not done yet. Newest asks at the top of e
 Tick an item off (move it to Done) only when it's in the game and checked.
 
 ## Now: plays (the owner, Dec 16: finish the plays first, start nothing else)
-- [ ] Offense playbook from the play pictures: ~8,700 plays, the site's own names. Runs fixed (4.2 yds a carry). Commit it.
-- [ ] Defense playbook from the play pictures: all ~1,530 plays / 88 formations, the site's own names (keep special teams `st_*`).
-- [ ] Look at the last 9 pictures the converter couldn't read.
-- [ ] Smart-coach Suggested: more variety with the big book.
-- [ ] Drop or update tools/genplays.mjs (the old generated plays are gone).
+- [x] Offense playbook from the play pictures: ~8,700 plays, the site's own names (committed).
+- [x] Defense playbook from the play pictures: all 1,528 plays / 88 formations, the site's own names (keep special teams `st_*`).
+- [x] Last unreadable pictures: 3 Pistol Bunch TE plays written by hand, goal line 5-3 read; 9 are the site's blank placeholder (nothing to read).
+- [x] Smart-coach Suggested: more variety with the big book (one of each play name).
+- [x] Drop or update tools/genplays.mjs (dropped Dec 16).
 
 ## Next (asked Dec 16)
 - [ ] More cut-scenes between plays: players on the bench looking at a tablet, coaches talking to players, players sitting and

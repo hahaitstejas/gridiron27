@@ -12,6 +12,15 @@ const SPECIAL = new Set(['kickoff', 'punt', 'fg', 'kneel', 'spike', 'return', 'b
 export const isScrimmagePlay = (p) => !SPECIAL.has(p.type) && !p.fake;
 
 export const getOffFormation = (id) => offFormations[id];
+const aligned = new Map();
+/** The formation a play lines up in: its formation with the play's own spots (`play.align` { slot: [down, lat] }) swapped in. */
+export function playFormation(play) {
+  const f = offFormations[play.formation];
+  if (!f || !play.align) return f;
+  const key = play.formation + '|' + JSON.stringify(play.align);
+  if (!aligned.has(key)) aligned.set(key, { ...f, players: f.players.map((q) => (play.align[q.s] ? { ...q, at: play.align[q.s] } : q)) });
+  return aligned.get(key);
+}
 export const getDefFormation = (id) => defFormations[id];
 export const listOffPlays = (all = false) => (all ? offPlays : offPlays.filter(isScrimmagePlay));
 export const listDefPlays = (all = false) => (all ? defPlays : defPlays.filter(isScrimmagePlay));
@@ -69,6 +78,7 @@ export function mirrorOffPlay(play) {
   const routes = {};
   for (const [k, v] of Object.entries(play.routes || {})) routes[k] = swapSide(v);
   const m = { ...play, id: play.id + '__flip', formation: fid, routes, flipped: true };
+  if (play.align) m.align = Object.fromEntries(Object.entries(play.align).map(([k, [d, l]]) => [k, [d, -l]]));
   if (play.boot) m.boot = -play.boot;
   if (play.run) {
     m.run = {

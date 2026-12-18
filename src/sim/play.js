@@ -9,7 +9,7 @@ import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
 import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
-import { getOffFormation, getDefFormation, motionVia } from '../data/playbook.js';
+import { getDefFormation, motionVia, playFormation } from '../data/playbook.js';
 import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
 import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
@@ -117,7 +117,7 @@ export class PlaySim {
   }
 
   setup() {
-    const offF = getOffFormation(this.offPlay.formation);
+    const offF = playFormation(this.offPlay);
     const defF = getDefFormation(this.defPlay.formation);
     if (!offF || !defF) throw new Error(`Missing formation ${this.offPlay.formation} / ${this.defPlay.formation}`);
     this.place(offF, this.offIdx, 'O');

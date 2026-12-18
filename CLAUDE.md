@@ -286,8 +286,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   1.2 behind him; a back stacked behind a teammate releases around him (`makeRoute` adds a side step); `continue` legs never run
   backward; read option: the QB keeps only when the end crashes on the back (`readKeep` returns the end; CPU reads at 0.42 s), was
   keeping every time (read 0.5 -> 4.6 ypc). Flags 5,000+ -> ~230 (the rest match their pictures: screens / swings drawn behind the line).
-  Known gap: some pictures put a man at another split than his formation spot (e.g. Singleback Wing "close" vs wide Z); plays have
-  no per-play alignment yet.
+  Per-play spots: a play may carry `align: { slot: [down, lat] }` (its picture puts a man away from his formation spot); playbook.js
+  `playFormation(play)` swaps them in (cached, mirrored with the play) for the sim and the play-call art. Route ends (Dec 18): straight
+  short routes, hitches / curls and routes whose drawn last leg came back toward the line are `settle` (~3,000; sideways-sloping outs keep
+  `continue`); backs' dark-blue option routes = `optionN` (sit ~4 yds past the line, N from his depth; 288); 13 counters ran opposite their picture (aim flipped).
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

@@ -1,4 +1,4 @@
-import { getOffFormation, getDefFormation, motionVia } from '../data/playbook.js';
+import { getDefFormation, motionVia, playFormation } from '../data/playbook.js';
 import { ROUTES } from '../data/routes.js';
 import { ZONES } from '../ai/zones.js';
 
@@ -82,7 +82,7 @@ const ROUTE_COLORS = ['#ffd84d', '#ff6b6b', '#5ec8ff', '#9cff6b', '#ff9df5'];
 export function offenseArt(play, w = 210, h = 120, dark = false) {
   const key = `o:${play.id || play.formation}:${play.rev || 0}:${w}x${h}:${dark}`;
   if (cache.has(key)) return cloneCanvas(cache.get(key));
-  const f = getOffFormation(play.formation);
+  const f = playFormation(play);
   const { c, g, P } = setup(w, h, dark);
   const routes = play.routes || {};
   let ci = 0;

@@ -306,6 +306,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   primary read = the picture's red man, 'return' / slide motions put on the man whose light-blue line passes his icon (motion in, then
   `jetflat` / a drawn route back out; the converter had given some to the wrong man or a back), and arrowed light-blue lines on mtn
   plays that are routes, not motions.
+  Eighth pass (Dec 18): ~30 plays fixed by hand from their pictures (motion / boot sheets 13-16): boot / boot-slide tight ends
+  on block who run the picture's drag, dig or flat, X corners on boots, motions moved to the man the light-blue line starts at
+  (orbit = across behind the back, then the drawn route), reads = the red man.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

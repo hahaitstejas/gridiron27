@@ -316,6 +316,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   at the top = stalk). tools/playaudit.mjs now runs a play's pre-snap motion before the snap like the session (it snapped without
   it, so reload runs read -4 yds).
   Tenth pass (Dec 18): the 25 plays left open checked one by one (end-arounds, FB / slip / WR screens, pa end-arounds, sft); 10 fixed.
+  Eleventh pass (Dec 18): boomerang (13) and bounce (35) plays checked against their pictures: boomerang slots get the motion in
+  + `jetflat` / drawn route out; bounce = the back shuffles to the other side of the QB (`motion` to ±1.5, depth -5), then runs (aim /
+  mesh from the picture), blocks (PA) or runs the drawn route; reads = the red man. `PlaySim.motionEarly()`: the session / playaudit
+  snap a play's motion early (within 1.3 yd of his spot) unless he carries the ball back the other way (bounce runs went -3 -> +4-7 ypc).
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

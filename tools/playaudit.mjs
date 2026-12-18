@@ -29,7 +29,7 @@ for (const [pi, op] of plays.entries()) {
       sim.startMotion(mp.id, mo.across !== false, { depth: mo.depth ?? null, speed: mo.speed ?? null, to: mo.to ?? null });
       for (let t = 0; sim.motion && t < 7 / STEP; t++) {
         const lat = sim.toLocal(mp.x, mp.z).lat - (mo.to ?? op.run?.mesh?.[1] ?? 0);
-        if (Math.abs(lat) < 1.3 || sim.motion.done || t * STEP > Math.max(2.6, sim.motion.cap || 0)) break;
+        if ((Math.abs(lat) < 1.3 && sim.motionEarly()) || sim.motion.done || t * STEP > Math.max(2.6, sim.motion.cap || 0)) break;
         sim.tick(STEP, null);
       }
     }

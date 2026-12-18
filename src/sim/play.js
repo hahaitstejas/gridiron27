@@ -407,6 +407,19 @@ export class PlaySim {
     return v ? [this.toWorld(v[0], v[1])] : [];
   }
 
+  /**
+   * Snap before a play's motion man has set? Yes, unless he carries the ball back the other way (a bounce back:
+   * snapped mid-shuffle he ran the wrong way and lost yards). Boomerang / return route men still go early.
+   */
+  motionEarly() {
+    const mo = this.motion, p = mo && this.players[mo.id];
+    if (!p) return false;
+    const play = this.offPlay, here = this.toLocal(p.x, p.z).lat;
+    const dir = Math.sign(this.toLocal(p.x + p.vx, p.z + p.vz).lat - here);
+    if (play.run?.carrier === p.slot) return Math.sign((play.run.aim?.[1] ?? here) - here) === dir;
+    return true;
+  }
+
   /** Where a man sent in motion stops (world), for startMotion and the play art. */
   motionTarget(p, across = true, { depth = null, to: toLat = null } = {}) {
     const l = this.toLocal(p.x, p.z);

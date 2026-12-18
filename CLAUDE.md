@@ -309,6 +309,12 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Eighth pass (Dec 18): ~30 plays fixed by hand from their pictures (motion / boot sheets 13-16): boot / boot-slide tight ends
   on block who run the picture's drag, dig or flat, X corners on boots, motions moved to the man the light-blue line starts at
   (orbit = across behind the back, then the drawn route), reads = the red man.
+  Ninth pass (Dec 18): 91 plays fixed by hand from their pictures (sheets 17-29): unbalanced hulk / wildcat lines (the LT steps over
+  to the TE's side, the TE to the left end), slide / flat TEs, reload / sft plays (the light-blue line = a back lined up wide who
+  motions into the backfield beside the QB, then runs the drawn run / route / block: `align` + `motion.to` / `depth`), spacing /
+  snag / Texas routes, WR / mid screens (the screen man = the red man, his drawn path across behind the line; white lines with a T
+  at the top = stalk). tools/playaudit.mjs now runs a play's pre-snap motion before the snap like the session (it snapped without
+  it, so reload runs read -4 yds).
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

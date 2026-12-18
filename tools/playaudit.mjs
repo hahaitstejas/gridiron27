@@ -24,6 +24,15 @@ for (const [pi, op] of plays.entries()) {
     const dp = rng.pick(defs);
     const sim = new PlaySim({ rng, teams: [teams[(i * 5) % 32], teams[(i * 11 + 3) % 32]], offIdx: 0, dir: i % 2 ? 1 : -1, losX: rng.range(-30, 20) * (i % 2 ? 1 : -1),
       ballZ: rng.range(-3, 3), offPlay: op, defPlay: dp, humanTeam: null, defAdj: cpuCoverageCall(dp, rng) });
+    const mo = op.motion, mp = mo && sim.offense().find((q) => q.slot === mo.slot);
+    if (mp) { // run the play's own pre-snap motion like the session does (snap as he reaches his spot)
+      sim.startMotion(mp.id, mo.across !== false, { depth: mo.depth ?? null, speed: mo.speed ?? null, to: mo.to ?? null });
+      for (let t = 0; sim.motion && t < 7 / STEP; t++) {
+        const lat = sim.toLocal(mp.x, mp.z).lat - (mo.to ?? op.run?.mesh?.[1] ?? 0);
+        if (Math.abs(lat) < 1.3 || sim.motion.done || t * STEP > Math.max(2.6, sim.motion.cap || 0)) break;
+        sim.tick(STEP, null);
+      }
+    }
     sim.snap();
     for (let t = 0; !sim.finished && t < (MAX_PLAY_TIME + 5) / STEP; t++) sim.tick(STEP, null);
     const r = sim.result; if (!r) continue;

@@ -9,7 +9,7 @@ import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
 import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
-import { getOffFormation, getDefFormation } from '../data/playbook.js';
+import { getOffFormation, getDefFormation, motionVia } from '../data/playbook.js';
 import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
 import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
@@ -389,8 +389,22 @@ export class PlaySim {
   startMotion(id, across = true, opts = {}) {
     const p = this.players[id];
     if (!p || this.state !== 'presnap' || this.motion) return false;
-    this.motion = { id, to: this.motionTarget(p, across, opts), speed: opts.speed ?? 5.5 + this.R(p, 'speed') * 0.01 };
+    const to = this.motionTarget(p, across, opts);
+    const path = [...this.motionVia(p, to), to];
+    const speed = opts.speed ?? 5.5 + this.R(p, 'speed') * 0.01;
+    let len = 0, a = p;
+    for (const q of path) { len += Math.hypot(q.x - a.x, q.z - a.z); a = q; }
+    this.motion = { id, to, path, speed, cap: Math.min(7, len / speed + 0.4) }; // cap: how long the session waits for him
     return true;
+  }
+
+  /** The bend (world, [] or one point) a motion across the ball takes behind the line: motionVia in playbook.js. */
+  motionVia(p, to) {
+    const qb = this.bySlot(p.team, 'QB'), back = this.offense().find((q) => q !== p && ['RB', 'FB', 'F'].includes(q.slot) && Math.abs(this.toLocal(q.x, q.z).lat) < 2.5);
+    const s = this.toLocal(p.x, p.z), e = this.toLocal(to.x, to.z);
+    const qd = qb ? this.toLocal(qb.x, qb.z).down : -5;
+    const v = motionVia([s.down, s.lat], [e.down, e.lat], qd, /orbit/.test(this.offPlay?.id || ''), back ? this.toLocal(back.x, back.z).down : qd);
+    return v ? [this.toWorld(v[0], v[1])] : [];
   }
 
   /** Where a man sent in motion stops (world), for startMotion and the play art. */
@@ -401,7 +415,10 @@ export class PlaySim {
     let lat = toLat ?? (across ? -side * Math.max(3, Math.abs(l.lat) * 0.6) : l.lat + side * 6); // to = the play's own motion spot
     const wz = clamp(this.toWorld(0, lat).z, -lim, lim);
     lat = this.toLocal(this.losX, wz).lat;
-    const down = depth ?? Math.min(l.down, -1);
+    let down = depth ?? Math.min(l.down, -1);
+    // Don't stop on top of a teammate (a lineman's spot): set up a step behind him instead.
+    const w = this.toWorld(down, lat);
+    if (this.players.some((q) => q !== p && q.team === p.team && Math.hypot(q.x - w.x, q.z - w.z) < 1.1)) down -= 1.2;
     return this.toWorld(down, lat);
   }
 
@@ -510,7 +527,9 @@ export class PlaySim {
     const mo = this.motion;
     if (!mo) return;
     const p = this.players[mo.id];
-    const dx = mo.to.x - p.x, dz = mo.to.z - p.z, d = Math.hypot(dx, dz);
+    let tgt = mo.path?.[0] ?? mo.to;
+    if (tgt !== mo.to && Math.hypot(tgt.x - p.x, tgt.z - p.z) < 0.6) { mo.path.shift(); tgt = mo.path[0]; }
+    const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
     if (d < 0.15) { p.vx = p.vz = 0; mo.done = true; p.anim = 'idle'; }
     else {
       const v = Math.min(mo.speed, d / dt);
@@ -596,10 +615,21 @@ export class PlaySim {
       const lat = clamp(l.lat + o * s, -this.ballZ * this.dir - HALF_WIDTH + 1.5, -this.ballZ * this.dir + HALF_WIDTH - 1.5);
       return this.toWorld(l.down + d, lat);
     });
+    // A back lined up right behind the QB (pistol) or another back (I) releases around him, not through him.
+    const first = tpl.pts[0];
+    if (first && first[0] > 0.5 && this.players.some((q) => {
+      if (q === p || q.team !== p.team || ['LT', 'LG', 'C', 'RG', 'RT'].includes(q.slot)) return false; // linemen move out of the way
+      const m = this.toLocal(q.x, q.z);
+      return Math.abs(m.lat - l.lat) < 1.2 && m.down > l.down + 0.4 && m.down < l.down + 4;
+    })) {
+      const side = Math.sign(tpl.pts.at(-1)[1] * s) || (l.lat >= 0 ? 1 : -1);
+      pts.unshift(this.toWorld(l.down + 0.6, l.lat + side * 1.8));
+    }
     if (tpl.end === 'continue') {
       const a = pts.length > 1 ? pts[pts.length - 2] : { x: p.x, z: p.z };
       const b = pts[pts.length - 1];
-      const dx = b.x - a.x, dz = b.z - a.z;
+      let dx = b.x - a.x; const dz = b.z - a.z;
+      if (dx * this.dir < 0) dx = 0; // a last leg drawn a touch backward (swings) carries on flat, never back
       const dl = Math.hypot(dx, dz) || 1;
       pts.push({ x: b.x + (dx / dl) * 40, z: b.z + (dz / dl) * 40 });
     }

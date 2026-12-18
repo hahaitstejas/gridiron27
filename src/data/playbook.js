@@ -80,3 +80,14 @@ export function mirrorOffPlay(play) {
   }
   return m;
 }
+
+/**
+ * A motion that crosses the ball would run through the line: bend it behind (a V through [depth, 0]).
+ * Offense frame: start / end [down, lat], qbDown = where the QB stands, orbit = go behind the QB (and a back beside him).
+ * Returns the bend point or null.
+ */
+export function motionVia(start, end, qbDown, orbit = false, backDown = qbDown) {
+  if (Math.sign(start[1]) === Math.sign(end[1]) || Math.min(Math.abs(start[1]), Math.abs(end[1])) < 1) return null;
+  const depth = orbit ? Math.min(qbDown, backDown) - 1.3 : qbDown > -2 ? qbDown - 1.3 : -2.3;
+  return Math.max(start[0], end[0]) <= depth ? null : [depth, 0];
+}

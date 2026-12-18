@@ -278,6 +278,14 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   585 motions on other plays were dropped and those lines became routes. Light-blue lines were re-traced on their own color and each
   route that missed its picture was re-picked from the man's drawn lines, keeping whichever lands more on the picture (bad routes
   1,315 -> ~300 of ~26,000). Boomerang / return / cheat men whose line only runs in along the line: a motion in + `jetflat` back out.
+  Every play run (Dec 18, "check every play": a scratchpad runner snaps all ~8,700 plays 4x and flags overlaps, short motions, routes
+  running backward / ending behind the line / lagging, runs with no handoff, passes never thrown): 16 formation spots under 1 yd apart
+  pushed apart (a man beside a lineman or level with a teammate goes 1.3 outside, else stacks 1.5 behind); motions cross behind the QB /
+  back through a bend (playbook.js `motionVia`, orbit plays go behind the back; `motion.path`, time cap `motion.cap` = length / speed +
+  0.4, max 7 s; the session waits that long for jet motions), drawn the same way in both play arts; a motion ending on a teammate stops
+  1.2 behind him; a back stacked behind a teammate releases around him (`makeRoute` adds a side step); `continue` legs never run
+  backward; read option: the QB keeps only when the end crashes on the back (`readKeep` returns the end; CPU reads at 0.42 s), was
+  keeping every time (read 0.5 -> 4.6 ypc). Flags 5,000+ -> ~230 (the rest match their pictures: screens / swings drawn behind the line).
   Known gap: some pictures put a man at another split than his formation spot (e.g. Singleback Wing "close" vs wide Z); plays have
   no per-play alignment yet.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,

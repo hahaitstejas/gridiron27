@@ -32,7 +32,7 @@ function offenseArt(sim, out) {
   const mo = play.motion, live = sim.motion && !sim.motion.done ? sim.players[sim.motion.id] : null;
   const mman = live || (mo && sim.state === 'presnap' && !sim.motion ? sim.offense().find((q) => q.slot === mo.slot) : null);
   const mEnd = live ? sim.motion.to : mman ? sim.motionTarget(mman, mo.across !== false, { depth: mo.depth ?? null, to: mo.to ?? null }) : null;
-  if (mman) out.lines.push({ pts: [{ x: mman.x, z: mman.z }, mEnd], color: ART_COLORS.motion, head: !(routes[mman.slot] && ROUTES[routes[mman.slot].replace(/_(l|r)$/, '')]) && play.run?.carrier !== mman.slot, width: 0.4 });
+  if (mman) out.lines.push({ pts: [{ x: mman.x, z: mman.z }, ...(live ? sim.motion.path.slice(0, -1) : sim.motionVia(mman, mEnd)), mEnd], color: ART_COLORS.motion, head: !(routes[mman.slot] && ROUTES[routes[mman.slot].replace(/_(l|r)$/, '')]) && play.run?.carrier !== mman.slot, width: 0.4 });
   for (const p0 of sim.offense()) {
     // The motion man's art starts where the motion ends (makeRoute reads his spot).
     const p = p0 === mman ? Object.assign(Object.create(Object.getPrototypeOf(p0)), p0, mEnd) : p0;

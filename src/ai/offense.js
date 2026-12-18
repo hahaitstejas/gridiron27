@@ -155,19 +155,20 @@ function qbHandoff(sim, p) {
   }
   const mesh = play.run.mesh ? sim.toWorld(play.run.mesh[0] + 0.6, play.run.mesh[1] - (play.run.side || 1) * 0.9) : { x: p.x - sim.dir, z: p.z };
   // Read option: at the mesh the QB reads the backside end: if he crashes on the back, the QB keeps.
-  if (play.run.style === 'read' && rb && p.task.read === undefined && sim.t > 0.62 && sim.ball.carrier === p.id && sim.ball.state === 'held' && Math.hypot(rb.x - p.x, rb.z - p.z) < 1.6) {
-    p.task.read = p.task.forceKeep || readKeep(sim, rb);
-    if (p.task.read) {
+  if (play.run.style === 'read' && rb && p.task.read === undefined && sim.t > (human ? 0.62 : 0.42) && sim.ball.carrier === p.id && sim.ball.state === 'held' && Math.hypot(rb.x - p.x, rb.z - p.z) < 1.6) {
+    const read = p.task.read = p.task.forceKeep || readKeep(sim, rb);
+    if (read) {
       sim.emit('keep', { qb: p.id });
       sim.setRunner(p, 'keep');
-      p.task.aim = sim.toWorld(1, -(play.run.side || 1) * 5.5);
+      const e = read !== true ? sim.toLocal(read.x, read.z) : null; // forceKeep = true
+      p.task.aim = sim.toWorld(1, -(play.run.side || 1) * Math.max(5.5, e ? Math.abs(e.lat) + 3 : 0));
       p.task.aimUntil = sim.t + 1.1;
       return;
     }
   }
   seek(p, mesh.x, mesh.z, play.run.style === 'draw' ? 0.55 : 0.75, 0.6);
   if (rb) p.face = play.run.style === 'draw' && sim.t < 0.8 ? { x: p.x + sim.dir * 10, z: p.z } : { x: rb.x, z: rb.z };
-  const minT = play.run.style === 'draw' ? 1.0 : play.run.style === 'jet' ? 0.05 : play.run.style === 'read' || (play.rpo && human) ? 0.62 : 0.35; // a human RPO gets a read-option ride to decide
+  const minT = play.run.style === 'draw' ? 1.0 : play.run.style === 'jet' ? 0.05 : (play.run.style === 'read' || play.rpo) && human ? 0.62 : play.run.style === 'read' ? 0.42 : 0.35; // a human RPO gets a read-option ride to decide
   if (sim.ball.carrier === p.id && sim.ball.state === 'held' && rb && rb.state === 'active' && sim.t > minT && Math.hypot(rb.x - p.x, rb.z - p.z) < 1.3) {
     sim.handedOff = true;
     sim.emit('handoff', { from: p.id, to: rb.id });
@@ -246,8 +247,10 @@ function readKeep(sim, rb) {
   }
   if (!end) return false;
   const toRb = Math.hypot(rb.x - end.x, rb.z - end.z);
-  const closing = (end.vx * (rb.x - end.x) + end.vz * (rb.z - end.z)) / (toRb || 1);
-  return toRb < 3.2 || closing > 3;
+  // Keep when the end has crashed down inside (squeezed to the tackle) or is already on the back; an end who stays wide
+  // (contain) means give. Every rusher closes on the mesh, so his speed alone says nothing.
+  const l = sim.toLocal(end.x, end.z);
+  return toRb < 2.2 || (-side * l.lat < 4.2 && l.down < 1.5) ? end : false; // the end, so the keeper can get outside him
 }
 
 /** Speed option pitch man: stay a few yards outside and behind the QB. */

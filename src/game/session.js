@@ -944,7 +944,7 @@ export class GameSession {
         const p = sim.players[sim.motion.id];
         const lat = sim.toLocal(p.x, p.z).lat - (sim.offPlay.motion?.to ?? sim.offPlay.run?.mesh?.[1] ?? 0);
         this.jetWaitT += dt;
-        if (Math.abs(lat) < 1.3 || sim.motion.done || this.jetWaitT > 2.6) { // a long motion across the field: snap with him still moving
+        if (Math.abs(lat) < 1.3 || sim.motion.done || this.jetWaitT > Math.max(2.6, sim.motion.cap || 0)) { // a long motion across the field: snap with him still moving
           this.jetWait = false;
           this.jetGo = true;
           this.snap();

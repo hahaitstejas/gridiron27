@@ -1,4 +1,4 @@
-import { getOffFormation, getDefFormation } from '../data/playbook.js';
+import { getOffFormation, getDefFormation, motionVia } from '../data/playbook.js';
 import { ROUTES } from '../data/routes.js';
 import { ZONES } from '../ai/zones.js';
 
@@ -93,8 +93,11 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
       // Pre-snap motion in light blue (same end spot as PlaySim.motionTarget); his route / run starts where it ends.
       const [d, l] = p0.at, side = Math.abs(l) < 1 ? 1 : Math.sign(l);
       const end = [mo.depth ?? Math.min(d, -1), mo.to ?? (mo.across !== false ? -side * Math.max(3, Math.abs(l) * 0.6) : l + side * 6)];
-      const [ax, ay] = P(d, l), [bx, by] = P(end[0], end[1]);
-      g.save(); g.strokeStyle = '#7fd8ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.restore();
+      const qb = f.players.find((q) => q.s === 'QB'), back = f.players.find((q) => ['RB', 'FB', 'F'].includes(q.s) && Math.abs(q.at[1]) < 2.5);
+      const via = motionVia(p0.at, end, qb ? qb.at[0] : -5, /orbit/.test(play.id), back ? back.at[0] : qb ? qb.at[0] : -5);
+      g.save(); g.strokeStyle = '#7fd8ff'; g.lineWidth = 2; g.beginPath();
+      for (const [i, q] of [p0.at, ...(via ? [via] : []), end].entries()) g[i ? 'lineTo' : 'moveTo'](...P(q[0], q[1]));
+      g.stroke(); g.restore();
       p = { ...p0, at: end };
     }
     const [x, y] = P(p.at[0], p.at[1]);
@@ -119,8 +122,8 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
       if (tpl.end === 'continue' && tpl.pts.length) {
         const [d1, o1] = tpl.pts.length > 1 ? tpl.pts[tpl.pts.length - 2] : [0, 0];
         const [d2, o2] = tpl.pts[tpl.pts.length - 1];
-        const L = Math.hypot(d2 - d1, o2 - o1) || 1;
-        pts.push(P(p.at[0] + d2 + ((d2 - d1) / L) * 5, p.at[1] + (o2 + ((o2 - o1) / L) * 5) * side));
+        const dd = Math.max(0, d2 - d1), L = Math.hypot(dd, o2 - o1) || 1; // never on backward (PlaySim.makeRoute)
+        pts.push(P(p.at[0] + d2 + (dd / L) * 5, p.at[1] + (o2 + ((o2 - o1) / L) * 5) * side));
       }
       arrow(g, pts, ROUTE_COLORS[ci++ % ROUTE_COLORS.length]);
     } else if (!OL.has(p.s) && p.s !== 'QB' && play.routes) {

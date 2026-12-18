@@ -300,6 +300,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   routes whose last leg runs back toward the line set to settle.
   Fifth pass (Dec 18): 156 routes that ran a man's line then doubled back along a neighbor's line cut to the man's own legs;
   85 short backward tails cut off 'continue' routes; routed men missing from the read added; ~30 plays fixed by hand from sheets.
+  Sixth pass (Dec 18): 68 plays fixed by hand from their pictures (sheets 58-67, 5 of the 21 stopped routes, a scan of men on
+  block / stalk with a picture line at their spot, boomerang plays missing their motion in); backs' release-up hitch = `hitch17658`.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

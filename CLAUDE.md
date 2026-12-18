@@ -292,6 +292,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   `continue`); backs' dark-blue option routes = `optionN` (sit ~4 yds past the line, N from his depth; 288); 13 counters ran opposite their picture (aim flipped).
   Per-play spots, second pass (Dec 18): ~193 plays put a receiver / back where its picture's icon sits (wings, bunch, close, wide
   splits); men that had been read as blockers from the wrong spot got the drawn route from the new spot. Motion / push / move plays skipped.
+  Third pass (Dec 18): picture lines no game route covered (a scratchpad coverage check) were given to the man whose icon they start at
+  (skipping motion men, carriers, backs' dark-blue option lines and lines that run through his icon); every pick was checked on a sheet
+  and ~30 fixed by hand (147 plays).
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

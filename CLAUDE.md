@@ -295,6 +295,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Third pass (Dec 18): picture lines no game route covered (a scratchpad coverage check) were given to the man whose icon they start at
   (skipping motion men, carriers, backs' dark-blue option lines and lines that run through his icon); every pick was checked on a sheet
   and ~30 fixed by hand (147 plays).
+  Fourth pass (Dec 18): every man's route re-picked from his drawn lines both ways (route covers picture, picture covers route), ~314
+  plays changed and every one checked on a sheet; ~47 picks on motion / screen / bunch plays put back, a few fixed by hand; 21 more
+  routes whose last leg runs back toward the line set to settle.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

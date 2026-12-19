@@ -323,6 +323,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Twelfth pass (Dec 19): ~40 plays fixed from their pictures (sheets 8-19, mostly cheat plays): a cheat man lines up across, motions
   behind the line (`motion` across, `depth` ~-1.4..-2) and runs his drawn route from where the motion stops; wide-nasty cheats align Z
   at [-1.4, -11.41]; fake swings on runs; arizona verts Y seam / U out; spurious 1-yd-deeper RB aligns on branch return removed.
+  The 33 cheat plays not on those sheets checked too (24 fixed: Y / H cheat motions, bunch-TE U wide at [-1.4, -10.55], TE screen
+  targets, reads = the red man).
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

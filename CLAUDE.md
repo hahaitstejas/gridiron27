@@ -325,6 +325,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   at [-1.4, -11.41]; fake swings on runs; arizona verts Y seam / U out; spurious 1-yd-deeper RB aligns on branch return removed.
   The 33 cheat plays not on those sheets checked too (24 fixed: Y / H cheat motions, bunch-TE U wide at [-1.4, -10.55], TE screen
   targets, reads = the red man).
+  Thirteenth pass (Dec 19): 83 plays fixed from their pictures (sheets 88-99: china / chip / choice / clearout routes and reads = the
+  red man); 55 gun pass plays whose RB ran the cut-off swing `screen94` ([-1.5, 3]) now run the drawn wide swing `stick18017`.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

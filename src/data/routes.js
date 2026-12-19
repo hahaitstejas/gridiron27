@@ -31,6 +31,7 @@ export const ROUTES = {
   sit: { pts: [[5, 0]], end: 'settle' },
   whip: { pts: [[5, -2], [5, 5]], end: 'continue' },
   zig: { pts: [[6, -4], [6, 6]], end: 'continue' },
+  pivot: { pts: [[5, 0], [5.5, 1.5], [5, -6]], end: 'continue' }, // breaks outside, then pivots back in under the defender
   out_up: { pts: [[6, 0], [6, 4], [40, 5]], end: 'continue' },
   screen: { pts: [[-0.5, 2.5], [-0.6, 5]], end: 'settle' },
   throwback: { pts: [[-1, -1], [-3.5, -3]], end: 'settle' }, // a receiver coming back behind the line for a pass back

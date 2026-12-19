@@ -329,6 +329,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   red man); 55 gun pass plays whose RB ran the cut-off swing `screen94` ([-1.5, 3]) now run the drawn wide swing `stick18017`.
   Fourteenth pass (Dec 19): 28 plays fixed from their pictures (sheets 100-107: close / combo / comeback / corner plays; bunch
   corner-divide point men run the red post, reads = the red man). A drawn route's `kind` must be a built-in route name (playArt reads it).
+  Fifteenth pass (Dec 19): 39 plays fixed from their pictures (sheets 108-114: corner stops / strike plays: X posts, full-width flats
+  (~20 yds), backs' dark-blue hooks = `option10`, corners / posts that ended `settle` now `continue`, reads = the red man). New built-in
+  route `pivot` (out a step, then back in). Distances: 30 px = 1 yd deep, 30.5 px = 1 yd wide on the 3x crops, measured from the man's
+  own spot; routes off by 1+ yd deep or 1.5+ wide get fixed. Same-name pictures map to `<id>_b` in order. Next: sheet 115.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

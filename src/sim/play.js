@@ -595,7 +595,7 @@ export class PlaySim {
       } else if (a === 'stalk') {
         p.task = { type: 'stalk' };
       } else {
-        p.task = play.type === 'run' ? { type: 'run_block' } : { type: 'pass_block' };
+        p.task = play.type === 'run' ? { type: 'run_block', pull: (play.run?.pull || []).includes(p.slot) } : { type: 'pass_block' };
       }
     }
     assignDefense(this);

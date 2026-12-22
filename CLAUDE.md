@@ -332,7 +332,10 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Fifteenth pass (Dec 19): 39 plays fixed from their pictures (sheets 108-114: corner stops / strike plays: X posts, full-width flats
   (~20 yds), backs' dark-blue hooks = `option10`, corners / posts that ended `settle` now `continue`, reads = the red man). New built-in
   route `pivot` (out a step, then back in). Distances: 30 px = 1 yd deep, 30.5 px = 1 yd wide on the 3x crops, measured from the man's
-  own spot; routes off by 1+ yd deep or 1.5+ wide get fixed. Same-name pictures map to `<id>_b` in order. Next: sheet 115.
+  own spot; routes off by 1+ yd deep or 1.5+ wide get fixed. Same-name pictures map to `<id>_b` in order.
+  Sixteenth pass (Dec 22): sheets 115-121 (corners, counters): ~45 counter runs ran opposite their picture (aim / side flipped),
+  wildcat counters get their jet motion, `run.pull` now works for TEs / backs too (play.js: counter-U plays pull the U), reads =
+  the red man, a few drawn routes added. 17 more counters flagged by a trace scan (sheets 119-754) are left to check. Next: sheet 122.
   Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1

@@ -1,6 +1,6 @@
 // node tools/shots/pose-live.mjs <prefix> anim[:t[:slot[:view]]] ... : like poses.mjs, but the game keeps animating (session.tick stubbed,
 // sim.state 'live'), so live-only poses and moving hands show; logs each pose's arm / leg angles and the foot bone's spot.
-// Env: PROPS (JSON fields set on him, e.g. '{"reachOut":true}'), CARRIER=1 (he has the ball), URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot), PATCHES=1 (chest / sleeve patches on).
+// Env: TIME (day | night ...), PROPS (JSON fields set on him, e.g. '{"reachOut":true}'), CARRIER=1 (he has the ball), URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot), PATCHES=1 (chest / sleeve patches on).
 import { createRequire } from 'module';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('playwright');
@@ -11,10 +11,10 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 const pg = await b.newPage({ viewport: { width: 520, height: 520 } });
 pg.on('pageerror', (e) => console.log('ERR', e.message));
 await pg.addInitScript(([pr, ca]) => { window.__props = pr ? JSON.parse(pr) : null; window.__carrier = !!ca; }, [process.env.PROPS || '', process.env.CARRIER || '']);
-await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'high', intro: false, time: 'day', weather: 'clear' })));
+await pg.addInitScript((time) => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'high', intro: false, time, weather: 'clear' })), process.env.TIME || 'day');
 await pg.goto(process.env.URL || 'http://localhost:5173/'); await pg.waitForTimeout(4000);
 await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
-await pg.evaluate(() => __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5, time: 'day', weather: 'clear' }, { seed: 7, speed: 4 }));
+await pg.evaluate((time) => __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5, time, weather: 'clear' }, { seed: 7, speed: 4 }), process.env.TIME || 'day');
 for (let i = 0; i < 3000; i++) {
   await pg.waitForTimeout(100);
   if (await pg.evaluate(() => { const s = __g27.session; return s.match.phase === 'scrimmage' && s.sim?.state === 'presnap' && s.state === 'presnap'; })) break;

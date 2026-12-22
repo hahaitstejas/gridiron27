@@ -379,7 +379,7 @@ export class PlayerRenderer {
         this.parts.printed = printed;
         BODY_UNIFORMS.decals.value = 1;
       }
-      setClips((await import('../assets/clips.json')).default); // CMU motion capture (tools/mocap.mjs)
+      setClips((await import('../assets/clips.json')).default); // our own run cycles (tools/anim/loco.mjs)
     } catch (e) { console.warn('[Gridiron 27] human body not loaded, using the procedural one', e); }
   }
 

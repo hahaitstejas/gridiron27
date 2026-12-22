@@ -10,7 +10,7 @@ const LEG = { get thigh() { return BIND.thigh; }, get shin() { return BIND.shin;
 // Gaits that plant their feet. Everything else (falls, dives, jumps, celebrations) keeps its authored legs.
 export const GAIT_ANIMS = new Set(['run', 'idle', 'backpedal', 'shuffle', 'passset', 'block', 'juke', 'stiffarm', 'shove', 'truck', 'strip', 'catch', 'reach', 'swat', 'stumble', 'fair_catch', 'sig_flag', 'tired', 'walk_hips', 'drop', 'assist', 'hobble', 'coinwait', 'coinflip', 'playsheet', 'readsheet']);
 
-// ---------- motion capture (CMU, tools/mocap.mjs → src/assets/clips.json) ----------
+// ---------- our own run cycles (tools/anim/loco.mjs → src/assets/clips.json) ----------
 let LOCO = null; // forward locomotion clips sorted by speed: { speed, samples[N][18] }
 let LAYOUT = null;
 /** Install the clips (main.js at boot). */

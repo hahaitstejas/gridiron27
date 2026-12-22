@@ -3,8 +3,7 @@
 Original browser-based 3D American football game (Three.js + Vite, plain JavaScript ES modules).
 **No NFL / NFLPA / EA / other video game names, logos, teams or other IP anywhere** — all teams, players,
 logos and branding are original or procedurally generated.
-Outside art / animation data is allowed only if it is public domain or free for any use (CC0, the CMU motion-capture
-database), and every such asset is listed with its source and license in `src/assets/CREDITS.md`.
+Outside art / animation data is allowed only if it is public domain or free for any use (CC0), and every such asset is listed with its source and license in `src/assets/CREDITS.md`.
 
 Visual target (the user's call, Dec 2026; asset / download plan in docs/research-2016-look.md): the user's reference pictures are now from a 2016-era football game instead
 of a 2026 one: a reachable next step, since the game looks about late-1990s today. Aim graphics / animation / presentation work
@@ -47,7 +46,7 @@ Optional browser smoke test (needs Playwright: `npm i -D playwright && npx playw
 calls, snaps, kicks), the pause menu and a full 1-minute-quarter CPU game; fails on console errors.
 `node tools/shots/menu-crawl.mjs [url] [dir]` — opens every home card (and one row inside), backs out, fails on console errors.
 
-Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards; UPDATE 6.0: the Controls screen look, `.cr-*`, rows grouped by `GROUP`) show the attribution CC BY / CMU assets require; add a row there for any new asset that asks for credit.
+Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards; UPDATE 6.0: the Controls screen look, `.cr-*`, rows grouped by `GROUP`) show the attribution CC BY assets require; add a row there for any new asset that asks for credit.
 
 In-game: `H` pauses and opens the controls screen, `` ` `` toggles the FPS / draw-call overlay.
 Controller layout (Dec 14 2026, the owner's list, matched exactly; older notes below that name other buttons for these are out of date):
@@ -79,7 +78,8 @@ cloud session: play testing and publishing are the owner's. Same no-real-teams r
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
 ## Contact rebuild (Dec 22 – Jan 5, docs/plan-2026-12-23-contact.md)
-Owner (Dec 22): new animations are designed by us (Blender or the like), never taken from outside. Shoulder pads are a rigid shell on
+Owner (Dec 22): new animations are designed by us (Blender or the like), never taken from outside. The run cycles are hand-keyed in
+`tools/anim/loco.mjs` (writes clips.json; edit the keys there). Shoulder pads are a rigid shell on
 the chest (`pads_ride_chest` in build_player.py): they must not swing with the arms. The rebuild needs `bpy==5.2.5`, pillow, fonttools
 and the MakeHuman repo; export_game_body.py then `node tools/lod-human-b.mjs`.
 `node tools/contactlab.mjs` = the same fixed two / three man hits with no game around them (down %, broken %, speed kept, yards after
@@ -1757,20 +1757,12 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   Tackles: `PlayerRenderer.wrap[i]` keeps a tackler on the runner he hit through the fall and on the ground (over his legs, `pileLift`),
   easing back when he gets up; `down` lies on a shoulder with a knee drawn up (ball arm tucked). Catches (`reachForBall`): both hands to
   the ball, a jump for high balls and a bend for low ones, a lean on wide ones; `catch` = give, then tuck.
-- Motion capture (`tools/mocap.mjs` → `src/assets/clips.json`, CMU database via github.com/una-dinosauria/cmu-mocap): BVH → FK
-  (x flipped: CMU's frame is mirrored vs ours) → our pose parameters in the runner's heading frame (`LAYOUT`: rootY, lean,
-  twist, head, both arms' pitch/out/elbow/twist, both legs' hip/knee/out); gait cycles cut at alternating footfalls (half
-  cycles, a missing half is mirrored) and phase-resampled (32 samples, phase 0 = left foot down = render/gait.js `g.ph`).
-  `--scan 09_01 16_46 …` prints clip speeds. In game (`gait.js` `setClips` / `sampleLoco`): forward running (`MOCAP_ANIMS`,
-  moving along his facing, > 1 yd/s) blends the two clips around his speed, above 5.8 yd/s the top clip's swing is scaled up;
-  it drives arms, torso, head and the bob (faded by `g.mw`), the carrying arm keeps its cradle (`pose.carryArm`), and the
-  planted-feet IK still owns the legs. Clips load with the human body (`loadHuman`).
-  Backpedal / shuffle (Dec 2026): two clips from 100STYLE (CC BY 4.0, zenodo.org record 8127870; credits row "Backpedal / shuffle
-  motion"): `node tools/mocap.mjs --add100 backpedal=Neutral_BR shuffle=Neutral_SR` with `STYLE100=<unzipped 100STYLE folder>` adds them
-  to clips.json without the CMU files (joint names via `ALIAS100`, the take cut by Frame_Cuts.csv, only the steps going one way: `keep`;
-  `--scan100 Style_BR ...` reports any style). gait.js keeps clips with a `dir` out of the forward blend (`LOCO`) and layers only their
-  motion (sample minus the cycle mean: bob, sway, arm pump) on the hand-made low poses, x up to 2.5 for game speed; a shuffle to the left
-  is the mirror. The effect is subtle: every 100STYLE backward / sideways style keeps the arms nearly still (0.05-0.27 rad of swing).
+- Run cycles (`tools/anim/loco.mjs` → `src/assets/clips.json`; our own hand-keyed curves since Dec 22, the motion capture is gone):
+  walk → sprint plus backpedal / shuffle, 32 samples a cycle, phase 0 = left foot down = render/gait.js `g.ph`, `LAYOUT` = rootY, lean,
+  twist, head, both arms' pitch/out/elbow/twist, both legs' hip/knee/out. In game (`gait.js` `setClips` / `sampleLoco`): forward
+  running (`MOCAP_ANIMS`, > 1 yd/s) blends the two cycles around his speed, above 5.8 yd/s the top one's swing is scaled up; the
+  carrying arm keeps its cradle (`pose.carryArm`); the planted-feet IK still owns the legs. Cycles with a `dir` (backpedal / shuffle)
+  layer only their motion (sample minus the cycle mean) on the low poses.
 
 ### Batch 13 (Dec 12 2026)
 - Punt coverage (the owner's video: "instantly like 6 guys on you"): only the gunners leave before the kick; the shield blocks until

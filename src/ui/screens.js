@@ -49,7 +49,7 @@ export const OPTION_HELP = {
   'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (downloaded from Online → Community Files, or made from a CSV): those prospects go into your first draft, topped up with generated ones if the class is short.',
   'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
   'button mapping…': 'Swap the controller buttons used in games (menus keep A select / B back) and rebind any keyboard key. Reset puts the defaults back.',
-  'credits…': 'Who made the art, motion capture and fonts this game is built on, and the licenses they come under.',
+  'credits…': 'Who made the art and fonts this game is built on, and the licenses they come under.',
   'quarter length': 'Minutes in each quarter. Stats and the clock scale with it; 5-8 minutes with the accelerated clock plays like a full game.',
   'accelerated clock': 'Between plays the play clock runs down to this many seconds before the snap is allowed, so short quarters still have realistic play counts.',
   'difficulty': 'Rookie gives the easiest challenge; Legend is the toughest. It changes CPU reactions, accuracy, tackling, blitzing and play calling.',
@@ -965,13 +965,11 @@ export class Screens {
     this.nav.set(rows, { onBack: back, index: Math.min(focus, rows.length - 1) });
   }
 
-  /** Credits: the third-party assets and the attribution their licenses ask for (CC BY 4.0, CMU mocap). */
+  /** Credits: the third-party assets and the attribution their licenses ask for (CC BY 4.0). */
   credits({ onBack }) {
     const rows = [
       ['Game', 'Gridiron 27: an original game. All teams, players, logos and leagues are fictional. Not affiliated with or endorsed by any professional league, players\' association or game publisher.'],
       ['Cleat model', '"American Football Player" by Stuffed Dog Digital (Sketchfab), CC BY 4.0, creativecommons.org/licenses/by/4.0. Geometry adapted; original textures not used.'],
-      ['Motion capture', 'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (BVH conversion by Bruce Hahne.)'],
-      ['Backpedal / shuffle motion', '100STYLE dataset by Ian Mason, Sebastian Starke and Taku Komura (zenodo.org/records/8127870), CC BY 4.0, creativecommons.org/licenses/by/4.0. Backward and sideways run clips, retargeted; only their motion is layered on our poses.'],
       ['Player body', 'MakeHuman base mesh and skeleton (makehumancommunity), CC0 1.0.'],
       ['Helmet', '"American Football Helmet" by Noseferrit (BlendSwap), CC0 1.0.'],
       ['Uniform reference', '"American Football Uniform" by ds89 (BlendSwap), CC0 1.0.'],
@@ -983,8 +981,8 @@ export class Screens {
       ['Engine', 'three.js (MIT), Vite (MIT).'],
     ];
     // UPDATE 6.0: the Controls screen's look (Oswald title, grouped full-width rows, the focused row white, stick scrolls,
-    // B back). The wording of every row stays as the CC BY / CMU / OFL licenses ask.
-    const GROUP = { Game: 'The game', Engine: 'Engine and tools', Fonts: 'Engine and tools', 'Face fitting': 'Engine and tools', 'Motion capture': 'Motion', 'Backpedal / shuffle motion': 'Motion' };
+    // B back). The wording of every row stays as the CC BY / OFL licenses ask.
+    const GROUP = { Game: 'The game', Engine: 'Engine and tools', Fonts: 'Engine and tools', 'Face fitting': 'Engine and tools' };
     const items = [];
     const groups = [];
     for (const [a, b] of rows) {
@@ -994,7 +992,7 @@ export class Screens {
       const r = el('div.cr-row', {}, el('div.cr-k', { text: a }), el('div.cr-v', { text: b }));
       grp.rows.push(r);
     }
-    const order = ['The game', 'Art and models', 'Motion', 'Engine and tools'];
+    const order = ['The game', 'Art and models', 'Engine and tools'];
     groups.sort((x, y) => order.indexOf(x.name) - order.indexOf(y.name));
     const list = el('div.cr-list');
     for (const g of groups) { list.append(el('div.cr-group', { text: g.name }), ...g.rows); items.push(...g.rows); }

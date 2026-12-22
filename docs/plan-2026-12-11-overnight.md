@@ -302,3 +302,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 22: contact Day 1, part 2: tools/shots/contact-film.mjs + tools/contact-scenes.js (players.js boneFrames split out of ragPass). Baseline: overlap ~0.13 median / 0.33 worst, neck up to 22 deg past 60, get-up pop 0.16-0.28. Still open for Day 1: the fixed player photo set.
 - Dec 22: contact Day 2, body shape: wider pads that stay on the chest, fuller waist and thighs, thicker arms, smoother knees, calves (human_b.json rebuilt; the unchanged builder first reproduced the old file byte for byte). Smoke + vitest pass.
 - Dec 22: 8 new bones (collarbones, mid back, neck, wrists, toes); falls keep 13 solid parts. Smoke, vitest 280, contact film (overlap unchanged) pass.
+- Dec 22: our own run / backpedal / shuffle cycles (tools/anim/loco.mjs); motion capture and its credits removed. Smoke + vitest 280 pass.

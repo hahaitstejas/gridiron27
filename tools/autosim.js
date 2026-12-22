@@ -96,7 +96,7 @@ for (let i = 0; i < N; i++) {
   if (r.safety) add('safety');
   if (r.turnover) add('turnover');
   add('time', r.duration);
-  for (const [k, v] of Object.entries(evCount)) if (['brokenTackle', 'shed', 'deflection', 'drop', 'bigHit', 'move', 'tackle', 'incomplete'].includes(k)) add(`ev:${k}`, v);
+  for (const [k, v] of Object.entries(evCount)) if (['brokenTackle', 'shed', 'deflection', 'drop', 'bigHit', 'move', 'tackle', 'incomplete', 'wrap', 'wrapPush', 'lift'].includes(k)) add(`ev:${k}`, v);
   if (verbose) console.log(i, op.id.padEnd(24), dp.id.padEnd(20), r.reason.padEnd(10), r.yards.toFixed(1), r.complete ? 'CMP' : '', r.interception ? 'INT' : '', r.sack ? 'SACK' : '');
 }
 const passPlays = stats['type:pass'] || 0, runPlays = stats['type:run'] || 0;

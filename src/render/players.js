@@ -1321,7 +1321,7 @@ export class PlayerRenderer {
       const push = { x: 0, y: 0, z: 0 }, im = IMP;
       if (im && p.anim === 'falling') { // away from the hitter, harder for a harder hit; a low tackle takes the legs instead
         const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.8 + 3.2 * im.power;
-        push.x = -hx * k; push.z = -hz * k; push.y = 0.8 * im.power;
+        push.x = -hx * k; push.z = -hz * k; push.y = 0.8 * im.power + (p.tstyle === 'lift' ? 2.4 : 0); // lifted off his feet
       }
       doll = rag.spawn(i, A, V, push, im?.style === 'low');
     }

@@ -52,6 +52,7 @@ export function tackleSituation(sim, d, c, o) {
     short: (d.height || 2.06) < 1.95,
     cover: (d.pos === 'CB' || d.pos === 'FS' || d.pos === 'SS') && (c.pos === 'WR' || c.pos === 'TE'), // MA8: a DB bringing down a receiver
     hit: !!(o.bigHit || o.stick),
+    set: !!o.set,
     cut: !!o.cut,
   };
 }
@@ -64,6 +65,8 @@ export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   const rng = sim.rng;
   if (sit.dive) return sit.angle !== 'front' && sit.runSpeed > 3.5 && !sit.helpers && rng.next() < 0.6 ? 'trip' : 'dive';
   if (sit.cut) return 'low';
+  // A hard, square hit by a man with his feet set lifts him off his feet (never on dives or late piles: those return above / below).
+  if (sit.hit && sit.set && sit.angle === 'front' && sit.close > 7 && !sit.helpers && rng.next() < 0.4) return 'lift';
   if (sit.hit) return sit.close < 4 ? 'form' : 'shoulder'; // NA6: a hit stick with nothing behind it is just a form tackle
   if (wrapOk && rng.next() < wrapP) return 'wrap';
   if (sit.opposite && rng.next() < 0.7) return 'sandwich';
@@ -71,6 +74,7 @@ export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
   if (sit.angle === 'side' && sit.runSpeed > 2.5 && sit.toSideline > 1.5 && rng.next() < 0.6) return 'hipdrag';
   if (sit.angle === 'side' && sit.runSpeed > 4 && rng.next() < 0.6) return 'spindown';
   if (sit.angle === 'front' && sit.size > 18 && sit.close > 5 && rng.next() < 0.3) return 'lift';
+  if (sit.angle === 'front' && sit.set && sit.close > 8 && !sit.helpers && rng.next() < 0.12) return 'lift'; // feet set, square, hard
   if (sit.cover && sit.angle === 'front' && rng.next() < 0.5) return 'hipdrag'; // MA8: corners grab and swing a receiver down more than they collide
   // a true collision, both at speed; OA8: cover men on a return break down and wrap more often than they launch
   if (sit.angle === 'front' && sit.close > 10 && sit.runSpeed > 4.5) return sim.kick && rng.next() < 0.5 ? 'form' : 'shoulder';

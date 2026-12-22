@@ -23,7 +23,7 @@ export const MOVES = {
 
 export function startMove(sim, p, type, dir = 0) {
   const m = MOVES[type];
-  if (!m || p.move || (p.wrap && type !== 'spin') || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
+  if (!m || p.move || (p.wrap && type !== 'spin' && type !== 'juke') || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
   p.move = { type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing, n: type === 'juke' ? (p.jukes = (p.jukes || 0) + 1) : 1 };
   // A sliding runner gives himself up: the ball is spotted where the slide begins.
   if (type === 'slide' && sim.ball.state === 'held' && sim.ball.carrier === p.id) p.slideSpot = sim.carrierBallPos(p);
@@ -288,7 +288,9 @@ export function attemptTackle(sim, d, c, air) {
   // that land are big hits that jar the ball loose.
   const stick = moveActive(d, 'hitstick');
   // Cut stick (RS down): the same hit at the legs: fewer whiffs, no big hit, he goes down low.
-  if (stick) { const low = d.move?.low; p -= (low ? 0.1 : 0.16) - (sim.R(d, 'hitPower') - 70) * 0.002; bigHit = !low; }
+  // Set base: running straight at him (moving the way he faces) puts all his weight in it; a lunge across / turning hits light.
+  const base = dSpeed > 2 ? (Math.cos(d.facing) * d.vx + Math.sin(d.facing) * d.vz) / dSpeed : 0;
+  if (stick) { const low = d.move?.low; p -= (low ? 0.1 : 0.16) - (sim.R(d, 'hitPower') - 70) * 0.002 - (base > 0.9 ? 0.04 : base < 0.6 ? -0.06 : 0); bigHit = !low; }
   // Breakdown tackle (A): under control, wrap and bring him down: surer, never a big hit.
   const brk = d.breakdownT != null && sim.t - d.breakdownT < 0.9;
   if (brk) p += 0.08;
@@ -319,7 +321,7 @@ export function attemptTackle(sim, d, c, air) {
   if (tRoll < p) {
     const power = Math.hypot(c.vx - d.vx, c.vz - d.vz) / 10 + (bigHit ? 0.6 : 0);
     // GI1: a human hit stick from behind goes for the ball (counts as a strip).
-    const o = { bigHit: bigHit && !brk, stick, cut: stick && !!d.move?.low, front, rx, rz, power, strip: moveActive(d, 'strip') || (stick && front < -0.3 && sim.isHumanControlled(d)), dive: moveActive(d, 'tackle_dive') };
+    const o = { bigHit: bigHit && !brk, set: base > 0.9 && !moveActive(d, 'tackle_dive'), stick, cut: stick && !!d.move?.low, front, rx, rz, power, strip: moveActive(d, 'strip') || (stick && front < -0.3 && sim.isHumanControlled(d)), dive: moveActive(d, 'tackle_dive') };
     if (d.move?.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     // One place picks how he goes down (tackleStyle.js, plan A0). Wrap-up and drive (A1): a tackle that isn't a big hit,
     // a dive or from behind at speed may become a wrap: the tackler hangs on and the runner churns forward for a beat
@@ -422,6 +424,11 @@ function completeTackle(sim, d, c, o) {
       }
     }
     if (!o.trip) { d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; } // ...and lands on him
+    // A square big hit from a set base drives him back a yard or two (forward progress keeps the spot).
+    if (bigHit && o.set && front > 0.4 && c.tstyle !== 'lift') {
+      const dv = Math.hypot(d.vx, d.vz) || 1, k = clamp(1.4 + power * 1.6, 1.4, 3.4);
+      c.vx = (d.vx / dv) * k; c.vz = (d.vz / dv) * k;
+    }
     if (bigHit) sim.emit('bigHit', { player: c.id, tackler: d.id });
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
     let pf = 0.010 + (sim.R(d, 'hitPower') - sim.R(c, 'carrying')) * 0.0005 + (bigHit ? 0.05 : 0) + (stick ? 0.1 + sim.R(d, 'hitPower') * 0.0008 : 0) + (o.strip ? 0.12 : 0) + (o.stripPf || 0);
@@ -522,6 +529,8 @@ function startWrap(sim, d, c, o, drive) {
   // Where the tackler hangs on, in the runner's frame (front / side), about half a yard off his hips.
   let ox = d.x - c.x, oz = d.z - c.z; const ol = Math.hypot(ox, oz) || 1; ox = (ox / ol) * 0.55; oz = (oz / ol) * 0.55;
   c.wrap = { by: d.id, t: 0, dur: 0.35 + sim.rng.next() * 0.35 + clamp(drive * 0.008, 0, 0.3), dx, dz,
+    // Grip (0..1): squared up with a sure tackler = both arms locked; from the side / behind, or arriving fast, he has one arm on him.
+    grip: clamp(0.45 + (sim.R(d, 'tackling') - 70) * 0.012 + o.front * 0.3 - (cSpeedHit(c, d) > 7 ? 0.12 : 0), 0.1, 1),
     speed: clamp(1.3 + drive * 0.05, 0.5, 2.8), side: ox * fz * -1 + oz * fx, off: { f: ox * fx + oz * fz, s: -ox * fz + oz * fx }, o };
   c.move = null;
   d.state = 'down'; d.downT = 9; d.wrapOn = c.id; d.anim = 'wrap'; d.animT = 0; d.move = null;
@@ -553,18 +562,29 @@ export function updateWrap(sim, dt) {
   d.vx = c.vx; d.vz = c.vz; d.facing = Math.atan2(c.z - d.z, c.x - d.x);
   if (sim.state !== 'live' || c.state !== 'active') { c.wrap = null; releaseWrapper(d); return true; }
   // CB2: a spin early in the wrap (CPU runners try one now and then) may shake the tackler off.
-  if (w.tries == null) w.tries = !sim.isHumanControlled(c) && sim.rng.chance(0.25); // one roll per wrap
-  if (w.tries && !w.spunT && w.t < 0.15) startMove(sim, c, 'spin', 1);
-  if (c.move?.type === 'spin' && !w.spunT) {
+  // A weak (one-arm) grip invites a cut away from it instead (a juke pulls loose a man who only has a hand on him).
+  if (w.tries == null) w.tries = !sim.isHumanControlled(c) && sim.rng.chance(w.grip < 0.45 ? 0.4 : 0.25); // one roll per wrap
+  if (w.tries && !w.spunT && w.t < 0.15) startMove(sim, c, w.grip < 0.45 ? 'juke' : 'spin', w.side > 0 ? -1 : 1);
+  if ((c.move?.type === 'spin' || c.move?.type === 'juke') && !w.spunT) {
     w.spunT = 1;
-    if (w.t < 0.5 && sim.rng.next() < clamp(0.2 + (sim.R(c, 'agility') - sim.R(d, 'tackling')) * 0.004, 0.08, 0.35)) {
+    const pull = c.move.type === 'juke' ? (1 - w.grip) * 0.45 - 0.05 : 0.2 + (0.5 - w.grip) * 0.2;
+    if (w.t < 0.5 && sim.rng.next() < clamp(pull + (sim.R(c, 'agility') - sim.R(d, 'tackling')) * 0.004, 0.04, 0.4)) {
       c.wrap = null; releaseWrapper(d);
       d.state = 'down'; d.downT = 0.9; d.anim = 'down'; d.animT = 0; d.tackleCd = 1.5;
       c.speedCap = 0.85; c.recoverAt = sim.t + 0.4;
-      sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: 'spin' });
+      sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: c.move?.type || 'spin', slip: w.grip < 0.45 });
       return true;
     }
     c.move = null; c.moveCd = sim.t + 0.5; // the spin is stuffed
+  }
+  // A free teammate arriving behind him puts a shoulder in his back: the pile goes further and lasts a beat longer (once).
+  if (!w.pushBy) for (const o of sim.players) {
+    if (o.team !== c.team || o === c || o.state !== 'active' || o.engagement) continue;
+    const ox = o.x - c.x, oz = o.z - c.z, od = Math.hypot(ox, oz);
+    if (od > 1.4 || (ox * w.dx + oz * w.dz) / (od || 1) > -0.2) continue;
+    w.pushBy = o.id; w.speed = Math.min(3.4, w.speed + 0.9); w.dur += 0.25;
+    o.anim = 'shove'; o.animT = 0; o.vx = c.vx; o.vz = c.vz;
+    sim.emit('wrapPush', { player: c.id, by: o.id }); break;
   }
   // A second defender gets there: down he goes.
   let finisher = null;

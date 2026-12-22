@@ -1142,9 +1142,16 @@ animated bones back out of the bone rows, writes the doll's, and moves the parts
 cradle / foreQ for the ball) by the doll-minus-animation delta. Max 10 dolls; a replay seek or a gap in frames restarts from the pose.
 The sim, replays' data and every gameplay number are unchanged. Film: a scratchpad script watching a speed-1 CPU game for
 `renderer.players.rag.count > 0` (12 tackles, up to 6 dolls at once, no errors). docs/renders/ragdoll-falls-2026-12-22.jpg.
-Ideas from the same game's devlog for later (sim work, not done): grip per tackler (one hand can slip on a cut / spin), which foot
-is planted decides if a back can drive through, low hits trip mid-stride, a free leg steps out to catch his balance, a square hard
-hit lifts the runner off his feet, the ball spotted where a knee / elbow / hip first touches.
+Ideas from that devlog still not done: which foot is planted decides if a back drives through, the ball spotted where a knee / elbow
+first touches (forward progress covers most of it).
+Contact physics in the sim (Dec 22, our own rules after reading that game's devlog; tackling.js / tackleStyle.js): every wrap has a
+`grip` 0..1 (sure tackler squared up = both arms; from the side / behind or arriving fast = one arm). A runner may juke (as well as spin)
+inside a wrap; a juke pulls loose a weak grip ((1 - grip)·0.45 - 0.05 + agility edge), CPU runners try a cut when the grip is weak
+(`brokenTackle` with `slip`). A free teammate within 1.4 yd behind a wrapped runner pushes the pile (`wrapPush`: +0.9 yd/s, +0.25 s, his
+pose `shove`). Set base: a hit stick thrown running straight (velocity along facing) +0.04, a lunge across -0.06; a square big hit from a
+set base drives the runner back 1.4-3.4 yd/s (forward progress keeps the spot) and can be a `lift` (12% of set, square, hard, unhelped
+hits; ragdoll gets an upward push). Sim 2000: ~400 wraps, ~100 pushes, ~75 lifts (was 27), ypc / broken tackles within noise.
+tests/tacklemix.test.js checks pushes and lifts happen.
 
 ### Limp limbs (render-only ragdoll stand-in)
 `PlayerRenderer.limp()` (players.js) runs damped springs on head, arms and legs while `anim` is falling / tackle / tackle_dive / down (`LIMP_ANIMS`): a kick on impact scaled by speed, ~30% overshoot, settling on the ground, faded in / out so other animations are untouched. Rapier was approved for a full ragdoll but is not needed for this; the sim never sees any of it.

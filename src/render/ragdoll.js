@@ -20,6 +20,14 @@ const PARENT = [-1, BONE.hips, BONE.chest, BONE.chest, BONE.chest, BONE.shL, BON
 const HINGE = { [BONE.elL]: [-2.6, 0.05], [BONE.elR]: [-2.6, 0.05], [BONE.kneeL]: [-0.05, 2.6], [BONE.kneeR]: [-0.05, 2.6], [BONE.footL]: [-0.9, 0.5], [BONE.footR]: [-0.9, 0.5] };
 const GROUND = 0x00010002, BODY = 0x00020001; // bodies hit the turf, never each other (joined parts would fight)
 const MAX_DOLLS = 10;
+// A man knocked down goes down, not up (the owner, Dec 22: tackled players were flung through the air). Whatever throws a body
+// (a pose that jumps in one frame, a slow-motion frame, the turf pushing a buried limb out) is capped here. yd/s and rad/s.
+export const UP_MAX = 1.6, FLAT_MAX = 8, SPIN_MAX = 10;
+function tame(body) {
+  const v = body.linvel(), w = body.angvel(), h = Math.hypot(v.x, v.z), s = Math.hypot(w.x, w.y, w.z);
+  if (v.y > UP_MAX || h > FLAT_MAX) { const k = h > FLAT_MAX ? FLAT_MAX / h : 1; body.setLinvel({ x: v.x * k, y: Math.min(v.y, UP_MAX), z: v.z * k }, true); }
+  if (s > SPIN_MAX) { const k = SPIN_MAX / s; body.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true); }
+}
 export const OUT_T = 0.35; // blend back to the animation over this long once he starts to get up
 
 /** Collider for bone b in its own frame (model units, scaled by s): [desc, center]. */
@@ -38,7 +46,7 @@ function shapeOf(b, s) {
 }
 
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
-const _qi = new THREE.Quaternion();
+const _qi = new THREE.Quaternion(), _qc = new THREE.Quaternion();
 
 export class Ragdolls {
   constructor() { this.world = null; this.dolls = new Map(); this.acc = 0; }
@@ -69,6 +77,7 @@ export class Ragdolls {
         .setLinvel(V[b].x + push.x * kick, V[b].y + push.y * kick, V[b].z + push.z * kick).setAngularDamping(0.5).setCcdEnabled(false));
       const [desc, c] = shapeOf(b, s);
       W.createCollider(desc.setTranslation(c[0] * s, c[1] * s, c[2] * s).setFriction(0.8).setDensity(b === BONE.head ? 1.6 : 1).setCollisionGroups(BODY), body);
+      tame(body);
       bodies.push(body);
     }
     for (let b = 1; b < RAG_BONES; b++) {
@@ -88,14 +97,21 @@ export class Ragdolls {
     return d;
   }
 
-  /** Steer doll i toward the animated pose A: ka = orientation gain (1/s), kl = hips position gain. */
-  drive(i, A, ka, kl, dt) {
+  /**
+   * Steer doll i toward the animated pose A: ka = orientation gain (1/s), kl = hips position gain. `tuck` = the arm holding the ball
+   * (0 left, 1 right): it holds its place against his own chest, however the chest turns, so he clutches the ball all the way down.
+   */
+  drive(i, A, ka, kl, dt, tuck = -1) {
     const d = this.dolls.get(i);
     if (!d || !(dt > 0)) return;
     const ra = Math.min(1, dt * ka * 1.2), rl = Math.min(1, dt * kl * 1.2);
+    const kaAll = ka, raAll = ra, hold = tuck < 0 ? [] : tuck ? [BONE.shR, BONE.elR] : [BONE.shL, BONE.elL];
+    if (tuck >= 0) { const c = d.bodies[BONE.chest].rotation(); A[BONE.chest].decompose(_p, _qc, _s); _qc.invert().premultiply(_qi.set(c.x, c.y, c.z, c.w)); }
     for (let b = 0; b < RAG_BONES; b++) {
-      const body = d.bodies[b];
+      const body = d.bodies[b], held = hold.includes(b);
       A[b].decompose(_p, _q, _s);
+      if (held) _q.premultiply(_qc);
+      const ka = held ? Math.max(18, kaAll) : kaAll, ra = held ? Math.min(1, dt * ka * 1.2) : raAll;
       const r = body.rotation();
       _qi.set(r.x, r.y, r.z, r.w).invert().premultiply(_q); // target * current^-1
       if (_qi.w < 0) { _qi.x = -_qi.x; _qi.y = -_qi.y; _qi.z = -_qi.z; _qi.w = -_qi.w; }
@@ -120,7 +136,11 @@ export class Ragdolls {
     if (!this.world || !this.dolls.size || !(dt > 0)) return;
     this.acc = Math.min(this.acc + dt, 4 / 60);
     this.world.timestep = 1 / 60;
-    while (this.acc >= 1 / 60) { this.world.step(); this.acc -= 1 / 60; }
+    while (this.acc >= 1 / 60) {
+      for (const d of this.dolls.values()) d.bodies.forEach(tame);
+      this.world.step(); this.acc -= 1 / 60;
+      for (const d of this.dolls.values()) d.bodies.forEach(tame);
+    }
   }
 
   remove(i) {

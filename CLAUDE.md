@@ -80,6 +80,13 @@ and the MakeHuman repo; export_game_body.py then `node tools/lod-human-b.mjs`.
 contact). The hits live in tools/contact-scenes.js; `node tools/shots/contact-film.mjs [dir]` films the same ones (dev server) and
 prints body overlap, joints past limit, sliding feet and get-up pop. Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).
 
+### Falls: limits and checks (Dec 22, the owner: "the player gets flung back")
+ragdoll.js `tame`: no body part of a falling man goes up faster than `UP_MAX`, sideways `FLAT_MAX`, or spins past `SPIN_MAX` (a pose that
+jumps in one frame, worst in the big-hit slow motion, used to throw everyone in the pile 3-4 yd up). The ball arm holds to his own chest
+(`drive(..., tuck)`). After any change to tackles, falls or poses run `node tools/shots/fall-check.mjs` (a human sprinting into the pile;
+worst hips height should stay under ~1.4 yd) and look at film. tests/ragdoll.test.js, tests/bodyMesh.test.js (no triangle ties the feet:
+the belt buckle shares the cleats' region and was once bound to the toes).
+
 ### The 21 bones (Dec 22)
 body.js `BONE`: 0..12 as before (hips, chest, head, arms, legs, feet) + 13..20 collarbones, spine (mid back), neck, hands, toes.
 drawPlayer: the back bends 40% low / 60% high; neck and head share the turn and nod; collarbones shrug / reach by themselves from the

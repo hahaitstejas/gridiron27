@@ -1348,8 +1348,8 @@ export class PlayerRenderer {
       for (let b = 0; b < BONES; b++) { const e = A[b].elements; V[b].set(e[12] - prev.pos[b * 3], e[13] - prev.pos[b * 3 + 1], e[14] - prev.pos[b * 3 + 2]).divideScalar(dt).clampLength(0, 14); }
       const push = { x: 0, y: 0, z: 0 }, im = IMP;
       if (im && p.anim === 'falling') { // away from the hitter, harder for a harder hit; a low tackle takes the legs instead
-        const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.8 + 3.2 * im.power;
-        push.x = -hx * k; push.z = -hz * k; push.y = 0.8 * im.power + (p.tstyle === 'lift' ? 2.4 : 0); // lifted off his feet
+        const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.5 + 1.5 * im.power;
+        push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' ? 1.2 : 0); // lifted off his feet
       }
       doll = rag.spawn(i, A, V, push, im?.style === 'low');
     }
@@ -1360,7 +1360,7 @@ export class PlayerRenderer {
     const ramp = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
     const ka = doll.out ? 16 : tackler ? 7 + 7 * ramp(0, 0.8) : 2.5 + 11 * ramp(0.2, 1.2); // loose at the hit, settling into the pose
     const kl = doll.out ? 14 : tackler ? 6 + 6 * ramp(0, 0.8) : 2 + 10 * ramp(0.2, 1.2);
-    rag.drive(i, A, ka, kl, dt);
+    rag.drive(i, A, ka, kl, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1); // carryPoint's arm
     const u = doll.out ? Math.min(1, doll.out / OUT_T) : 0, wgt = 1 - u * u * (3 - 2 * u);
     const M = (this._ragM ||= Array.from({ length: BONES }, () => new THREE.Matrix4())), D = (this._ragD ||= Array.from({ length: BONES }, () => new THREE.Matrix4()));
     const p1 = (this._rp1 ||= new THREE.Vector3()), p2 = (this._rp2 ||= new THREE.Vector3()), q1 = (this._rq1 ||= new THREE.Quaternion()), q2 = (this._rq2 ||= new THREE.Quaternion()), sv = (this._rsv ||= new THREE.Vector3());

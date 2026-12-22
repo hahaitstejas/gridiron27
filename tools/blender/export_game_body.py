@@ -155,7 +155,7 @@ assert n < 65536, 'too many vertices for 16-bit indices: lower --tris'
 
 # The cleats are rigid to the foot bone: their front bends at the toe joint.
 for i, p in enumerate(P):
-    if R[i] != REGION['shoe']: continue
+    if R[i] != REGION['shoe'] or p.y > ank.y + 0.2: continue  # not the belt buckle: it shares the cleats' region
     k_ = max(0.0, min(1.0, (p.z - ball.z + 0.03) / 0.06)); k_ = k_ * k_ * (3 - 2 * k_)
     side = 'L' if p.x < 0 else 'R'
     W[i] = [(b, w) for b, w in ((BONE['foot' + side], 1 - k_), (BONE['toe' + side], k_)) if w > 0]

@@ -304,3 +304,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 22: 8 new bones (collarbones, mid back, neck, wrists, toes); falls keep 13 solid parts. Smoke, vitest 280, contact film (overlap unchanged) pass.
 - Dec 22: our own run / backpedal / shuffle cycles (tools/anim/loco.mjs); motion capture and its credits removed. Smoke + vitest 280 pass.
 - Dec 22: Roblox version removed at the owner's request (it is in git history before this commit).
+- Dec 22: owner's bug: tackled players flung into the air. Reproduced (human runs: worst 3.9-4.3 yd up), speed limits on falls (now ~1.2). Also fixed: belt buckle stretched between the feet (floating blades), ball arm tucks on the way down. New tools/shots/fall-check.mjs. 282 tests, smoke clean. Open: ~1 in 4 falls still tips upside down on the way down; the lying-down pose holds the ball arm ~0.6 yd out (both: solid-pile work).

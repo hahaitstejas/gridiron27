@@ -349,7 +349,7 @@ def shape_jersey(o):
 shape_jersey(jersey)
 def pads_ride_chest(o):
     """A shoulder pad is a rigid shell on the chest: it must not swing with the arm (it ballooned when the arm was raised).
-    The cloth over the pad moves its upper-arm weight to the clavicle (the game folds that into the chest); only the sleeve,
+    The cloth over the pad moves its upper-arm weight to the clavicle (the game's collarbone bone, mostly chest); only the sleeve,
     past the cap and below it, follows the arm."""
     groups = {g.name: g for g in o.vertex_groups}
     for v in o.data.vertices:

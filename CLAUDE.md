@@ -86,6 +86,13 @@ and the MakeHuman repo; export_game_body.py then `node tools/lod-human-b.mjs`.
 contact). The hits live in tools/contact-scenes.js; `node tools/shots/contact-film.mjs [dir]` films the same ones (dev server) and
 prints body overlap, joints past limit, sliding feet and get-up pop. Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).
 
+### The 21 bones (Dec 22)
+body.js `BONE`: 0..12 as before (hips, chest, head, arms, legs, feet) + 13..20 collarbones, spine (mid back), neck, hands, toes.
+drawPlayer: the back bends 40% low / 60% high; neck and head share the turn and nod; collarbones shrug / reach by themselves from the
+arm's direction (`arms[s].shrug` / `reach` override) and the arm keeps the asked direction; `arms[s].wrist` / `palm` (defaults by anim in
+`HANDS`); toes flatten on push-off. Falls: ragdoll.js still has 13 solid parts (`RAG_BONES`); the other 8 ride on them (`RIDERS`).
+The bone texels moved the COL_ columns up by 32 (TEX_W 113). Fingers are still one rigid hand.
+
 ## Architecture
 
 The core rule: **simulation is pure logic and never touches Three.js or the DOM.** `src/core`, `src/sim`,

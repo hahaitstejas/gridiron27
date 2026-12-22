@@ -9,44 +9,48 @@ import fabricUrl from '../assets/fabric_normal.jpg'; // ambientCG Fabric030 norm
 //
 // Bind pose = PlayerRenderer's pose with every angle 0, height scale 1 and width 1 (standing straight, arms hanging).
 // Bones (texture columns b*4 .. b*4+3):
-export const BONE = { hips: 0, chest: 1, head: 2, shL: 3, shR: 4, elL: 5, elR: 6, hipL: 7, hipR: 8, kneeL: 9, kneeR: 10, footL: 11, footR: 12 };
-export const BONES = 13;
-export const COL_PARAMS = 52; // (width, limb thickness, chest depth, shoulder-pad width)
-export const COL_COLORS = 53; // 9 region colors
-export const COL_NUMBER = 62; // (atlas cell x, cell y, name row, show number)
-export const COL_NUMCOL = 63; // number color
-export const COL_FLAGS = 64; // (officials' stripes, lineman bulk 0..1, shoulder pads 0..1, face photo)
-export const COL_GEAR = 65; // elbow pad (r, g, b, on 0/1)
-export const COL_OCC = 66; // 4 occluder spheres (world x, y, z, radius; radius 0 = none): the nearest neighbours' chests and hips
-export const COL_LOOK = 70; // (eye black 0/1, stain amount, mud 0/1, times-down growth 0..1)
-export const COL_GLOVE = 71; // (palm r, g, b, flags: 1 = palm patch, 2 = taped fingers, 3 = both)
-export const COL_FLEX = 72; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -)
-export const COL_STYLE = 75; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
-export const COL_STYLE2 = 76; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
-export const COL_STYLE3 = 77; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
-export const COL_STYLE4 = 78; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector, 16 folded-over sock top; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
-export const COL_STYLE5 = 79; // (bicep band r, g, b (0 = none); torn sleeve edge 0..1 after many falls)
-export const COL_STYLE6 = 80; // per frame: (jersey hem flap 0..1 by speed on skill players, blink 0 / 1, -, animation clock for the flap phase)
-export const TEX_W = 81;
+export const BONE = { hips: 0, chest: 1, head: 2, shL: 3, shR: 4, elL: 5, elR: 6, hipL: 7, hipR: 8, kneeL: 9, kneeR: 10, footL: 11, footR: 12,
+  clavL: 13, clavR: 14, spine: 15, neck: 16, handL: 17, handR: 18, toeL: 19, toeR: 20 }; // the last 8 ride on the first 13 (falls: ragdoll.js)
+export const BONES = 21;
+export const COL_PARAMS = 84; // (width, limb thickness, chest depth, shoulder-pad width)
+export const COL_COLORS = 85; // 9 region colors
+export const COL_NUMBER = 94; // (atlas cell x, cell y, name row, show number)
+export const COL_NUMCOL = 95; // number color
+export const COL_FLAGS = 96; // (officials' stripes, lineman bulk 0..1, shoulder pads 0..1, face photo)
+export const COL_GEAR = 97; // elbow pad (r, g, b, on 0/1)
+export const COL_OCC = 98; // 4 occluder spheres (world x, y, z, radius; radius 0 = none): the nearest neighbours' chests and hips
+export const COL_LOOK = 102; // (eye black 0/1, stain amount, mud 0/1, times-down growth 0..1)
+export const COL_GLOVE = 103; // (palm r, g, b, flags: 1 = palm patch, 2 = taped fingers, 3 = both)
+export const COL_FLEX = 104; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -)
+export const COL_STYLE = 107; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
+export const COL_STYLE2 = 108; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
+export const COL_STYLE3 = 109; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
+export const COL_STYLE4 = 110; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector, 16 folded-over sock top; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
+export const COL_STYLE5 = 111; // (bicep band r, g, b (0 = none); torn sleeve edge 0..1 after many falls)
+export const COL_STYLE6 = 112; // per frame: (jersey hem flap 0..1 by speed on skill players, blink 0 / 1, -, animation clock for the flap phase)
+export const TEX_W = 113;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
 // Bind-pose joint positions (yards) for width w: kept in sync with PlayerRenderer.drawPlayer's frames.
 // Procedural defaults; applySkeleton() replaces them with the MakeHuman body's (src/assets/human.json) at boot.
-export const BIND = { spineY: 0, hipH: 1.0, hipX: 0.125, thigh: 0.48, shin: 0.47, torso: 0.66, shX: 0.27, shY: 0.66 * 0.84, shZ: 0, upper: 0.34, fore: 0.32, headY: 0.86, headZ: 0.02, helmY: 0, helmZ: 0 };
+export const BIND = { spineY: 0, hipH: 1.0, hipX: 0.125, thigh: 0.48, shin: 0.47, torso: 0.66, shX: 0.27, shY: 0.66 * 0.84, shZ: 0, upper: 0.34, fore: 0.32, headY: 0.86, headZ: 0.02, helmY: 0, helmZ: 0,
+  spine2Y: 0.3, neckY: 0.7, neckZ: 0, clavX: 0.03, clavY: 0.57, clavZ: 0, ballY: -0.05, ballZ: 0.16 };
 /** Use a body's skeleton (yards). Everything that poses or skins players reads BIND, so this is the one switch. */
 export function applySkeleton(sk) { Object.assign(BIND, sk); }
 /** Bind-space origin of bone b for width w (the bind pose has no rotations, so bind = a translation). */
 export function bindOrigin(b, w, out) {
   const B = BIND, shY = B.hipH + B.shY;
   switch (b) {
-    case BONE.hips: case BONE.chest: return out.set(0, B.hipH, 0);
+    // The trunk's frames (and the neck and collarbones) are all "the trunk, turned at a pivot": their origin is the hips.
+    case BONE.hips: case BONE.chest: case BONE.spine: case BONE.neck: case BONE.clavL: case BONE.clavR: return out.set(0, B.hipH, 0);
+    case BONE.handL: case BONE.handR: return out.set((b === BONE.handL ? -1 : 1) * B.shX * w, shY - B.upper - B.fore, B.shZ);
     case BONE.head: return out.set(0, B.hipH + B.headY, B.headZ);
     case BONE.shL: case BONE.shR: return out.set((b === BONE.shL ? -1 : 1) * B.shX * w, shY, B.shZ);
     case BONE.elL: case BONE.elR: return out.set((b === BONE.elL ? -1 : 1) * B.shX * w, shY - B.upper, B.shZ);
     case BONE.hipL: case BONE.hipR: return out.set((b === BONE.hipL ? -1 : 1) * B.hipX * w, B.hipH, 0);
     case BONE.kneeL: case BONE.kneeR: return out.set((b === BONE.kneeL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh, B.kneeZ ?? 0);
-    default: return out.set((b === BONE.footL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh - B.shin - 0.01, B.footZ ?? 0.06);
+    default: return out.set((b === BONE.footL || b === BONE.toeL ? -1 : 1) * B.hipX * w, B.hipH - B.thigh - B.shin - 0.01, B.footZ ?? 0.06);
   }
 }
 
@@ -271,7 +275,7 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // (bind pose: hanging straight down at x = +-0.205, z = 0.033), only where the skin is (almost) all on the arm bones.
     if (aPart < -0.5 && abs(p.x) > 0.12) {
       float aw = 0.0;
-      for (int k = 0; k < 4; k++) if (aIdx[k] > 2.5 && aIdx[k] < 6.5) aw += aWt[k];
+      for (int k = 0; k < 4; k++) if ((aIdx[k] > 2.5 && aIdx[k] < 6.5) || (aIdx[k] > 16.5 && aIdx[k] < 18.5)) aw += aWt[k];
       aw = smoothstep(0.6, 0.95, aw);
       float fo = smoothstep(uRegY.z + 0.02, uRegY.z + 0.12, p.y) * smoothstep(uElbowY + 0.04, uElbowY - 0.04, p.y);
       float up = smoothstep(uElbowY - 0.02, uElbowY + 0.06, p.y) * smoothstep(uRegY.y + 0.1, uRegY.y - 0.02, p.y);

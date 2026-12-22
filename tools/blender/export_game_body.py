@@ -4,7 +4,7 @@
 # `model` pref) until the user switches the default.
 #   python tools/blender/export_game_body.py -- art/model [--tris 20000]
 # Steps: pose the rig with arms / legs hanging straight down (the game's bind pose), read the game's skeleton numbers off the
-# posed joints, fold the 60 bones into the game's 13, tag each vertex with its uniform region (from the piece it came from),
+# posed joints, fold the 60 bones into the game's 21, tag each vertex with its uniform region (from the piece it came from),
 # thin the mesh to a game budget, convert to yards (y up, +z = front, the player's left at -x) and write.
 import bpy, bmesh, os, sys, math, json, base64, struct
 from mathutils import Vector, Matrix
@@ -52,31 +52,39 @@ hipL, hipR = G(J('thigh_l')), G(J('thigh_r'))
 knee = G(J('calf_l')); ank = G(J('foot_l'))
 sh = G(J('upperarm_l')); el = G(J('lowerarm_l')); wr = G(J('hand_l'))
 hd = G(J('head')); sp = G(J('spine_02'))
+sp3 = G(J('spine_03')); nk = G(J('neck_01')); cl = G(J('clavicle_l')); ball = G(J('ball_l'))
 print(f'hips moved {SHIFTZ * 100:.1f} cm (yd) to z = 0; knee z {knee.z:.3f}, ankle z {ank.z:.3f}')
 Bk = {
     'hipH': hipH, 'hipX': (abs(hipL.x) + abs(hipR.x)) / 2, 'thigh': hipH - knee.y, 'shin': knee.y - ank.y - 0.01,
     'shX': abs(sh.x), 'shY': sh.y - hipH, 'shZ': sh.z, 'upper': sh.y - el.y, 'fore': el.y - wr.y,
     'headY': hd.y - hipH, 'headZ': hd.z, 'spineY': sp.y - hipH, 'kneeZ': knee.z, 'footZ': ank.z,  # the ankle's real depth: the foot bone pivots there
+    'spine2Y': sp3.y - hipH + 0.08, 'neckY': nk.y - hipH, 'neckZ': nk.z, 'clavX': abs(cl.x), 'clavY': cl.y - hipH, 'clavZ': cl.z,
+    'ballY': ball.y - ank.y, 'ballZ': ball.z - ank.z,  # the toe joint from the ankle
 }
 print('skeleton:', {k: round(v, 4) for k, v in Bk.items()})
 
-# ---------- bones: our 60 → the game's 13 (render/body.js BONE; the player's left = -x = Blender's _r side) ----------
-BONE = {'hips': 0, 'chest': 1, 'head': 2, 'shL': 3, 'shR': 4, 'elL': 5, 'elR': 6, 'hipL': 7, 'hipR': 8, 'kneeL': 9, 'kneeR': 10, 'footL': 11, 'footR': 12}
+# ---------- bones: our 60 → the game's 21 (render/body.js BONE; the player's left = -x = Blender's _r side) ----------
+BONE = {'hips': 0, 'chest': 1, 'head': 2, 'shL': 3, 'shR': 4, 'elL': 5, 'elR': 6, 'hipL': 7, 'hipR': 8, 'kneeL': 9, 'kneeR': 10, 'footL': 11, 'footR': 12,
+        'clavL': 13, 'clavR': 14, 'spine': 15, 'neck': 16, 'handL': 17, 'handR': 18, 'toeL': 19, 'toeR': 20}
 def fold(name):
     side = None
     if name.endswith('_l'): side = 'R'   # Blender _l sits at +x = the game's R
     elif name.endswith('_r'): side = 'L'
     n = name[:-2] if side else name
-    if n in ('pelvis', 'spine_01'): return {'hips': 1}
-    if n == 'spine_02': return {'hips': 0.4, 'chest': 0.6}
-    if n in ('spine_03', 'clavicle'): return {'chest': 1}
-    if n == 'neck_01': return {'chest': 0.6, 'head': 0.4}
+    if n == 'pelvis': return {'hips': 1}
+    if n == 'spine_01': return {'hips': 0.4, 'spine': 0.6}
+    if n == 'spine_02': return {'spine': 0.6, 'chest': 0.4}
+    if n == 'spine_03': return {'chest': 1}
+    if n == 'clavicle': return {'clav' + side: 0.7, 'chest': 0.3}  # the pads tip with the shoulder, not all the way
+    if n == 'neck_01': return {'neck': 1}
     if n == 'head': return {'head': 1}
     if n in ('upperarm', 'upperarm_twist'): return {'sh' + side: 1}
-    if n in ('lowerarm', 'lowerarm_twist', 'hand') or n.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky'): return {'el' + side: 1}
+    if n in ('lowerarm', 'lowerarm_twist'): return {'el' + side: 1}
+    if n == 'hand' or n.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky'): return {'hand' + side: 1}
     if n in ('thigh', 'thigh_twist'): return {'hip' + side: 1}
     if n in ('calf', 'calf_twist'): return {'knee' + side: 1}
-    if n in ('foot', 'ball'): return {'foot' + side: 1}
+    if n == 'foot': return {'foot' + side: 1}
+    if n == 'ball': return {'toe' + side: 1}
     return {'chest': 1}
 
 REGION = {'jersey': 0, 'sleeve': 1, 'pants': 2, 'stripe': 3, 'socks': 4, 'skin': 5, 'forearm': 6, 'gloves': 7, 'shoe': 8}
@@ -139,11 +147,18 @@ n = len(P)
 LIFT = min(p.y for p, r in zip(P, R) if r == REGION['shoe'])
 for i in range(n): P[i] = Vector((P[i].x, P[i].y - LIFT, P[i].z))
 Bk['hipH'] -= LIFT
-for v_ in (knee, ank, sh, el, wr, hd): v_.y -= LIFT
+for v_ in (knee, ank, sh, el, wr, hd, ball): v_.y -= LIFT
 hipH = Bk['hipH']
 print(f'lowered {LIFT * 100:.1f} cm onto the turf')
 print('vertices', n, 'triangles', len(TRI))
 assert n < 65536, 'too many vertices for 16-bit indices: lower --tris'
+
+# The cleats are rigid to the foot bone: their front bends at the toe joint.
+for i, p in enumerate(P):
+    if R[i] != REGION['shoe']: continue
+    k_ = max(0.0, min(1.0, (p.z - ball.z + 0.03) / 0.06)); k_ = k_ * k_ * (3 - 2 * k_)
+    side = 'L' if p.x < 0 else 'R'
+    W[i] = [(b, w) for b, w in ((BONE['foot' + side], 1 - k_), (BONE['toe' + side], k_)) if w > 0]
 
 # ---------- per-vertex extras the shader reads ----------
 waistY = max(p.y for p, r in zip(P, R) if r == REGION['pants']) - 0.02
@@ -201,9 +216,9 @@ for i, p in enumerate(P):
         dx, dz = p.x - cx, p.z; r = math.hypot(dx, dz) or 1e-6
         fw = 1 + (front - 1) * dz / r if dz / r > 0 else 1
         return (dx / r * amt * fw, 0.0, dz / r * amt * fw)
-    if wsum(i, ('footL', 'footR')) > 0.5 or R[i] == REGION['shoe']: BULK.append((0.0, 0.0, 0.0)); continue
+    if wsum(i, ('footL', 'footR', 'toeL', 'toeR')) > 0.5 or R[i] == REGION['shoe']: BULK.append((0.0, 0.0, 0.0)); continue
     if wsum(i, ('head',)) > 0.6: BULK.append((0.0, 0.0, 0.0)); continue
-    fore = wsum(i, ('elL', 'elR')); arm = wsum(i, ('shL', 'shR'))
+    fore = wsum(i, ('elL', 'elR', 'handL', 'handR')); arm = wsum(i, ('shL', 'shR'))
     if fore > 0.5: BULK.append(radial(side * Bk['shX'], 0.02 * smooth((y - (wr.y + 0.02)) / 0.12))); continue
     if arm > 0.5 and y < shY_ - 0.04:
         BULK.append(radial(side * Bk['shX'], 0.042 * smooth((shY_ - 0.04 - y) / 0.06) * (1 - 0.35 * smooth((shY_ - Bk['upper'] - y) / 0.15 + 1)))); continue

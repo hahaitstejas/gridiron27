@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { Ragdolls, loadRagdolls, OUT_T } from './ragdoll.js';
+import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES } from './ragdoll.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 import { CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
@@ -1151,11 +1151,17 @@ export class PlayerRenderer {
       }
       this._trunkPrev[i] = [pose.lean, pose.twist || 0];
     }
-    const pel = B.spineY ? cl(hips).multiply(trans(0, B.spineY, 0)).multiply(rotX(pose.lean)).multiply(rotY(pose.twist)).multiply(trans(0, -B.spineY, 0)) : cl(hips).multiply(rotX(pose.lean)).multiply(rotY(pose.twist));
-    const head = cl(pel).multiply(trans(0, B.headY, B.headZ)).multiply(rotY(-(pose.headYaw || 0))).multiply(rotX(pose.head));
+    // The back bends in two places (40% low, 60% under the ribs); the head's turn and nod are shared with the neck.
+    const low = cl(hips).multiply(trans(0, B.spineY, 0)).multiply(rotX(pose.lean * 0.4)).multiply(rotY(pose.twist * 0.4)).multiply(trans(0, -B.spineY, 0));
+    const pel = cl(low).multiply(trans(0, B.spine2Y, 0)).multiply(rotX(pose.lean * 0.6)).multiply(rotY(pose.twist * 0.6)).multiply(trans(0, -B.spine2Y, 0));
+    const hYaw = -(pose.headYaw || 0) / 2, nod = pose.head / 2;
+    const neck = cl(pel).multiply(trans(0, B.neckY, B.neckZ)).multiply(rotY(hYaw)).multiply(rotX(nod)).multiply(trans(0, -B.neckY, -B.neckZ));
+    const head = cl(neck).multiply(trans(0, B.headY, B.headZ)).multiply(rotY(hYaw)).multiply(rotX(nod));
     this._low = Infinity; // floor check (see floorLift): the lowest body surface point this frame
     this.bone(i, BONE.hips, hips, w);
     this.bone(i, BONE.chest, pel, w);
+    this.bone(i, BONE.spine, low, w);
+    this.bone(i, BONE.neck, neck, w);
     this.bone(i, BONE.head, head, w);
     // Build: width, limb thickness, chest depth (linemen are deep through the chest), shoulder pads (none on officials).
     this.texel(i, COL_PARAMS, w, official ? 0.92 : limb, w * (official ? 0.95 : 1 + p.bulk * 0.22), official ? 0.72 : 1);
@@ -1210,7 +1216,8 @@ export class PlayerRenderer {
     // on or off used to pop the arm half a yard in one frame). Fresh after a new play, a gap in frames or a replay seek.
     {
       const ap = (this._armPrev ||= [])[i], live = ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !ARM_FAST.has(p.anim);
-      const lim = ARM_RATE * armK(p) * Math.max(dt, 1 / 60), v = ap?.v || new Float32Array(8);
+      const lim = ARM_RATE * armK(p) * Math.max(dt, 1 / 60), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
+      for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; } }
       for (let s = 0, k = 0; s < 2; s++) for (const key of ARM_KEYS) {
         const a = pose.arms[s], x = a[key] || 0;
         if (live) a[key] = v[k] + Math.max(-lim, Math.min(lim, x - v[k]));
@@ -1224,8 +1231,16 @@ export class PlayerRenderer {
       const a = pose.arms[s];
       if (s === 0) this._torsoLow = Math.min(this._low, Math.min(shoulderY(pel, -B.shX * w, B.shY, B.shZ), shoulderY(pel, B.shX * w, B.shY, B.shZ)) - FLOOR_R[BONE.shL]);
       if (this._torsoLow < B.upper + B.fore + 0.12) fixLimb(a, FLOOR_ARM, (q) => armLow(pel, side, q, B, w), -Math.min(0, this._torsoLow)); // (shoulders higher than the arm is long: it can't reach the turf) // an arm through the turf bends instead of lifting him
-      const sh = cl(pel).multiply(trans(side * B.shX * w, B.shY, B.shZ)).multiply(rotX(-a.pitch)).multiply(rotZ(side * a.out)).multiply(rotY(side * (a.twist || 0)));
+      // The collarbone lifts the shoulder as the arm goes up and carries it forward on a reach (pose arms may set shrug / reach
+      // themselves). The arm keeps the direction the pose asked for: only the joint moves.
+      // shortcut: the reach / stiff-arm IK aims from the unmoved shoulder (hands land <= 7 cm off), solve from the clavicle if it shows.
+      const sinO = Math.cos(a.out), up = Math.max(0, Math.min(1, (0.35 - Math.cos(a.pitch) * sinO) / 1.35));
+      const fwd = Math.sin(a.pitch) * sinO, shrug = a.shrug ?? up * 0.38, reach = a.reach ?? (fwd > 0 ? fwd * 0.22 : fwd * 0.12);
+      const clav = cl(pel).multiply(trans(side * B.clavX * w, B.clavY, B.clavZ)).multiply(rotZ(side * shrug)).multiply(rotY(-side * reach)).multiply(trans(-side * B.clavX * w, -B.clavY, -B.clavZ));
+      const sh = cl(clav).multiply(trans(side * B.shX * w, B.shY, B.shZ)).multiply(rotY(side * reach)).multiply(rotZ(-side * shrug)).multiply(rotX(-a.pitch)).multiply(rotZ(side * a.out)).multiply(rotY(side * (a.twist || 0)));
       const el = cl(sh).multiply(trans(0, -B.upper, 0)).multiply(rotX(-a.elbow));
+      this.bone(i, s ? BONE.clavR : BONE.clavL, clav, w);
+      this.bone(i, s ? BONE.handR : BONE.handL, cl(el).multiply(trans(0, -B.fore, 0)).multiply(rotX(-(a.wrist || 0))).multiply(rotY(side * (a.palm || 0))), w);
       this.bone(i, s ? BONE.shR : BONE.shL, sh, w);
       this.bone(i, s ? BONE.elR : BONE.elL, el, w);
       // Both hands, and where a ball sits when this arm cradles it (along the forearm, tucked toward the chest), with the
@@ -1277,6 +1292,12 @@ export class PlayerRenderer {
       this.bone(i, s ? BONE.hipR : BONE.hipL, hip, w);
       this.bone(i, s ? BONE.kneeR : BONE.kneeL, knee, w);
       this.bone(i, s ? BONE.footR : BONE.footL, foot, w);
+      {
+        // Toes: with the heel up and the ball of the foot on the turf, the front of the cleat stays flat.
+        const e = foot.elements, down = -e[9] / (Math.hypot(e[8], e[9], e[10]) || 1), ballH = e[5] * B.ballY + e[9] * B.ballZ + e[13];
+        const bend = ballH < 0.14 ? Math.min(0.9, Math.max(0, Math.asin(Math.max(-1, Math.min(1, down))))) : 0;
+        this.bone(i, s ? BONE.toeR : BONE.toeL, cl(foot).multiply(trans(0, B.ballY, B.ballZ)).multiply(rotX(-bend)).multiply(trans(0, -B.ballY, -B.ballZ)), w);
+      }
       if (this.onFoot) this.onFoot(i, s, foot, p, w); // dev / measurement hook (tools/shots/feet.mjs)
       (s ? P.shoe : P.shoeL).setMatrixAt(i, foot); // covers the MakeHuman foot (shoe region), which is a touch smaller
       if (this.sole) { // heel and toe of the sole (the foot frame sits at the ankle, ankH above the sole in the bind pose)
@@ -1344,10 +1365,15 @@ export class PlayerRenderer {
     const M = (this._ragM ||= Array.from({ length: BONES }, () => new THREE.Matrix4())), D = (this._ragD ||= Array.from({ length: BONES }, () => new THREE.Matrix4()));
     const p1 = (this._rp1 ||= new THREE.Vector3()), p2 = (this._rp2 ||= new THREE.Vector3()), q1 = (this._rq1 ||= new THREE.Quaternion()), q2 = (this._rq2 ||= new THREE.Quaternion()), sv = (this._rsv ||= new THREE.Vector3());
     this._low = Infinity;
-    for (let b = 0; b < BONES; b++) {
+    for (let b = 0; b < RAG_BONES; b++) {
       rag.matrix(i, b, M[b]);
       if (wgt < 1) { M[b].decompose(p1, q1, sv); A[b].decompose(p2, q2, sv); M[b].compose(p2.lerp(p1, wgt), q2.slerp(q1, wgt), sv); }
       D[b].copy(A[b]).invert().premultiply(M[b]);
+      this.bone(i, b, M[b], w);
+    }
+    for (const [b, par, par2] of RIDERS) { // each keeps its animated bend against its parent (spine / neck: halfway between two)
+      M[b].multiplyMatrices(D[par], A[b]);
+      if (par2 !== undefined) { M[b].decompose(p1, q1, sv); D[b].multiplyMatrices(D[par2], A[b]).decompose(p2, q2, sv); M[b].compose(p1.lerp(p2, 0.5), q1.slerp(q2, 0.5), sv); }
       this.bone(i, b, M[b], w);
     }
     const P = this.parts, tm = (this._rtm ||= new THREE.Matrix4());
@@ -1404,7 +1430,7 @@ export class PlayerRenderer {
     this.boneData.set(k, (i * TEX_W + b * 4) * 4);
     const r = FLOOR_R[b];
     if (r !== undefined) { const y = m.elements[13] - r; if (y < this._low) this._low = y; }
-    if (b >= BONE.footL) { const e = m.elements, ft = ((this._ft ||= [])[i] ||= [[0, 0, 0], [0, 0, 0]])[b - BONE.footL]; ft[0] = e[12]; ft[1] = e[13]; ft[2] = e[14]; } // ankle joints, read by tools/shots/anim-qa.mjs
+    if (b === BONE.footL || b === BONE.footR) { const e = m.elements, ft = ((this._ft ||= [])[i] ||= [[0, 0, 0], [0, 0, 0]])[b - BONE.footL]; ft[0] = e[12]; ft[1] = e[13]; ft[2] = e[14]; } // ankle joints, read by tools/shots/anim-qa.mjs
     if (b <= BONE.head) { const e = m.elements, jt = ((this._jt ||= [])[i] ||= [[0, 0, 0], [0, 0, 0], [0, 0, 0]])[b]; jt[0] = e[12]; jt[1] = e[13]; jt[2] = e[14]; }
   }
 
@@ -2169,7 +2195,7 @@ function dbCues(pose, p, sim, loc, time, defending, carrier) {
 
 // ---------- Pose packing (for crossfades) ----------
 const POSE_KEYS = ['rootY', 'rootPitch', 'rootRoll', 'rootYaw', 'crouch', 'lean', 'twist', 'head'];
-const ARM_KEYS = ['pitch', 'out', 'elbow', 'twist'];
+const ARM_KEYS = ['pitch', 'out', 'elbow', 'twist', 'wrist', 'palm'];
 const LEG_KEYS = ['hip', 'knee', 'out'];
 const POSE_N = POSE_KEYS.length + 2 * ARM_KEYS.length + 2 * LEG_KEYS.length;
 const HEAD_AT = POSE_KEYS.indexOf('head'); // the springs start at the head, then the arms and legs follow in packPose order
@@ -4388,6 +4414,10 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
 const STACK_ANIMS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip']);
 const STACK_R = [0.12, 0.13, 0.12]; // hips, chest, head: how thick a body is there, for stacking (stackLift)
+const RIDERS = [[BONE.spine, BONE.hips, BONE.chest], [BONE.neck, BONE.chest, BONE.head], [BONE.clavL, BONE.chest], [BONE.clavR, BONE.chest],
+  [BONE.handL, BONE.elL], [BONE.handR, BONE.elR], [BONE.toeL, BONE.footL], [BONE.toeR, BONE.footR]];
+// Wrists by animation: [cock toward the forearm's front, palm turn] in radians (stiff arm / block: fingers up, palm out).
+const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.7, -1.1], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15] };
 const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a

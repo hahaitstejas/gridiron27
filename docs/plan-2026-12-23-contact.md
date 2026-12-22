@@ -120,7 +120,7 @@ Use: at Checkpoint 1, show the new body in today's shading and in a two-step ver
 - Animations are designed by us, in Blender or a tool like it; nothing taken from anywhere else.
   Today's run cycles (CMU motion capture) and backpedal / shuffle (100STYLE) come from outside and are to be replaced with our own.
 - Limit found Dec 22: the game folds the model's 60 bones into 13 (no collarbones, one spine bend, no neck, rigid hands, no toes).
-  Proposed before new motions are made: 21 bones (+2 collarbones, +1 spine, +neck, +2 hands, +2 toes). Owner to decide.
+  Done Dec 22 (owner said go): 21 bones (+2 collarbones, +1 spine, +neck, +2 hands, +2 toes).
 
 **The first five episodes (narration transcribed):**
 

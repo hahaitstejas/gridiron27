@@ -5,7 +5,9 @@
 // take over) and rises as he settles (he ends in the authored pose, where getup starts). On getup the bodies blend back out.
 // An "active ragdoll" in the usual sense: physics bodies with motors that try to hold a pose.
 import * as THREE from 'three';
-import { BONE, BONES, BIND } from './body.js';
+import { BONE, BIND } from './body.js';
+
+export const RAG_BONES = 13; // the solid parts: the trunk, head and limbs (body.js BONE 0..12)
 
 let R = null, loading = null;
 /** Load the physics engine (wasm, a separate chunk) once; until it's in, falls use the spring layer alone. */
@@ -60,7 +62,7 @@ export class Ragdolls {
     const W = this.world, bodies = [];
     A[0].decompose(_p, _q, _s);
     const s = _s.x;
-    for (let b = 0; b < BONES; b++) {
+    for (let b = 0; b < RAG_BONES; b++) {
       A[b].decompose(_p, _q, _s);
       const legs = b >= BONE.hipL, kick = (legs ? low : !low) ? 1 : 0.25;
       const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(_p.x, _p.y, _p.z).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w })
@@ -69,7 +71,7 @@ export class Ragdolls {
       W.createCollider(desc.setTranslation(c[0] * s, c[1] * s, c[2] * s).setFriction(0.8).setDensity(b === BONE.head ? 1.6 : 1).setCollisionGroups(BODY), body);
       bodies.push(body);
     }
-    for (let b = 1; b < BONES; b++) {
+    for (let b = 1; b < RAG_BONES; b++) {
       const pb = PARENT[b];
       // The joint sits at the child's origin (the chest bends at spineY above the hips): the same world point in both frames.
       _v.set(0, b === BONE.chest ? (BIND.spineY || 0) : 0, 0);
@@ -91,7 +93,7 @@ export class Ragdolls {
     const d = this.dolls.get(i);
     if (!d || !(dt > 0)) return;
     const ra = Math.min(1, dt * ka * 1.2), rl = Math.min(1, dt * kl * 1.2);
-    for (let b = 0; b < BONES; b++) {
+    for (let b = 0; b < RAG_BONES; b++) {
       const body = d.bodies[b];
       A[b].decompose(_p, _q, _s);
       const r = body.rotation();

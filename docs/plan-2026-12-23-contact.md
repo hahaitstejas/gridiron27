@@ -92,9 +92,18 @@ Search found the site for it and that episode 11 of the video devlog covers real
 - Editable pants, stripe, sock, shoe and glove colors (we already have most of this).
 
 Use: at Checkpoint 1, show the new body in today's shading and in a two-step version, and the owner picks. No code or art taken.
-Still wanted: episode 11 (blocks and tackles).
+**Episodes 11 and 12 (narration transcribed), the ones that change this plan:**
 
-**Episodes 13-16 (watched without sound, ideas only):**
+| Idea | Where it goes |
+|---|---|
+| The runner keeps his legs driving the whole time he's upright | Day 8-9 tackle |
+| He twists hard to tear free from a glancing hit | Day 8-9 tackle |
+| Shedding = push the blocker one way, go the other; strength, ratings, position, timing, speed and momentum decide it | Day 11-12 blocks |
+| The player picks the shed side with a stick flick just before contact | Day 11-12 blocks (our right stick already does moves; add the timing) |
+| Blockers seal a defender to open a lane, not just stay attached | Day 11-12 blocks |
+| CPU runner picks truck / juke / hurdle from every nearby defender and his own ratings; a vision rating finds cutbacks | Day 10 open field |
+
+**Episodes 13-16 (ideas only):**
 
 | Idea | Ours today | When |
 |---|---|---|

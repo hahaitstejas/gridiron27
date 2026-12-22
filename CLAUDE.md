@@ -1160,6 +1160,8 @@ the pickup roll); in a crowd he falls on it (down right there). Before, a free m
 80 fumbles: 35 smothered / 45 returned, 13.3 yd a return (was 44 / 47, 10.5).
 Hitter celebration (Dec 22, presentation.js): after a big hit that ends the play (no TD / turnover) the hitter gets the post-whistle
 moment (`HIT_STYLES`: flex / helmet / sack dance; `this.hitBy` from the bigHit event).
+Ball after a catch in replays (Dec 22, renderer.js `_held`): the hands-to-cradle blend restarts when replay time jumps back (a seek), so a
+rewound catch no longer shows the ball a yard off his side. Live: ball to hand ~0.18 yd running, 0.2-0.36 at the catch.
 Speed check (Dec 22, no change needed): 6,000 plays, 1,299 tackles of 92+ SPD carriers; only 4 were an 8+ SPD slower man catching him
 from 3+ yd behind, all after a trip / spin / stumble slowed the carrier.
 

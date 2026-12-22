@@ -294,3 +294,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 22: contact physics in the sim: wrap grip (one-arm grips slip on a juke), teammates push wrapped runners, set-base hit sticks (knockback, lifts). vitest 280, sim 2000 no violations, bot, smoke OK.
 - Dec 22: play review sheets 115-121 (counter sides, wildcat motions, TE pulls); paused on the owner's call to finish physics / animation first. vitest 280, sim 2000 clean (4.13 ypc), bot ok.
 - Dec 22: physics / animation batch: fumble scoop-and-run for a free man, hitter celebration after big hits; speed realism checked (no slow man runs down a fast one unless he tripped / spun); gait foot-plant checked (98% of moving frames step, planted ankle ~0.1 yd/s). Gates: vitest 280, sim 2000 clean, bot ok, smoke ok.
+- Dec 22: ball-in-hands check (live carry 0.18 yd, catches 0.2-0.36); fix: the held-ball blend restarts after a replay seek back. Gates: vitest 280, smoke ok.

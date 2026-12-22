@@ -78,6 +78,10 @@ cloud session: play testing and publishing are the owner's. Same no-real-teams r
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
+## Contact rebuild (Dec 22 – Jan 5, docs/plan-2026-12-23-contact.md)
+`node tools/contactlab.mjs` = the same fixed two / three man hits with no game around them (down %, broken %, speed kept, yards after
+contact). Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).
+
 ## Architecture
 
 The core rule: **simulation is pure logic and never touches Three.js or the DOM.** `src/core`, `src/sim`,

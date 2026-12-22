@@ -27,17 +27,19 @@ async function tx(mode, fn) {
 
 const lsKey = (slot) => `g27.save.${slot}`;
 
+/** A save that couldn't reach IndexedDB went to localStorage: whichever copy is newer is the real one. */
+export const newerSave = (a, b) => (!a || (b && (b.savedAt || '') > (a.savedAt || '')) ? b || a || null : a);
+
 export async function writeSave(slot, data) {
-  try { await tx('readwrite', (s) => s.put(data, slot)); }
+  try { await tx('readwrite', (s) => s.put(data, slot)); try { localStorage.removeItem(lsKey(slot)); } catch { /* ignore */ } }
   catch { localStorage.setItem(lsKey(slot), JSON.stringify(data)); }
 }
 
 export async function readSave(slot) {
-  try {
-    const v = await tx('readonly', (s) => s.get(slot));
-    if (v) return v;
-  } catch { /* fall through */ }
-  try { return JSON.parse(localStorage.getItem(lsKey(slot)) || 'null'); } catch { return null; }
+  let v = null, ls = null;
+  try { v = await tx('readonly', (s) => s.get(slot)); } catch { /* no indexedDB */ }
+  try { ls = JSON.parse(localStorage.getItem(lsKey(slot)) || 'null'); } catch { /* ignore */ }
+  return newerSave(v, ls);
 }
 
 export async function deleteSave(slot) {

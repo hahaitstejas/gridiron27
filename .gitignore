@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 .DS_Store
 *.log
@@ -9,17 +9,14 @@ release/
 dist-app/
 dist-web/
 
-# Commentary recorder (tools/voices): the Python environment and scratch files; voice/clips + voice/index.json are committed
-.venv-voice/
-voice/.tmp/
-voice/lines.json
-voice/ref_*.wav
 __pycache__/
 itch-update/
 itch-update.zip
 *.blend1
+# build_player.py's working files (only the .blend is kept)
 art/model/oswald700.ttf
-art/model/game/*.png
+art/model/*.png
+art/model/*.glb
 
 # agent worktrees (local scratch copies of the repo)
 .claude/worktrees/

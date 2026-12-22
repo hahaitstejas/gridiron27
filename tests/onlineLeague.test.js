@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
-import { createOnlineLeague, friendGames, gameKey, advanceOnline, weekStatus, depthMove, applyMoves } from '../src/franchise/onlineLeague.js';
+import { createOnlineLeague, friendGames, gameKey, advanceOnline, weekStatus, depthMove, applyMoves, isHuman } from '../src/franchise/onlineLeague.js';
 import { quickSim } from '../src/franchise/quicksim.js';
 import { currentGames } from '../src/franchise/franchise.js';
 import { serializeLeague, deserializeLeague } from '../src/data/league.js';
@@ -49,6 +49,16 @@ describe('online league', () => {
     const out2 = advanceOnline(f, teams, {}, { simFriendGames: true });
     expect(out2.ok).toBe(true);
     expect(f.week).toBe(1);
+  });
+
+  it('ignores results posted for games no two friends played, and broken ones', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 43);
+    const f = createOnlineLeague(teams, { humans: [0, 1, 2, 3, 4, 5, 6, 7], seed: 5 });
+    const cpu = currentGames(f).find((g) => !(isHuman(f, g.home) && isHuman(f, g.away)));
+    const bad = friendGames(f).map((g) => [gameKey(f, g), { score: ['9', -1] }]);
+    const out = advanceOnline(f, teams, { [gameKey(f, cpu)]: { score: [150, 3] }, ...Object.fromEntries(bad) }, { simFriendGames: true });
+    expect(out.played).toBe(0);
+    expect(cpu.score).not.toEqual([150, 3]);
   });
 
   it("keeps a member's depth chart (CPU teams get rebuilt each week)", () => {

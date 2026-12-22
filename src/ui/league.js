@@ -59,7 +59,11 @@ export class LeagueUI {
   /** Something in the league changed: save it a moment later (creating a save slot the first time). */
   changed() {
     clearTimeout(this.saveT);
-    this.saveT = setTimeout(() => this.saveNow(), 800);
+    this.saveT = setTimeout(() => this.saveNow().catch(() => {
+      if (this.saveWarned) return; // once is enough
+      this.saveWarned = true;
+      notice('This browser would not store your league: its storage may be full or turned off. Use League → Saves & Files → Export to keep a copy.', { title: 'Not saved' });
+    }), 800);
   }
 
   async saveNow(slot = this.slot) {

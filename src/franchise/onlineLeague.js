@@ -62,6 +62,8 @@ export function applyMoves(f, teams, moves = {}) {
   return teams;
 }
 
+const okScore = (s) => Array.isArray(s) && s.length === 2 && s.every((v) => Number.isInteger(v) && v >= 0 && v < 200);
+
 /**
  * The owner moves the league on: posted results go in, every other game is simmed (friend games too only with
  * `simFriendGames`), then the week / round advances, and an offseason runs by itself. Returns { ok, waiting, played, simmed }.
@@ -72,8 +74,8 @@ export function advanceOnline(f, teams, results = {}, { simFriendGames = false, 
   let played = 0, simmed = 0;
   for (const g of currentGames(f)) {
     if (g.score) continue;
-    const r = results[gameKey(f, g)];
-    if (r?.score) { recordGame(f, teams, g, r.score, r.lines || {}, r.injuries || []); played++; continue; }
+    const r = isHuman(f, g.home) && isHuman(f, g.away) ? results[gameKey(f, g)] : null; // only friend games are played: a result posted for any other game is ignored
+    if (okScore(r?.score)) { recordGame(f, teams, g, r.score, r.lines || {}, r.injuries || []); played++; continue; }
     if (isHuman(f, g.home) && isHuman(f, g.away) && !simFriendGames) { waiting.push(g); continue; }
     simGame(f, teams, g); simmed++;
   }

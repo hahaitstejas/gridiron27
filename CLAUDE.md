@@ -70,6 +70,12 @@ Keyboard (UPDATE 5.8, the user's layout, input/keyboard.js `DEFAULT_KEYMAP` / `L
 right stick, K = A, L = B, J = X, I = Y, U = LB, O = RB, Y = LT, P = RT, G = View (timeout), Enter / Esc = Menu, Shift = LS click,
 E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → Button Mapping) still override; tools/smoke.mjs uses K / L.
 
+## Roblox version (`roblox/`, Dec 22 2026)
+A separate small Luau game (run the ball through tacklers); it shares no code with the web game. Rojo project;
+`Gridiron27.rbxl` is built from `src/` and committed for the owner to open in Studio. Pure logic in `src/shared`
+(`lune run tests/run`); the server owns downs, hits and saved bests. See roblox/README.md. Studio can't run in the
+cloud session: play testing and publishing are the owner's. Same no-real-teams rules.
+
 ## Architecture
 
 The core rule: **simulation is pure logic and never touches Three.js or the DOM.** `src/core`, `src/sim`,

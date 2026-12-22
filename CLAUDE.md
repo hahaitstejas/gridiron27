@@ -1155,6 +1155,13 @@ pose `shove`). Set base: a hit stick thrown running straight (velocity along fac
 set base drives the runner back 1.4-3.4 yd/s (forward progress keeps the spot) and can be a `lift` (12% of set, square, hard, unhelped
 hits; ragdoll gets an upward push). Sim 2000: ~400 wraps, ~100 pushes, ~75 lifts (was 27), ypc / broken tackles within noise.
 tests/tacklemix.test.js checks pushes and lifts happen.
+Fumbles (Dec 22): a man reaching a loose ball with no opponent up within 2.2 yd scoops it and runs (play.js `updateLooseBall`, +0.2 to
+the pickup roll); in a crowd he falls on it (down right there). Before, a free man smothered it ~60% of the time (`scoopT` was never set).
+80 fumbles: 35 smothered / 45 returned, 13.3 yd a return (was 44 / 47, 10.5).
+Hitter celebration (Dec 22, presentation.js): after a big hit that ends the play (no TD / turnover) the hitter gets the post-whistle
+moment (`HIT_STYLES`: flex / helmet / sack dance; `this.hitBy` from the bigHit event).
+Speed check (Dec 22, no change needed): 6,000 plays, 1,299 tackles of 92+ SPD carriers; only 4 were an 8+ SPD slower man catching him
+from 3+ yd behind, all after a trip / spin / stumble slowed the carrier.
 
 ### Limp limbs (render-only ragdoll stand-in)
 `PlayerRenderer.limp()` (players.js) runs damped springs on head, arms and legs while `anim` is falling / tackle / tackle_dive / down (`LIMP_ANIMS`): a kick on impact scaled by speed, ~30% overshoot, settling on the ground, faded in / out so other animations are untouched. Rapier was approved for a full ragdoll but is not needed for this; the sim never sees any of it.

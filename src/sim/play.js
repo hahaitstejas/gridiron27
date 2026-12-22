@@ -864,7 +864,9 @@ export class PlaySim {
       const dv = p.move?.type === 'tackle_dive' || p.move?.type === 'dive' || (this.kick?.blocked && p.task?.type === 'hold_kick'), /* IH8: the holder falls on a blocked kick */ d = Math.hypot(p.x - b.x, p.z - b.z) - (dv ? 0.55 : 0);
       if (d < bd) { bd = d; best = p; dove = dv; }
     }
-    const scoop = best && this.t - (best.scoopT ?? -9) < 0.6 && b.y < 0.5;
+    // A man with no opponent near him scoops it up and runs (scoop and score); in a crowd he falls on it.
+    const crowd = best && this.players.some((q) => q.team !== best.team && q.state !== 'down' && Math.hypot(q.x - best.x, q.z - best.z) < 2.2);
+    const scoop = best && !crowd;
     if (best && this.rng.next() < 0.18 + this.R(best, 'awareness') * 0.002 + (dove ? 0.35 : 0) + (scoop ? 0.2 : 0)) {
       this.stats.recoveredBy = best.id;
       this.emit('recovery', { player: best.id, team: best.team });
@@ -875,8 +877,7 @@ export class PlaySim {
       best.caughtInEZ = b.x * td <= -GOAL_X;
       this.setRunner(best, 'fumble');
       // Falling on the ball in a crowd: down by contact right there. Only a clean scoop gets returned.
-      const crowd = this.players.some((q) => q.team !== best.team && q.state !== 'down' && Math.hypot(q.x - best.x, q.z - best.z) < 2.2);
-      if (!scoop && (crowd || b.y < 0.2 && this.rng.chance(0.6))) {
+      if (!scoop) {
         // He dives on it (render pose 'smother': face down, curled over the ball); a short dive toward where it lay.
         best.facing = Math.atan2(b.z - best.z, b.x - best.x) || best.facing;
         best.state = 'tackled'; best.anim = 'smother'; best.animT = 0; best.smother = true; best.fallT = 0.3; best.vx *= 0.35; best.vz *= 0.35; best.fallDir = { fwd: 1, side: 0 };

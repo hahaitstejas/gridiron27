@@ -27,7 +27,7 @@ const CEL_FLICK = new Set([...DANCES, 'cel_kneel', 'cel_bow', 'cel_heel', 'cel_s
 const celEnd = (c) => (c.style === 'cel_slide' || c.outT == null ? CEL_T : Math.max(CEL_T, c.outT + 2.4));
 const BALL_G = 10.7, BALL_R = 0.11; // yd/s^2; the ball's half-thickness lying on the turf
 // D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
-const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin', 'cel_helmet'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
+const SACK_STYLES = ['cel_sack', 'cel_flexsky', 'cel_spin', 'cel_helmet'], HIT_STYLES = ['cel_flexsky', 'cel_helmet', 'cel_sack'], PICK_STYLES = ['cel_pick', 'cel_ballup'];
 const pickStyle = (list, p, session, recent = null) => {
   const s = (p?.id ?? 0) + (p?.number ?? 0) + (session.match.playLog?.length ?? 0);
   for (let k = 0; k < list.length; k++) { const st = list[(s + k * 7) % list.length]; if (!recent?.includes(st)) return st; } // 7 is coprime with every list length here
@@ -255,7 +255,7 @@ export class Presentation {
     if (!session.fast) {
       const big = (team, td = false) => { if (!(this.bigPlay && this.bigPlay.td && !td && this.bigPlay.t < 2)) this.bigPlay = { team, t: 0, td }; };
       if (e.type === 'touchdown' && e.team !== undefined) big(e.team, true);
-      else if (e.type === 'bigHit') { const tk = sim.players.find((q) => q.id === e.tackler); if (tk) big(tk.team); this.hitSim = sim; this.hitId = e.player; }
+      else if (e.type === 'bigHit') { const tk = sim.players.find((q) => q.id === e.tackler); if (tk) big(tk.team); this.hitSim = sim; this.hitId = e.player; this.hitBy = e.tackler; }
       else if (e.type === 'result' && e.result && !e.result.touchdown) {
         const r = e.result;
         if (r.safety) big(1 - (r.possTeam ?? r.offTeam), true); // OI4: two points: the scoring sideline goes up like a touchdown
@@ -324,6 +324,7 @@ export class Presentation {
     if (e.type === 'result' && e.result && !session.fast) {
       if (e.result.sack && e.result.tackler !== null && e.result.tackler !== undefined) this.moment = { idx: e.result.tackler, style: pickStyle(SACK_STYLES, sim.players[e.result.tackler], session), t: 0 };
       else if (e.result.interception && e.result.intBy !== null && e.result.intBy !== undefined && !e.result.touchdown) this.moment = { idx: e.result.intBy, style: pickStyle(PICK_STYLES, sim.players[e.result.intBy], session), t: 0 };
+      else if (this.hitSim === sim && this.hitBy != null && sim.players[this.hitBy] && !e.result.touchdown && !e.result.turnover) this.moment = { idx: this.hitBy, style: pickStyle(HIT_STYLES, sim.players[this.hitBy], session), t: 0 }; // the hitter after a big hit
     }
   }
 

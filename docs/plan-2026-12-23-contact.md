@@ -233,3 +233,9 @@ Every batch:
 At checkpoints also: `contactlab.mjs`, `tacklemix.mjs --games 16`, `npm run games -- --games 16`, `npm run fuzz`, `tests/netplay.test.js`, `profile.mjs`, `npm run build`.
 
 First step after you approve: copy this plan to `docs/plan-2026-12-23-contact.md` (without the comparison pictures or the comparison game's name) and set up the task list from the seven checkpoints.
+
+## Added Dec 22: ideas from the owner's gameplay clip (animation and graphics only, the owner's call)
+1. Players and the scene brighter and clearer, uniforms true in shade (with Day 4; the field green does not change).
+2. A diving tackler who misses lies flat for a beat, then gets up.
+3. Sideline look: team-colored box, bench, yard markers, down pole.
+Nothing else from that game: no play-calling, passing or rules ideas.

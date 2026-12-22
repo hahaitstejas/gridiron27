@@ -315,17 +315,6 @@ export class Hud {
     c.style.display = 'flex';
   }
 
-  /** Commentary subtitles (Settings → Commentary subtitles): the booth's current line above the scorebug; null hides it. */
-  caption(text, who) {
-    const el = (this._cap ||= (() => { const d = document.createElement('div'); d.id = 'boothcap'; d.className = 'hidden'; this.root.append(d); return d; })());
-    if (!text) { el.classList.add('hidden'); return; }
-    el.innerHTML = '';
-    const b = document.createElement('b'); b.textContent = who === 'color' ? 'ANALYST' : 'PLAY-BY-PLAY';
-    const s = document.createElement('span'); s.textContent = text;
-    el.append(b, s);
-    el.classList.remove('hidden');
-  }
-
   /** First game in a browser: a small quick-start card (the essentials, controller and keyboard). */
   quickstart(on) {
     const el = this.$('quickstart');
@@ -657,27 +646,6 @@ export class Hud {
     clearTimeout(this._tgA); clearTimeout(this._tgB);
     this._tgA = setTimeout(() => el.classList.add('out'), 3700);
     this._tgB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, 4250);
-  }
-
-  /**
-   * Score banner at the end of a quarter / at halftime in CPU games (the user's Dec 10 reference, our own design): both teams'
-   * slanted color panels with big logos and the full team name on a dark foot strip, records in tabs (franchise games), and a
-   * dark center plate with the word (END OF 1ST / HALFTIME) over a big score. Away on the left like the scorebug. ~4.6 s.
-   */
-  scoreBanner(session, word, secs = 4.6) {
-    const m = session.match, [h, a] = m.teams;
-    const el = (this._sbn ||= (() => { const d = document.createElement('div'); d.id = 'scorebn'; d.className = 'hidden'; this.root.append(d); return d; })());
-    const recs = session.records;
-    const side = (t, i, cls) => `<div class="sb-team ${cls}" style="--tc:${t.colors?.primary || '#1f3a8a'};--tc2:${t.colors?.secondary || '#111'}">
-        <i class="sb-hatch"></i><img src="${this.logoFor(t)}" alt=""/>${recs ? `<span class="sb-rec">${recs[i]}</span>` : ''}
-        <span class="sb-name">${`${t.city || ''} ${t.name || ''}`.trim().toUpperCase()}</span></div>`;
-    el.innerHTML = side(a, 1, 'sb-l') + `<div class="sb-mid"><span class="sb-word">${word}</span>
-        <span class="sb-score"><b>${m.score[1]}</b><i></i><b>${m.score[0]}</b></span><span class="sb-brand">GRIDIRON 27</span></div>` + side(h, 0, 'sb-r');
-    this.placeTd(el);
-    el.classList.remove('hidden', 'show', 'out'); void el.offsetWidth; el.classList.add('show');
-    clearTimeout(this._sbA); clearTimeout(this._sbB);
-    this._sbA = setTimeout(() => el.classList.add('out'), secs * 1000);
-    this._sbB = setTimeout(() => { el.classList.add('hidden'); el.classList.remove('show', 'out'); }, secs * 1000 + 450);
   }
 
   /**

@@ -19,6 +19,12 @@ short checkpoint in the plan's Log (docs/plan-2026-12-11-overnight.md) and start
 early. Items are done only when their acceptance criteria (in the plan) hold. Priorities: a tackle system first (A0), then
 readable plays (catching / incompletions / picks / fumbles, the plan's readability table), then play art like the reference shots.
 
+Owner rules that apply everywhere: talk simply (short, plain words; each terminal command in its own `bash` block); send screenshots of
+visual changes and say what was and wasn't checked; never touch the helmet; confirm dialogs start on No; no floating mid-screen
+callouts, music, commentary, quarter-end banners or field-green changes; the camera zooms but never swings.
+Dec 22 2026 cleanup: old plans, handoffs, progress pictures (`docs/renders`), `tools/buildhuman.mjs`, `tools/bakefolds.mjs`, UPDATE_PLAN.md and
+the commentary code were deleted. Notes below may still name them; they are in git history (commit 096010d).
+
 ## Run / test
 
 ```bash
@@ -252,7 +258,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - Substitutions at the line (Dec 2026, the owner's list; D-pad ▼ at the line on offense or defense, `openAudible('subs')`): pick a man
   on the field (slot, name, energy bar), A, then one of up to five healthy players at his position not on the field (`subsFor`: depth
   order, then overall), A sends him in; `session.subs[team][slot] = rid` rides in `cfg.keep` (merged with the no-huddle lineup) and
-  `rebuildPresnap` lines him up. For this snap only (`enterPlaycall` clears it). HUD `.su-*`. docs/renders/subs-2026-12-11.jpg.
+  `rebuildPresnap` lines him up. For this snap only (`enterPlaycall` clears it). HUD `.su-*`.
 - Coaching: the pause menu (games and practice) opens the depth chart editor for the human team. It edits
   `team.depth` in place (`placeInDepth` / `removeFromDepth` / `eligibleForSlot` in `data/depthChart.js`), so the
   next snap uses it; it shows each player's overall at that spot and his current energy. In-game edits are for that game
@@ -742,7 +748,7 @@ rounds}, history[], seed, offseason{step, …} }`.
   Dealbreakers (`dealbreakerOf`, deterministic, ~35% of 82+ players, 12% of the rest; from the persona: money = a signing bonus 5%+,
   security = the years he asked for, winning / loyalty = a no-trade clause): unmet, he won't sign (`roomValue` caps v at 0.97,
   `broken`; his line says so once the money is close). Shown in the Mindset panel (`.dr-db`, green once met).
-  docs/renders/dealroom-extras-2026-12-11.jpg. tests/contractExtras.test.js.
+ tests/contractExtras.test.js.
 - Trade AI (UPDATE 5.0): `teamMode(f, teams, ti)` = contend / middle / rebuild from the record (more weight as the season
   goes) and roster strength; `evaluateDeal` values incoming players by fit (need ×1.12, surplus ×0.82; rebuilders discount
   29+ year-olds ×0.7 and like youth, contenders like vets), picks ×1.15 for rebuilders / ×0.88 for contenders, guards a
@@ -776,7 +782,7 @@ rounds}, history[], seed, offseason{step, …} }`.
   (`gmHandle`: rebuild the depth chart best first / sign that free agent, releasing spare depth if the roster is full / extend at his ask
   if next season fits the cap / talk him round, +12 morale) · I'll do it (opens the depth chart, free agents, contracts or trade block) ·
   Not now (`gmLater`, hidden for the week). Front Office → GM Delegation (`f.gmAuto`) hands whole kinds to him every week (`gmWeekly` from
-  `advance`). Not in a career (nobody manages a team there). `.gd-desk` / `.gd-card`; docs/renders/gm-desk-2026-12-11.jpg; tests/gm.test.js.
+  `advance`). Not in a career (nobody manages a team there). `.gd-desk` / `.gd-card` tests/gm.test.js.
 - Free agent frenzy (Dec 2026, the owner's list; offseason.js `FA_HOURS` 48, `faClock`, `faAsk`, `advanceFreeAgency`): offseason free
   agency runs on a clock you advance (Y 1 hour, X 6 hours). Each hour every CPU team with needs may sign the best player at one of its
   short positions (stars go first: half the 78+ players are gone by hour 6, nearly all by hour 24), and every price drops (to 70% of the
@@ -949,13 +955,6 @@ stand:0:QB:sleeveR` (PATCHES=1 gives every team a left-chest / sleeve logo; clos
 body.js `buildPos` (new body only): forearms ~20% and upper arms ~7% thicker around the arm's own axis (bind x = +-0.205, z = 0.033),
 weighted by how much of the vertex's skin is on the arm bones. Check: `node tools/shots/pose-live.mjs A stand:0:X:arms` (view `arms`).
 
-### Score banner (Dec 2026) — NOT SHOWN since Dec 11 2026
-The owner had all the END OF / HALFTIME banners removed ("they look bad"): hud.js no longer calls it (quarter ends show nothing,
-CPU-game halftime goes straight to the halftime card). The code below stays unused.
-hud.js `scoreBanner(session, word)` (`#scorebn`, CSS `.sb-*`): at the end of Q1 / Q3 (match message 'quarter') and CPU-game halftime (then the
-halftime card): both teams' slanted color panels with big logos and full names, records in tabs (franchise games), a dark center
-plate with END OF 1ST / HALFTIME over the score; sits above the scorebug (`placeTd(el)`), stat strips hidden while it's up.
-
 ### Coordinator cut (Dec 2026, the owner's reference, our own design)
 presentation.js `makeBench` puts a coordinator (`coach: true, coord: true`) beside each head coach (same polo, his own play sheet).
 main.js: on every 5th play call (alternating the offense's OC and the defense's DC from `team.coaches`; never in hurried halves,
@@ -984,7 +983,7 @@ least), `.z` = mud (rain / snow, `players.mud`) else grass. The old flat tint to
 ### Suites and press box (Dec 2026, plan-f item 1)
 stadium.js: a ring of glass suites on both long sides between the top row and the rim, and a press box (36 yds, glass over a home-color
 band, `pressBandMat`) standing on the far (+z) rim at midfield. One canvas of window bays (mullions, ceiling light strip, a few people
-per box) on `suiteMat` (basic): toned down by day, warm lit at night (`applyDim`). docs/renders/suites-night-2026-12-11.jpg.
+per box) on `suiteMat` (basic): toned down by day, warm lit at night (`applyDim`).
 
 ### Stadium shadow (Dec 15, UB10, the owner's sunny reference clips)
 stadium.js field shader (`uShade`, set by renderer.setConditions: clear day 0.8, dusk 1, overcast 0.15, night / dome 0): the far (+z)
@@ -1040,7 +1039,7 @@ height), a little bulk out along the normal, ribs and darker bound edges. The je
 - Jump balls (Dec 2026): a pass with a man from each side within 1.5 yd of where it comes down (`jump` in drawPlayer) sends both up
   (`reachForBall(..., contested)`): the receiver and the defender jump, highest as the ball arrives (`b.T - b.t`), scaled by how
   high it comes in (none for a ball at the chest). Replays show it too (the frames keep the flight). Checked by freezing a live pass and
-  placing the ball and a defender by hand (docs/renders/jump-ball-2026-12-10.jpg): high CPU jump balls are rare.
+  placing the ball and a defender by hand: high CPU jump balls are rare.
 - Loose balls and skids (Dec 2026, render only, plan-f): `looseChase` (players.js) bends a man running at a fumble inside ~3.5 yds deep at
   the waist, eyes down, arms reaching low to scoop it; a diving tackler who lands at speed skids on along his line up to ~0.9 yd
   (`skid[i]`, eased back as he gets up). Gang tackles only take the sim's own players (between-play proxies used to stay drawn on the pile).
@@ -1168,7 +1167,7 @@ into the authored down pose; on getup it blends back over `OUT_T` 0.35 s. `Playe
 animated bones back out of the bone rows, writes the doll's, and moves the parts riding on them (helmet group, cleats, towel, hands /
 cradle / foreQ for the ball) by the doll-minus-animation delta. Max 10 dolls; a replay seek or a gap in frames restarts from the pose.
 The sim, replays' data and every gameplay number are unchanged. Film: a scratchpad script watching a speed-1 CPU game for
-`renderer.players.rag.count > 0` (12 tackles, up to 6 dolls at once, no errors). docs/renders/ragdoll-falls-2026-12-22.jpg.
+`renderer.players.rag.count > 0` (12 tackles, up to 6 dolls at once, no errors).
 Ideas from that devlog still not done: which foot is planted decides if a back drives through, the ball spotted where a knee / elbow
 first touches (forward progress covers most of it).
 Contact physics in the sim (Dec 22, our own rules after reading that game's devlog; tackling.js / tackleStyle.js): every wrap has a
@@ -1471,34 +1470,6 @@ back, tabs), `setChant` (the home crowd's "DE-FENSE, clap clap" on the visitors'
 (`unlockAudio`; pad buttons try too). Settings: Master / Crowd / Effects volume (`prefs.volume`, `crowdVolume`, `sfxVolume`,
 applied by `savePrefs` → `setVolumes`). Dev: `__g27.sfx.audioDebug()`.
 
-### Commentary (recorded clips, UPDATE 5.4 option B) — OFF since UPDATE 5.6
-The user had it removed ("remove the commentary"): main.js `COMMENTARY = false` (no voice/index.json fetch, `boothOn()` false), the
-Settings rows and the README section are gone; the code below stays dormant in case it comes back.
-The user found browser speech flat and after-the-play summaries generic, so the booth calls the play AS IT HAPPENS from
-recorded clips. `game/voiceLines.js` (pure) lists every clip (~566: `{ id, text, voice: pbp|color, energy 0|1|2 }`): phrase
-groups with numbered variants (`VARIANTS`: throw / throw_deep / handoff / catch_by / room / gonna_score / td / int / sack /
-gain_of / first_down / fg_good …), the breakaway countdown `count_40..10`, spots `yl_1..50`, gains `yds_1..29, 30..95`, every
-generator last name `name_<slug>` (243), the default team names `team_<slug>`, and the analyst's lines `c_<situation>_<n>`.
-Recording (on the user's Mac, free): `npm run voices:setup` (tools/voices/setup.sh: Python 3.10-3.12 venv `.venv-voice` +
-`chatterbox-tts`, MIT) then `npm run voices` (tools/voices/lines.mjs → voice/lines.json, tools/voices/make_voices.py: Chatterbox
-on mps/cuda/cpu, `ENERGY` → exaggeration / cfg_weight, peak-normalised, ffmpeg trims silence → mono 24 kHz 64 kbps MP3 in
-voice/clips, resumable, `--only` / `--redo` / `--fake` beeps for testing; optional voice/ref_pbp.wav / ref_color.wav reference
-voices, git-ignored; without ref_color the analyst is the same voice pitched down) → voice/index.json. voice/clips +
-index.json are committed; vite's `g27-voice` plugin serves /voice in dev and copies it next to every build but the offline
-file (~700 files in the web build, under itch's 1000).
-`game/booth.js` `Booth` (pure, own LCG): events → calls `{ parts: [clip ids], who, pri, ttl }` live: throw (deep / quick, with
-the QB's name), handoff, catch (contested = catch_big), broken tackle, big hit, TD / pick / fumble / recovery / sack (pri 2 cut
-in), breakup / drop, flags, kicks; `tick(sim)` each frame = the breakaway (`room` once the carrier is 10+ past the line with
-nobody within 6 yds, the 40/30/20/10 countdown, `gonna_score`); `result` = the gain / stop / first down unless a big call
-covered it; `playcall` = the analyst (a reaction to the last play first, then 4th down / goal line / 3rd and long / short / red
-zone / late game, else every 4+ plays a general word). Names / teams without a clip are left out. `audio/boothAudio.js`
-`BoothAudio` loads voice/index.json (retries; 404 = off), prefetches the phrases + this game's names (`boothForGame` in main.js,
-also lazily when the list arrives late), decodes on demand (LRU 160), stitches clips with a 35 ms gap on the audio.js `voiceOut()`
-bus (after the compressor, `commentaryVolume`), ducks the crowd while talking, pri 2 cuts in, pri 0 dropped when busy, stale
-calls (past `ttl`) skipped. main.js: `commentate(e)` from `onSessionEvent`, `booth.tick` after the sim steps, `boothOn()` (not
-fast / watched / practice / sped up), quiet whenever `app !== 'game'`. Settings → Commentary (`prefs.voiceBooth`, default On; does
-nothing until the clips exist), Commentary volume, Commentary subtitles (`hud.caption`).
-
 ### Instant replay (`src/replay/replay.js`)
 `ReplayRecorder` stores one compact `Float32Array` frame per sim tick (player x/z/facing/anim/state/velocity/
 move, ball) from the snap to the end of the play; the session keeps the last one (`session.lastReplay`, not
@@ -1655,7 +1626,7 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
 - Bad-pixel scrub (Dec 2026, the user's black flashes, seen in their screen recording: single frames where the whole 3D picture
   went black, or all but a straight-edged strip): a NaN / infinite pixel from any shader is spread by the bloom's blur mips over
   the screen. `renderer.scrub` (a ShaderPass right after the RenderPass) zeroes such pixels with a bit test (`floatBitsToUint`,
-  not `isnan()`: fast-math GPU compilers can fold it away) and caps highlights at 256; docs/renders/nan-scrub-2026-12-10.png
+  not `isnan()`: fast-math GPU compilers can fold it away) and caps highlights at 256
   shows one planted NaN patch with and without it. At the source: `PlayerRenderer.guardBones` keeps a player's last good bones
   when a pose comes out non-finite (`nanFixes` counts them; dev builds warn with the anim once), `occluders` skips non-finite
   neighbours (the contact shading used to carry one player's bad pose into his neighbours' pixels), and the elbow-pad / glove /
@@ -2259,7 +2230,7 @@ Stadium (Dec 12): drum line (+x low stands, `drumTick`), sideline LED boards (`l
 light banks at night (`setAtmos({ rain })`, faded when seen edge-on). Contact poses in players.js `accents`: pancake (run-block `eg.bal` 5+),
 backside cut block, stiff-armed defender falling back, a wider spin.
 
-### Batch 31 (Dec 12 2026, plan AA-AJ in docs/plan-2026-12-14-next100c.md)
+### Batch 31 (Dec 12 2026, plan AA-AJ)
 - Replays: auto replays freeze 0.7 s at the catch (`ReplayPlayer.catchTime`, AF1), draw a yellow telestrator line along the ball's trip on
   15+ yd plays (`ballPath`, X13), and a play that opened on the pylon runs a second time from the Reverse angle (AF2, `r.second`).
 - Camera: a long count at the line eases the presnap shot up to 8% closer (`focus.count` = `presnapT - LINEUP_T`, AF6).
@@ -2287,7 +2258,7 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   tunnels for 3.4 s before the halftime board (main.js `halfWalk`, presentation.js `tunnelWalk`; the sim waits). Sideline dancers
   (sideline.js `DANCERS` 7 a team, pom-poms, `dance(dt, excitement)` from `stadium.update`).
 
-### Batch 33 (Dec 13 2026, docs/plan-2026-12-15-next100d.md)
+### Batch 33 (Dec 13 2026)
 - Stadium: wet goalpost pads (`paintPad`, darker with puddles), orange 20 / 10 / G wall markers (one atlas draw), phone lights in calm
   night crowds (crowd shader `uPhone`), wet seat treads (`uSeatWet`), lamps flicker on in a night intro (`renderer.lampsOn(t)`).
 - Camera: replay angle Defense (behind the defense); camera shake only on big hits (0.5) and tackles past power 0.85 (cap 0.25);
@@ -2304,7 +2275,7 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   possession (`ad-slide`), every other CPU kick from beside the posts (`focus.endzone`), a push-in on the huddle on 3rd & 7+
   (`renderer.huddleShot`), the scorers walking off after a TD (`renderer.walkShot`).
 
-### Batch 35 (Dec 13 2026, docs/plan-2026-12-16-next100e.md)
+### Batch 35 (Dec 13 2026)
 - Poses (players.js, render only): `passCues` (QB pre-snap eyes / hands, play-action hand, slides, low scoops, eyes upfield, TE brace,
   first-down point), `defCues3` (backer points, end twitch, sack swat, pick scan, tired linemen), `kickCues3` (FG wall, holder's hand,
   snapper set, uses `kick.launchT`).
@@ -2316,7 +2287,7 @@ backside cut block, stiff-armed defender falling back, a wider spin.
   mud on cleats in rain, half the plain wristbands in the trim color, glove grip shine at night (`BODY_UNIFORMS.night` from
   `players.setNight`), back number shaded by the pads at dusk.
 
-### Tackles III and ball physics (Dec 13 2026, docs/plan-2026-12-17-next100f.md)
+### Tackles III and ball physics (Dec 13 2026)
 - tackleStyle.js: `spindown` (side hit at speed, half a turn via `c.swing`), `collar` (slow catch-up from behind, falls back), `sandwich`
   (`sit.opposite`: a second man inside 1.6 yd from the other side; render: folds at the waist), `lift` (`sit.size` = tackler strength +
   bulk edge > 18, head-on: driven back a yard, render: off his feet). tacklemix: lift ~3%, the rest ~1% each.
@@ -2418,7 +2389,7 @@ soft / mishit / pooch turn end over end (`b.eoe`), kickoffs tumble by power (`b.
 side (EB3), back's pass-pro set (EF7), pancake follow-through (EF5), trip windmill (EB1), bottom-of-pile arm (EB9); reserves back off when
 a play comes out of bounds at them (EH9). tests/kickbounce.test.js skips onside kicks (they hop wild on purpose).
 
-### Plan 10 (Dec 13 2026, docs/plan-2026-12-20-next100i.md)
+### Plan 10 (Dec 13 2026)
 Sim: the spy mirrors where the QB was 0-0.35 s ago by AWR (defense.js `spy`); a carrier who runs over a man lying in the hole can stumble
 (play.js `bodyTrip`, once per body, by agility); stunt timing tightens with the pair's AWR (`task.stunt.k`); zone runs get combo blocks
 (blocking.js `runCombos`: a free guard / center doubles a down lineman, then climbs to a backer within 3.5 yds or after 0.35 s; combo

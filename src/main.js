@@ -77,9 +77,6 @@ import { scenarioById, scenarioFinal } from './game/scenarios.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
 import { crowdNoise } from './game/penalties.js';
 import * as SFX from './audio/audio.js';
-import { BoothAudio } from './audio/boothAudio.js';
-import { Booth } from './game/booth.js';
-import { voiceClips, slug as voiceSlug } from './game/voiceLines.js';
 import { setFitGate } from './ui/faces.js';
 const SPECIAL_ART = new Set(['kickoff', 'punt', 'fg', 'kneel', 'spike']);
 
@@ -152,31 +149,8 @@ const hideCalls = () => { playcall.hide(); playcall2.hide(); };
 const pcOpenNow = () => playcall.open || playcall2.open;
 playcall.hud = hud; playcall2.hud = hud; // for the NO HUDDLE scorebug note
 hud.prefs = prefs;
-// Commentary is off (UPDATE 5.6, the user's call: "remove the commentary"). The booth code stays dormant: nothing is loaded
-// or fetched (no voice/index.json request), boothOn() is always false and the Settings rows are gone.
-const COMMENTARY = false;
 // Face-photo fitting blocks the main thread for a moment: never during a live snap (it waits for the dead ball).
 setFitGate(() => !(app === 'game' && session?.sim && session.sim.state === 'live') && app !== 'replay');
-const boothAudio = new BoothAudio();
-const clipText = Object.fromEntries(voiceClips().map((c) => [c.id, c.text]));
-boothAudio.onLine = (who, ids) => hud.caption(prefs.commentarySubs && ids ? ids.map((id) => clipText[id] || '').join(' ') : null, who);
-if (COMMENTARY) boothAudio.load();
-let booth = null;
-const boothOn = () => COMMENTARY && prefs.voiceBooth !== false && boothAudio.ready && app === 'game' && session && !session.fast && !session.watching && !session.practice && speed <= 1.5;
-/** A new game: a fresh booth, and the clips it will need fetched ahead (phrases + this game's names). */
-function boothForGame(s) {
-  booth = boothAudio.ready ? new Booth(boothAudio.have, (Date.now() % 1e6) | 0) : null;
-  if (!booth) return;
-  booth.session = s;
-  const ids = [...boothAudio.have].filter((id) => !id.startsWith('name_') && !id.startsWith('team_'));
-  for (const t of s.teams) { ids.push(`team_${voiceSlug(t.name)}`); for (const p of t.roster || []) ids.push(`name_${voiceSlug(p.last)}`); }
-  boothAudio.prefetch(ids);
-}
-function commentate(e) {
-  if (!boothOn()) return;
-  if (!booth || booth.session !== session) { boothForGame(session); if (!booth) return; } // the clip list can arrive after the game starts
-  boothAudio.say(booth.onEvent(e, { match: session.match, sim: session.sim, teams: session.teams }));
-}
 
 const league = new LeagueUI({
   teams, prefs, screens,
@@ -447,7 +421,6 @@ function startGame(p, opts = {}) {
   snapCam = true;
   lastSim = null;
   speed = opts.speed || 1;
-  boothForGame(session);
   const tossMsg = session.events.find((e) => e.type === 'message' && e.kind === 'toss') || null; // the match's own coin toss (E9 only reads it)
   for (const e of session.events.splice(0)) onSessionEvent(e);
   // Broadcast package (scorebug accent + intro badge) by time slot: franchise prime-time windows, holidays, night games.
@@ -968,7 +941,7 @@ window.addEventListener('keydown', (e) => {
 
 // Debug hooks for automated testing.
 window.__g27 = { screens, playcall, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get toss() { return toss; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
- get app() { return app; }, get replay() { return replay; }, sfx: SFX, boothAudio, get booth() { return booth; }, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
+ get app() { return app; }, get replay() { return replay; }, sfx: SFX, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..
 const teamArg = (v) => (/^\d+$/.test(v) ? +v : teams.findIndex((t) => t.abbr.toUpperCase() === v.toUpperCase()));
@@ -1110,7 +1083,6 @@ function soundFor(e) {
 
 function onSessionEvent(e) {
   soundFor(e);
-  commentate(e);
   const tsim = session?.sim;
   if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && !tsim.isKick
       && (e.type === 'interception' || (e.type === 'recovery' && e.team !== tsim.offIdx))) {
@@ -1536,7 +1508,6 @@ function netGame(f, dt) {
 function frameBody(now) {
   crowdLevel = null;
   if (session?.online && app !== 'game') { netStatus(app === 'halftime' ? 'halftime' : app === 'over' ? 'over' : 'paused'); netNote(false); }
-  if (app !== 'game' && (boothAudio.playing || boothAudio.queue.length)) boothAudio.stop(); // the booth goes quiet in menus, pauses and replays
   const frameMs = now - last;
   const dt = Math.min(0.1, frameMs / 1000);
   last = now;
@@ -1677,7 +1648,6 @@ function frameBody(now) {
       if (app !== 'game') break;
     }
     if (steps >= 6 * sp) acc = 0;
-    if (booth && steps && boothOn()) boothAudio.say(booth.tick(session.sim)); // the breakaway call ("he's got room!", the yard lines)
     if (!two) pocketRumble(dt);
     // Quick-start card: hide after three plays. (Counted by plays: the sim's 'snap' event is cleared by its next tick
     // before the session copies it.)

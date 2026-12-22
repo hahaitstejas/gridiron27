@@ -2064,10 +2064,6 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .ct-row .ct-key { color: rgba(255,255,255,0.7); }
 .ct-row.focus, .ct-row.focused, .ct-row.sel { background: #fff; color: #000; }
 .ct-row.focus .ct-key, .ct-row.focused .ct-key, .ct-row.sel .ct-key { color: #333; }
-/* Commentary subtitles (hud.caption). */
-#boothcap { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); max-width: min(760px, 80vw); background: rgba(5, 8, 16, 0.78); color: #fff; padding: 6px 14px; font: 500 17px var(--fb, var(--fd)); display: flex; gap: 10px; align-items: baseline; pointer-events: none; }
-#boothcap b { font: 600 11px var(--fo, var(--fd)); letter-spacing: 0.2em; color: rgba(255,255,255,0.6); white-space: nowrap; }
-
 /* UPDATE 5.5: action panels with many rows (contract talks) were taller than their 46% band: the title ran over the
    table and the last offers fell off the screen. A long list gets the whole screen, a wrapped title and a scroll. */
 .rx-actions.tall { top: 0; height: auto; justify-content: center; padding: 24px 0;
@@ -2337,39 +2333,6 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 #tdgfx.out { animation: tgOut 0.5s cubic-bezier(.6,0,.8,.4) both !important; }
 @keyframes tgOut { from { clip-path: inset(-40% -5% -5% 0); } to { clip-path: inset(-40% -5% -5% 100%); } }
 body:has(#tdgfx.show) .bug-stack, body:has(#tdgfx.show) #milestone { display: none; }
-
-/* Score banner (Dec 2026, end of a quarter / CPU halftime; hud.scoreBanner): two slanted team panels and a dark center plate */
-#scorebn { position: fixed; left: 50%; bottom: calc(var(--bug, 70px) + 1.2vw); transform: translateX(-50%); z-index: 18; pointer-events: none;
-  display: flex; align-items: stretch; height: 11.5vw; filter: drop-shadow(0 0.6vw 1.2vw rgba(0,0,0,0.55)); }
-#scorebn.hidden { display: none; }
-#scorebn .sb-team { position: relative; width: 22vw; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 92%, #fff 8%), color-mix(in srgb, var(--tc) 62%, #000)); }
-#scorebn .sb-l { clip-path: polygon(2.2vw 0, 100% 0, 100% 100%, 0 100%); }
-#scorebn .sb-r { clip-path: polygon(0 0, calc(100% - 2.2vw) 0, 100% 100%, 0 100%); }
-#scorebn .sb-hatch { position: absolute; inset: 0; background: repeating-linear-gradient(-62deg, rgba(255,255,255,0.06) 0 0.2vw, transparent 0.2vw 1.2vw); }
-#scorebn .sb-team::before { content: ''; position: absolute; top: 0; bottom: 0; width: 0.7vw; background: var(--tc2); }
-#scorebn .sb-l::before { right: 0; } #scorebn .sb-r::before { left: 0; }
-#scorebn .sb-team img { position: absolute; top: 0.6vw; height: 8vw; width: 12vw; object-fit: contain; filter: drop-shadow(0 0.3vw 0.6vw rgba(0,0,0,0.45)); }
-#scorebn .sb-l img { right: 3.2vw; } #scorebn .sb-r img { left: 3.2vw; }
-#scorebn .sb-rec { position: absolute; top: 3.4vw; padding: 0.25vw 0.7vw; background: #0b0f1a; color: #fff; font: 600 1.25vw var(--fo, var(--fd)); letter-spacing: 0.08em; }
-#scorebn .sb-l .sb-rec { left: 3vw; } #scorebn .sb-r .sb-rec { right: 3vw; }
-#scorebn .sb-name { position: absolute; left: 0; right: 0; bottom: 0; height: 2.4vw; display: flex; align-items: center; padding: 0 3vw; background: rgba(6,9,16,0.88);
-  color: #fff; font: 600 1.15vw var(--fo, var(--fd)); letter-spacing: 0.14em; white-space: nowrap; }
-#scorebn .sb-r .sb-name { justify-content: flex-end; }
-#scorebn .sb-mid { width: 15vw; display: flex; flex-direction: column; align-items: center; background: linear-gradient(180deg, #1b2233, #080b13); border-top: 0.25vw solid rgba(255,255,255,0.75); }
-#scorebn .sb-word { margin-top: 0.7vw; font: 700 1.3vw var(--fo, var(--fd)); letter-spacing: 0.22em; color: #e9edf5; }
-#scorebn .sb-score { flex: 1; display: flex; align-items: center; gap: 1.1vw; color: #fff; }
-#scorebn .sb-score b { font: 700 5.4vw/1 var(--fo, var(--fd)); min-width: 4.4vw; text-align: center; text-shadow: 0 0.3vw 0 rgba(0,0,0,0.4); }
-#scorebn .sb-score i { width: 0.22vw; height: 4.4vw; background: rgba(255,255,255,0.55); transform: skewX(-12deg); }
-#scorebn .sb-brand { width: 100%; text-align: center; padding: 0.35vw 0; background: rgba(255,255,255,0.08); font: 700 0.95vw var(--fo, var(--fd)); letter-spacing: 0.3em; color: rgba(255,255,255,0.7); }
-#scorebn.show .sb-l { animation: sbInL 0.45s cubic-bezier(.2,.8,.2,1) both; }
-#scorebn.show .sb-r { animation: sbInR 0.45s cubic-bezier(.2,.8,.2,1) both; }
-#scorebn.show .sb-mid { animation: sbInM 0.4s 0.15s cubic-bezier(.2,.8,.2,1) both; }
-#scorebn.out { animation: sbOut 0.45s ease-in both; }
-@keyframes sbInL { from { transform: translateX(-30vw); opacity: 0; } }
-@keyframes sbInR { from { transform: translateX(30vw); opacity: 0; } }
-@keyframes sbInM { from { transform: translateY(4vw) scaleY(0.4); opacity: 0; } }
-@keyframes sbOut { to { opacity: 0; transform: translateX(-50%) translateY(2vw); } }
-body:has(#scorebn.show) .bug-stack, body:has(#scorebn.show) #milestone { display: none; }
 
 /* Franchise style chooser (Dec 2026): Basic / Advanced cards */
 .fs-cards { display: flex; gap: 2.4vw; justify-content: center; align-items: stretch; margin: 4vh auto 0; max-width: 1100px; }

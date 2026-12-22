@@ -36,6 +36,7 @@ Settings → Controls (every control, by situation).
 
 ## Modes
 
+- **Playbook**: about 8,700 offense plays in 420 formations and 1,500 defense plays, plus your own.
 - **Quick Play**: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
   **This Week's Games** sets up a game from your league's real schedule.
 - **Franchise**: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
@@ -54,8 +55,9 @@ Settings → Controls (every control, by situation).
 ## In a game
 
 Call plays by what they do (quick passes, play action, screens, zone or man blitzes…) or by formation, star your
-favorites, and adjust at the line: audibles, hot routes, motion, pass protection, fronts and coverage, substitutions
-(D-pad ▼). Stars have abilities that switch on when they meet a goal in the game (hold RT to see them). Weather, night
+favorites. Hold RT at the line to see your play drawn on the field. Adjust at the line: audibles, hot routes, motion, pass protection, fronts and coverage, substitutions
+(D-pad ▼). Stars have abilities that switch on when they meet a goal in the game (hold RT to see them). Hits
+are physical: tackled players fall with real physics, runners fight through a wrap, and teammates push the pile. Weather, night
 games, injuries, penalties you accept or decline, challenges and booth reviews, measurements on close spots, and
 broadcast touches like coordinator cuts, a touchdown crowd cut-away and prime-time scorebugs.
 
@@ -76,7 +78,23 @@ Then open **http://localhost:5173**. No internet later? `npm run build:offline` 
 **Your own league (local copy):** `npm run export-league` writes `public/local/league.csv` (the same one file); edit it in
 any spreadsheet app (or have an AI fill it in) and reload. That folder never leaves your computer.
 
-Developers: see [CLAUDE.md](CLAUDE.md) for architecture, data formats and tests. Credits for third-party art and motion
-data are in Settings → Credits and [src/assets/CREDITS.md](src/assets/CREDITS.md).
+## For developers
+
+Three.js + Vite, plain JavaScript. The game rules (`src/core`, `sim`, `ai`, `game`, `data`) never touch the screen, so they run and
+test without a browser; `src/render` draws, `src/ui` is menus and the scorebug.
+
+| Folder | What's in it |
+|---|---|
+| `src/` | the game |
+| `tests/` | `npm test` |
+| `tools/` | headless games and checks (`npm run sim`, `npm run games`, `npm run fuzz`), film and screenshot scripts |
+| `art/`, `tools/blender/` | the player model's source files and the scripts that build it |
+| `supabase/` | database setup for the online features |
+| `electron/` | the desktop app shell |
+| `docs/` | the current plan and its log |
+
+See [CLAUDE.md](CLAUDE.md) for the full guide.
+
+Credits for third-party art are in Settings → Credits and [src/assets/CREDITS.md](src/assets/CREDITS.md).
 
 © 2026 hahaitstejas. All rights reserved (see [LICENSE](LICENSE)).

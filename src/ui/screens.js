@@ -968,6 +968,7 @@ export class Screens {
       ['Fabric', '"Fabric030" from ambientCG, CC0 1.0.'],
       ['Fonts', 'Oswald, Saira Condensed and the uniform fonts via Fontsource, SIL Open Font License 1.1.'],
       ['Face fitting', 'Google MediaPipe Face Landmarker (model and @mediapipe/tasks-vision), Apache License 2.0.'],
+      ['Tackle physics', 'Rapier physics engine by Dimforge (@dimforge/rapier3d-compat), Apache License 2.0.'],
       ['Engine', 'three.js (MIT), Vite (MIT).'],
     ];
     // UPDATE 6.0: the Controls screen's look (Oswald title, grouped full-width rows, the focused row white, stick scrolls,

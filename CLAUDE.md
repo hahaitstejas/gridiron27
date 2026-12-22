@@ -1129,6 +1129,23 @@ to the sideline (`focus.air.side`: target |z| > 17, not deep) starts coming down
 height -3.1) and slides across to line up behind the receiver (camera z 85% -> 98% of the ball's); still no swing past YAW_MAX. The breakaway chase still
 takes over in the open field. Film: a scratchpad script screenshotting a speed-1 CPU game.
 
+### Physics falls (Dec 22 2026, render only: `render/ragdoll.js`)
+The owner pointed at another browser football game (Three.js + Rapier, falls are physics ragdolls). Ours now does the same idea,
+our own build: `@dimforge/rapier3d-compat` (Apache-2.0, a lazy ~1.7 MB gzip chunk loaded after start; until it's in, falls use the
+springs below). A player whose anim enters `LIMP_ANIMS` becomes 13 rigid bodies (one per bone: boxes, capsules, a ball head;
+hinges with limits at elbows / knees / ankles, ball joints elsewhere; parts never hit each other, only the turf), spawned on his
+animated pose with its velocity plus a push away from the hitter (`IMP`: 0.8-4 yd/s by power; a `low` tackle pushes the legs).
+`Ragdolls.drive` steers every body toward the animated pose's orientation and the hips toward its spot (velocity drive): loose
+at the hit (runner gain 2.5 -> 13.5 over 0.2-1.2 s, tacklers stiffer), so the hit, gravity and the turf take over and he settles
+into the authored down pose; on getup it blends back over `OUT_T` 0.35 s. `PlayerRenderer.ragPass` (end of drawPlayer) reads the
+animated bones back out of the bone rows, writes the doll's, and moves the parts riding on them (helmet group, cleats, towel, hands /
+cradle / foreQ for the ball) by the doll-minus-animation delta. Max 10 dolls; a replay seek or a gap in frames restarts from the pose.
+The sim, replays' data and every gameplay number are unchanged. Film: a scratchpad script watching a speed-1 CPU game for
+`renderer.players.rag.count > 0` (12 tackles, up to 6 dolls at once, no errors). docs/renders/ragdoll-falls-2026-12-22.jpg.
+Ideas from the same game's devlog for later (sim work, not done): grip per tackler (one hand can slip on a cut / spin), which foot
+is planted decides if a back can drive through, low hits trip mid-stride, a free leg steps out to catch his balance, a square hard
+hit lifts the runner off his feet, the ball spotted where a knee / elbow / hip first touches.
+
 ### Limp limbs (render-only ragdoll stand-in)
 `PlayerRenderer.limp()` (players.js) runs damped springs on head, arms and legs while `anim` is falling / tackle / tackle_dive / down (`LIMP_ANIMS`): a kick on impact scaled by speed, ~30% overshoot, settling on the ground, faded in / out so other animations are untouched. Rapier was approved for a full ragdoll but is not needed for this; the sim never sees any of it.
 

@@ -103,6 +103,17 @@ Use: at Checkpoint 1, show the new body in today's shading and in a two-step ver
 | Blockers seal a defender to open a lane, not just stay attached | Day 11-12 blocks |
 | CPU runner picks truck / juke / hurdle from every nearby defender and his own ratings; a vision rating finds cutbacks | Day 10 open field |
 
+**Episodes 6-9 (narration transcribed):**
+
+| Idea | Ours today | Where it goes |
+|---|---|---|
+| The tackler visibly loads up (gets low) before the hit | Breaks down; no load before contact | Day 8-9 tackle |
+| His arms stay free for a late reach, but an arm-only tackle is much weaker | One grip value | Day 8-9 (the grip per hand) |
+| Get-up differs from the back and from the stomach; offense stays down longer after a big hit | One get-up | Day 5-6 (start from how he lies) |
+| Cut tackle: high risk, lets a small man drop a big one, or get run over | We have the cut stick | Day 8-9 (keep the risk real) |
+| A jump cut goes furthest sideways at middle speed, less when slow or flat out | Juke ignores this | Day 10 open field |
+| Stiff arm: tap shoves, hold keeps the arm out; timing sets the force | Aimed arm, no hold | Day 10 |
+
 **Episodes 13-16 (ideas only):**
 
 | Idea | Ours today | When |

@@ -92,7 +92,18 @@ Search found the site for it and that episode 11 of the video devlog covers real
 - Editable pants, stripe, sock, shoe and glove colors (we already have most of this).
 
 Use: at Checkpoint 1, show the new body in today's shading and in a two-step version, and the owner picks. No code or art taken.
-Still wanted: the physics episodes (11: blocks and tackles).
+Still wanted: episode 11 (blocks and tackles).
+
+**Episodes 13-16 (watched without sound, ideas only):**
+
+| Idea | Ours today | When |
+|---|---|---|
+| Linemen and backers each follow a "key" to fit the run | Fronts and gaps, no per-man read | With Day 11-12 blocks, if time |
+| Hands, lean and body turn are adjusted on top of the catch clip, so nothing snaps into place | Hands reach for the ball; body doesn't turn | Catches (right after) |
+| Catch difficulty comes from ball speed, placement and how far he had to adjust; top hands catch one-handed | Dice with rating and traffic | Catches (right after) |
+| Little crow hop before a throw over about 80% power | No | Day 13, feel |
+| Corner predicts the route by his rating; a good route runner fools him | Reaction delay and break accents | With catches |
+| Touch vs bullet by how long you hold; arm = top speed, accuracy = scatter; stick leads the throw | Already have | None |
 
 ## The two weeks
 

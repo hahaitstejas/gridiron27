@@ -4,6 +4,7 @@ import { passerRating } from '../game/boxscore.js';
 import { playerOfGame } from '../game/potg.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
 import { el } from './nav.js';
+import { notice } from './dialog.js';
 import { setVolumes } from '../audio/audio.js';
 import { faceImg } from './faces.js';
 import { logoCanvas } from '../render/logo.js';
@@ -276,6 +277,16 @@ function starPanel(t) {
 
 function padIcon(label) {
   return el('div.ts-pad', { html: `${ICONS.pad}<small>${label}</small>` });
+}
+
+const RATE_URL = 'https://hahaitstejas.itch.io/gridiron-27/rate';
+const rated = () => { try { return !!localStorage.getItem('g27.rated'); } catch { return false; } };
+function openRating() {
+  const w = window.open(RATE_URL, '_blank');
+  // A controller press isn't a "click" to the browser, so the new tab can be blocked: show the address instead.
+  if (!w) { notice(RATE_URL.replace('https://', ''), { title: 'Rate us on itch' }); return; }
+  w.opener = null;
+  try { localStorage.setItem('g27.rated', '1'); } catch { /* no storage */ }
 }
 
 export class Screens {
@@ -1242,6 +1253,8 @@ export class Screens {
       halftime ? null : item('View Highlights', onHighlights),
       item('Player Stats', onStats),
       halftime ? null : item(restartLabel, onRestart),
+      // Web build only, until clicked (itch players rarely think to rate).
+      halftime || import.meta.env.MODE === 'offline' || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
     ].filter(Boolean);
     const teamHead = (t, right) => el(`div.pg-team${right ? '.right' : ''}`, {}, el('div.pg-logo', {}, logoCanvas(t.logo, 96)),
       el('div.pg-tname', {}, el('small', { text: t.city.toUpperCase() }), el('b', { text: t.name.toUpperCase() })));

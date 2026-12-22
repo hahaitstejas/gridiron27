@@ -297,3 +297,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 22: ball-in-hands check (live carry 0.18 yd, catches 0.2-0.36); fix: the held-ball blend restarts after a replay seek back. Gates: vitest 280, smoke ok.
 
 - Dec 22: Roblox 0.1 (roblox/): Rojo place file, 17 Lune rule checks, icon / thumbnail, publish steps. Not run in Studio yet. Two-week plan: docs/plan-2026-12-23-contact.md.
+- Dec 22: Rate Gridiron 27 button on the final screen; devlog ideas (episodes 13-17) added to the two-week plan.

@@ -76,6 +76,8 @@ A separate small Luau game (run the ball through tacklers); it shares no code wi
 (`lune run tests/run`); the server owns downs, hits and saved bests. See roblox/README.md. Studio can't run in the
 cloud session: play testing and publishing are the owner's. Same no-real-teams rules.
 
+The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
+
 ## Architecture
 
 The core rule: **simulation is pure logic and never touches Three.js or the DOM.** `src/core`, `src/sim`,

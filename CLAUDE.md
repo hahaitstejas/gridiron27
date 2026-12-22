@@ -80,7 +80,8 @@ The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch pa
 
 ## Contact rebuild (Dec 22 – Jan 5, docs/plan-2026-12-23-contact.md)
 `node tools/contactlab.mjs` = the same fixed two / three man hits with no game around them (down %, broken %, speed kept, yards after
-contact). Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).
+contact). The hits live in tools/contact-scenes.js; `node tools/shots/contact-film.mjs [dir]` films the same ones (dev server) and
+prints body overlap, joints past limit, sliding feet and get-up pop. Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).
 
 ## Architecture
 

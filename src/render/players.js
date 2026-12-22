@@ -1294,6 +1294,18 @@ export class PlayerRenderer {
     this.floorLift(i, this.stackLift(sim, p, i, dt));
   }
 
+  /** Player i's bone world matrices back out of the bone rows (bone() wrote m x T(-o)); w = his width, kept from the draw. */
+  boneFrames(i, w = this._bw?.[i] ?? 1, A = Array.from({ length: BONES }, () => new THREE.Matrix4())) {
+    const d = this.boneData, o = this._v;
+    for (let b = 0; b < BONES; b++) {
+      const e = A[b].elements, base = (i * TEX_W + b * 4) * 4;
+      for (let j = 0; j < 16; j++) e[j] = d[base + j];
+      bindOrigin(b, w, o);
+      for (let j = 0; j < 3; j++) e[12 + j] += e[j] * o.x + e[4 + j] * o.y + e[8 + j] * o.z;
+    }
+    return A;
+  }
+
   /**
    * Physics falls (render/ragdoll.js): a player who goes down becomes a ragdoll spawned on his animated pose with its momentum and a
    * push from the hit (IMP), driven back toward the pose; his bone rows and the parts riding on them (helmet, cleats, hands / ball
@@ -1301,13 +1313,8 @@ export class PlayerRenderer {
    */
   ragPass(sim, p, i, w, dt) {
     const d = this.boneData, rag = this.rag, o = this._v;
-    const A = (this._ragA ||= Array.from({ length: BONES }, () => new THREE.Matrix4()));
-    for (let b = 0; b < BONES; b++) { // the animated bone frames back out of the rows (bone() wrote m x T(-o))
-      const e = A[b].elements, base = (i * TEX_W + b * 4) * 4;
-      for (let j = 0; j < 16; j++) e[j] = d[base + j];
-      bindOrigin(b, w, o);
-      for (let j = 0; j < 3; j++) e[12 + j] += e[j] * o.x + e[4 + j] * o.y + e[8 + j] * o.z;
-    }
+    const A = this.boneFrames(i, w, (this._ragA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
+    (this._bw ||= [])[i] = w;
     const prev = ((this._ragPrev ||= [])[i] ||= { f: -9, pos: new Float32Array(BONES * 3) });
     const fresh = prev.f === this.frameNo - 1 && dt > 0;
     const save = () => { for (let b = 0; b < BONES; b++) { const e = A[b].elements; prev.pos[b * 3] = e[12]; prev.pos[b * 3 + 1] = e[13]; prev.pos[b * 3 + 2] = e[14]; } prev.f = this.frameNo; };

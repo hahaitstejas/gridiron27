@@ -114,6 +114,18 @@ Use: at Checkpoint 1, show the new body in today's shading and in a two-step ver
 | A jump cut goes furthest sideways at middle speed, less when slow or flat out | Juke ignores this | Day 10 open field |
 | Stiff arm: tap shoves, hold keeps the arm out; timing sets the force | Aimed arm, no hold | Day 10 |
 
+**The first five episodes (narration transcribed):**
+
+| Idea | Ours today | Where it goes |
+|---|---|---|
+| One dial per body sets how much is animation and how much is ragdoll, and it moves with the hit | Ragdoll gain ramps on a timer | Day 5-6 (let the hit set the gain) |
+| The runner braces with his free arm as he is hit; arms stop flailing, knees stop bending backward | Limits on knees; arms can flail | Day 5-6 |
+| A test room for angle, force and tackle type | `tools/contactlab.mjs` + film | Done Dec 22 |
+| Truck and stick moves have a timing window; better timing = more force | Fixed chance | Day 8-9 |
+| Hurdling slows him, and he should not get balance back while in the air | No balance yet | Day 7 balance |
+| Spamming the plant-and-cut slows him down | Third juke is weaker only | Day 10 open field |
+| As the defender: strafe, break down, then wrap; a hit stick from a breakdown is weaker | We have breakdown | Day 8-9 (closing speed gives this) |
+
 **Episodes 13-16 (ideas only):**
 
 | Idea | Ours today | When |

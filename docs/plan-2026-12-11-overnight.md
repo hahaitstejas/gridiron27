@@ -303,3 +303,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 22: contact Day 2, body shape: wider pads that stay on the chest, fuller waist and thighs, thicker arms, smoother knees, calves (human_b.json rebuilt; the unchanged builder first reproduced the old file byte for byte). Smoke + vitest pass.
 - Dec 22: 8 new bones (collarbones, mid back, neck, wrists, toes); falls keep 13 solid parts. Smoke, vitest 280, contact film (overlap unchanged) pass.
 - Dec 22: our own run / backpedal / shuffle cycles (tools/anim/loco.mjs); motion capture and its credits removed. Smoke + vitest 280 pass.
+- Dec 22: Roblox version removed at the owner's request (it is in git history before this commit).

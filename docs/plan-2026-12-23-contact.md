@@ -1,4 +1,4 @@
-# Plan: Roblox today, then two weeks on player looks and physical hits (Dec 22 – Jan 5)
+# Plan: two weeks on player looks and physical hits (Dec 22 – Jan 5)
 
 ## Context
 
@@ -9,7 +9,7 @@ You said two things about the comparison game: it is much better physically, and
 
 Goal: by Jan 5 our players look clean and powerful, and who falls, which way, and where the ball is spotted come from weight, speed, angle, grip and feet. We keep realistic stats and every feature. No new modes in the main game. Play review stays paused.
 
-You also asked for two more things: use the second devlog's physics posts, and put a first Roblox version out today. Both are in below.
+You also asked for two more things: use the second devlog's physics posts. (A Roblox version was also built, then dropped: the owner, Dec 22.)
 
 I judged them from posts and still pictures, not from playing. You have played it, so your eye decides at each checkpoint.
 
@@ -52,31 +52,10 @@ I judged them from posts and still pictures, not from playing. You have played i
 3. **Rapier stays for looks only**, but gets real solid bodies.
 4. **One switch while building:** `cfg.contact`. Old rules stay the default until Checkpoint 4 passes, so `main` is always playable. Old code is deleted on Day 14.
 
-## Today (Dec 22): Roblox version 0.1
-
-**The honest part first**
-- Our game can't be converted. Roblox uses its own engine and language (Luau). This is a new, small game that shares our name and ideas.
-- I can build the file and test its rules here. I **can't open Roblox Studio or publish**: Roblox's sites are blocked from here, and publishing needs your account. So you will be the first to actually play it.
-- Roblox's own guide says a new game starts out for **ages 16+ only**, after an age check on your account and a content form. Reaching ages 5–15, where most of the fast plays would come from, needs a government ID, two-step login, a review, and a paid plan or a one-time fee (guides say 1,000 Robux). So "live today" is realistic; "lots of plays today" probably isn't.
-- Big football games are already there, including an officially licensed one. We go small and different instead of trying to beat them at full football.
-
-**What 0.1 is: a run-the-ball game built around big hits**
-- You carry the ball. Four downs to get 10 yards, tacklers get tougher each first down, a touchdown pays a bonus, then it goes again.
-- Sprint, juke, spin, truck, stiff arm, dive. Works on phone, controller and keyboard.
-- Tackles turn into ragdolls. Heavier and faster wins, so it matches where the main game is going.
-- Up to 8 players on a server, each on his own lane of one big field, able to watch each other. Leaderboard for longest drive and most touchdowns. Best scores save.
-- Our own field and block-style uniforms on the player's Roblox avatar. No real teams, no shop, no paid items, no blood.
-
-**How**
-- New folder `roblox/`: small Luau files, a Rojo project, and `Gridiron27.rbxl` built from it. The server decides downs, yards and scores, so nobody can fake them.
-- Rojo (builds the file) and Lune (runs tests) install from crates.io. If one won't build, a small script writes the place file directly.
-- Tests: downs and yards, tackle rules, saving failures don't lose scores, bad messages from a player are ignored.
-
-> **CHECKPOINT 0 (today): you can open it.** File builds, rule tests pass, and you get the file, an icon, a thumbnail, the description and short click-by-click publish steps. **You:** open it in Studio, press Play, tell me what breaks, publish. I fix what you find the same day.
+## Today (Dec 22)
 
 **itch (515 plays, 9 downloads, 0 ratings):** people play in the browser and leave without being asked. After a finished game, the web version shows one small "Rate Gridiron 27" button on the final screen. It never pops up mid-game, and it stops showing once clicked. I need your itch page link.
 
-After today, Roblox gets **one short fix batch per block** (Dec 26, Jan 1, Jan 5), from what players report. Version 0.2 (5-on-5 with real passing) waits until after Jan 5, using the hit rules we finish here.
 
 ## Learning from the second devlog
 
@@ -222,8 +201,6 @@ Each day = one batch: build → gates → read the diff → commit → push → 
 > **CHECKPOINT 6 (Jan 5): done** when all numbers hold, no known crash, no more than 10% slower per frame than Day 1 here and 60 fps on your computer, and you say it looks right.
 
 ### Right after (not in these two weeks)
-Roblox 0.2 goes on this list too; you pick what comes first.
-
 **First: catches in traffic** (defender must see the ball, hits on catchers, better jump balls). Adding the player models pushed it out. Then: sideline catch camera, play-call screen like your picture, bench cut-scenes, kick meter speed and long field goals, motion blur, play review from sheet 122.
 
 ## If we fall behind
@@ -234,7 +211,6 @@ Cut in this order: linemen trading men on stunts → scaled dust and buzz → pl
 
 ## Main risks
 
-- **Roblox eats the two weeks.** That's why it gets one batch per block and no more.
 - **New body breaks prints or gloves.** Same skeleton and part names; the photo set checks every view. The old body stays in git.
 - **Stats swing when dice go away.** Tune strengths against the ranges above, never by scripting results.
 - **Online goes out of sync.** Plain math only, keep the sync tests, add balance and grip to `stateHash`. The invite must check both players have the same version.
@@ -256,6 +232,4 @@ Every batch:
 
 At checkpoints also: `contactlab.mjs`, `tacklemix.mjs --games 16`, `npm run games -- --games 16`, `npm run fuzz`, `tests/netplay.test.js`, `profile.mjs`, `npm run build`.
 
-Roblox: Lune rule tests and a clean build here; real play testing is yours in Studio.
-
-First step after you approve: build Roblox 0.1. Then copy this plan to `docs/plan-2026-12-23-contact.md` (without the comparison pictures or the comparison game's name) and set up the task list from the seven checkpoints.
+First step after you approve: copy this plan to `docs/plan-2026-12-23-contact.md` (without the comparison pictures or the comparison game's name) and set up the task list from the seven checkpoints.

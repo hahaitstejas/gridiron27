@@ -160,10 +160,10 @@ def beef_arms():
         a, e, h = (rig.data.bones[n].head_local for n in (f'upperarm_{sd}', f'lowerarm_{sd}', f'hand_{sd}'))
         if w_up >= w_lo:
             t = (v.co - a).dot(e - a) / (e - a).length_squared
-            k = 0.016 * math.sin(math.pi * min(1, max(0, t)))            # up to 1.6 cm at mid upper arm (Dec 3: was 1 cm)
+            k = 0.026 * math.sin(math.pi * min(1, max(0, t)))            # up to 2 cm at mid upper arm
         else:
             t = (v.co - e).dot(h - e) / (h - e).length_squared
-            k = 0.015 * max(0.0, 1 - abs(t - 0.28) / 0.6) ** 1.5        # forearm muscle, high on the forearm (Dec 3: was 0.9 cm)
+            k = 0.028 * max(0.0, 1 - abs(t - 0.28) / 0.65) ** 1.3       # forearm muscle, high on the forearm (contact plan: thicker)
         d = v.normal * k * min(1.0, w_up + w_lo)
         v.co += d
         for kb in me.shape_keys.key_blocks: kb.data[v.index].co += d  # shape keys hold the real positions
@@ -265,11 +265,11 @@ def jersey_push(v, co, n):
     cap = smooth01(SH_X * 0.35, SH_X * 1.05, abs(co.x)) * (1 - smooth01(SH_X * 1.15, SH_X * 1.6, abs(co.x)))
     top = max(0.0, n.z)  # less push straight up: the pads' crest is flat and low
     front = max(0.0, -n.y)  # the chest plate sits closer than the back plate (it bulged forward: the user, Dec 2)
-    sleeve = smooth01(SH_X * 1.05, SH_X * 1.35, abs(co.x)) * (1 - smooth01(Z_SH - 0.10, Z_SH - 0.02, co.z))
+    sleeve = smooth01(SH_X * 1.22, SH_X * 1.42, abs(co.x)) * (1 - smooth01(Z_SH - 0.10, Z_SH - 0.02, co.z))
     # Rounder tops (the user, Dec 3): the crest is no longer pressed flat, and the push swells toward the middle of each
     # shoulder (a dome from the collar to the cap edge) instead of a flat shelf.
     dome = math.sin(math.pi * min(1.0, max(0.0, (abs(co.x) - SH_X * 0.25) / (SH_X * 1.05))))
-    pad = 0.070 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.038 * cap * padz  # Dec 3: bigger pads (2003-era look)
+    pad = 0.095 * padz * (1 - 0.25 * top + 0.20 * top * dome) * (1 - 0.85 * front) + 0.060 * cap * padz  # Dec 3: bigger pads (2003-era look)
     return 0.010 + pad * (1 - 0.95 * sleeve)  # sleeves hug the arm (2016-look pass: tighter, was 0.012 / 0.8) (the armhole gap was too big: the user, Dec 2)
 jersey = piece('Jersey', jersey_face, jersey_push, (0.07, 0.12, 0.32, 1), smooth=12, rough=0.48)
 
@@ -289,8 +289,8 @@ def box_torso(o):
     W_t = max(W_t, SH_X * 1.16)  # the cloth hangs from the pads' edge, not from the armpit
     W_b, F_b, B_b = extent(z_bot)
     # The waist tucks into the pants: no wider than the hips, and a little slimmer front to back than the body there.
-    W_b = HIP_X - 0.048  # Dec 3 (2016-look pass: tighter still; was -0.035): tighter at the waist (the reference jerseys taper in; ours flared like a box)
-    yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.88; B_b = yc_b + (B_b - yc_b) * 0.88
+    W_b = HIP_X - 0.014  # contact plan: a solid trunk, not a pinched waist
+    yc_b = (F_b + B_b) / 2; F_b = yc_b + (F_b - yc_b) * 0.97; B_b = yc_b + (B_b - yc_b) * 0.97
     N = 2.8  # superellipse exponent (2016-look pass: rounder, was 3.2): 2 = ellipse, higher = boxier
     for v in torso:
         c = v.co
@@ -333,7 +333,7 @@ def shape_jersey(o):
             c.y = c.y + (max(c.y, tgt) - c.y) * k * w * top + (tgt - c.y) * 0.6 * k * w * top * (c.y < tgt)
         # square shoulder caps: push out sideways over the deltoid at pad height
         cap = smooth01(SH_X * 0.75, SH_X * 1.1, abs(c.x)) * smooth01(Z_SH - 0.12, Z_SH - 0.02, c.z)
-        c.x += (1 if c.x > 0 else -1) * 0.026 * cap  # Dec 3: rounder (ref16.13), was 0.04
+        c.x += (1 if c.x > 0 else -1) * 0.062 * cap  # contact plan: wide round caps that stand out from the chest
     me.update()
     # Plain (Laplacian) smoothing: the corrective kind keeps the body's detail, which is exactly the chest we want gone.
     sm = o.modifiers.new('Smooth2', 'SMOOTH'); sm.iterations = 14; sm.factor = 0.5
@@ -347,6 +347,26 @@ def shape_jersey(o):
     o.modifiers.move(len(o.modifiers) - 1, 0)
     bpy.ops.object.modifier_apply(modifier=sm.name)
 shape_jersey(jersey)
+def pads_ride_chest(o):
+    """A shoulder pad is a rigid shell on the chest: it must not swing with the arm (it ballooned when the arm was raised).
+    The cloth over the pad moves its upper-arm weight to the clavicle (the game folds that into the chest); only the sleeve,
+    past the cap and below it, follows the arm."""
+    groups = {g.name: g for g in o.vertex_groups}
+    for v in o.data.vertices:
+        c = v.co
+        k = smooth01(Z_SH - 0.09, Z_SH - 0.01, c.z) * (1 - 0.8 * smooth01(SH_X * 1.55, SH_X * 1.9, abs(c.x)))
+        if k <= 0: continue
+        side = 'l' if c.x > 0 else 'r'
+        moved = 0.0
+        for g in list(v.groups):
+            name = o.vertex_groups[g.group].name
+            if name.startswith('upperarm'):
+                moved += g.weight * k; g.weight *= 1 - k
+        if moved > 0:
+            cl = groups.get('clavicle_' + side) or o.vertex_groups.new(name='clavicle_' + side)
+            groups[cl.name] = cl
+            cl.add([v.index], moved, 'ADD')
+pads_ride_chest(jersey)
 # One level of subdivision: rounder pads, and room for crisp trim lines (weights interpolate along).
 sd = jersey.modifiers.new('Sub', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
 bpy.context.view_layer.objects.active = jersey; jersey.modifiers.move(len(jersey.modifiers) - 1, 0)
@@ -357,20 +377,27 @@ ARMS = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pin
 def pants_face(f):
     # a height band (the hands hang beside the hips in the A pose: leave the arms out)
     z = fz(f)
-    return Z_KNEE - 0.08 <= z <= Z_HIP + 0.20 and fw(f, ARMS) < 0.2
+    return Z_KNEE - 0.08 <= z <= Z_HIP + 0.17 and fw(f, ARMS) < 0.2
 def pants_push(v, co, n):
     side = 'l' if co.x > 0 else 'r'
     hip, knee = jpos('thigh_' + side), jpos('calf_' + side)
     t = (co - hip).dot(knee - hip) / (knee - hip).length_squared
     front = max(0.0, -n.y)  # facing forward (-Y)
     thigh_pad = 0.018 * front * smooth01(0.25, 0.4, t) * (1 - smooth01(0.7, 0.8, t))
-    knee_pad = 0.016 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
+    knee_pad = 0.007 * front * smooth01(0.88, 0.95, t) * (1 - smooth01(1.04, 1.1, t))
     waist = smooth01(Z_HIP + 0.02, Z_HIP + 0.12, co.z)  # the waistband sits over the tucked jersey
-    return 0.022 + thigh_pad + knee_pad + 0.004 * waist  # smoothing pulls a shell in: start it well clear of the skin
-pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=3, rough=0.42)  # satin sheen (2003-era pants shine)
+    full = 0.026 * smooth01(0.05, 0.3, t) * (1 - smooth01(0.55, 0.95, t))  # full thighs all round
+    return 0.022 + full + thigh_pad + knee_pad + 0.004 * waist  # smoothing pulls a shell in: start it well clear of the skin
+pants = piece('Pants', pants_face, pants_push, (0.70, 0.70, 0.69, 1), smooth=5, rough=0.42)  # satin sheen (2003-era pants shine)
 
 # Socks: below the pants to the ankle.
-socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, lambda v, co, n: 0.006 + 0.006 * smooth01(Z_ANKLE + 0.06, Z_ANKLE + 0.16, co.z), (0.07, 0.12, 0.32, 1), smooth=0, rough=0.8)  # tight at the ankle (into the cleat)
+def sock_push(v, co, n):
+    side = 'l' if co.x > 0 else 'r'
+    knee, ankle = jpos('calf_' + side), jpos('foot_' + side)
+    t = (co - knee).dot(ankle - knee) / (ankle - knee).length_squared
+    calf = 0.030 * max(0.0, 1 - abs(t - 0.34) / 0.3) ** 1.3 * smooth01(0.12, 0.26, t) * (0.55 + 0.45 * max(0.0, n.y))  # most at the back, clear of the pants
+    return 0.006 + 0.006 * smooth01(Z_ANKLE + 0.06, Z_ANKLE + 0.16, co.z) + calf
+socks = piece('Socks', lambda f: Z_ANKLE + 0.01 <= fz(f) <= Z_KNEE + 0.03 and fw(f, ARMS) < 0.2, sock_push, (0.07, 0.12, 0.32, 1), smooth=1, rough=0.8)  # tight at the ankle (into the cleat)
 # Gloves: hands and fingers.
 def along_forearm(co, side):
     a, e = jpos('lowerarm_' + side), jpos('hand_' + side)

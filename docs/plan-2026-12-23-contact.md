@@ -114,6 +114,14 @@ Use: at Checkpoint 1, show the new body in today's shading and in a two-step ver
 | A jump cut goes furthest sideways at middle speed, less when slow or flat out | Juke ignores this | Day 10 open field |
 | Stiff arm: tap shoves, hold keeps the arm out; timing sets the force | Aimed arm, no hold | Day 10 |
 
+## Owner's rules added Dec 22: the body and its motions
+
+- Judge the body by how well it moves and reads, not by a side-by-side with anyone's.
+- Animations are designed by us, in Blender or a tool like it; nothing taken from anywhere else.
+  Today's run cycles (CMU motion capture) and backpedal / shuffle (100STYLE) come from outside and are to be replaced with our own.
+- Limit found Dec 22: the game folds the model's 60 bones into 13 (no collarbones, one spine bend, no neck, rigid hands, no toes).
+  Proposed before new motions are made: 21 bones (+2 collarbones, +1 spine, +neck, +2 hands, +2 toes). Owner to decide.
+
 **The first five episodes (narration transcribed):**
 
 | Idea | Ours today | Where it goes |

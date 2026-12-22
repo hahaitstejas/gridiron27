@@ -79,6 +79,9 @@ cloud session: play testing and publishing are the owner's. Same no-real-teams r
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
 ## Contact rebuild (Dec 22 – Jan 5, docs/plan-2026-12-23-contact.md)
+Owner (Dec 22): new animations are designed by us (Blender or the like), never taken from outside. Shoulder pads are a rigid shell on
+the chest (`pads_ride_chest` in build_player.py): they must not swing with the arms. The rebuild needs `bpy==5.2.5`, pillow, fonttools
+and the MakeHuman repo; export_game_body.py then `node tools/lod-human-b.mjs`.
 `node tools/contactlab.mjs` = the same fixed two / three man hits with no game around them (down %, broken %, speed kept, yards after
 contact). The hits live in tools/contact-scenes.js; `node tools/shots/contact-film.mjs [dir]` films the same ones (dev server) and
 prints body overlap, joints past limit, sliding feet and get-up pop. Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).

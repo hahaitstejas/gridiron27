@@ -105,6 +105,14 @@ take it back; a juke only beats a committed man (`biteOn`). `node tools/openfiel
 spin 46, truck 49, stiff arm 53, no move 0. Measured (16 games / 4,000 plays; old rules in brackets): 4.4 yds a carry (4.5), YAC 1.39 (1.13),
 31 broken tackles a game (33), sacks 7.1% (7.9), cmp 61% (60), points on the same 12 games 28.5 (27.6). tests/contact.test.js.
 
+### Blocks with momentum (Dec 22, blocking.js, same `RULES.contact` switch)
+`engage` starts a pair with the speed both men brought (by weight), their closing speed and their turn; `updateEngagement` then changes the
+pair's speed at `PAIR_ACC`, closes the gap like bent arms (`gap` / `gapV`) and turns it (`spin`), so nobody snaps to a fixed 0.85 yd spot. Getting
+off a block takes `OFF_T` 0.2 s of working round the blocker with his move showing (`e.off`), and he keeps that speed. A run defender notices
+the runner is past him a beat late (`pastT`, awareness) and then fights harder to get off. Speed jump in one tick (yd/s): meeting 3.9 -> 1.0,
+getting off 2.1 -> 1.7. Sim 4,000 x 2: sacks 6.9-7.1%, 4.6-4.7 yds a carry, 62% completions, pancakes 6.8 a game.
+Online games check both sides run the same rules (`__SIM_ID__` in vite.config.js = a hash of src/core, data, sim, ai, game; ui/onlineGame.js).
+
 ### Solid falls (Dec 22, render only; replaces the older "Physics falls" / "Limp" notes below where they differ)
 ragdoll.js: dolls collide with each other (a group bit per doll) and with standing men near them (`wall`: a post from the thighs up), weigh
 what the player weighs, and are no longer pulled into the animation's lying pose. Each joint keeps its bend relative to its real parent

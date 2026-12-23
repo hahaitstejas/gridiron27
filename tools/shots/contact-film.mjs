@@ -104,13 +104,14 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
   }
   rows.push(await pg.evaluate((name) => {
     const L = window.__lab, M = L.M;
-    for (let k = 0; k < 60; k++) M.tick();
+    const ps = M.men.map((i) => M.sc.sim.players[i]), da = __g27.renderer.players.drawnAt, dead = M.sc.sim.state !== 'live', n = ps.length - 1;
+    for (let k = 0; k < 60; k++) { if (dead) L.separate(ps, null, da); M.tick(); }
     M.prev = [];
-    const ps = M.men.map((i) => M.sc.sim.players[i]), at = new Map(ps.map((p, k) => [p, k * 20]));
-    for (let k = 0; k < 130; k++) { // up one after the other, as presentation.js does between plays
+    const at = new Map(ps.map((p, k) => [p, k ? Math.round((n - k) * 84 / n) : 93])); // off the pile from the top, the runner last: presentation.js startHuddle
+    for (let k = 0; k < 170; k++) {
       for (const [p, t] of at) if (k === t && (p.state === 'down' || p.state === 'tackled')) { p.state = 'active'; p.anim = 'getup'; p.animT = 0; p.upT = 1.05; p.wrapOn = null; p.wrap = null; }
       for (const [p, t] of at) if (p.upT && k > t && k <= t + 62) { p.anim = 'getup'; p.animT = (k - t) / 60; }
-      L.separate(ps); M.tick(true);
+      L.separate(ps, null, da); M.tick(true);
     }
     const o = [...M.overlap].sort((a, c) => a - c);
     return { name, med: o[o.length >> 1] || 0, max: o[o.length - 1] || 0, bent: M.bent, bentAt: M.bentAt, bentWhen: M.bentWhen || '', overAt: M.overAt || '', popAt: M.popAt || '', log: M.log || [], slide: M.feet ? M.slide / M.feet : 0, pop: M.pop };

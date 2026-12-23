@@ -714,6 +714,7 @@ export class GameRenderer {
     this._presT = time;
     const ch = this.lines.chains;
     this.presentation.chainAt = ch.group.visible ? { back: ch.back.position.x, front: ch.front.position.x, box: ch.box.position.x, z: ch.front.position.z } : null;
+    this.presentation.drawn = players.drawnAt;
     const pr = session ? this.presentation.frame(session, sim, dt) : null;
     this.lines.measure = session ? this.presentation.measureGear() : null;
     players.display = pr?.display || null;

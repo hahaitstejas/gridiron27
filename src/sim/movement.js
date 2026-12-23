@@ -60,7 +60,7 @@ export function moveDir(p, dx, dz, speedFrac = 1) {
 export function stop(p) { p.desired.x = 0; p.desired.z = 0; }
 
 // A man on the turf reaches LIE yd from his spot (his feet) to his head; the first LEGS of it is legs. He lies the way he was moving when he went down.
-const LIE = 1.1, LEGS = 0.45, ROUND = 0.55, FALL_T = 0.35; // for FALL_T s he is still coming down: all of him is in the way
+const LIE = 1.1, LEGS = 0.45, ROUND = 0.55, FALL_T = 0.45; // for FALL_T s he is still coming down: all of him is in the way
 const lies = (q) => q.state === 'down' && q.wrapOn == null && !q.kneeling;
 const overHim = (b) => b.move && (b.move.type === 'hurdle' || b.move.type === 'dive' || b.move.type === 'tackle_dive' || b.move.type === 'slide');
 const lieDir = (q) => (q.lie ??= Math.hypot(q.vx, q.vz) > 0.6 ? Math.atan2(q.vz, q.vx) : q.facing);
@@ -75,7 +75,7 @@ export const overLegs = (p, q) => p !== q && lies(q) && q.animT > FALL_T && !ove
 
 /** A trunk on the turf is solid: a man on his feet slides round it, toward the legs when he meets it square. He loses the speed he ran into it with. */
 function roundBody(b, q) {
-  const falling = q.animT < FALL_T, o = offBody(b, q, falling ? 0 : LEGS, LIE), round = falling ? 0.65 : ROUND;
+  const falling = q.animT < FALL_T, o = offBody(b, q, falling ? 0 : LEGS, LIE), round = falling ? 0.75 : ROUND;
   if (o.d >= round || b.anim === 'getup' || overHim(b)) return;
   const a = lieDir(q), nx = o.d > 1e-4 ? o.x / o.d : -Math.cos(a), nz = o.d > 1e-4 ? o.z / o.d : -Math.sin(a);
   const out = Math.min(0.04, round - o.d), vn = b.vx * nx + b.vz * nz;

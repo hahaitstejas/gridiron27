@@ -63,7 +63,11 @@ function proxyOf(p) {
 // keep walkers off men still lying on the turf, so nobody walks through anybody (the owner: "players go through each other").
 const UP_T = 1.05; // s to get up between plays (in a live play it's 0.6: he hurries)
 const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'smother', 'slide', 'cel_slide']);
-export function separate(ds, help) {
+export function separate(ds, help, drawn) {
+  for (let i = 0; i < ds.length; i++) { // a man still down belongs where his body really lies (drawn = players.drawnAt), so he gets up from there, clear of the men beside him
+    const a = ds[i], at = a?.anim === 'down' && drawn?.[a.id]?.lie; if (!at) continue;
+    const dx = at[0] - a.x, dz = at[1] - a.z, k = Math.min(1, 0.03 / (Math.hypot(dx, dz) || 1)); a.x += dx * k; a.z += dz * k;
+  }
   for (let pass = 0; pass < 3; pass++) for (let i = 0; i < ds.length; i++) {
     const a = ds[i]; if (!a) continue;
     const la = a.down || LYING.has(a.anim);
@@ -75,9 +79,10 @@ export function separate(ds, help) {
       if (d >= min) continue;
       const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0;
       if (la && lc) { // a pile stays a pile, but two men getting up out of it come up side by side
-        if (a.anim !== 'getup' || c.anim !== 'getup') continue;
+        const ua = a.anim === 'getup', uc = c.anim === 'getup'; // the man who is getting up steps off the one who isn't
+        if (!ua && !uc) continue;
         const o = Math.min(0.006, (min - d) / 2);
-        a.x -= nx * o; a.z -= nz * o; c.x += nx * o; c.z += nz * o; continue;
+        if (ua) { a.x -= nx * o; a.z -= nz * o; } if (uc) { c.x += nx * o; c.z += nz * o; } continue;
       }
       const o = Math.min(0.025, min - d), ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
       a.x -= nx * o * ka; a.z -= nz * o * ka; c.x += nx * o * kc; c.z += nz * o * kc;
@@ -395,7 +400,7 @@ export class Presentation {
     }
     if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
-    if (display) separate(display, this.helpers);
+    if (display) separate(display, this.helpers, this.drawn);
     { // TE7: officials step round players (they never move a player: the official gives way)
       const ps = display || sim.players;
       for (const r of this.refs) for (const q of ps) {

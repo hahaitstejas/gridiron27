@@ -154,7 +154,7 @@ export function carrierAI(sim, p, dt) {
 }
 
 function aiMoves(sim, p) {
-  if (p.move || (p.moveCd || 0) > sim.t) return;
+  if (p.move || (p.moveCd || 0) > sim.t || p.task?.sneak) return; // a sneak just drives
   const fx = Math.cos(p.facing), fz = Math.sin(p.facing);
   for (const d of sim.players) {
     if (d.team === p.team || d.state !== 'active' || d.engagement) continue;
@@ -169,7 +169,9 @@ function aiMoves(sim, p) {
     if (p.lastMoveVs === d.id) continue;
     p.lastMoveVs = d.id;
     const isQB = p.slot === 'QB' && p.team === sim.offIdx;
-    if (isQB && (sim.cfg.clockIn || sim.rng.chance(0.6))) { startMove(sim, p, 'slide'); return; }
+    // Never behind the line on a called run: he slid down at his own center's feet on every other sneak and boot.
+    const early = p.task?.type === 'carrier' && !sim.passThrown && sim.offPlay.type === 'run' && sim.toLocal(p.x, p.z).down < 1;
+    if (isQB && !early && (sim.cfg.clockIn || sim.rng.chance(0.6))) { startMove(sim, p, 'slide'); return; }
     if (sim.cfg.clockIn && p.team === sim.offIdx) return; // HC4: no jukes with the game in hand: take the yards and go down
     // CB5 dead leg: one lone pursuer closing from the front at an angle (not head-on): he hesitates, the pursuer overruns.
     if (front < 0.9 && dist > 1.2 && !sim.cfg.noDeadLeg && sim.rng.chance(0.14)

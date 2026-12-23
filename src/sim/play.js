@@ -978,15 +978,14 @@ export class PlaySim {
       const run = this.offPlay.run;
       const option = qb.task.option;
       // A sneak is a straight-ahead QB run from under center; everything else is a designed run (or the option keep).
-      const sneak = !option && Math.abs(run.aim[1]) < 1 && run.style !== 'draw' && this.toLocal(qb.x, qb.z).down > -2;
+      const sneak = !option && (Math.abs(run.aim[1]) < 1 || /sneak/i.test(this.offPlay.name)) && run.style !== 'draw' && this.toLocal(qb.x, qb.z).down > -2;
       const aim = option ? this.toWorld(0.5, (run.side || 1) * 7) : this.toWorld(run.aim[0], run.aim[1]);
       this.setRunner(qb, 'keep');
       qb.task.aim = aim; qb.task.aimUntil = this.t + (sneak ? 0.8 : 1.3);
       if (sneak) {
         qb.task.sneak = true;
-        // Lunge over the pile behind the center.
+        // Square behind the center, low, and drive: how far depends on the pile (no scripted lunge).
         qb.facing = this.dir > 0 ? 0 : Math.PI;
-        startMove(this, qb, 'dive');
       }
       if (option) {
         qb.task.option = true;

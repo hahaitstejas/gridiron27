@@ -34,10 +34,9 @@ describe('play calling: nothing a coach would laugh at', () => {
   });
   it('suggestions bring back what worked for this team, and drop what lost yards', () => {
     const s = SPOTS[2], m = matchAt(s);
-    const pass = listOffPlays().find((p) => kindOf(p) === 'dropback' && !offenseFlags(p, s).length && suggests(m, p, 14, 0) > 5);
+    const pass = listOffPlays().find((p) => kindOf(p) === 'dropback' && !offenseFlags(p, s).length && suggests(m, p, 14) > 5);
     expect(pass).toBeTruthy();
-    expect(suggests(m, pass, -2, 0)).toBe(0);
-    expect(suggests(m, pass, 14, 1)).toBeLessThan(3); // the other team's play: no help
+    expect(suggests(m, pass, -2)).toBe(0);
   });
   it('a skills drill filter keeps to its kind of play', () => {
     const list = suggestPlays(matchAt(SPOTS[2]), 0, new RNG(1), { keep: (p) => p.type === 'run' });
@@ -49,9 +48,9 @@ describe('play calling: nothing a coach would laugh at', () => {
   });
 });
 
-function suggests(m, p, avg, team) {
+function suggests(m, p, avg) {
   const rng = new RNG(2);
   let n = 0;
-  for (let i = 0; i < 30; i++) if (suggestPlays(m, 0, rng, { stats: { [p.id]: { n: 1, yds: avg, team } } }).includes(p)) n++;
+  for (let i = 0; i < 30; i++) if (suggestPlays(m, 0, rng, { stats: { [p.id]: { n: 1, yds: avg } } }).includes(p)) n++;
   return n;
 }

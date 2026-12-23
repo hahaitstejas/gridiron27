@@ -69,10 +69,8 @@ const dying = (m, lead) => m.clock <= 25 && m.timeouts[m.possession] === 0 && (m
 
 // Plays that lost yards on 70%+ of 40 tries (tools/playaudit.mjs, Dec 23): never called or suggested.
 // shortcut: a hand-kept list, audit again when those plays or the QB sneak (sim/play.js) are fixed and empty it.
-const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_bunch_te__mtn_power_read_toss', 'gun_bunch_te__mtn_read_option', 'gun_bunch_te__read_option',
-  'i_form_pro__fk_22_z_around', 'gun_wing_stack_wk__rpo_read_cntr', 'gun_bunch__end_around', 'gun_bunch__reverse', 'goal_line_normal__qb_sneak',
-  'singleback_wing_tight_u__fake_hb_zone_qb_boot', 'singleback_wing_tight__fake_hb_zone_qb_boot', 'singleback_ace_dbl_wing__fake_hb_zone_qb_boot_lt', 'singleback_ace_double_wing__fake_hb_zone_qb_boot_lt',
-  'gun_green_rip__hb_draw', 'i_form_y_off_close__mtn_counter_solid', 'singleback_doubles__pa_ctr_waggle', 'singleback_wing_tight__pa_boot_slide', 'singleback_wing__mtn_pa_boot', 'gun_doubles_clamp_stack__mtn_rub_smash']);
+const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_bunch_te__mtn_power_read_toss', 'gun_bunch_te__mtn_read_option', 'i_form_pro__fk_22_z_around',
+  'gun_wing_stack_wk__rpo_read_cntr', 'singleback_ace_dbl_wing__fake_hb_zone_qb_boot_lt', 'singleback_wing__mtn_pa_boot', 'gun_doubles_clamp_stack__mtn_rub_smash']);
 
 /**
  * Calls no coach makes here, whoever is choosing (CPU or the suggestions): an empty backfield on its own goal line, the
@@ -257,7 +255,7 @@ export const SUGGEST_LABELS = { offense: ['Safe', 'Gets the yards', 'Change-up']
 
 /**
  * Three different ideas for a human's call: offense = a safe one, one that gets the yards needed, a change-up; defense = zone,
- * man, pressure. Never a `badCall`, never the same play name or concept twice. `stats` = session.callStats: what worked for this
+ * man, pressure. Never a `badCall`, never the same play name or concept twice. `stats` = this team's calls today (session.callStats["team:side"]): what worked for this
  * team today comes back, what lost yards does not. `offPlay` = the offense's call when the defense may see its personnel
  * (2 players); `keep` = a filter on the plays (skills drills).
  */
@@ -268,7 +266,6 @@ export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep 
   // Today's results by play and by concept (offense: yards made; defense: yards allowed).
   const mine = new Map(), byConcept = new Map();
   for (const [id, c] of Object.entries(stats || {})) {
-    if (c.team !== team) continue;
     const p = get(id); if (!p) continue;
     mine.set(id, c.yds / c.n);
     const e = byConcept.get(p.concept) || { n: 0, yds: 0 }; e.n += c.n; e.yds += c.yds; byConcept.set(p.concept, e);

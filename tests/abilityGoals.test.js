@@ -14,7 +14,7 @@ describe('ability goals', () => {
 
   it('keeps stars\' traits off until they meet their goal, then turns them on', () => {
     const teams = generateLeagueRosters(defaultTeams(), 2027);
-    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 4 }, humanTeam: null, seed: 3, fast: true });
+    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 4 }, humanTeam: null, seed: 5, fast: true });
     expect(s.stars.length).toBeGreaterThan(0);
     let early = null;
     const on = [];

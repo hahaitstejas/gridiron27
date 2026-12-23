@@ -3,7 +3,7 @@ import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { offenseArt, defenseArt, specialArt, formationDots } from './playart.js';
 import { bookTabs, byKind, playerRows, keyPlayers, lineup, useOf, baseId } from './playgroups.js';
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPlay, mirrorOffPlay, playFormation } from '../data/playbook.js';
-import { hurryUp, chooseOffense, chooseDefense } from '../ai/playcaller.js';
+import { suggestPlays } from '../ai/playcaller.js';
 import { downText, yardLineText } from '../game/match.js';
 import { fgDistance } from '../sim/kicking.js';
 import { bothTriggers, personnelOf, DEF_CALL_T } from '../game/session.js';
@@ -109,18 +109,8 @@ export class PlayCallScreen {
   }
 
   suggestions() {
-    const m = this.session.match;
-    const team = this.team;
-    const out = [];
-    // With the clock running out and no timeouts, the staff doesn't suggest runs (or trick plays).
-    const noRuns = this.side === 'offense' && hurryUp(m, team) && m.timeouts[team] === 0;
-    for (let i = 0; i < 60 && out.length < 6; i++) {
-      const p = this.side === 'offense' ? chooseOffense(m, team, this.rng) : chooseDefense(m, team, this.rng, 0.2);
-      if (!p || out.some((q) => q.name === p.name) || /^st_/.test(p.id) || p.trick) continue; // one of each play name: the same call from another formation isn't a new idea
-      if (noRuns && p.type === 'run') continue;
-      out.push(p);
-    }
-    return out;
+    const s = this.session;
+    return suggestPlays(s.match, this.team, this.rng, { stats: this.stats, offPlay: s.twoPlayer ? s.choice?.off : null, keep: s.playFilter });
   }
 
   get tab() { return this.tabs[this.t]; }

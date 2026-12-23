@@ -3,6 +3,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const { remoteImages } = createRequire(import.meta.url)('./tools/remote-images.cjs');
 // Dev server: /remote?u=<image url> relays web logos / face photos (see tools/remote-images.cjs).
@@ -49,8 +50,19 @@ const halfEnvMaps = () => ({
   },
 });
 
+// A fingerprint of everything that decides a play. Online games run on both computers, so both must have the same one.
+const simId = () => {
+  const h = createHash('sha1');
+  for (const d of ['core', 'data', 'sim', 'ai', 'game']) for (const f of fs.readdirSync(`src/${d}`, { recursive: true }).sort()) {
+    const p = path.join('src', d, f);
+    if (fs.statSync(p).isFile()) h.update(fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'));
+  }
+  return h.digest('hex').slice(0, 10);
+};
+
 // `npm run build:offline` (mode "offline") inlines everything (JS, CSS, fonts) into one HTML file that opens from disk.
 export default defineConfig(({ mode }) => ({
+  define: { __SIM_ID__: JSON.stringify(simId()) },
   // "web" (GitHub Pages, .github/workflows/pages.yml): served from https://<user>.github.io/gridiron27/, so a relative base.
   base: mode === 'offline' || mode === 'web' ? './' : '/',
   // The offline file never copies public/ (personal league files stay out of it; use League → Saves & Files instead).

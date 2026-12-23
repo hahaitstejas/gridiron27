@@ -33,6 +33,10 @@ export function teamsFromWire(list) {
   });
 }
 
+// Two different versions of the game would play out differently from the first hit on (vite.config.js simId).
+const SIM_ID = typeof __SIM_ID__ === 'undefined' ? 'dev' : __SIM_ID__;
+const OTHER_VERSION = 'The two of you have different versions of the game. Both reload the page (or get the newest download), then try again.';
+
 const screen = (screens, title, text, onBack, sub = '') => {
   screens.extraButtons = null;
   screens.frame('mono-screen rx-screen', el('h1', { text: title }), el('div.rx-status', { text }), sub ? el('div.rx-status.og-sub', { text: sub }) : null,
@@ -64,6 +68,7 @@ export class OnlineGameFlow {
 
   /** Send a ready-made game (an online league's game: ui/onlineLeague.js) to `user` and wait for them in the room. */
   async challengeWith(user, setup, back = () => this.ctx.back()) {
+    setup.simId = SIM_ID;
     screen(this.ctx.screens, 'Online Game', `Sending your challenge to ${user.username}…`, back);
     let c;
     try { c = await sendChallenge(user.id, setup); } catch (e) { await notice(e.message, { title: "Couldn't send the challenge" }); back(); return; }
@@ -77,6 +82,7 @@ export class OnlineGameFlow {
       try { full = (await listChallenges()).find((x) => x.id === c.id) || c; } catch { /* use what we have */ }
     }
     if (!full.settings?.teams) { await notice('That challenge has no game in it any more.'); this.ctx.back(); return; }
+    if (full.settings.simId !== SIM_ID) { await notice(OTHER_VERSION, { title: 'Different versions' }); this.ctx.back(); return; }
     this.room(full, full.settings, false, full.other);
   }
 
@@ -106,7 +112,7 @@ export class OnlineGameFlow {
     };
     const conn = connect(room, {
       host,
-      onPeer: (n) => { if (!host && n > 0) conn.send({ t: 'ready' }); },
+      onPeer: (n) => { if (!host && n > 0) conn.send({ t: 'ready', v: SIM_ID }); },
       onMessage: (m) => {
         if (m.t === 'f' || m.t === 'h' || m.t === 'need') {
           // Each game (round) has its own lockstep: a rematch's first frames can beat our own start of it.
@@ -115,6 +121,7 @@ export class OnlineGameFlow {
           return;
         }
         if (m.t === 'rematch') { link.peerRematch = (m.r || 0); this.checkRematch(); if (link.wantRematch !== link.round + 1) link.onRematchAsk?.(); return; }
+        if (m.t === 'ready' && host && m.v !== SIM_ID) { if (!cancelled && !started) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); } return; }
         if (m.t === 'ready' && host) { conn.send({ t: 'start' }); begin(); return; }
         if (m.t === 'start' && !host) { begin(); return; }
         if (m.t === 'st') { link.peer = m.s; link.ls.lastHeard = performance.now(); return; }
@@ -127,7 +134,7 @@ export class OnlineGameFlow {
     link = { conn, room, host, me, other: otherName, challenge: c, setup, round: 0, ls: null, log: [], watchers: new Map() };
     link.ls = this.lockstep(link, me);
     // The joiner keeps saying ready until the challenger starts (the first message can beat the challenger into the room).
-    if (!host) { conn.send({ t: 'ready' }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready' }); }, 1000); }
+    if (!host) { conn.send({ t: 'ready', v: SIM_ID }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready', v: SIM_ID }); }, 1000); }
   }
 
   lockstep(link, me) { return new Lockstep({ me, send: (m) => link.conn.send({ ...m, r: link.round }) }); }
@@ -167,6 +174,7 @@ export class OnlineGameFlow {
         if (!w.setup && parts.filter((x) => x != null).length === m.n) {
           w.setup = JSON.parse(parts.join('')); w.round = m.r || 0;
           clearInterval(timer);
+          if (w.setup.simId !== SIM_ID) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); return; }
           this.ctx.startWatch(w.setup, w, name);
         }
       } else if (m.t === 'specLog' && (!m.to || m.to === me.id) && (w.round == null || (m.r || 0) === w.round)) {

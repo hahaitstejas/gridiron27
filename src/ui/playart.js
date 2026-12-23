@@ -5,6 +5,8 @@ import { ZONES } from '../ai/zones.js';
 // Draws play diagrams for the play-call screen from the JSON playbook data.
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 const cache = new Map();
+// Scrolling the book draws thousands of these and each is about a megabyte: the oldest go first.
+function keep(key, c) { cache.set(key, c); if (cache.size > 120) cache.delete(cache.keys().next().value); return cloneCanvas(c); }
 
 function setup(w, h, dark = false) {
   const c = document.createElement('canvas');
@@ -145,8 +147,7 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
     if (OL.has(p.s)) g.rect(x - 4, y - 4, 8, 8); else g.arc(x, y, 4.5, 0, Math.PI * 2);
     g.fill(); g.stroke();
   }
-  cache.set(key, c);
-  return cloneCanvas(c);
+  return keep(key, c);
 }
 
 /** Defensive play diagram: zones, man assignments, rushers and blitzers. */
@@ -192,8 +193,29 @@ export function defenseArt(play, w = 210, h = 120, dark = false, pressure = fals
     g.lineWidth = 2.2;
     g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
   }
-  cache.set(key, c);
-  return cloneCanvas(c);
+  return keep(key, c);
+}
+
+/**
+ * The formation as small numbered dots (svg): jersey numbers of the men who line up, the line as plain squares, `keys` (roster
+ * players) in gold. `men` = { slot: roster player }. Dots that would touch are eased apart, so a tight end keeps his number.
+ */
+export function formationDots(f, men, keys = [], defense = false) {
+  const W = 240, H = 62, R = 7.5;
+  const dots = f.players.map((p) => {
+    const line = OL.has(p.s), d = p.s === 'QB' ? Math.max(3.4, -p.at[0]) : Math.abs(p.at[0]);
+    return { line, man: men[p.s], x: W / 2 + p.at[1] * 5.6, y: defense ? Math.max(R + 1, H - 10 - d * 3) : 10 + (line ? 0 : d * 5) };
+  });
+  for (let k = 0; k < 30; k++) for (const a of dots) for (const b of dots) {
+    if (a === b || a.line) continue;
+    const dx = a.x - b.x, dy = a.y - b.y, L = Math.hypot(dx, dy), gap = b.line ? R + 5 : 2 * R + 1;
+    if (L >= gap) continue;
+    const push = (gap - L) * (b.line ? 1 : 0.5), ux = L > 0.01 ? dx / L : 1, uy = L > 0.01 ? dy / L : 0;
+    a.x += ux * push; a.y += uy * push;
+  }
+  const mark = (o) => (o.line ? `<rect x="${(o.x - 3).toFixed(1)}" y="${o.y - 3}" width="6" height="6" class="ln"/>`
+    : `<g${keys.includes(o.man) ? ' class="key"' : ''}><circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${R}"/><text x="${o.x.toFixed(1)}" y="${(o.y + 3.4).toFixed(1)}">${o.man ? +o.man.number : ''}</text></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" class="pc2-dots">${dots.map(mark).join('')}</svg>`;
 }
 
 /** Special teams icon art (no diagram data needed). */

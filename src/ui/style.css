@@ -145,22 +145,10 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #kickmeter.near .km-label { display: none; }
 #kickmeter.near { right: auto; transform: none; }
 
-/* Play call */
-#playcall, #playcall2 { position: absolute; left: 0; right: 0; bottom: 0; height: 50vh; background: linear-gradient(180deg, rgba(5,8,18,0.82), rgba(5,8,18,0.97)); border-top: 2px solid var(--gold); pointer-events: auto; display: flex; flex-direction: column; padding: 10px 20px 8px; z-index: 10; }
 .pc-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
-.pc-side { font: 900 22px var(--fd); font-style: italic; color: var(--gold); }
-.pc-sit { font-weight: 700; opacity: 0.85; }
 .pc-tabs { display: flex; gap: 6px; margin-left: 16px; flex-wrap: wrap; }
 .pc-tab { padding: 5px 12px; border-radius: 14px; background: rgba(255,255,255,0.08); font-size: 13px; font-weight: 700; cursor: pointer; }
 .pc-tab.on { background: var(--gold); color: #111; }
-.pc-clock { margin-left: auto; font: 900 26px var(--fd); width: 52px; height: 52px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.7); display: flex; align-items: center; justify-content: center; }
-.pc-clock.low { color: #ff5a4f; border-color: #ff5a4f; }
-.pc-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, 216px); gap: 12px; overflow-y: auto; padding: 4px; align-content: start; }
-.pc-card { background: #0c1428; border: 2px solid transparent; border-radius: 8px; padding: 3px; cursor: pointer; }
-.pc-card canvas { display: block; border-radius: 6px; }
-.pc-name { font-weight: 800; font-size: 15px; padding: 4px 4px 0; }
-.pc-sub { font-size: 11px; opacity: 0.6; padding: 0 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-help { font-size: 12px; opacity: 0.75; padding-top: 6px; }
 .btn.view, .btn.Menu { background: #59606b; border-radius: 6px; }
 
 #statcard { position: absolute; left: 20px; top: 18px; z-index: 12; display: flex; flex-direction: column; gap: 6px; animation: slidein 0.25s ease-out; }
@@ -439,37 +427,85 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 @media (max-width: 1000px) { .sb3 { height: 46px; } .sb3-brand { font-size: 16px; padding: 0 12px; } .sb3-mid { font-size: 18px; gap: 8px; } .sb3-sc { font-size: 24px; } .sb3-mid small { display: none; } .sb3-clock { font-size: 18px; padding: 0 12px; } .sb3-dd { min-width: 130px; font-size: 18px; } }
 .sb3-dd sup { margin-right: 8px; }
 
-/* Play-call screen v2: formation strip, three big dark play cards picked with X / A / Y. */
-#playcall, #playcall2 { height: auto; min-height: 46vh; max-height: 62vh; bottom: 58px; padding: 10px 26px 8px; border-top: 0;
-  background: linear-gradient(180deg, rgba(4, 6, 10, 0.55), rgba(4, 6, 10, 0.94) 22%, rgba(4, 6, 10, 0.97)); }
-.pc2-top { display: flex; align-items: center; gap: 16px; }
-.pc2-side { font: 900 20px var(--fd); font-style: italic; color: var(--gold); letter-spacing: 1px; }
-.pc2-sit { font-weight: 700; opacity: 0.85; }
-.pc2-top .pc-clock { margin-left: auto; width: 44px; height: 44px; font-size: 20px; }
-.pc2-strip { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
-.pc2-pills { flex: 1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); padding: 2px 4%; }
-.pc2-pills::-webkit-scrollbar { display: none; }
-.pc2-pill { flex: none; padding: 6px 12px; border-radius: 4px; font: 700 15px var(--fc); letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); cursor: pointer; white-space: nowrap; }
-.pc2-pill.on { background: #e9e9e9; color: #111; }
-.pc2-count { font: 700 13px var(--fc); letter-spacing: 1px; opacity: 0.7; white-space: nowrap; }
-.pc2-body { display: flex; gap: 14px; align-items: stretch; }
-.pc2-crumb { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 11px var(--fc); letter-spacing: 2px; opacity: 0.5; white-space: nowrap; }
-.pc2-cards { flex: 1; display: flex; gap: 18px; justify-content: center; }
-.pc2-card { cursor: pointer; }
-.pc2-art { position: relative; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); border: 2px solid rgba(255, 255, 255, 0.06); transition: border-color 0.1s, transform 0.1s; }
-.pc2-card:hover .pc2-art { border-color: var(--gold); transform: translateY(-2px); }
+/* Play-call screen (ui/playcall.js): a see-through band over the field, so the huddle stays in view; the down, the clocks and the
+   timeouts live in the scorebug it sits on (--bug, measured). Tabs, then a rail + list | header + three cards, then the hints. */
+#playcall, #playcall2 { position: absolute; left: 0; right: 0; bottom: var(--bug, 58px); z-index: 10; pointer-events: auto; display: flex; flex-direction: column;
+  padding: 12px 26px 7px; box-sizing: border-box; font-family: var(--fo); color: #fff; text-transform: uppercase;
+  background: linear-gradient(180deg, rgba(4,7,14,0) 0, rgba(4,7,14,0.62) 44px, rgba(4,7,14,0.76) 100%); }
+.pc2-strip { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pc2-strip > .btn { flex: none; }
+.pc2-tabs { flex: 0 1 auto; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.pc2-tab { flex: none; padding: 5px 12px; border-radius: 3px; font: 500 15px var(--fo); letter-spacing: 0.5px; color: rgba(255,255,255,0.78); cursor: pointer; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
+.pc2-tab:hover { background: rgba(255,255,255,0.14); }
+.pc2-tab.on { background: #fff; color: #000; text-shadow: none; }
+.pc2-pager { flex: none; margin-left: auto; font: 500 14px var(--fo); letter-spacing: 0.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pc2-pager i { font-style: normal; padding: 5px 9px; cursor: pointer; opacity: 0.75; } .pc2-pager i:hover { opacity: 1; }
+.pc2-body { display: flex; gap: 14px; }
+.pc2-rail { flex: none; width: 22px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg); border-radius: 3px;
+  background: #fff; color: #0b0e15; font: 600 13px var(--fo); letter-spacing: 3px; white-space: nowrap; }
+.pc2-side { flex: none; position: relative; } /* the list is as tall as the cards beside it */
+.pc2-list { position: absolute; inset: 0; overflow-y: auto; border-radius: 3px; background: rgba(0,0,0,0.42); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.35) transparent; }
+.pc2-lhead { position: sticky; top: 0; z-index: 1; padding: 0 12px; height: 24px; background: #1b2233; font: 600 12px/24px var(--fo); letter-spacing: 1.5px; color: rgba(255,255,255,0.75); }
+.pc2-row { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px 0 12px; scroll-margin-top: 24px; font: 500 15px/1.1 var(--fo); letter-spacing: 0.3px; cursor: pointer; }
+.pc2-row:hover { background: rgba(255,255,255,0.1); }
+.pc2-row.on { background: #fff; color: #000; }
+.pc2-rname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc2-rname small { margin-left: 8px; font: 500 13px var(--fb); opacity: 0.65; }
+.pc2-ruse { flex: none; font: 500 13px var(--fb); opacity: 0.85; } .pc2-ruse b { font-weight: 700; }
+.pc2-rn { flex: none; min-width: 24px; text-align: right; font: 600 14px var(--fb); opacity: 0.6; font-variant-numeric: tabular-nums; }
+.pc2-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pc2-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr); align-items: center; gap: 16px; height: 66px; margin-bottom: 8px; padding: 0 14px; border-radius: 3px; background: rgba(0,0,0,0.42); }
+.pc2-title b { display: block; font: 600 23px/1.15 var(--fo); letter-spacing: 0.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc2-title span { font: 500 13px var(--fo); letter-spacing: 1px; opacity: 0.7; }
+.pc2-form { display: flex; align-items: center; gap: 8px; } .pc2-form span { display: flex; }
+.pc2-form small { width: 92px; font: 500 12px/1.2 var(--fo); letter-spacing: 0.3px; opacity: 0.75; }
+.pc2-dots { width: 240px; height: 62px; }
+.pc2-dots .ln { fill: rgba(255,255,255,0.45); }
+.pc2-dots circle { fill: #f2f4f8; } .pc2-dots text { font: 700 9.5px var(--fb); text-anchor: middle; fill: #0b0e15; }
+.pc2-dots .key circle { fill: #ffd34d; }
+.pc2-men { justify-self: start; padding-left: 10px; }
+.pc2-men > small { display: block; font: 500 12px var(--fo); letter-spacing: 1.5px; opacity: 0.7; margin-bottom: 4px; }
+.pc2-men > div { display: flex; flex-wrap: wrap; gap: 6px 14px; height: 22px; overflow: hidden; } /* a man who doesn't fit drops out whole */
+.pc2-man { flex: none; font: 500 15px var(--fo); white-space: nowrap; }
+.pc2-man i { font-style: normal; color: #ffd34d; margin-right: 4px; } .pc2-man b { font-weight: 600; margin-right: 5px; }
+.pc2-man em { font: 500 13px var(--fb); opacity: 0.7; margin-left: 6px; }
+.pc2-cards { display: flex; gap: 16px; }
+.pc2-card { cursor: pointer; transition: transform 0.14s ease-out; }
+.pc2-card:hover { transform: translateY(-3px); }
+.pc2-art { position: relative; border-radius: 3px; overflow: hidden; }
+.pc2-card:hover .pc2-art { box-shadow: 0 0 0 2px #fff; }
 .pc2-art canvas { display: block; }
-.pc2-pressure { position: absolute; left: 0; right: 0; top: 0; padding: 5px 8px; font: 800 13px var(--fc); letter-spacing: 1.2px; color: #ff6a6a; background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent); }
-.pc2-meta { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), transparent); }
-.pc2-kind { font: 900 12px var(--fc); letter-spacing: 1px; padding: 3px 8px; border-radius: 3px; color: #fff; }
+.pc2-pressure { position: absolute; left: 0; right: 0; top: 0; padding: 5px 8px; font: 700 13px var(--fc); letter-spacing: 1.2px; color: #ff6a6a; background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent); }
+.pc2-kind { flex: none; font: 700 11px/16px var(--fc); letter-spacing: 0.8px; padding: 0 6px; border-radius: 3px; color: #fff; }
 .pc2-kind.pass { background: #2346c9; } .pc2-kind.run { background: #d0244a; } .pc2-kind.kick { background: #5a6070; }
 .pc2-kind.zone { background: #2b8f55; } .pc2-kind.man { background: #8a3bd1; }
-.pc2-stats { font: 700 11px var(--fc); letter-spacing: 1px; opacity: 0.6; }
-.pc2-label { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.pc2-label { display: flex; align-items: center; gap: 10px; height: 46px; margin-top: 6px; }
 .pc2-label .btn { width: 30px; height: 30px; border-radius: 50%; font-size: 15px; flex: none; }
-.pc2-name { font: 800 22px/1.05 var(--fc); letter-spacing: 0.5px; }
-.pc2-sub { font: 700 12px var(--fc); letter-spacing: 1px; opacity: 0.55; margin-top: 2px; }
-.pc2-pager { text-align: center; font-weight: 800; font-size: 13px; opacity: 0.7; min-height: 16px; margin-top: 4px; }
+.pc2-txt { flex: 1; min-width: 0; }
+.pc2-name, .pc2-sub span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc2-name { font: 600 18px/1.2 var(--fo); letter-spacing: 0.3px; }
+.pc2-sub { display: flex; align-items: center; gap: 7px; font: 500 12px/18px var(--fo); letter-spacing: 0.4px; color: rgba(255,255,255,0.75); }
+.pc2-sub i { flex: none; margin-left: auto; font-style: normal; color: #fff; }
+.pc2-star { flex: none; font-size: 22px; padding: 4px; color: rgba(255,255,255,0.4); } .pc2-star:hover { color: #fff; }
+.pc2-star.on { color: #ffd34d; }
+.pc2-empty { flex: 1; display: flex; align-items: center; justify-content: center; white-space: pre-wrap; font: 500 17px var(--fo); letter-spacing: 0.5px; opacity: 0.85; }
+.pc2-help { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; margin-top: 6px; font: 500 13px/24px var(--fo); letter-spacing: 0.4px; color: rgba(255,255,255,0.85); }
+.pc2-help .btn { height: 20px; }
+@media (min-height: 900px) { #playcall:not(.pc-split) .pc2-row { min-height: 36px; font-size: 17px; } }
+/* 2 players: each half runs the full width, player 2 on top, player 1 over the scorebug; the defense waits for the offense, then
+   sees its personnel and a 15 s call clock. No header or hints (H has the controls). */
+#playcall.pc-split { min-height: calc(50vh - var(--bug, 58px)); padding-bottom: 2px; }
+#playcall2 { top: 0; bottom: auto; min-height: calc(50vh - var(--bug, 58px)); background: linear-gradient(0deg, rgba(4,7,14,0) 0, rgba(4,7,14,0.62) 44px, rgba(4,7,14,0.76) 100%); }
+.pc-split .pc2-strip { margin-bottom: 4px; }
+.pc-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.pc-wait-t { font: 700 42px/1 var(--fo); letter-spacing: 2px; }
+.pc-wait-s { font: 500 16px var(--fo); letter-spacing: 1px; color: rgba(255,255,255,0.75); }
+.pc-wait-h { font: 400 15px var(--fb, sans-serif); color: rgba(255,255,255,0.6); text-transform: none; }
+.pc-scout { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; padding: 4px 14px; background: rgba(0,0,0,0.6); border-radius: 3px; font: 600 16px var(--fo); letter-spacing: 1px; }
+.pc-scout-k { color: rgba(255,255,255,0.6); font-size: 13px; }
+.pc-scout-v { flex: 1; }
+.pc-scout-c { font: 700 24px/1.1 var(--fo); min-width: 48px; text-align: right; }
+.pc-scout-c.low { color: #ff5a4f; }
 .tp-card.tp-extra { border-color: var(--gold) !important; background: linear-gradient(180deg, #2a2f45, #0d1222); }
 
 /* Pass call-out: who ended up with the ball. */
@@ -1117,19 +1153,6 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 .h31-card .h31-clbl { position: absolute; left: 16px; bottom: 12px; font: 600 24px/1 var(--fo); letter-spacing: 1px; text-transform: uppercase; }
 .h31-card.focused { transform: translateY(-4px); box-shadow: 0 0 0 3px #fff, 0 12px 30px rgba(0,0,0,0.5); }
 .h31-help { position: absolute; left: 26px; bottom: 18px; font: 500 15px var(--fb); color: var(--dim); }
-
-/* Play call (slide 3): a see-through band over the field, so the huddle stays in view; situation lives in the scorebug. */
-#playcall, #playcall2 { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.38) 18%, rgba(0,0,0,0.55) 100%) !important; min-height: 0 !important; max-height: 56vh; padding: 8px 26px 6px !important; }
-#playcall .pc2-top, #playcall2 .pc2-top { display: none; }
-#playcall .pc2-strip, #playcall2 .pc2-strip { margin: 0 0 8px; }
-#playcall .pc2-pill, #playcall2 .pc2-pill { font: 500 15px var(--fo); letter-spacing: 0.5px; color: rgba(255,255,255,0.8); }
-#playcall .pc2-pill.on, #playcall2 .pc2-pill.on { background: #fff; color: #000; border-radius: 3px; }
-#playcall .pc2-count, #playcall2 .pc2-count { font: 500 13px var(--fo); }
-#playcall .pc2-art, #playcall2 .pc2-art { background: transparent; border: 0; box-shadow: none; border-radius: 2px; }
-#playcall .pc2-name, #playcall2 .pc2-name { font: 600 19px/1.05 var(--fo); letter-spacing: 0.5px; }
-#playcall .pc2-sub, #playcall2 .pc2-sub { font: 500 12px var(--fo); }
-#playcall .pc2-crumb, #playcall2 .pc2-crumb { font: 500 11px var(--fo); opacity: 0.7; }
-#playcall .pc-help, #playcall2 .pc-help { display: table; margin: 6px auto 0; padding: 5px 16px; border-radius: 16px; background: rgba(0,0,0,0.72); font: 500 12px var(--fo); letter-spacing: 0.5px; text-transform: uppercase; }
 
 /* Scorebug (slides 3 + 6): league logo in the wordmark; a score takes over the middle in the scoring team's color. */
 .sb3-brand { display: flex; align-items: center; gap: 2px; font-family: var(--fo); font-weight: 500; }
@@ -2073,15 +2096,6 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .rx-actions.tall .rx-act { width: 460px; background: #1d1f24; }
 
 
-/* UPDATE 5.5: 2-player play calling is a split screen, no cover: player 1 (home) calls at the bottom, player 2 (away) at the
-   top, both at once on their own controllers; each panel is shorter and its cards smaller so both fit with the field between. */
-#playcall.pc-split { max-height: 44vh !important; }
-#playcall2 { top: 0; bottom: auto !important; max-height: 44vh !important; padding-top: 10px !important;
-  background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.38) 18%, rgba(0,0,0,0.6) 100%) !important; }
-.pc-split .pc2-help, .pc-split .pc-help { font-size: 12px; }
-.pc-split .pc2-strip { margin-bottom: 4px !important; }
-
-
 /* UPDATE 5.6 (the user's Scorebugs slides): the passer's stat strip sits on top of the bug at its left end, one line in his
    team's color. A zero-width anchor before the left team panel places it in every layout. */
 .bug-anchor { position: relative; flex: 0 0 0 !important; width: 0; align-self: stretch; display: block !important; }
@@ -2101,23 +2115,6 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 .bug-stack.right { left: auto; right: 0; align-items: flex-end; }
 .bug-stack .bug-pass { position: static; margin: 0; }
 .sb3 .bug-stack { margin-bottom: 0; }
-
-/* UPDATE 5.8: 2-player split play call. Each half runs the full width (player 2 top, player 1 bottom over the scorebug); the
-   defense waits for the offense, then sees its personnel and a 15 s call clock. */
-#playcall.pc-split, #playcall2.pc-split { left: 0 !important; right: 0 !important; max-height: calc(50vh - 32px) !important; min-height: calc(50vh - 32px) !important; padding: 6px 30px 4px !important; }
-#playcall2.pc-split { top: 0 !important; bottom: auto !important; }
-#playcall.pc-split { bottom: 66px !important; max-height: calc(50vh - 66px) !important; min-height: calc(50vh - 66px) !important; }
-.pc-split .pc2-cards { justify-content: space-between; gap: 14px; }
-.pc-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-.pc-wait-t { font: 700 42px/1 var(--fo); letter-spacing: 2px; color: #fff; }
-.pc-wait-s { font: 500 16px var(--fo); letter-spacing: 1px; color: rgba(255,255,255,0.75); }
-.pc-wait-h { font: 400 15px var(--fb, sans-serif); color: rgba(255,255,255,0.6); }
-.pc-scout { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; padding: 6px 14px; background: rgba(0,0,0,0.6); border-radius: 3px; font: 600 16px var(--fo); letter-spacing: 1px; }
-.pc-scout-k { color: rgba(255,255,255,0.6); font-size: 13px; }
-.pc-scout-v { color: #fff; flex: 1; }
-.pc-scout-c { font: 700 24px var(--fo); color: #fff; min-width: 48px; text-align: right; }
-.pc-scout-c.low { color: #ff5a4f; }
-.pc-split .pc-help { display: none !important; } /* 2 players: each half is full; the controls are on H */
 
 /* UPDATE 6.0: in-game dialogs (ui/dialog.js) — confirm / notice / text entry with an on-screen keyboard, controller-driven
    (no browser popups: playable from the couch). Same dark panels, white focus, Oswald type as the menus. */
@@ -2213,11 +2210,6 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 .lb-screen .rt-row.mine { background: rgba(111, 208, 140, 0.16); }
 .lb-screen .rt-row.mine .rt-c.name::after { content: '  · YOU'; font-size: 12px; opacity: 0.7; }
 .dr-online { font-size: 16px; opacity: 0.8; margin-bottom: 12px; min-height: 20px; }
-
-/* Starred plays (UPDATE 6.0) */
-.pc2-label { position: relative; }
-.pc2-star { margin-left: auto; font-size: 22px; color: rgba(255,255,255,0.35); align-self: center; padding-right: 6px; }
-.pc2-star.on { color: #ffd34d; }
 
 /* Friends (UPDATE 6.0) */
 .fr-screen .rt-row { grid-template-columns: minmax(0, 2fr) 1fr 1fr; grid-auto-flow: row; }
@@ -2567,10 +2559,6 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 @media (max-width: 900px) { #quickstart { top: 136px; transform: scale(0.62); transform-origin: top right; } }
 
 /* ---- Menu polish (plan P1 / P2 / P3 / P5 / P6) ---- */
-/* P1: the play-call card lifts and glows (hover; the cards are picked with X / A / Y, so the mouse is the only focus) */
-.pc2-card { transition: transform 0.14s ease-out, filter 0.14s; }
-.pc2-card:hover { transform: translateY(-6px) scale(1.03); z-index: 2; }
-.pc2-card:hover .pc2-art { border-color: var(--gold); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 0 22px color-mix(in srgb, var(--gold) 55%, transparent); }
 /* P2: a screen fades / slides in when it opens; nothing is blocked while it plays */
 @keyframes sc-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .screen.sc-in { animation: sc-in 0.16s ease-out; }

@@ -1355,12 +1355,12 @@ export class GameSession {
     this.flushMessages();
     // Who made the play and their game totals (skipped on tries and plays wiped out by a flag).
     const statLines = scrimmage && !(outcome && outcome.accepted) ? playStatLines(m, r, sim) : [];
-    // Per-game call counts and yards for the play-call screen ("3 CALLS | 5.3 AVG YDS").
+    // Per-game call counts and yards by team and side (`callStats["0:offense"][play id]`) for the play-call screen ("3 CALLS | 5.3 AVG YDS").
     if (this.sim && !this.sim.isKick) {
       this.callStats ||= {};
-      for (const play of [this.sim.offPlay, this.sim.defPlay]) {
+      for (const [who, play] of [[`${this.sim.offIdx}:offense`, this.sim.offPlay], [`${this.sim.defIdx}:defense`, this.sim.defPlay]]) {
         const id = play.id.replace(/__flip$/, '');
-        const cs = (this.callStats[id] ||= { n: 0, yds: 0 });
+        const cs = ((this.callStats[who] ||= {})[id] ||= { n: 0, yds: 0 });
         cs.n++; cs.yds += r.yards || 0;
       }
     }

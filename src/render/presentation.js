@@ -370,7 +370,7 @@ export class Presentation {
 
     // ---- players ----
     const huddling = !sim.isKick && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && sim.state !== 'presnap';
-    const lining = !sim.isKick && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < LINEUP_T && this.spots.size;
+    const lining = !sim.isKick && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < session.lineupT && this.spots.size;
     const mode = huddling ? 'huddle' : lining ? 'lineup' : null;
     if (mode !== this.mode) { this.mode = mode; this.modeT = 0; if (mode === 'huddle') { this.startHuddle(sim); this.startInjury(sim, session); } }
     if (mode !== 'huddle') this.inj = null;
@@ -386,7 +386,7 @@ export class Presentation {
     if (this.tossT !== null && this.tossT !== undefined) display = this.tossScene(sim, this.tossT, dt);
     else if (this.introT !== null && this.introT !== undefined) display = this.runout(sim, this.introT);
     else if (mode === 'huddle') display = this.huddle(sim, m, dir, losX, ballZ, dt);
-    else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt);
+    else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt, session.lineupT);
     else if (!mode && sim.state === 'presnap') this.spots.clear();
     else if (!mode && this.cel?.style === 'cel_slide' && sim.state === 'dead') { // UA3: the slide starts at the whistle, before the huddle proxies
       const d = (this._slideD ||= {});
@@ -1068,11 +1068,12 @@ export class Presentation {
   /**
    * Break the huddle (Dec 3, the user: better cut-scenes): the clap, then each man leaves a beat apart and runs his own route to
    * his spot at a pace that fits the distance (linemen trot a few steps, receivers run out wide; nobody slides there faster
-   * than a sprint), eases up, turns into the formation and settles into his stance. Everyone is set by LINEUP_T.
+   * than a sprint), eases up, turns into the formation and settles into his stance. Everyone is set by lineT
+   * (session.lineupT: a no-huddle takes as long as the run back takes).
    */
-  lineup(sim, t, dt) {
+  lineup(sim, t, dt, lineT = LINEUP_T) {
     const count = [0, 0];
-    const END = LINEUP_T - 0.12, HV = 7.5; // HV: a man still out of the huddle hustles in at this pace
+    const END = lineT - 0.12, HV = 7.5; // HV: a man still out of the huddle hustles in at this pace
     // The owner (Dec 15): EVERYONE comes back to the huddle before it breaks. Men who hadn't got there yet when the play was called
     // run in first; the team claps once the last one is in (capped so the break still fits the line-up).
     const late = (sp) => (this.noHuddle || !sp || sp.hx == null ? 0 : Math.hypot(sp.hx - sp.x, sp.hz - sp.z) / HV);
@@ -1119,7 +1120,7 @@ export class Presentation {
       // hips); receivers / backs / DBs fix a glove on the way (one hand to the wrist, `d.glove`); linemen clap once on arriving.
       const sty = (p.id * 7 + p.number) % 6, line = p.pos === 'T' || p.pos === 'G' || p.pos === 'C' || p.pos === 'DE' || p.pos === 'DT';
       const stroll = !line && sty <= 1 && dist < 4.5 && dist > 1.2 && !this.hurry;
-      const T = Math.max(0.5, Math.min(stroll ? dist / 2.4 : dist / (this.noHuddle ? 7.5 : 6), END - t0)); // no-huddle: a run, not a jog
+      const T = Math.max(0.5, Math.min(stroll ? dist / 2.4 : dist / 6, END - t0));
       const u = Math.min(1, (t - t0) / T);
       d.glove = !line && sty >= 3 && sty <= 4 && dist > 5 && u < 1 ? Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.6))) : 0;
       // accelerate out of the huddle over the first quarter, cruise, ease into the spot over the last (peak 1.33x the average; the

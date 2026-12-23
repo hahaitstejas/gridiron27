@@ -232,15 +232,23 @@ export class GameSession {
   emit(type, data = {}) { this.events.push({ type, ...data }); }
 
   /**
-   * A questionable player has been checked out on the sideline: back in or not? The CPU sends him back when the
-   * re-injury risk is low (or medium for a starter); a human chooses (state 'injury': A return him, X keep him out).
+   * A minor injury: a human picks right away (state 'injury': A keep him in at a raised re-injury risk, X send in his backup); a man
+   * who went to the sideline comes back by himself after a few plays. The CPU always rests him first, then sends him back when the
+   * risk is low (or medium for a starter).
    */
   injuryCheck() {
     if (this.fast || this.practice) return false;
     for (const inj of this.injuries) {
-      if (inj.status !== 'questionable' || this.plays < inj.returnAfter) continue;
+      const human = this.isHuman(inj.team) && this.lock === null, ask = human && inj.ask;
+      if (inj.status !== 'questionable' || (!ask && this.plays < inj.returnAfter)) continue;
       inj.risk = reinjuryRisk({ weeks: inj.weeks, part: inj.part });
-      if (this.isHuman(inj.team) && this.lock === null) { this.pendingInjury = inj; this.state = 'injury'; this.emit('injuryChoice', { team: inj.team }); return true; }
+      if (ask) {
+        inj.risk = inj.risk === 'low' ? 'medium' : 'high'; // straight back in, no rest
+        const t = this.teams[inj.team], out = this.outOf(inj.team);
+        inj.backup = (t.depth[inj.pos] || []).filter((id) => id !== inj.rid && !out.has(id)).map((id) => t.roster.find((p) => p.id === id)).find(Boolean) || null;
+        this.pendingInjury = inj; this.state = 'injury'; this.emit('injuryChoice', { team: inj.team }); return true;
+      }
+      if (human) { this.resolveInjury(inj, true); continue; }
       const starter = this.teams[inj.team].depth[inj.pos === 'HB' ? 'HB' : inj.pos]?.[0] === inj.rid;
       this.resolveInjury(inj, inj.risk === 'low' || (inj.risk === 'medium' && starter));
     }
@@ -333,7 +341,7 @@ export class GameSession {
     if (q.kind === 'nohuddle') this.noHuddle();
     else if (q.kind === 'spike' && this.humanSide === 'offense' && this.match.phase === 'scrimmage' && !this.match.justWarned) {
       this.choice.off = getOffPlay('st_spike');
-      this.hurry = 'spike'; // the spike's own short runoff (runoffBudget)
+      this.hurry = 'spike'; // no extra runoff (runoffBudget)
       this.quickSpike = true; // snapped as soon as the line is set (presnap)
     }
   }
@@ -420,8 +428,8 @@ export class GameSession {
     if (this.state !== 'presnap' || this.humanSide !== 'offense' || this.match.phase !== 'scrimmage' || this.sim?.isKick) return false;
     this.choice.off = getOffPlay('st_spike');
     this.rebuildPresnap();
-    this.hurry = 'spike'; // truthy like a no-huddle; runoffBudget reads the spike's shorter runoff
-    this.snap();
+    this.hurry = 'spike'; // truthy like a no-huddle: no extra runoff
+    this.quickSpike = true; // snapped the moment everyone is set
     return true;
   }
 
@@ -441,7 +449,7 @@ export class GameSession {
 
   /** Build the PlaySim once both sides have a call. */
   startPresnap() {
-    const m = this.match;
+    const m = this.match, last = this.sim;
     let off = this.choice.off;
     let def = this.choice.def;
     // A special-teams call on offense brings the matching unit on defense.
@@ -518,6 +526,7 @@ export class GameSession {
     this.state = 'presnap';
     m.twoPt = m.phase === 'try' && this.sim.offPlay.type !== 'fg'; // BF1: the scorebug says 2-PT TRY
     this.presnapT = 0;
+    this.lineupT = this.hurry && !this.sim.isKick ? noHuddleSet(last, this.sim) : LINEUP_T;
     this.jetWait = false;
     this.hardCounted = false;
     this.emit('presnap', { sim: this.sim });
@@ -910,9 +919,9 @@ export class GameSession {
   }
 
   rebuildPresnap() {
-    const t = this.presnapT;
+    const t = this.presnapT, l = this.lineupT;
     this.startPresnap();
-    this.presnapT = t;
+    this.presnapT = t; this.lineupT = l;
   }
 
   /** Advance the game by dt seconds. `input` is the human's controller frame (or null). */
@@ -1005,8 +1014,8 @@ export class GameSession {
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.kickLook) this.presnapControls(team, f, dt);
       // holdSnap (main.js): a camera cut-away is still on screen (a face close-up, the huddle push-in...): nobody snaps into it.
       const hold = !!this.holdSnap && !this.fast;
-      const lineup = hold ? Infinity : this.fast || sim.kickLook ? 0 : LINEUP_T; // players still running to the line: wait for them
-      if (this.quickSpike && this.presnapT >= Math.min(lineup, 1.8) && this.calls(off)) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
+      const lineup = hold ? Infinity : this.fast || sim.kickLook ? 0 : this.lineupT; // players still running to the line: wait for them
+      if (this.quickSpike && this.presnapT >= lineup && this.calls(off)) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
       if (sim.offPlay.push && !sim.isKick && this.calls(off) && this.isHuman(off)) {
@@ -1030,7 +1039,7 @@ export class GameSession {
       }
       // Timed blitz vs a human offense: an aware blitzer reads the cadence (a quicker first step at the snap, defense.js
       // assignDefense); a careless one sometimes gives it away early (creeps from the start, a tell: play.js updateCreep).
-      if (humanOff && !this.isHuman(def) && !sim.isKick && !sim.timingRolled && this.presnapT > LINEUP_T) {
+      if (humanOff && !this.isHuman(def) && !sim.isKick && !sim.timingRolled && this.presnapT > this.lineupT) {
         sim.timingRolled = true;
         for (const d of sim.defense()) if (sim.defPlay.assign?.[d.slot] === 'blitz') {
           const awr = sim.R(d, 'awareness');
@@ -1039,7 +1048,7 @@ export class GameSession {
         }
       }
       // A human offense holding the ball at the line: the CPU's blitzers creep up (most of the time; sometimes they wait).
-      if (humanOff && !this.isHuman(def) && !sim.isKick && !sim.creepRolled && this.presnapT > LINEUP_T + 2.2) {
+      if (humanOff && !this.isHuman(def) && !sim.isKick && !sim.creepRolled && this.presnapT > this.lineupT + 2.2) {
         sim.creepRolled = true;
         if (this.rng.next() < 0.7) sim.creep = true;
       }
@@ -1083,7 +1092,11 @@ export class GameSession {
     if (this.state === 'injury') {
       const inj = this.pendingInjury;
       const f = this.inputFor(input, inj.team);
-      if (f?.pressed.A || f?.pressed.X) { this.pendingInjury = null; this.resolveInjury(inj, !!f.pressed.A); this.state = 'post'; this.enterPlaycall(); }
+      if (f?.pressed.A || f?.pressed.X) {
+        this.pendingInjury = null; inj.ask = false;
+        if (f.pressed.A) this.resolveInjury(inj, true); else this.emit('audible', { label: `${inj.backup?.last || 'Backup'} in for ${inj.name}`, play: 'Substitution', side: inj.team === this.offTeam ? 'offense' : 'defense' });
+        this.state = 'post'; this.enterPlaycall();
+      }
       return;
     }
 
@@ -1110,7 +1123,7 @@ export class GameSession {
 
   /**
    * Game seconds that run between the whistle and the snap while the clock is running: the CPU offense's tempo, or
-   * for a human offense the accelerated-clock runoff, at least NO_HUDDLE_T (a no-huddle NO_HUDDLE_T, a spike SPIKE_T; a huddle in the
+   * for a human offense the accelerated-clock runoff, at least NO_HUDDLE_T (none for a no-huddle / spike: that clock runs 1:1; a huddle in the
    * two-minute drill HUDDLE_2MIN_T); real time past it counts too.
    */
   runoffBudget() {
@@ -1120,7 +1133,7 @@ export class GameSession {
       const t = this.tempoTarget ?? cpuTempo(m, this.offTeam, this.rng);
       return accel && t >= 25 ? Math.max(t, 40 - m.settings.accelClock) : t; // a CPU offense at its normal pace keeps to the accelerated clock too
     }
-    if (this.hurry) return this.hurry === 'spike' ? SPIKE_T : NO_HUDDLE_T;
+    if (this.hurry) return 0; // no-huddle / spike: only the time it really takes to get to the line and snap it (noHuddleSet)
     // A huddle never takes less than hustling to the line; in the two-minute drill (accelerated clock suspended) it costs a real huddle.
     return Math.max(NO_HUDDLE_T, accel ? 40 - m.settings.accelClock : m.settings.accelClock > 0 ? HUDDLE_2MIN_T : 0);
   }
@@ -1140,7 +1153,7 @@ export class GameSession {
         // The owner (Dec 15): "run to 20s" should read :20 on the play clock at the line. A human offense's play call runs in real
         // time; reaching the line takes the rest of the runoff at once (less the line-up), then the clock counts down 1:1 to the snap (it used to
         // run 4x / 2.5x and dump the leftover ~15-20 s at the snap, so the play clock still read ~:28 when he snapped).
-        else if (!cpuOff) gdt = this.state === 'presnap' ? Math.max(dt, left - Math.max(0, LINEUP_T - this.presnapT)) : dt; // the line-up's own seconds count 1:1, so it reads :20 when they're set
+        else if (!cpuOff) gdt = this.state === 'presnap' ? Math.max(dt, left - Math.max(0, this.lineupT - this.presnapT)) : dt; // the line-up's own seconds count 1:1, so it reads :20 when they're set
         else gdt = dt * (this.state === 'playcall' ? 4 : 2.5);
         gdt = Math.min(gdt, Math.max(dt, left));
       } else if (cpuOff) gdt = this.state === 'presnap' ? dt : 0; // the CPU is set: it snaps on its count
@@ -1294,7 +1307,7 @@ export class GameSession {
       // Game-day ruling only (the diagnosis comes after the game): minor ones are questionable to return.
       const quest = inj.weeks <= 0 || (inj.weeks === 1 && this.rng.next() < 0.4);
       this.injuries.push({ team: inj.team, rid: inj.rid, name: inj.name, pos: inj.pos, number: inj.number, type: inj.type, weeks: inj.weeks, part: inj.part, severe: inj.severe,
-        status: quest ? 'questionable' : 'out', returnAfter: this.plays + 6 });
+        status: quest ? 'questionable' : 'out', ask: quest, returnAfter: this.plays + 6 });
       m.say(`Injury: ${this.teams[inj.team].abbr} ${inj.pos} #${inj.number} ${inj.name} (${inj.part || 'injury'}) is ${quest ? 'questionable to return' : 'out for the game'}`, 'injury');
     }
     if (outcome && outcome.accepted && !outcome.offsetting) {
@@ -1385,6 +1398,23 @@ function cyclePresnapDefender(sim) {
   const defs = sim.players.filter((p) => p.team === sim.defIdx).sort((a, b) => sim.toLocal(a.x, a.z).lat - sim.toLocal(b.x, b.z).lat);
   const i = defs.findIndex((p) => p.id === sim.controlledId);
   sim.controlledId = defs[(i + 1) % defs.length].id;
+}
+
+/**
+ * Seconds a no-huddle offense needs from the whistle's end until all eleven are set: every man runs from where the last play left him
+ * (a man on the ground gets up first) at a pace from his speed and how tired he is, then gets into his stance. Never quicker than
+ * the officials can spot the ball.
+ */
+export function noHuddleSet(last, sim) {
+  let t = 4.5;
+  if (!last || last.dir !== sim.dir) return t;
+  for (const p of sim.offense()) {
+    const q = last.players.find((o) => o.rid !== undefined && o.rid === p.rid && o.team === p.team);
+    if (!q) continue;
+    const pace = (4.4 + (sim.R(p, 'speed') - 55) * 0.035) * (0.7 + 0.3 * (p.energy ?? 1));
+    t = Math.max(t, (q.state === 'down' ? 0.9 : 0) + Math.hypot(p.x - q.x, p.z - q.z) / pace + 0.9);
+  }
+  return Math.min(t, 11);
 }
 
 export { STEP };

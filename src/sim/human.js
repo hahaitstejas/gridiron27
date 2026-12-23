@@ -45,8 +45,9 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
       if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
     }
-    // LB: defensive assist (the AI plays him while it's held).
+    // LB: defensive assist (the AI plays him while it's held). Without it he does nothing by himself (the owner, Dec 23): no stick, he stops.
     if (inp.down.LB && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) { sx = sz = mag = 0; }
+    else if (mag <= 0.2 && p.state === 'active' && !p.move) { p.desired.x = 0; p.desired.z = 0; }
   } else if (inp.pressed.B && sim.lockId < 0 && sim.state === 'live' && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) {
     // Offense B (not the ball carrier): switch to the man with the ball, or the one the pass is going to / nearest the ball.
     const b = sim.ball, held = b.state === 'held' ? sim.players[b.carrier] : null;

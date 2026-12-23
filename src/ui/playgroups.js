@@ -74,7 +74,7 @@ export function shellName(p) {
 }
 const SHELLS = ['Cover 0', 'Cover 1', 'Cover 2', 'Tampa 2', 'Cover 3', 'Quarters', 'Cover 5', 'Cover 6', 'Prevent'];
 function defenseType(p) {
-  const rushers = Object.values(p.assign || {}).filter((a) => a === 'rush' || a === 'blitz').length;
+  const rushers = Object.values(p.assign || {}).filter((a) => a === 'rush' || a === 'blitz' || a === 'contain').length;
   const man = p.coverage === 'man';
   return rushers >= 5 || p.blitz ? (man ? 'Man Blitz' : 'Zone Blitz') : man ? 'Man' : 'Zone';
 }

@@ -159,8 +159,8 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #statcard .sc-who span { font-size: 11px; letter-spacing: 1.5px; color: var(--gold); }
 #statcard .sc-line { font-size: 14px; color: #dfe5f2; margin-top: 2px; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { #statcard { bottom: 96px; left: 12px; } #statcard .sc-row { min-width: 0; } }
-#tags .tag { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; pointer-events: none; background: rgba(8, 12, 26, 0.78); border-bottom: 3px solid var(--gold); border-radius: 4px; padding: 2px 8px; font-size: 13px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
-#tags .tag.me { color: #ffffff; border-bottom-color: #2f8cff; } /* white name over the blue marker */
+#tags .tag, #artlayer .art-name { position: absolute; left: 0; top: 0; font: 600 17px/1 var(--fo); letter-spacing: 0.5px; color: #fff; text-transform: uppercase; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.9); white-space: nowrap; pointer-events: none; }
+#tags .tag { display: none; }
 #audible { position: absolute; right: 24px; bottom: 96px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 240px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: slidein 0.2s ease-out; }
 #audible .au-title { color: var(--gold); font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; font-size: 13px; margin-bottom: 6px; }
 #audible .au-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
@@ -961,18 +961,19 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 @media (max-width: 1200px) { .pg-main { flex-wrap: wrap; } .pg-panel { width: 100%; } }
 .st-when { flex: 0 0 210px; color: #aaa; font-size: 14px; white-space: nowrap; }
 .fr-score small { color: #888; font-size: 12px; }
-#injurybox { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: min(460px, 92vw); animation: slidein 0.2s ease-out; }
-#injurybox .pb-head { display: flex; justify-content: space-between; align-items: center; background: #15171c; border-radius: 8px 8px 0 0; padding: 12px 18px; font: 900 22px var(--fd); }
-#injurybox .pb-head span { color: #f1e85a; } #injurybox .pb-head b { color: #fff; }
-#injurybox .pb-opt { display: flex; gap: 14px; align-items: center; background: #000; padding: 12px 18px; }
-#injurybox .pb-opt .btn { width: 34px; height: 34px; font-size: 16px; }
-#injurybox .pb-label { font-weight: 900; font-size: 20px; }
-#injurybox .pb-label small { font-size: 11px; font-weight: 700; color: var(--gold); margin-left: 6px; text-transform: uppercase; letter-spacing: 1px; }
-#injurybox .pb-sub { color: #9aa0aa; font-size: 15px; }
-#injurybox .pb-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: #15171c; border-radius: 0 0 8px 8px; padding: 0 0 0 18px; overflow: hidden; font-weight: 900; color: #aab; }
-#injurybox .pb-foot img { height: 44px; width: 64px; object-fit: contain; background: rgba(255,255,255,0.06); }
-#injurybox .ib-risk { background: #0d0f13; padding: 8px 18px; color: #ccc; font-size: 15px; }
-#injurybox .risk-low { color: #8ee08e; } #injurybox .risk-medium { color: #f1e85a; } #injurybox .risk-high { color: #ff6b6b; }
+#injurybox { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: min(620px, 94vw); background: #232428; font-family: var(--fo); color: #fff; animation: slidein 0.2s ease-out; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+#injurybox .ib-head { text-align: center; font: 700 20px var(--fo); letter-spacing: 2px; text-transform: uppercase; padding: 10px 0 8px; }
+#injurybox .ib-top { display: flex; min-height: 150px; }
+#injurybox .ib-pic { position: relative; width: 42%; background: linear-gradient(135deg, var(--tc), #0b1020); overflow: hidden; }
+#injurybox .ib-logo { position: absolute; right: -8%; top: 8%; height: 84%; opacity: 0.55; }
+#injurybox .ib-face { position: absolute; left: 6%; bottom: 0; height: 100%; }
+#injurybox .ib-info { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 22px; font-size: 18px; } #injurybox .ib-info p { margin: 0; color: #d6d8dc; font-size: 19px; } #injurybox .ib-info div { font-weight: 700; }
+#injurybox .ib-info b { margin-left: 8px; padding: 3px 12px; border-radius: 9px; color: #14151a; }
+#injurybox .risk-low { background: #6fd86f; } #injurybox .risk-medium { background: #f0c93a; } #injurybox .risk-high { background: #ff3426; }
+#injurybox .ib-name { padding: 12px 16px; font: 700 22px/1.1 var(--fo); } #injurybox .ib-name small { display: block; font: 500 15px var(--fo); color: #a7a9ae; margin-top: 3px; }
+#injurybox .ib-opt { display: grid; grid-template-columns: 44px 1.1fr 2fr 44px; align-items: center; background: #0d0e12; padding: 11px 16px; font: 600 19px var(--fo); } #injurybox .ib-opt + .ib-opt { border-top: 1px solid #1c1e24; }
+#injurybox .ib-opt i { font-style: normal; } #injurybox .ib-opt > b:last-child { text-align: right; }
+#injurybox .ib-opt .btn { width: 30px; height: 30px; font-size: 15px; }
 
 /* ---- Franchise hub: four boxes (Update 1.0) ---- */
 .fr-hub.boxes { display: grid; grid-template-columns: minmax(320px, 1.1fr) 2fr; gap: 18px; width: min(1500px, 100%); }
@@ -1165,7 +1166,6 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 
 /* Hold-RT play art (slide 4): names under your players, a slanted down & distance / play clock badge. */
 #artlayer { position: absolute; inset: 0; pointer-events: none; }
-#artlayer .art-name { position: absolute; left: 0; top: 0; font: 600 12px/1 var(--fo); letter-spacing: 0.8px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8); white-space: nowrap; }
 #artlayer .art-dd { position: absolute; left: 0; top: 0; text-align: center; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
 #artlayer .ad-dd { background: #0d1118; color: #fff; padding: 6px 14px 4px; font: 700 26px/0.95 var(--fo); }
 #artlayer .ad-dd sup { font-size: 13px; vertical-align: top; }

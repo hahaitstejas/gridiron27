@@ -15,7 +15,7 @@ import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign, blitzAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
-import { setupSpecialSnap, updateSpecial, newMeter, fgCoast, fgWall } from './kicking.js';
+import { setupSpecialSnap, updateSpecial, newMeter, kickSpot, fgCoast, fgWall } from './kicking.js';
 import { startMove } from './tackling.js';
 import { feetAt } from './contact.js';
 import { incomplete } from './passing.js';
@@ -469,7 +469,7 @@ export class PlaySim {
 
   /**
    * Kicks: before the snap the human kicker aims with the stick (left / right) and, on punts, picks the kind of punt
-   * with up / down: Normal → Coffin corner (out of bounds deep in their end) → Pooch (high, short, lands soft).
+   * with D-pad up / down (each puts the spot in its usual place, the stick moves it from there): Normal → Coffin corner (out of bounds deep in their end) → Pooch (high, short, lands soft).
    */
   presnapKickAim(input, dt) {
     if (!this.kickLook || !this.meter || !input) return;
@@ -477,11 +477,12 @@ export class PlaySim {
     if (!f) return;
     this.kickAim = clamp(this.kickAim + (f.lx || 0) * dt * 1.2 * (this.camDir > 0 ? 1 : -1), -1, 1);
     if (this.offPlay.type === 'fg' || this.offPlay.fake === 'fg') this.kickLoft = clamp((this.kickLoft || 0) - (f.ly || 0) * dt * 1.2, -1, 1);
+    kickSpot(this, f.lx || 0, f.ly || 0, dt);
     if (this.offPlay.type === 'punt' || this.offPlay.fake === 'punt') {
       const styles = ['normal', 'coffin', 'pooch'];
       const k = styles.indexOf(this.kickStyle || 'normal');
       const step = f.pressed?.Up || f.flick?.up ? 1 : f.pressed?.Down || f.flick?.down ? -1 : 0;
-      if (step) { this.kickStyle = styles[(k + step + 3) % 3]; this.emit('kickStyle', { style: this.kickStyle }); }
+      if (step) { this.kickStyle = styles[(k + step + 3) % 3]; kickSpot(this, 0, 0, 0, this.kickStyle); this.emit('kickStyle', { style: this.kickStyle }); }
     }
   }
 

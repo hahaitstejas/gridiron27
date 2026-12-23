@@ -59,6 +59,28 @@ export function kickRange(type, kpw, power = 1) {
 }
 
 /**
+ * Where a human's punt or kickoff comes down if it is timed right: a spot on the field he moves freely with the stick, as far as this
+ * kicker's leg reaches (null for field goals and onside kicks). Punts may be aimed over the sideline (a coffin corner), kickoffs stay in.
+ */
+export function kickSpot(sim, lx = 0, ly = 0, dt = 0, preset = null) {
+  const punt = sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt', style = punt ? 'punt' : sim.offPlay.kick || 'deep';
+  if (!punt && (sim.offPlay.type !== 'kickoff' || style === 'onside')) return null;
+  const kicker = sim.bySlot(sim.offIdx, punt ? 'P' : 'K') || sim.bySlot(sim.offIdx, 'K'), dir = sim.dir;
+  const from = (sim.kickFrom ||= punt ? { x: kicker.x, z: kicker.z } : { x: sim.ball.x, z: sim.ball.z });
+  const max = kickRange(style, sim.R(kicker, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0)) * (1 + 0.15 * sim.sl(kicker.team, punt ? 'puntPower' : 'kickoffPower'));
+  const side = HALF_WIDTH + (punt ? 1.5 : -1.5), min = punt ? 22 : 30;
+  if (!sim.kickSpot || preset) {
+    const yl = { coffin: 7, pooch: 9 }[preset] ?? (punt ? 12 : 4); // yards from their goal line
+    sim.kickSpot = { x: Math.min(from.x * dir + max, GOAL_X - yl) * dir, z: preset === 'coffin' ? Math.sign(sim.kickSpot?.z || 1) * side : 0 };
+  }
+  const s = sim.kickSpot;
+  const x = clamp((s.x + -ly * sim.camDir * dt * 16) * dir, from.x * dir + min, GOAL_X + 8) * dir, z = clamp(s.z + lx * sim.camDir * dt * 16, -side, side);
+  const dx = x - from.x, dz = z - from.z, k = Math.min(1, max / (Math.hypot(dx, dz) || 1)); // the leg's reach is a circle round him
+  s.x = from.x + dx * k; s.z = from.z + dz * k;
+  return s;
+}
+
+/**
  * Blocked kicks: a rusher right in front of the kicker as the ball comes off his foot may get a hand on it.
  * Long field goals fly lower and are easier to block; punts are harder (the punter is deeper). Real rates
  * are ~1-2% of field goals (more from 50+) and well under 1% of punts.
@@ -313,14 +335,21 @@ export function launchKick(sim, kicker, params) {
     az = clamp(params.aim || 0, -1, 1) * 6;
   } else {
     ax = sx + sim.dir * R;
-    az = sz + clamp(params.aim || 0, -1, 1) * (type === 'punt' ? 14 : type === 'onside' ? 8 : 18);
+    if (params.to) { // a human's spot: the full leg, launched higher the shorter it is, and he plays the wind; the meter's power falls short of it
+      const want = Math.hypot(params.to.x - sx, params.to.z - sz) || 1, full = R / power;
+      theta = Math.max(theta, Math.min(1.22, (Math.PI - Math.asin(Math.min(1, (want / full) * Math.sin(2 * theta)))) / 2));
+      v = Math.sqrt((want * power * GRAVITY) / Math.sin(2 * theta));
+      const T = (2 * v * Math.sin(theta)) / GRAVITY;
+      ax = params.to.x - 0.5 * sim.wind.x * WIND_PUSH * T * T;
+    }
+    az = params.to ? params.to.z - 0.5 * sim.wind.z * WIND_PUSH * (2 * v * Math.sin(theta) / GRAVITY) ** 2 : sz + clamp(params.aim || 0, -1, 1) * (type === 'punt' ? 14 : type === 'onside' ? 8 : 18);
     if (type === 'onside') {
       // Onside: angled toward a sideline but still past the 10 yards it has to go (a short hop the hands team chases).
       const lat = clamp(params.aim || 0, -1, 1) * 11, down = 10.5;
       ax = sx + sim.dir * down; az = sz + lat;
       v = Math.sqrt((Math.hypot(down, lat) * GRAVITY) / Math.sin(2 * theta));
     }
-    if (style === 'coffin' || style === 'pooch') {
+    if (!params.to && (style === 'coffin' || style === 'pooch')) {
       // Coffin corner: out of bounds around their 8, on the chosen side (right if aiming straight). Pooch: high and
       // soft to about their 9 (coverage gets there for a fair catch or a downing). Never longer than his leg allows.
       const side = Math.sign(params.aim || 1);
@@ -496,11 +525,12 @@ export function updateSpecial(sim, dt, input) {
     if (input?.pressed.A && sim.meter.phase !== 'done' && sim.meter.phase !== 'idle') meterPress(sim.meter);
     updateMeter(sim.meter, dt);
     if (input) sim.kickAim = clamp(sim.kickAim + input.lx * dt * 1.2 * (sim.camDir > 0 ? 1 : -1), -1, 1);
+    if (input) kickSpot(sim, input.lx, input.ly, dt);
     if (input && sim.offPlay.type === 'fg') sim.kickLoft = clamp((sim.kickLoft || 0) - (input.ly || 0) * dt * 1.2, -1, 1);
   }
   const ready = !humanKicks || (sim.meter && sim.meter.phase === 'done');
   const params = () => humanKicks
-    ? { type: sim.offPlay.type === 'kickoff' ? sim.offPlay.kick || 'deep' : sim.offPlay.type, power: sim.meter.power, accuracy: sim.meter.accuracy, over: sim.meter.over, aim: sim.kickAim, loft: sim.kickLoft, style: sim.kickStyle }
+    ? { type: sim.offPlay.type === 'kickoff' ? sim.offPlay.kick || 'deep' : sim.offPlay.type, power: sim.meter.power, accuracy: sim.meter.accuracy, over: sim.meter.over, aim: sim.kickAim, loft: sim.kickLoft, style: sim.kickStyle, to: kickSpot(sim) }
     : cpuKickParams(sim, kicker);
 
   if (!k.launched && kicker && kicker.state === 'active') {

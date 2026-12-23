@@ -54,7 +54,7 @@ import { getOffPlay, getDefPlay } from './data/playbook.js';
 import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
 import { GameRenderer } from './render/renderer.js';
-import { GameSession, LINEUP_T } from './game/session.js';
+import { GameSession } from './game/session.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
@@ -72,7 +72,7 @@ import { loadEnabledMods } from './data/mods.js';
 import { registerCustomPlays, loadSpecs } from './data/customPlays.js';
 import { statsScreen } from './ui/statsScreen.js';
 import { energyOf } from './game/fatigue.js';
-import { playArt } from './game/playArt.js';
+import { playArt, userArt } from './game/playArt.js';
 import { playerOfGame } from './game/potg.js';
 import { scenarioById, scenarioFinal } from './game/scenarios.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
@@ -1772,7 +1772,7 @@ function frameBody(now) {
     const scrim = m.phase === 'scrimmage';
     const losX = sim ? sim.losX : m.xOf(m.possession, m.yardLine);
     renderer.lines.set(scrim ? m.xOf(m.possession, m.yardLine) : null, scrim && m.firstYL < 100 ? m.xOf(m.possession, m.firstYL) : null, scrim ? m.down : null);
-    renderer.setAim(sim);
+    renderer.setAim(session.state === 'playcall' ? null : sim);
     // One player: hold RT at the line to see your play drawn on the field. It takes a fresh press at the line: a
     // trigger still held from the last play (sprinting) or one that never reads as released doesn't pull the camera.
     const rtNow = input.frame.rt || 0;
@@ -1783,7 +1783,8 @@ function frameBody(now) {
     if (rtNow < 0.25) artReleased = true;
     const showArt = sim && artReleased && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap'
       && session.humanTeam !== null && session.humanTeam !== undefined && ((input.frame.rt || 0) > 0.5 || coachVision) && !SPECIAL_ART.has(sim.offPlay.type);
-    const art = showArt ? playArt(sim, session.humanTeam) : null;
+    // Playing a defender: his own man / zone / rush stays drawn until the ball is out (no RT needed).
+    const art = showArt ? playArt(sim, session.humanTeam) : sim && !session.twoPlayer && !session.watching && !pcOpenNow() && session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
     hud.zoneLabels(art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...)
     hud.readout(showArt && session.humanSide === 'offense' ? coverageRead(sim) : null);
@@ -1796,7 +1797,7 @@ function frameBody(now) {
       : sim.ball.state === 'air' || sim.ball.state === 'kick' ? 'air' : sim.state === 'dead' ? 'dead' : 'live';
     let focus;
     if (session.state === 'playcall' || session.state === 'post' || (session.state === 'penalty' && !sim)) focus = { x: m.xOf(m.possession, m.yardLine), z: m.phase === 'scrimmage' ? m.ballZ : 0 };
-    else if (!live) focus = { x: losX, z: sim.ballZ, count: session.state === 'presnap' && !sim.kickLook ? session.presnapT - LINEUP_T : 0 };
+    else if (!live) focus = { x: losX, z: sim.ballZ, count: session.state === 'presnap' && !sim.kickLook ? session.presnapT - session.lineupT : 0 };
     else focus = { x: b.x, z: b.z };
     // Career: keep your player in the shot until the ball comes to him (QBs already are).
     const me = live && sim.lockId >= 0 && !session.watching ? sim.players[sim.lockId] : null;

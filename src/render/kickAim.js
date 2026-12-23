@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GOAL_X, HALF_WIDTH } from '../core/constants.js';
-import { kickRange, LANDING_ZONE, fgPreview } from '../sim/kicking.js';
+import { kickSpot, LANDING_ZONE, fgPreview } from '../sim/kicking.js';
 
 // Kick aiming on the field (render only, the user's reference video / picture):
 // - field goals / PATs: a teal-blue arc from the holder over the crossbar where the kick is aimed (left stick moves it) and three
@@ -64,6 +64,13 @@ export class KickAim {
       new THREE.MeshBasicMaterial({ map: rt, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
     this.ring.renderOrder = 3;
     this.group.add(this.ring);
+    // A flag pin standing on the spot: from behind the kicker a flat ring 50 yards off is only a thin line.
+    this.pin = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 8).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }));
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 4).rotateX(Math.PI).translate(0, 0.25, 0), new THREE.MeshBasicMaterial({ color: 0x39ff6a, toneMapped: false, fog: false }));
+    pole.scale.y = 5; tip.position.y = 5; tip.scale.setScalar(1.7);
+    pole.renderOrder = tip.renderOrder = 4;
+    this.pin.add(pole, tip); this.group.add(this.pin);
   }
 
   /** Per frame (sim = null hides it). The aim marks are for the human kicker before the kick; the landing zone shows on every
@@ -71,7 +78,8 @@ export class KickAim {
   update(sim, t) {
     const type = sim?.offPlay?.type;
     const fgLook = type === 'fg' || sim?.offPlay?.fake === 'fg';
-    const aiming = !!sim && sim.meter && sim.kickLook && !(sim.kick && sim.kick.launched);
+    // Only while the kick is still to come: a fake or a blown snap never kicks, and its arc hung there, backwards, over the next kickoff.
+    const aiming = !!sim && sim.meter && sim.kickLook && (sim.state === 'presnap' || (sim.state === 'live' && !!sim.kick && !sim.kick.launched));
     const zoneOn = !!sim && type === 'kickoff' && sim.offPlay.kick !== 'onside' && (sim.humanTeams?.length || sim.humanTeam != null)
       && sim.state !== 'dead' && sim.state !== 'finished' && (!sim.kick?.launched || sim.ball.state === 'kick');
     this.group.visible = aiming || zoneOn;
@@ -90,6 +98,7 @@ export class KickAim {
     if (!this.arc.visible) for (const r of this.rings) r.visible = false;
     this.zone.visible = zoneOn;
     this.ring.visible = aiming && !fgLook && sim.offPlay.kick !== 'onside';
+    this.pin.visible = this.ring.visible;
     if (this.arc.visible) {
       // The real flight (Dec 2026, the owner's call): his full-power kick at this aim with the wind, from the holder's spot until it
       // crosses the goalpost plane (or lands short), so you can see whether it gets there; green = through, red = short / wide.
@@ -128,17 +137,10 @@ export class KickAim {
       r.position.set(cx, 0.04, HALF_WIDTH - e / 2); r.scale.set(w, 1, e);
     }
     if (!this.ring.visible) return;
-    // Where it comes down: the power being set (or a full kick before the meter starts), aimed like launchKick.
-    const kicker = sim.kick ? sim.players[sim.kick.kickerId] : sim.players.find((p) => p.team === sim.offIdx && (p.slot === 'K' || p.slot === 'P'));
-    const kpw = kicker?.r?.kickPower ?? 80; // raw rating (the replay ghost has no R()); close enough for a marker
-    const m = sim.meter;
-    const power = m ? (m.phase === 'power' ? m.value : m.phase === 'idle' ? 1 : m.power) : 1;
-    const kind = type === 'punt' ? 'punt' : sim.offPlay.kick || 'deep';
-    const R = kickRange(kind, kpw, Math.max(0.45, power));
-    const lx = Math.min(GOAL_X + 9, (A.kickX * dir) + R) * dir;
-    const lz = Math.max(-HALF_WIDTH, Math.min(HALF_WIDTH, A.z + aim * (type === 'punt' ? 14 : 18)));
-    this.ring.position.set(lx, 0.04, lz);
-    const s = 1 + Math.sin(t * 6) * 0.06;
+    // The spot the kick comes down on when it is timed right (sim/kicking.js kickSpot): the stick moves it anywhere in his range.
+    const spot = kickSpot(sim);
+    this.ring.position.set(spot.x, 0.04, spot.z); this.pin.position.set(spot.x, 0, spot.z);
+    const s = (1 + Math.sin(t * 6) * 0.06) * 1.8;
     this.ring.scale.set(s, 1, s);
   }
 }

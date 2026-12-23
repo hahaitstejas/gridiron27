@@ -33,7 +33,7 @@ export class PlayArtOverlay {
     if (growing) this.grow = Math.min(1, this.grow + dt * 3.5);
     this.t -= dt;
     // while growing, rebuild every frame so the lines visibly extend (the 0.12 s throttle would make it steppy)
-    if (!growing && this.t > 0 && this.built) return;
+    if (!growing && !art.live && this.t > 0 && this.built) return;
     this.t = 0.12;
     this.build(art);
   }
@@ -172,7 +172,7 @@ export class PlayArtOverlay {
       const showHead = L.head && (e >= 1 || e * total > 0.3);
       const last = pts[pts.length - 1], prev = pts[pts.length - 2];
       const hl = showHead ? Math.min(w * (L.bigHead ? 3.0 : 3.2), Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
-      const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : L.alpha ?? 0.95);
+      const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : L.alpha ?? 1);
       const segs = [];
       for (let i = 1; i < pts.length; i++) {
         let p = pts[i - 1], q = pts[i];
@@ -202,7 +202,6 @@ export class PlayArtOverlay {
       run = 0;
       for (let i = 1; i < pts.length; i++) run += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
       if (L.dot) disc(last, L.dotSize || 0.4, c, 0.95);
-      if (L.badge) disc(pts[0], 0.62, new THREE.Color(L.badge), 1);
       if (showHead) {
         const dx = last.x - prev.x, dz = last.z - prev.z, l = Math.hypot(dx, dz) || 1;
         const ux = dx / l, uz = dz / l, hw = w * (L.bigHead ? 1.45 : 1.6), a = alphaAt(run);

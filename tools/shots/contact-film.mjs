@@ -2,7 +2,7 @@
 //   node tools/shots/contact-film.mjs [dir] [--only <regex>] [--numbers]     (dev server on :5173; URL env to change; --numbers = no pictures)
 // Writes one sheet per hit (6 moments) and prints: overlap = how far the two bodies sit inside each other (yd, median / worst
 // while they touch); bent = the worst degrees any elbow, knee or neck goes past its limit; slide = share of grounded
-// foot frames where a standing man's foot skates; pop = the biggest one-tick hip jump while getting up (yd).
+// foot frames where a man's foot skates (on his feet, or hanging on a runner); pop = the biggest one-tick hip jump while getting up (yd).
 // shortcut: shoulders and hips have no limit yet; add them with the ragdoll limits.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -42,6 +42,8 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
     for (const p of sc.sim.players) if (p !== sc.c && !sc.ds.includes(p)) { p.x = p.px = -55; p.z = p.pz = 40 + p.id; }
     s.sim = sc.sim; T.setColors(sc.sim, s.teams);
     const men = [sc.c, ...sc.ds].map((p) => sc.sim.players.indexOf(p));
+    // They come in at a run: no stance to stand up out of (the legs' 0.4 s blend from it used to count as skating).
+    for (const i of men) { sc.sim.players[i].anim = 'run'; T.lastAnim[i] = undefined; T.gait.s[i] = undefined; T.gait.state(i).w = 1; }
     const spawn = L.spawn ||= T.rag.spawn; T.rag.spawn = (i, ...a) => (men.includes(i) ? spawn.call(T.rag, i, ...a) : null); // the parked men lie down too: keep the physics for ours
     const B = L.BIND, BONE = L.BONE;
     // [bone, the point its limb ends at (bone frame), radius]
@@ -80,7 +82,7 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
         const hips = at(A[BONE.hips], [0, 0, 0]), feet = [BONE.footL, BONE.footR].map((k) => at(A[k], [0, 0, 0]));
         const was = M.prev[n];
         if (was && getup && p.anim === 'getup') { const j = len(sub(hips, was.hips)); if (j > M.pop) { M.pop = j; M.popAt = `${n} ${p.animT.toFixed(2)}s [${sub(hips, was.hips).map((v) => v.toFixed(2))}]`; } }
-        if (was && !getup && p.state === 'active' && !['falling', 'down', 'tackle', 'tackle_dive'].includes(p.anim)) feet.forEach((f, k) => {
+        if (was && !getup && (p.state === 'active' || p.anim === 'wrap') && !['falling', 'down', 'tackle', 'tackle_dive'].includes(p.anim)) feet.forEach((f, k) => {
           if (f[1] > 0.14 || f[1] > feet[1 - k][1]) return; // the stance foot: the lower of the two
           M.feet++; if (Math.hypot(f[0] - was.feet[k][0], f[2] - was.feet[k][2]) / L.STEP > 1.5) M.slide++;
         });

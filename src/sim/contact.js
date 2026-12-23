@@ -2,19 +2,45 @@
 // wins; a small aim error (smaller for sure tacklers) is the only roll. Pure math: online play needs both computers to agree.
 // Units: yards, seconds, pounds. tackling.js turns the answers into falls, holds and broken tackles (only while `RULES.contact` is on).
 import { clamp } from '../core/math.js';
+import { HALF_WIDTH } from '../core/constants.js';
 import { has } from '../data/traits.js';
 
 /** The switch between these rules and the old dice while they are being tuned (delete the switch and the dice at the end of the rebuild). */
 export const RULES = { contact: true };
 
 export const lbs = (p) => 180 + 140 * (p.bulk || 0);
-const step = (v) => Math.min(2.45, 0.42 + 0.19 * v); // step length by speed, the same as the drawn feet (render/gait.js)
+/** Slower than this (yd/s) he stands: both feet down, no steps. */
+export const STAND = 0.35;
+/** One step's length (yd) at speed v: walk → jog → sprint. The rules below and the drawn feet (render/gait.js) share it. */
+export function stepLen(p, v) {
+  const fwd = v > 0.01 ? (p.vx * Math.cos(p.facing) + p.vz * Math.sin(p.facing)) / v : 0;
+  const low = Math.min(1, Math.max(0, (0.6 - fwd) / 0.6)); // backward / sideways: short quick steps
+  // DD7: a big back getting going (still under 6 yd/s) and any man in a hold take short choppy steps; long strides once through.
+  const chop = p.wrap || p.wrapOn != null ? 0.7 : p.task?.type === 'carrier' && (p.bulk || 0) > 0.4 && v < 6 ? 0.78 : 1;
+  return Math.min(2.45, 0.42 + 0.19 * v) * chop * (1 - 0.25 * low);
+}
+/** Share of a two-step cycle each foot is down. HG1: stance travel kept inside the leg's reach (a longer one dragged the planted foot). */
+export const dutyOf = (v, L) => (v > STAND ? Math.min(0.62, Math.max(0.26, 0.62 - 0.036 * v), 0.72 / (2 * L)) : 1);
 
 /** Feet and balance, once a tick for every man on his feet. `stride`: whole part = steps taken (odd = right foot), rest = how far into it. */
 export function updateFooting(sim, p, dt) {
   const v = Math.hypot(p.vx, p.vz);
-  p.stride = (p.stride ?? p.id * 0.37) + (v * dt) / step(v);
+  p.stride = (p.stride ?? p.id * 0.37) + (v > STAND ? (v * dt) / stepLen(p, v) : 0);
   p.bal = Math.min(1, (p.bal ?? 1) + dt * (0.35 + sim.R(p, 'agility') * 0.004)); // back to full in ~1.5 s
+}
+/** The sideline: 'out' = a foot he has down touches the white, 'in' = down inside it, null = both feet in the air (he isn't out until he lands). */
+export function feetAt(p) {
+  let at = null;
+  const v = Math.hypot(p.vx, p.vz), L = stepLen(p, v), duty = dutyOf(v, L), sin = Math.sin(p.facing), cos = Math.cos(p.facing);
+  for (const side of [-1, 1]) { // left, right
+    const ph = ((p.stride || 0) / 2 + (side > 0 ? 0.5 : 0)) % 1;
+    if (ph >= duty) continue;
+    const along = v > STAND ? L * duty * (1 - (2 * ph) / duty) : 0; // it lands ahead of him and he runs over it
+    const z = p.z + (along ? (p.vz / v) * along : 0) - cos * side * 0.12;
+    at = 'in';
+    for (const end of [0.2, -0.08]) if (Math.abs(z + sin * end) + 0.05 * Math.abs(cos) > HALF_WIDTH) return 'out'; // toe, heel, half the shoe's width
+  }
+  return at;
 }
 /** 1 = foot under him, down to 0.75 between steps. */
 const footing = (p) => { const k = (p.stride || 0) % 1; return k < 0.55 ? 1 : 0.75; };

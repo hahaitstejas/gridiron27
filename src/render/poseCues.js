@@ -546,7 +546,7 @@ export function ballArmState(p, time, carrying, shut) {
   else st.wantT = 0;
   return st;
 }
-const CRADLE = { pitch: 0.55, elbow: 2.0, out: -0.2 };
+export const CRADLE = { pitch: 0.12, elbow: 2.15, out: -0.12 }; // elbow on the ribs, the ball high and tight on the chest
 const mixArm = (a, pitch, elbow, out, k) => { a.pitch += (pitch - a.pitch) * k; a.elbow += (elbow - a.elbow) * k; a.out += (out - a.out) * k; a.twist = (a.twist || 0) * (1 - k); };
 
 /**
@@ -622,7 +622,7 @@ export function offensePost(pose, p, sim, time) {
   if (holder && st.prot > 0.02) {
     const free = pose.arms[st.arm === 0 ? 1 : 0], own = pose.arms[st.arm];
     mixArm(free, 0.82, 1.95, -0.4, st.prot); // across the front of the ball
-    mixArm(own, 0.62, 2.1, -0.28, st.prot * 0.8); // pulled in tight
+    mixArm(own, 0.15, 2.25, -0.28, st.prot * 0.8); // pulled in tight
     pose.lean += 0.06 * st.prot; pose.crouch -= 0.03 * st.prot;
   }
   // --- K13 the switch
@@ -640,16 +640,16 @@ export function offensePost(pose, p, sim, time) {
  *  toward the target, then it comes back to the chest. The ball stays in the throwing hand throughout. */
 export function pumpPose(pose, p, u) {
   const a = smooth01(0, 0.3, u), b = smooth01(0.3, 0.52, u), c = smooth01(0.6, 1, u);
-  const th = pose.arms[1], gd = pose.arms[0];
+  const th = pose.arms[0], gd = pose.arms[1];
   th.pitch = 0.62 + 1.83 * a - 0.45 * b - 1.38 * c; th.elbow = 1.95 - 0.4 * a - 1.05 * b + 1.5 * c; th.out = -0.3 + 1.0 * a - 0.5 * b - 0.2 * c; th.twist = 0;
   gd.pitch = 0.62 + 0.7 * a + 0.2 * b - 0.9 * c; gd.elbow = 1.95 - 0.8 * a - 0.25 * b + 1.05 * c; gd.out = -0.3 + 0.55 * a - 0.15 * b - 0.4 * c; gd.twist = 0; // MF2: the guide hand rides along with the pump and meets the ball coming back
   pose.carryArm = 2;
   pose.twist += -0.7 * a + 1.45 * b - 0.75 * c;
   pose.lean += 0.04 + 0.2 * b * (1 - c); pose.head = -0.12;
   pose.crouch -= 0.05 * (a - c);
-  pose.legs[0].hip = 0.1 + 0.3 * (b - c); pose.legs[0].knee = 0.2 + 0.2 * (b - c);
-  pose.legs[1].hip = -0.06 - 0.2 * (b - c); pose.legs[1].knee = 0.25 + 0.2 * (b - c);
-  pose.ballHand = u > 0.08 && u < 0.85 ? 1 : -1;
+  pose.legs[1].hip = 0.1 + 0.3 * (b - c); pose.legs[1].knee = 0.2 + 0.2 * (b - c);
+  pose.legs[0].hip = -0.06 - 0.2 * (b - c); pose.legs[0].knee = 0.25 + 0.2 * (b - c);
+  pose.ballHand = u > 0.08 && u < 0.85 ? 0 : -1;
   if (pose.ballHand < 0) delete pose.ballHand;
 }
 /** K6: pitch. Both hands swing the ball underhand from the hip toward the back, the near foot steps at him, the chest follows. */

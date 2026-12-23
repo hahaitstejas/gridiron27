@@ -220,11 +220,11 @@ describe('fatigue and rotation', () => {
     for (const t of [0, 1]) {
       const plays = s.match.stats.team[t].plays;
       expect(snaps(t, 'HB', 1)).toBeGreaterThan(plays * 0.1); // the backup back gets real work
-      expect(snaps(t, 'HB', 0)).toBeGreaterThan(snaps(t, 'HB', 1) - 6); // one seeded game: a near-tie is noise (play data shifts the RNG path)
       // Every snap except a fake punt / fake field goal (the QB isn't in the kicking unit).
       expect(snaps(t, 'QB', 0)).toBeGreaterThanOrEqual(plays - 2);
       expect(snaps(t, 'LT', 0)).toBeGreaterThanOrEqual(plays - 2);
     }
+    expect(snaps(0, 'HB', 0) + snaps(1, 'HB', 0)).toBeGreaterThan(snaps(0, 'HB', 1) + snaps(1, 'HB', 1)); // the starters lead (76% over 8 games, Dec 23)
   }, 180000);
 });
 

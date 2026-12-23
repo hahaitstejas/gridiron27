@@ -33,10 +33,10 @@ const GAITS = [
   { name: 'walk', speed: 1.65, legs: 'walk', swing: [-0.35, 0.3], elbow: [0.25, 0.65], twist: 0.11, lean: 0.03, bob: [-0.03, -0.008, 0.022, -0.008] },
   { name: 'walk_brisk', speed: 1.98, legs: 'walk', swing: [-0.45, 0.4], elbow: [0.45, 0.95], twist: 0.13, lean: 0.06, bob: [-0.034, -0.01, 0.026, -0.01] },
   { name: 'jog', speed: 3.07, legs: 'jog', swing: [-0.65, 0.35], elbow: [1.35, 1.75], twist: 0.15, lean: 0.14, bob: [-0.01, -0.045, 0.004, 0.038] },
-  { name: 'run', speed: 4.14, legs: 'run', swing: [-0.8, 0.55], elbow: [1.45, 1.95], twist: 0.18, lean: 0.22, bob: [-0.012, -0.055, 0.002, 0.048] },
-  { name: 'run_fast', speed: 4.88, legs: 'run', swing: [-0.95, 0.7], elbow: [1.4, 2.05], twist: 0.2, lean: 0.26, bob: [-0.012, -0.055, 0.004, 0.052] },
-  { name: 'run_straight', speed: 5.72, legs: 'sprint', swing: [-1.1, 0.85], elbow: [1.25, 2.15], twist: 0.22, lean: 0.3, bob: [-0.01, -0.05, 0.004, 0.05] },
-  { name: 'run_open', speed: 5.77, legs: 'sprint', swing: [-1.18, 0.95], elbow: [1.2, 2.2], twist: 0.24, lean: 0.27, bob: [-0.01, -0.048, 0.006, 0.052] },
+  { name: 'run', speed: 4.14, legs: 'run', swing: [-0.8, 0.42], elbow: [1.45, 1.75], twist: 0.18, lean: 0.22, bob: [-0.012, -0.055, 0.002, 0.048] },
+  { name: 'run_fast', speed: 4.88, legs: 'run', swing: [-0.95, 0.48], elbow: [1.4, 1.75], twist: 0.2, lean: 0.26, bob: [-0.012, -0.055, 0.004, 0.052] },
+  { name: 'run_straight', speed: 5.72, legs: 'sprint', swing: [-1.1, 0.52], elbow: [1.25, 1.75], twist: 0.22, lean: 0.3, bob: [-0.01, -0.05, 0.004, 0.05] },
+  { name: 'run_open', speed: 5.77, legs: 'sprint', swing: [-1.18, 0.55], elbow: [1.2, 1.75], twist: 0.24, lean: 0.27, bob: [-0.01, -0.048, 0.006, 0.052] },
 ];
 
 // The arm's swing through the cycle, 0 = all the way back (as the left foot lands), 1 = all the way forward. The elbow lags a beat.

@@ -7,7 +7,7 @@ You said two things about the comparison game: it is much better physically, and
 - **Hits:** our game rolls dice, then plays an animation of the result. Theirs works out the hit first, and the result comes from it.
 - **Players:** theirs are big, clean, simple shapes with bright uniforms you can read from far away. Ours are thin, dark and busy. We added lots of small detail (folds, stains, knit) on a body whose basic shape is off.
 
-Goal: by Jan 5 our players look clean and powerful, and who falls, which way, and where the ball is spotted come from weight, speed, angle, grip and feet. We keep realistic stats and every feature. No new modes in the main game. Play review stays paused.
+Goal: by Jan 5 our players look clean and powerful, and who falls, which way, and where the ball is spotted come from weight, speed, angle, grip and feet. We keep realistic stats and every feature. No new modes in the main game. Play review stays paused until Block D.
 
 You also asked for two more things: use the second devlog's physics posts. (A Roblox version was also built, then dropped: the owner, Dec 22.)
 
@@ -200,8 +200,30 @@ Each day = one batch: build → gates → read the diff → commit → push → 
 
 > **CHECKPOINT 6 (Jan 5): done** when all numbers hold, no known crash, no more than 10% slower per frame than Day 1 here and 60 fps on your computer, and you say it looks right.
 
+### Block D: the playbook overhaul (added Dec 23, the owner's call; starts as soon as Day 14 is done, early if we're ahead)
+
+The plays are in (~8,700 offense, 1,528 defense), but only sheets 1-121 of 1,450 were checked by eye against their pictures.
+1. **Finish the check, offense.** From sheet 122: every play against its picture (spots, routes, distances, motions, blocks, who gets the ball). First the 17 counters a scan flagged (sheets 119-754). Mistakes that repeat get a scan over all plays, so one fix covers many.
+2. **Missing routes.** Any route in a picture that the game doesn't have gets added, with the right depth.
+3. **Defense.** Every defense play against its picture: fronts, spots, zones, who blitzes. Not started.
+4. **Weed out.** Doubles and plays that never work in the sim (0 yards or a sack nearly every time) are fixed or removed.
+5. **Calling plays.** The play-call screen like the owner's reference picture, better suggestions by down and distance, and a check that the computer calls sensible plays in each situation.
+
+> **CHECKPOINT 7: the playbook is right.** Every sheet logged as checked, no play without a picture match or a reason, each formation tried in the sim with no broken play, stats still in range.
+
+### Feedback from a friend of the owner's (Dec 23)
+- **Throw with the mouse** on keyboard: point where he will be, lead him, click. Controllers keep the receiver buttons. In work.
+- **Pick keyboard + mouse or controller** on entering the game, each with its own controls. In work.
+- "How do you dive 7 yards?": measure our dives; a real one is 3-4 yards.
+- **Time to the quarterback** (the owner): never too short on any difficulty. In work: tools/pockettime.mjs.
+
+### Later: playable on school Chromebooks (the owner's ask, Dec 23; not started)
+- Runs well there first: a weak graphics chip, 4 GB of memory, a small screen, trackpad and keyboard. Measure, then a "Chromebook" quality preset and a smaller download.
+- Easy to open: test the game inside a Google Sites embed (iframe: size, sound, keys, full screen, saved games) and as one page on an ordinary host.
+- Schools choose what they allow. Ordinary hosting and asking a teacher or the school's IT to allow the address are fine; no proxies and no disguised pages to get round a filter.
+
 ### Right after (not in these two weeks)
-**First: catches in traffic** (defender must see the ball, hits on catchers, better jump balls). Adding the player models pushed it out. Then: sideline catch camera, play-call screen like your picture, bench cut-scenes, kick meter speed and long field goals, motion blur, play review from sheet 122.
+**First: catches in traffic** (defender must see the ball, hits on catchers, better jump balls). Adding the player models pushed it out. Then: sideline catch camera, bench cut-scenes, kick meter speed and long field goals and motion blur.
 
 ## If we fall behind
 

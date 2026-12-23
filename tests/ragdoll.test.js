@@ -48,4 +48,17 @@ describe('solid piles', () => {
     rag.remove(0); rag.step(1 / 60); rag.remove(1);
     expect(rag.count).toBe(0);
   });
+  it('men who have been down two seconds lie still, whatever the pose says (Dec 23: spasms)', async () => {
+    const { rag, poses } = await men([[0, 0], [0.6, 0]]);
+    for (const A of poses) for (const [b, x] of [[1, 0.6], [2, -0.6], [3, 2.1], [4, -1.6], [7, -1.2], [8, 1.2]]) A[b].multiply(new THREE.Matrix4().makeRotationX(x)); // limbs that would have to go through the turf
+    const at = () => [...rag.dolls.values()].flatMap((d) => d.bodies.map((b) => b.translation()));
+    let was, worst = 0;
+    for (let t = 0; t < 200; t++) {
+      for (const i of [0, 1]) { rag.get(i).t += 1 / 60; rag.drive(i, poses[i], 6, 2, 1 / 60); }
+      rag.step(1 / 60);
+      const now = at(); if (t > 125) now.forEach((p, k) => { worst = Math.max(worst, Math.hypot(p.x - was[k].x, p.y - was[k].y, p.z - was[k].z) * 60); });
+      was = now;
+    }
+    expect(worst).toBeLessThan(1); // yd/s: a slow slump off the other man is fine (it was 55)
+  });
 });

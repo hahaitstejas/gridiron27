@@ -565,7 +565,8 @@ function rush(sim, p) {
     sx += -az * -side * (2.2 - d);
     sz += ax * -side * (2.2 - d);
   }
-  seek(p, p.x + ax * 3 + sx * 2, p.z + az * 3 + sz * 2, 1, 0.1);
+  // Out of his stance he builds up speed (about 4 yd in the first second, a real 10-yard split); full tilt by 1.75 s.
+  seek(p, p.x + ax * 3 + sx * 2, p.z + az * 3 + sz * 2, goal === qb && sim.offPlay.type === 'pass' ? Math.min(1, 0.3 + 0.4 * sim.t) : 1, 0.1);
   if (sim.ball.state === 'air' && sim.toLocal(p.x, p.z).down < 2 && !p.swatted) {
     p.swatted = true;
     p.anim = 'swat'; p.animT = 0;
@@ -703,7 +704,8 @@ function squareUp(sim, p, c, dist, awr, dt) {
   const px = c.x - (c.vx - rv.x) * lag, pz = c.z - (c.vz - rv.z) * lag; // where he thinks the runner is
   const v = p.maxSpeed * clamp(0.3 + (dist - 1.8) * 0.16, 0.3, 1), t = dist / Math.max(4, cs + v);
   let dx = px + rv.x * t - p.x, dz = pz + rv.z * t - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-  if (dist < 1.45 + 0.06 * cs && !sim.isHumanControlled(p)) { p.commitAt = sim.t; p.commitT = sim.t + LUNGE; p.commitX = dx; p.commitZ = dz; }
+  const m = c.move, plant = m?.type === 'juke' && m.t > lag * 0.5 && m.t < 0.1 + lag; // he sees the plant foot go down: no lunge until he knows which way (unless he's on him)
+  if (dist < (plant ? 1.1 : 1.45 + 0.06 * cs) && !sim.isHumanControlled(p)) { p.commitAt = sim.t; p.commitT = sim.t + LUNGE; p.commitX = dx; p.commitZ = dz; }
   p.desired.x = dx * v; p.desired.z = dz * v; p.face = { x: px, z: pz };
   return true;
 }

@@ -300,6 +300,18 @@ export function readCreep(sim) {
   }
 }
 
+const OL = ['LT', 'LG', 'C', 'RG', 'RT'];
+/** Every man matched to a blocker without crossing (both lists left to right, no more men than blockers), least total cost: [[b, d]]. */
+export function inOrder(bs, ds, cost) {
+  const best = (i, j) => { // blockers from i on, men from j on
+    if (j === ds.length) return { c: 0, m: [] };
+    if (bs.length - i < ds.length - j) return { c: Infinity, m: [] };
+    const skip = best(i + 1, j), take = best(i + 1, j + 1), c = take.c + cost(bs[i], ds[j]);
+    return c <= skip.c ? { c, m: [[bs[i], ds[j]], ...take.m] } : skip;
+  };
+  return best(0, 0).m;
+}
+
 function assignProtection(sim) {
   if (sim.offPlay.type !== 'pass' || sim.ballLiveRun) return;
   const qb = sim.bySlot(sim.offIdx, 'QB');
@@ -313,6 +325,7 @@ function assignProtection(sim) {
     if (sim.toLocal(d.x, d.z).down > 6 || dist > 11) return false;
     const closing = ((qb.x - d.x) * d.vx + (qb.z - d.z) * d.vz) / (dist || 1);
     if (sim.isHumanControlled(d) && closing > 2) return true; // the user's blitzer
+    if (sim.t > 0.25 && closing < 0.5) return false; // he only showed blitz: he's backing out
     return sim.toLocal(d.x, d.z).down < 2.5 && dist < 9;
   });
   const taken = new Map();
@@ -324,13 +337,28 @@ function assignProtection(sim) {
     if (d && d.state === 'active') taken.set(d.id, b); else b.task.creep = false;
   }
   const free = blockers.filter((b) => !(b.engagement && b.engagement.b === b) && !b.task.creep);
-  // Greedy: closest blocker-threat pairs first, OL before backs.
-  const pairs = [];
+  for (const b of free) b.task.target = undefined;
   // Slide protection: the line works one gap toward the call, so the backs pick up the other edge.
   const slide = sim.offPlay.prot === 'left' ? -1.9 : sim.offPlay.prot === 'right' ? 1.9 : sim.creepSlide || 0;
+  const lat = (p) => sim.toLocal(p.x, p.z).lat, mid = sim.toLocal(sim.losX, sim.ballZ).lat;
+  // The line first, in order from left to right: a tackle has the end outside him and a guard the man inside, never crossed (nearest
+  // man first gave wide ends to a guard or the center: they were on the QB in 1.4 s on a third of 4-man rushes). More of them than
+  // linemen: down linemen and real rushers before men who may only be showing, then inside out.
+  const line = free.filter((b) => OL.includes(b.slot)).sort((a, c) => lat(a) - lat(c));
+  const front = (d) => (/^([LR]E|[LR]?DT|NT)$/.test(d.slot) && !(sim.t > 0.25 && d.task?.type !== 'rush') ? 0 : d.task?.type === 'rush' && sim.t > 0.25 ? 4 : 8) + Math.abs(lat(d) - mid);
+  const men = threats.filter((d) => !taken.has(d.id)).sort((a, c) => front(a) - front(c)).slice(0, line.length).sort((a, c) => lat(a) - lat(c));
+  for (const [b, d] of inOrder(line, men, (b, d) => Math.abs(lat(b) + slide - lat(d)))) { b.task.target = d.id; taken.set(d.id, b); }
+  // Blitz pickup: more real rushers than blockers, and a back still beside the QB sees it (awareness, asked once): he stays in.
+  if (sim.t < 0.5 && !sim.kick && !sim.offPlay.screen) {
+    const extra = threats.filter((d) => !taken.has(d.id) && d.task?.type === 'rush').length - free.filter((b) => b.task.target === undefined && !OL.includes(b.slot)).length;
+    const back = extra > 0 && sim.players.find((p) => p.team === sim.possTeam && BACKS.has(p.pos) && p.task?.type === 'route' && p.pickup === undefined && Math.hypot(p.x - qb.x, p.z - qb.z) < 4.5);
+    if (back) { back.pickup = sim.rng.next() < 0.3 + sim.R(back, 'awareness') * 0.007; if (back.pickup) { back.task = { type: 'pass_block', plan: 'stay' }; free.push(back); } }
+  }
+  // Backs and tight ends: closest pairs first (and any lineman left over).
+  const pairs = [], used = new Set(line.filter((b) => b.task.target !== undefined));
   for (const b of free) for (const d of threats) {
-    if (taken.has(d.id)) continue;
-    const ol = ['LT', 'LG', 'C', 'RG', 'RT'].includes(b.slot);
+    if (used.has(b) || taken.has(d.id)) continue;
+    const ol = OL.includes(b.slot);
     let cost = Math.hypot(b.x - d.x, b.z - d.z);
     if (!ol) cost += 1.5;
     // Blockers prefer the man on their side of the center.
@@ -338,8 +366,6 @@ function assignProtection(sim) {
     pairs.push({ b, d, cost });
   }
   pairs.sort((a, c) => a.cost - c.cost);
-  const used = new Set();
-  for (const b of free) b.task.target = undefined;
   for (const pr of pairs) {
     if (used.has(pr.b) || taken.has(pr.d.id)) continue;
     used.add(pr.b);

@@ -1,6 +1,7 @@
 // The contact rules (sim/contact.js): the bodies decide the hit. Fixed two / three man scenes, no game around them.
 import { describe, it, expect } from 'vitest';
-import { readHit } from '../src/sim/contact.js';
+import { readHit, feetAt } from '../src/sim/contact.js';
+import { GOAL_X, HALF_WIDTH } from '../src/core/constants.js';
 import { makeScene, SCENARIOS } from '../tools/contact-scenes.js';
 import { rep } from '../tools/openfield.mjs';
 
@@ -66,7 +67,39 @@ describe('contact rules', () => {
     const wins = (plan) => { let w = 0; for (let k = 0; k < 150; k++) if (rep(plan, 100 + k)) w++; return w / 150; };
     const close = wins({ move: 'juke', at: 2 });
     expect(close).toBeGreaterThan(0.25); expect(close).toBeLessThan(0.6);
+    expect(wins({ move: 'juke', at: 3 })).toBeLessThan(close); // he sees the plant foot and waits (this was 56% before Dec 23)
     expect(wins({ move: 'juke', at: 5 })).toBeLessThan(0.18);
     expect(wins({ move: 'turn', at: 2 })).toBeLessThan(0.35);
+  });
+});
+
+describe('the sideline', () => {
+  const run = (o) => ({ id: 1, x: 0, z: 0, vx: 7, vz: 0, facing: 0, stride: 0, ...o }); // facing +x: his right foot is on the -z side
+  it('only a shoe that is down on the white is out', () => {
+    const z = HALF_WIDTH - 0.1; // the line on his left: left foot over it, right foot inside
+    expect(feetAt(run({ z, stride: 0.1 }))).toBe('out'); // even step = left foot down
+    expect(feetAt(run({ z, stride: 1.1 }))).toBe('in'); // odd = right
+    expect(feetAt(run({ z: z + 0.1, stride: 0.9 }))).toBe(null); // between steps, both in the air
+    expect(feetAt(run({ z: -z, stride: 1.1 }))).toBe('out'); // the other sideline: the right foot
+    expect(feetAt(run({ z, vx: 0, stride: 1.1 }))).toBe('out'); // standing: both are down
+    expect(feetAt(run({ z: HALF_WIDTH - 0.3, stride: 0.1 }))).toBe('in');
+  });
+  const play1 = (o) => { // one tick of the rules with the runner put there
+    const { sim, c } = makeScene({ tacklers: [T(180, 1, { dist: 30 })] }, 1);
+    Object.assign(c, { x: 10, task: { type: 'carrier' }, stride: 0.1 }, o);
+    sim.checkRules(); return { sim, c };
+  };
+  it('a tiptoeing runner plays on, a diving one is out when he lands, where the ball left the field', () => {
+    expect(play1({ z: HALF_WIDTH - 0.1, stride: 1.1 }).sim.state).toBe('live');
+    expect(play1({ z: HALF_WIDTH - 0.1 }).sim.result.outOfBounds).toBe(true);
+    const { sim, c } = play1({ z: HALF_WIDTH + 0.5, move: { type: 'dive', t: 0.1 } });
+    expect(sim.state).toBe('live');
+    const spot = sim.carrierBallPos(c).x;
+    c.x += 1; c.state = 'tackled'; c.move = null; sim.checkRules();
+    expect(sim.result.outOfBounds).toBe(true); expect(sim.result.spotX).toBeCloseTo(spot, 6);
+  });
+  it('a ball that crosses the goal line outside the pylon is no touchdown', () => {
+    const at = (z) => play1({ x: GOAL_X + 0.2, z, move: { type: 'dive', t: 0.1 } }).sim.result?.reason;
+    expect(at(HALF_WIDTH - 0.5)).toBe('td'); expect(at(HALF_WIDTH + 0.6)).toBeUndefined();
   });
 });

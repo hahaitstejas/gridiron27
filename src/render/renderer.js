@@ -747,6 +747,9 @@ export class GameRenderer {
         prev.sim = sim; prev.t = sim.t;
         // Follow the hands exactly while they move smoothly (a fast fall turns the body quickly); blend only a real jump
         // (a catch tucking to the cradle, a handoff, the QB's hands to the throwing hand).
+        const th = cp.anim === 'throw' && prev.id === b.carrier;
+        if (th && prev.at) prev.rel.add(rel).sub(prev.at); // the throwing hand outruns the blend: the ball rides along with it
+        prev.at = th ? rel : null;
         if (prev.rel.distanceTo(rel) < 0.12) prev.rel.copy(rel); else prev.rel.lerp(rel, 1 - Math.exp(-dt * 16));
         prev.id = b.carrier;
         bm.position.set(rx + prev.rel.x, Math.max(0.1, prev.rel.y), rz + prev.rel.z);

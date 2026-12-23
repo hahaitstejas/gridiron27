@@ -5,10 +5,11 @@
 // and a head that tracks the ball.
 
 import { BIND } from './body.js';
+import { stepLen, dutyOf, STAND } from '../sim/contact.js';
 // Leg lengths and ankle height come from the body's skeleton (BIND), read live so the MakeHuman body's apply.
 const LEG = { get thigh() { return BIND.thigh; }, get shin() { return BIND.shin; }, get ankleY() { return BIND.hipH - BIND.thigh - BIND.shin - 0.01; } };
 // Gaits that plant their feet. Everything else (falls, dives, jumps, celebrations) keeps its authored legs.
-export const GAIT_ANIMS = new Set(['run', 'idle', 'backpedal', 'shuffle', 'passset', 'block', 'juke', 'stiffarm', 'shove', 'truck', 'strip', 'catch', 'reach', 'swat', 'stumble', 'fair_catch', 'sig_flag', 'tired', 'walk_hips', 'drop', 'assist', 'hobble', 'coinwait', 'coinflip', 'playsheet', 'readsheet']);
+export const GAIT_ANIMS = new Set(['run', 'idle', 'backpedal', 'shuffle', 'passset', 'block', 'juke', 'stiffarm', 'shove', 'truck', 'strip', 'catch', 'reach', 'swat', 'stumble', 'fair_catch', 'sig_flag', 'tired', 'walk_hips', 'drop', 'assist', 'hobble', 'coinwait', 'coinflip', 'drive', 'wrap', 'playsheet', 'readsheet']);
 
 // ---------- our own run cycles (tools/anim/loco.mjs → src/assets/clips.json) ----------
 let LOCO = null; // forward locomotion clips sorted by speed: { speed, samples[N][18] }
@@ -60,10 +61,6 @@ function sampleLoco(sp, ph, out) {
 }
 const MC = new Float32Array(18);
 
-/** Step length (yards) and the stance share of each leg's cycle, by speed (yd/s): walk → jog → sprint. */
-const stepLen = (v) => Math.min(2.45, 0.42 + 0.19 * v);
-const dutyOf = (v) => Math.min(0.62, Math.max(0.26, 0.62 - 0.036 * v));
-
 export class Gait {
   constructor() { this.s = []; }
 
@@ -106,7 +103,7 @@ export class Gait {
       g.lead = (g.lead || 0) + (Math.max(-0.6, Math.min(0.6, yawRate * 0.1)) - (g.lead || 0)) * k; // AA5: eyes lead a cut (the head turns into it a beat before the shoulders)
       g.sp = sp; g.f = f; g.vx = vx; g.vz = vz;
     }
-    const want = !pose.noGait && GAIT_ANIMS.has(p.anim) && Math.abs(pose.rootPitch) < 0.3 && p.state !== 'down' && p.state !== 'tackled' ? 1 : 0;
+    const want = !pose.noGait && GAIT_ANIMS.has(p.anim) && Math.abs(pose.rootPitch) < 0.3 && (p.anim === 'wrap' || p.state !== 'down' && p.state !== 'tackled') ? 1 : 0;
     g.w += (want - g.w) * Math.min(1, dt * (pose.noGait ? 25 : 8)); // a kick / hold cuts the running legs off at once
     if (want) { pose.lean += g.lean; pose.rootRoll += g.roll * Math.min(1, sp / 4); pose.crouch -= Math.min(0.1, Math.abs(g.roll) * 0.16); }
     this.head(g, pose, x, z, f, look, dt);
@@ -115,10 +112,15 @@ export class Gait {
     const fwd = sp > 0.01 ? (vx * cos + vz * sin) / sp : 0;
     const low = Math.min(1, Math.max(0, (0.6 - fwd) / 0.6)); // backward / sideways: short quick steps with the feet kept near the turf
     // ---- gait phase: one full cycle = two steps; the distance covered drives it ----
-    // DD7: a big back getting going (behind the line, still under 6 yd/s) takes short choppy steps; long strides once through.
-    const L = stepLen(sp) * (p.task?.type === 'carrier' && (p.bulk || 0) > 0.4 && sp < 6 ? 0.78 : 1) * (1 - 0.25 * low), duty = sp > 0.35 ? Math.min(dutyOf(sp), 0.72 / (2 * L)) : 1; // HG1: stance travel kept inside the leg's reach (a longer one dragged the planted foot)
-    const cycleT = sp > 0.35 ? (2 * L) / sp : 1;
-    if (sp > 0.35) g.ph = (g.ph + dt / cycleT) % 1;
+    const L = stepLen(p, sp), duty = dutyOf(sp, L);
+    const cycleT = sp > STAND ? (2 * L) / sp : 1;
+    // The sim counts the same steps (p.stride, odd = right foot down) and its rules use them: drift into step with it by hurrying or
+    // slowing the feet; standing on both, just take its count. Replays, walk-offs and a dead play (stride at rest) run on their own.
+    if (p.stride !== g.st) { g.st = p.stride; g.stT = 0; } else g.stT += dt;
+    let off = 0;
+    if (p.stride != null && g.stT < 0.05) { off = p.stride / 2 - g.ph; off -= Math.round(off); }
+    if (sp > STAND) g.ph = (g.ph + (dt / cycleT) * (1 + Math.max(-0.5, Math.min(0.8, off * 4)))) % 1;
+    else if (p.stride != null) g.ph = (p.stride / 2) % 1;
     // Motion capture for running: arms, torso, head and the bob come from the clip at this phase (legs: the IK below,
     // which keeps them planted). Faded in and out so changes of animation don't pop.
     const wantMc = LOCO && MOCAP_ANIMS.has(p.anim) && sp > 1.0 && fwd > 0.5 ? 1 : 0;
@@ -163,12 +165,12 @@ export class Gait {
       const side = s ? 1 : -1, ft = g.feet[s];
       const ph = (g.ph + (s ? 0.5 : 0)) % 1;
       // Where this foot would land if it touched down now: ahead of the hip by half the stance travel, splayed a bit.
-      const reach = sp > 0.35 ? sp * duty * cycleT * 0.5 : 0;
+      const reach = sp > STAND ? sp * duty * cycleT * 0.5 : 0;
       const splay = hipX * sc * (1 + (pose.legs[s].out || 0) * 2.2);
       const landX = x + (sp > 0.01 ? (vx / sp) * reach : 0) + sin * side * splay;
       const landZ = z + (sp > 0.01 ? (vz / sp) * reach : 0) - cos * side * splay;
       let fy = LEG.ankleY * sc, flat = 1;
-      if (sp <= 0.35) {
+      if (sp <= STAND) {
         // Standing: a foot that's far from its spot steps there (a quick shuffle), otherwise it stays put.
         if (!ft.planted || ft.over || Math.hypot(ft.x - landX, ft.z - landZ) > 0.42 * sc) { // IG1: out of the leg's reach = step, not drag
           if (ft.planted) { ft.planted = false; ft.px = ft.x; ft.pz = ft.z; ft.t = 0; }
@@ -197,18 +199,17 @@ export class Gait {
       const dxw = ft.x - x, dzw = ft.z - z;
       const lx = (dxw * sin - dzw * cos) / sc - side * hipX, lz = (dxw * cos + dzw * sin) / sc;
       const ly = (fy - hipY) / sc; // negative: the foot is below the hip
-      const a = LEG.thigh, b = LEG.shin;
+      const a = LEG.thigh, b = LEG.shin + 0.01; // (the ankle joint sits 0.01 below the shin: players.js)
       let d = Math.hypot(lx, ly, lz);
       const dmax = (a + b) * 0.995;
       const scaleD = d > dmax ? dmax / d : 1;
       ft.over = scaleD < 0.97;
       d = Math.min(d, dmax);
-      const out = Math.asin(Math.max(-0.8, Math.min(0.8, (lx * side * scaleD) / Math.max(0.05, d))));
-      const sag = Math.max(0.05, Math.sqrt(Math.max(0, d * d - (lx * scaleD) ** 2)));
-      const knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - sag * sag) / (2 * a * b))));
-      const alpha = Math.acos(Math.max(-1, Math.min(1, (a * a + sag * sag - b * b) / (2 * a * sag))));
-      const phi = Math.atan2(lz * scaleD, -ly * scaleD);
-      const hip = phi + alpha;
+      // Exact for the bone order (hip swings, then splays, then the knee bends): the shin of a splayed, bent leg folds back, not out.
+      const ck = Math.max(-1, Math.min(1, (d * d - a * a - b * b) / (2 * a * b))), knee = Math.acos(ck);
+      const down = Math.max(0.05, a + b * ck); // the leg's length along the thigh
+      const out = Math.asin(Math.max(-0.72, Math.min(0.72, (lx * side * scaleD) / down)));
+      const hip = Math.atan2(lz, -ly) + Math.atan2(b * Math.sin(knee), down * Math.cos(out));
       const leg = pose.legs[s], W = g.w;
       leg.hip += (hip - leg.hip) * W;
       leg.knee += (knee - leg.knee) * W;

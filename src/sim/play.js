@@ -17,6 +17,7 @@ import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign, blitz
 import { applyHuman } from './human.js';
 import { setupSpecialSnap, updateSpecial, newMeter, fgCoast, fgWall } from './kicking.js';
 import { startMove } from './tackling.js';
+import { feetAt } from './contact.js';
 import { incomplete } from './passing.js';
 import { addFoul, foulRate, applyReturnFoul } from './fouls.js';
 import { WEATHER_MODS } from '../game/weather.js';
@@ -1231,11 +1232,16 @@ export class PlaySim {
         d.task = { type: 'pursue', at: this.t + reactionDelay(this, d) };
       }
     }
-    if (Math.abs(c.z) > HALF_WIDTH) { this.whistle('oob'); return; }
     const td = this.teamDir(c.team);
-    const bp = this.carrierBallPos(c);
+    const bp = this.carrierBallPos(c), ballIn = Math.abs(bp.z) < HALF_WIDTH;
+    // On his feet his planted shoes decide; going down (or sliding) his body does. In the air he isn't out until he lands.
+    const air = (c.state === 'active' && (c.move?.type === 'dive' || c.move?.type === 'hurdle')) || this.t - (c.hurdleT ?? -9) < 0.5;
+    const body = c.state === 'tackled' || c.state === 'down' || c.move?.type === 'slide';
+    const at = air ? null : body ? (Math.abs(c.z) > HALF_WIDTH ? 'out' : 'in') : feetAt(c);
+    if (ballIn || at === 'in') c.outX = null; else c.outX ??= bp.x; // where the ball left the field: the spot when he lands out
+    if (at === 'out') { this.whistle('oob'); return; }
     if (this.forwardProgress(c, bp, td)) return;
-    if (bp.x * td >= GOAL_X && c.state !== 'tackled') { this.whistle('td'); return; }
+    if (bp.x * td >= GOAL_X && c.state !== 'tackled' && (ballIn || at === 'in')) { this.whistle('td'); return; }
     if (c.x * td <= -END_X) { this.whistle('oob'); return; }
   }
 
@@ -1336,7 +1342,7 @@ export class PlaySim {
       r.carrierId = c.id;
       // Spot the ball where it is (or where a QB began his slide), not where the feet are.
       const bp = c.slideSpot || this.carrierBallPos(c);
-      r.spotX = clamp(bp.x, -END_X, END_X);
+      r.spotX = clamp(reason === 'oob' ? c.outX ?? bp.x : bp.x, -END_X, END_X);
       r.spotZ = bp.z;
       const td = this.teamDir(c.team);
       // Forward progress: a runner pushed back while in a defender's grasp gets the ball where his progress stopped.

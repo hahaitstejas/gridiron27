@@ -4,6 +4,7 @@ import { clamp } from '../core/math.js';
 import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
 import { injuryChance, rollInjury } from './injuries.js';
 import { addFoul, foulRate } from './fouls.js';
+import { knockLoose } from './passing.js';
 import { tackleSituation, pickTackleStyle, setTackleStyle, noteContact } from './tackleStyle.js';
 
 // Ball-carrier moves: duration and the window during which they affect tackles.
@@ -179,7 +180,7 @@ function moveActive(p, type) {
 export function updateTackles(sim, dt) {
   if (sim.state !== 'live') return;
   if (sim.kick && !sim.kick.launched) return; // nobody gets to the punter/holder before the kick
-  if (RULES.contact) for (const p of sim.players) if (p.state === 'active') updateFooting(sim, p, dt);
+  if (RULES.contact) for (const p of sim.players) if (p.state === 'active' || p.wrapOn != null) updateFooting(sim, p, dt);
   if (updateWrap(sim, dt)) return;
   if (updateTrip(sim, dt)) return;
   const c = sim.carrier();
@@ -394,6 +395,11 @@ function missTackle(sim, d, c, { stiff, knockDown, brokenBy, front, rx, rz }) {
   sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
 }
 
+/** How hard the pads met: sound, buzz and camera follow it. */
+export function emitContact(sim, c, d, h) {
+  if (h.arms > 0.3) sim.emit('contact', { player: c.id, tackler: d.id, force: clamp(Math.max(h.dv, h.dvT) / 8, 0, 1.2) });
+}
+
 /** The new rules (contact.js): read the hit, take his balance, then he falls, is held, or runs out of it. */
 function contactTackle(sim, d, c, air) {
   // A diver is judged where he gets closest, not where he takes off.
@@ -417,7 +423,8 @@ function contactTackle(sim, d, c, air) {
   // The pile behind a sneak holds him up: the push's timing decides how much.
   const sneak = c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8;
   const h = readHit(sim, d, c, m);
-  if (h.arms > 0.3) sim.emit('contact', { player: c.id, tackler: d.id, force: clamp(Math.max(h.dv, h.dvT) / 8, 0, 1.2) }); // how hard the pads met: sound, buzz and camera follow it
+  emitContact(sim, c, d, h);
+  if (c.secure && knockLoose(sim, d, c, h)) return;
   if (sneak) h.cost *= sim.offPlay.push ? 0.25 + 0.6 * (1 - (sim.push?.quality ?? 0.5)) : 0.5;
   if (dive && front > 0.5 && !mv && agi >= 80 && sim.rng.next() < 0.25) { h.cost = 0.02; h.grip = 0; c.hurdleT = sim.t; sim.emit('hurdle', { player: c.id, tackler: d.id }); }
   // The man who gets the worse of it: a tackler run through hard enough by a bigger or lower runner goes over backward.

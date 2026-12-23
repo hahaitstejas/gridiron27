@@ -73,7 +73,7 @@ function routeDeveloped(sim, r) {
   const t = r.task;
   if (!t || (t.type !== 'route' && t.type !== 'catch')) return false;
   if (t.settled) return true;
-  const minT = QUICK.has(t.name) ? 0.65 : DEEP.has(t.name) ? 1.9 : 1.35;
+  const minT = QUICK.has(t.name) ? 1.0 : DEEP.has(t.name) ? 2.1 : 1.6;
   return sim.t > minT && t.idx >= 1;
 }
 
@@ -115,11 +115,11 @@ export function qbDecide(sim, qb, dt) {
 
   const order = (sim.offPlay.read || []).map((s) => sim.bySlot(sim.offIdx, s)).filter((r) => r && r !== qb);
   for (const p of sim.players) if (p.team === sim.offIdx && p.task?.type === 'route' && !order.includes(p)) order.push(p);
-  const readTime = 0.5 - awr * 0.0025;
+  const readTime = 0.6 - awr * 0.0025;
   const seen = Math.max(1, Math.floor((t - 0.6) / readTime) + 1);
   // Few receivers out (max protect, two-man routes): nobody else is coming open, so he settles sooner.
   const few = order.length <= 3;
-  let threshold = 0.6 - clamp((t - 0.9) / (few ? 1.4 : 2.2), 0, 1) * 1.3;
+  let threshold = 2.6 - clamp((t - 1) / (few ? 1.6 : 2.4), 0, 1) * 3.30;
   if (pressure > 0.55) threshold = Math.min(threshold, -0.5);
   // IE2: a rusher pushing the pocket up the middle (in his face, inside 3 yds) gets the ball out a beat sooner.
   const ql = sim.toLocal(qb.x, qb.z).lat;

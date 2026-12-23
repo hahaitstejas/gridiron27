@@ -110,6 +110,39 @@ spin 46, truck 49, stiff arm 53, no move 0. Measured (16 games / 4,000 plays; ol
 scales the pad sound, controller buzz and camera shake with it. `tackle` is only the soft thump of the body landing. `fallT` (play.js
 tackleCarrier) 0.33-0.48 s = when a knee or elbow reaches the turf in the drawn falls.
 
+### Lying still (Dec 23, ragdoll.js `drive`)
+`REST` 0.35-0.85 s into a fall the pull of the animated pose fades out; from then on the bends he landed in (`restOf`, clamped to `LOOSE`) are his
+pose, damping rises to `LIMP` and the engine lets him sleep. Before this, muscles fought the turf for the set lying pose and men twitched.
+Joint limits are pulled back at a rate, never in one snap (necks fastest, and also at rest).
+
+### Feet (Dec 23)
+The drawn feet are the sim's feet: `stepLen` / `dutyOf` / `STAND` in sim/contact.js are the one source for step length and time on the ground, and
+gait.js drifts its phase into step with `p.stride` (even = left foot down, odd = right). Replays, walk-offs and dead plays run free. Sideline:
+`feetAt(p)` = 'out' / 'in' / null (both feet in the air); play.js `checkRules` uses it for a man on his feet, the middle of the body for a tackled or
+sliding one, and nothing until he lands for a dive or hurdle (`c.outX` = where the ball left the field = the spot). `drive` and `wrap` are in
+`GAIT_ANIMS`: held men and hanging tacklers take short planted steps. contact-film `slide` still counts feet skimming low around lift-off and landing.
+
+### Time in the pocket (Dec 23; `node tools/pockettime.mjs`, tests/pocket.test.js)
+A person drops back and holds the ball. 4 rushers: somebody within 2 yd before 2.0 s on 1% (Rookie), 4% (Pro, All-Pro), 6% (Legend) of plays (was 27-39%),
+typical sack 4.7 / 3.8 / 3.6 / 3.4 s. `assignProtection` (ai/offense.js): the line takes its men in order left to right (`inOrder`), down linemen before
+men who may only be showing blitz (dropped once they back out); a back beside the QB stays in for a rusher nobody has (`pickup`). `rush` builds up
+speed (0.3 + 0.4 t of his top speed, pass plays). A set blocker rarely loses in the first second (blocking.js, the clamp on `sim.t`). The CPU QB
+waits longer for a good look (qb.js `threshold`, `readTime`, `routeDeveloped`), 2.15 s a throw. Harder levels get there sooner only through ratings.
+
+### Catches in traffic (Dec 23; passing.js, `node tools/catchlab.mjs`, tests/catch.test.js)
+`sees(sim, d)`: a defender plays or picks a ball only after it has been in front of him ~0.27 s (AWR + COV; `b.eyes`; a user's swat / pick press turns
+his head). `bodyOnReceiver`: a defender running into the target in the last 0.5 s is a real `readHit` (`b.hits`, emits `contact`); early ones can be DPI.
+After the catch `r.secure` (0.3 s, `hold` = how surely he has it) lets a hit in `contactTackle` knock it out (`knockLoose`: incomplete, or picked).
+Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a miss is shown by its cause: hit (`jarred`), breakup, throw (`fingertips`,
+`b.off` = how far the throw missed its spot), hands (`drop`).
+
+### Animation notes (Dec 23)
+`pose.arms[0]` / `legs[0]` are drawn on the player's RIGHT, `[1]` on his LEFT (older comments say the opposite; handoffs and `ballArm` still follow
+them). Kicks: `kickPose(pose, T, punt, k)` is one timeline, T = seconds from contact. A new anim's arm fade starts from the arms as last drawn
+(`_armPrev`); `catchTuck` holds them where the ball was met. Ball-arm pose: `CRADLE` in poseCues.js. Run arm swing: `GAITS` in tools/anim/loco.mjs, then
+run it to rewrite clips.json. `EARLY_UP`: a downed man starts his get-up 0.5 s before the sim's (drawing only). ragPass's teleport check uses his spot
+(p.x / p.z), never his hips: turning a lying man swings them 2 yd.
+
 ### Blocks with momentum (Dec 22, blocking.js, same `RULES.contact` switch)
 `engage` starts a pair with the speed both men brought (by weight), their closing speed and their turn; `updateEngagement` then changes the
 pair's speed at `PAIR_ACC`, closes the gap like bent arms (`gap` / `gapV`) and turns it (`spin`), so nobody snaps to a fixed 0.85 yd spot. Getting

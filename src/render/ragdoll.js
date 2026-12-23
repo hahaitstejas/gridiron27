@@ -3,6 +3,8 @@
 // joints, spawned exactly on the animated pose with its momentum plus a push from the hit. Bodies are solid: dolls land on each
 // other and bump into the standing men beside them. Every joint holds its bend from the animation the way a muscle does, measured
 // from the part it hangs on (so an arm stays an arm whichever way he lands), and gives only up to LOOSE; the hips are steered lightly.
+// Once he has landed (REST) the way he lies IS the pose: nothing pulls on him any more, he goes heavy and falls asleep (the owner,
+// Dec 23: men on the turf had spasms, their muscles fighting the turf for a set lying pose).
 // He rests where he lands (within NEAR of his real spot). On getup players.js takes over from how he lies (riseFrom).
 import * as THREE from 'three';
 import { BONE, BIND } from './body.js';
@@ -22,6 +24,8 @@ const HINGE = { [BONE.elL]: [-2.6, 0.05], [BONE.elR]: [-2.6, 0.05], [BONE.kneeL]
 const LOOSE = { [BONE.chest]: 0.5, [BONE.head]: 0.55, [BONE.shL]: 1.1, [BONE.shR]: 1.1, [BONE.hipL]: 0.7, [BONE.hipR]: 0.7,
   [BONE.elL]: 1.2, [BONE.elR]: 1.2, [BONE.kneeL]: 1.2, [BONE.kneeR]: 1.2 };
 const NEAR = 0.45; // yd from his real spot he may come to rest without being pulled
+const REST = [0.35, 0.85]; // s after he's off his feet: the pull of the pose fades out over this
+const LIMP = 7; // damping (1/s) of a man at rest
 const HOLD_T = 0.9; // s a tackler's hands stay on the man he brought down
 // Collision groups (membership << 16 | what it hits): turf bit 0, standing men bit 1, then one bit per doll (a doll never hits
 // itself: joined parts would fight).
@@ -36,6 +40,7 @@ function tame(body) {
   if (v.y > UP_MAX || h > FLAT_MAX) { const k = h > FLAT_MAX ? FLAT_MAX / h : 1; body.setLinvel({ x: v.x * k, y: Math.min(v.y, UP_MAX), z: v.z * k }, true); }
   if (s > SPIN_MAX) { const k = SPIN_MAX / s; body.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true); }
 }
+const still = (b) => { const v = b.linvel(), w = b.angvel(); return Math.hypot(v.x, v.y, v.z) < 0.25 && Math.hypot(w.x, w.y, w.z) < 0.8; };
 export const OUT_T = 0.35; // blend back to the animation over this long when he leaves the ground some other way than getting up
 
 /** Collider for bone b in its own frame (model units, scaled by s): [desc, center]. */
@@ -146,6 +151,9 @@ export class Ragdolls {
     const d = this.dolls.get(i);
     if (!d || !(dt > 0)) return;
     if (d.held !== undefined && (d.holdT += dt) > HOLD_T) this.letGo(d);
+    const u = Math.max(0, Math.min(1, (d.t - REST[0]) / (REST[1] - REST[0]))), give = 1 - u * u * (3 - 2 * u); // 1 = held to the pose, 0 = at rest
+    if (give < 1) for (const body of d.bodies) { body.setLinearDamping(LIMP * (1 - give)); body.setAngularDamping(0.5 + LIMP * (1 - give)); }
+    if (give === 0) { if (!d.rest) d.rest = this.restOf(d, A); if (d.neck < 0.2 && d.bodies.every(still)) return; } // lying still: leave him be, the engine puts him to sleep
     const hold = tuck < 0 ? [] : tuck ? [BONE.shR, BONE.elR] : [BONE.shL, BONE.elL];
     for (let b = 0; b < RAG_BONES; b++) {
       const body = d.bodies[b], k = b === 0 ? kh : hold.includes(b) ? Math.max(18, km) : km, ra = Math.min(1, dt * k * 1.2);
@@ -153,23 +161,41 @@ export class Ragdolls {
       let pw = ZERO;
       if (b > 0) { // the pose's bend against its parent, put on the parent as it really lies
         const pb = d.bodies[PARENT[b]], c = pb.rotation(); pw = pb.angvel();
-        A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert()).premultiply(_qi.set(c.x, c.y, c.z, c.w));
+        if (d.rest) _q.copy(d.rest[b]); else { A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert()); }
+        _q.premultiply(_qi.set(c.x, c.y, c.z, c.w));
       }
       const r = body.rotation();
       _qi.set(r.x, r.y, r.z, r.w).invert().premultiply(_q); // target * current^-1
       if (_qi.w < 0) { _qi.x = -_qi.x; _qi.y = -_qi.y; _qi.z = -_qi.z; _qi.w = -_qi.w; }
-      const sn = Math.hypot(_qi.x, _qi.y, _qi.z), ang = 2 * Math.atan2(sn, _qi.w), over = Math.max(0, ang - (LOOSE[b] ?? 9));
-      if (over > 0.1) { // past what a neck or shoulder allows (his weight came down on it): bring it back at once
-        _qc.set(r.x, r.y, r.z, r.w).slerp(_q, (over - 0.1) / ang);
+      const sn = Math.hypot(_qi.x, _qi.y, _qi.z), ang = 2 * Math.atan2(sn, _qi.w), over = Math.max(0, ang - (d.rest ? 0.15 : LOOSE[b] ?? 9));
+      if (b === BONE.head) d.neck = over;
+      if (over > 0.1 && (!d.rest || b === BONE.head)) { // past what a neck or shoulder allows (his weight came down on it): bring it back at once
+        _qc.set(r.x, r.y, r.z, r.w).slerp(_q, Math.min(over - 0.1, dt * (b === BONE.head ? 20 : 8)) / ang); // at a rate, never in one snap
         body.setRotation({ x: _qc.x, y: _qc.y, z: _qc.z, w: _qc.w }, true);
       }
-      const kk = sn > 1e-6 ? (ang * k + over * 30) / sn : 0, rr = over > 0 ? Math.max(ra, 0.6) : ra, w = body.angvel();
+      const kk = sn > 1e-6 ? (ang * k * give + over * (d.rest ? 6 : 30)) / sn : 0, rr = over > 0 ? Math.max(ra, d.rest ? 0.3 : 0.6) : ra, w = body.angvel();
       body.setAngvel({ x: w.x + (pw.x + _qi.x * kk - w.x) * rr, y: w.y + (pw.y + _qi.y * kk - w.y) * rr, z: w.z + (pw.z + _qi.z * kk - w.z) * rr }, true);
-      if (b > 0) continue;
+      if (b > 0 || d.rest) continue; // at rest he stays put
       const t = body.translation(), v = body.linvel(), dx = _p.x - t.x, dz = _p.z - t.z, far = Math.hypot(dx, dz);
       const pull = Math.max(0, far - NEAR) / Math.max(far, 1e-6);
       if (pull > 0) body.setLinvel({ x: v.x + (dx * pull * k - v.x) * ra, y: v.y, z: v.z + (dz * pull * k - v.z) * ra }, true);
     }
+  }
+
+  /** Each joint's bend as he lies now, against the part it hangs on. */
+  bends(d) {
+    const q = d.bodies.map((b) => { const r = b.rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w); });
+    return q.map((x, b) => (b ? q[PARENT[b]].clone().invert().multiply(x) : x.clone()));
+  }
+
+  /** The bends he keeps lying down: as he landed, but no joint past what it allows (LOOSE from the pose). */
+  restOf(d, A) {
+    return this.bends(d).map((q, b) => {
+      if (!b) return q;
+      A[b].decompose(_p, _q, _s); A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert());
+      const ang = _q.angleTo(q), max = LOOSE[b] ?? 9;
+      return ang > max ? _q.clone().slerp(q, max / ang) : q;
+    });
   }
 
   /** Bone b of doll i as a world matrix (with the player's scale) into m. */

@@ -142,14 +142,29 @@ export class PlayCallScreen {
     this.goRow(starts[d < 0 && this.r > starts[k] ? k : (k + d + starts.length) % starts.length]);
   }
 
-  render() {
-    const s = this.session, m = s.match, split = this.split;
-    this.root.classList.toggle('pc-split', split);
+  /** Where the panel sits and how big the cards are (reading the page's layout is slow, so once per call or tab). */
+  measure() {
     // Sit on whichever scorebug is up (--bug). The everyday bar's logos stick out of it, so that one is measured by itself.
     this.hud?.placeTd?.(this.root);
     const bar = document.querySelector('#scorebug:not(.hidden) .sb3')?.getBoundingClientRect();
     if (bar?.height) this.root.style.setProperty('--bug', `${Math.round(window.innerHeight - bar.top)}px`);
+    // Card size: what the window leaves next to the list, and under the quick-start card when it's up.
+    const W = this.root.clientWidth || window.innerWidth, H = window.innerHeight || 720;
+    const listW = Math.round(Math.max(210, Math.min(380, W * 0.2)));
+    const bug = parseFloat(this.root.style.getPropertyValue('--bug')) || 58;
+    const qs = document.getElementById('quickstart')?.getBoundingClientRect().bottom || 0;
+    const room = this.split ? H / 2 - bug - 124 - (this.side === 'defense' ? 40 : 0) : H - bug - Math.max(qs + 8, H * 0.3) - 216;
+    const cw = Math.max(130, Math.min(560, Math.floor((W - 100 - listW - 32) / 3)));
+    const ch = Math.round(Math.max(64, Math.min(cw * 0.46, room)));
+    this.size = { listW, cw, ch, W: window.innerWidth, H: window.innerHeight };
+  }
+
+  render() {
+    const s = this.session, m = s.match, split = this.split;
+    this.root.classList.toggle('pc-split', split);
     this.nav.clear();
+    const fresh = !this.listEl?.isConnected; // a new call or tab; otherwise the list stays and only the cards change
+    if (fresh) this.measure();
     if (this.waiting) {
       // 2 players: the offense calls first; the defense then sees its personnel (not the play) and gets DEF_CALL_T seconds.
       const situation = m.phase === 'scrimmage' ? `${downText(m)} · ${yardLineText(m)}` : downText(m);
@@ -170,14 +185,7 @@ export class PlayCallScreen {
     this.shown = row.plays.slice(this.page * 3, this.page * 3 + 3);
     this.focus = 0;
 
-    // Card size: what the window leaves next to the list, and under the quick-start card when it's up.
-    const W = this.root.clientWidth || window.innerWidth, H = window.innerHeight || 720;
-    const listW = Math.round(Math.max(210, Math.min(380, W * 0.2)));
-    const bug = parseFloat(this.root.style.getPropertyValue('--bug')) || 58;
-    const qs = document.getElementById('quickstart')?.getBoundingClientRect().bottom || 0;
-    const room = split ? H / 2 - bug - 124 - (scout ? 40 : 0) : H - bug - Math.max(qs + 8, H * 0.3) - 216;
-    const cw = Math.max(130, Math.min(560, Math.floor((W - 100 - listW - 32) / 3)));
-    const ch = Math.round(Math.max(64, Math.min(cw * 0.46, room)));
+    const { listW, cw, ch } = this.size;
     this.cards = this.shown.map((p, i) => this.playCard(p, i, cw, ch));
 
     const tabs = this.tabs.map((t, i) => el(`div.pc2-tab${i === this.t ? '.on' : ''}`, { text: t.name, onclick: () => this.goTab(i) }));
@@ -185,12 +193,19 @@ export class PlayCallScreen {
     this.headEl = split ? null : this.header();
     const main = el('div.pc2-main', { style: { minHeight: `${ch + (split ? 52 : 126)}px` } }, this.headEl,
       this.cards.length ? el('div.pc2-cards', {}, this.cards) : el('div.pc2-empty', { html: this.tab.empty || '' }));
-    this.listEl ||= this.buildList();
-    this.root.replaceChildren(...[scout,
-      el('div.pc2-strip', {}, el('b.btn.LB', { text: 'LB' }), el('div.pc2-tabs', {}, tabs), el('b.btn.RB', { text: 'RB' }), pager),
-      el('div.pc2-body', {}, el('div.pc2-rail', { text: 'SELECT A PLAY' }), el('div.pc2-side', { style: { width: listW + 'px' } }, this.listEl), main),
-      split ? null : this.hints()].filter(Boolean));
-    this.root.querySelector('.pc2-tab.on').scrollIntoView?.({ inline: 'center', block: 'nearest' });
+    const help = split ? null : this.hints();
+    if (!fresh) {
+      // Laying out the list's 420 rows again on every step was the slow part.
+      this.els.main.replaceWith(main); this.els.pager.replaceWith(pager); this.els.help?.replaceWith(help);
+    } else {
+      this.listEl = this.buildList();
+      this.root.replaceChildren(...[scout,
+        el('div.pc2-strip', {}, el('b.btn.LB', { text: 'LB' }), el('div.pc2-tabs', {}, tabs), el('b.btn.RB', { text: 'RB' }), pager),
+        el('div.pc2-body', {}, el('div.pc2-rail', { text: 'SELECT A PLAY' }), el('div.pc2-side', { style: { width: listW + 'px' } }, this.listEl), main),
+        help].filter(Boolean));
+      this.root.querySelector('.pc2-tab.on').scrollIntoView?.({ inline: 'center', block: 'nearest' });
+    }
+    this.els = { main, pager, help };
     for (const n of this.listEl.children) if (n.row !== undefined) n.classList.toggle('on', n.row === this.r);
     this.listEl.querySelector('.on')?.scrollIntoView?.({ block: this.r ? 'nearest' : 'end' });
   }
@@ -233,9 +248,10 @@ export class PlayCallScreen {
   hints() {
     const s = this.session, m = s.match, off = this.side === 'offense';
     const b = (...k) => k.map((x) => `<b class="btn ${x}">${x}</b>`).join('');
-    const parts = [`${b('LB')}/${b('RB')} tab`, '▲▼ list', '◀▶ more plays', `${b(...PICK)} call play`, `${b('LT')}+${b('A')} star`];
-    if (this.rows.some((r) => r.head)) parts.splice(2, 0, `${b('LT')}+▲▼ next group`);
-    if (off) parts.push(`${b('RT')} flip${this.flipped ? ' (on)' : ''}`); else parts.push(`hold ${b('RT')} pressure`);
+    const plays = this.shown.some((p) => !special(p)); // kicks can't be starred or flipped
+    const parts = [this.tabs.length > 1 && `${b('LB')}/${b('RB')} tab`, this.rows.length > 1 && '▲▼ list',
+      this.rows.some((r) => r.head) && `${b('LT')}+▲▼ next group`, this.row.plays.length > 3 && '◀▶ more plays', `${b(...PICK)} call play`,
+      plays && `${b('LT')}+${b('A')} star`, plays && (off ? `${b('RT')} flip${this.flipped ? ' (on)' : ''}` : `hold ${b('RT')} pressure`)].filter(Boolean);
     if (off && s.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned) parts.push('<b class="btn LB L3">LS</b> no huddle');
     parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
     return el('div.pc2-help', { html: parts.map((t) => `<span>${t}</span>`).join('') });
@@ -278,6 +294,7 @@ export class PlayCallScreen {
     if (dc) { const v = this.session.defClock; dc.textContent = v != null ? `:${String(Math.max(0, Math.ceil(v))).padStart(2, '0')}` : ''; dc.classList.toggle('low', v != null && v <= 5); }
     // The situation changed underneath us (e.g. a penalty or timeout re-opened the call): rebuild.
     if (this.situationKey(this.session) !== this.key) { this.show(this.session, this.onPick, this.fixedTeam, this.opts); return; }
+    if (window.innerWidth !== this.size.W || window.innerHeight !== this.size.H) { this.listEl = null; this.render(); }
     if (f.pressed.LB || f.pressed.RB) { this.goTab(this.t + (f.pressed.LB ? -1 : 1)); return; }
     const lt = f.down?.LT || f.lt > 0.6;
     // Stick / d-pad with repeat (a long hold runs faster: 420 formations): up / down the list, left / right the pages.

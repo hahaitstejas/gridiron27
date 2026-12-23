@@ -368,14 +368,17 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - `boxscore.js`: full player stats by category (`STAT_TABS`: passing incl. passer rating, rushing, receiving,
   defense, kicking) from `match.stats.players`; `statRows(m, tab, team)`. Shown by `ui/statsScreen.js` from the
   final screen (Full Stats) and the pause menu (Game Stats, also in practice): LB/RB category, X team filter; a header card (`.st-card`) shows the focused player's photo on his team color and this tab's line.
-- Play-call screen (`ui/playcall.js`): a formation strip (LB/RB; Suggested, My Plays, every formation by family, Special
-  Teams; ▲▼ jumps a family), three big dark diagrams per page (◀▶ pages) picked with X / A / Y, PASS/RUN (ZONE/MAN)
-  badges and per-game `session.callStats` ("N CALLS | avg yds"); RT flips, View = timeout.
-  Groups by what a play does (Dec 2026, the owner's reference, our own grouping; playcall.js `offenseGroups` / `defenseGroups`): after
-  Suggested / Starred / Recent (offense `session.recentOff`, defense `session.recentDef`) come Play Type (offense: Quick Pass, Dropback,
-  Play Action, Screens, Inside Runs, Outside Runs, Options & RPO; defense: Zone, Man, Zone Blitz, Man Blitz) and Concept (each pass
-  concept with 3+ plays) / Coverage (`shellName`: Cover 0 / 1 / 2, Tampa 2, Cover 3, Quarters, Cover 6, Prevent), then the formations.
-  Cards name the formation under the play. ▲▼ jumps between these families.
+- Play-call screen (`ui/playcall.js`; what each tab lists is `ui/playgroups.js`, no DOM; tests/playgroups.test.js): tabs on LB / RB (offense:
+  Suggested, Formation, Concept, Play Type, Player, Personnel, Favorites, Recent, My Plays if there are any, Special Teams; defense:
+  Suggested, Formation, Coverage, Type, Favorites, Recent, My Plays), a list on the left (▲▼, a long hold speeds up, LT + ▲▼ = next heading),
+  three cards (◀▶ pages) picked with X / A / Y, everything clickable. It always opens on Suggested (4th down / kickoff / try: special teams); each
+  tab remembers its row for the game. A row = { name, plays, head?, sub?, title? } with its number of plays and, once used, this team's
+  share of calls and average yards (`session.callStats["0:offense"][play id]`, by team and side). Player = the first read / carrier by
+  the depth chart: `lineup()` runs the sim's own `PlaySim.place` on a bare object, so 3rd-down backs, slot men and injuries are right (tired legs are not
+  counted). Big rows show one play of each name before repeats (`mixed`). The header has the pointed-at card's formation (else the first card's) as
+  dots with jersey numbers (`formationDots` in playart.js, gold = the key man) and KEY PLAYERS (best rating starred; on defense the blitzers, else the rush).
+  Speed: the book is sorted once per side (`bookTabs`), the list's DOM is built once per tab and stays in the page, `measure()` reads the layout once per
+  call / tab, and playart.js keeps 120 diagrams. It sits on whichever scorebug is up (`--bug`) and under the quick-start card. RT flips, View = timeout.
   Pressure view (defense, H2): hold RT on the defensive call screen (RT is free there; LT + RT stays the timeout) and every card redraws via `defenseArt(play, w, h, true, true)` (own cache key) with rushers / blitzers bold red, zone drops and man shells faded, plus a text line from `data/pressure.js` `pressureOf(play)` -> `{ rushers, blitzers, gaps, label }` ("5-MAN PRESSURE · LB BLITZ A GAP", "4-MAN RUSH · COVER 3"; tests/pressure.test.js); release = the normal diagram.
 - Playbook (Dec 16 2026, the owner: "starting from scratch"): ~8,700 offense plays in 420 formations read from public play
   pictures, with the pictures' own play / formation names (ids `slug(formation)__slug(play)`, e.g. `gun_doubles__mesh`). The reader /
@@ -470,7 +473,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   3.5 yds off the ball, outside the guards (DB-blitz sacks 6% -> 12.5%).
   Starred plays (`data/starred.js`, localStorage `g27.starred`, one list per browser across leagues; a franchise keeps its own
   list, `franchise.starred`, started as a copy and saved with it: main.js `setStarScope(() => league.franchise, …)`): LT + X / A / Y on the
-  play-call screen stars / unstars that card (★ on the card), the "★ Starred" strip sits right after Suggested (offense and
+  play-call screen stars / unstars that card (★ on the card), the Favorites tab lists them (offense and
   defense); signed in, `starSync` (ui/online.js) keeps them in the hidden cloud save `_starred` (merged on sign-in; Cloud Saves
   hides `_` slots). Browse All Plays (UPDATE 6.1, Edit League → Playbook, `browsePlays` in playbookEditor.js): every play's diagram by
   formation (LB / RB, a ★ Starred group first), Y offense / defense, A stars / unstars outside a game.
@@ -654,7 +657,7 @@ Never call `window.prompt` / `confirm` / `alert` (the Electron preload's prompt 
   routes or block, primary read, drop, play action, bootleg; or a run: carrier incl. QB keeper, side, hole, zone/gap)
   → `buildPlay()` (same shape as offense.json, `custom: true`, `rev` for the diagram cache). Stored per browser in
   localStorage `g27.playbook` (not in league saves), registered at boot (`registerCustomPlays` → `setCustomPlays`).
-  The play-call screen shows them in a "My Plays" tab; the CPU play caller and audible menus ignore them.
+  The play-call screen shows them in the My Plays tab only; the CPU play caller and audible menus ignore them.
   `game/playtest.js` `testPlay()` runs a play headless (editor's Test / save check).
 
 ### Online (UPDATE 6.0, `src/online/`, `ui/online.js`; UI side only: the sim never sees it)
@@ -1896,7 +1899,7 @@ src/render/            renderer.js (WebGL, lights, adaptive pixel ratio), stadiu
 src/render/renderer.js also draws the kick aim arrow, penalty flag and the menu orbit camera.
 src/ui/                nav.js (controller/keyboard menu focus), screens.js (title, main menu, Play Now setup,
                        controls, settings, pause, game-over box score; prefs in localStorage `g27.settings`),
-                       playcall.js (play-call screen), playart.js (canvas play diagrams), depthEditor.js (pause →
+                       playcall.js (play-call screen), playgroups.js (its tabs' lists), playart.js (canvas play diagrams), depthEditor.js (pause →
                        Coaching: Depth Chart; edits team.depth live via data/depthChart.js helpers), statsScreen.js (full
                        player stats), league.js (League menu + saves), rosterEditor.js, teamEditor.js (+ logo builder),
                        spreadsheets.js (CSV import/export), franchise.js (franchise menu, hub, standings, schedule,

@@ -18,7 +18,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 - [ ] Search the CMU motion library for more animations we can use (CC0-style terms, list each in CREDITS.md).
 
 ## Earlier asks still open
-- [ ] Play-call screen like the owner's reference (right-hand picture): tabs FORMATION / CONCEPT / PLAY TYPE / PLAYER /
+- [x] Play-call screen like the owner's reference (right-hand picture): tabs FORMATION / CONCEPT / PLAY TYPE / PLAYER /
       PERSONNEL GROUP / FAVORITES / RECENT on LB/RB, family list with uses % and avg yds, "TRIO - 2 PLAYS" header with the
       alignment as numbered dots, KEY PLAYERS with a star, the bottom hint bar, a "SELECT A PLAY" rail. Our own styling.
 - [ ] Tackles look more real (all kinds).

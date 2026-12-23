@@ -467,7 +467,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1
   for the corners, slots by side, safeties on the TE, backers on the RB); a DL line pointing at the offense = contain rush; 'spy' in
   the name = the middle backer spies. One-play pre-snap disguises are folded into the main formation of that name. A 7-man front with 2 backers = goal line 5-3 (the outer squares are OLBs). The CPU picks
-  defenses by formation `family` (Nickel / Dime / Quarter / Goal / 4-4 / 46 ...) and `play.blitz` (playcaller.js `pickDefense`).
+  defenses by formation `family`, corners against the receivers on the field and the number of rushers (playcaller.js `pickDefense`).
   Measured (sim 2000): 61% cmp, 7.0% sacks, INT 2.2%, 4.47 yds a carry.
   Blitz alignment (`blitzAlign` in defense.js, the owner: from depth they never got home): nickel / dime / safety blitzers line up
   3.5 yds off the ball, outside the guards (DB-blitz sacks 6% -> 12.5%).
@@ -564,6 +564,15 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 - Two-minute warning (UPDATE 5.6): works like a timeout: `Match.presnapRunoff` sets `warnedNow` and a 25 s play clock, and the
   session sends both teams back to the play call if they were already at the line (both runoff paths); after a play it is the
   next play call anyway (`afterPlay` also resets the play clock to 25).
+- What gets called (Dec 23 2026; `node tools/callcheck.mjs [--n 20] [--full] [--games 6] [--grid 0]`, tests/playcalls.test.js): the tool samples CPU calls,
+  the defense's answers and the suggestions over ~4,300 situations, flags what a coach would laugh at, and prints the mix over real
+  games next to rough pro numbers. playcaller.js `badCall(m, play)` = the hard no's for CPU and suggestions alike (empty set on the own goal
+  line, goal-line set in the field, play action on 3rd & 10+, draws / screens / runs with 25 s left and no timeouts, a bomb on 4th & 1, a 4th-down
+  pass with fewer than two men at the sticks, `LOSERS` = plays that lose yards on 70%+ of tries in playaudit: empty that list once they are
+  fixed). `chooseDefense(m, team, rng, blitz, offPlay)` reads only the offense's receiver count (`playTags(p).wr`) and matches corners to
+  it; a blitz = 5+ rushers by `pressureOf`. The CPU never calls a QB sneak now (it loses a yard, sim bug: he dives into his own line).
+  `suggestPlays(m, team, rng, { stats, offPlay, keep })` = three ideas in `SUGGEST_LABELS` order (offense: safe, gets the yards, change-up; defense:
+  zone, man, pressure), no name or concept twice; `session.callStats` (`team` = whose call) brings back what worked and drops what lost.
 - `ai/playcaller.js`: CPU play calls (situational run/pass, 4th down, FG range, 2-pt chart, kneel/spike,
   clock management, timeouts). `cpuTempo`: hurry-up inside two minutes when not ahead and in Q4 under 5:30 when down 9+,
   milking with a lead. Icing (`wantsIce`): a CPU defense with a timeout calls it right before a field goal that would tie

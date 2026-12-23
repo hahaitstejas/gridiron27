@@ -98,7 +98,7 @@ export function defenseFlags(d, s, off) {
   if (fam === 'Goal' && s.toGo > 2 && s.yl < 95) out.push('goal-line defense in the field');
   if (w !== null && w >= 4 && cbs(d) < 3) out.push('under 3 corners vs 4 receivers');
   if (w === 3 && cbs(d) < 3 && s.toGo > 2 && s.yl < 95) out.push('base defense vs 3 receivers');
-  if (w !== null && w <= 1 && cbs(d) >= 4 && !lastSnaps && !(s.down >= 3 && s.toGo >= 7)) out.push('dime vs heavy personnel');
+  if (w !== null && w <= 1 && cbs(d) >= 4 && !lastSnaps && s.toGo < 15 && !(s.down >= 3 && s.toGo >= 7)) out.push('dime vs heavy personnel');
   if (lastSnaps && !deepMen) out.push('nobody deep on the last snaps');
   if (s.down >= 3 && s.toGo >= 15 && safeties(d) < 2) out.push('no safeties on 3rd and 15');
   if (s.down >= 3 && s.toGo <= 1 && deepMen >= 4 && !lastSnaps) out.push('four deep on 3rd and 1');

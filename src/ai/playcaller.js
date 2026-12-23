@@ -67,11 +67,12 @@ export function kickerMaxFG(team, m = null, kickTeam = null, longShot = false) {
 /** The clock is about to run out on this team (25 s, no timeouts) while it still needs points. */
 const dying = (m, lead) => m.clock <= 25 && m.timeouts[m.possession] === 0 && (m.quarter === 2 || (m.quarter >= 4 && lead <= 0));
 
-// Plays that lost yards on 75%+ of 40 tries (tools/playaudit.mjs --type run, Dec 23): never called or suggested.
+// Plays that lost yards on 70%+ of 40 tries (tools/playaudit.mjs, Dec 23): never called or suggested.
 // shortcut: a hand-kept list, audit again when those plays or the QB sneak (sim/play.js) are fixed and empty it.
 const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_bunch_te__mtn_power_read_toss', 'gun_bunch_te__mtn_read_option', 'gun_bunch_te__read_option',
   'i_form_pro__fk_22_z_around', 'gun_wing_stack_wk__rpo_read_cntr', 'gun_bunch__end_around', 'gun_bunch__reverse', 'goal_line_normal__qb_sneak',
-  'singleback_wing_tight_u__fake_hb_zone_qb_boot', 'singleback_wing_tight__fake_hb_zone_qb_boot', 'singleback_ace_dbl_wing__fake_hb_zone_qb_boot_lt', 'singleback_ace_double_wing__fake_hb_zone_qb_boot_lt']);
+  'singleback_wing_tight_u__fake_hb_zone_qb_boot', 'singleback_wing_tight__fake_hb_zone_qb_boot', 'singleback_ace_dbl_wing__fake_hb_zone_qb_boot_lt', 'singleback_ace_double_wing__fake_hb_zone_qb_boot_lt',
+  'gun_green_rip__hb_draw', 'i_form_y_off_close__mtn_counter_solid', 'singleback_doubles__pa_ctr_waggle', 'singleback_wing_tight__pa_boot_slide', 'singleback_wing__mtn_pa_boot', 'gun_doubles_clamp_stack__mtn_rub_smash']);
 
 /**
  * Calls no coach makes here, whoever is choosing (CPU or the suggestions): an empty backfield on its own goal line, the
@@ -173,9 +174,9 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   // Run/pass mix.
   let run = 0.45;
   const toGo = m.toGo;
-  if (m.down === 1) run = 0.5;
-  if (m.down === 2) run = toGo >= 8 ? 0.35 : toGo <= 3 ? 0.55 : 0.42;
-  if (m.down >= 3) run = toGo <= 1.5 ? 0.68 : toGo <= 2.5 ? 0.5 : toGo <= 4 ? 0.2 : 0.08;
+  if (m.down === 1) run = 0.45; // the QB checks to a few more runs at the line (light box)
+  if (m.down === 2) run = toGo >= 8 ? 0.31 : toGo <= 3 ? 0.52 : 0.39;
+  if (m.down >= 3) run = toGo <= 1.5 ? 0.76 : toGo <= 2.5 ? 0.55 : toGo <= 4 ? 0.2 : 0.08;
   if (m.yardLine >= 97) run = Math.max(run + 0.08, 0.58); else if (m.yardLine >= 95) run += 0.08;
   // Two-minute drill (always before the half unless backed up and ahead): throw, and with no timeouts left
   // stay away from runs in the middle of the field that keep the clock moving.
@@ -234,8 +235,9 @@ function pickPlay(m, rng, want, keep = null, boost = null) {
     if (want.deep && t.deep) w *= 3;
     else if (t.deep) w *= 0.25; // deep shots are a change-up, not the base offense
     if (t.pass && p.pa && !want.run && m.down >= 3) w *= 0.3; // nobody bites on play action on 3rd and long
-    if (p.screen) w *= want.screen ? 3 : 0.6;
-    if (want.quick && t.quick) w *= 3;
+    else if (p.pa) w *= 1.7;
+    if (p.screen) w *= want.screen ? 3 : 0.75;
+    if (want.quick && t.quick) w *= 2.2;
     if (want.pa && p.pa) w *= 3;
     if (want.sideline) w *= t.sideline ? (want.sidelineHard ? 6 : 3) : (want.sidelineHard ? 0.25 : 0.5);
     if (want.deep && t.quick) w *= 0.4;
@@ -426,17 +428,19 @@ function pickDefense(m, rng, all, blitzRate, offPlay = null, boost = null) {
     if (last && !t.deep) return 0;
     if (shell && !last && (toGo <= 3 || m.yardLine >= 90)) return 0;
     if (t.goal && !shortYds) return 0;
+    if (heavy && m.down >= 3 && toGo >= 15) return 0;
     if (!last && m.down >= 3 && toGo <= 1.5 && t.deep >= 4) return 0;
-    if (passDown) w *= nickelish ? 4 : 0.6;
+    if (passDown) w *= nickelish ? 2.5 : 0.8;
     if (shortYds) w *= t.goal ? 6 : nickelish ? 0.3 : 1.5;
     // Match the receivers on the field: corners for a spread set, big people for a heavy one.
-    if (wr >= 4) w *= t.cb < 3 ? 0 : t.cb >= 4 ? 2.5 : 1;
+    if (wr >= 4) w *= t.cb < 3 ? 0 : t.cb >= 4 ? 1.8 : 1;
     else if (wr === 3) w *= t.goal ? (m.yardLine >= 96 ? 0.3 : 0) : t.cb < 3 ? (shortYds ? 0.5 : 0) : 1;
-    else if (wr !== null && !last) w *= t.cb < 3 ? (wr === 2 ? 2 : 4) : t.cb >= 4 ? (wr === 2 ? 0.3 : passDown && !shortYds ? 0.15 : 0) : 1;
+    else if (wr !== null && !last) w *= t.cb < 3 ? (wr === 2 ? 4 : 6) : t.cb >= 4 ? (wr === 2 ? 0.3 : passDown && !shortYds ? 0.15 : 0) : 1;
     // Heavy run fronts on short yardage, the prevent shells only when protecting a lead late or on very long downs.
     if (heavy) w *= shortYds ? 3 : passDown ? 0.15 : 0.6;
     if (shell) w *= prevent ? 6 : passDown && toGo >= 15 ? 0.8 : 0.02;
     if (blitz !== null) w *= blitz === t.heat ? 1 : 0.1;
+    if (p.coverage === 'man' && !prevent) w *= 1.3;
     if (t.rushers >= 6) w *= 0.6; // sending the house is rare
     if (prevent) w *= /cover 4|quarters|prevent|cover 3|cover 6|deep/i.test(p.name) ? 4 : 0.4;
     return boost ? w * boost(p) : w;

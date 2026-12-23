@@ -1,0 +1,64 @@
+// The contact rules (sim/contact.js): the bodies decide the hit. Fixed two / three man scenes, no game around them.
+import { describe, it, expect } from 'vitest';
+import { readHit } from '../src/sim/contact.js';
+import { makeScene, SCENARIOS } from '../tools/contact-scenes.js';
+import { rep } from '../tools/openfield.mjs';
+
+const T = (at, speed, more) => ({ at, speed, dist: 2, bulk: 0.35, ...more });
+/** One hit read at contact, aim error off. */
+function hit(t, runner = {}, m = {}) {
+  const { sim, c, ds: [d] } = makeScene({ tacklers: [T(t.at ?? 0, t.speed ?? 6, t)] }, 1);
+  const a = ((t.at ?? 0) * Math.PI) / 180, sp = t.speed ?? 6;
+  Object.assign(d, { x: Math.cos(a), z: Math.sin(a) + (t.off || 0), vx: -Math.cos(a) * sp, vz: -Math.sin(a) * sp, facing: a + Math.PI });
+  Object.assign(c, { vx: 4, stride: 0 }, runner); Object.assign(d.r, t.r || {});
+  sim.rng.gauss = () => 0;
+  return readHit(sim, d, c, m);
+}
+const play = (sc, seed) => {
+  const { sim, c, ds, step } = makeScene(sc, seed), log = [];
+  for (let i = 0; i < 200 && sim.state === 'live'; i++) { step(); log.push(c.x, c.z, c.wrap?.grips?.length || 0); }
+  return { log, c, ds, sim };
+};
+
+describe('contact rules', () => {
+  it('heavier, faster and squarer each hit harder', () => {
+    expect(hit({ bulk: 0.9 }).dv).toBeGreaterThan(hit({ bulk: 0.1 }).dv);
+    expect(hit({ speed: 9 }).dv).toBeGreaterThan(hit({ speed: 3 }).dv);
+    expect(hit({}, { bulk: 0.9 }).cost).toBeLessThan(hit({}, { bulk: 0.1 }).cost);
+    const square = hit({}), glance = hit({ off: 0.8 });
+    expect(square.cost).toBeGreaterThan(glance.cost); expect(square.grip).toBeGreaterThan(glance.grip);
+  });
+  it('left and right are mirror images', () => {
+    const l = hit({ at: 60 }), r = hit({ at: -60 });
+    for (const k of ['dv', 'cost', 'grip', 'solid']) expect(l[k]).toBeCloseTo(r[k], 6);
+  });
+  it('a foot under him and sure hands count', () => {
+    expect(hit({}, { stride: 0.8 }).cost).toBeGreaterThan(hit({}, { stride: 0.1 }).cost);
+    expect(hit({ r: { tackling: 95 } }).grip).toBeGreaterThan(hit({ r: { tackling: 55 } }).grip);
+  });
+  it('same seed, same result', () => {
+    for (const n of ['head-on', 'two, both sides']) expect(play(SCENARIOS[n], 5).log).toEqual(play(SCENARIOS[n], 5).log);
+  });
+  it('losing one of two grips does not free him', () => {
+    let seen = 0;
+    for (let s = 1; s < 60 && !seen; s++) {
+      const { sim, c, step } = makeScene(SCENARIOS['two, both sides'], s);
+      for (let i = 0; i < 200 && sim.state === 'live'; i++) {
+        step();
+        if (c.wrap?.grips?.length === 2) {
+          c.wrap.grips[0].grip = 0.01; c.bal = 1; c.wrap.grips[1].grip = 0.8; step(); seen = 1;
+          expect(c.wrap?.grips.length).toBe(1);
+          break;
+        }
+      }
+    }
+    expect(seen).toBe(1);
+  });
+  it('a cut beats a tackler who has committed, not one still a few yards off', () => {
+    const wins = (plan) => { let w = 0; for (let k = 0; k < 150; k++) if (rep(plan, 100 + k)) w++; return w / 150; };
+    const close = wins({ move: 'juke', at: 2 });
+    expect(close).toBeGreaterThan(0.25); expect(close).toBeLessThan(0.6);
+    expect(wins({ move: 'juke', at: 5 })).toBeLessThan(0.18);
+    expect(wins({ move: 'turn', at: 2 })).toBeLessThan(0.35);
+  });
+});

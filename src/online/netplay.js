@@ -150,7 +150,7 @@ export function stateHash(session) {
   let h = 2166136261;
   const mix = (v) => { h ^= (Math.round(v * 100) | 0); h = Math.imul(h, 16777619) >>> 0; };
   mix(m.score[0]); mix(m.score[1]); mix(m.quarter); mix(m.clock); mix(m.down || 0); mix(m.yardLine || 0); mix(session.plays || 0);
-  if (sim) { for (const p of sim.players) { mix(p.x); mix(p.z); } if (sim.ball) { mix(sim.ball.x || 0); mix(sim.ball.z || 0); } }
+  if (sim) { for (const p of sim.players) { mix(p.x); mix(p.z); mix(p.bal ?? 1); } if (sim.ball) { mix(sim.ball.x || 0); mix(sim.ball.z || 0); } }
   return h;
 }
 

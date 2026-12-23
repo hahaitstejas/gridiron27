@@ -731,7 +731,7 @@ export class PlaySim {
           p.desired.x *= k; p.desired.z *= k;
         }
         // Wrapped up (tackling.js startWrap): he churns forward along his drive line, slowing as the tackler drags.
-        if (p.wrap) { const w = p.wrap, k = w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); p.desired.x = w.dx * k; p.desired.z = w.dz * k; }
+        if (p.wrap) { const w = p.wrap, k = w.grips ? w.speed : w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); p.desired.x = w.dx * k; p.desired.z = w.dz * k; }
         // Tripped (tackling.js startTrip): his feet are gone, he stumbles on along his line, slowing, until he goes down.
         else if (p.trip) { const tr = p.trip, k = tr.speed * (1 - 0.6 * Math.min(1, tr.t / tr.dur)); p.desired.x = tr.dx * k; p.desired.z = tr.dz * k; }
         // OA1: once the runner is going down, CPU players still 2+ yds away ease up instead of flying into the pile (no late hit look).

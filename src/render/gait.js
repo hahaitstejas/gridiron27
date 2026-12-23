@@ -112,14 +112,15 @@ export class Gait {
     this.head(g, pose, x, z, f, look, dt);
     if (g.w < 0.02) return;
 
+    const fwd = sp > 0.01 ? (vx * cos + vz * sin) / sp : 0;
+    const low = Math.min(1, Math.max(0, (0.6 - fwd) / 0.6)); // backward / sideways: short quick steps with the feet kept near the turf
     // ---- gait phase: one full cycle = two steps; the distance covered drives it ----
     // DD7: a big back getting going (behind the line, still under 6 yd/s) takes short choppy steps; long strides once through.
-    const L = stepLen(sp) * (p.task?.type === 'carrier' && (p.bulk || 0) > 0.4 && sp < 6 ? 0.78 : 1), duty = sp > 0.35 ? Math.min(dutyOf(sp), 0.72 / (2 * L)) : 1; // HG1: stance travel kept inside the leg's reach (a longer one dragged the planted foot)
+    const L = stepLen(sp) * (p.task?.type === 'carrier' && (p.bulk || 0) > 0.4 && sp < 6 ? 0.78 : 1) * (1 - 0.25 * low), duty = sp > 0.35 ? Math.min(dutyOf(sp), 0.72 / (2 * L)) : 1; // HG1: stance travel kept inside the leg's reach (a longer one dragged the planted foot)
     const cycleT = sp > 0.35 ? (2 * L) / sp : 1;
     if (sp > 0.35) g.ph = (g.ph + dt / cycleT) % 1;
     // Motion capture for running: arms, torso, head and the bob come from the clip at this phase (legs: the IK below,
     // which keeps them planted). Faded in and out so changes of animation don't pop.
-    const fwd = sp > 0.01 ? (vx * cos + vz * sin) / sp : 0;
     const wantMc = LOCO && MOCAP_ANIMS.has(p.anim) && sp > 1.0 && fwd > 0.5 ? 1 : 0;
     g.mw = (g.mw || 0) + (wantMc - (g.mw || 0)) * Math.min(1, dt * 7);
     if (g.mw > 0.01 && LOCO) {
@@ -189,7 +190,7 @@ export class Gait {
         ft.tx = landX + vx * ahead; ft.tz = landZ + vz * ahead;
         const e = k * k * (3 - 2 * k);
         ft.x = ft.px + (ft.tx - ft.px) * e; ft.z = ft.pz + (ft.tz - ft.pz) * e;
-        fy += Math.sin(k * Math.PI) * Math.min(0.42, 0.1 + sp * 0.03) * sc * (k < 0.5 ? 1 : 0.7);
+        fy += Math.sin(k * Math.PI) * Math.min(0.42, 0.1 + sp * 0.03) * (1 - 0.6 * low) * sc * (k < 0.5 ? 1 : 0.7);
         flat = 0.25;
       }
       // ---- two-bone IK in the player's own frame (+z = facing, +x = his right) ----

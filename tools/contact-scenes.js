@@ -64,7 +64,7 @@ export function makeScene(sc, seed) {
       p.animT += STEP; if (p.tackleCd > 0) p.tackleCd -= STEP;
       if (p.state === 'stumble' && (p.stumbleT -= STEP) <= 0) { p.state = 'active'; p.speedCap = 1; }
     }
-    if (c.wrap) { const w = c.wrap, k = w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); c.desired.x = w.dx * k; c.desired.z = w.dz * k; }
+    if (c.wrap) { const w = c.wrap, k = w.grips ? w.speed : w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); c.desired.x = w.dx * k; c.desired.z = w.dz * k; }
     else if (c.trip) moveDir(c, c.trip.dx, c.trip.dz, 0.4);
     else moveDir(c, 1, 0, 0.8);
     if (c.state === 'active') integrate(c, STEP);

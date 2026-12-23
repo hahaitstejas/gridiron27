@@ -93,6 +93,18 @@ jumps in one frame, worst in the big-hit slow motion, used to throw everyone in 
 worst hips height should stay under ~1.4 yd) and look at film. tests/ragdoll.test.js, tests/bodyMesh.test.js (no triangle ties the feet:
 the belt buckle shares the cleats' region and was once bound to the toes).
 
+### The hit decides the result (Dec 22; `src/sim/contact.js`, replaces the dice in `attemptTackle` and the one-grip wrap)
+`RULES.contact` (on) switches between these rules and the old dice; delete the switch, the old `attemptTackle` body, `canWrap` / `startWrap` and
+the old `updateWrap` at the end of the rebuild. `readHit` = both weights, closing speed, how far off the middle his line runs (`miss`, the only
+roll is a small aim error), footing (`p.stride`), brace → speed taken off, balance lost (`c.bal` 0..1, back in ~1.5 s), grip. tackling.js
+`contactTackle`: balance gone = down (style from `pickTackleStyle`), grip > 0.2 = `startHold`, else he runs out of it (`missTackle`).
+`c.wrap.grips[]` = every tackler with his own grip (up to 4); `stepHold` = legs against hands each tick; a cut peels the weakest hand off.
+Moves, ratings, difficulty, sliders and traits change strengths in there, never a roll. A dive is judged at its closest point, and CPU dives lead the runner.
+Open field (ai/defense.js `squareUp`): alone in front of him a tackler slows, reads cuts a beat late, commits at ~2 yd (`commitT`, 0.34 s) and can't
+take it back; a juke only beats a committed man (`biteOn`). `node tools/openfield.mjs`: juke at 1.5-2 yd 36-38%, 3.5 yd 18%, 5 yd 4%,
+spin 46, truck 49, stiff arm 53, no move 0. Measured (16 games / 4,000 plays; old rules in brackets): 4.4 yds a carry (4.5), YAC 1.39 (1.13),
+31 broken tackles a game (33), sacks 7.1% (7.9), cmp 61% (60), points on the same 12 games 28.5 (27.6). tests/contact.test.js.
+
 ### Solid falls (Dec 22, render only; replaces the older "Physics falls" / "Limp" notes below where they differ)
 ragdoll.js: dolls collide with each other (a group bit per doll) and with standing men near them (`wall`: a post from the thighs up), weigh
 what the player weighs, and are no longer pulled into the animation's lying pose. Each joint keeps its bend relative to its real parent

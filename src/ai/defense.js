@@ -1,3 +1,4 @@
+import { RULES } from '../sim/contact.js';
 import { clamp } from '../core/math.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { seek, stop } from '../sim/movement.js';
@@ -687,6 +688,26 @@ function spy(sim, p) {
   p.face = { x: qb.x, z: qb.z };
 }
 
+/**
+ * Alone in front of a runner: slow down, stay square, then commit from about a yard and a half and live with it for `LUNGE` s.
+ * He reads the runner's cuts a beat late, so a cut after he commits beats him and one from further off gives him time to follow.
+ */
+const LUNGE = 0.34;
+function squareUp(sim, p, c, dist, awr, dt) {
+  if (p.commitT > sim.t) { p.desired.x = p.commitX * p.maxSpeed * 0.8; p.desired.z = p.commitZ * p.maxSpeed * 0.8; return true; }
+  const cs = Math.hypot(c.vx, c.vz), ux = c.x - p.x, uz = c.z - p.z;
+  if (dist > 6 || cs < 2 || c.wrap || c.trip || p.state !== 'active' || -(c.vx * ux + c.vz * uz) / (cs * dist) < 0.55 || c.task?.type === 'qb_pass'
+    || sim.players.some((q) => q !== p && q.team === p.team && q.state === 'active' && !q.engagement && Math.hypot(q.x - c.x, q.z - c.z) < 4)) { p.readV = null; return false; }
+  const lag = 0.22 - awr * 0.0013, k = Math.min(1, dt / lag), rv = (p.readV ||= { x: c.vx, z: c.vz });
+  rv.x += (c.vx - rv.x) * k; rv.z += (c.vz - rv.z) * k;
+  const px = c.x - (c.vx - rv.x) * lag, pz = c.z - (c.vz - rv.z) * lag; // where he thinks the runner is
+  const v = p.maxSpeed * clamp(0.3 + (dist - 1.8) * 0.16, 0.3, 1), t = dist / Math.max(4, cs + v);
+  let dx = px + rv.x * t - p.x, dz = pz + rv.z * t - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  if (dist < 1.45 + 0.06 * cs && !sim.isHumanControlled(p)) { p.commitAt = sim.t; p.commitT = sim.t + LUNGE; p.commitX = dx; p.commitZ = dz; }
+  p.desired.x = dx * v; p.desired.z = dz * v; p.face = { x: px, z: pz };
+  return true;
+}
+
 function pursue(sim, p, dt) {
   const c = sim.carrier();
   if (!c) { stop(p); return; }
@@ -698,6 +719,7 @@ function pursue(sim, p, dt) {
   }
   const dist = Math.hypot(c.x - p.x, c.z - p.z);
   const awr = sim.R(p, 'awareness');
+  if (RULES.contact && squareUp(sim, p, c, dist, awr, dt)) return;
   // Solve for the intercept point |C + V t - P| = s t; better awareness takes truer angles.
   const s = p.maxSpeed;
   const rx = c.x - p.x, rz = c.z - p.z;
@@ -743,7 +765,8 @@ function pursue(sim, p, dt) {
     const cs = Math.hypot(c.vx, c.vz);
     const away = ((c.x - p.x) * c.vx + (c.z - p.z) * c.vz) / (dist * (cs || 1));
     if (away > 0.3 && cs > p.maxSpeed * 0.8 && sim.rng.chance(dt * 4)) {
-      p.facing = Math.atan2(c.z - p.z, c.x - p.x);
+      const lead = RULES.contact ? Math.min(0.28, dist / Math.max(4, p.maxSpeed * 1.25 - cs * away)) : 0; // he lays out for where the runner will be
+      p.facing = Math.atan2(c.z + c.vz * lead - p.z, c.x + c.vx * lead - p.x);
       startMove(sim, p, 'tackle_dive');
     } else if (away < -0.5 && sim.R(p, 'hitPower') > 80 && sim.rng.chance(dt * 1.2)) {
       p.facing = Math.atan2(c.z - p.z, c.x - p.x);

@@ -913,7 +913,7 @@ export class PlayerRenderer {
     if (!official && p.anim === 'wrap' && p.wrapOn != null && sim?.players?.[p.wrapOn]) {
       // Hanging on: shoulder against the runner's hip with his head past the side of him, not through his stomach.
       const c = sim.players[p.wrapOn], dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
-      const k = Math.min(1, (p.animT || 0) / 0.15), sd = c.wrap?.off?.s < 0 ? -1 : 1, back = WRAP_BACK * k, side = WRAP_SIDE * k * sd;
+      const k = Math.min(1, (p.animT || 0) / 0.15), sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1, back = WRAP_BACK * k, side = WRAP_SIDE * k * sd;
       x += (dx / d) * back - (dz / d) * side; z += (dz / d) * back + (dx / d) * side;
     }
     if (!official && sim?.players) {

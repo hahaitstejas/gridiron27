@@ -13,6 +13,7 @@ const BIG = new Set(['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'LDT', 'RDT', 'RE', 'NT'
 const JOG = 4.2; // yd/s
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
+const STRIDES = new Set(['run', 'backpedal', 'shuffle']);
 const HUDDLE_T = 3; // N14: officials' huddle before the referee announces a foul
 const CEL_T = 3.8; // touchdown celebration (scorer + teammates, close-up camera) before the walk back
 // Dec 15 (the owner: "several different dances, spikes, not the same every time"): spikes, ball tricks and dances, picked in a
@@ -1315,7 +1316,8 @@ export class Presentation {
       // Any movement gets a stride (slow drifts used to slide in the idle pose: "floating" officials); sideways
       // movement shuffles, backward backpedals.
       const rel = sp > 0.05 ? Math.cos(Math.atan2(r.vz, r.vx) - r.facing) : 1;
-      const anim = r.sigT > 0 ? r.sig : r.bend ? 'huddle' : sp > 0.15 ? (rel < -0.3 ? 'backpedal' : rel < 0.45 ? 'shuffle' : 'run') : 'idle';
+      let anim = r.sigT > 0 ? r.sig : r.bend ? 'huddle' : sp > 0.15 ? (rel < -0.3 ? 'backpedal' : rel < 0.45 ? 'shuffle' : 'run') : 'idle';
+      if (STRIDES.has(anim) && STRIDES.has(r.anim) && r.animT < 0.4) anim = r.anim; // moving at an angle he flipped run / backpedal every few frames and a leg shot out
       if (anim !== r.anim) { r.anim = anim; r.animT = 0; }
     });
   }

@@ -1,3 +1,4 @@
+import { RULES, readHit, stepHold, updateFooting, lbs } from './contact.js';
 import { has } from '../data/traits.js';
 import { clamp } from '../core/math.js';
 import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
@@ -37,6 +38,14 @@ export function startMove(sim, p, type, dir = 0) {
  * The cut of a juke: defenders squared up in front of the runner may bite the wrong way (agility vs. their agility
  * and awareness): they stumble for a beat, which is what makes the juke beat the man instead of just moving.
  */
+/** New rules: only a man who has already committed (ai/defense.js squareUp) bites; his own lunge carries him by. */
+function biteOn(sim, p, m) {
+  for (const d of sim.players) {
+    if (d.team === p.team || d.state !== 'active' || d.engagement || d.bitT > sim.t || !(d.commitT > sim.t) || d.commitAt > sim.t - m.t + 0.03) continue;
+    if (Math.hypot(d.x - p.x, d.z - p.z) > 3.2) continue;
+    d.bitT = sim.t + 0.4; sim.emit('juked', { player: d.id, by: p.id });
+  }
+}
 function jukeDefenders(sim, p, m) {
   const td = sim.teamDir(p.team);
   const agi = sim.R(p, 'agility');
@@ -86,6 +95,7 @@ export function updateMoves(sim, dt) {
           m.sideZ = Math.abs(sz0) > 0.25 ? Math.sign(sz0) : (m.dir || 1);
         }
         const s = p.maxSpeed * (0.7 + sim.R(p, 'agility') * 0.0018);
+        if (RULES.contact && m.t < 0.2) biteOn(sim, p, m);
         if (m.t < 0.1) {
           p.desired.x = p.vx * 0.55; p.desired.z = p.vz * 0.55;
           if ((p.desired.x * td) < 0) p.desired.x = 0;
@@ -94,7 +104,7 @@ export function updateMoves(sim, dt) {
           p.desired.z = m.sideZ * s * 0.86;
           p.vx += (p.desired.x - p.vx) * Math.min(1, dt * 16);
           p.vz += (p.desired.z - p.vz) * Math.min(1, dt * 16);
-          if (!m.fooled) { m.fooled = true; jukeDefenders(sim, p, m); }
+          if (!m.fooled) { m.fooled = true; if (!RULES.contact) jukeDefenders(sim, p, m); }
         }
         // GB5: a cut toward a sideline he's already on stops short of it instead of carrying him out
         if (Math.abs(p.z) > HALF_WIDTH - 1.4 && p.vz * p.z > 0) { p.desired.z = 0; p.vz *= 0.3; }
@@ -169,6 +179,7 @@ function moveActive(p, type) {
 export function updateTackles(sim, dt) {
   if (sim.state !== 'live') return;
   if (sim.kick && !sim.kick.launched) return; // nobody gets to the punter/holder before the kick
+  if (RULES.contact) for (const p of sim.players) if (p.state === 'active') updateFooting(sim, p, dt);
   if (updateWrap(sim, dt)) return;
   if (updateTrip(sim, dt)) return;
   const c = sim.carrier();
@@ -207,6 +218,7 @@ export function updateTackles(sim, dt) {
 }
 
 export function attemptTackle(sim, d, c, air) {
+  if (RULES.contact) return contactTackle(sim, d, c, air);
   const rng = sim.rng;
   d.tackleCd = 1.0;
   noteContact(c);
@@ -340,41 +352,190 @@ export function attemptTackle(sim, d, c, air) {
     if (style === 'trip') { startTrip(sim, d, c, o); return; }
     completeTackle(sim, d, c, o);
   } else {
-    // Broken tackle.
-    if (stiff) sim.emit('stiffWin', { player: c.id, tackler: d.id }); // knockDown below sends him stumbling back
-    if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
-      d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
-      d.move = null;
-    } else if (!d.engagement && d.state === 'active' && cSpeedHit(c, d) > 4 && !sim.isHumanControlled(d) && rng.next() < 0.35
-      && startMove(sim, d, 'tackle_dive')) {
-      // A11: a whiff at speed: he lunges where the runner was and lays out past him (the dive's own move and pose).
-      // List 23 (owner clip): aimed at the runner, the lunge went straight through him; aim beside and a step behind him, on
-      // the tackler's own side, so the miss reads as a miss.
-      const cv = Math.hypot(c.vx, c.vz) || 1, ux = c.vx / cv, uz = c.vz / cv, side = ux * (d.z - c.z) - uz * (d.x - c.x) >= 0 ? 1 : -1;
-      const ax = c.x - c.vx * 0.2 - uz * side * 0.9, az = c.z - c.vz * 0.2 + ux * side * 0.9;
-      d.facing = Math.atan2(az - d.z, ax - d.x);
-      d.tackleCd = 2;
-      sim.emit('whiff', { player: d.id, carrier: c.id });
-    } else {
-      d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
-      // CC2 overrun: he plants and turns, so he can't just keep running at full speed past the runner.
-      if (cSpeedHit(c, d) > 4) { d.speedCap = 0.35; d.stumbleT = 0.4; }
-      // DB6: he carries on past the runner along the line he committed to (not left standing in front of him).
-      const ds = Math.max(2, Math.min(5, dSpeed)); d.vx = -rx * ds; d.vz = -rz * ds;
-    }
-    c.speedCap = Math.min(c.speedCap, 0.88 - 0.16 * Math.max(0, front)); // IC9: a square hit he ran through costs more speed than a glancing one
-    c.recoverAt = sim.t + 0.35;
-    // A6: a glancing arm tackle he ran through (no move of his own) knocks him off balance: he lurches away from the hit and
-    // touches the turf with a hand, then carries on (render: 'stagger'; the speed cap above is the only gameplay effect).
-    if (!brokenBy && front < 0.4 && !c.wrap && c.task?.type !== 'qb_pass' && rng.next() < 0.6) {
-      // CB6: a clumsy runner (low agility) sometimes goes down untouched; the nimble put a hand down and keep going.
-      if (sim.R(c, 'agility') < 68 && rng.next() < 0.08) { sim.emit('stumbleDown', { player: c.id }); sim.tackleCarrier(c, null, 0); return; }
-      const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz;
-      c.anim = 'stagger'; c.animT = 0; c.stag = right >= 0 ? -1 : 1; // lurches away from the tackler's side
-    }
-    c.brokeN = (c.brokeN || 0) + 1;
-    sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
+    missTackle(sim, d, c, { stiff, knockDown, brokenBy, front, rx, rz });
   }
+}
+
+/** He got through it: the tackler lands, stumbles or lays out past him; the runner loses a step. */
+function missTackle(sim, d, c, { stiff, knockDown, brokenBy, front, rx, rz }) {
+  // Broken tackle.
+  if (stiff) sim.emit('stiffWin', { player: c.id, tackler: d.id }); // knockDown below sends him stumbling back
+  if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
+    d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
+    d.move = null;
+  } else if (!d.engagement && d.state === 'active' && cSpeedHit(c, d) > 4 && !sim.isHumanControlled(d) && sim.rng.next() < 0.35
+    && startMove(sim, d, 'tackle_dive')) {
+    // A11: a whiff at speed: he lunges where the runner was and lays out past him (the dive's own move and pose).
+    // List 23 (owner clip): aimed at the runner, the lunge went straight through him; aim beside and a step behind him, on
+    // the tackler's own side, so the miss reads as a miss.
+    const cv = Math.hypot(c.vx, c.vz) || 1, ux = c.vx / cv, uz = c.vz / cv, side = ux * (d.z - c.z) - uz * (d.x - c.x) >= 0 ? 1 : -1;
+    const ax = c.x - c.vx * 0.2 - uz * side * 0.9, az = c.z - c.vz * 0.2 + ux * side * 0.9;
+    d.facing = Math.atan2(az - d.z, ax - d.x);
+    d.tackleCd = 2;
+    sim.emit('whiff', { player: d.id, carrier: c.id });
+  } else {
+    d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
+    // CC2 overrun: he plants and turns, so he can't just keep running at full speed past the runner.
+    if (cSpeedHit(c, d) > 4) { d.speedCap = 0.35; d.stumbleT = 0.4; }
+    // DB6: he carries on past the runner along the line he committed to (not left standing in front of him).
+    const ds = Math.max(2, Math.min(5, Math.hypot(d.vx, d.vz))); d.vx = -rx * ds; d.vz = -rz * ds;
+  }
+  c.speedCap = Math.min(c.speedCap, 0.88 - 0.16 * Math.max(0, front)); // IC9: a square hit he ran through costs more speed than a glancing one
+  c.recoverAt = sim.t + 0.35;
+  // A6: a glancing arm tackle he ran through (no move of his own) knocks him off balance: he lurches away from the hit and
+  // touches the turf with a hand, then carries on (render: 'stagger'; the speed cap above is the only gameplay effect).
+  if (!brokenBy && front < 0.4 && !c.wrap && c.task?.type !== 'qb_pass' && sim.rng.next() < 0.6) {
+    // CB6: a clumsy runner (low agility) sometimes goes down untouched; the nimble put a hand down and keep going.
+    if (sim.R(c, 'agility') < 68 && sim.rng.next() < 0.08) { sim.emit('stumbleDown', { player: c.id }); sim.tackleCarrier(c, null, 0); return; }
+    const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz;
+    c.anim = 'stagger'; c.animT = 0; c.stag = right >= 0 ? -1 : 1; // lurches away from the tackler's side
+  }
+  c.brokeN = (c.brokeN || 0) + 1;
+  sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
+}
+
+/** The new rules (contact.js): read the hit, take his balance, then he falls, is held, or runs out of it. */
+function contactTackle(sim, d, c, air) {
+  // A diver is judged where he gets closest, not where he takes off.
+  if (moveActive(d, 'tackle_dive') && d.move.t < 0.27) {
+    const x = d.x - c.x, z = d.z - c.z, r = Math.hypot(x, z);
+    if (r > 0.9 && x * (d.vx - c.vx) + z * (d.vz - c.vz) < 0) return;
+  }
+  d.tackleCd = 1.0;
+  noteContact(c);
+  const agi = sim.R(c, 'agility'), mv = c.move, dive = moveActive(d, 'tackle_dive'), stick = moveActive(d, 'hitstick');
+  const rx = d.x - c.x, rz = d.z - c.z, rl = Math.hypot(rx, rz) || 1, front = (Math.cos(c.facing) * rx + Math.sin(c.facing) * rz) / rl;
+  const crowd = sim.players.some((q) => q !== d && q.team === d.team && q.state === 'active' && Math.hypot(q.x - c.x, q.z - c.z) < 2);
+  const m = { air, dive, stick, low: stick && !!d.move?.low, strip: moveActive(d, 'strip'), late: !!d.move?.early, timed: !!d.move?.timed,
+    brk: d.breakdownT != null && sim.t - d.breakdownT < 0.9 };
+  if (moveActive(c, 'juke') && front > -0.1) m.juke = (d.bitT > sim.t ? 0.48 + agi * 0.007 - sim.R(d, 'agility') * 0.004 : 0.02 + agi * 0.001) * (mv.timed ? 1.1 : mv.late ? 0.7 : 1) * Math.max(0.4, 1 - 0.2 * (mv.n - 1)) * (m.brk ? 0.6 : 1);
+  if (moveActive(c, 'spin') && front > -0.4) m.spin = clamp((d.commitT > sim.t ? 0.12 : -0.08) + agi * 0.0045, 0, 0.6) * (crowd ? 0.4 : 1);
+  const stiff = moveActive(c, 'stiffarm') && front > -0.3;
+  if (stiff) m.stiff = clamp(0.36 + (sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 - sim.R(d, 'tackling') * 0.7 - 20) * 0.008 + (lbs(c) - lbs(d)) * 0.0015, 0.08, 0.7);
+  const truck = moveActive(c, 'truck') && front > 0.2;
+  if (truck) m.truck = clamp(0.75 - (sim.R(c, 'strength') - 75) * 0.006, 0.45, 0.95);
+  // The pile behind a sneak holds him up: the push's timing decides how much.
+  const sneak = c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8;
+  const h = readHit(sim, d, c, m);
+  if (sneak) h.cost *= sim.offPlay.push ? 0.25 + 0.6 * (1 - (sim.push?.quality ?? 0.5)) : 0.5;
+  if (dive && front > 0.5 && !mv && agi >= 80 && sim.rng.next() < 0.25) { h.cost = 0.02; h.grip = 0; c.hurdleT = sim.t; sim.emit('hurdle', { player: c.id, tackler: d.id }); }
+  // The man who gets the worse of it: a tackler run through hard enough by a bigger or lower runner goes over backward.
+  const over = (truck ? 1.35 : 1) * h.dvT * (0.8 + sim.R(c, 'strength') * 0.003) / (0.55 + sim.R(d, 'strength') * 0.006) > (truck ? 9 : 8.5) && front > 0.2 && lbs(c) * (truck ? 1.25 : 1) > lbs(d);
+  c.bal = (c.bal ?? 1) - h.cost;
+  const big = !m.low && !dive && (stick ? h.solid > 0.45 : h.dv > 7.8 && h.solid > 0.88);
+  const o = { bigHit: big && !m.brk, set: h.solid > 0.85 && !dive, stick, cut: m.low, front, rx: h.rx, rz: h.rz, power: h.closing / 10 + (big ? 0.6 : 0),
+    strip: m.strip || (stick && front < -0.3 && sim.isHumanControlled(d)), dive };
+  const okHold = canHold(sim, c) && !air;
+  // Nobody can be held up here (a passer, the goal line, the sideline): the same grip pulls him down on the spot or doesn't.
+  const down = c.bal <= 0 || (!okHold && !sneak && c.bal - h.grip * (c.task?.type === 'qb_pass' ? 2 : 1.15) <= 0) /* a passer with his eyes downfield isn't braced */;
+  if (down && !(over && c.bal > -0.25)) {
+    if (m.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
+    if (stiff) { sim.emit('stiffLose', { player: c.id, tackler: d.id }); c.stiffLost = sim.t; }
+    const sit = tackleSituation(sim, d, c, o), style = pickTackleStyle(sim, sit, { wrapOk: false, wrapP: 0 });
+    setTackleStyle(sim, d, c, style, sit);
+    if (style === 'trip') startTrip(sim, d, c, o); else completeTackle(sim, d, c, o);
+    return;
+  }
+  if (!over && okHold && h.grip > 0.2) {
+    c.bal = Math.max(c.bal, 0.05);
+    if (has(d, 'enforcer') && h.grip <= 0.3) sim.emit('trait', { player: d.id, trait: 'enforcer' }); // his hands made the difference
+    startHold(sim, d, c, h, o); return;
+  }
+  if (has(c, 'bruiser') && !over && h.grip > 0.1) sim.emit('trait', { player: c.id, trait: 'bruiser' });
+  c.bal = Math.max(c.bal, 0.05);
+  if (over) { d.vx = h.rx * Math.min(3, h.dvT * 0.4); d.vz = h.rz * Math.min(3, h.dvT * 0.4); if (truck) sim.emit('truck', { player: c.id, tackler: d.id }); }
+  c.vx -= h.rx * h.dv * 0.45; c.vz -= h.rz * h.dv * 0.45; // what the hit took off him; he has to run it back up
+  missTackle(sim, d, c, { stiff, knockDown: over || (stiff && h.solid < 0.75), brokenBy: mv?.type, front, rx: h.rx, rz: h.rz });
+}
+function canHold(sim, c) {
+  if (c.task?.sneak || c.slideSpot || c.smother || c.task?.type === 'qb_pass' || c.kneeling || (sim.kick && !sim.kick.launched)) return false;
+  return GOAL_X - c.x * sim.teamDir(c.team) > 1.5 && Math.abs(c.z) < HALF_WIDTH - 1.2;
+}
+
+/** A tackler gets hands on him: the first starts the hold, later ones add their own grip to it. */
+function startHold(sim, d, c, h, o) {
+  const td = sim.teamDir(c.team), fx = Math.cos(c.facing), fz = Math.sin(c.facing);
+  // The two bodies share their momentum as far as the hit was solid.
+  const k = h.solid * lbs(d) / (lbs(d) + lbs(c));
+  c.vx += (d.vx - c.vx) * k; c.vz += (d.vz - c.vz) * k;
+  const g = { d, id: d.id, grip: h.grip, off: { f: (h.rx * fx + h.rz * fz) * 0.55, s: (-h.rx * fz + h.rz * fx) * 0.55 }, o };
+  if (!c.wrap) {
+    const sp = Math.hypot(c.vx, c.vz);
+    let dx = (sp > 0.5 ? c.vx / sp : td) + td * 0.8, dz = sp > 0.5 ? c.vz / sp : 0; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    c.wrap = { by: d.id, t: 0, dur: 2, dx, dz, speed: c.vx * dx + c.vz * dz, grips: [], off: g.off, side: g.off.s, o };
+    const sit = tackleSituation(sim, d, c, o); setTackleStyle(sim, d, c, 'wrap', sit);
+    for (const q of sim.players) { // everyone close comes at once
+      if (q.team !== d.team || q === d || q.state !== 'active' || q.engagement || q.task?.type === 'pursue') continue;
+      if (Math.hypot(q.x - c.x, q.z - c.z) < 5 && !sim.isHumanControlled(q)) q.task = { type: 'pursue', at: sim.t };
+    }
+    sim.emit('wrap', { player: c.id, tackler: d.id });
+  } else {
+    d.tstyle = 'gang'; c.wrap.speed = c.vx * c.wrap.dx + c.vz * c.wrap.dz;
+    const le = sim.tackleLog?.findLast?.((q) => q.carrier === c.id && q.yac == null); if (le) le.fin = d.id;
+    sim.emit('gangPush', { player: c.id, by: d.id });
+  }
+  c.wrap.grips.push(g); c.move = null;
+  d.state = 'down'; d.downT = 9; d.wrapOn = c.id; d.anim = 'wrap'; d.animT = 0; d.move = null; d.tackleCd = 9;
+}
+
+/** Held: his legs against their hands, tick by tick. He goes down when his balance is gone and runs free when the last grip slips. */
+function updateHold(sim, c, dt) {
+  const w = c.wrap;
+  for (const p of sim.players) if (p.wrapOn != null && (p.wrapOn !== c.id || !w.grips.some((g) => g.d === p))) releaseWrapper(p);
+  const freeAll = () => { for (const g of w.grips) releaseWrapper(g.d); c.wrap = null; };
+  if (sim.state !== 'live' || c.state !== 'active') { freeAll(); return true; }
+  w.t += dt;
+  const fx = Math.cos(c.facing), fz = Math.sin(c.facing);
+  for (const g of w.grips) { // each man hangs on at his own side, eased onto it
+    const { d } = g, gx = c.x + fx * g.off.f - fz * g.off.s, gz = c.z + fz * g.off.f + fx * g.off.s, k = Math.min(1, dt * (w.t < 0.2 ? 7 : 20));
+    d.x += c.vx * dt; d.z += c.vz * dt; d.x += (gx - d.x) * k; d.z += (gz - d.z) * k; d.vx = c.vx; d.vz = c.vz; d.facing = Math.atan2(c.z - d.z, c.x - d.x);
+  }
+  // A cut or a spin peels hands off, the weakest first; the others still have him.
+  if (w.tries == null) w.tries = !sim.isHumanControlled(c) && sim.rng.chance(0.2);
+  if (w.tries && !w.spunT && w.t > 0.08) startMove(sim, c, w.grips[0].grip < 0.45 ? 'juke' : 'spin', w.side > 0 ? -1 : 1);
+  if ((c.move?.type === 'spin' || c.move?.type === 'juke') && !w.spunT) {
+    w.spunT = 1;
+    const weak = w.grips.reduce((a, g) => (g.grip < a.grip ? g : a));
+    weak.grip -= 0.03 + sim.R(c, 'agility') * 0.003 - sim.R(weak.d, 'tackling') * 0.0015;
+    w.move = c.move.type; c.move = null; c.moveCd = sim.t + 0.5; c.bal -= 0.06; // it costs him some footing too
+  }
+  const td = sim.teamDir(c.team);
+  let helpers = 0;
+  for (const q of sim.players) {
+    if (q === c || q.state !== 'active' || q.engagement) continue;
+    const ox = q.x - c.x, oz = q.z - c.z, od = Math.hypot(ox, oz);
+    if (q.team === c.team) {
+      if (od > 1.4 || (ox * w.dx + oz * w.dz) / (od || 1) > -0.2) continue;
+      if (++helpers === 1 && !w.pushBy) { w.pushBy = q.id; q.anim = 'shove'; q.animT = 0; q.vx = c.vx; q.vz = c.vz; sim.emit('wrapPush', { player: c.id, by: q.id }); }
+    } else if (od < 1.15 && !(q.tackleCd > 0) && w.grips.length < 4) {
+      const h = readHit(sim, q, c, { dive: moveActive(q, 'tackle_dive'), stick: moveActive(q, 'hitstick') });
+      q.tackleCd = 1; c.bal -= h.cost;
+      if (h.grip > 0.15) startHold(sim, q, c, h, { bigHit: false, front: h.front, rx: h.rx, rz: h.rz, power: h.closing / 10 });
+      w.last = q;
+    }
+  }
+  const want = stepHold(sim, c, w.grips, helpers, dt), hang = w.grips.reduce((a, g) => a + g.grip * lbs(g.d), 0) / lbs(c);
+  w.speed += clamp(want - w.speed, -(7 + 12 * hang) * dt, 5 * dt); // the more weight hanging on him the sooner he slows
+  const lost = w.grips.filter((g) => g.grip < 0.12);
+  w.grips = w.grips.filter((g) => g.grip >= 0.12);
+  for (const g of lost) { // he slides off and lies where he let go
+    const { d } = g; releaseWrapper(d); d.state = 'down'; d.downT = 0.9; d.anim = 'down'; d.animT = 0; d.tackleCd = 1.5;
+    if (w.grips.length) continue;
+    c.wrap = null; c.speedCap = 0.85; c.recoverAt = sim.t + 0.4; c.bal = Math.max(c.bal, 0.25); c.brokeN = (c.brokeN || 0) + 1;
+    if (has(c, 'bruiser') && !w.move) sim.emit('trait', { player: c.id, trait: 'bruiser' });
+    sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: w.move || null, slip: true });
+    return true;
+  }
+  if (c.bal <= 0 || w.t > 2.4) {
+    const main = w.grips.reduce((a, g) => (g.grip > a.grip ? g : a)), { d } = main, fin = w.grips.length > 1 ? w.grips.find((g) => g !== main).d : null;
+    const spd = w.speed;
+    freeAll();
+    for (const g of w.grips) { g.d.state = 'down'; g.d.downT = 1.2; g.d.anim = 'tackle'; g.d.animT = 0.25; }
+    completeTackle(sim, d, c, { ...w.o, bigHit: false, stick: false, secondEffort: spd * td > 0 && !fin, power: Math.max(w.o.power, fin ? 0.5 : 0.25), finisherId: fin?.id,
+      stripPf: fin ? 0.03 + clamp((sim.R(fin, 'hitPower') - 60) * 0.0008, 0, 0.03) : 0 });
+    if (fin) sim.stats.assist = fin.id;
+  }
+  return true;
 }
 
 /** The tackle lands: momentum, the pile push, a fumble roll, flags, injuries, the pile. */
@@ -546,6 +707,7 @@ function startWrap(sim, d, c, o, drive) {
 /** Per tick while a runner is wrapped: drive, keep the tackler on him, finish on a second hit or when the drive is spent. */
 export function updateWrap(sim, dt) {
   const c = sim.carrier();
+  if (c?.wrap?.grips) return updateHold(sim, c, dt);
   for (const p of sim.players) {
     if (p.wrapOn != null && (!c || c.id !== p.wrapOn || !c.wrap)) releaseWrapper(p);
     if (p.wrap && p !== c) p.wrap = null; // a lateral out of the wrap

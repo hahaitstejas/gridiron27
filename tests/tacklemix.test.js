@@ -20,7 +20,8 @@ describe('tackle mix', () => {
     }
     const share = (k) => log.filter((e) => e.style === k).length / log.length;
     expect(log.length).toBeGreaterThan(150);
-    for (const k of ['wrap', 'shoulder']) { expect(share(k)).toBeGreaterThan(0.1); expect(share(k)).toBeLessThan(0.4); }
+    expect(share('wrap')).toBeGreaterThan(0.35); expect(share('wrap')).toBeLessThan(0.7); // a hold is the normal tackle (sim/contact.js)
+    expect(share('shoulder')).toBeGreaterThan(0.04); expect(share('shoulder')).toBeLessThan(0.3);
     for (const k of ['form', 'drag', 'dive', 'trip']) expect(share(k)).toBeGreaterThan(0.02);
     // Dec 22 contact physics: teammates push wrapped runners, one-arm grips slip, set hitters lift him.
     expect(ev.wrapPush || 0).toBeGreaterThan(0);

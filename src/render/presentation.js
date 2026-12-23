@@ -81,7 +81,7 @@ export function separate(ds, help, drawn) {
       if (la && lc) { // a pile stays a pile, but two men getting up out of it come up side by side
         const ua = a.anim === 'getup', uc = c.anim === 'getup'; // the man who is getting up steps off the one who isn't
         if (!ua && !uc) continue;
-        const o = Math.min(0.006, (min - d) / 2);
+        const o = Math.min(ua && uc ? 0.006 : 0.012, min - d);
         if (ua) { a.x -= nx * o; a.z -= nz * o; } if (uc) { c.x += nx * o; c.z += nz * o; } continue;
       }
       const o = Math.min(0.025, min - d), ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him

@@ -47,9 +47,9 @@ export const OUT_T = 0.35; // blend back to the animation over this long when he
 function shapeOf(b, s) {
   const B = BIND, cap = (len, r) => R.ColliderDesc.capsule(Math.max(0.01, len / 2 - r) * s, r * s);
   switch (b) {
-    case BONE.hips: return [R.ColliderDesc.cuboid(0.16 * s, 0.1 * s, 0.12 * s), [0, -0.02, 0]];
-    case BONE.chest: return [R.ColliderDesc.cuboid(B.shX * 0.8 * s, B.shY * 0.45 * s, 0.13 * s), [0, B.shY * 0.55, 0]];
-    case BONE.head: return [R.ColliderDesc.ball(0.15 * s), [0, 0.12 + (B.helmY || 0), 0.02 + (B.helmZ || 0)]];
+    case BONE.hips: return [R.ColliderDesc.cuboid(0.16 * s, 0.13 * s, 0.13 * s), [0, 0.02, 0]];
+    case BONE.chest: return [R.ColliderDesc.cuboid(B.shX * 0.8 * s, B.shY * 0.5 * s, 0.15 * s), [0, B.shY * 0.5, 0]];
+    case BONE.head: return [R.ColliderDesc.capsule(0.06 * s, 0.145 * s), [0, 0.08 + (B.helmY || 0), 0.02 + (B.helmZ || 0)]] /* helmet and neck */;
     case BONE.shL: case BONE.shR: return [cap(B.upper, 0.065), [0, -B.upper / 2, 0]];
     case BONE.elL: case BONE.elR: return [cap(B.fore + 0.05, 0.055), [0, -(B.fore + 0.05) / 2, 0]];
     case BONE.hipL: case BONE.hipR: return [cap(B.thigh, 0.085), [0, -B.thigh / 2, (B.kneeZ ?? 0) / 2]];

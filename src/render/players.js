@@ -2610,7 +2610,7 @@ function groundFeet(pose, p, sole) {
   else if (GROUND_PULL.has(p.anim) && ground < 0.08) pose.rootY -= ground;
 }
 
-const WRAP_BACK = 0.22, WRAP_SIDE = 0.3; // yd a hanging-on tackler is drawn back from / to the side of the runner
+const WRAP_BACK = 0.24, WRAP_SIDE = 0.4; // yd a hanging-on tackler is drawn back from / to the side of the runner
 export let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 export let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
 function presnapHands(pose, p, sim, time) {

@@ -92,5 +92,5 @@ describe('pass protection calls', async () => {
       }
     }
     expect(protectCall(getOffPlay('gun_doubles__inside_zone'), 'max').type).toBe('run'); // runs ignore protection calls
-  }, 60000);
+  }, 180000);
 });

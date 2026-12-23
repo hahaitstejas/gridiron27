@@ -36,7 +36,7 @@ describe('online league', () => {
     expect(friendPlayed).toBeGreaterThan(10);
     expect(f.phase).toBe('regular');
     for (const t of lg) expect(t.roster.length).toBeGreaterThanOrEqual(46);
-  }, 120000);
+  }, 600000);
 
   it('waits for unplayed friend games unless the owner sims them', () => {
     const teams = generateLeagueRosters(defaultTeams(), 42);

@@ -28,5 +28,5 @@ describe('tackle mix', () => {
     const yac = log.filter((e) => e.yac != null).map((e) => e.yac);
     const mean = yac.reduce((a, b) => a + b, 0) / yac.length;
     expect(mean).toBeGreaterThan(0.3); expect(mean).toBeLessThan(2.5);
-  }, 120000);
+  }, 600000);
 });

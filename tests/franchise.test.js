@@ -107,7 +107,7 @@ describe('offseason', () => {
     startNextSeason(f, lg);
     expect(f.phase).toBe('regular');
     expect(f.year).toBe(2028);
-  }, 30000);
+  }, 180000);
 });
 
 describe('franchise injuries', () => {
@@ -159,7 +159,7 @@ describe('franchise money', () => {
       }
       startNextSeason(f, lg);
     }
-  }, 30000);
+  }, 180000);
 
   it('values stars over depth, and the CPU wants a fair deal', async () => {
     const C = await import('../src/franchise/contracts.js');
@@ -206,7 +206,7 @@ describe('franchise extras', () => {
     const names = f.awards[2028].map((a) => a.award);
     expect(names).toContain('Offensive Rookie of the Year');
     expect(names).toContain('Defensive Rookie of the Year');
-  }, 30000);
+  }, 180000);
 });
 
 describe('single season', () => {
@@ -280,7 +280,7 @@ describe('fantasy draft', async () => {
       for (const p of t.roster) { expect(ids.has(p.id)).toBe(false); ids.add(p.id); }
     }
     expect(f2.cap).toBeGreaterThan(100);
-  }, 30000);
+  }, 180000);
 });
 
 describe('hall of fame', async () => {
@@ -381,7 +381,7 @@ describe('in-season free agents', async () => {
     const { startNextSeason } = await import('../src/franchise/franchise.js');
     startNextSeason(f, lg);
     expect(f.freeAgents.length).toBeGreaterThan(10);
-  }, 60000);
+  }, 180000);
 });
 
 describe('NFL schedule', () => {

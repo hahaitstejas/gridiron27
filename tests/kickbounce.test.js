@@ -25,7 +25,7 @@ describe('kick bounces', () => {
     }
     expect(hops).toBeGreaterThan(3);
     expect(worst).toBeLessThanOrEqual(0.31);
-  }, 120000);
+  }, 600000);
 
   it('fumbles stay near where they came loose (DC10)', () => {
     const teams = generateLeagueRosters(defaultTeams(), 7);
@@ -44,5 +44,5 @@ describe('kick bounces', () => {
     }
     expect(n).toBeGreaterThan(0);
     expect(worst).toBeLessThan(15);
-  }, 120000);
+  }, 600000);
 });

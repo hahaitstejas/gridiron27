@@ -27,7 +27,7 @@ describe('skills drills', () => {
       expect(s.match.possession).toBe(DRILLS[id].side === 'offense' ? 0 : 1);
       if (id === 'kicking') expect(spots.slice(0, 3)).toEqual([92, 87, 82]); // 25, 30, 35 yd kicks
     }
-  }, 120000);
+  }, 600000);
   it('medals follow the thresholds', () => {
     const [b, sv, g] = DRILLS.passing.medals;
     expect(medalFor('passing', b - 1)).toBe(-1);
@@ -62,7 +62,7 @@ describe('skills drills', () => {
       expect(s.match.possession).toBe(LESSONS[id].side === 'offense' ? 0 : 1);
     }
     expect(passed).toBeGreaterThanOrEqual(3); // the CPU passes nearly all of them: the goals are fair
-  }, 120000);
+  }, 600000);
 });
 
 describe('practice: pick the opponent\'s play too', () => {

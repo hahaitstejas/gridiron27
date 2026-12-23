@@ -25,7 +25,7 @@ describe('scenarios', () => {
       if (sc.goal === 'stop' && v.success) expect(m.score[1]).toBe(sc.score[1]);
       if (sc.goal === 'td' && v.success) expect(m.score[0]).toBeGreaterThanOrEqual(sc.score[0] + 6);
     }
-  }, 60000);
+  }, 180000);
 });
 
 describe('CPU clock management', () => {

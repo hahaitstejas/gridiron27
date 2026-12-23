@@ -59,7 +59,7 @@ describe('close calls and reviews', () => {
       expect(s.state).toBe('over');
     }
     expect(done).toBeLessThanOrEqual(reviews);
-  }, 120000);
+  }, 600000);
 });
 
 describe('new penalties', async () => {

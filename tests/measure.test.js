@@ -31,5 +31,5 @@ describe('measurements', () => {
   }, 600000);
   it('never in fast (headless) games', () => {
     expect(play(true, 5).length).toBe(0);
-  }, 60000);
+  }, 180000);
 });

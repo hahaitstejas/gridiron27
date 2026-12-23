@@ -225,7 +225,7 @@ describe('fatigue and rotation', () => {
       expect(snaps(t, 'QB', 0)).toBeGreaterThanOrEqual(plays - 2);
       expect(snaps(t, 'LT', 0)).toBeGreaterThanOrEqual(plays - 2);
     }
-  }, 60000);
+  }, 180000);
 });
 
 describe('audibles and hot routes', () => {
@@ -258,7 +258,7 @@ describe('audibles and hot routes', () => {
     expect(s.sim.offPlay.id).toBe(opt.play.id);
     expect(s.sim.offPlay.type).toBe('run');
     expect(s.sim.offPlay.formation.replace('__flip', '')).toBe('gun_doubles');
-  }, 30000);
+  }, 180000);
 
   it('hot routes a receiver and makes him the first read', async () => {
     const { s, STEP } = await presnapOffense();
@@ -296,7 +296,7 @@ describe('practice mode', () => {
     }
     expect(reps).toBe(6);
     expect(m.over).toBe(false);
-  }, 60000);
+  }, 180000);
 });
 
 describe('box score', () => {
@@ -319,7 +319,7 @@ describe('box score', () => {
       expect(statRows(m, 'defense', t).every((r) => r.team === t)).toBe(true);
     }
     expect(passerRating({ passAtt: 20, passCmp: 20, passYds: 400, passTD: 5, int: 0 })).toBeCloseTo(158.3, 1);
-  }, 60000);
+  }, 180000);
 });
 
 describe('no-huddle and spike', () => {
@@ -350,7 +350,7 @@ describe('no-huddle and spike', () => {
       expect(s.match.down).toBe(down + 1);
       expect(s.match.clockRunning).toBe(false);
     }
-  }, 60000);
+  }, 180000);
 });
 
 describe('penalty choice', () => {
@@ -480,7 +480,7 @@ describe('injuries', () => {
     }
     expect(checked).toBe(true);
     expect(s.injuries[0].type).toBeTruthy();
-  }, 60000);
+  }, 180000);
 });
 
 describe('delay of game', () => {

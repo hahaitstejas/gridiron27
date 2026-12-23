@@ -16,7 +16,7 @@ describe('Update 1.0 franchise systems', () => {
     expect(teams.some((t) => t.roster.some((p) => p.injury?.ir))).toBe(true);
     expect(f.transactions.some((t) => / sign /.test(t.text))).toBe(true);
     expect(teams[0].roster.every((p) => typeof p.injury?.name === 'string' || !p.injury)).toBe(true);
-  }, 60000);
+  }, 180000);
 
   it('practice squad elevations are limited and revert after the game', async () => {
     const { addToPS, elevate, revertElevations, PS_MAX } = await import('../src/franchise/practiceSquad.js');

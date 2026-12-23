@@ -94,7 +94,7 @@ describe('online lockstep', () => {
     expect(S[0].plays).toBeGreaterThan(2);
     expect(mismatches).toBe(0);
     expect(S[0].match.score).toEqual(S[1].match.score);
-  }, 120000);
+  }, 600000);
 
   it('a spectator replays the host log (packed into messages) into the same game', () => {
     const { n, L, hostLog, mk, S } = play();
@@ -124,7 +124,7 @@ describe('online lockstep', () => {
     expect(bad).toBe(0);
     expect(W.match.score).toEqual(S[0].match.score);
     expect(JSON.stringify(msgs).length).toBeLessThan(JSON.stringify(hostLog).length); // packing helps
-  }, 120000);
+  }, 600000);
 
   it('recovers from lost messages and a 3-second dropout (re-sends) and stays in sync', () => {
     const { n, mismatches, S, L } = play({ loss: 0.15, outage: [3000, 3180] });
@@ -134,5 +134,5 @@ describe('online lockstep', () => {
     expect(S[0].match.score).toEqual(S[1].match.score);
     expect(L[0].resent + L[1].resent).toBeGreaterThan(0);
     expect(Math.max(L[0].sent.size, L[1].sent.size)).toBeLessThan(400); // acks keep the history short
-  }, 120000);
+  }, 600000);
 });

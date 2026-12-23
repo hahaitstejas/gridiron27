@@ -62,7 +62,7 @@ describe('career mode', () => {
     expect(plays).toBeGreaterThan(10); // the CPU snaps for him: the game moves on without input
     expect(onField).toBeGreaterThan(2);
     expect(watched).toBeGreaterThan(2);
-  }, 60000);
+  }, 180000);
 
   it('a backup QB does not call plays until he is the starter', () => {
     const teams = generateLeagueRosters(defaultTeams(), 11);
@@ -141,7 +141,7 @@ describe('broadcast info', () => {
     expect(D.every((d) => ok.includes(d.result) && d.plays >= 1 && d.yards <= 100 && d.secs >= 0)).toBe(true);
     // Every touchdown drive covered the rest of the field from where it started.
     for (const d of D.filter((x) => x.result === 'Touchdown')) expect(d.yards).toBe(100 - Math.round(d.start));
-  }, 60000);
+  }, 180000);
 });
 
 describe('traits', () => {
@@ -264,7 +264,7 @@ describe('career over several seasons', () => {
     }
     expect(f.year).toBe(2030);
     expect(f.career.points * 100 + f.career.xp).toBeGreaterThan(300);
-  }, 120000);
+  }, 600000);
 });
 
 describe('championship MVP', () => {

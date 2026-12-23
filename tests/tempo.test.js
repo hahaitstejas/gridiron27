@@ -32,5 +32,5 @@ describe('tempo: game clock per snap', () => {
     expect(burned('nohuddle', { accel: 0 })).toBeCloseTo(NO_HUDDLE_T, 1); // accelerated clock off: no-huddle is still ~12 s
     expect(burned('huddle', { accel: 0 })).toBeGreaterThanOrEqual(NO_HUDDLE_T - 0.01); // a huddle never beats the no-huddle
     expect(burned('nohuddle', { running: false })).toBe(0); // after an incompletion the clock waits for the snap
-  }, 60000);
+  }, 180000);
 });

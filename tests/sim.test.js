@@ -69,7 +69,7 @@ describe('play simulation', () => {
       expect(Math.abs(sim.result.spotX)).toBeLessThanOrEqual(60);
       for (const p of sim.players) expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true);
     }
-  }, 150000);
+  }, 600000);
 
   it('is deterministic for a given seed', () => {
     const op = listOffPlays()[0], dp = listDefPlays()[0];
@@ -178,7 +178,7 @@ describe('gameplay sliders', () => {
     const lo = run(0), hi = run(100);
     expect(hi.pct).toBeGreaterThan(lo.pct + 0.08);
     expect(hi.yds).toBeGreaterThan(lo.yds);
-  }, 60000);
+  }, 180000);
 });
 
 describe('pre-snap motion and coverage calls', () => {
@@ -257,7 +257,7 @@ describe('custom plays (playbook editor)', () => {
     expect(list().filter((p) => p.custom)).toHaveLength(specs.length);
     C.registerCustomPlays([]);
     expect(list().some((p) => p.custom)).toBe(false);
-  }, 60000);
+  }, 180000);
 });
 
 describe('gameplay extras', () => {

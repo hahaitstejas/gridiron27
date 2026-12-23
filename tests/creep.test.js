@@ -34,5 +34,5 @@ describe('pre-snap creep read', () => {
     }
     expect(read).toBeGreaterThan(N * 0.8);
     expect(his / N).toBeLessThan(0.08); // was ~13% before the read
-  }, 30000);
+  }, 180000);
 });

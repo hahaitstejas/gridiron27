@@ -156,7 +156,7 @@ export function defenseArt(play, w = 210, h = 120, dark = false, pressure = fals
   for (const p of f.players) {
     const [x, y] = P(p.at[0], p.at[1]);
     const a = assign[p.s] || '';
-    g.globalAlpha = pressure && !(a === 'rush' || a === 'blitz') ? 0.22 : 1;
+    g.globalAlpha = pressure && !(a === 'rush' || a === 'blitz' || a === 'contain') ? 0.22 : 1;
     if (a.startsWith('zone:')) {
       const z = ZONES[a.slice(5)];
       if (z) {
@@ -169,6 +169,9 @@ export function defenseArt(play, w = 210, h = 120, dark = false, pressure = fals
       const tip = P(Math.min(-3, p.at[0] - 5), p.at[1] * 0.5);
       if (pressure) arrow(g, [[x, y], tip], a === 'blitz' ? '#ff2a2a' : '#ff5a5a', false, true, a === 'blitz' ? 5 : 4);
       else arrow(g, [[x, y], tip], a === 'blitz' ? '#ff3b3b' : '#ff9b9b');
+    } else if (a === 'contain') { // around the edge, then in on the quarterback
+      const out = p.at[1] + (p.at[1] < 0 ? -2.5 : 2.5);
+      arrow(g, [[x, y], P(-1.5, out), P(-4.5, out * 0.7)], '#a45cff', false, true, pressure ? 4 : 2);
     } else if (a.startsWith('man:')) {
       const rule = a.slice(4);
       const lat = { L1: -18, L2: -9, L3: -5, R1: 18, R2: 9, R3: 5, RB: -1.5, TE: 3.9 }[rule] ?? 0;

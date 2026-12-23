@@ -333,7 +333,7 @@ function defEditor(ctx, spec, index, focus = 0) {
   for (const p of getDefFormation(spec.formation).players) option(`${p.s} (${p.p})`, jobs, () => spec.assign[p.s], (v) => { spec.assign[p.s] = v; }, jobName);
   spec.rev = (spec.rev || 0) + 1;
   const play = buildDefPlay(spec);
-  const rushers = Object.values(play.assign).filter((a) => a === 'rush' || a === 'blitz').length;
+  const rushers = Object.values(play.assign).filter((a) => a === 'rush' || a === 'blitz' || a === 'contain').length;
   const save = el('div.start-btn', { text: 'Save defense' });
   save.activate = () => {
     const specs = loadDefSpecs();

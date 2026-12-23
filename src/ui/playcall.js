@@ -364,7 +364,7 @@ export function shellName(p) {
 }
 export function defenseGroups(plays) {
   const pool = plays.filter((p) => !p.custom);
-  const rushers = (p) => Object.values(p.assign || {}).filter((a) => a === 'rush' || a === 'blitz').length;
+  const rushers = (p) => Object.values(p.assign || {}).filter((a) => a === 'rush' || a === 'blitz' || a === 'contain').length;
   const type = (p) => (rushers(p) >= 5 || p.blitz) ? (p.coverage === 'man' ? 'Man Blitz' : 'Zone Blitz') : p.coverage === 'man' ? 'Man' : 'Zone';
   const out = [];
   for (const name of ['Zone', 'Man', 'Zone Blitz', 'Man Blitz']) {

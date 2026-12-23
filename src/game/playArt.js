@@ -8,7 +8,7 @@ import { matchMan } from '../ai/defense.js';
 
 // Receiver colors follow their button icons.
 export const ART_COLORS = { A: '#3ddc5a', B: '#ff4a4a', X: '#3d8bff', Y: '#ffd23d', RB: '#e6e6e6', run: '#ff6a3d', block: '#c9d2e0',
-  deepZone: '#3f6cff', zone: '#9be33c', flat: '#2fd3c4', man: '#c08cff', rush: '#ff7d62', blitz: '#ff3b3b', spy: '#ff9df5', motion: '#7fd8ff' };
+  deepZone: '#3f6cff', zone: '#9be33c', flat: '#2fd3c4', man: '#c08cff', rush: '#ff7d62', blitz: '#ff3b3b', spy: '#ff9df5', contain: '#a45cff', motion: '#7fd8ff' };
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 const TAIL = 7; // yards a "keep running" route is drawn past its last break
 
@@ -106,6 +106,9 @@ function defenseArt(sim, out) {
       const dx = qbAt.x - d.x, dz = qbAt.z - d.z, l = Math.hypot(dx, dz) || 1;
       const reach = Math.min(l - 0.5, a === 'blitz' ? l : 2.6);
       out.lines.push({ pts: [from, { x: d.x + (dx / l) * reach, z: d.z + (dz / l) * reach }], color: a === 'blitz' ? ART_COLORS.blitz : ART_COLORS.rush, head: a === 'blitz', bigHead: a === 'blitz', width: a === 'blitz' ? 0.34 : 0.17 });
+    } else if (a === 'contain') { // around the edge, then in on the quarterback
+      const l = sim.toLocal(d.x, d.z), side = l.lat < sim.toLocal(qbAt.x, qbAt.z).lat ? -1 : 1;
+      out.lines.push({ pts: [from, sim.toWorld(-1.5, l.lat + side * 2), sim.toWorld(-4, l.lat + side * 0.5)], color: ART_COLORS.contain, head: true, width: 0.24 });
     } else if (a === 'spy') {
       out.lines.push({ pts: [from, sim.toWorld(3, sim.toLocal(qbAt.x, qbAt.z).lat)], color: ART_COLORS.spy, dashed: true, head: true, width: 0.22 });
     }

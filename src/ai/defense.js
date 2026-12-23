@@ -8,7 +8,8 @@ const DEF_TASKS = new Set(['rush', 'man', 'zone', 'spy', 'pursue', 'ball', 'brac
 
 /**
  * Match man defenders to receivers. Rules in the play (man:L1, man:RB, ...) are hints; anyone
- * whose hint doesn't resolve sensibly is matched to the nearest uncovered receiver by alignment.
+ * whose hint doesn't resolve sensibly is matched to the nearest uncovered receiver by alignment. Two men the call gives
+ * the same receiver double him, once nobody else is left open (the second one in the map is the man over the top).
  * Returns Map(defenderId -> receiver).
  */
 export function matchMan(sim) {
@@ -25,7 +26,12 @@ export function matchMan(sim) {
   const lat = (p) => sim.toLocal(p.x, p.z).lat;
   const out = new Map();
   const covered = new Set();
-  const manDefs = sim.defense().filter((d) => (assign[d.slot] || '').startsWith('man:'));
+  // Safeties last: in a double the corner / nickel is the man underneath.
+  const manDefs = sim.defense().filter((d) => (assign[d.slot] || '').startsWith('man:')).sort((a, b) => SAFETIES.has(a.slot) - SAFETIES.has(b.slot));
+  const doubler = (d) => {
+    const r = pick(assign[d.slot].slice(4));
+    return !!r && manDefs.some((o) => o !== d && assign[o.slot] === assign[d.slot] && out.get(o.id) === r);
+  };
   const pending = [];
   for (const d of manDefs) {
     const r = pick(assign[d.slot].slice(4));
@@ -42,6 +48,7 @@ export function matchMan(sim) {
     let cost = Math.abs(lat(r) - (d.at ? d.at[1] : lat(d)));
     if (isDB(d) && back) cost += 6;
     if (!isDB(d) && !back) cost += 6;
+    if (doubler(d)) cost += 100; // he only leaves the double when nobody else can take the open man
     pairs.push({ d, r, cost });
   }
   pairs.sort((a, b) => a.cost - b.cost);
@@ -50,8 +57,12 @@ export function matchMan(sim) {
     if (done.has(d.id) || covered.has(r.id)) continue;
     out.set(d.id, r); covered.add(r.id); done.add(d.id);
   }
+  for (const d of pending) if (!done.has(d.id) && doubler(d)) out.set(d.id, pick(assign[d.slot].slice(4)));
   return out;
 }
+
+/** Is he the second man on his receiver (over the top of a double)? */
+export const overTop = (man, d) => man.has(d.id) && [...man].find(([, r]) => r === man.get(d.id))[0] !== d.id;
 
 const CB_SLOTS = new Set(['LCB', 'RCB', 'NB', 'DB', 'DC']);
 
@@ -77,7 +88,8 @@ export function alignMan(sim, walk = 0) {
     const back = rl.down < -2.5;
     const isCB = CB_SLOTS.has(d.slot);
     let depth, shade;
-    if (back) { depth = Math.max(4, d.at[0]); shade = 0; }
+    if (overTop(m, d)) { depth = Math.max(10, d.at[0]); shade = -2; }
+    else if (back) { depth = Math.max(4, d.at[0]); shade = 0; }
     else if (isCB) { depth = cbDepth(sim, Math.abs(rl.lat) > 10 ? 6 : 5); shade = Math.abs(rl.lat) > 10 ? 0.8 : -0.8; }
     else { depth = 4.5; shade = -0.8; }
     const latOut = rl.lat + Math.sign(rl.lat || 1) * shade;
@@ -270,7 +282,8 @@ export function assignDefense(sim) {
     else if (a.startsWith('fakeman:')) d.task = { type: 'man', target: +a.slice(8), cushion: 1.5 };
     else if (a.startsWith('man:')) {
       const r = man.get(d.id);
-      if (r) d.task = { type: 'man', target: r.id, cushion: Math.max(1, Math.min(7, Math.abs(sim.toLocal(d.x, d.z).down - sim.toLocal(r.x, r.z).down))) };
+      if (r && overTop(man, d)) d.task = { type: 'bracket', target: r.id, over: true };
+      else if (r) d.task = { type: 'man', target: r.id, cushion: Math.max(1, Math.min(7, Math.abs(sim.toLocal(d.x, d.z).down - sim.toLocal(r.x, r.z).down))) };
       else d.task = { type: 'zone', zone: sim.toLocal(d.x, d.z).lat < 0 ? 'hook_l' : 'hook_r' };
     } else if (a.startsWith('zone:')) d.task = { type: 'zone', zone: a.slice(5) };
     else if (a === 'spy') d.task = { type: 'spy' };

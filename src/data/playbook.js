@@ -25,7 +25,9 @@ export const getDefFormation = (id) => defFormations[id];
 export const listOffPlays = (all = false) => (all ? offPlays : offPlays.filter(isScrimmagePlay));
 export const listDefPlays = (all = false) => (all ? defPlays : defPlays.filter(isScrimmagePlay));
 export const getOffPlay = (id) => offPlays.find((p) => p.id === id);
-export const getDefPlay = (id) => defPlays.find((p) => p.id === id);
+/** The id a defense goes by today: removed copies (saved stars / audibles, older versions online) point to the play that stayed. */
+export const defPlayId = (id) => (Object.hasOwn(defenseJson.aliases, id) ? defenseJson.aliases[id] : id);
+export const getDefPlay = (id) => defPlays.find((p) => p.id === defPlayId(id));
 
 /** Register additional plays/formations at runtime (used by playbook packs). */
 export function registerPlaybook({ formations = {}, offense = [], defense = [] }) {

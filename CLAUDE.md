@@ -285,6 +285,9 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   kickoff-meter picture: `J` / `jPt` over an arc-length table `JLUT`: a fat band with a dark outline, a short flat run, a quarter-ellipse sweep
   into a short upright end with a thin red cap, navy -> blue -> teal; a white start line, the accuracy notch = a dark gap with white
   triangles and a blue glow, the needle a white line with a pointer and the power number outside and the green A button inside).
+  Landing spot (Dec 23, `kickSpot` in kicking.js): on punts and kickoffs the stick moves a spot anywhere the kicker's leg reaches (D-pad on punts
+  puts it at the normal / coffin / pooch place), kickAim.js draws a ring and a pin, the hint names the yard line. Full power + accuracy on the
+  line lands it there (he plays the wind); less power is short, a miss is wide. `launchKick(..., { to })`; the CPU has no `to`. tests/kickSpot.test.js.
   `METER` riseTime 0.6 s up, fallSpeed 2.03 = 0.6 s from the top back to the end (the owner's full-screen clip; less when power is set early). A fixed white line with "100" (`.km-100`, `.km-ptr`) sits ~9% of the bar below the tip like the reference: where to set full power; past it the bar runs on to `METER.top` 1.116 (still full power, launchKick clamps to 1).
   Red cap = overkick (Dec 16, the owner): power set at `METER.red` 1.084+ (or left to run out) sets `meter.over`; launchKick then shanks it:
   a kickoff flies out of bounds (ball at the 40), a punt goes 45-60% power and 17-31 deg off line, a field goal is aimed 2-5 yds outside an upright. tests/overkick.test.js.
@@ -498,13 +501,19 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   (`fade: true`); rushers get short salmon lines with no head (blitzers red with a head). Zone names (`#zonelabels`) are big two-line
   condensed white letters. The RT camera (`art`) is only a little above the broadcast angle (17.5 back, 9.6 up, looking 5 ahead, 62 deg: all 22 players and a deep back in view; it was 24 / 34). Check:
   a scratchpad script that builds `playArt(sim, team)` at the line, swaps in a zone call and stubs `playArt.update` / `hud.zoneLabels`.
+- Play art, third pass (Dec 23, the owner's pictures): the field and the play-call card share colors and lengths: routes gold, first read / ball
+  carrier red (`ART_COLORS.route` / `.first`), a "keep running" route goes `ROUTE_TAIL` 12 yds past its last break (data/routes.js). Defense: DEEP
+  ZONE blue, HOOK CURL lime, CURL FLAT purple, FLAT teal, solid bars, red rush arrows; only your own man is named there. `userArt(sim, man)`: the
+  job of the defender you play (a line to his man, his zone, his rush) is drawn without RT, before the snap and until the ball is out (`live`:
+  rebuilt every frame). Player tags = last name in white capitals under the feet, no box. tests/userDefender.test.js.
+- The defender you play never moves by himself (Dec 23, human.js): no stick = he stops; LB held = the AI plays him. Kick returners still track the ball.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,
   gamepad button 17) calls a timeout between plays; the pause menu has Call Timeout too.
-  Clock per snap (Dec 2026, session.js `runoffBudget`, only while the clock runs): a human no-huddle burns `NO_HUDDLE_T` 12 game s
-  from the play call to the snap, a spike `SPIKE_T` 6 (`hurry = 'spike'`), a huddle 40 - the accelerated clock but never under 12
-  (`HUDDLE_2MIN_T` 22 in the two-minute drill, where the accelerated clock is suspended); real time past that counts too. CPU hurry-up
-  10-15 s, CPU spike 5-7. No-huddle line-ups skip the clap and run (presentation.js `noHuddle`). tests/tempo.test.js.
+  Clock per snap (session.js): a huddle burns 40 - the accelerated clock, never under `NO_HUDDLE_T` 12. A human no-huddle or spike has no extra
+  runoff: the clock runs in real time while the men line up, and `noHuddleSet(last, sim)` says how long that takes (each man from where he ended
+  up: distance / a jog from his speed and energy, + 0.9 s if he is on the ground; 4.5-11 s). `session.lineupT` is that time; presentation.js
+  `lineup` runs them over it. CPU no-huddle 10-15 s, CPU spike 5-7. tests/tempo.test.js.
   How it shows (Dec 15, the owner: "accelerated clock doesn't look like it's working"): a human offense's play call runs in real
   time; reaching the line takes the rest of the budget at once less the line-up (`realtimePresnap`), so the play clock reads the setting
   (:20) when the team is set, then counts 1:1 to the snap (it used to run 4x / 2.5x and dump the leftover ~15-20 s at the snap).
@@ -1621,6 +1630,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   (`jukeDefenders` can make the man in front stumble). Hit stick: more whiffs, more fumbles. Tush Push play with a timing
   bar (`sim.push`; UPDATE 5.2, the user's reference video: for a human the red-yellow-green-yellow-red bar floats over the line BEFORE
   the snap, the needle sweeps (`sim.pushPre`, session.js) and the A press that snaps the ball is the timing, `pushAtSnap()`). Catch: A secure / X run after / Y aggressive.
+- Minor injury (Dec 23): the human is asked right away (INJURY REPORT card: A Keep at a raised risk, X Substitute the shown backup, who gives the spot
+  back after 6 plays; `inj.ask`, `inj.backup`).
 - In-game injuries are "questionable to return" or "out"; the human decides on a return (session state `injury`, risk from
   `franchise/health.js`), the diagnosis shows after the game (post-game Injuries panel).
 - Menus: no outlines anywhere; Team Select is driven by `screens.custom` with both controllers (each pad moves its own

@@ -102,6 +102,13 @@ tackler is drawn `WRAP_BACK` / `WRAP_SIDE` off the runner so his head isn't in h
 men in the hit (the parked men used to take them all, so older film numbers measured no physics). Still open: short neck spikes on
 landing, and the overlap at first contact, which comes from the standing animations.
 
+### Uniform (Dec 22, body.js, new body = `vPart < -0.5`)
+Painted by bind-pose position, not by normals (those gave wavy edges): pants stripe (`vBindZ` around the leg's outer line), belt (top band of
+the pants: near black, or the team's stripe color on dark pants; loops in the pants color), two sleeve bands above the cuff, two-color
+socks. Numbers are bigger (`decal_patch` sizes in export_game_body.py). The exporter smooths the armpit cloth's shape and weights
+(`PIT_SMOOTH`), and region 0 falls back to the drawn surface's direction where the stored normal disagrees. Pose wrinkles are half as
+strong, stains lighter and late in dry games. Still open: slight fraying behind the sleeve at a full throw. Close views: pose-live `armpit` / `armpitB`.
+
 ### Light on the players and the stands (Dec 22)
 The owner's day games looked like night. renderer.js patches two shared shader chunks: `opaque_fragment` adds back what the Neutral tone
 mapping takes from dark colors, `lights_fragment_begin` gives 2.4x the sky light. The turf opts out (`fieldMat.defines.RAW_DARKS`): its

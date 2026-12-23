@@ -308,3 +308,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 22: GitHub cleanup (owner): 493 -> ~320 files, 144 -> 52 MB; old plans, renders, unused art and tools, commentary and score-banner code gone; README updated.
 - Dec 22: brighter players, stands and shade in every weather (the lit turf unchanged); saves load the newer copy; tests run before a release.
 - Dec 22: solid falls: bodies collide and stack, joint limits, real weights, hands hold on; the tackler no longer jumps behind the runner after a wrap. Lab (12 hits): median overlap 0.12-0.24 -> 0.04-0.11 yd, worst neck 60-117 deg past its limit -> mostly under 35 (one 109 spike); live falls upside down 1 in 4 -> 4 of 87.
+- Dec 22: uniform: real belt with loops, straight pants stripe, sleeve bands, two-color socks, bigger numbers, armpit cloth no longer tears, calmer wrinkles and stains. README screenshots.

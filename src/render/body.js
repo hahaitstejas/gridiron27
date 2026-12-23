@@ -204,7 +204,7 @@ export function buildBodyGeometry() {
 const VERT_HEAD = /* glsl */`
 uniform sampler2D boneTex;
 varying vec3 vAOP;
-varying float vBindX;
+varying float vBindX; varying float vBindZ;
 attribute vec4 aIdx;
 attribute vec4 aWt;
 attribute float aRegion;
@@ -372,7 +372,7 @@ function patchVertex(sh, normals = true, rowOff = null, shell = null) {
   sh.uniforms.uRowOff = rowOff || { value: 0 };
   let v = VERT_HEAD + 'mat4 gSk;\n' + sh.vertexShader;
   if (normals) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\ngSk = skinMat();\nobjectNormal = normalize(mat3(gSk) * bareNeckN(position, objectNormal));');
-  v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${normals ? '' : 'gSk = skinMat();'}\ntransformed = (gSk * vec4(buildPos(position, normal), 1.0)).xyz;\nvInst = float(gl_InstanceID + uRowOff); vRegion = aRegion; vBody = aBody; vPart = aPart; vBindY = position.y;${normals ? ' vBindN = normal; vBindX = position.x; vAOP = (modelMatrix * vec4(transformed, 1.0)).xyz;' : ''}`);
+  v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${normals ? '' : 'gSk = skinMat();'}\ntransformed = (gSk * vec4(buildPos(position, normal), 1.0)).xyz;\nvInst = float(gl_InstanceID + uRowOff); vRegion = aRegion; vBody = aBody; vPart = aPart; vBindY = position.y;${normals ? ' vBindN = normal; vBindX = position.x; vBindZ = position.z; vAOP = (modelMatrix * vec4(transformed, 1.0)).xyz;' : ''}`);
   sh.vertexShader = v;
 }
 
@@ -395,7 +395,7 @@ export function bodyMaterial(envMap, fabric, rowOff = { value: 0 }, opts = {}) {
     sh.uniforms.uRegY = BODY_UNIFORMS.regionY; sh.uniforms.uElbowY = BODY_UNIFORMS.elbowY; sh.uniforms.uShoeY = BODY_UNIFORMS.shoeY; sh.uniforms.uCollarY = BODY_UNIFORMS.collarY; sh.uniforms.uDecals = BODY_UNIFORMS.decals;
     sh.fragmentShader = `uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D nameTex; uniform float nameRows; uniform sampler2D faceTex; uniform float uSweat; uniform float uSnowCov; uniform float uWet; uniform float uNight;
 uniform vec4 uRegY; uniform float uElbowY; uniform float uShoeY; uniform float uCollarY; uniform float uDecals; uniform float uShell; uniform float uUnder;
-flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
+flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX; varying float vBindZ;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
 float vh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1.0, 0.0)), f.x), mix(vh(i + vec2(0.0, 1.0)), vh(i + vec2(1.0, 1.0)), f.x), f.y) * 2.0 - 1.0; }
@@ -560,12 +560,27 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         float knee = front * (1.0 - smoothstep(0.0, 0.07, abs(yy - 0.07)));
         col *= 1.0 - 0.07 * knee;
       }
-      // The bind-pose normal pointing straight out to the side (smooth per pixel, so the edges are clean lines, not blotches
-      // from the per-vertex angle), a thin trim line on either side when the stripe matches the jersey trim.
-      if (region == 2 && vBody.y < -1.5) {
-        vec3 bn = vBindN * inversesqrt(max(dot(vBindN, vBindN), 1e-8));
-        float o = bn.x * (vBody.y < -2.5 ? 1.0 : -1.0) / max(0.2, length(bn.xz));
-        if (o > 0.955 && vBody.x > 0.55) col = tex(${COL_COLORS} + 3).rgb; // vBody.x = cosine around the leg, 1 = outside (keeps the crotch seam clean)
+      // Measured on the bind-pose leg: a straight band of one width down its outer line (lz = where that line runs, by height).
+      if (region == 2 && vPart < -0.5) {
+        float ly = vBindY, lz = ly < 0.7 ? mix(-0.022, 0.0, smoothstep(0.52, 0.7, ly)) : 0.018 * smoothstep(1.0, 1.15, ly);
+        float sd = abs(vBindZ - lz), aw = max(fwidth(vBindZ), 1e-4);
+        vec3 st = tex(${COL_COLORS} + 3).rgb;
+        if (abs(vBindX) > 0.15 && ly < uRegY.x - 0.012) col = mix(col, st, 1.0 - smoothstep(0.034 - aw, 0.034 + aw, sd));
+        // Belt: the raised band at the top of the pants; on dark pants the team's stripe color, else near black. Loops in the pants color.
+        if (ly > uRegY.x - 0.012) {
+          vec3 pc = tex(${COL_COLORS} + 2).rgb;
+          vec3 bc = dot(pc, vec3(0.33)) > 0.12 ? vec3(0.035) : distance(st, pc) > 0.1 ? st : vec3(0.75);
+          float an = abs(atan(vBindX, vBindZ - 0.03));
+          float loop = min(min(abs(an - 0.55), abs(an - 1.45)), min(abs(an - 2.3), abs(an - 3.1416)));
+          col = loop < 0.05 ? pc : bc;
+        }
+      }
+      // Sleeve: two trim bands above the cuff (the new body's sleeve is part of the jersey piece; cuff at y ~1.58).
+      if (region == 0 && vPart < -0.5 && vBody.y > -0.5 && abs(vBindX) > 0.24) {
+        float sy = vBindY - 1.606; vec3 tr = tex(${COL_COLORS} + 3).rgb, jc = tex(${COL_COLORS}).rgb;
+        if (distance(tr, jc) < 0.12) tr = dot(jc, vec3(0.33)) > 0.4 ? vec3(0.06) : vec3(0.85);
+        float aw = max(fwidth(vBindY), 1e-4);
+        col = mix(col, tr, 1.0 - min(smoothstep(0.011, 0.011 + aw, abs(sy)), smoothstep(0.011, 0.011 + aw, abs(sy - 0.036))));
       }
       // Face photo (8 x 8 atlas, cell = instance) on the front of the MakeHuman head (vBody.y > 5 marks it), faded into the skin.
       if (region == 5 && vBody.y > 5.0 && flg.w > 0.5) {
@@ -644,25 +659,24 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           }
         }
       }
-      wr *= 1.0 - 0.5 * uWet; gFold *= 1.0 - 0.4 * uWet; // wet cloth clings: fewer, softer folds
+      wr *= 0.5 - 0.25 * uWet; gFold *= 1.0 - 0.4 * uWet; // wet cloth clings: fewer, softer folds
       gFold += wr;
       // Back plate (plan AR5): the lower edge of the back pad shows as a faint ridge across the jersey's back (and a slight spine groove).
       if (region == 0 && uShell > 0.5) {
         float bk = smoothstep(-0.3, -0.7, normalize(vBindN).z), hy = vBindY - uRegY.x;
         gFold += 0.2 * bk * (smoothstep(0.03, 0.0, abs(hy - 0.34)) * smoothstep(0.26, 0.1, abs(vBindX)) + 0.4 * smoothstep(0.02, 0.0, abs(vBindX)) * smoothstep(0.1, 0.34, hy));
       }
-      // Socks (Dec 2026, plan J3): fine vertical ribs of a knit (a rib every ~1.5 cm around the leg, from the normal's angle so it is
-      // smooth over the whole leg; faded where a rib is under a pixel) and a soft crease where the sock bunches at the ankle.
+      // Socks in two colors: a team-color sock over a white crew sock; a white sock gets the team's color on top instead. A fine knit rib.
       if (region == 4) {
-        float sa = atan(vBindN.z, vBindN.x * sign(vBindX + 1e-5));
-        float ph = sa * 30.0, rw = fwidth(ph);
-        float rib = (sin(ph) * 0.5 + 0.5) * (1.0 - smoothstep(1.0, 2.2, rw));
-        col *= 1.0 - 0.26 * rib;
-        gFold += 0.5 * (rib - 0.5 * (1.0 - smoothstep(1.0, 2.2, rw)));
-        float ay = vBindY - uShoeY;
-        float crease = smoothstep(0.022, 0.0, abs(ay - 0.07)) + 0.7 * smoothstep(0.02, 0.0, abs(ay - 0.115)) + 0.4 * smoothstep(0.02, 0.0, abs(ay - 0.155));
-        col *= 1.0 - 0.2 * crease;
-        gFold -= 0.9 * crease;
+        vec3 st = tex(${COL_COLORS} + 3).rgb, jc = tex(${COL_COLORS}).rgb;
+        bool light = dot(col, vec3(0.33)) > 0.45;
+        vec3 other = !light ? vec3(0.86) : dot(st, vec3(0.33)) < 0.45 ? st : dot(jc, vec3(0.33)) < 0.45 ? jc : vec3(0.05);
+        float ay = vBindY - uShoeY, aw = max(fwidth(vBindY), 1e-4);
+        float top = smoothstep(0.2 - aw, 0.2 + aw, ay);
+        col = mix(light ? col : other, light ? other : col, top);
+        float ph = atan(vBindN.z, vBindN.x * sign(vBindX + 1e-5)) * 30.0, rw = fwidth(ph);
+        col *= 1.0 - 0.1 * (sin(ph) * 0.5 + 0.5) * (1.0 - smoothstep(1.0, 2.2, rw));
+        col *= 1.0 - 0.18 * smoothstep(0.008, 0.0, abs(ay - 0.2)); // the edge where one sock ends
       }
       // Bicep band (plan AH6) and a torn sleeve edge after many falls (plan AH8), both from COL_STYLE5.
       vec4 s5 = tex(${COL_STYLE5});
@@ -849,7 +863,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           #undef H2
           float m = clamp(w * lk.y * (1.8 + 1.0 * gr) - (1.0 - n) * (1.1 - 0.3 * gr), 0.0, 1.0);
           vec3 stain = mix(vec3(0.24, 0.3, 0.13), vec3(0.27, 0.19, 0.11), lk.z);
-          col = mix(col, stain * (0.8 + 0.4 * n), m * 0.85);
+          col = mix(col, stain * (0.8 + 0.4 * n), m * 0.6);
         }
       }
       // Eye black (some players): a matte smear under each eye, on the photo or the painted face alike (both put the eyes at
@@ -957,6 +971,12 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         // 2x2 pixel block was a black / white speckle along the seam. Real folds change far less than this per pixel.
         vec2 fdh = clamp(vec2(dFdx(gFold), dFdy(gFold)), -0.12, 0.12) * 0.007;
         normal = normalize(abs(fdet) * normal - sign(fdet) * (fdh.x * fr1 + fdh.y * fr2));
+      }
+      // Armpit cloth is folded up in the bind pose, so its stored directions mean nothing once the arm lifts (white speckle):
+      // where they disagree with the surface as drawn, use the surface.
+      if (region == 0) {
+        vec3 gN = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition)));
+        normal = normalize(mix(gN, normal, smoothstep(0.1, 0.45, dot(gN, normal))));
       }
       vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
       // Snow settling on the cloth (Dec 2026, snow games: BODY_UNIFORMS.snow builds up over the game): upward faces (shoulder pad
@@ -1128,7 +1148,7 @@ export function decalMaterial(envMap, shellK = 0) {
     patchVertex(sh, true, null, uShell);
     sh.uniforms.numTex = BODY_UNIFORMS.numTex; sh.uniforms.numTex2 = BODY_UNIFORMS.numTex2; sh.uniforms.patchTex = BODY_UNIFORMS.patchTex; sh.uniforms.nameTex = BODY_UNIFORMS.nameTex; sh.uniforms.nameRows = BODY_UNIFORMS.nameRows; sh.uniforms.uNight = BODY_UNIFORMS.night;
     sh.fragmentShader = `uniform float uNight; uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D numTex2; uniform sampler2D patchTex; uniform sampler2D nameTex; uniform float nameRows;
-flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX;
+flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX; varying float vBindZ;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec4 nb = tex(${COL_NUMBER});

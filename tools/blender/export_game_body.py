@@ -87,6 +87,7 @@ def fold(name):
     if n == 'ball': return {'toe' + side: 1}
     return {'chest': 1}
 
+PIT_SMOOTH = 8  # passes over the armpit cloth
 REGION = {'jersey': 0, 'sleeve': 1, 'pants': 2, 'stripe': 3, 'socks': 4, 'skin': 5, 'forearm': 6, 'gloves': 7, 'shoe': 8}
 PIECE = [  # object name prefix → region
     ('PlayerBody', 'skin'), ('Jersey', 'jersey'), ('Undershirt', 'jersey'), ('Pants', 'pants'), ('Belt', 'pants'),
@@ -159,6 +160,41 @@ for i, p in enumerate(P):
     k_ = max(0.0, min(1.0, (p.z - ball.z + 0.03) / 0.06)); k_ = k_ * k_ * (3 - 2 * k_)
     side = 'L' if p.x < 0 else 'R'
     W[i] = [(b, w) for b, w in ((BONE['foot' + side], 1 - k_), (BONE['toe' + side], k_)) if w > 0]
+
+# Armpit: with the arms straight down the underside of the sleeve is folded into the chest, and cloth that follows the arm fully sat
+# next to cloth that doesn't at all: every arm swing tore bits out through the side of the shirt. Smooth both the shape and the
+# weights there, so it stretches as one sheet. Vertices at the same spot (seams) move together.
+ARM_ = {BONE[b] for b in ('shL', 'shR', 'elL', 'elR')}
+spot = {}
+for i in range(n):
+    if PIECEOF[i] == 'Jersey': spot.setdefault((round(P[i].x, 4), round(P[i].y, 4), round(P[i].z, 4)), []).append(i)
+of = {i: k for k, vs in spot.items() for i in vs}
+near = {k: set() for k in spot}
+for t in TRI:
+    if t[0] in of:
+        for a_ in t:
+            for b_ in t:
+                if of[a_] != of[b_]: near[of[a_]].add(of[b_])
+pos = {k: P[vs[0]].copy() for k, vs in spot.items()}
+wts = {k: dict(W[vs[0]]) for k, vs in spot.items()}
+pit = [k for k in spot if sh.y - 0.3 < k[1] < sh.y - 0.03 and abs(k[0]) > 0.08]
+fold_ = {k for k in pit if abs(k[0]) < 0.205 and sum(w for b, w in wts[k].items() if b in ARM_) > 0.25}
+for k in fold_: pos[k].x = math.copysign(max(abs(k[0]), 0.16), k[0])
+for _ in range(PIT_SMOOTH):
+    new = {k: sum((pos[q] for q in near[k]), Vector((0, 0, 0))) / len(near[k]) for k in fold_ if near[k]}
+    for k, v in new.items(): pos[k] = pos[k].lerp(v, 0.6)
+    nw = {}
+    for k in pit:
+        acc = {}
+        for q in near[k]:
+            for b, w in wts[q].items(): acc[b] = acc.get(b, 0) + 0.6 * w / len(near[k])
+        for b, w in wts[k].items(): acc[b] = acc.get(b, 0) + 0.4 * w
+        nw[k] = acc
+    wts.update(nw)
+for k in pit:
+    top = sorted(wts[k].items(), key=lambda e: -e[1])[:4]; t_ = sum(w for _, w in top)
+    for i in spot[k]: P[i] = pos[k].copy(); W[i] = [(b, w / t_) for b, w in top]
+print('armpit: smoothed', len(pit), 'spots,', len(fold_), 'folded in')
 
 # ---------- per-vertex extras the shader reads ----------
 waistY = max(p.y for p, r in zip(P, R) if r == REGION['pants']) - 0.02
@@ -328,8 +364,8 @@ def sleeve_patch(kind, sgn, yc, hz, hh, nz, ny):
             DEC['idx'] += ([a_, c_, b_, b_, c_, d_] if sgn > 0 else [a_, b_, c_, b_, d_, c_])
 shAbs = hipH + Bk['shY']
 NAME_Y = collarY - 0.13
-decal_patch(0, 1, shAbs - 0.20, 0.15, 0.115, 22, 18)          # front number
-decal_patch(1, -1, NAME_Y - 0.215, 0.165, 0.15, 26, 22)       # back number, under the name plate
+decal_patch(0, 1, shAbs - 0.205, 0.178, 0.14, 24, 20)          # front number
+decal_patch(1, -1, NAME_Y - 0.225, 0.185, 0.165, 28, 24)       # back number, under the name plate
 decal_patch(2, -1, NAME_Y, 0.17, 0.05, 30, 8)                 # name plate across the shoulders
 # Patches (kinds 3..7 = left chest, right chest, left sleeve, right sleeve, collar; left / right are the wearer's, his left is
 # +x): the uniform's chest / sleeve / collar patches and the captain's C (it takes the right chest). Placed for this body by eye

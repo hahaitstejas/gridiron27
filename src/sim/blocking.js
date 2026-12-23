@@ -2,7 +2,7 @@ import { frontBonus } from '../ai/defense.js';
 // Offensive line blocking, pass rush and block shedding.
 import { has } from '../data/traits.js';
 import { clamp } from '../core/math.js';
-import { RULES, lbs } from './contact.js';
+import { lbs } from './contact.js';
 import { addFoul, foulRate, rollReturnFoul } from './fouls.js';
 const ENGAGE_DIST = 1.05;
 const CONTACT_DIST = 0.85;
@@ -51,11 +51,9 @@ function turnTo(p, a, dt) {
 }
 
 export function engage(sim, b, d, mode) {
-  const e = { b, d, t: 0, mode, helpers: [], bal: 0 };
-  if (RULES.contact) { // they meet with the momentum they came in with: the pair moves on together, closes up and turns
-    const mb = lbs(b), md = lbs(d), x = d.x - b.x, z = d.z - b.z, gap = Math.hypot(x, z) || 1, wx = d.vx - b.vx, wz = d.vz - b.vz;
-    Object.assign(e, { vx: (b.vx * mb + d.vx * md) / (mb + md), vz: (b.vz * mb + d.vz * md) / (mb + md), gap, gapV: (wx * x + wz * z) / gap, spin: (x * wz - z * wx) / (gap * gap) });
-  }
+  // They meet with the momentum they came in with: the pair moves on together, closes up and turns.
+  const mb = lbs(b), md = lbs(d), x = d.x - b.x, z = d.z - b.z, gap = Math.hypot(x, z) || 1, wx = d.vx - b.vx, wz = d.vz - b.vz;
+  const e = { b, d, t: 0, mode, helpers: [], bal: 0, vx: (b.vx * mb + d.vx * md) / (mb + md), vz: (b.vz * mb + d.vz * md) / (mb + md), gap, gapV: (wx * x + wz * z) / gap, spin: (x * wz - z * wx) / (gap * gap) };
   b.engagement = e;
   d.engagement = e;
   sim.engagements.push(e);
@@ -177,12 +175,10 @@ function updateEngagement(sim, e, dt) {
     // push > 0 means blocker winning: move along drive vector instead of toward the goal.
     if (push > 0) { ux = drive.x; uz = drive.z; speed = push; } else { speed = -push; }
   }
-  const flow = e.vx !== undefined;
-  if (flow) { // feet change the pair's speed at a human rate, never at once
-    const ex = ux * speed - e.vx, ez = uz * speed - e.vz, el = Math.hypot(ex, ez), k = el > 1e-6 ? Math.min(1, PAIR_ACC * dt / el) : 0;
-    e.vx += ex * k; e.vz += ez * k;
-  }
-  const nmx = mx + (flow ? e.vx : ux * speed) * dt, nmz = mz + (flow ? e.vz : uz * speed) * dt;
+  // feet change the pair's speed at a human rate, never at once
+  const ex = ux * speed - e.vx, ez = uz * speed - e.vz, el = Math.hypot(ex, ez), acc = el > 1e-6 ? Math.min(1, PAIR_ACC * dt / el) : 0;
+  e.vx += ex * acc; e.vz += ez * acc;
+  const nmx = mx + e.vx * dt, nmz = mz + e.vz * dt;
 
   // Keep the pair facing each other across the contact axis; rotate the axis slightly as the defender works.
   let ax = d.x - b.x, az = d.z - b.z;
@@ -191,12 +187,9 @@ function updateEngagement(sim, e, dt) {
   // Defender rotates around the blocker toward his goal when winning.
   const side = Math.sign((gx - mx) * az - (gz - mz) * ax) || 1;
   let rot = Math.min(Math.max(0, e.bal) * 0.004 * 60, 2.6) * side * dt; // TC1: at most 2.6 rad/s round him (a winning blitzer used to whip round a back at up to 7)
-  let gap = CONTACT_DIST;
-  if (flow) {
-    e.spin += ((e.off ? 4.5 * side : rot / dt) - e.spin) * Math.min(1, dt * 9); rot = e.spin * dt;
-    e.gapV += (((e.off ? 1 : CONTACT_DIST) - e.gap) * 150 - e.gapV * 20) * dt; // arms give, then lock out
-    gap = e.gap = clamp(e.gap + e.gapV * dt, 0.7, 1.3);
-  }
+  e.spin += ((e.off ? 4.5 * side : rot / dt) - e.spin) * Math.min(1, dt * 9); rot = e.spin * dt;
+  e.gapV += (((e.off ? 1 : CONTACT_DIST) - e.gap) * 150 - e.gapV * 20) * dt; // arms give, then lock out
+  const gap = e.gap = clamp(e.gap + e.gapV * dt, 0.7, 1.3);
   const cr = Math.cos(rot), sr = Math.sin(rot);
   const nax = ax * cr - az * sr, naz = ax * sr + az * cr;
   b.x = nmx - nax * gap / 2; b.z = nmz - naz * gap / 2;
@@ -262,7 +255,6 @@ function updateEngagement(sim, e, dt) {
     const edge = sim.R(d, 'speed') - sim.R(b, 'agility') - 18;
     if (edge > 0 && rng.next() < Math.min(0.12, edge * 0.008) * (1 - rushTired(d) * 3)) { rushSpend(sim, d); sim.emit('counterInside', { d: d.id, b: b.id }); shed(sim, e, gx, gz, 'spin'); return; }
   }
-  if (!flow) { if (e.t > 0.5 && rng.next() < rate * dt) shed(sim, e, gx, gz); return; }
   // A run defender sees the runner go by a beat late, then fights to get off and chase.
   if (!pass && carrier && !sim.kick) {
     e.pastT = (carrier.x - d.x) * sim.teamDir(carrier.team) > 1 ? (e.pastT || 0) + dt : 0;

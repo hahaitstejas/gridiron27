@@ -1,12 +1,9 @@
 // What a hit does, worked out from the two bodies: weight, speed, where it lands, footing, brace and hands. No dice decide who
 // wins; a small aim error (smaller for sure tacklers) is the only roll. Pure math: online play needs both computers to agree.
-// Units: yards, seconds, pounds. tackling.js turns the answers into falls, holds and broken tackles (only while `RULES.contact` is on).
+// Units: yards, seconds, pounds. tackling.js turns the answers into falls, holds and broken tackles.
 import { clamp } from '../core/math.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { has } from '../data/traits.js';
-
-/** The switch between these rules and the old dice while they are being tuned (delete the switch and the dice at the end of the rebuild). */
-export const RULES = { contact: true };
 
 export const lbs = (p) => 180 + 140 * (p.bulk || 0);
 /** Slower than this (yd/s) he stands: both feet down, no steps. */

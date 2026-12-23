@@ -21,7 +21,7 @@ export function updateAnimations(sim, dt) {
     }
     if (p.slideSpot && (p.state === 'down' || p.state === 'tackled')) { p.anim = 'slide'; continue; } // sat down: hold the slide
     if (p.smother && (p.state === 'down' || p.state === 'tackled')) { p.anim = 'smother'; continue; } // on the loose ball
-    if (p.wrapOn != null) { p.anim = 'wrap'; continue; } // hanging on a runner (tackling.js startWrap)
+    if (p.wrapOn != null) { p.anim = 'wrap'; continue; } // hanging on a runner (tackling.js startHold)
     if (p.state === 'down') { if (p.kneeling) p.anim = 'kneel'; else if (p.anim !== 'tackle' || p.animT > 0.6) p.anim = 'down'; continue; }
     if (p.kneeling && p.state === 'tackled') { p.anim = 'kneel'; continue; }
     if (p.state === 'tackled') { p.anim = 'falling'; continue; }

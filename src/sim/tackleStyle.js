@@ -6,7 +6,7 @@ import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
 
 /**
  * Each style: `render` = the tackler's pose family in players.js (form | low | drag | shoulder), `wrap` = goes through the
- * wrap-up-and-drive phase first (tackling.js startWrap).
+ * wrap-up-and-drive phase first (tackling.js startHold).
  */
 export const STYLES = {
   form: { render: 'form' },          // square up and wrap, head-on or at an angle
@@ -57,18 +57,14 @@ export function tackleSituation(sim, d, c, o) {
   };
 }
 
-/**
- * Pick the style. `wrapOk` / `wrapP`: whether a wrap-up is possible here and its chance (tackling.js canWrap / drive).
- * The wrap roll comes first so its odds are unchanged from A1.
- */
-export function pickTackleStyle(sim, sit, { wrapOk = false, wrapP = 0 } = {}) {
+/** Pick the style of a tackle that puts him down at once (one that holds him up is 'wrap', tackling.js startHold). */
+export function pickTackleStyle(sim, sit) {
   const rng = sim.rng;
   if (sit.dive) return sit.angle !== 'front' && sit.runSpeed > 3.5 && !sit.helpers && rng.next() < 0.6 ? 'trip' : 'dive';
   if (sit.cut) return 'low';
   // A hard, square hit by a man with his feet set lifts him off his feet (never on dives or late piles: those return above / below).
   if (sit.hit && sit.set && sit.angle === 'front' && sit.close > 7 && !sit.helpers && rng.next() < 0.4) return 'lift';
   if (sit.hit) return sit.close < 4 ? 'form' : 'shoulder'; // NA6: a hit stick with nothing behind it is just a form tackle
-  if (wrapOk && rng.next() < wrapP) return 'wrap';
   if (sit.opposite && rng.next() < 0.7) return 'sandwich';
   if (sit.angle === 'behind') return sit.close < 5 && rng.next() < 0.4 ? 'collar' : 'drag';
   if (sit.angle === 'side' && sit.runSpeed > 2.5 && sit.toSideline > 1.5 && rng.next() < 0.6) return 'hipdrag';

@@ -9,28 +9,6 @@ const { remoteImages } = createRequire(import.meta.url)('./tools/remote-images.c
 // Dev server: /remote?u=<image url> relays web logos / face photos (see tools/remote-images.cjs).
 const relay = () => ({ name: 'g27-remote-images', configureServer(server) { const h = remoteImages('node_modules/.cache/g27-remote'); server.middlewares.use((req, res, next) => { if (!h(req, res)) next(); }); } });
 
-// Commentary clips (voice/, recorded by `npm run voices`): served at /voice in dev and copied next to every build except
-// the one-file offline build (too big to inline).
-const voiceClips = (mode) => ({
-  name: 'g27-voice',
-  configureServer(server) {
-    server.middlewares.use('/voice', (req, res, next) => {
-      const rel = decodeURIComponent((req.url || '').split('?')[0]).replace(/^\/+/, '');
-      const f = path.join('voice', rel);
-      if (!rel || rel.includes('..') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return next();
-      res.setHeader('Content-Type', f.endsWith('.json') ? 'application/json' : 'audio/mpeg');
-      fs.createReadStream(f).pipe(res);
-    });
-  },
-  writeBundle(opts) {
-    if (mode === 'offline' || !fs.existsSync('voice/index.json') || !fs.existsSync('voice/clips')) return;
-    const out = path.join(opts.dir || 'dist', 'voice');
-    fs.mkdirSync(path.join(out, 'clips'), { recursive: true });
-    fs.copyFileSync('voice/index.json', path.join(out, 'index.json'));
-    for (const f of fs.readdirSync('voice/clips')) if (f.endsWith('.mp3')) fs.copyFileSync(path.join('voice/clips', f), path.join(out, 'clips', f));
-  },
-});
-
 // The offline file inlines every asset as base64: the stadium light maps use half-size copies there (tools/halfhdr.py;
 // ~0.4 MB each instead of ~1.5 MB). The other builds keep the full 1k maps.
 const halfEnvMaps = () => ({
@@ -75,6 +53,6 @@ export default defineConfig(({ mode }) => ({
     : mode === 'app' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-app', emptyOutDir: true }
     : mode === 'web' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-web', emptyOutDir: true }
     : { target: 'es2022', chunkSizeWarningLimit: 2000 },
-  plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay(), voiceClips(mode)],
+  plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay()],
   test: { testTimeout: 60000, include: ['tests/**/*.test.js'], environment: 'node' },
 }));

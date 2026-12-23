@@ -334,7 +334,7 @@ function handleDefense(sim, p, inp) {
   else if (fl.up || fl.down) {
     // RS up: hit stick; RS down: cut stick (the same hit, at the legs).
     faceCarrier();
-    if (startMove(sim, p, 'hitstick') && c) { // DH3: the same timing window as the dive, a step closer (attemptTackle reads it)
+    if (startMove(sim, p, 'hitstick') && c) { // DH3: the same timing window as the dive, a step closer (contactTackle reads it)
       p.move.low = !!fl.down;
       const gap = Math.hypot(c.x - p.x, c.z - p.z);
       p.move.timed = gap >= 0.6 && gap <= 1.2 && Math.cos(p.facing) * (c.x - p.x) + Math.sin(p.facing) * (c.z - p.z) > 0;

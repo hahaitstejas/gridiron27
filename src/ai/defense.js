@@ -1,4 +1,3 @@
-import { RULES } from '../sim/contact.js';
 import { clamp } from '../core/math.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { seek, stop } from '../sim/movement.js';
@@ -721,7 +720,7 @@ function pursue(sim, p, dt) {
   }
   const dist = Math.hypot(c.x - p.x, c.z - p.z);
   const awr = sim.R(p, 'awareness');
-  if (RULES.contact && squareUp(sim, p, c, dist, awr, dt)) return;
+  if (squareUp(sim, p, c, dist, awr, dt)) return;
   // Solve for the intercept point |C + V t - P| = s t; better awareness takes truer angles.
   const s = p.maxSpeed;
   const rx = c.x - p.x, rz = c.z - p.z;
@@ -767,7 +766,7 @@ function pursue(sim, p, dt) {
     const cs = Math.hypot(c.vx, c.vz);
     const away = ((c.x - p.x) * c.vx + (c.z - p.z) * c.vz) / (dist * (cs || 1));
     if (away > 0.3 && cs > p.maxSpeed * 0.8 && sim.rng.chance(dt * 4)) {
-      const lead = RULES.contact ? Math.min(0.28, dist / Math.max(4, p.maxSpeed * 1.25 - cs * away)) : 0; // he lays out for where the runner will be
+      const lead = Math.min(0.28, dist / Math.max(4, p.maxSpeed * 1.25 - cs * away)); // he lays out for where the runner will be
       p.facing = Math.atan2(c.z + c.vz * lead - p.z, c.x + c.vx * lead - p.x);
       startMove(sim, p, 'tackle_dive');
     } else if (away < -0.5 && sim.R(p, 'hitPower') > 80 && sim.rng.chance(dt * 1.2)) {

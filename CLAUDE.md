@@ -93,9 +93,8 @@ jumps in one frame, worst in the big-hit slow motion, used to throw everyone in 
 worst hips height should stay under ~1.4 yd) and look at film. tests/ragdoll.test.js, tests/bodyMesh.test.js (no triangle ties the feet:
 the belt buckle shares the cleats' region and was once bound to the toes).
 
-### The hit decides the result (Dec 22; `src/sim/contact.js`, replaces the dice in `attemptTackle` and the one-grip wrap)
-`RULES.contact` (on) switches between these rules and the old dice; delete the switch, the old `attemptTackle` body, `canWrap` / `startWrap` and
-the old `updateWrap` at the end of the rebuild. `readHit` = both weights, closing speed, how far off the middle his line runs (`miss`, the only
+### The hit decides the result (Dec 22; `src/sim/contact.js`)
+`readHit` = both weights, closing speed, how far off the middle his line runs (`miss`, the only
 roll is a small aim error), footing (`p.stride`), brace → speed taken off, balance lost (`c.bal` 0..1, back in ~1.5 s), grip. tackling.js
 `contactTackle`: balance gone = down (style from `pickTackleStyle`), grip > 0.2 = `startHold`, else he runs out of it (`missTackle`).
 `c.wrap.grips[]` = every tackler with his own grip (up to 4); `stepHold` = legs against hands each tick; a cut peels the weakest hand off.
@@ -143,7 +142,7 @@ them). Kicks: `kickPose(pose, T, punt, k)` is one timeline, T = seconds from con
 run it to rewrite clips.json. `EARLY_UP`: a downed man starts his get-up 0.5 s before the sim's (drawing only). ragPass's teleport check uses his spot
 (p.x / p.z), never his hips: turning a lying man swings them 2 yd.
 
-### Blocks with momentum (Dec 22, blocking.js, same `RULES.contact` switch)
+### Blocks with momentum (Dec 22, blocking.js)
 `engage` starts a pair with the speed both men brought (by weight), their closing speed and their turn; `updateEngagement` then changes the
 pair's speed at `PAIR_ACC`, closes the gap like bent arms (`gap` / `gapV`) and turns it (`spin`), so nobody snaps to a fixed 0.85 yd spot. Getting
 off a block takes `OFF_T` 0.2 s of working round the blocker with his move showing (`e.off`), and he keeps that speed. A run defender notices
@@ -1214,16 +1213,6 @@ Slim build, sole to head: shoulder width ~0.64 yd, chest depth ~0.30 and hip / t
 
 ### Sideline LOD
 `human.json` carries `lodIndex` (~4.2k tris, same vertices, `tools/buildhuman.mjs`). Instances after the 22 players + 7 officials (the bench and coaches) are drawn by `parts.bodyLod`, a second body mesh whose material reads the bone texture from row `rowOff` (shader uniform `uRowOff`); printed numbers are skipped for them. Measured: 2.6M triangles per frame in a live play (was 3.4M).
-
-### Wrap-up tackles (Dec 2026, sim)
-tackling.js: a successful tackle that isn't a big hit / stick / dive / sneak / slide (closing speed <= 8 from behind, <= 13 otherwise,
-not at the goal line or sideline: `canWrap`) becomes a wrap with probability 0.55 + 0.012·drive (clamped 0.2-0.8; `drive` = the runner's
-strength / break tackle / bulk minus the tackler's): `startWrap` sets `c.wrap` (dur 0.35-1.0 s, a drive direction from his momentum
-leaning to the goal, speed 0.5-2.8 yd/s), the tackler goes `down` with `wrapOn` and is glued to the runner's frame (`updateWrap`, top of
-`updateTackles`); a second defender inside 1.15 yd or the end of `dur` finishes it through `completeTackle`. play.js integrate drives the
-runner at `wrap.speed`, easing off; anim.js: runner `drive`, tackler `wrap` (players.js poses: choppy fast steps, pads low, ball covered /
-bent at the waist, arms locked low around his hips, legs trailing). ~25% of tackles, ~0.4 s, ~0.8 yd after contact. Scratch counter:
-`globalThis` hooks aren't kept; count `wrap` events in a headless game.
 
 ### Punt camera (Dec 16, the owner: the punter wasn't in the shot)
 main.js `puntLook`: at the line (real or fake punt) and until a real punt is away, the `kickcam` shot sits 12 yds behind the PUNTER
@@ -2429,10 +2418,7 @@ over the bar 35% of crossbar hits; ~0.2 a game); `fgCoast` (from play.js in the 
 wobbles in a crosswind, the ball shadow stays on while it rolls. `node tools/kickbounce.mjs` reports fumbles (`loose`) too.
 
 ### Tackling IV (Dec 13 2026, plan DB / DH)
-tackling.js `attemptTackle`: an open-field tackler meeting the runner in front under control (< 5 yd/s, nobody else within 5 yd)
-gets +0.02 + (TAK-70) x 0.001, one flying in at 8+ yd/s -0.04; head-on inside 1.2 yd of the goal line +0.05; sure tacklers wrap more
-(wrapP + (TAK-70) x 0.004); a whiffed tackler carries on past along his approach; a wrap nobody finishes ends with the A7 fall-forward roll
-(`o.secondEffort`). movement.js: big bodies (bulk) turn wider above 5 yd/s. human.js: the hit stick has a timing window like the dive
+A held runner's fall can carry him forward (`o.secondEffort`). movement.js: big bodies (bulk) turn wider above 5 yd/s. human.js: the hit stick has a timing window like the dive
 (0.6-1.2 yd = `move.timed`). The energy bar also shows sprint wind. tests/tacklemix.test.js keeps the style mix in range.
 
 ### Kick and catch poses (Dec 13 2026, plan DD / DF / DG, render only)

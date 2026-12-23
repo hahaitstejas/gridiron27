@@ -21,7 +21,7 @@ export const COL_GEAR = 97; // elbow pad (r, g, b, on 0/1)
 export const COL_OCC = 98; // 4 occluder spheres (world x, y, z, radius; radius 0 = none): the nearest neighbours' chests and hips
 export const COL_LOOK = 102; // (eye black 0/1, stain amount, mud 0/1, times-down growth 0..1)
 export const COL_GLOVE = 103; // (palm r, g, b, flags: 1 = palm patch, 2 = taped fingers, 3 = both)
-export const COL_FLEX = 104; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, -, -)
+export const COL_FLEX = 104; // 3 texels of joint bend (players.js `flex`, 0..1): (elbow L, R, knee L, R), (hip L, R, chest lean, -), (arm raise L, R, fingers closed L, R)
 export const COL_STYLE = 107; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
 export const COL_STYLE2 = 108; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
 export const COL_STYLE3 = 109; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
@@ -233,12 +233,26 @@ mat4 boneMat(int b) {
 }
 // Coaches / officials: the neck's lighting normal comes from the padded player's shape (its base turns up into the pad tops and lit as a
 // flat pale band); a bare neck gets a round one.
+vec3 curlHand(vec3 p, inout vec3 n);
 vec3 bareNeckN(vec3 p, vec3 n) {
+  curlHand(p, n);
   if (aKind < 4.5 || aRegion < 4.5 || aRegion > 5.5 || abs(p.x) > 0.12 || p.y < 1.7 || p.y > 1.92 || uTakeIn > 0.5) return n;
   if (texelFetch(boneTex, ivec2(${COL_FLAGS}, gl_InstanceID + uRowOff), 0).z > 0.01) return n;
   return normalize(mix(n, normalize(vec3(p.x, 1e-4, p.z - 0.01)), smoothstep(1.92, 1.85, p.y)));
 }
+// Fingers (rigid on the hand bone): everything below the knuckles bends round toward the palm along an arc, the thumb half as much
+// across it. k 0 = open hand, 1 = closed on a ball. Bind pose: the hand hangs straight down, palm toward the body's middle.
+vec3 curlHand(vec3 p, inout vec3 n) {
+  if (aKind < 4.5 || aIdx.x < 16.5 || aIdx.x > 18.5 || aWt.x < 0.9) return p;
+  vec4 fx = texelFetch(boneTex, ivec2(${COL_FLEX + 2}, gl_InstanceID + uRowOff), 0);
+  float k = p.x < 0.0 ? fx.z : fx.w, below = uRegY.z - 0.112 - p.y, sd = -sign(p.x);
+  if (k <= 0.0 || below <= 0.0 || p.z > 0.075) return p;
+  float bend = 15.0 * k, a = bend * below, c = cos(a), s = sin(a), off = (p.x - sign(p.x) * 0.2) * sd; // off: toward the palm
+  n = vec3(sd * (n.x * sd * c - n.y * s), n.y * c + n.x * sd * s, n.z);
+  return vec3(sign(p.x) * 0.2 + sd * ((1.0 - c) / bend + off * c), uRegY.z - 0.112 - s / bend + off * s, p.z);
+}
 vec3 buildPos(vec3 p, vec3 nrm) {
+  p = curlHand(p, nrm);
   vec4 prm = texelFetch(boneTex, ivec2(${COL_PARAMS}, gl_InstanceID + uRowOff), 0); // width, limb, chest depth
   if (aKind < 0.5) { float pad = mix(1.0, prm.w, smoothstep(1.38, 1.56, p.y)); return vec3(p.x * prm.x * pad, p.y, p.z * prm.z); }
   if (aKind < 1.5) { vec3 ax = vec3(aAxis.x * prm.x, aAxis.y, aAxis.z); return ax + (p - aAxis) * vec3(prm.y, 1.0, prm.y); }

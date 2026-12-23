@@ -13,7 +13,7 @@ import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/fac
 import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES, PARENT } from './ragdoll.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
-import { CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
+import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -1084,7 +1084,7 @@ export class PlayerRenderer {
       for (const [k, a] of pose.arms.entries()) {
         const q = time * (6.5 + k * 1.3 + lose * 3) + i * 1.7 + k * 2.2;
         const reset = Math.max(0, Math.sin(q)) ** 3; // a hand comes off and fires back in
-        a.pitch = 1.32 + Math.sin(q * 0.6) * 0.1 + reset * 0.12;
+        a.pitch = 1.77 - bend / 2 + Math.sin(q * 0.6) * 0.1 + reset * 0.12; // close in, the elbow drops back: the hands stay at chest height, not in his own face
         a.elbow = Math.min(2.2, bend + reset * (0.55 + 0.3 * lose));
         a.out = -0.12 + Math.sin(q * 0.45 + k) * 0.08 * (k ? 1 : -1);
         a.twist = 0;
@@ -1136,11 +1136,21 @@ export class PlayerRenderer {
         pose.legs[0].hip += drive; pose.legs[1].hip -= drive; pose.legs[0].out = pose.legs[1].out = 0.22; // staggered, feet driving
         pose.twist += (inside ? 1 : -1) * 0.08 * w;
       }
-      f += angDiff(Math.atan2(oz - z, ox - x), f) * Math.min(0.8, 0.05 + (p.animT || 0) * 4); // squares up over ~0.2 s (a snap turn swung the hands a yard in one frame)
+      f += angDiff(Math.atan2(oz - z, ox - x), f) * Math.min(0.8, 0.05 + Math.min(p.animT || 0, eg.t ?? 9) * 4); // squares up over ~0.2 s (a snap turn swung the hands a yard in one frame)
     }
     if (!official) defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time);
     if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)
     if (this.onPose) this.onPose(i, p, pose); // dev / measurement hook (tools/shots/arm-motion.mjs)
+    { // FG6: the trunk can't snap either (run -> block flipped lean / twist and the hands rode along: the worst pops left)
+      const tp = (this._trunkPrev ||= [])[i], ap = this._armPrev?.[i];
+      if (tp && ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !ARM_FAST.has(p.anim)) {
+        const lim = ARM_RATE * (REACH_OUT.has(p.anim) ? 0.25 : armK(p)) * Math.max(dt, 1 / 60);
+        pose.lean = tp[0] + Math.max(-lim, Math.min(lim, pose.lean - tp[0])); pose.twist = tp[1] + Math.max(-lim, Math.min(lim, (pose.twist || 0) - tp[1]));
+        const rl = ROLL_RATE * Math.max(dt, 1 / 60); // a cue that let go of its side lean at once threw both hands 0.7 yd across
+        if (!LIMP_ANIMS.has(p.anim)) pose.rootRoll = tp[2] + Math.max(-rl, Math.min(rl, (pose.rootRoll || 0) - tp[2]));
+      }
+      this._trunkPrev[i] = [pose.lean, pose.twist || 0, pose.rootRoll || 0];
+    }
     const yaw = Math.PI / 2 - f;
 
     poolI = 0;
@@ -1159,14 +1169,6 @@ export class PlayerRenderer {
     const w = official || this.human ? 1 : wide; // the MakeHuman body's joints don't move with build (bulk is a shape delta)
     const hips = cl(root).multiply(trans(0, B.hipH + pose.crouch, 0));
     // The torso bends at the lower spine (spineY above the hips: the MakeHuman body's), not at the hip joints.
-    { // FG6: the trunk can't snap either (run -> block flipped lean / twist and the hands rode along: the worst pops left)
-      const tp = (this._trunkPrev ||= [])[i], ap = this._armPrev?.[i];
-      if (tp && ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !ARM_FAST.has(p.anim)) {
-        const lim = ARM_RATE * armK(p) * Math.max(dt, 1 / 60);
-        pose.lean = tp[0] + Math.max(-lim, Math.min(lim, pose.lean - tp[0])); pose.twist = tp[1] + Math.max(-lim, Math.min(lim, (pose.twist || 0) - tp[1]));
-      }
-      this._trunkPrev[i] = [pose.lean, pose.twist || 0];
-    }
     // The back bends in two places (40% low, 60% under the ribs); the head's turn and nod are shared with the neck.
     const low = cl(hips).multiply(trans(0, B.spineY, 0)).multiply(rotX(pose.lean * 0.4)).multiply(rotY(pose.twist * 0.4)).multiply(trans(0, -B.spineY, 0));
     const pel = cl(low).multiply(trans(0, B.spine2Y, 0)).multiply(rotX(pose.lean * 0.6)).multiply(rotY(pose.twist * 0.6)).multiply(trans(0, -B.spine2Y, 0));
@@ -1232,12 +1234,17 @@ export class PlayerRenderer {
     // on or off used to pop the arm half a yard in one frame). Fresh after a new play, a gap in frames or a replay seek.
     {
       const ap = (this._armPrev ||= [])[i], live = ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0;
-      const lim = (ARM_FAST.has(p.anim) ? ARM_RATE_FAST : ARM_RATE * armK(p)) * Math.max(dt, 1 / 60), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
-      for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; } }
-      for (let s = 0, k = 0; s < 2; s++) for (const key of ARM_KEYS) {
-        const a = pose.arms[s], x = a[key] || 0;
-        if (live) a[key] = v[k] + Math.max(-lim, Math.min(lim, x - v[k]));
-        v[k++] = a[key] || 0;
+      const step = Math.max(dt, 1 / 60), lim = (ARM_FAST.has(p.anim) ? ARM_RATE_FAST : ARM_RATE * armK(p)) * step, capped = live && !ARM_FAST.has(p.anim) && (p.anim === 'swat' || !REACH_ANIMS.has(p.anim)), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
+      for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; a.curl ||= h[2] || 0; } }
+      for (let s = 0, k = 0; s < 2; s++) {
+        const a = pose.arms[s];
+        for (const key of ARM_KEYS) { const o = v[k++]; if (live) a[key] = o + Math.max(-lim, Math.min(lim, (a[key] || 0) - o)); }
+        k -= ARM_KEYS.length;
+        if (capped) {
+          const go = handStep(a, v, k) / ((REACH_OUT.has(p.anim) ? 0.11 : HAND_STEP) * 60 * step);
+          if (go > 1) for (let j = 0; j < 4; j++) { const key = ARM_KEYS[j]; a[key] = v[k + j] + (a[key] - v[k + j]) / go; }
+        }
+        for (const key of ARM_KEYS) v[k++] = a[key] || 0;
       }
       if (ap) { ap.sim = sim; ap.f = this.frameNo; ap.v = v; } else this._armPrev[i] = { sim, f: this.frameNo, v }; // reused: no garbage per frame
     }
@@ -1264,7 +1271,7 @@ export class PlayerRenderer {
       const hd = (this.hands[i] ||= [new THREE.Vector3(), new THREE.Vector3()]);
       hd[s].setFromMatrixPosition(cl(el).multiply(trans(0, -B.fore - 0.05, 0)));
       const cr = (this.cradle[i] ||= [new THREE.Vector3(), new THREE.Vector3()]), fq = (this.foreQ[i] ||= [new THREE.Quaternion(), new THREE.Quaternion()]);
-      const cm = cl(el).multiply(trans(-side * 0.035, -B.fore * 0.62, 0.045));
+      const cm = cl(el).multiply(trans(-side * 0.035, -B.fore * 0.7, 0.05));
       cr[s].setFromMatrixPosition(cm);
       fq[s].setFromRotationMatrix(cm);
       if (s === 1) (this.handPos[i] ||= new THREE.Vector3()).copy(hd[1]);
@@ -1482,6 +1489,8 @@ export class PlayerRenderer {
     f[4] = k(ang(BONE.hips, BONE.hipL), 0.15, 0.9); f[5] = k(ang(BONE.hips, BONE.hipR), 0.15, 0.9);
     f[6] = k(ang(BONE.hips, BONE.chest), 0.12, 0.45);
     f[8] = k(ang(BONE.chest, BONE.shL), 0.6, 0.9); f[9] = k(ang(BONE.chest, BONE.shR), 0.6, 0.9);
+    const ap = this._armPrev?.[i]?.v, n = ARM_KEYS.length; // the fingers, as last drawn
+    f[10] = ap ? ap[n - 1] : 0; f[11] = ap ? ap[2 * n - 1] : 0;
     d.set(f, (i * TEX_W + COL_FLEX) * 4);
   }
 
@@ -1780,7 +1789,7 @@ export class PlayerRenderer {
       const f = p.facing;
       if (k.type === 'punt' && p.task?.type === 'kicker' && p.state === 'active') {
         out.copy(hs[0]).add(hs[1]).multiplyScalar(0.5);
-        const h = k.heldT || 0, dr = Math.max(0, Math.min(1, (h - 0.92) / 0.2));
+        const h = (k.heldT || 0) - (sim.humanTeam === sim.offIdx ? 0.35 : 1.1), dr = Math.max(0, Math.min(1, (h + 0.18) / 0.2)); // let go 0.18 s before the foot
         const qa = quat || TMPQ; qa.setFromAxisAngle(Y_AXIS, -f).multiply(TMPQ2.setFromAxisAngle(Z_AXIS, -0.1 - 0.8 * dr));
         if (dr > 0) { out.x += Math.cos(f) * 0.12 * dr - Math.sin(f) * 0.1 * dr; out.z += Math.sin(f) * 0.12 * dr + Math.cos(f) * 0.1 * dr; out.y += (0.62 - out.y) * dr * dr; }
         return out;
@@ -1845,7 +1854,15 @@ const celFlick = (p, pose) => {
 const ROBOT = [[1.57, 1.57, 0.2, 0.2, 0.2, 0.2, 0.3, 0.45], [0.2, 0.2, 0.2, 1.57, 1.57, 0.2, -0.3, -0.45], [1.57, 0.05, 0.35, 1.57, 0.05, 0.35, 0, 0], [2.6, 1.57, 0.9, 0.3, 1.57, 0.9, 0.25, 0.3], [0.3, 1.57, 0.9, 2.6, 1.57, 0.9, -0.25, -0.3]];
 
 // ---------- Arm IK: hands go to the ball ----------
-const ARM_RATE = 14, ARM_RATE_FAST = 30, ARM_FAST = new Set(['throw', 'swat', 'stiffarm', 'kick', 'pump', 'spike']);
+const ARM_RATE = 14, ARM_RATE_FAST = 30, ARM_FAST = new Set(['throw', 'kick', 'pump', 'spike']);
+const REACH_OUT = new Set(['swat', 'stiffarm']); // the body turns and rises under these arms too: arm and trunk both a bit slower
+const ROLL_RATE = 2.5; // rad/s
+const HAND_STEP = 0.15; // yd: the most the arm's own angles may move the hand in 1/60 s (three angles at full rate added up to 0.6)
+/** About how far (yd) the hand moves when an arm goes from the packed angles v[k..] (ARM_KEYS order) to pose arm `a`. */
+function handStep(a, v, k) {
+  const U = BIND.upper, F = BIND.fore + 0.05, reach = Math.sqrt(U * U + F * F + 2 * U * F * Math.cos(a.elbow));
+  return Math.hypot((a.pitch - v[k]) * Math.cos(a.out), a.out - v[k + 1]) * reach + Math.abs(a.elbow - v[k + 2]) * F + Math.abs(a.twist - v[k + 3]) * F * Math.abs(Math.sin(a.elbow));
+}
 // Run -> block: lean, twist and three arm angles each at full rate added up to a yard of hand in one frame; the first 0.3 s of a block eases in.
 const armK = (p) => (p.anim === 'block' && (p.animT || 0) < 0.3 ? 0.5 : 1);
 const EARLY_UP = 0.5; // s
@@ -2279,7 +2296,7 @@ function dbCues(pose, p, sim, loc, time, defending, carrier) {
 
 // ---------- Pose packing (for crossfades) ----------
 const POSE_KEYS = ['rootY', 'rootPitch', 'rootRoll', 'rootYaw', 'crouch', 'lean', 'twist', 'head'];
-const ARM_KEYS = ['pitch', 'out', 'elbow', 'twist', 'wrist', 'palm'];
+const ARM_KEYS = ['pitch', 'out', 'elbow', 'twist', 'wrist', 'palm', 'curl']; // curl 0..1: the fingers close (body.js curlHand)
 const LEG_KEYS = ['hip', 'knee', 'out'];
 const POSE_N = POSE_KEYS.length + 2 * ARM_KEYS.length + 2 * LEG_KEYS.length;
 const HEAD_AT = POSE_KEYS.indexOf('head'); // the springs start at the head, then the arms and legs follow in packPose order
@@ -2340,23 +2357,41 @@ function kickWindup(p, sim, pose) {
     return;
   }
   if (k.type !== 'punt' || sim.ball.carrier !== p.id) return;
-  const w = Math.min(1, (k.heldT || 0) / 0.9);
-  if (w <= 0) return;
-  const e = w * w * (3 - 2 * w), mix = (a, b) => a + (b - a) * e;
-  { // M2: two steps with the ball held out over the kicking leg, then the leg draws back
-    const h = k.heldT || 0, bump = (a, z) => (h > a && h < z ? Math.sin(((h - a) / (z - a)) * Math.PI) : 0);
-    pose.arms[0].pitch = mix(pose.arms[0].pitch, 1.05); pose.arms[1].pitch = mix(pose.arms[1].pitch, 1.05);
-    pose.arms[0].elbow = mix(pose.arms[0].elbow, 0.75); pose.arms[1].elbow = mix(pose.arms[1].elbow, 0.75);
-    pose.arms[0].out = mix(pose.arms[0].out, -0.15); pose.arms[1].out = mix(pose.arms[1].out, -0.15);
-    const rel = Math.max(0, Math.min(1, (h - 0.92) / 0.14)); // hands open as the ball goes
-    if (rel > 0) { pose.arms[0].out += 0.35 * rel; pose.arms[1].out -= 0.35 * rel; pose.arms[0].pitch -= 0.25 * rel; pose.arms[1].pitch -= 0.25 * rel; }
-    const s1 = bump(0.05, 0.45), s2 = bump(0.45, 0.8);
-    pose.legs[0].hip = 0.15 + 0.5 * s1; pose.legs[0].knee = 0.25 + 0.35 * s1;
-    pose.legs[1].hip = 0.1 + 0.55 * s2; pose.legs[1].knee = 0.3 + 0.4 * s2;
-    pose.noGait = true;
-    pose.lean = mix(pose.lean, 0.16); pose.crouch = mix(pose.crouch, -0.06); pose.head = mix(pose.head, 0.3);
-    if (h > 0.76) kickPose(pose, h - 1.1, true, smooth01(0.76, 0.88, h)); // launched at 1.1 (kicking.js)
+  if (sim.ball.state === 'snap') { // set for the snap: knees bent, both hands out in front of the belt, up to the ball as it comes
+    if (k.badSnap) return;
+    const e = smooth01(0.1, 0.45, sim.ball.t);
+    pose.crouch -= 0.09 * e; pose.lean += 0.14 * e; pose.head = 0.05;
+    for (const l of pose.legs) { l.hip += 0.3 * e; l.knee += 0.5 * e; }
+    for (const a of pose.arms) { lerpTo(a, 'pitch', 1.1, e); lerpTo(a, 'elbow', 0.6, e); lerpTo(a, 'out', -0.08, e); a.curl = 0.25 * e; }
+    return;
   }
+  if (sim.ball.state !== 'held') return;
+  // Caught: the ball comes in to his belt while the right foot steps, goes out over the kicking leg as the left foot steps to the
+  // plant, and is let go as the leg comes through. DUE = when kicking.js launches it; a human's meter is already set at the snap, so
+  // his kick is quicker: only the plant step fits.
+  const h = k.heldT || 0, DUE = sim.humanTeam === sim.offIdx ? 0.35 : 1.1, T = Math.min(-0.01, h - DUE), q = DUE > 1;
+  const moved = 1.6 * Math.max(0, Math.min(h, 0.95) - 0.1); // yd his body has gone since the catch (kicking.js moveDir)
+  pose.noGait = true;
+  pose.crouch = kf(h, [[0, -0.1], [0.25, -0.13], [0.45, -0.07], [0.62, -0.11], [0.85, -0.05]]); pose.lean = kf(h, [[0, 0.2], [0.3, 0.3], [0.8, 0.16]]); pose.head = 0.3;
+  if (q) {
+    stepLeg(pose.legs[0], kf(h, [[0.06, -0.1], [0.42, 0.88]]) - moved, 0.13 * bump(h, 0.06, 0.42), pose.crouch); // [0] = his right
+    stepLeg(pose.legs[1], kf(h, [[0.4, 0.12], [0.82, 1.62]]) - moved, 0.16 * bump(h, 0.4, 0.82), pose.crouch);
+    pose.twist = kf(h, [[0.06, 0], [0.3, 0.18], [0.65, -0.12], [0.85, 0]]);
+  }
+  const out = (a, z) => smooth01(a * DUE, z * DUE, h), hold = out(0.32, 0.62), free = out(0.8, 0.95);
+  for (const [i, a] of pose.arms.entries()) {
+    a.pitch = kf(h, [[0, 1.1], [0.2 * DUE, 0.45]]) + 0.65 * hold; a.elbow = kf(h, [[0, 0.6], [0.2 * DUE, 1.45]]) - 0.85 * hold;
+    a.out = -0.08 + (i ? 0.45 * free : 0); a.twist = 0; a.wrist = 0.1; a.palm = 0; a.curl = 0.4 * (1 - free);
+  }
+  if (T > -0.34) kickPose(pose, T, true, smooth01(-0.34, -0.22, T));
+}
+
+/** One leg to a foot `ahead` of the hips (yd, body frame) and `up` off the turf, the sole flat while it is down. */
+function stepLeg(leg, ahead, up, crouch) {
+  const a = BIND.thigh, b = BIND.shin + 0.01, drop = a + b + crouch - up, d = Math.min(Math.hypot(ahead, drop), (a + b) * 0.995);
+  leg.knee = Math.acos(Math.max(-1, Math.min(1, (d * d - a * a - b * b) / (2 * a * b))));
+  leg.hip = Math.atan2(ahead, drop) + Math.atan2(b * Math.sin(leg.knee), a + b * Math.cos(leg.knee));
+  leg.out = 0.04; leg.flat = up > 0.01 ? 0.6 : 1;
 }
 
 /**
@@ -2867,10 +2902,10 @@ function computePose(p, time, sim) {
         const q = time * (4.3 + k * 0.7) + p.id * 1.3 + k * 2.4;
         let punch = Math.max(0, Math.sin(q)) ** 2;
         if (ks) punch = punch * (1 - ks.w) + ks.punch * ks.w; // both hands fire together at ~0.4 s
-        // hands cocked at the chest (elbows in, forearms up), the punch extends them out and back
-        a.pitch = 0.12 + 0.55 * punch + Math.sin(q * 0.5) * 0.04;
-        a.elbow = 1.75 - 1.0 * punch;
-        a.out = 0.05 + Math.sin(q * 0.7) * 0.04;
+        // hands cocked at chest height in front of the shoulders, thumbs up; the punch extends them out and back
+        a.pitch = 0.32 + 0.75 * punch + Math.sin(q * 0.5) * 0.04;
+        a.elbow = 1.88 - 1.15 * punch;
+        a.out = 0.1 + Math.sin(q * 0.7) * 0.04;
       }
       break;
     case 'block': {
@@ -3252,11 +3287,11 @@ function computePose(p, time, sim) {
       const d = p.move?.dir || 1, k = Math.sin(Math.min(1, t / 0.45) * Math.PI);
       const pl = Math.min(1, t / 0.2), cut = Math.min(1, Math.max(0, (t - 0.22) / 0.2));
       const plant = d > 0 ? 0 : 1; // the leg on the side he cuts away from takes the plant
-      pose.legs[plant].out = (pose.legs[plant].out || 0) + 0.62 * k; pose.legs[plant].hip += 0.25 * k; pose.legs[plant].knee += 0.6 * k; pose.legs[1 - plant].knee += 0.35 * k;
+      pose.legs[plant].out = (pose.legs[plant].out || 0) + 0.62 * k; pose.legs[plant].hip += 0.2 * k; pose.legs[plant].knee += 0.3 * k; pose.legs[1 - plant].knee += 0.35 * k;
       const lean = -d * 0.5 * pl * (1 - cut) + d * 0.35 * cut * k; // shoulders over the plant, then snapped the other way
-      pose.rootRoll = lean; pose.twist = -lean * 0.8; pose.crouch = -0.3 * k; pose.lean = 0.3;
+      pose.rootRoll = lean; pose.twist = -lean * 0.8; pose.crouch = -0.13 * k; pose.lean = 0.3; // a bent plant leg, not a knee on the turf
       pose.arms[0].out = 0.6 * k; pose.arms[1].out = 0.6 * k; pose.head = -0.12;
-      { const fa = pose.arms[p.ballArm === -1 ? 1 : 0]; fa.out = 0.9 * k; fa.pitch = 0.5 * k; }
+      { const fa = pose.arms[p.ballArm === -1 ? 1 : 0]; fa.out = 0.9 * k; fa.pitch = 0.5 * k; fa.elbow = 0.8; }
       break;
     }
     case 'spin': {
@@ -3316,7 +3351,7 @@ function computePose(p, time, sim) {
       runLegs(Math.min(1, run));
       const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free], side = free ? 1 : -1;
       pose.lean = 0.85; pose.crouch = -0.2; pose.head = -0.35; pose.twist = side * 0.3;
-      a.pitch = 1.25; a.elbow = 1.85; a.out = -0.3; a.twist = 0;
+      Object.assign(a, COVER);
       break;
     }
     case 'chip': {
@@ -4046,9 +4081,9 @@ function computePose(p, time, sim) {
     const bs = ballArmState(p, time, p.anim === 'run' || p.anim === 'idle', sim && ((to) => armShut(p, sim, to)));
     const left = bs.arm === 0;
     const a = pose.arms[left ? 0 : 1];
-    Object.assign(a, CRADLE, { twist: 0, wrist: 0.9, palm: -1.2 }); // the hand curls over the nose of the ball
+    Object.assign(a, CRADLE, { twist: 0, wrist: 1.05, palm: 1.4, curl: 1 }); // palm to the ball, the fingers close over its nose
     pose.carryArm = bs.s < 1 ? -1 : left ? 0 : 1; // the gait's mocap leaves this arm alone (both swing while the ball moves across: offensePost)
-    if (p.protect) { const l = pose.arms[left ? 1 : 0]; l.pitch = 0.75; l.elbow = 1.9; l.out = -0.35; pose.carryArm = 2; }
+    if (p.protect) { const l = pose.arms[left ? 1 : 0]; Object.assign(l, COVER); pose.carryArm = 2; }
     // Reach (A8, sim play.js tackleCarrier): going down at the goal line / the sticks, the ball arm stretches out ahead of his head.
     if ((p.reachOut && (p.anim === 'falling' || p.anim === 'down')) || p.anim === 'goalleap') { const k = p.anim === 'down' ? 1 : Math.min(1, (p.animT || 0) / 0.3); a.pitch += (2.9 - a.pitch) * k; a.elbow += (0.15 - a.elbow) * k; a.out += (0.1 - a.out) * k; a.wrist *= 1 - k; }
     // Taunting (LT): the ball held out at arm's length to the side, the other arm pointing back at the defense, chest up.
@@ -4497,7 +4532,7 @@ const STACK_R = [0.12, 0.13, 0.12]; // hips, chest, head: how thick a body is th
 const RIDERS = [[BONE.spine, BONE.hips, BONE.chest], [BONE.neck, BONE.chest, BONE.head], [BONE.clavL, BONE.chest], [BONE.clavR, BONE.chest],
   [BONE.handL, BONE.elL], [BONE.handR, BONE.elR], [BONE.toeL, BONE.footL], [BONE.toeR, BONE.footR]];
 // Wrists by animation: [cock toward the forearm's front, palm turn] in radians (stiff arm / block: fingers up, palm out).
-const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.7, -1.1], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15] };
+const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.2, -0.4, 0.2], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15, 0.35] };
 const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a

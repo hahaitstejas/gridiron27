@@ -547,6 +547,7 @@ export function ballArmState(p, time, carrying, shut) {
   return st;
 }
 export const CRADLE = { pitch: 0.12, elbow: 2.15, out: -0.12 }; // elbow on the ribs, the ball high and tight on the chest
+export const COVER = { pitch: 0.75, elbow: 1.75, out: 0.05, twist: -1 }; // the free forearm flat across the chest over the ball, below the chin (it stood up in front of his face)
 const mixArm = (a, pitch, elbow, out, k) => { a.pitch += (pitch - a.pitch) * k; a.elbow += (elbow - a.elbow) * k; a.out += (out - a.out) * k; a.twist = (a.twist || 0) * (1 - k); };
 
 /**
@@ -621,7 +622,7 @@ export function offensePost(pose, p, sim, time) {
   st.prot += (prot - st.prot) * Math.min(1, dt * 9);
   if (holder && st.prot > 0.02) {
     const free = pose.arms[st.arm === 0 ? 1 : 0], own = pose.arms[st.arm];
-    mixArm(free, 0.82, 1.95, -0.4, st.prot); // across the front of the ball
+    for (const key in COVER) free[key] += (COVER[key] - free[key]) * st.prot; // across the front of the ball
     mixArm(own, 0.15, 2.25, -0.28, st.prot * 0.8); // pulled in tight
     pose.lean += 0.06 * st.prot; pose.crouch -= 0.03 * st.prot;
   }

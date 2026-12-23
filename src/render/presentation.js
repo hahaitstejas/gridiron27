@@ -585,7 +585,7 @@ export class Presentation {
 
   /** The scorer lets go of the ball (render only): it flies / bounces on its own (`stepBall`) until an official picks it up. */
   releaseBall(d, kind, dir) {
-    const f = d.facing, fx = Math.cos(f), fz = Math.sin(f), sd = d.ballArm === -1 ? -1 : 1, lx = -fz * sd, lz = fx * sd;
+    const f = d.facing, fx = Math.cos(f), fz = Math.sin(f), sd = d.ballArm === -1 ? 1 : -1, lx = -fz * sd, lz = fx * sd;
     const at = (fwd, lat, y) => ({ x: d.x + fx * fwd + lx * lat, y, z: d.z + fz * fwd + lz * lat });
     const b = kind === 'spike' ? { ...at(0.45, 0.2, 0.95), vx: fx * 2.5, vy: -13, vz: fz * 2.5 }
       : kind === 'slam' ? { ...at(0.5, 0, 1.2), vx: fx * 2, vy: -15, vz: fz * 2 }

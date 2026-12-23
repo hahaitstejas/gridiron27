@@ -170,7 +170,7 @@ export function updateTackles(sim, dt) {
   // Ball security: carry it in the outside arm (away from the field's traffic) unless the human switched it (RS).
   if (!c.armLocked) {
     const rightIsOutside = Math.cos(c.facing) * Math.sign(c.z || 1) > 0; // right-hand side points to the near sideline
-    c.ballArm = rightIsOutside ? 1 : -1;
+    c.ballArm = rightIsOutside ? -1 : 1; // -1 = right arm, 1 = left (the drawn arm's index, players.js)
   }
   for (const d of sim.players) {
     if (d.team === c.team || d.state === 'down' || d.state === 'tackled' || d.tackleCd > 0) continue;
@@ -450,7 +450,7 @@ function completeTackle(sim, d, c, o) {
     if (c.protect) pf *= 0.3;
     // Ball security: hit on the side he carries it = likelier to come out; on the other side, his body shields it.
     const right = -Math.sin(c.facing) * rx + Math.cos(c.facing) * rz; // > 0: the tackler is on his right
-    if (Math.abs(right) > 0.3) pf *= Math.sign(right) === (c.ballArm || 1) ? 1.45 : 0.7;
+    if (Math.abs(right) > 0.3) pf *= Math.sign(right) === -(c.ballArm || 1) ? 1.45 : 0.7;
     pf *= 1 + 0.8 * sim.sl(c.team, 'fumbles');
     if (sim.difficulty) pf *= c.team === sim.humanTeam ? (sim.difficulty.humanFumble ?? 1) : (sim.difficulty.cpuFumble ?? 1);
     const fumbled = sim.rng.next() < Math.max(0.002, pf);

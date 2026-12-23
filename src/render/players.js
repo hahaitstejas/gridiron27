@@ -1128,13 +1128,13 @@ export class PlayerRenderer {
         const tx = qx + nx * side * gap, tz = qz + nz * side * gap;
         const e = Math.min(0.5, eg.t * 3) * 0.5;
         x += Math.max(-0.4, Math.min(0.4, tx - x)) * e; z += Math.max(-0.4, Math.min(0.4, tz - z)) * e;
-        const inside = Math.cos(f) * (qz - z) - Math.sin(f) * (qx - x) > 0 ? 1 : 0; // the arm toward his partner (1 = right)
+        const inside = Math.cos(f) * (qz - z) - Math.sin(f) * (qx - x) > 0 ? 0 : 1; // the arm toward his partner (0 = right)
         const w = Math.min(1, eg.t * 4), drive = Math.sin(time * 5 + i) * 0.04;
         pose.crouch -= 0.06 * w; pose.lean += 0.1 * w;
         pose.arms[inside].pitch += 0.12 * w; pose.arms[inside].elbow = Math.max(0.1, pose.arms[inside].elbow - 0.25 * w); pose.arms[inside].out += 0.1 * w; // inside hand on his pads, driving
         pose.arms[1 - inside].elbow = Math.max(0.1, pose.arms[1 - inside].elbow - 0.1 * w);
         pose.legs[0].hip += drive; pose.legs[1].hip -= drive; pose.legs[0].out = pose.legs[1].out = 0.22; // staggered, feet driving
-        pose.twist += (inside ? -1 : 1) * 0.08 * w;
+        pose.twist += (inside ? 1 : -1) * 0.08 * w;
       }
       f += angDiff(Math.atan2(oz - z, ox - x), f) * Math.min(0.8, 0.05 + (p.animT || 0) * 4); // squares up over ~0.2 s (a snap turn swung the hands a yard in one frame)
     }
@@ -1243,7 +1243,7 @@ export class PlayerRenderer {
     }
     // Arms.
     for (let s = 0; s < 2; s++) {
-      const side = s === 0 ? -1 : 1; // -1 = left
+      const side = s === 0 ? -1 : 1; // -1 = his right (local +x is his left)
       const a = pose.arms[s];
       if (s === 0) this._torsoLow = Math.min(this._low, Math.min(shoulderY(pel, -B.shX * w, B.shY, B.shZ), shoulderY(pel, B.shX * w, B.shY, B.shZ)) - FLOOR_R[BONE.shL]);
       if (this._torsoLow < B.upper + B.fore + 0.12) fixLimb(a, FLOOR_ARM, (q) => armLow(pel, side, q, B, w), -Math.min(0, this._torsoLow)); // (shoulders higher than the arm is long: it can't reach the turf) // an arm through the turf bends instead of lifting him
@@ -1818,9 +1818,9 @@ export class PlayerRenderer {
       if (moving) { const e = smooth01(0.15, 0.85, st.s); out.copy(cr[st.from]).lerp(cr[st.arm], e); out.y += 0.05 * Math.sin(Math.PI * e); return out; } // K13: across the chest
       return out.copy(cr[arm]);
     }
-    // Before the first pose (no arm yet): a fixed spot under the right arm.
+    // Before the first pose (no arm yet): a fixed spot under his ball arm.
     const x = p.px + (p.x - p.px) * alpha, z = p.pz + (p.z - p.pz) * alpha, f = p.facing, sc = p.height / 2.06;
-    const arm = p.ballArm === -1 ? -1 : 1;
+    const arm = p.ballArm === -1 ? 1 : -1;
     const rx = -Math.sin(f) * arm, rz = Math.cos(f) * arm;
     return out.set(x + Math.cos(f) * 0.12 + rx * 0.2 * sc, 1.25 * sc, z + Math.sin(f) * 0.12 + rz * 0.2 * sc);
   }
@@ -2066,8 +2066,8 @@ function applyGesture(pose, kind, t, dur, ang = 0, facing = 0) {
     mix(a, 'pitch', 1.5 + bob); mix(a, 'elbow', 0.06);
     mix(a, 'out', Math.max(-0.2, Math.min(1.25, Math.abs(lx) * 1.35 + (lz < 0 ? 0.35 : 0))));
     const o = pose.arms[1 - s]; mix(o, 'pitch', 0.5); mix(o, 'elbow', 1.5);
-    pose.twist += (-Math.sign(lx || 1) * Math.min(0.6, Math.abs(rel) * 0.4) - pose.twist) * w * 0.5;
-    pose.headYaw = (pose.headYaw || 0) + Math.sign(lx || 1) * Math.min(0.7, Math.abs(rel) * 0.5) * w;
+    pose.twist += (Math.sign(lx || 1) * Math.min(0.6, Math.abs(rel) * 0.4) - pose.twist) * w * 0.5;
+    pose.headYaw = (pose.headYaw || 0) - Math.sign(lx || 1) * Math.min(0.7, Math.abs(rel) * 0.5) * w;
   }
 }
 
@@ -2179,7 +2179,7 @@ function defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time) {
         // Turned and running with him: hips and head to the receiver, the inside arm hooked on his hip / pads.
         const k = Math.min(1, (sim.t - 0.45) / 0.25) * Math.max(0, Math.min(1, (1.7 - sim.t) / 0.4)) * Math.min(1, Math.max(0, (3 - d) / 1.5));
         const s = lx >= 0 ? 1 : 0;
-        pose.headYaw = (pose.headYaw || 0) + Math.sign(lx || 1) * 0.5 * k;
+        pose.headYaw = (pose.headYaw || 0) - Math.sign(lx || 1) * 0.5 * k;
         pose.twist += -Math.sign(lx || 1) * 0.3 * k;
         pointArm(pose, s, lx, -0.55, Math.max(0.15, lz), 0.5, k * 0.85);
         pose.lean += 0.06 * k;
@@ -2209,12 +2209,12 @@ const LEAD_SLOTS = new Set(['FB', 'HB', 'RB', 'TE', 'Y']);
 function dbCues(pose, p, sim, loc, time, defending, carrier) {
   if (!defending || sim.isKick || BRACE_NO.has(p.anim)) return;
   const live = sim.state === 'live', t = sim.t || 0, tt = p.task?.type, b = sim.ball, eg = p.engagement;
-  const side = Math.sign(p.z) || 1, vdown = -(p.vx || 0) * (sim.dir || 1); // vdown > 0 = coming up toward the line
+  const side = (Math.sign(p.z) || 1) * (sim.dir || 1), vdown = -(p.vx || 0) * (sim.dir || 1); // vdown > 0 = coming up toward the line
   const isLB = LB_SLOTS.has(p.slot), isDB = BACK_SLOTS.has(p.slot), isS = SAFE_SLOTS.has(p.slot);
   // AM9: the middle backer / a safety points out the man in motion before the snap
   if (sim.state === 'presnap' && sim.motion && (p.slot === 'MLB' || isS)) {
     const m = sim.players[sim.motion.id];
-    if (m && m.team !== p.team) { const [lx, lz] = loc(m); pointArm(pose, lx >= 0 ? 1 : 0, lx, 0.05, Math.max(0.3, lz), 0.1, 0.9); pose.headYaw = (pose.headYaw || 0) + Math.sign(lx || 1) * 0.45; }
+    if (m && m.team !== p.team) { const [lx, lz] = loc(m); pointArm(pose, lx >= 0 ? 1 : 0, lx, 0.05, Math.max(0.3, lz), 0.1, 0.9); pose.headYaw = (pose.headYaw || 0) - Math.sign(lx || 1) * 0.45; }
   }
   if (!live) return;
   // AM2: a corner or nickel who bails (running back off the line) opens his hips toward the sideline and turns his head to the receiver
@@ -2231,7 +2231,7 @@ function dbCues(pose, p, sim, loc, time, defending, carrier) {
   // AM4: a zone defender keeps his eyes on the QB while his feet work to the landmark
   if (tt === 'zone' && !eg && qb && qb.team !== p.team && qb.slot === 'QB') {
     const [lx, lz] = loc(qb);
-    pose.headYaw = (pose.headYaw || 0) + Math.max(-0.7, Math.min(0.7, Math.atan2(lx, Math.abs(lz) + 0.5))) * Math.min(1, t / 0.4);
+    pose.headYaw = (pose.headYaw || 0) - Math.max(-0.7, Math.min(0.7, Math.atan2(lx, Math.abs(lz) + 0.5))) * Math.min(1, t / 0.4);
     // TC6: a backer dropping to a hook / curl landmark opens his hips toward it (the chest stays square-ish to the QB)
     const sp = Math.hypot(p.vx || 0, p.vz || 0);
     if (isLB && sp > 1.5) {
@@ -2252,7 +2252,7 @@ function dbCues(pose, p, sim, loc, time, defending, carrier) {
       const [lx, lz, d] = loc(r);
       if (lz > 0.3 && d < 3) {
         const w = Math.min(1, (3 - d) / 1.2) * 0.8, s = lx >= 0 ? 1 : 0;
-        pose.headYaw = (pose.headYaw || 0) + Math.sign(lx || 1) * 0.4 * w; pose.head -= 0.1 * w; pose.lean += 0.06 * w;
+        pose.headYaw = (pose.headYaw || 0) - Math.sign(lx || 1) * 0.4 * w; pose.head -= 0.1 * w; pose.lean += 0.06 * w;
         pointArm(pose, s, lx * 0.6, 0, Math.max(0.5, lz), 0.5, w * 0.6);
       }
     }
@@ -2432,7 +2432,7 @@ function twoPointEdge(pose, L) {
 function stance3(pose, p, sim, time) {
   const L = stanceLoc(p, sim);
   const front = L.lat > 0 ? 1 : 0, back = 1 - front; // the outside foot is back (a right tackle drops his right foot)
-  const hand = L.lat > 0 ? 1 : 0; // the down hand is on the side of the back foot
+  const hand = back; // the down hand is on the side of the back foot
   if (p.pos === 'C' || p.slot === 'C') {
     // Center: feet square and wide, hips high, both hands on the ball (the snap hand reaching furthest).
     pose.crouch = -0.36; pose.lean = 1.2; pose.head = -0.75;
@@ -2666,7 +2666,7 @@ function releaseMove(pose, p, sim) {
   const mixp = (c, key, v, w) => { c[key] = c[key] + (v - c[key]) * w; };
   mixp(a, 'pitch', 1.3 + 0.35 * beat, k); mixp(a, 'elbow', 0.7, k); mixp(a, 'out', -0.45, k); // near hand chops down across the corner's reach
   mixp(o, 'pitch', 2.05, k); mixp(o, 'elbow', 0.9, k); mixp(o, 'out', 0.55, k); // far arm rips up and through
-  const away = s === 1 ? 1 : -1;
+  const away = s === 0 ? 1 : -1;
   pose.twist += away * 0.45 * k; pose.rootRoll = (pose.rootRoll || 0) - away * 0.12 * k; // hips turn off him, shoulder drops in
   pose.lean += 0.12 * k; pose.crouch -= 0.04 * k; pose.headYaw = (pose.headYaw || 0) + away * 0.2 * k;
   pose.carryArm = 2; // the mocap sprint arms leave this beat alone
@@ -3238,8 +3238,8 @@ function computePose(p, time, sim) {
       // near hand touches the turf at the low point (~0.25 s), then he comes back up and runs on. p.stag = side (+1 right).
       const sd = p.stag || ((p.id ?? 0) % 2 ? 1 : -1), u = Math.min(1, t / 0.6), k = Math.sin(u * Math.PI);
       runLegs(0.55);
-      pose.rootRoll = -sd * 0.55 * k; pose.crouch = -0.42 * k; pose.lean = 0.3 + 0.5 * k; pose.head = -0.15 * k;
-      let hand = sd > 0 ? 1 : 0;
+      pose.rootRoll = sd * 0.55 * k; pose.crouch = -0.42 * k; pose.lean = 0.3 + 0.5 * k; pose.head = -0.15 * k;
+      let hand = sd > 0 ? 0 : 1;
       if ((p.ballArm === -1 ? 0 : 1) === hand) hand = 1 - hand; // never the ball arm: the other hand goes down
       const a = pose.arms[hand];
       a.pitch = 0.55 * k; a.elbow = 0.1; a.out = 0.3 * k;
@@ -3911,7 +3911,7 @@ function computePose(p, time, sim) {
       // A trainer walking an injured player off (E10): the arm next to him reaches across his back, the other swings a little.
       runLegs(0.3);
       pose.lean = 0.04; pose.head = 0.05;
-      pose.arms[p.assistSide > 0 ? 1 : 0].pitch = 0.5; pose.arms[p.assistSide > 0 ? 1 : 0].out = 0.2; pose.arms[p.assistSide > 0 ? 1 : 0].elbow = 1.0;
+      pose.arms[p.assistSide > 0 ? 0 : 1].pitch = 0.5; pose.arms[p.assistSide > 0 ? 0 : 1].out = 0.2; pose.arms[p.assistSide > 0 ? 0 : 1].elbow = 1.0;
       break;
     case 'hobble': {
       // The injured player on his feet between two trainers (E10): an arm over each one's shoulders, weight on them, head down,
@@ -4146,7 +4146,7 @@ function gloveFix(pose, k, t, id) {
 
 function footworkPost(pose, fw, sp) {
   const { kind, k, u, dir } = fw;
-  const out = dir > 0 ? 0 : 1; // the arm on the outside of the turn (a turn to his right swings the left arm out)
+  const out = dir > 0 ? 1 : 0; // the arm on the outside of the turn (a turn to his right swings the left arm out)
   const blend = (a, key, v, w) => { a[key] += (v - a[key]) * w; };
   if (kind === 'flip') {
     // Hips are already through (the sim's facing); the chest lags, then catches up. The lead arm drives across.
@@ -4242,7 +4242,7 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
     }
     const goal = 50 - p.x * (sim.dir || 1); // yards to the goal line he is running at
     if (goal > 0 && goal < 15 && ahead > 6 && sp > 6 && !p.diving) { // AC10: breakaway near the end zone, checks over his shoulder
-      pose.headYaw = (pose.headYaw || 0) + (p.z >= 0 ? -1 : 1) * 0.8 * Math.sin(Math.min(1, (15 - goal) / 4) * Math.PI / 2) * (0.5 + 0.5 * Math.sin(time * 3 + p.id));
+      pose.headYaw = (pose.headYaw || 0) + (p.z >= 0 ? -1 : 1) * Math.sign(Math.cos(p.facing) || 1) * 0.8 * Math.sin(Math.min(1, (15 - goal) / 4) * Math.PI / 2) * (0.5 + 0.5 * Math.sin(time * 3 + p.id));
     }
     if (goal > 0 && goal < 2.2 && Math.abs(p.z) > 21 && near < 2.5 && (pose.carryArm === 0 || pose.carryArm === 1)) { // DD8: at the corner with a man closing, the ball goes out toward the pylon
       const w = Math.min(1, (2.2 - goal) / 1.2), a = pose.arms[pose.carryArm];
@@ -4256,7 +4256,7 @@ PlayerRenderer.prototype.locoPost = function (i, p, sim, pose, time) {
     if (edge < 1.2 && outward && sp > 1) { // AC8: steps out: high steps over the line, head and shoulders turning back to the field
       const w = Math.min(1, (1.2 - edge) / 1.2), c = Math.sin(time * 14 + p.id);
       pose.legs[0].hip += (0.5 + 0.4 * c) * w; pose.legs[0].knee += 0.7 * w * Math.max(0, c); pose.legs[1].hip += (0.5 - 0.4 * c) * w; pose.legs[1].knee += 0.7 * w * Math.max(0, -c);
-      pose.lean -= 0.2 * w; pose.headYaw = (pose.headYaw || 0) + Math.sign(p.z) * 0.6 * w; pose.rootRoll += Math.sign(p.z) * 0.1 * w;
+      pose.lean -= 0.2 * w; pose.headYaw = (pose.headYaw || 0) - Math.sign(p.z) * Math.sign(Math.cos(p.facing) || 1) * 0.6 * w; pose.rootRoll += Math.sign(p.z) * Math.sign(Math.cos(p.facing) || 1) * 0.1 * w;
     }
   }
 };
@@ -4339,9 +4339,9 @@ function rushMoveOverlay(pose, p, sim) {
 
 export const CUTBACKS = { n: 0 }; // dev: how many cut-back plants fired
 const QB_CARRY = new Set(['run', 'backpedal', 'shuffle', 'idle', 'passset']);
-export const sideOf = (p, x, z) => { // which arm is nearer a point: 0 = left, 1 = right (facing +x, +z is his right)
+export const sideOf = (p, x, z) => { // which arm is nearer a point: 0 = right, 1 = left (facing +x, +z is his right)
   const dx = x - p.x, dz = z - p.z;
-  return Math.cos(p.facing) * dz - Math.sin(p.facing) * dx > 0 ? 1 : 0;
+  return Math.cos(p.facing) * dz - Math.sin(p.facing) * dx > 0 ? 0 : 1;
 };
 /** Returns true when it set the arms for a quarterback holding the ball (or a back taking a handoff). */
 function qbCarriage(pose, p, sim, time) {
@@ -4365,7 +4365,7 @@ function qbCarriage(pose, p, sim, time) {
       up.pitch = 1.2 + 0.4 * k; up.elbow = 1.95 - 0.35 * k; up.out = -0.3 - 0.2 * k; up.twist = 0;
       low.pitch = 0.45 - 0.15 * k; low.elbow = 1.7 - 0.35 * k; low.out = -0.35 + 0.5 * k; low.twist = 0;
       pose.carryArm = 2;
-      pose.lean += 0.1 * k; pose.head += 0.2 * k; pose.twist += (inside ? 1 : -1) * 0.12 * k;
+      pose.lean += 0.1 * k; pose.head += 0.2 * k; pose.twist += (inside ? -1 : 1) * 0.12 * k;
       return true;
     }
     return false;
@@ -4413,7 +4413,7 @@ function qbCarriage(pose, p, sim, time) {
       // K1 play-action fake: BOTH hands put the ball out into the back's belly (shoulders turned to him, eyes still downfield),
       // ride it a beat as the back's arms close over it, then pull it out and hide it on the far hip while the back runs on.
       const u = Math.max(0, sim.t) / (tk.fake.until + 0.35);
-      const s = sideOf(p, tk.fake.x, tk.fake.z), fs = s ? 1 : -1;
+      const s = sideOf(p, tk.fake.x, tk.fake.z);
       const reach = smooth01(0, 0.28, u), pull = smooth01(0.56, 0.78, u), home = smooth01(0.84, 1, u);
       const ext = reach * (1 - pull), hip = pull * (1 - home), L = (a, b, k) => a + (b - a) * k;
       const near = pose.arms[s], far = pose.arms[1 - s];
@@ -4428,7 +4428,7 @@ function qbCarriage(pose, p, sim, time) {
     const rb = sim.players.find((q) => q.team === p.team && q.task?.type === 'run_path');
     if (rb) {
       const d = Math.hypot(rb.x - p.x, rb.z - p.z), k = Math.max(0, Math.min(1, (2.6 - d) / 1.4));
-      const s = sideOf(p, rb.x, rb.z), a = pose.arms[s], o = pose.arms[1 - s], fs = s ? 1 : -1;
+      const s = sideOf(p, rb.x, rb.z), a = pose.arms[s], o = pose.arms[1 - s], fs = s ? -1 : 1;
       a.pitch = 0.62 + 0.85 * k; a.elbow = 1.95 - 1.75 * k; a.out = -0.3 + 0.4 * k;
       o.pitch = 0.62 + 0.15 * k; o.elbow = 1.95 - 0.5 * k; o.out = -0.3 + 0.1 * k; // the off hand lets go and trails
       pose.twist += -fs * 0.35 * k; pose.lean += 0.06 * k; pose.head += 0.1 * k;
@@ -4437,7 +4437,7 @@ function qbCarriage(pose, p, sim, time) {
       // Toss: the ball held low at the hip on the back's side, both hands, before it goes.
       const to = sim.players.find((q) => q.team === p.team && q.slot === sim.offPlay.run.carrier);
       if (to) {
-        const s = sideOf(p, to.x, to.z), fs = s ? 1 : -1;
+        const fs = sideOf(p, to.x, to.z) ? -1 : 1;
         for (const a of pose.arms) { a.pitch = 0.95; a.elbow = 1.0; a.out = 0.05; }
         pose.twist += -fs * 0.3; pose.lean += 0.08;
       }

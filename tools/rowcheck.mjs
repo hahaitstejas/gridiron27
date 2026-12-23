@@ -31,7 +31,7 @@ for (let g = 0; g < G; g++) {
       const c = sim.players[e.player], d = sim.players[e.by];
       if (!c || !d) continue;
       const right = Math.sin(c.facing) * (d.x - c.x) - Math.cos(c.facing) * (d.z - c.z) < 0; // the hit comes from his right
-      fum[(c.ballArm || 1) === (right ? 1 : -1) ? 'inside' : 'outside']++; // 'inside' = the ball on the side of the hit
+      fum[(c.ballArm || 1) === (right ? -1 : 1) ? 'inside' : 'outside']++; // 'inside' = the ball on the side of the hit
     }
   }
   if (last) done(last);

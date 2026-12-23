@@ -10,7 +10,7 @@ import cleatData from '../assets/cleat.json'; // one cleat's shape from a CC BY 
 import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see src/assets/CREDITS.md), built by tools/blender/export_helmet.py
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
-import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES } from './ragdoll.js';
+import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES, PARENT } from './ragdoll.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 import { CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
@@ -995,6 +995,7 @@ export class PlayerRenderer {
       this.fallAnim[i] = true;
     } else if (!falling) this.fallAnim[i] = false;
     FALL = pileFall || (falling ? this.fall[i] : null);
+    LIE = this.lie?.[i] ?? null;
     TSTYLE = p.anim === 'tackle' ? this.tackleStyle(i, p, sim) : null;
     IMP = official ? null : this.impactFor(i, p, sim);
     KICKKIND = sim?.kick?.type || null;
@@ -1318,7 +1319,7 @@ export class PlayerRenderer {
     }
     if (!official && ONFIELD) this.ragPass(sim, p, i, w, dt);
     this.flex(i);
-    this.floorLift(i, this.rag.get(i) ? 0 : this.stackLift(sim, p, i, dt));
+    this.floorLift(i, this.rag.get(i) || this._rise?.[i] ? 0 : this.stackLift(sim, p, i, dt));
   }
 
   /** Player i's bone world matrices back out of the bone rows (bone() wrote m x T(-o)); w = his width, kept from the draw. */
@@ -1342,43 +1343,56 @@ export class PlayerRenderer {
     const d = this.boneData, rag = this.rag, o = this._v;
     const A = this.boneFrames(i, w, (this._ragA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
     (this._bw ||= [])[i] = w;
-    const prev = ((this._ragPrev ||= [])[i] ||= { f: -9, pos: new Float32Array(BONES * 3) });
+    const prev = ((this._ragPrev ||= [])[i] ||= { f: -9, x: 0, z: 0, m: Array.from({ length: RAG_BONES }, () => new THREE.Matrix4()), v: Array.from({ length: RAG_BONES }, () => new THREE.Vector3()) }); // the bones as last shown, and how fast they went
     const fresh = prev.f === this.frameNo - 1 && dt > 0;
-    const save = () => { for (let b = 0; b < BONES; b++) { const e = A[b].elements; prev.pos[b * 3] = e[12]; prev.pos[b * 3 + 1] = e[13]; prev.pos[b * 3 + 2] = e[14]; } prev.f = this.frameNo; };
+    const save = (S = A) => {
+      for (let b = 0; b < RAG_BONES; b++) {
+        const e = S[b].elements, o = prev.m[b].elements;
+        if (dt > 0) fresh ? prev.v[b].set(e[12] - o[12], e[13] - o[13], e[14] - o[14]).divideScalar(dt).clampLength(0, 14) : prev.v[b].set(0, 0, 0);
+        prev.m[b].copy(S[b]);
+      }
+      prev.f = this.frameNo; prev.x = A[0].elements[12]; prev.z = A[0].elements[14];
+    };
     const want = LIMP_ANIMS.has(p.anim);
     let doll = rag.get(i);
-    const e0 = A[0].elements, jump = Math.hypot(e0[12] - prev.pos[0], e0[14] - prev.pos[2]);
+    const e0 = A[0].elements, jump = Math.hypot(e0[12] - prev.x, e0[14] - prev.z);
     if (doll && (!fresh || jump > 1.5)) { rag.remove(i); doll = null; } // a replay seek / a gap in frames: start over from the pose
     if (want && !doll && fresh && jump < 1.5) {
-      const V = (this._ragV ||= Array.from({ length: BONES }, () => new THREE.Vector3()));
-      for (let b = 0; b < BONES; b++) { const e = A[b].elements; V[b].set(e[12] - prev.pos[b * 3], e[13] - prev.pos[b * 3 + 1], e[14] - prev.pos[b * 3 + 2]).divideScalar(dt).clampLength(0, 14); }
       const push = { x: 0, y: 0, z: 0 }, im = IMP;
       if (im && p.anim === 'falling') { // away from the hitter, harder for a harder hit; a low tackle takes the legs instead
         const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.5 + 1.5 * im.power;
         push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' ? 1.2 : 0); // lifted off his feet
       }
-      doll = rag.spawn(i, A, V, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25)); // entities.js bulk
+      // He falls from where he was last seen, at the speed he was seen moving: the falling pose can hop into the other man in one frame.
+      for (let b = 0; b < RAG_BONES; b++) { const e = prev.m[b].elements, v = prev.v[b]; e[12] += v.x * dt; e[13] += v.y * dt; e[14] += v.z * dt; }
+      doll = rag.spawn(i, prev.m, prev.v, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25)); // entities.js bulk
     }
+    const ups = (this._rise ||= []);
+    if (doll && !want) { ups[i] = this.riseFrom(i, p); rag.remove(i); doll = null; } // he starts to get up, from just how he lies
+    let rise = ups[i];
+    if (rise && (want || !fresh || jump > 1.5 || (rise.t += dt) >= rise.T)) rise = ups[i] = null;
+    if (!rise && !doll && this.lie) this.lie[i] = null;
+    if (rise) this.riseStep(rise, A);
     if (!doll) { // on his feet beside a pile: something solid for the falling men to bump into
       const near = fresh && [...rag.dolls.values()].some((d) => { const t = d.bodies[0].translation(); return Math.hypot(t.x - e0[12], t.z - e0[14]) < 2.5; });
       if (near) rag.wall(i, e0[12], e0[14], A[0].getMaxScaleOnAxis()); else rag.unwall(i);
-      return save();
+      if (!rise) return save();
     }
-    doll.t += dt; doll.out = want ? 0 : doll.out + dt;
-    if (doll.out > OUT_T) { rag.remove(i); return save(); }
-    const tackler = p.anim === 'tackle' || p.anim === 'tackle_dive', t = doll.t;
-    const ramp = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-    if (tackler && !doll.out) { const c = this.wrap[i]?.id; if (c >= 0) rag.grab(i, c); }
-    const km = doll.out ? 16 : (tackler ? 9 : 4 + 4 * ramp(0.2, 0.9)) * (p.anim === 'down' ? 1 - 0.75 * ramp(1, 2) : 1); // loose at the hit, then he braces and curls, then lies still
-    const kh = doll.out ? 14 : tackler ? 7 - 4 * ramp(0.4, 1) : p.anim === 'down' ? 3 - 2 * ramp(1, 2) : 3; // steered onto his man, then left where he lands
-    rag.drive(i, A, km, kh, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1, !!doll.out); // carryPoint's arm
-    const u = doll.out ? Math.min(1, doll.out / OUT_T) : 0, wgt = 1 - u * u * (3 - 2 * u);
+    if (doll) {
+      doll.t += dt;
+      const tackler = p.anim === 'tackle' || p.anim === 'tackle_dive', t = doll.t;
+      const ramp = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+      if (tackler) { const c = this.wrap[i]?.id; if (c >= 0) rag.grab(i, c); }
+      const km = (tackler ? 9 : 4 + 4 * ramp(0.2, 0.9)) * (p.anim === 'down' ? 1 - 0.92 * ramp(0.7, 1.4) : 1); // loose at the hit, then he braces and curls, then lies still
+      const kh = tackler ? 7 - 4 * ramp(0.4, 1) : p.anim === 'down' ? 3 - 2 * ramp(1, 2) : 3; // steered onto his man, then left where he lands
+      rag.drive(i, A, km, kh, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1); // carryPoint's arm
+      { const e = rag.matrix(i, BONE.chest, this._s).elements; (this.lie ||= [])[i] = e[9] > 0; } // chest (its z axis) to the sky: on his back
+    }
     const M = (this._ragM ||= Array.from({ length: BONES }, () => new THREE.Matrix4())), D = (this._ragD ||= Array.from({ length: BONES }, () => new THREE.Matrix4()));
     const p1 = (this._rp1 ||= new THREE.Vector3()), p2 = (this._rp2 ||= new THREE.Vector3()), q1 = (this._rq1 ||= new THREE.Quaternion()), q2 = (this._rq2 ||= new THREE.Quaternion()), sv = (this._rsv ||= new THREE.Vector3());
     this._low = Infinity;
     for (let b = 0; b < RAG_BONES; b++) {
-      rag.matrix(i, b, M[b]);
-      if (wgt < 1) { M[b].decompose(p1, q1, sv); A[b].decompose(p2, q2, sv); M[b].compose(p2.lerp(p1, wgt), q2.slerp(q1, wgt), sv); }
+      if (rise) M[b].copy(rise.now[b]); else rag.matrix(i, b, M[b]);
       D[b].copy(A[b]).invert().premultiply(M[b]);
       this.bone(i, b, M[b], w);
     }
@@ -1398,7 +1412,45 @@ export class PlayerRenderer {
       this.foreQ[i]?.[s]?.premultiply(q1.setFromRotationMatrix(Db));
     }
     if (this.hands[i]) this.handPos[i]?.copy(this.hands[i][1]);
-    save();
+    save(M);
+  }
+
+  /** How player i lies as he starts to get up: where his hips are, each joint's bend, and how far he is turned from the way the get-up pose lies. */
+  riseFrom(i, p) {
+    const m = new THREE.Matrix4(), p1 = new THREE.Vector3(), s = new THREE.Vector3(), world = [], bend = [];
+    for (let b = 0; b < RAG_BONES; b++) {
+      const q = new THREE.Quaternion(); this.rag.matrix(i, b, m).decompose(b ? new THREE.Vector3() : p1, q, s);
+      world.push(q); bend.push(b ? world[PARENT[b]].clone().invert().multiply(q) : q.clone());
+    }
+    // which way his trunk (its y axis) points on the turf, against the get-up pose: head away from his facing on his back, toward it face down
+    const e = this.rag.matrix(i, BONE.hips, m).elements;
+    let yaw = Math.atan2(e[4], e[6]) - Math.atan2(Math.cos(p.facing), Math.sin(p.facing)) - (this.lie?.[i] ? Math.PI : 0);
+    yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+    return { t: 0, T: p.anim === 'getup' ? p.upT || 0.6 : OUT_T, bend, at: p1, yaw, now: Array.from({ length: RAG_BONES }, () => new THREE.Matrix4()) };
+  }
+
+  /**
+   * One frame of getting up: the get-up pose A, turned and moved to where he lay (that part fades out over the whole rise), with the
+   * bends he lay in giving way to the pose's in the first part. Built out from the hips joint by joint, so no limb stretches.
+   */
+  riseStep(r, A) {
+    const ease = (a, b) => { const v = Math.max(0, Math.min(1, (r.t / r.T - a) / (b - a))); return v * v * (3 - 2 * v); };
+    const to = ease(0, 0.6), off = 1 - ease(0.1, 1);
+    const p1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), s = new THREE.Vector3(), p2 = new THREE.Vector3(), q2 = new THREE.Quaternion();
+    for (let b = 0; b < RAG_BONES; b++) {
+      A[b].decompose(p1, q1, s);
+      if (!b) {
+        q1.premultiply(q2.setFromAxisAngle(p2.set(0, 1, 0), r.yaw * off));
+        r.now[0].compose(p1.set(p1.x + (r.at.x - p1.x) * off, r.at.y + (p1.y - r.at.y) * to, p1.z + (r.at.z - p1.z) * off), q2.copy(r.bend[0]).slerp(q1, to), s);
+        continue;
+      }
+      const P = PARENT[b], own = b === BONE.chest ? BIND.spineY || 0 : 0; // the point he bends about, in the bone's frame
+      A[P].decompose(p2, q2, s); q1.premultiply(q2.invert()); // the pose's bend
+      q1.copy(q2.copy(r.bend[b]).slerp(q1, to));
+      p1.set(0, own, 0).applyMatrix4(A[b]).applyMatrix4(this._s.copy(A[P]).invert()).applyMatrix4(r.now[P]); // the joint, carried by the parent
+      r.now[P].decompose(p2, q2, s); q1.premultiply(q2);
+      r.now[b].compose(p1.sub(p2.set(0, own * s.x, 0).applyQuaternion(q1)), q1, s);
+    }
   }
 
   /**
@@ -1451,7 +1503,9 @@ export class PlayerRenderer {
    * that much: every bone row, his rigid parts (helmet, mask, cleats, ...) and the hand / cradle points the ball reads.
    */
   floorLift(i, stack = 0) {
-    const dy = Math.max(-this._low, stack);
+    let dy = Math.max(-this._low, stack);
+    const r = this._rise?.[i];
+    if (r) dy = r.lift = Math.min(dy, (r.lift ?? 0.04) + 0.04); // getting up: a hand or knee under the turf raises him smoothly, never in one frame
     this._low = Infinity;
     if (dy > 0.004 && this._jt?.[i]) for (const j of this._jt[i]) j[1] += dy;
     if (!(dy > 0.004)) return 0;
@@ -2230,6 +2284,7 @@ function unpackPose(a, p) {
 // ---------- Procedural poses ----------
 const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-tick position changes
 export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
+let LIE = null; // true / false: the player being posed really lies on his back / face down (ragPass), null = not known
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)
 let TSTYLE = null;
@@ -3130,8 +3185,8 @@ function computePose(p, time, sim) {
       // Up off the turf in two beats, not a plank swinging upright: face down he pushes up on both hands and brings
       // one knee under him (0-45%), then drives up off that leg to standing; on his back he sits up, rolls onto that
       // knee and rises. Smoothstep in each beat so it starts and lands softly.
-      const k = Math.min(1, t / 0.6);
-      const back = FALL && FALL.fwd < -0.25;
+      const k = Math.min(1, t / (p.upT || 0.6));
+      const back = LIE ?? (FALL && FALL.fwd < -0.25);
       const ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
       const a = ss(k / 0.45), b = ss((k - 0.45) / 0.55);
       pose.noGait = true;

@@ -119,8 +119,13 @@ what the player weighs, and are no longer pulled into the animation's lying pose
 (`km`), at most `LOOSE` rad away from the pose; only the hips are steered (`kh`), and not at all within `NEAR` 0.45 yd of his spot. A tackler's
 hands hold the runner by ropes for `HOLD_T` (`grab`). `pileLift` / `stackLift` only act when physics isn't loaded. A hanging-on (`wrap`)
 tackler is drawn `WRAP_BACK` / `WRAP_SIDE` off the runner so his head isn't in his stomach. contact-film.mjs keeps the doll slots for the
-men in the hit (the parked men used to take them all, so older film numbers measured no physics). Still open: short neck spikes on
-landing, and the overlap at first contact, which comes from the standing animations.
+men in the hit (the parked men used to take them all, so older film numbers measured no physics); `--numbers` skips the pictures (2 min).
+A fall starts from the bones as last SHOWN, at the speed they were last shown moving (`_ragPrev.m / .v`), never from the falling pose: that
+pose can hop 0.2 yd into the other man in one frame. Getting up: the body is taken over from just how he lies (`riseFrom` / `riseStep`: his
+spot, heading and joint bends give way to the get-up pose, built out from the hips so nothing stretches), on his back or face down as he
+really is (`LIE`). Between plays it takes `UP_T` 1.05 s (`upT` on the figure), live 0.6 s and he can't run for 0.45 s (play.js). Two men
+getting up on one spot ease apart (`separate`). Film numbers Dec 22: get-up pop 0.30 -> 0.13 yd at most, joints within 6 degrees of
+their limit (was 83), overlap in a pile median 0.06. Not met: the worst single overlap is still 0.25-0.29 yd (goal 0.15).
 
 ### Uniform (Dec 22, body.js, new body = `vPart < -0.5`)
 Painted by bind-pose position, not by normals (those gave wavy edges): pants stripe (`vBindZ` around the leg's outer line), belt (top band of

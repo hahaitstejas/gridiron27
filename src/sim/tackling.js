@@ -429,6 +429,7 @@ function contactTackle(sim, d, c, air) {
   // Nobody can be held up here (a passer, the goal line, the sideline): the same grip pulls him down on the spot or doesn't.
   const down = c.bal <= 0 || (!okHold && !sneak && c.bal - h.grip * (c.task?.type === 'qb_pass' ? 2 : 1.15) <= 0) /* a passer with his eyes downfield isn't braced */;
   if (down && !(over && c.bal > -0.25)) {
+    if (has(d, 'enforcer') && (o.bigHit || (c.bal <= 0 && c.bal > -0.1 * h.cost))) sim.emit('trait', { player: d.id, trait: 'enforcer' }); // his extra power put him down
     if (m.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     if (stiff) { sim.emit('stiffLose', { player: c.id, tackler: d.id }); c.stiffLost = sim.t; }
     const sit = tackleSituation(sim, d, c, o), style = pickTackleStyle(sim, sit, { wrapOk: false, wrapP: 0 });

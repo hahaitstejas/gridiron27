@@ -61,20 +61,25 @@ function proxyOf(p) {
 
 // Between plays the figures walk on scripted paths with no physics: push upright ones apart (shoulder to shoulder at most) and
 // keep walkers off men still lying on the turf, so nobody walks through anybody (the owner: "players go through each other").
+const UP_T = 1.05; // s to get up between plays (in a live play it's 0.6: he hurries)
 const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'smother', 'slide', 'cel_slide']);
-function separate(ds, help) {
+export function separate(ds, help) {
   for (let pass = 0; pass < 3; pass++) for (let i = 0; i < ds.length; i++) {
     const a = ds[i]; if (!a) continue;
     const la = a.down || LYING.has(a.anim);
     for (let j = i + 1; j < ds.length; j++) {
       const c = ds[j]; if (!c) continue;
       const lc = c.down || LYING.has(c.anim);
-      if (la && lc) continue; // a pile stays a pile
       if (help?.get(i)?.by === j || help?.get(j)?.by === i) continue; // a teammate reaching down to help him up
-      const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz), min = la || lc ? 0.75 : SEP;
+      const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz), min = la && lc ? 0.95 : la || lc ? 0.75 : SEP;
       if (d >= min) continue;
-      const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, o = min - d;
-      const ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
+      const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0;
+      if (la && lc) { // a pile stays a pile, but two men getting up out of it come up side by side
+        if (a.anim !== 'getup' || c.anim !== 'getup') continue;
+        const o = Math.min(0.006, (min - d) / 2);
+        a.x -= nx * o; a.z -= nz * o; c.x += nx * o; c.z += nz * o; continue;
+      }
+      const o = Math.min(0.025, min - d), ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
       a.x -= nx * o * ka; a.z -= nz * o * ka; c.x += nx * o * kc; c.z += nz * o * kc;
     }
   }
@@ -675,7 +680,7 @@ export class Presentation {
       d.facing = turn(d.facing, Math.atan2(v.z - d.z, v.x - d.x), dt * 10);
       if (d.anim !== 'helpup') { d.anim = 'helpup'; d.animT = 0; }
       // The downed player takes the hand: he starts getting up as the pull begins.
-      if (h.t > 0.3 && v.anim === 'down') { v.anim = 'getup'; v.animT = 0; v.facing = turn(v.facing, Math.atan2(d.z - v.z, d.x - v.x), 1); }
+      if (h.t > 0.3 && v.anim === 'down') { v.anim = 'getup'; v.animT = 0; v.upT = 0.8; v.facing = turn(v.facing, Math.atan2(d.z - v.z, d.x - v.x), 1); }
       return true;
     }
     return false;
@@ -886,7 +891,7 @@ export class Presentation {
       s.tr.forEach((p, k) => { p.x = spots[k].x; p.z = spots[k].z; p.facing = face(p, d); p.vx = p.vz = 0; });
       if (s.pt > 1.2) {
         s.phase = 'lift'; s.pt = 0;
-        d.anim = 'getup'; d.animT = 0; d.down = false;
+        d.anim = 'getup'; d.animT = 0; d.upT = 0.8; d.down = false;
         s.tr.forEach((p, k) => { p.anim = 'helpup'; p.animT = 0; p.facing = face(p, d); });
       }
     } else if (s.phase === 'lift') {
@@ -1007,7 +1012,7 @@ export class Presentation {
       d.animT += dt;
       if (this.inj && this.inj.i === i) {
         // the hurt player: on the turf, then walked off by the trainers (injTick moves him)
-      } else if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < 0.6) && this.celebrate(sim, i, d, dt)) {
+      } else if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < (d.upT || 0.6)) && this.celebrate(sim, i, d, dt)) {
         // celebrating
       } else if (this.moment && this.moment.idx === i && this.modeT < HUDDLE_DELAY + 0.9 && !(d.down && d.anim === 'down' && this.modeT < 0.5)) {
         // A short celebration (first down point, sack, pick) before heading to the huddle.
@@ -1031,8 +1036,8 @@ export class Presentation {
         // A beat after the whistle: whoever is down stays down for a moment, the rest stand; a gassed player
         // bends over with his hands on his knees before he jogs back.
         if (!d.down) { const a = (p.energy ?? 1) < 0.66 ? 'tired' : 'idle'; if (d.anim !== a) { d.anim = a; d.animT = 0; } d.vx = d.vz = 0; }
-      } else if (d.down && d.anim === 'down') { d.anim = 'getup'; d.animT = 0; }
-      else if (d.anim === 'getup' && d.animT < 0.6) { /* getting up */ }
+      } else if (d.down && d.anim === 'down') { d.anim = 'getup'; d.animT = 0; d.upT = this.hurry ? 0.7 : UP_T + 0.4 * (1 - (p.energy ?? 1)); }
+      else if (d.anim === 'getup' && d.animT < (d.upT || 0.6)) { /* getting up */ }
       else {
         const dx = s.x - d.x, dz = s.z - d.z, dist = Math.hypot(dx, dz);
         if (dist > 0.25) {

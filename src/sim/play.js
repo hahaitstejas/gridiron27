@@ -689,7 +689,7 @@ export class PlaySim {
       if (p.state === 'down') {
         p.downT -= dt;
         p.desired.x = 0; p.desired.z = 0;
-        if (p.downT <= 0 && this.state === 'live') { p.state = 'active'; p.anim = 'getup'; p.animT = 0; }
+        if (p.downT <= 0 && this.state === 'live') { p.state = 'active'; p.anim = 'getup'; p.animT = 0; p.speedCap = 0.2; p.recoverAt = this.t + 0.45; } // on his way up he can't run yet
       } else if (p.state === 'active' && p.recoverAt && this.t > p.recoverAt && !p.move) {
         p.speedCap = 1; p.recoverAt = 0;
       } else if (p.state === 'stumble') {

@@ -3,7 +3,7 @@
 // joints, spawned exactly on the animated pose with its momentum plus a push from the hit. Bodies are solid: dolls land on each
 // other and bump into the standing men beside them. Every joint holds its bend from the animation the way a muscle does, measured
 // from the part it hangs on (so an arm stays an arm whichever way he lands), and gives only up to LOOSE; the hips are steered lightly.
-// He rests where he lands (within NEAR of his real spot). On getup the bodies are led back to the animation and blend out.
+// He rests where he lands (within NEAR of his real spot). On getup players.js takes over from how he lies (riseFrom).
 import * as THREE from 'three';
 import { BONE, BIND } from './body.js';
 
@@ -15,7 +15,7 @@ export function loadRagdolls() {
   return (loading ||= import('@dimforge/rapier3d-compat').then(async (m) => { const r = m.default || m; await r.init(); R = r; }).catch(() => { }));
 }
 
-const PARENT = [-1, BONE.hips, BONE.chest, BONE.chest, BONE.chest, BONE.shL, BONE.shR, BONE.hips, BONE.hips, BONE.hipL, BONE.hipR, BONE.kneeL, BONE.kneeR];
+export const PARENT = [-1, BONE.hips, BONE.chest, BONE.chest, BONE.chest, BONE.shL, BONE.shR, BONE.hips, BONE.hips, BONE.hipL, BONE.hipR, BONE.kneeL, BONE.kneeR];
 // Hinges about the bone's own x axis (players.js: el = sh * rotX(-elbow), knee = hip * rotX(knee), foot = knee * rotX(ankle)), limits in rad.
 const HINGE = { [BONE.elL]: [-2.6, 0.05], [BONE.elR]: [-2.6, 0.05], [BONE.kneeL]: [-0.05, 2.6], [BONE.kneeR]: [-0.05, 2.6], [BONE.footL]: [-0.9, 0.5], [BONE.footR]: [-0.9, 0.5] };
 // How far (rad) a joint may be bent away from the animated pose: a head or hip never folds the wrong way round.
@@ -36,7 +36,7 @@ function tame(body) {
   if (v.y > UP_MAX || h > FLAT_MAX) { const k = h > FLAT_MAX ? FLAT_MAX / h : 1; body.setLinvel({ x: v.x * k, y: Math.min(v.y, UP_MAX), z: v.z * k }, true); }
   if (s > SPIN_MAX) { const k = SPIN_MAX / s; body.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true); }
 }
-export const OUT_T = 0.35; // blend back to the animation over this long once he starts to get up
+export const OUT_T = 0.35; // blend back to the animation over this long when he leaves the ground some other way than getting up
 
 /** Collider for bone b in its own frame (model units, scaled by s): [desc, center]. */
 function shapeOf(b, s) {
@@ -140,10 +140,9 @@ export class Ragdolls {
 
   /**
    * Hold doll i's joints at the animated pose A's bends: km = muscle gain (1/s) of every joint, kh = how hard the hips are turned
-   * and moved toward the animation's, `tuck` = the arm holding the ball (0 left, 1 right; it holds on tight), `up` = getting up
-   * (the hips are lifted to the animation too, wherever they are).
+   * and moved toward the animation's, `tuck` = the arm holding the ball (0 left, 1 right; it holds on tight).
    */
-  drive(i, A, km, kh, dt, tuck = -1, up = false) {
+  drive(i, A, km, kh, dt, tuck = -1) {
     const d = this.dolls.get(i);
     if (!d || !(dt > 0)) return;
     if (d.held !== undefined && (d.holdT += dt) > HOLD_T) this.letGo(d);
@@ -168,8 +167,8 @@ export class Ragdolls {
       body.setAngvel({ x: w.x + (pw.x + _qi.x * kk - w.x) * rr, y: w.y + (pw.y + _qi.y * kk - w.y) * rr, z: w.z + (pw.z + _qi.z * kk - w.z) * rr }, true);
       if (b > 0) continue;
       const t = body.translation(), v = body.linvel(), dx = _p.x - t.x, dz = _p.z - t.z, far = Math.hypot(dx, dz);
-      const pull = up ? 1 : Math.max(0, far - NEAR) / Math.max(far, 1e-6);
-      if (pull > 0) body.setLinvel({ x: v.x + (dx * pull * k - v.x) * ra, y: up ? v.y + ((_p.y - t.y) * k - v.y) * ra : v.y, z: v.z + (dz * pull * k - v.z) * ra }, true);
+      const pull = Math.max(0, far - NEAR) / Math.max(far, 1e-6);
+      if (pull > 0) body.setLinvel({ x: v.x + (dx * pull * k - v.x) * ra, y: v.y, z: v.z + (dz * pull * k - v.z) * ra }, true);
     }
   }
 

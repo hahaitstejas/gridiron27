@@ -100,7 +100,7 @@ roll is a small aim error), footing (`p.stride`), brace → speed taken off, bal
 `c.wrap.grips[]` = every tackler with his own grip (up to 4); `stepHold` = legs against hands each tick; a cut peels the weakest hand off.
 Moves, ratings, difficulty, sliders and traits change strengths in there, never a roll. A dive is judged at its closest point, and CPU dives lead the runner.
 Open field (ai/defense.js `squareUp`): alone in front of him a tackler slows, reads cuts a beat late, commits at ~2 yd (`commitT`, 0.34 s) and can't
-take it back; a juke only beats a committed man (`biteOn`). `node tools/openfield.mjs`: juke at 1.5-2 yd 36-38%, 3.5 yd 18%, 5 yd 4%,
+take it back; a juke only beats a committed man (`biteOn`). `node tools/openfield.mjs`: juke at 1.5-2 yd 36-38%, 3-5 yd 16-18%,
 spin 46, truck 49, stiff arm 53, no move 0. Measured (16 games / 4,000 plays; old rules in brackets): 4.4 yds a carry (4.5), YAC 1.39 (1.13),
 31 broken tackles a game (33), sacks 7.1% (7.9), cmp 61% (60), points on the same 12 games 28.5 (27.6). tests/contact.test.js.
 
@@ -136,11 +136,21 @@ Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a mis
 `b.off` = how far the throw missed its spot), hands (`drop`).
 
 ### Animation notes (Dec 23)
-`pose.arms[0]` / `legs[0]` are drawn on the player's RIGHT, `[1]` on his LEFT (older comments say the opposite; handoffs and `ballArm` still follow
-them). Kicks: `kickPose(pose, T, punt, k)` is one timeline, T = seconds from contact. A new anim's arm fade starts from the arms as last drawn
-(`_armPrev`); `catchTuck` holds them where the ball was met. Ball-arm pose: `CRADLE` in poseCues.js. Run arm swing: `GAITS` in tools/anim/loco.mjs, then
-run it to rewrite clips.json. `EARLY_UP`: a downed man starts his get-up 0.5 s before the sim's (drawing only). ragPass's teleport check uses his spot
-(p.x / p.z), never his hips: turning a lying man swings them 2 yd.
+**Sides:** `pose.arms[0]` / `legs[0]` are the player's RIGHT, `[1]` his LEFT (local +x = left). `sideOf` returns that index; `ballArm` -1 = right arm,
+1 = left. Pose `twist` + turns him left, `headYaw` + turns his head right, `rootRoll` + leans him right. In pose code `loc()` / `bodyLoc` `lx` + = left, so
+eyes toward a man are `headYaw -= sign(lx)`.
+Kicks: `kickPose(pose, T, punt, k)` is one timeline, T = seconds from contact. A new anim's arm fade starts from the arms as last drawn (`_armPrev`);
+`catchTuck` holds them where the ball was met. Ball-arm pose: `CRADLE` in poseCues.js. Run arm swing: `GAITS` in tools/anim/loco.mjs, then run it to
+rewrite clips.json. `EARLY_UP`: a downed man starts his get-up 0.5 s before the sim's (drawing only). ragPass's teleport check uses his spot (p.x / p.z),
+never his hips: turning a lying man swings them 2 yd.
+
+### Controls: mouse or controller (Dec 23)
+`prefs.controls` is null (ask, `screens.controlChoice` before the menu), 'mouse' or 'pad' (Settings, "How you play"); rebinds live in
+`prefs.mouseKeys` / `prefs.keys`. `applyControls(prefs)` in input/keyboard.js sets the live layout. Write hints as `.btn <button>` or run them through
+`padText()`, and they show the right key by themselves. Mouse throw: `frame.aim` {x,z} plus ML / MR, `mouseTarget` / `mouseThrow` in sim/human.js (click =
+lob, hold = bullet, right click = pump fake; the receiver is whoever's route gets him closest; full help inside 1 yd, none past 2.5). The aim goes online
+in tenths of a yard. Film tools: set `controls` in `g27.settings` to skip the question.
+Tackle dive: `diveSpeed` (tackling.js) = his speed + 5, at most 1.12 of top speed: ~3.7 yd from a sprint, 4.9 on wet grass (was 4.2 / 6.2).
 
 ### Blocks with momentum (Dec 22, blocking.js)
 `engage` starts a pair with the speed both men brought (by weight), their closing speed and their turn; `updateEngagement` then changes the

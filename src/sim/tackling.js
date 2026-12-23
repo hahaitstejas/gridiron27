@@ -48,6 +48,9 @@ function biteOn(sim, p, m) {
   }
 }
 
+/** How fast a tackler leaves his feet: his own speed plus what one push gives (3.5-4 yd from a sprint, about 2 from a stand). */
+export const diveSpeed = (p) => Math.min(p.maxSpeed * 1.12, Math.hypot(p.vx, p.vz) + 5);
+
 export function updateMoves(sim, dt) {
   for (const p of sim.players) {
     const m = p.move;
@@ -133,11 +136,12 @@ export function updateMoves(sim, dt) {
         break;
       case 'tackle_dive':
         if (m.t < 0.3) {
-          p.desired.x = fx * p.maxSpeed * 1.25; p.desired.z = fz * p.maxSpeed * 1.25;
+          m.v ??= diveSpeed(p);
+          p.desired.x = fx * m.v; p.desired.z = fz * m.v;
           p.vx = p.desired.x; p.vz = p.desired.z;
         } else if (p.state === 'active') {
           p.state = 'down'; p.downT = 1.2; p.anim = 'down'; p.animT = 0;
-          if (sim.slick && sim.isHumanControlled(p)) p.diveSlide = sim.t + 0.5; // JG2: a human's dive skids on wet turf
+          if (sim.slick && sim.isHumanControlled(p)) p.diveSlide = sim.t + 0.2; // JG2: a human's dive skids on wet turf
         }
         break;
       case 'hitstick':

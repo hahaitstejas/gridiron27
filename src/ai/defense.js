@@ -1,7 +1,7 @@
 import { clamp } from '../core/math.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { seek, stop } from '../sim/movement.js';
-import { startMove } from '../sim/tackling.js';
+import { diveSpeed, startMove } from '../sim/tackling.js';
 import { ZONES } from './zones.js';
 
 const DEF_TASKS = new Set(['rush', 'man', 'zone', 'spy', 'pursue', 'ball', 'bracket']);
@@ -696,12 +696,13 @@ const LUNGE = 0.34;
 function squareUp(sim, p, c, dist, awr, dt) {
   if (p.commitT > sim.t) { p.desired.x = p.commitX * p.maxSpeed * 0.8; p.desired.z = p.commitZ * p.maxSpeed * 0.8; return true; }
   const cs = Math.hypot(c.vx, c.vz), ux = c.x - p.x, uz = c.z - p.z;
-  if (dist > 6 || cs < 2 || c.wrap || c.trip || p.state !== 'active' || -(c.vx * ux + c.vz * uz) / (cs * dist) < 0.55 || c.task?.type === 'qb_pass'
+  if (dist > 6 || cs < 2 || c.wrap || c.trip || p.state !== 'active' || -(c.vx * ux + c.vz * uz) / (cs * dist) < (p.readV && dist < 3.5 ? 0.1 : 0.55) || c.task?.type === 'qb_pass'
     || sim.players.some((q) => q !== p && q.team === p.team && q.state === 'active' && !q.engagement && Math.hypot(q.x - c.x, q.z - c.z) < 4)) { p.readV = null; return false; }
   const lag = 0.22 - awr * 0.0013, k = Math.min(1, dt / lag), rv = (p.readV ||= { x: c.vx, z: c.vz });
   rv.x += (c.vx - rv.x) * k; rv.z += (c.vz - rv.z) * k;
   const px = c.x - (c.vx - rv.x) * lag, pz = c.z - (c.vz - rv.z) * lag; // where he thinks the runner is
-  const v = p.maxSpeed * clamp(0.3 + (dist - 1.8) * 0.16, 0.3, 1), t = dist / Math.max(4, cs + v);
+  const cross = -(c.vx * ux + c.vz * uz) / (cs * dist) < 0.7; // cutting across him: he picks his feet up again
+  const v = p.maxSpeed * clamp(0.3 + (dist - 1.8) * 0.16, cross ? 0.5 : 0.3, 1), t = dist / Math.max(4, cs + v);
   let dx = px + rv.x * t - p.x, dz = pz + rv.z * t - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   const m = c.move, plant = m?.type === 'juke' && m.t > lag * 0.5 && m.t < 0.1 + lag; // he sees the plant foot go down: no lunge until he knows which way (unless he's on him)
   if (dist < (plant ? 1.1 : 1.45 + 0.06 * cs) && !sim.isHumanControlled(p)) { p.commitAt = sim.t; p.commitT = sim.t + LUNGE; p.commitX = dx; p.commitZ = dz; }
@@ -765,8 +766,8 @@ function pursue(sim, p, dt) {
   if (!p.move && (p.moveCd || 0) < sim.t && dist > 1.2 && dist < 2.6) {
     const cs = Math.hypot(c.vx, c.vz);
     const away = ((c.x - p.x) * c.vx + (c.z - p.z) * c.vz) / (dist * (cs || 1));
-    if (away > 0.3 && cs > p.maxSpeed * 0.8 && sim.rng.chance(dt * 4)) {
-      const lead = Math.min(0.28, dist / Math.max(4, p.maxSpeed * 1.25 - cs * away)); // he lays out for where the runner will be
+    if (away > 0.3 && cs > p.maxSpeed * 0.8 && dist < 1.9 + 0.27 * (diveSpeed(p) - cs * away) /* he can get there */ && sim.rng.chance(dt * 8)) {
+      const lead = Math.min(0.28, dist / Math.max(4, diveSpeed(p) - cs * away)); // he lays out for where the runner will be
       p.facing = Math.atan2(c.z + c.vz * lead - p.z, c.x + c.vx * lead - p.x);
       startMove(sim, p, 'tackle_dive');
     } else if (away < -0.5 && sim.R(p, 'hitPower') > 80 && sim.rng.chance(dt * 1.2)) {

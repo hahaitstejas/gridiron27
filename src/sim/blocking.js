@@ -232,7 +232,7 @@ function updateEngagement(sim, e, dt) {
   if (b.task?.type === 'kr_block' && sim.ballLiveRun) rollReturnFoul(sim, b, d, e, dt);
   // Shed chance.
   let rate = (pass ? 0.2 : 0.07) * Math.exp((dPow - bPow) / 13);
-  if (!pass && !sim.kick) rate *= 1.15;
+  if (!pass && !sim.kick) rate *= 1.5;
   if (!pass && carrier && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 2) rate *= 6.5;
   if (pass && sim.passThrown) rate *= 0.5;
   // Backs now help in protection (backProtect), so sacks fell; rushers win a bit more as the down wears on (blockers tire, QBs hold it).

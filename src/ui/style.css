@@ -2563,6 +2563,7 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 #scorebug.swap .sl-pos { animation: poss-pop 0.6s ease-out 2; }
 @keyframes poss-pop { 0% { transform: scale(2.2); filter: brightness(2.2); } 100% { transform: scale(1); filter: none; } }
 /* Q7: small windows: the quick-start card shrinks and sits under the hint bar instead of over it */
+@media (max-height: 740px) { #quickstart { transform: scale(0.74); transform-origin: top right; } } /* a school laptop: clear of the play tabs */
 @media (max-width: 900px) { #quickstart { top: 136px; transform: scale(0.62); transform-origin: top right; } }
 
 /* ---- Menu polish (plan P1 / P2 / P3 / P5 / P6) ---- */

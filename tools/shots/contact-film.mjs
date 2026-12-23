@@ -17,7 +17,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 const pg = await b.newPage({ viewport: NUMBERS ? { width: 64, height: 48 } : { width: 480, height: 360 } });
 const errors = [];
 pg.on('pageerror', (e) => errors.push(e.message));
-await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'high', intro: false, time: 'day', weather: 'clear', stats: false })));
+await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ controls: 'pad', graphics: 'high', intro: false, time: 'day', weather: 'clear', stats: false })));
 await pg.goto(process.env.URL || 'http://localhost:5173/'); await pg.waitForTimeout(4000);
 await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
 await pg.evaluate(() => __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5, time: 'day', weather: 'clear' }, { seed: 7, speed: 4 }));
@@ -30,7 +30,8 @@ const names = await pg.evaluate(async () => {
   L.draw = r.drawSim.bind(r); r.drawSim = () => {}; // the main loop keeps rendering; only we move the players
   L.time = 100;
   document.querySelectorAll('body > *:not(canvas)').forEach((e) => { if (!e.querySelector('canvas')) e.style.visibility = 'hidden'; });
-  return Object.keys(L.SCENARIOS);
+  Object.assign(L.SCENES = {}, L.SCENARIOS, L.DOWN_MEN);
+  return Object.keys(L.SCENES);
 });
 
 const rows = [];
@@ -38,7 +39,7 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
   const slug = name.replace(/\W+/g, '-');
   await pg.evaluate((name) => {
     const L = window.__lab, s = __g27.session, r = __g27.renderer, T = r.players;
-    const sc = L.makeScene(L.SCENARIOS[name], 1);
+    const sc = L.makeScene(L.SCENES[name], 1);
     for (const p of sc.sim.players) if (p !== sc.c && !sc.ds.includes(p)) { p.x = p.px = -55; p.z = p.pz = 40 + p.id; }
     s.sim = sc.sim; T.setColors(sc.sim, s.teams);
     const men = [sc.c, ...sc.ds].map((p) => sc.sim.players.indexOf(p));

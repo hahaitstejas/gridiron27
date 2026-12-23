@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { readHit, feetAt } from '../src/sim/contact.js';
 import { GOAL_X, HALF_WIDTH } from '../src/core/constants.js';
-import { makeScene, SCENARIOS } from '../tools/contact-scenes.js';
+import { makeScene, SCENARIOS, DOWN_MEN } from '../tools/contact-scenes.js';
+import { steerRound } from '../src/sim/movement.js';
 import { rep } from '../tools/openfield.mjs';
 
 const T = (at, speed, more) => ({ at, speed, dist: 2, bulk: 0.35, ...more });
@@ -70,6 +71,36 @@ describe('contact rules', () => {
     expect(wins({ move: 'juke', at: 3 })).toBeLessThan(close); // he sees the plant foot and waits (this was 56% before Dec 23)
     expect(wins({ move: 'juke', at: 5 })).toBeLessThan(0.18);
     expect(wins({ move: 'turn', at: 2 })).toBeLessThan(0.35);
+  });
+});
+
+describe('men on the turf', () => {
+  const run = (name) => {
+    const { sim, c, ds: [d], step } = makeScene(DOWN_MEN[name], 1), path = [];
+    let near = 9, slow = 9;
+    for (let i = 0; i < 150 && c.x < 8; i++) {
+      step();
+      const t = Math.max(0.45, Math.min(1.1, (c.z - d.z) * Math.sin(d.lie) + (c.x - d.x) * Math.cos(d.lie))); // his trunk
+      near = Math.min(near, Math.hypot(c.x - d.x - Math.cos(d.lie) * t, c.z - d.z - Math.sin(d.lie) * t));
+      slow = Math.min(slow, Math.hypot(c.vx, c.vz)); path.push(c.x, c.z);
+    }
+    return { near, slow, path, c, sim };
+  };
+  it('a runner goes round a trunk, and gets past it', () => {
+    const r = run('into his trunk');
+    expect(r.near).toBeGreaterThan(0.35); expect(r.c.x).toBeGreaterThan(7);
+    expect(run('into his trunk').path).toEqual(r.path); // same every time
+  });
+  it('legs he steps over: straight on, a step slower', () => {
+    const r = run('over his legs');
+    expect(Math.abs(r.c.z)).toBeLessThan(0.3); expect(r.slow).toBeLessThan(6.6); expect(r.slow).toBeGreaterThan(2); expect(r.c.bal).toBeLessThan(1.01);
+  });
+  it('a CPU man bends his run round a body he can see', () => {
+    const p = { x: 0, z: 0, desired: { x: 7, z: 0 } }, q = { state: 'down', animT: 1, x: 3, z: -0.75, lie: Math.PI / 2, vx: 0, vz: 0, facing: 0 };
+    steerRound(p, [p, q]);
+    expect(Math.abs(p.desired.z)).toBeGreaterThan(0.5); expect(Math.hypot(p.desired.x, p.desired.z)).toBeCloseTo(7, 6);
+    const clear = { x: 0, z: 3, desired: { x: 7, z: 0 } }; steerRound(clear, [clear, q]);
+    expect(clear.desired.z).toBe(0);
   });
 });
 

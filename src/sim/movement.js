@@ -59,6 +59,51 @@ export function moveDir(p, dx, dz, speedFrac = 1) {
 
 export function stop(p) { p.desired.x = 0; p.desired.z = 0; }
 
+// A man on the turf reaches LIE yd from his spot (his feet) to his head; the first LEGS of it is legs. He lies the way he was moving when he went down.
+const LIE = 1.1, LEGS = 0.45, ROUND = 0.55, FALL_T = 0.35; // for FALL_T s he is still coming down: all of him is in the way
+const lies = (q) => q.state === 'down' && q.wrapOn == null && !q.kneeling;
+const overHim = (b) => b.move && (b.move.type === 'hurdle' || b.move.type === 'dive' || b.move.type === 'tackle_dive' || b.move.type === 'slide');
+const lieDir = (q) => (q.lie ??= Math.hypot(q.vx, q.vz) > 0.6 ? Math.atan2(q.vz, q.vx) : q.facing);
+/** From the nearest point of downed man q's body between `from` and `to` yd up from his feet to b: { x, z, d }. */
+function offBody(b, q, from, to) {
+  const a = lieDir(q), ux = Math.cos(a), uz = Math.sin(a), t = Math.max(from, Math.min(to, (b.x - q.x) * ux + (b.z - q.z) * uz));
+  const x = b.x - q.x - ux * t, z = b.z - q.z - uz * t;
+  return { x, z, d: Math.hypot(x, z) };
+}
+/** Is p stepping over q's legs right now? */
+export const overLegs = (p, q) => p !== q && lies(q) && q.animT > FALL_T && !overHim(p) && offBody(p, q, 0, LEGS).d < 0.35;
+
+/** A trunk on the turf is solid: a man on his feet slides round it, toward the legs when he meets it square. He loses the speed he ran into it with. */
+function roundBody(b, q) {
+  const falling = q.animT < FALL_T, o = offBody(b, q, falling ? 0 : LEGS, LIE), round = falling ? 0.65 : ROUND;
+  if (o.d >= round || b.anim === 'getup' || overHim(b)) return;
+  const a = lieDir(q), nx = o.d > 1e-4 ? o.x / o.d : -Math.cos(a), nz = o.d > 1e-4 ? o.z / o.d : -Math.sin(a);
+  const out = Math.min(0.04, round - o.d), vn = b.vx * nx + b.vz * nz;
+  b.x += nx * out; b.z += nz * out;
+  if (vn >= 0 || b.engagement) return;
+  let tx = -nz, tz = nx; const vt = b.vx * tx + b.vz * tz;
+  if (Math.abs(vt) > 0.25 * -vn ? vt < 0 : tx * Math.cos(a) + tz * Math.sin(a) > 0) { tx = -tx; tz = -tz; }
+  const v = Math.abs(vt) + (Math.hypot(vt, vn) - Math.abs(vt)) * 0.6; // most of it turns into going round
+  b.vx = tx * v; b.vz = tz * v;
+}
+
+/** A CPU man who sees a body in his way (it has lain there a beat) bends his run round it. */
+export function steerRound(p, players) {
+  const v = Math.hypot(p.desired.x, p.desired.z);
+  if (v < 2 || p.move) return;
+  const ux = p.desired.x / v, uz = p.desired.z / v;
+  for (const q of players) {
+    if (q === p || !lies(q) || q.animT < 0.2) continue;
+    const a = lieDir(q), mid = (LEGS + LIE) / 2, x = q.x + Math.cos(a) * mid - p.x, z = q.z + Math.sin(a) * mid - p.z, ahead = x * ux + z * uz;
+    if (ahead < 0.3 || ahead > 0.5 * v + 0.5) continue;
+    const lat = z * ux - x * uz, dirLat = Math.sin(a) * ux - Math.cos(a) * uz, need = ROUND + 0.1 + Math.abs(dirLat) * (LIE - LEGS) / 2 - Math.abs(lat);
+    if (need <= 0) continue;
+    const s = (Math.abs(lat) > 0.1 ? -Math.sign(lat) : -Math.sign(dirLat) || 1) * Math.min(0.7, Math.atan2(need, ahead)), c = Math.cos(s), n = Math.sin(s);
+    p.desired.x = (ux * c - uz * n) * v; p.desired.z = (ux * n + uz * c) * v;
+    return;
+  }
+}
+
 /** Push overlapping players apart. Heavier/stronger players move less. */
 // Blocking / rushing contact is handled by the engagement system; ball carriers and passers by tackling.js.
 const OPEN_FIELD_EXEMPT = new Set(['carrier', 'qb_pass', 'returner', 'kicker', 'pass_block', 'run_block', 'rush', 'kr_block', 'st_rush', 'screen_wall', 'stalk']);
@@ -67,7 +112,11 @@ export function resolveCollisions(players) {
   const minD = PLAYER_RADIUS * 2;
   for (let i = 0; i < players.length; i++) {
     const a = players[i];
-    if (a.state === 'down') continue;
+    if (a.state === 'down') {
+      if (lies(a)) for (const b of players) if (b.state !== 'down' && b.state !== 'tackled') roundBody(b, a);
+      continue;
+    }
+    a.lie = null;
     for (let j = i + 1; j < players.length; j++) {
       const b = players[j];
       if (b.state === 'down') continue;

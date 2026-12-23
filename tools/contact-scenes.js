@@ -30,6 +30,14 @@ export const SCENARIOS = {
   'two, front and behind': { tacklers: [T(0), T(180, 9)] },
 };
 
+/** A runner meeting a man on the turf, or a tackler who misses and goes to the ground in front of him (`whiff`: his aim is way off). `lying` = the way his head points. */
+export const DOWN_MEN = {
+  'missed hit stick': { whiff: true, tacklers: [T(14, 6, { dist: 3, move: 'hitstick' })] },
+  'missed dive': { whiff: true, tacklers: [T(20, 7, { dist: 3, move: 'tackle_dive' })] },
+  'over his legs': { tacklers: [T(0, 0, { dist: 4.5, lying: 90 })] },
+  'into his trunk': { tacklers: [T(-9, 0, { dist: 4.5, lying: 90 })] },
+};
+
 const neutral = (p, bulk) => {
   for (const k of Object.keys(p.r)) p.r[k] = 75;
   Object.assign(p, { bulk, height: 2.03, traits: [], maxSpeed: 8.9, accel: 11.25, agil: 1.15, fatigue: 0, energy: 1 });
@@ -53,8 +61,11 @@ export function makeScene(sc, seed) {
     // Lead the runner a little so a man from the side or behind meets him.
     const hx = 7 * (t.dist / Math.max(t.speed, 6)) - x, hz = -z, l = Math.hypot(hx, hz) || 1;
     Object.assign(d, { state: 'active', x, z, vx: (hx / l) * t.speed, vz: (hz / l) * t.speed, facing: Math.atan2(hz, hx), spec: t });
+    if (t.lying != null) { const l = (t.lying * Math.PI) / 180; Object.assign(d, { state: 'down', downT: 1e9, anim: 'down', vx: Math.cos(l) * 2, vz: Math.sin(l) * 2, facing: l }); }
     return d;
   });
+
+  if (sc.whiff) sim.rng.gauss = () => 3;
 
   const step = () => {
     for (const p of sim.players) { p.px = p.x; p.pz = p.z; p.pfacing = p.facing; }
@@ -67,7 +78,7 @@ export function makeScene(sc, seed) {
     if (c.wrap) { const w = c.wrap, k = w.grips ? w.speed : w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); c.desired.x = w.dx * k; c.desired.z = w.dz * k; }
     else if (c.trip) moveDir(c, c.trip.dx, c.trip.dz, 0.4);
     else moveDir(c, 1, 0, 0.8);
-    if (c.state === 'active') integrate(c, STEP);
+    if (c.state === 'active' || c.state === 'stumble') { integrate(c, STEP); sim.bodyTrip(c, true); }
     for (const d of ds) {
       if (d.state === 'down' || d.state === 'tackled') { if (d.wrapOn == null) { d.vx *= 0.85; d.vz *= 0.85; d.x += d.vx * STEP; d.z += d.vz * STEP; } continue; }
       if (d.spec.move && !d.spec.started && Math.hypot(d.x - c.x, d.z - c.z) < 1.6) {

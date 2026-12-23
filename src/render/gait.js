@@ -73,9 +73,9 @@ export class Gait {
 
   /**
    * Adjust pose for player p (instance i) at world (x, z) facing f, scale sc, width w. dt = frame time.
-   * look = world point the head turns toward (or null).
+   * look = world point the head turns toward (or null). turf = joints { x, y, z } of men lying near his feet: he steps over them.
    */
-  apply(p, i, pose, x, z, f, sc, w, dt, look) {
+  apply(p, i, pose, x, z, f, sc, w, dt, look, turf = null) {
     const g = this.state(i);
     const vx = p.vx || 0, vz = p.vz || 0, sp = Math.hypot(vx, vz);
     const sin = Math.sin(f), cos = Math.cos(f);
@@ -190,9 +190,18 @@ export class Gait {
         const k = (ph - duty) / (1 - duty);
         const ahead = (1 - k) * (1 - duty) * cycleT;
         ft.tx = landX + vx * ahead; ft.tz = landZ + vz * ahead;
+        if (turf) for (const q of turf) { // no foot comes down on a man: beside him instead
+          const qx = ft.tx - q.x, qz = ft.tz - q.z, d = Math.hypot(qx, qz) || 1;
+          if (d < 0.24) { ft.tx += qx / d * (0.24 - d); ft.tz += qz / d * (0.24 - d); }
+        }
         const e = k * k * (3 - 2 * k);
         ft.x = ft.px + (ft.tx - ft.px) * e; ft.z = ft.pz + (ft.tz - ft.pz) * e;
         fy += Math.sin(k * Math.PI) * Math.min(0.42, 0.1 + sp * 0.03) * (1 - 0.6 * low) * sc * (k < 0.5 ? 1 : 0.7);
+        if (turf) { // ...and swings higher over him
+          let up = 0;
+          for (const q of turf) { const d = Math.hypot(ft.x - q.x, ft.z - q.z) / 0.5; if (d < 1) up = Math.max(up, (q.y + 0.3) * (1 - d * d)); }
+          fy = Math.max(fy, Math.min(0.62, up) + LEG.ankleY * sc);
+        }
         flat = 0.25;
       }
       // ---- two-bone IK in the player's own frame (+z = facing, +x = his right) ----

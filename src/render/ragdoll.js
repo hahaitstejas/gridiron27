@@ -78,6 +78,17 @@ export class Ragdolls {
   get(i) { return this.dolls.get(i); }
   get count() { return this.dolls.size; }
 
+  /** The joints of men (not i) lying within a stride of (x, z), for the feet of whoever runs there. Null = clear turf. */
+  underfoot(i, x, z) {
+    let out = null;
+    for (const [k, d] of this.dolls) {
+      const h = d.bodies[0].translation();
+      if (k === i || h.y > 0.5 || Math.hypot(h.x - x, h.z - z) > 2.5) continue;
+      for (const b of d.bodies) { const t = b.translation(); if (t.y < 0.6) (out ||= []).push(t); }
+    }
+    return out;
+  }
+
   /** A doll for player i on the animated bone matrices A (world, with the player's scale), bone velocities V, plus a push. `lbs` = his weight. */
   spawn(i, A, V, push, low, lbs = 215) {
     if (this.dolls.size >= MAX_DOLLS || !this.ready()) return null;

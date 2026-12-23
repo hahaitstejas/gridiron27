@@ -3,7 +3,7 @@ import { GOAL_X, END_X, HALF_WIDTH, HASH_Z, BALL_CARRY_HEIGHT } from '../core/co
 import { needsRest, energyOf } from '../game/fatigue.js';
 import { clamp } from '../core/math.js';
 import { makeSimPlayer } from './entities.js';
-import { integrate, resolveCollisions, keepOffBodies } from './movement.js';
+import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
@@ -504,18 +504,18 @@ export class PlaySim {
     }
   }
 
-  /** FB9: a carrier running over a man lying in the hole can catch his feet on him (once per body, agility helps). */
-  bodyTrip(c) {
-    if (c.state !== 'active' || c.move || c.wrap || c.trip) return;
+  /** FB9: running over a man's legs costs a step and some balance, and the man with the ball can catch his feet on them (once per body, agility helps). */
+  bodyTrip(c, ball) {
+    if (c.state !== 'active' || c.move || c.wrap || c.trip || c.engagement) return;
     const sp = Math.hypot(c.vx, c.vz);
-    if (sp < 4) return;
+    if (sp < 3) return;
     for (const q of this.players) {
-      if (q.state !== 'down' || q === c || Math.hypot(q.x - c.x, q.z - c.z) > 0.8) continue;
-      if (((q.x - c.x) * c.vx + (q.z - c.z) * c.vz) / sp < 0) continue; // already behind him
+      if (!overLegs(c, q)) continue;
       (c._stepped ||= new Set());
       if (c._stepped.has(q.id)) continue;
       c._stepped.add(q.id);
-      if (this.rng.next() < 0.3 * (1.25 - this.R(c, 'agility') / 100)) {
+      c.vx *= 0.88; c.vz *= 0.88; c.bal = Math.max(0.05, (c.bal ?? 1) - 0.12);
+      if (ball && this.rng.next() < 0.3 * (1.25 - this.R(c, 'agility') / 100)) {
         c.state = 'stumble'; c.stumbleT = 0.45; c.speedCap = 0.35; c.anim = 'stumble'; c.animT = 0;
         this.emit('bodyTrip', { player: c.id, over: q.id });
       }
@@ -741,10 +741,11 @@ export class PlaySim {
           const k = clamp((Math.hypot(p.x - goingDown.x, p.z - goingDown.z) - 2.2) / 3, 0, 1) * 0.5;
           p.desired.x *= 1 - k; p.desired.z *= 1 - k;
         }
+        if (p.state === 'active' && !p.wrap && !p.trip && !this.isHumanControlled(p)) steerRound(p, this.players);
         const pvx = p.vx, pvz = p.vz;
         integrate(p, dt);
         if (this.slick) this.footing(p, pvx, pvz, dt);
-        if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) this.bodyTrip(p);
+        this.bodyTrip(p, this.ballLiveRun && b.state === 'held' && b.carrier === p.id);
       }
       resolveCollisions(this.players);
       if (this.kick) fgWall(this);

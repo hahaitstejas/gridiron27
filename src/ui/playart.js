@@ -126,6 +126,10 @@ export function offenseArt(play, w = 210, h = 120, dark = false) {
         pts.push(P(p.at[0] + d2 + (dd / L) * 5, p.at[1] + (o2 + ((o2 - o1) / L) * 5) * side));
       }
       arrow(g, pts, ROUTE_COLORS[ci++ % ROUTE_COLORS.length]);
+    } else if (play.run?.slice?.[p.s] !== undefined) { // crosses behind the line, kicks out the other end
+      const [ex, ey] = P(-0.4, play.run.slice[p.s]);
+      g.save(); g.strokeStyle = '#aab2c0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke(); g.restore();
+      tBlock(g, ex, ey);
     } else if (!OL.has(p.s) && p.s !== 'QB' && play.routes) {
       tBlock(g, x, y);
     } else if (OL.has(p.s) && play.type) tBlock(g, x, y);

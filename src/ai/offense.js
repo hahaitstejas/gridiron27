@@ -520,16 +520,16 @@ function runBlock(sim, p) {
     const l = Math.hypot(dx, dz);
     t.drive = { x: dx / l, z: dz / l };
   }
-  if (t.pull && !t.pulled) {
+  if ((t.pull || t.slice !== undefined) && !t.pulled) {
     const l0 = sim.toLocal(p.x, p.z);
-    const hole = sim.toWorld(-1.2, play.run.aim[1]);
+    const hole = sim.toWorld(-1.2, t.slice ?? play.run.aim[1]); // a slice man crosses behind the line to the spot he is drawn to
     if (!t.pullPt) t.pullPt = hole;
     const d = seek(p, t.pullPt.x, t.pullPt.z, 0.9, 0.3);
-    if (d < 1 || sim.t > 1.4 || l0.down > 0) t.pulled = true;
+    if (d < 1 || sim.t > (t.slice !== undefined ? 1.8 : 1.4) || l0.down > 0) t.pulled = true;
     return;
   }
   const cur = t.target !== undefined ? sim.players[t.target] : null;
-  if (!validTarget(sim, cur) || (cur.engagement && cur.engagement.b !== p)) t.target = pickRunTarget(sim, p, side);
+  if (!validTarget(sim, cur) || (cur.engagement && cur.engagement.b !== p)) t.target = pickRunTarget(sim, p, t.slice !== undefined ? -side : side);
   const d = t.target !== undefined ? sim.players[t.target] : null;
   if (d) {
     // Approach from the ball's side so we seal the defender away from the hole.
@@ -569,9 +569,9 @@ function pickRunTarget(sim, p, side) {
     if (latOff < (second ? -4 : -1.6) || latOff > (second ? 6 : 3.2)) continue;
     let s = Math.hypot(l.lat - me.lat - side * 0.6, (l.down - me.down) * 0.7);
     // CE5: a puller who has come around kicks out the first man outside the hole (the end / outside backer).
-    if (p.task.pulled) s = Math.abs(l.lat - ((sim.offPlay.run?.aim?.[1] ?? 0) + side * 1.8)) + Math.abs(l.down - 1) * 0.5;
+    if (p.task.pulled) s = Math.abs(l.lat - (p.task.slice ?? (sim.offPlay.run?.aim?.[1] ?? 0) + side * 1.8)) + Math.abs(l.down - 1) * 0.5;
     // JD8: on gap runs the playside tackle down-blocks: he takes the first man inside him (the puller kicks out the end)
-    else if (sim.offPlay.run?.scheme === 'gap' && p.slot === (side > 0 ? 'RT' : 'LT') && !second) s = Math.abs(l.lat - (me.lat - side * 1.3)) + Math.abs(l.down - 1) * 0.5;
+    else if (sim.offPlay.run?.scheme === 'gap' && (p.slot === 'RT' || p.slot === 'LT') && me.lat * side > 1.5 && !second) s = Math.abs(l.lat - (me.lat - side * 1.3)) + Math.abs(l.down - 1) * 0.5;
     if (second) s += 1.5;
     if (s < bs) { bs = s; best = d.id; }
   }

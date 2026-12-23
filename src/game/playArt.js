@@ -65,6 +65,7 @@ function offenseArt(sim, out) {
       // Blocking (the reference): a flat grey chevron on the turf in front of him pointing the way he goes, upfield on runs, back
       // into his set on passes.
       const d = play.type === 'run' ? 1 : -1;
+      if (play.run?.slice?.[p.slot] !== undefined) { out.lines.push({ pts: [{ x: p.x, z: p.z }, sim.toWorld(-0.4, play.run.slice[p.slot])], color: ART_COLORS.block, width: 0.2, alpha: 0.8, head: true }); continue; }
       const tip = fwd(p, d * 1.55), wl = fwd(p, d * 0.95, -0.62), wr = fwd(p, d * 0.95, 0.62);
       out.lines.push({ pts: [wl, tip, wr], color: ART_COLORS.block, width: 0.2, alpha: 0.8 });
     }

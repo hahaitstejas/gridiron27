@@ -585,7 +585,7 @@ export class PlaySim {
           ? { type: 'qb_pass', drop: dropFor(play, this.toLocal(p.x, p.z).down), phase: 'drop' }
           : { type: 'qb_handoff' };
       } else if (OL_SLOTS.has(p.slot)) {
-        p.task = play.type === 'run' ? { type: 'run_block', pull: (play.run?.pull || []).includes(p.slot) } : { type: 'pass_block' };
+        p.task = play.type === 'run' ? { type: 'run_block', pull: (play.run?.pull || []).includes(p.slot), slice: play.run?.slice?.[p.slot] } : { type: 'pass_block' };
       } else if (play.pa && play.type === 'pass' && p.slot === (play.pa.carrier || 'RB') && (!a || a === 'block')) {
         // Play action: carry out the fake through the mesh, then pick up a rusher.
         p.task = { type: 'pa_fake', to: this.toWorld(-3.2, -this.toLocal(p.x, p.z).lat * 0.3 + (play.boot ? -play.boot * 1.5 : 0)) };
@@ -596,7 +596,7 @@ export class PlaySim {
       } else if (a === 'stalk') {
         p.task = { type: 'stalk' };
       } else {
-        p.task = play.type === 'run' ? { type: 'run_block', pull: (play.run?.pull || []).includes(p.slot) } : { type: 'pass_block' };
+        p.task = play.type === 'run' ? { type: 'run_block', pull: (play.run?.pull || []).includes(p.slot), slice: play.run?.slice?.[p.slot] } : { type: 'pass_block' };
       }
     }
     assignDefense(this);

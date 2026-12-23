@@ -82,12 +82,14 @@ export function mirrorOffPlay(play) {
   const m = { ...play, id: play.id + '__flip', formation: fid, routes, flipped: true };
   if (play.align) m.align = Object.fromEntries(Object.entries(play.align).map(([k, [d, l]]) => [k, [d, -l]]));
   if (play.boot) m.boot = -play.boot;
+  if (play.motion?.to !== undefined) m.motion = { ...play.motion, to: -play.motion.to };
   if (play.run) {
     m.run = {
       ...play.run,
       aim: [play.run.aim[0], -play.run.aim[1]],
       mesh: play.run.mesh ? [play.run.mesh[0], -play.run.mesh[1]] : undefined,
       side: -(play.run.side || 1),
+      ...(play.run.slice && { slice: Object.fromEntries(Object.entries(play.run.slice).map(([k, l]) => [k, -l])) }),
     };
   }
   return m;

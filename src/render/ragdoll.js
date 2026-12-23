@@ -1,9 +1,9 @@
 // Physics ragdolls for falls (render only: the sim never sees any of this).
 // When a player goes down (falling / tackle / tackle_dive / down) his 13 bones become 13 rigid bodies (Rapier) joined at the
-// joints, spawned exactly on the animated pose with its momentum plus a push from the hit. Each body is driven toward the animated
-// pose's orientation, and the hips toward its spot, with a gain that starts low (the hit throws him around, gravity and the turf
-// take over) and rises as he settles (he ends in the authored pose, where getup starts). On getup the bodies blend back out.
-// An "active ragdoll" in the usual sense: physics bodies with motors that try to hold a pose.
+// joints, spawned exactly on the animated pose with its momentum plus a push from the hit. Bodies are solid: dolls land on each
+// other and bump into the standing men beside them. Every joint holds its bend from the animation the way a muscle does, measured
+// from the part it hangs on (so an arm stays an arm whichever way he lands), and gives only up to LOOSE; the hips are steered lightly.
+// He rests where he lands (within NEAR of his real spot). On getup the bodies are led back to the animation and blend out.
 import * as THREE from 'three';
 import { BONE, BIND } from './body.js';
 
@@ -18,8 +18,16 @@ export function loadRagdolls() {
 const PARENT = [-1, BONE.hips, BONE.chest, BONE.chest, BONE.chest, BONE.shL, BONE.shR, BONE.hips, BONE.hips, BONE.hipL, BONE.hipR, BONE.kneeL, BONE.kneeR];
 // Hinges about the bone's own x axis (players.js: el = sh * rotX(-elbow), knee = hip * rotX(knee), foot = knee * rotX(ankle)), limits in rad.
 const HINGE = { [BONE.elL]: [-2.6, 0.05], [BONE.elR]: [-2.6, 0.05], [BONE.kneeL]: [-0.05, 2.6], [BONE.kneeR]: [-0.05, 2.6], [BONE.footL]: [-0.9, 0.5], [BONE.footR]: [-0.9, 0.5] };
-const GROUND = 0x00010002, BODY = 0x00020001; // bodies hit the turf, never each other (joined parts would fight)
-const MAX_DOLLS = 10;
+// How far (rad) a joint may be bent away from the animated pose: a head or hip never folds the wrong way round.
+const LOOSE = { [BONE.chest]: 0.5, [BONE.head]: 0.55, [BONE.shL]: 1.1, [BONE.shR]: 1.1, [BONE.hipL]: 0.7, [BONE.hipR]: 0.7,
+  [BONE.elL]: 1.2, [BONE.elR]: 1.2, [BONE.kneeL]: 1.2, [BONE.kneeR]: 1.2 };
+const NEAR = 0.45; // yd from his real spot he may come to rest without being pulled
+const HOLD_T = 0.9; // s a tackler's hands stay on the man he brought down
+// Collision groups (membership << 16 | what it hits): turf bit 0, standing men bit 1, then one bit per doll (a doll never hits
+// itself: joined parts would fight).
+const MAX_DOLLS = 12, ALL = ((1 << MAX_DOLLS) - 1) << 2;
+const groups = (is, hits) => ((is << 16) | hits) >>> 0;
+const GROUND = groups(1, ALL), WALL = groups(2, ALL), dollGroup = (slot) => groups(4 << slot, 1 | 2 | (ALL & ~(4 << slot)));
 // A man knocked down goes down, not up (the owner, Dec 22: tackled players were flung through the air). Whatever throws a body
 // (a pose that jumps in one frame, a slow-motion frame, the turf pushing a buried limb out) is capped here. yd/s and rad/s.
 export const UP_MAX = 1.6, FLAT_MAX = 8, SPIN_MAX = 10;
@@ -45,11 +53,12 @@ function shapeOf(b, s) {
   }
 }
 
+const ZERO = { x: 0, y: 0, z: 0 };
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _qi = new THREE.Quaternion(), _qc = new THREE.Quaternion();
 
 export class Ragdolls {
-  constructor() { this.world = null; this.dolls = new Map(); this.acc = 0; }
+  constructor() { this.world = null; this.dolls = new Map(); this.walls = new Map(); this.acc = 0; }
 
   ready() {
     if (!R) return false;
@@ -64,10 +73,12 @@ export class Ragdolls {
   get(i) { return this.dolls.get(i); }
   get count() { return this.dolls.size; }
 
-  /** A doll for player i on the animated bone matrices A (world, with the player's scale), bone velocities V, plus a push. */
-  spawn(i, A, V, push, low) {
+  /** A doll for player i on the animated bone matrices A (world, with the player's scale), bone velocities V, plus a push. `lbs` = his weight. */
+  spawn(i, A, V, push, low, lbs = 215) {
     if (this.dolls.size >= MAX_DOLLS || !this.ready()) return null;
-    const W = this.world, bodies = [];
+    const W = this.world, bodies = [], used = new Set([...this.dolls.values()].map((d) => d.slot));
+    let slot = 0; while (used.has(slot)) slot++;
+    this.unwall(i);
     A[0].decompose(_p, _q, _s);
     const s = _s.x;
     for (let b = 0; b < RAG_BONES; b++) {
@@ -76,7 +87,7 @@ export class Ragdolls {
       const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(_p.x, _p.y, _p.z).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w })
         .setLinvel(V[b].x + push.x * kick, V[b].y + push.y * kick, V[b].z + push.z * kick).setAngularDamping(0.5).setCcdEnabled(false));
       const [desc, c] = shapeOf(b, s);
-      W.createCollider(desc.setTranslation(c[0] * s, c[1] * s, c[2] * s).setFriction(0.8).setDensity(b === BONE.head ? 1.6 : 1).setCollisionGroups(BODY), body);
+      W.createCollider(desc.setTranslation(c[0] * s, c[1] * s, c[2] * s).setFriction(0.8).setDensity((b === BONE.head ? 1.6 : 1) * lbs / 215).setCollisionGroups(dollGroup(slot)), body);
       tame(body);
       bodies.push(body);
     }
@@ -92,36 +103,73 @@ export class Ragdolls {
       const j = W.createImpulseJoint(h ? R.JointData.revolute(a1, a2, { x: 1, y: 0, z: 0 }) : R.JointData.spherical(a1, a2), bodies[pb], bodies[b], true);
       if (h) j.setLimits(h[0], h[1]);
     }
-    const d = { bodies, s, t: 0, out: 0 };
+    const d = { bodies, s, slot, t: 0, out: 0, grips: [] };
     this.dolls.set(i, d);
     return d;
   }
 
+  /** The standing man i as a solid post from the thighs up (a man lying at his feet is not kicked along). */
+  wall(i, x, z, s = 1) {
+    if (!this.world) return;
+    let b = this.walls.get(i);
+    if (!b) {
+      b = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, 1.15 * s, z));
+      this.world.createCollider(R.ColliderDesc.capsule(0.35 * s, 0.19 * s).setFriction(0.4).setCollisionGroups(WALL), b);
+      this.walls.set(i, b);
+    }
+    b.setNextKinematicTranslation({ x, y: 1.15 * s, z });
+  }
+
+  unwall(i) { const b = this.walls.get(i); if (b) { this.world.removeRigidBody(b); this.walls.delete(i); } }
+
+  /** Doll i (the tackler) takes hold of doll j: a short rope from each forearm to the part of him nearest that hand. */
+  grab(i, j) {
+    const a = this.dolls.get(i), c = this.dolls.get(j);
+    if (!a || !c || a.held === j) return;
+    a.held = j; a.holdT = 0;
+    for (const b of [BONE.elL, BONE.elR]) {
+      const hand = { x: 0, y: -(BIND.fore + 0.05) * a.s, z: 0 }, t = a.bodies[b].translation(), r = a.bodies[b].rotation();
+      _p.set(hand.x, hand.y, hand.z).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)); _p.x += t.x; _p.y += t.y; _p.z += t.z;
+      let best = null, bd = 0.6; // no hold on a man out of reach
+      for (const k of [BONE.hips, BONE.chest, BONE.hipL, BONE.hipR]) { const q = c.bodies[k].translation(), d = Math.hypot(q.x - _p.x, q.y - _p.y, q.z - _p.z); if (d < bd) { bd = d; best = k; } }
+      if (best !== null) a.grips.push(this.world.createImpulseJoint(R.JointData.rope(Math.max(0.2, bd), hand, { x: 0, y: 0, z: 0 }), a.bodies[b], c.bodies[best], true));
+    }
+  }
+
+  letGo(d) { for (const g of d.grips) this.world.removeImpulseJoint(g, true); d.grips.length = 0; }
+
   /**
-   * Steer doll i toward the animated pose A: ka = orientation gain (1/s), kl = hips position gain. `tuck` = the arm holding the ball
-   * (0 left, 1 right): it holds its place against his own chest, however the chest turns, so he clutches the ball all the way down.
+   * Hold doll i's joints at the animated pose A's bends: km = muscle gain (1/s) of every joint, kh = how hard the hips are turned
+   * and moved toward the animation's, `tuck` = the arm holding the ball (0 left, 1 right; it holds on tight), `up` = getting up
+   * (the hips are lifted to the animation too, wherever they are).
    */
-  drive(i, A, ka, kl, dt, tuck = -1) {
+  drive(i, A, km, kh, dt, tuck = -1, up = false) {
     const d = this.dolls.get(i);
     if (!d || !(dt > 0)) return;
-    const ra = Math.min(1, dt * ka * 1.2), rl = Math.min(1, dt * kl * 1.2);
-    const kaAll = ka, raAll = ra, hold = tuck < 0 ? [] : tuck ? [BONE.shR, BONE.elR] : [BONE.shL, BONE.elL];
-    if (tuck >= 0) { const c = d.bodies[BONE.chest].rotation(); A[BONE.chest].decompose(_p, _qc, _s); _qc.invert().premultiply(_qi.set(c.x, c.y, c.z, c.w)); }
+    if (d.held !== undefined && (d.holdT += dt) > HOLD_T) this.letGo(d);
+    const hold = tuck < 0 ? [] : tuck ? [BONE.shR, BONE.elR] : [BONE.shL, BONE.elL];
     for (let b = 0; b < RAG_BONES; b++) {
-      const body = d.bodies[b], held = hold.includes(b);
+      const body = d.bodies[b], k = b === 0 ? kh : hold.includes(b) ? Math.max(18, km) : km, ra = Math.min(1, dt * k * 1.2);
       A[b].decompose(_p, _q, _s);
-      if (held) _q.premultiply(_qc);
-      const ka = held ? Math.max(18, kaAll) : kaAll, ra = held ? Math.min(1, dt * ka * 1.2) : raAll;
+      let pw = ZERO;
+      if (b > 0) { // the pose's bend against its parent, put on the parent as it really lies
+        const pb = d.bodies[PARENT[b]], c = pb.rotation(); pw = pb.angvel();
+        A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert()).premultiply(_qi.set(c.x, c.y, c.z, c.w));
+      }
       const r = body.rotation();
       _qi.set(r.x, r.y, r.z, r.w).invert().premultiply(_q); // target * current^-1
       if (_qi.w < 0) { _qi.x = -_qi.x; _qi.y = -_qi.y; _qi.z = -_qi.z; _qi.w = -_qi.w; }
-      const sn = Math.hypot(_qi.x, _qi.y, _qi.z), ang = 2 * Math.atan2(sn, _qi.w), k = sn > 1e-6 ? ang / sn * ka : 0;
-      const w = body.angvel();
-      body.setAngvel({ x: w.x + (_qi.x * k - w.x) * ra, y: w.y + (_qi.y * k - w.y) * ra, z: w.z + (_qi.z * k - w.z) * ra }, true);
-      if (b === BONE.hips) {
-        const t = body.translation(), v = body.linvel();
-        body.setLinvel({ x: v.x + ((_p.x - t.x) * kl - v.x) * rl, y: v.y + ((_p.y - t.y) * kl - v.y) * rl, z: v.z + ((_p.z - t.z) * kl - v.z) * rl }, true);
+      const sn = Math.hypot(_qi.x, _qi.y, _qi.z), ang = 2 * Math.atan2(sn, _qi.w), over = Math.max(0, ang - (LOOSE[b] ?? 9));
+      if (over > 0.1) { // past what a neck or shoulder allows (his weight came down on it): bring it back at once
+        _qc.set(r.x, r.y, r.z, r.w).slerp(_q, (over - 0.1) / ang);
+        body.setRotation({ x: _qc.x, y: _qc.y, z: _qc.z, w: _qc.w }, true);
       }
+      const kk = sn > 1e-6 ? (ang * k + over * 30) / sn : 0, rr = over > 0 ? Math.max(ra, 0.6) : ra, w = body.angvel();
+      body.setAngvel({ x: w.x + (pw.x + _qi.x * kk - w.x) * rr, y: w.y + (pw.y + _qi.y * kk - w.y) * rr, z: w.z + (pw.z + _qi.z * kk - w.z) * rr }, true);
+      if (b > 0) continue;
+      const t = body.translation(), v = body.linvel(), dx = _p.x - t.x, dz = _p.z - t.z, far = Math.hypot(dx, dz);
+      const pull = up ? 1 : Math.max(0, far - NEAR) / Math.max(far, 1e-6);
+      if (pull > 0) body.setLinvel({ x: v.x + (dx * pull * k - v.x) * ra, y: up ? v.y + ((_p.y - t.y) * k - v.y) * ra : v.y, z: v.z + (dz * pull * k - v.z) * ra }, true);
     }
   }
 
@@ -136,6 +184,7 @@ export class Ragdolls {
     if (!this.world || !this.dolls.size || !(dt > 0)) return;
     this.acc = Math.min(this.acc + dt, 4 / 60);
     this.world.timestep = 1 / 60;
+    this.world.numSolverIterations = 8; // piles: more passes keep stacked men out of each other
     while (this.acc >= 1 / 60) {
       for (const d of this.dolls.values()) d.bodies.forEach(tame);
       this.world.step(); this.acc -= 1 / 60;
@@ -146,10 +195,12 @@ export class Ragdolls {
   remove(i) {
     const d = this.dolls.get(i);
     if (!d) return;
+    this.letGo(d);
+    for (const e of this.dolls.values()) if (e.held === i) { this.letGo(e); e.held = undefined; }
     for (const b of d.bodies) this.world.removeRigidBody(b);
     this.dolls.delete(i);
   }
 
-  clear() { for (const i of [...this.dolls.keys()]) this.remove(i); }
+  clear() { for (const i of [...this.dolls.keys()]) this.remove(i); for (const i of [...this.walls.keys()]) this.unwall(i); }
 }
 

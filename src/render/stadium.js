@@ -249,6 +249,7 @@ export function buildStadium(renderer, home, away) {
     }
     pdTex.needsUpdate = true;
   };
+  fieldMat.defines.RAW_DARKS = ''; // the turf keeps its own green (renderer.js opaque_fragment)
   fieldMat.onBeforeCompile = (sh) => {
     sh.uniforms.tDetail = { value: detail };
     sh.uniforms.uPool = uPool; sh.uniforms.uCloudSh = uCloudSh; sh.uniforms.uShade = uShade;
@@ -290,7 +291,7 @@ export function buildStadium(renderer, home, away) {
         float shBand = smoothstep(shEdge - 0.7, shEdge + 0.7, vGW.z);
         float shTw = 0.0;
         for (int k = 0; k < 2; k++) { float px = vGW.x - (k == 0 ? -33.4 : 33.4) + (67.0 - vGW.z) * 0.3; shTw = max(shTw, 1.0 - smoothstep(0.6, 1.2, abs(px))); }
-        light *= 1.0 - min(0.82, uShade * max(shBand, shTw * 0.85)); // strong: tone mapping squashes a mild one to nothing
+        light *= 1.0 - min(0.5, uShade * 0.55 * max(shBand, shTw * 0.85)); // strong: tone mapping squashes a mild one to nothing
         float grainK = mix(0.35, 1.0, step(0.32, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.8)); // less on paint
         // Patchy color over a few yards (real grass is never one flat green): darker clumps, lighter dry spots.
         float macro = texture2D(tDetail, vGW.xz * 0.018 + 0.11).r * 0.6 + texture2D(tDetail, vGW.xz * 0.043 + 0.53).r * 0.4;
@@ -1381,7 +1382,7 @@ export function buildStadium(renderer, home, away) {
 
   let dim = 1;
   const seatBase = standMat.color.clone();
-  const applyDim = () => { standMat.color.copy(seatBase).multiplyScalar(dim); crowdMat.color.setScalar(dim); signMat.color.setScalar(dim); windU.uDim.value = Math.max(0.35, dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); skylineMat.opacity = 0.3 + 0.7 * Math.min(1, (1 - dim) / 0.3); openEnd.userData.backMat.opacity = skylineMat.opacity; };
+  const applyDim = () => { const lit = dim * (dim >= 1 ? 1.8 : 1); /* daylight bounces around the bowl */ standMat.color.copy(seatBase).multiplyScalar(lit); crowdMat.color.setScalar(lit); signMat.color.setScalar(lit); windU.uDim.value = Math.max(0.35, dim); uStandDim.value = dim; suiteMat.color.setRGB(0.58 + (1 - dim) * 1.2, 0.6 + (1 - dim) * 1.1, 0.66 + (1 - dim) * 0.85); skylineMat.opacity = 0.3 + 0.7 * Math.min(1, (1 - dim) / 0.3); openEnd.userData.backMat.opacity = skylineMat.opacity; };
   return {
     group, get shade() { return uShade.value; },
     // Where the video boards hang (x = ±boardX, y = boardY, z = 0): the timeout cutaway frames one (renderer.boardShot).

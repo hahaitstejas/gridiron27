@@ -910,6 +910,12 @@ export class PlayerRenderer {
     // the hit, then lands on top of him (across his legs / hips, facing the way the pile fell) and stays there until he
     // gets up, easing back to his own spot. The sim keeps the two a little apart for collisions; this is render-only.
     let pileLift = 0, pileFall = null;
+    if (!official && p.anim === 'wrap' && p.wrapOn != null && sim?.players?.[p.wrapOn]) {
+      // Hanging on: shoulder against the runner's hip with his head past the side of him, not through his stomach.
+      const c = sim.players[p.wrapOn], dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
+      const k = Math.min(1, (p.animT || 0) / 0.15), sd = c.wrap?.off?.s < 0 ? -1 : 1, back = WRAP_BACK * k, side = WRAP_SIDE * k * sd;
+      x += (dx / d) * back - (dz / d) * side; z += (dz / d) * back + (dx / d) * side;
+    }
     if (!official && sim?.players) {
       let w = this.wrap[i];
       if ((p.anim === 'tackle' || p.anim === 'tackle_dive') && !(w && w.id >= 0)) {
@@ -1015,7 +1021,7 @@ export class PlayerRenderer {
     (this.ballHand ||= [])[i] = pose.ballHand ?? -1; // a QB reaching the ball out (handoff / fake): it rides in that hand
     if (!official) kickWindup(p, sim, pose);
     if (!official && !this.rag.get(i)) this.limp(i, p, pose, dt); // a physics doll takes the place of the springs
-    if (pileLift) pose.rootY += pileLift; // on top of the pile
+    if (pileLift && !this.rag.ready()) pose.rootY += pileLift; // on top of the pile (physics falls stack by themselves)
     // Planted feet, lean into cuts and a head that follows the ball (render/gait.js).
     const b = sim?.ball;
     const look = b && b.state !== 'presnap' && !(b.state === 'held' && b.carrier === p.id) ? b : null;
@@ -1312,7 +1318,7 @@ export class PlayerRenderer {
     }
     if (!official && ONFIELD) this.ragPass(sim, p, i, w, dt);
     this.flex(i);
-    this.floorLift(i, this.stackLift(sim, p, i, dt));
+    this.floorLift(i, this.rag.get(i) ? 0 : this.stackLift(sim, p, i, dt));
   }
 
   /** Player i's bone world matrices back out of the bone rows (bone() wrote m x T(-o)); w = his width, kept from the draw. */
@@ -1351,16 +1357,21 @@ export class PlayerRenderer {
         const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.5 + 1.5 * im.power;
         push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' ? 1.2 : 0); // lifted off his feet
       }
-      doll = rag.spawn(i, A, V, push, im?.style === 'low');
+      doll = rag.spawn(i, A, V, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25)); // entities.js bulk
     }
-    if (!doll) return save();
+    if (!doll) { // on his feet beside a pile: something solid for the falling men to bump into
+      const near = fresh && [...rag.dolls.values()].some((d) => { const t = d.bodies[0].translation(); return Math.hypot(t.x - e0[12], t.z - e0[14]) < 2.5; });
+      if (near) rag.wall(i, e0[12], e0[14], A[0].getMaxScaleOnAxis()); else rag.unwall(i);
+      return save();
+    }
     doll.t += dt; doll.out = want ? 0 : doll.out + dt;
     if (doll.out > OUT_T) { rag.remove(i); return save(); }
     const tackler = p.anim === 'tackle' || p.anim === 'tackle_dive', t = doll.t;
     const ramp = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
-    const ka = doll.out ? 16 : tackler ? 7 + 7 * ramp(0, 0.8) : 2.5 + 11 * ramp(0.2, 1.2); // loose at the hit, settling into the pose
-    const kl = doll.out ? 14 : tackler ? 6 + 6 * ramp(0, 0.8) : 2 + 10 * ramp(0.2, 1.2);
-    rag.drive(i, A, ka, kl, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1); // carryPoint's arm
+    if (tackler && !doll.out) { const c = this.wrap[i]?.id; if (c >= 0) rag.grab(i, c); }
+    const km = doll.out ? 16 : (tackler ? 9 : 4 + 4 * ramp(0.2, 0.9)) * (p.anim === 'down' ? 1 - 0.75 * ramp(1, 2) : 1); // loose at the hit, then he braces and curls, then lies still
+    const kh = doll.out ? 14 : tackler ? 7 - 4 * ramp(0.4, 1) : p.anim === 'down' ? 3 - 2 * ramp(1, 2) : 3; // steered onto his man, then left where he lands
+    rag.drive(i, A, km, kh, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1, !!doll.out); // carryPoint's arm
     const u = doll.out ? Math.min(1, doll.out / OUT_T) : 0, wgt = 1 - u * u * (3 - 2 * u);
     const M = (this._ragM ||= Array.from({ length: BONES }, () => new THREE.Matrix4())), D = (this._ragD ||= Array.from({ length: BONES }, () => new THREE.Matrix4()));
     const p1 = (this._rp1 ||= new THREE.Vector3()), p2 = (this._rp2 ||= new THREE.Vector3()), q1 = (this._rq1 ||= new THREE.Quaternion()), q2 = (this._rq2 ||= new THREE.Quaternion()), sv = (this._rsv ||= new THREE.Vector3());
@@ -2486,6 +2497,7 @@ function groundFeet(pose, p, sole) {
   else if (GROUND_PULL.has(p.anim) && ground < 0.08) pose.rootY -= ground;
 }
 
+const WRAP_BACK = 0.22, WRAP_SIDE = 0.3; // yd a hanging-on tackler is drawn back from / to the side of the runner
 export let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 export let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
 function presnapHands(pose, p, sim, time) {

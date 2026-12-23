@@ -1004,7 +1004,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
     sh.fragmentShader = 'uniform float uFieldShade;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `if (uFieldShade > 0.0) {
         float shEdge = 9.0 - vAOP.x * 0.12 + 0.45 * step(0.55, fract(vAOP.x * 0.11)), shTw = 0.0;
         for (int k = 0; k < 2; k++) shTw = max(shTw, 1.0 - smoothstep(0.6, 1.2, abs(vAOP.x - (k == 0 ? -33.4 : 33.4) + (67.0 - vAOP.z) * 0.3)));
-        outgoingLight *= 1.0 - min(0.6, uFieldShade * 0.7 * max(smoothstep(shEdge - 0.7, shEdge + 0.7, vAOP.z), shTw * 0.85));
+        outgoingLight *= 1.0 - min(0.4, uFieldShade * 0.5 * max(smoothstep(shEdge - 0.7, shEdge + 0.7, vAOP.z), shTw * 0.85));
       }
       #include <opaque_fragment>`);
   };

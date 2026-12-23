@@ -93,6 +93,20 @@ jumps in one frame, worst in the big-hit slow motion, used to throw everyone in 
 worst hips height should stay under ~1.4 yd) and look at film. tests/ragdoll.test.js, tests/bodyMesh.test.js (no triangle ties the feet:
 the belt buckle shares the cleats' region and was once bound to the toes).
 
+### Solid falls (Dec 22, render only; replaces the older "Physics falls" / "Limp" notes below where they differ)
+ragdoll.js: dolls collide with each other (a group bit per doll) and with standing men near them (`wall`: a post from the thighs up), weigh
+what the player weighs, and are no longer pulled into the animation's lying pose. Each joint keeps its bend relative to its real parent
+(`km`), at most `LOOSE` rad away from the pose; only the hips are steered (`kh`), and not at all within `NEAR` 0.45 yd of his spot. A tackler's
+hands hold the runner by ropes for `HOLD_T` (`grab`). `pileLift` / `stackLift` only act when physics isn't loaded. A hanging-on (`wrap`)
+tackler is drawn `WRAP_BACK` / `WRAP_SIDE` off the runner so his head isn't in his stomach. contact-film.mjs keeps the doll slots for the
+men in the hit (the parked men used to take them all, so older film numbers measured no physics). Still open: short neck spikes on
+landing, and the overlap at first contact, which comes from the standing animations.
+
+### Light on the players and the stands (Dec 22)
+The owner's day games looked like night. renderer.js patches two shared shader chunks: `opaque_fragment` adds back what the Neutral tone
+mapping takes from dark colors, `lights_fragment_begin` gives 2.4x the sky light. The turf opts out (`fieldMat.defines.RAW_DARKS`): its
+green must not change. The grade's contrast leaves darks alone (`dk`), vignette 0.16, day stands x1.8 (`applyDim`), stand shadow max 0.5.
+
 ### The 21 bones (Dec 22)
 body.js `BONE`: 0..12 as before (hips, chest, head, arms, legs, feet) + 13..20 collarbones, spine (mid back), neck, hands, toes.
 drawPlayer: the back bends 40% low / 60% high; neck and head share the turn and nod; collarbones shrug / reach by themselves from the

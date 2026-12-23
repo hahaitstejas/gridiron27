@@ -23,6 +23,23 @@ import { KickAim } from './kickAim.js';
 
 // Lighting and sky by time of day (sky colors are linear RGB top / middle / horizon).
 const EXPOSURE_K = 1.0; // Neutral vs the ACES-tuned exposures below
+/**
+ * The tone mapping (Neutral) squares everything dark (min channel under 0.08), which turned navy jerseys and the stands black.
+ * Every lit surface adds back most of what it takes, so dark colors stay themselves in the shade. The turf opts out
+ * (stadium.js `RAW_DARKS`): the field's green stays as it is (the owner's rule).
+ */
+THREE.ShaderChunk.opaque_fragment = `#ifndef RAW_DARKS
+{ float mk = max(0.0, min(outgoingLight.r, min(outgoingLight.g, outgoingLight.b)));
+  outgoingLight += 0.75 * (mk < 0.04 ? sqrt(mk / 6.25) - mk : 0.04); }
+#endif
+` + THREE.ShaderChunk.opaque_fragment;
+// And they get more sky light than the turf: shaded sides of players, the bench and the stands read as shade, not as night.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/irradiance \+= (getHemisphereLightIrradiance\([^;]*\));/, `#ifdef RAW_DARKS
+	irradiance += $1;
+#else
+	irradiance += 2.4 * $1;
+#endif`);
+
 const TIME_LOOKS = {
   day: { hemi: [0xdfeaff, 0x3a4a2a, 0.5], key: [0xfff2dc, 3.9], rim: [0xffffff, 1.2], fog: [0xa9c4e0, 220, 640], sky: [[0.18, 0.38, 0.78], [0.42, 0.62, 0.9], [0.78, 0.84, 0.9]], lamps: 0x9a9a9a, exposure: 0.95, grey: 1, pool: 0.15, shadow: [1.0, 3.5, 0.8] },
   dusk: { hemi: [0xffc9a8, 0x2a2a20, 0.48], key: [0xffb070, 3.0], rim: [0x8899ff, 1.2], fog: [0x4a3a50, 170, 460], sky: [[0.08, 0.1, 0.28], [0.45, 0.28, 0.4], [0.98, 0.55, 0.3]], lamps: 0xfff6dd, exposure: 1.05, grey: 0.5, dim: 0.85, pool: 0.6, shadow: [0.62, 2.0, 0.9] },
@@ -497,7 +514,7 @@ export class GameRenderer {
     this.lens.enabled = (this._lensK || 0) > 0;
     c.addPass(this.lens);
     this.grade = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.1 }, uCon: { value: 1.1 }, uTime: { value: 0 }, uGrain: { value: 0.02 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uCA: { value: 0 }, uBlur: { value: new THREE.Vector2() }, uSun: { value: new THREE.Vector3() }, uAsp: { value: 1.78 } },
+      uniforms: { tDiffuse: { value: null }, uVig: { value: 0.16 }, uSat: { value: 1.1 }, uCon: { value: 1.1 }, uTime: { value: 0 }, uGrain: { value: 0.02 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uCA: { value: 0 }, uBlur: { value: new THREE.Vector2() }, uSun: { value: new THREE.Vector3() }, uAsp: { value: 1.78 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon, uTime, uGrain, uCA, uAsp; uniform vec3 uTint, uSun; uniform vec2 uBlur; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -512,12 +529,14 @@ export class GameRenderer {
           c *= uTint; // S8: per broadcast package
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(l), c, uSat);
-          c = (c - 0.5) * uCon + 0.5;
+          // Contrast and the S-curve leave the darks alone (they clipped navy jerseys and the stands to black); lit grass and up get all of it.
+          float dk = smoothstep(0.02, 0.24, l);
+          c = mix(c, (c - 0.5) * uCon + 0.5, dk);
           // Filmic split tone: shadows lean cool teal, highlights warm, a soft S-curve so the picture has depth instead of one flat exposure.
           float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c += vec3(-0.012, 0.004, 0.02) * (1.0 - smoothstep(0.0, 0.45, lm));
           c += vec3(0.02, 0.008, -0.016) * smoothstep(0.55, 1.0, lm);
-          c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
+          c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 * dk);
           vec2 d = vUv - 0.5;
           c *= 1.0 - uVig * smoothstep(0.35, 0.85, length(d * vec2(1.25, 1.0)));
           c += (hash(vUv * vec2(1731.0, 977.0) + fract(uTime) * 61.0) - 0.5) * uGrain * (1.0 - lm * 0.6); // film grain, stronger in the shadows

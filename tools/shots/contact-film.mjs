@@ -41,6 +41,7 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
     for (const p of sc.sim.players) if (p !== sc.c && !sc.ds.includes(p)) { p.x = p.px = -55; p.z = p.pz = 40 + p.id; }
     s.sim = sc.sim; T.setColors(sc.sim, s.teams);
     const men = [sc.c, ...sc.ds].map((p) => sc.sim.players.indexOf(p));
+    const spawn = L.spawn ||= T.rag.spawn; T.rag.spawn = (i, ...a) => (men.includes(i) ? spawn.call(T.rag, i, ...a) : null); // the parked men lie down too: keep the physics for ours
     const B = L.BIND, BONE = L.BONE;
     // [bone, the point its limb ends at (bone frame), radius]
     const LIMBS = [[BONE.hips, [0, B.spineY || 0.1, 0], 0.14], [BONE.chest, [0, B.shY, 0], 0.17], [BONE.head, [0, 0.14, 0], 0.14],

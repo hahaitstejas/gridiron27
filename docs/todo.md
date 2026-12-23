@@ -5,7 +5,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 
 ## Now: plays (the owner, Dec 16: finish the plays first, start nothing else)
 - [x] Offense playbook from the play pictures: ~8,700 plays, the site's own names (committed).
-- [x] Defense playbook from the play pictures: all 1,528 plays / 88 formations, the site's own names (keep special teams `st_*`).
+- [x] Defense playbook from the play pictures: all 1,438 plays / 88 formations (90 copies removed Dec 23, old ids in `aliases`), the site's own names (keep special teams `st_*`).
 - [x] Last unreadable pictures: 3 Pistol Bunch TE plays written by hand, goal line 5-3 read; 9 are the site's blank placeholder (nothing to read).
 - [x] Smart-coach Suggested: more variety with the big book (one of each play name).
 - [x] Drop or update tools/genplays.mjs (dropped Dec 16).

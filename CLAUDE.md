@@ -459,7 +459,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Sixteenth pass (Dec 22): sheets 115-121 (corners, counters): ~45 counter runs ran opposite their picture (aim / side flipped),
   wildcat counters get their jet motion, `run.pull` now works for TEs / backs too (play.js: counter-U plays pull the U), reads =
   the red man, a few drawn routes added. 17 more counters flagged by a trace scan (sheets 119-754) are left to check. Next: sheet 122.
-  Defense (Dec 16 2026, same way): 1,528 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
+  Defense (Dec 16 2026, same way; every play checked by eye again Dec 23): 1,438 plays in 88 formations read from the defense pictures (ids `slug(formation)__slug(play)`,
   e.g. `4_3_over__cover_3_sky`). Reader rules: squares = line, discs = backers, X = backs; blue line = deep zone (thirds / halves /
   quarters by how many blue lines), teal = flat, purple = curl-flat, olive / white = hook; red = rush / blitz; no line = man (L1 / R1
   for the corners, slots by side, safeties on the TE, backers on the RB); a DL line pointing at the offense = contain rush; 'spy' in

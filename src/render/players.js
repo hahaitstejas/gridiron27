@@ -1388,7 +1388,7 @@ export class PlayerRenderer {
     let rise = ups[i];
     if (rise && (want || !fresh || jump > 1.5 || (rise.t += dt) >= rise.T)) rise = ups[i] = null;
     if (!rise && !doll && this.lie) this.lie[i] = null;
-    if (rise) this.riseStep(rise, A);
+    if (rise) { this.riseStep(rise, A); this.riseClear(rise, i); }
     if (!doll) { // on his feet beside a pile: something solid for the falling men to bump into
       const near = fresh && [...rag.dolls.values()].some((d) => { const t = d.bodies[0].translation(); return Math.hypot(t.x - e0[12], t.z - e0[14]) < 2.5; });
       if (near) rag.wall(i, e0[12], e0[14], A[0].getMaxScaleOnAxis()); else rag.unwall(i);
@@ -1468,6 +1468,18 @@ export class PlayerRenderer {
       r.now[P].decompose(p2, q2, s); q1.premultiply(q2);
       r.now[b].compose(p1.sub(p2.set(0, own * s.x, 0).applyQuaternion(q1)), q1, s);
     }
+  }
+
+  /** A man getting up off another pushes himself up clear of him first: raised while his trunk or a thigh would go through a body still lying there. */
+  riseClear(r, i) {
+    const under = this.rag.underfoot(i, r.now[0].elements[12], r.now[0].elements[14]);
+    let up = 0;
+    if (under) for (let b = 0; b < RAG_BONES; b++) {
+      const e = r.now[b].elements;
+      for (const q of under) { const h = Math.hypot(e[12] - q.x, e[14] - q.z) / 0.32; if (h < 1) up = Math.max(up, Math.min(0.3, q.y + 0.26 * Math.sqrt(1 - h * h) - e[13])); }
+    }
+    r.up = (r.up || 0) + Math.max(-0.015, Math.min(0.025, up - (r.up || 0)));
+    if (r.up > 0) for (const m of r.now) m.elements[13] += r.up;
   }
 
   /**

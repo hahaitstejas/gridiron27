@@ -172,7 +172,17 @@ pose can hop 0.2 yd into the other man in one frame. Getting up: the body is tak
 spot, heading and joint bends give way to the get-up pose, built out from the hips so nothing stretches), on his back or face down as he
 really is (`LIE`). Between plays it takes `UP_T` 1.05 s (`upT` on the figure), live 0.6 s and he can't run for 0.45 s (play.js). Two men
 getting up on one spot ease apart (`separate`). Film numbers Dec 22: get-up pop 0.30 -> 0.13 yd at most, joints within 6 degrees of
-their limit (was 83), overlap in a pile median 0.06. Not met: the worst single overlap is still 0.25-0.29 yd (goal 0.15).
+their limit (was 83), overlap in a pile median 0.06. See Dec 23 below for overlaps now.
+
+### Men on the turf are in the way (Dec 23, movement.js, no dice)
+A downed man is a line from his spot (feet) 1.1 yd toward his head (`q.lie` = the way he was moving when he went down). Trunk: a man on his feet
+slides round it and loses the speed he hit it with (`roundBody`, in `resolveCollisions`); for the first `FALL_T` all of him is solid. Legs: stepped
+over, once a body: 12% speed and a bit of balance, and the runner may trip (play.js `bodyTrip`). CPU men bend round a body they can see
+(`steerRound`). Hurdles, dives and slides go over. A missed tackler lunges beside the runner, or straight on if that is behind him (missTackle `lunge`): turning
+round in the air left his drawn body 3 yd from his real spot. Drawing: gait.js `turf` lifts the swinging foot over the joints of men lying there
+and never plants on them. Getting up: a man rises from where his body really lies (presentation.js `separate`, `drawn`), steps off the man beside
+him and is lifted clear of anyone under him (`riseClear`). Scenes: `DOWN_MEN` in tools/contact-scenes.js; contact-film gets piles up top man first, as
+the game does. Overlap in the film: median 0.05, over 0.15 yd in 3.6% of the touching frames, worst 0.23 (goal 0.15, not met: getting up out of a pile).
 
 ### Uniform (Dec 22, body.js, new body = `vPart < -0.5`)
 Painted by bind-pose position, not by normals (those gave wavy edges): pants stripe (`vBindZ` around the leg's outer line), belt (top band of

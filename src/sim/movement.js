@@ -75,7 +75,7 @@ export const overLegs = (p, q) => p !== q && lies(q) && q.animT > FALL_T && !ove
 
 /** A trunk on the turf is solid: a man on his feet slides round it, toward the legs when he meets it square. He loses the speed he ran into it with. */
 function roundBody(b, q) {
-  const falling = q.animT < FALL_T, o = offBody(b, q, falling ? 0 : LEGS, LIE), round = falling ? 0.75 : ROUND;
+  const falling = q.animT < FALL_T, o = offBody(b, q, falling ? 0 : LEGS, LIE), round = falling ? 0.6 : ROUND;
   if (o.d >= round || b.anim === 'getup' || overHim(b)) return;
   const a = lieDir(q), nx = o.d > 1e-4 ? o.x / o.d : -Math.cos(a), nz = o.d > 1e-4 ? o.z / o.d : -Math.sin(a);
   const out = Math.min(0.04, round - o.d), vn = b.vx * nx + b.vz * nz;

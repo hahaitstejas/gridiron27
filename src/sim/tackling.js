@@ -207,14 +207,14 @@ export function updateTackles(sim, dt) {
 function missTackle(sim, d, c, { stiff, knockDown, brokenBy, front, rx, rz }) {
   // Broken tackle.
   // List 23 (owner clip): aimed at the runner, a lunge went straight through him; aim beside and a step behind him, on the tackler's own
-  // side, so the miss reads as a miss. Only where he is already heading: nobody turns round in the air.
+  // side, so the miss reads as a miss. If that is behind him he lays out straight on: nobody turns round in the air.
   const cv = Math.hypot(c.vx, c.vz) || 1, ux = c.vx / cv, uz = c.vz / cv, side = ux * (d.z - c.z) - uz * (d.x - c.x) >= 0 ? 1 : -1;
-  const lunge = Math.atan2(c.z - c.vz * 0.2 + ux * side * 0.9 - d.z, c.x - c.vx * 0.2 - uz * side * 0.9 - d.x);
+  const run = Math.atan2(d.vz, d.vx), aim = Math.atan2(c.z - c.vz * 0.2 + ux * side * 0.9 - d.z, c.x - c.vx * 0.2 - uz * side * 0.9 - d.x), lunge = Math.cos(aim - run) > 0.3 ? aim : run;
   if (stiff) sim.emit('stiffWin', { player: c.id, tackler: d.id }); // knockDown below sends him stumbling back
   if (knockDown || moveActive(d, 'tackle_dive') || moveActive(d, 'hitstick')) {
     d.state = 'down'; d.downT = knockDown ? 1.4 : 1.1; d.anim = 'down'; d.animT = 0;
     d.move = null;
-  } else if (!d.engagement && d.state === 'active' && cSpeedHit(c, d) > 4 && !sim.isHumanControlled(d) && Math.cos(lunge - Math.atan2(d.vz, d.vx)) > 0.3 && sim.rng.next() < 0.35
+  } else if (!d.engagement && d.state === 'active' && cSpeedHit(c, d) > 4 && !sim.isHumanControlled(d) && sim.rng.next() < 0.35
     && startMove(sim, d, 'tackle_dive')) {
     // A11: a whiff at speed: he lunges where the runner was and lays out past him (the dive's own move and pose).
     d.facing = lunge;

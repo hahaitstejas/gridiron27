@@ -1412,6 +1412,7 @@ export class PlayerRenderer {
       this.foreQ[i]?.[s]?.premultiply(q1.setFromRotationMatrix(Db));
     }
     if (this.hands[i]) this.handPos[i]?.copy(this.hands[i][1]);
+    { const at = this.drawnAt?.[i], h = M[BONE.hips].elements, c = M[BONE.chest].elements; if (at) at.lie = [(h[12] + c[12]) / 2, (h[14] + c[14]) / 2]; }
     save(M);
   }
 

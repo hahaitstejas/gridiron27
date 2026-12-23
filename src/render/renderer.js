@@ -858,7 +858,8 @@ export class GameRenderer {
       let n = 0;
       if (da) for (let i = 0; i < da.length && n < 80; i++) { // every drawn figure (the sideline ones have no cast shadow)
         const d = da[i]; if (!d || d.frame !== fr) continue;
-        _bm.makeScale(0.62, 1, 0.62).setPosition(d.x, 0.025, d.z); bl.setMatrixAt(n++, _bm);
+        const w = d.lie ? 0.85 : 0.62; // a man down: under his body, not where his feet were
+        _bm.makeScale(w, 1, w).setPosition(d.lie?.[0] ?? d.x, 0.025, d.lie?.[1] ?? d.z); bl.setMatrixAt(n++, _bm);
       }
       this.stadium.setBodies?.(da, fr);
       bl.count = n; bl.instanceMatrix.needsUpdate = true; bl.material.opacity = 0.4 * ground * (this.cond?.time === 'night' ? 0.7 : 1);

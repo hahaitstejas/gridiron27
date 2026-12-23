@@ -39,6 +39,14 @@ describe('contact rules', () => {
   it('same seed, same result', () => {
     for (const n of ['head-on', 'two, both sides']) expect(play(SCENARIOS[n], 5).log).toEqual(play(SCENARIOS[n], 5).log);
   });
+  it('a harder meeting is reported as a harder contact (sound, buzz, camera)', () => {
+    const force = (speed) => {
+      const { sim, step } = makeScene({ tacklers: [T(0, speed)] }, 3);
+      for (let i = 0; i < 200 && sim.state === 'live'; i++) { step(); const e = sim.events.find((x) => x.type === 'contact'); if (e) return e.force; }
+      return 0;
+    };
+    expect(force(3)).toBeGreaterThan(0); expect(force(9)).toBeGreaterThan(force(3)); expect(force(9)).toBeLessThanOrEqual(1.2);
+  });
   it('losing one of two grips does not free him', () => {
     let seen = 0;
     for (let s = 1; s < 60 && !seen; s++) {

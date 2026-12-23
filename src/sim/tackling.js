@@ -417,6 +417,7 @@ function contactTackle(sim, d, c, air) {
   // The pile behind a sneak holds him up: the push's timing decides how much.
   const sneak = c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8;
   const h = readHit(sim, d, c, m);
+  if (h.arms > 0.3) sim.emit('contact', { player: c.id, tackler: d.id, force: clamp(Math.max(h.dv, h.dvT) / 8, 0, 1.2) }); // how hard the pads met: sound, buzz and camera follow it
   if (sneak) h.cost *= sim.offPlay.push ? 0.25 + 0.6 * (1 - (sim.push?.quality ?? 0.5)) : 0.5;
   if (dive && front > 0.5 && !mv && agi >= 80 && sim.rng.next() < 0.25) { h.cost = 0.02; h.grip = 0; c.hurdleT = sim.t; sim.emit('hurdle', { player: c.id, tackler: d.id }); }
   // The man who gets the worse of it: a tackler run through hard enough by a bigger or lower runner goes over backward.

@@ -988,7 +988,7 @@ export class GameSession {
           return;
         }
       }
-      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f?.pressed.View) this.callTimeout(team);
+      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f?.pressed.View && this.callTimeout(team)) return; // back to the play call: there is no play at the line any more
       // Receiving a kick: pick the return.
       if (sim.kickLook && sim.offPlay.type !== 'fg' && sim.offPlay.fake !== 'fg' && defIn && this.calls(def)) {
         const kt = sim.offPlay.fake ? 'punt' : sim.offPlay.type, cam = sim.camDir;

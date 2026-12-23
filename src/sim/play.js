@@ -1125,7 +1125,7 @@ export class PlaySim {
     c.state = 'tackled';
     // A slide keeps its own pose through the end of the play (no fall).
     if (!c.slideSpot) { c.anim = 'falling'; c.animT = 0; }
-    c.fallT = 0.35 + Math.min(0.4, Math.hypot(c.vx, c.vz) * 0.04);
+    c.fallT = 0.33 + Math.min(0.15, Math.hypot(c.vx, c.vz) * 0.02); // a knee is on the turf after ~0.38 s (measured on the drawn falls)
     // Which way he goes down (his frame): his momentum plus the shove of the tackler. A runner hit head-on goes over
     // backward, one wrapped from the side falls away from the tackler. The renderer draws the fall this way and the
     // ball is spotted where it lands (carrierBallPos), so the spot matches the picture (sacks were up to 2 yds off).

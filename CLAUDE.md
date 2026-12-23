@@ -105,6 +105,11 @@ take it back; a juke only beats a committed man (`biteOn`). `node tools/openfiel
 spin 46, truck 49, stiff arm 53, no move 0. Measured (16 games / 4,000 plays; old rules in brackets): 4.4 yds a carry (4.5), YAC 1.39 (1.13),
 31 broken tackles a game (33), sacks 7.1% (7.9), cmp 61% (60), points on the same 12 games 28.5 (27.6). tests/contact.test.js.
 
+### Hit feel and the whistle (Dec 22)
+`contactTackle` emits `contact { player, tackler, force }` for every hit that lands (force = the bigger speed change of the two men / 8, 0..1.2): main.js
+scales the pad sound, controller buzz and camera shake with it. `tackle` is only the soft thump of the body landing. `fallT` (play.js
+tackleCarrier) 0.33-0.48 s = when a knee or elbow reaches the turf in the drawn falls.
+
 ### Blocks with momentum (Dec 22, blocking.js, same `RULES.contact` switch)
 `engage` starts a pair with the speed both men brought (by weight), their closing speed and their turn; `updateEngagement` then changes the
 pair's speed at `PAIR_ACC`, closes the gap like bent arms (`gap` / `gapV`) and turns it (`spin`), so nobody snaps to a fixed 0.85 yd spot. Getting

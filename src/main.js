@@ -1060,10 +1060,11 @@ function soundFor(e) {
     case 'drop': SFX.catchSound(); SFX.ballBounce(2, 0.9); if (sim) cheer(1 - sim.offIdx, 0.3); break;
     case 'fingertips': SFX.ballBounce(2, 0.8); if (sim) cheer(1 - sim.offIdx, 0.25); break;
     case 'recovery': cheer(e.team, 0.7); break;
-    case 'tackle': SFX.hit(Math.min(1.2, 0.35 + (e.power || 0) * 0.6)); if (sim?.result?.sack) cheer(1 - sim.offIdx, 0.6); break;
+    case 'contact': SFX.hit(0.15 + 0.95 * e.force); break; // as loud as the pads really met (contact.js)
+    case 'tackle': SFX.hit(0.3); if (sim?.result?.sack) cheer(1 - sim.offIdx, 0.6); break;
     case 'leadHit': SFX.hit(0.55 + 0.4 * (e.power || 0)); break;
     case 'bigHit': SFX.hit(1.3); cheer(teamOf(e.tackler), 0.45); if (!boardFlash) flashBoard('BIG HIT', teamOf(e.tackler)); break; // OI9
-    case 'brokenTackle': SFX.hit(0.6); cheer(teamOf(e.player), 0.35); break;
+    case 'brokenTackle': cheer(teamOf(e.player), 0.35); break;
     case 'ballKicked': case 'puntCheck': SFX.ballBounce(1, 0.7); break;
     case 'fgDoink': SFX.hit(0.5); SFX.ballBounce(2, 0.8); break;
     case 'fumble': SFX.ballBounce(3, 1); cheer(sim ? 1 - sim.offIdx : 1, 0.6); break;
@@ -1268,10 +1269,11 @@ function onSessionEvent(e) {
     app = 'over';
     hideCalls();
     setTimeout(() => { if (app === 'over' && session) { finalCut = null; hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : finalCut ? (FINAL_CUT + (finalCut.potg ? POTG_CUT : 0)) * 1000 : 2500);
-  } else if (e.type === 'tackle' && e.power > 0.9) renderer.rig.shake = Math.min(0.5, e.power * 0.25); // AP6: half the old thump
+  } else if (e.type === 'contact') { // the camera and the pad in your hands feel how hard it was: a brush next to nothing, a real shot a thump
+    if (e.force > 0.7) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.3, (e.force - 0.6) * 0.5));
+    input.rumble(0.1 + 0.7 * e.force, 60 + 160 * e.force);
+  }
   else if (e.type === 'bigHit') { renderer.rig.shake = 0.5; input.rumble(0.9, 250); const hp = session?.sim?.players[e.player], ht = session?.sim?.players[e.tackler]; if (hp && ht) { const dx = hp.x - ht.x, dz = hp.z - ht.z, dl = Math.hypot(dx, dz) || 1; renderer.spray?.sweat(hp.x, hp.z, dx / dl, dz / dl); } } // AA8: sweat flicks off his helmet
-  else if (e.type === 'tackle' && (e.power || 0) > 0.85) renderer.rig.shake = Math.max(renderer.rig.shake, Math.min(0.25, (e.power - 0.8) * 0.6)); // only the hardest tackles thump the camera (AP6)
-  else if (e.type === 'tackle') input.rumble(0.35, 110);
   else if (e.type === 'timedTackle') input.rumble(0.7, 160); // FI1: a well-timed dive / hit stick: a firmer kick in the hands
   else if (e.type === 'flag') {
     renderer.showFlag?.(e); flagGestures(e);

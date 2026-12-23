@@ -1,5 +1,6 @@
 import { listOffPlays, listDefPlays, getOffPlay, getDefPlay, getOffFormation, getDefFormation } from '../data/playbook.js';
 import { ROUTES } from '../data/routes.js';
+import { pressureOf } from '../data/pressure.js';
 import { fgDistance } from '../sim/kicking.js';
 import { fourthOptions, convRate, fgMake, puntResult, wpFor, lateGame } from '../game/winprob.js';
 
@@ -15,7 +16,7 @@ export function playTags(p) {
   const routes = Object.values(p.routes || {}).map((r) => r.replace(/_(l|r)$/, '')).map((r) => ROUTES[r]?.kind || r);
   const deep = routes.filter((r) => DEEP.has(r)).length;
   const quick = routes.filter((r) => QUICK.has(r)).length;
-  const f = getOffFormation(p.formation);
+  const f = getOffFormation(p.formation), at = (q) => p.align?.[q.s] || q.at;
   const tags = {
     run: p.type === 'run',
     pass: p.type === 'pass',
@@ -23,7 +24,12 @@ export function playTags(p) {
     quick: p.type === 'pass' && quick >= Math.max(2, routes.length / 2),
     goalLine: /goal/i.test(p.formation) || /goal/i.test(f?.family || ''),
     shotgun: /gun/i.test(p.formation),
-    sneak: p.run?.carrier === 'QB',
+    sneak: p.type === 'run' && /sneak/i.test(p.name),
+    wr: (f?.players || []).filter((q) => q.p === 'WR').length,
+    empty: !(f?.players || []).some((q) => (q.p === 'HB' || q.p === 'FB') && at(q)[0] < -2 && Math.abs(at(q)[1]) < 4), // nobody behind the line but the QB
+    trick: !!p.trick || /reverse/i.test(p.name),
+    // How far past the line each route works (yards), longest first.
+    reach: Object.values(p.routes || {}).map((r) => ROUTES[r.replace(/_(l|r)$/, '')]).filter(Boolean).map((r) => Math.max(...r.pts.map((q) => q[0]))).sort((a, b) => b - a),
     // Routes that end at the sideline (stop the clock by getting out of bounds).
     sideline: p.type === 'pass' && routes.filter((r) => ['out', 'quick_out', 'deep_out', 'corner', 'comeback', 'fade', 'flat', 'out_up', 'wheel'].includes(r)).length >= 2,
   };
@@ -58,6 +64,38 @@ export function kickerMaxFG(team, m = null, kickTeam = null, longShot = false) {
   return longShot ? z.max : z.comfort;
 }
 
+/** The clock is about to run out on this team (25 s, no timeouts) while it still needs points. */
+const dying = (m, lead) => m.clock <= 25 && m.timeouts[m.possession] === 0 && (m.quarter === 2 || (m.quarter >= 4 && lead <= 0));
+
+// Plays that lost yards on 75%+ of 40 tries (tools/playaudit.mjs --type run, Dec 23): never called or suggested.
+// shortcut: a hand-kept list, audit again when those plays or the QB sneak (sim/play.js) are fixed and empty it.
+const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_bunch_te__mtn_power_read_toss', 'gun_bunch_te__mtn_read_option', 'gun_bunch_te__read_option',
+  'i_form_pro__fk_22_z_around', 'gun_wing_stack_wk__rpo_read_cntr', 'gun_bunch__end_around', 'gun_bunch__reverse', 'goal_line_normal__qb_sneak',
+  'singleback_wing_tight_u__fake_hb_zone_qb_boot', 'singleback_wing_tight__fake_hb_zone_qb_boot', 'singleback_ace_dbl_wing__fake_hb_zone_qb_boot_lt', 'singleback_ace_double_wing__fake_hb_zone_qb_boot_lt']);
+
+/**
+ * Calls no coach makes here, whoever is choosing (CPU or the suggestions): an empty backfield on its own goal line, the
+ * goal-line set in the open field, play action on 3rd and long, draws and screens with the clock gone, a bomb on 4th and 1...
+ */
+export function badCall(m, p) {
+  const t = playTags(p), lead = m.score[m.possession] - m.score[1 - m.possession], { down, toGo, yardLine: yl } = m;
+  if (LOSERS.has(p.id)) return true;
+  if (/hail/i.test(p.formation)) return true; // chosen on purpose (chooseOffense, suggestPlays), like the trick plays
+  if (m.phase !== 'scrimmage') return false;
+  const noClock = dying(m, lead);
+  if (t.empty && yl <= 3) return true;
+  if (t.goalLine && yl < 95 && toGo > 2) return true;
+  if (t.sneak && toGo > 1.5) return true;
+  if (t.trick && (down > 2 || yl < 35 || yl > 75 || m.inTwoMinutes)) return true;
+  if (t.run) return noClock || (down === 4 && toGo > 3) || (down === 3 && toGo >= 15 && lead < 0);
+  if (noClock && (p.pa || p.screen)) return true;
+  if (p.pa && down >= 3 && toGo >= 10) return true;
+  if (down < 4) return false;
+  const lastShot = m.clock <= 25 && (m.quarter === 2 || (m.quarter >= 4 && lead < 0));
+  if (p.screen && toGo > 2) return true;
+  return !lastShot && ((t.deep && toGo <= 1.5) || !(t.reach[1] >= Math.min(toGo, 100 - yl, 18))); // 4th down: two men at the sticks (18 = deep routes run on from there)
+}
+
 const clamp01 = (x) => Math.max(0.02, Math.min(0.95, x));
 
 /** Is this team in a two-minute drill (trailing late, or driving before the half)? */
@@ -67,6 +105,14 @@ export function hurryUp(m, team) {
   if (m.quarter >= 4 && lead < 0 && m.clock < Math.ceil(-lead / 8) * 140 + 20) return true;
   if (!m.inTwoMinutes) return false;
   return m.quarter === 2 ? !(lead > 0 && m.yardLine < 20) : lead <= 0;
+}
+
+/** In Hail Mary country with only a touchdown worth anything (too far for a kick before the half; behind by 1-8 at the end). */
+function needsHail(m, team) {
+  if (m.yardLine < 35 || m.yardLine >= 75) return false;
+  const lead = m.score[team] - m.score[1 - team];
+  if (m.quarter === 2) return fgDistance(m.yardLine) > kickerMaxFG(m.teams[team], m, team, true) + 2;
+  return m.quarter >= 4 && lead < 0 && lead >= -8;
 }
 
 /** Decide what to do on the current snap. Returns a play object (may be special teams). */
@@ -118,20 +164,19 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   if (!m.clockRunning && comfy && m.down >= 2 && ((q4 && lead >= -3 && lead <= 0 && m.clock <= (early || 20)) || (m.quarter === 2 && m.clock <= (early || 12)))) return getOffPlay('st_fg');
 
   // Last play, too far for a kick, needing a touchdown: Hail Mary.
-  const needTD = m.quarter === 2 ? fgDist > lastShot : q4 && lead < 0 && lead >= -8;
-  if ((m.quarter === 2 || q4) && needTD && m.yardLine >= 35 && m.yardLine < 75 && (m.clock <= 6 || (m.clock <= 12 && m.timeouts[team] === 0 && m.clockRunning))) return getOffPlay('hail_mary_hail_mary__hail_mary');
+  if (needsHail(m, team) && (m.clock <= 6 || (m.clock <= 12 && m.timeouts[team] === 0 && m.clockRunning))) return getOffPlay('hail_mary_hail_mary__hail_mary');
   // Now and then a trick play, early downs with room to work (never in the red zone or a two-minute drill).
   if (m.down <= 2 && m.yardLine >= 35 && m.yardLine <= 75 && !m.inTwoMinutes && rng.next() < 0.012) {
-    const tricks = listOffPlays().filter((p) => p.trick);
+    const tricks = listOffPlays().filter((p) => !p.custom && playTags(p).trick && !badCall(m, p));
     if (tricks.length) return rng.pick(tricks);
   }
   // Run/pass mix.
   let run = 0.45;
   const toGo = m.toGo;
   if (m.down === 1) run = 0.5;
-  if (m.down === 2) run = toGo >= 8 ? 0.35 : toGo <= 3 ? 0.55 : 0.45;
-  if (m.down >= 3) run = toGo <= 2 ? 0.55 : toGo <= 4 ? 0.3 : 0.1;
-  if (m.yardLine >= 95) run += 0.15;
+  if (m.down === 2) run = toGo >= 8 ? 0.35 : toGo <= 3 ? 0.55 : 0.42;
+  if (m.down >= 3) run = toGo <= 1.5 ? 0.68 : toGo <= 2.5 ? 0.5 : toGo <= 4 ? 0.2 : 0.08;
+  if (m.yardLine >= 97) run = Math.max(run + 0.08, 0.58); else if (m.yardLine >= 95) run += 0.08;
   // Two-minute drill (always before the half unless backed up and ahead): throw, and with no timeouts left
   // stay away from runs in the middle of the field that keep the clock moving.
   const drill = hurryUp(m, team);
@@ -159,40 +204,107 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
     quick: !wantRun && (toGo <= 5 || (m.down === 3 && toGo <= 7) || style === 'westcoast' || style === 'spread') && rng.chance(style === 'westcoast' ? 0.75 : 0.6),
     sideline: !wantRun && drill && m.timeouts[team] <= 1, sidelineHard: !wantRun && drill && m.timeouts[team] === 0,
     goalLine: m.yardLine >= 97,
-    shortYardage: toGo <= 1,
+    shortYardage: toGo <= 1.5,
     pa: !wantRun && (m.runStreak?.[team] ?? 0) >= 2,
     screen: !wantRun && (m.defCalls?.[1 - team]?.[0] ?? 0) >= 8 && m.defCalls[1 - team][1] / m.defCalls[1 - team][0] > 0.35,
   });
 }
 
 // Plays built around the QB running the ball (designed runs, options): only for a QB who can run.
-const qbRun = (p) => p.type === 'run' && (p.run.carrier === 'QB' || p.run.style === 'read' || p.run.style === 'speed_option') && p.id !== 'gl_sneak';
+const qbRun = (p) => p.type === 'run' && (p.run.carrier === 'QB' || p.run.style === 'read' || p.run.style === 'speed_option');
 
-function pickPlay(m, rng, want) {
+/**
+ * One play from the stock playbook for `want` (never a `badCall`; trick plays are called on purpose, above). `keep` narrows the
+ * list, `boost(p)` multiplies a play's weight (suggestPlays). Returns null when nothing fits.
+ */
+function pickPlay(m, rng, want, keep = null, boost = null) {
   const team = m.teams?.[m.possession];
   const qb = team?.roster.find((x) => x.id === team.depth?.QB?.[0]);
   const mobile = (qb?.ratings?.speed ?? 0) >= 76;
-  // The CPU sticks to the stock playbook (trick plays are called on purpose, below).
-  let pool = listOffPlays().filter((p) => !p.custom && !p.trick && !p.hail && (mobile || !qbRun(p)));
+  const fits = (p) => !p.custom && !p.trick && !p.hail && (mobile || !qbRun(p)) && !playTags(p).trick && (!keep || keep(p)) && !badCall(m, p);
+  let pool = listOffPlays().filter((p) => (want.run === undefined || want.run === (p.type === 'run')) && fits(p));
+  if (!pool.length) pool = listOffPlays().filter(fits); // e.g. a run called where every run is a bad idea
+  if (!pool.length) return null;
+  const short = want.shortYardage || want.goalLine;
   const score = (p) => {
     const t = playTags(p);
     let w = 1;
-    if (want.run !== undefined) w *= want.run === t.run ? 6 : 0.2;
+    // Personnel: three receivers are the base offense; short yardage brings the big people.
+    if (t.wr >= 3) w *= short ? 0.6 : 1.9;
     if (want.deep && t.deep) w *= 3;
-    else if (t.deep) w *= 0.4; // deep shots are a change-up, not the base offense
+    else if (t.deep) w *= 0.25; // deep shots are a change-up, not the base offense
     if (t.pass && p.pa && !want.run && m.down >= 3) w *= 0.3; // nobody bites on play action on 3rd and long
+    if (p.screen) w *= want.screen ? 3 : 0.6;
     if (want.quick && t.quick) w *= 3;
-    if (want.screen && p.screen) w *= 3;
     if (want.pa && p.pa) w *= 3;
     if (want.sideline) w *= t.sideline ? (want.sidelineHard ? 6 : 3) : (want.sidelineHard ? 0.25 : 0.5);
     if (want.deep && t.quick) w *= 0.4;
-    if (want.goalLine) w *= t.goalLine ? 3 : t.deep ? 0.2 : 1;
-    if (want.shortYardage && t.sneak) w *= m.toGo < 1 ? 6 : 3; // NH4: inches: the QB sneak
-    if (!want.goalLine && t.goalLine) w *= 0.15;
-    if (!want.shortYardage && t.sneak) w *= 0.1;
-    return w;
+    // 3rd down: somebody has to get to the sticks (up to 15 yards; past that take what is there).
+    if (t.pass && m.down === 3 && m.phase === 'scrimmage' && !(t.reach[1] >= Math.min(m.toGo, 15))) w *= 0.35;
+    // Change-ups that gain little here (audit: draws 2.7 a try, QB runs 1.0).
+    if (p.run?.style === 'jet') w *= 0.3; else if (p.run?.style === 'draw') w *= 0.4; else if (p.run?.carrier === 'QB') w *= 0.4;
+    if (t.goalLine) w *= want.goalLine ? 30 : want.shortYardage ? 8 : 0.15; // 18 plays out of 8,700
+    else if (want.goalLine && t.deep) w *= 0.2;
+    return boost ? w * boost(p) : w;
   };
   return rng.weighted(pool, score);
+}
+
+/** What each suggested play is for, in order (the play-call screen can print it on the card). */
+export const SUGGEST_LABELS = { offense: ['Safe', 'Gets the yards', 'Change-up'], defense: ['Safe', 'Tight coverage', 'Pressure'] };
+
+/**
+ * Three different ideas for a human's call: offense = a safe one, one that gets the yards needed, a change-up; defense = zone,
+ * man, pressure. Never a `badCall`, never the same play name or concept twice. `stats` = session.callStats: what worked for this
+ * team today comes back, what lost yards does not. `offPlay` = the offense's call when the defense may see its personnel
+ * (2 players); `keep` = a filter on the plays (skills drills).
+ */
+export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep = null } = {}) {
+  const offense = team === m.possession, get = offense ? getOffPlay : getDefPlay;
+  if (m.phase === 'kickoff') return [];
+  const base = (p) => p.name.replace(/^MTN /, '');
+  // Today's results by play and by concept (offense: yards made; defense: yards allowed).
+  const mine = new Map(), byConcept = new Map();
+  for (const [id, c] of Object.entries(stats || {})) {
+    if (c.team !== team) continue;
+    const p = get(id); if (!p) continue;
+    mine.set(id, c.yds / c.n);
+    const e = byConcept.get(p.concept) || { n: 0, yds: 0 }; e.n += c.n; e.yds += c.yds; byConcept.set(p.concept, e);
+  }
+  const boost = (p) => {
+    const avg = mine.get(p.id), c = offense ? byConcept.get(p.concept) : null;
+    let w = c?.n >= 2 ? (c.yds / c.n >= 6 ? 2.5 : c.yds / c.n < 2 ? 0.3 : 1) : 1;
+    if (avg !== undefined) w *= (offense ? avg >= 6 : avg <= 3) ? 150 : (offense ? avg < 2 : avg > 7) ? 0 : 1;
+    return w;
+  };
+  const out = [];
+  const fresh = (p) => (!keep || keep(p)) && !out.some((q) => base(q) === base(p) || (offense && q.concept === p.concept));
+  const add = (p) => { if (p && fresh(p)) out.push(p); };
+  if (!offense) {
+    const last = lastSnaps(m);
+    for (const f of [(p, heat) => !heat && p.coverage !== 'man', (p, heat) => !heat && p.coverage === 'man', (p, heat) => (last ? !heat : heat)]) {
+      add(pickDefense(m, rng, listDefPlays().filter((p) => !p.custom && fresh(p) && f(p, pressureOf(p).rushers >= 5)), null, offPlay, boost));
+    }
+    return out;
+  }
+  const lead = m.score[team] - m.score[1 - team], { down, clock } = m;
+  const toGo = m.phase === 'try' ? 2 : m.toGo, yl = m.phase === 'try' ? 98 : m.yardLine;
+  const need = Math.min(toGo, 100 - yl, 18), hurry = hurryUp(m, team), noTO = m.timeouts[team] === 0;
+  const want = { goalLine: yl >= 97, shortYardage: toGo <= 1.5, sideline: hurry && m.timeouts[team] <= 1, sidelineHard: hurry && noTO };
+  const kind = (p) => (p.type === 'run' ? (p.run.style === 'draw' ? 'draw' : 'run') : p.screen ? 'screen' : p.pa ? 'pa' : playTags(p).deep ? 'deep' : 'pass');
+  const reaches = (p) => playTags(p).reach[1] >= need;
+  const pick = (w, f) => pickPlay(m, rng, { ...want, ...w }, (p) => fresh(p) && f(p), boost);
+  // Runs are the safe call while the yards are there for them and the clock allows it; else a short throw.
+  const runOK = !(hurry && noTO) && (down <= 2 ? toGo <= 12 : toGo <= 3);
+  add(runOK && pick({ run: true }, (p) => kind(p) === 'run'));
+  if (!out.length) add(pick({ run: false, quick: true }, (p) => kind(p) === 'pass' && (down < 3 || need > 15 || reaches(p))));
+  add(pick({ run: false }, (p) => kind(p) === 'pass' && reaches(p)) || pick({ run: false, deep: true }, (p) => (kind(p) === 'pass' || kind(p) === 'deep') && reaches(p)));
+  // The change-up: the end zone on the last play, else play action, a screen, a draw or a shot downfield.
+  if (needsHail(m, team) && clock <= 12) add(getOffPlay('hail_mary_hail_mary__hail_mary'));
+  const ups = ['pa', 'screen', 'deep', ...(runOK || (down === 3 && !hurry) ? ['draw'] : [])];
+  while (out.length < 3 && ups.length) { const k = ups.splice(Math.floor(rng.next() * ups.length), 1)[0]; add(pick({}, (p) => kind(p) === k && (down < 3 || k === 'screen' || k === 'draw' || reaches(p)))); }
+  for (let i = 0; i < 6 && out.length < 3; i++) add(pick({}, () => true)); // a drill's filter, or little left that fits
+  return out;
 }
 
 export function shouldKneel(m, team) {
@@ -273,7 +385,8 @@ export function fourthDecision(m, team, aggr = 0) {
     const back = m.clock - Math.max(0, 3 - m.timeouts[team]) * 40 - 8; // seconds left when we'd get it back
     if (back < 35 * need) return { choice: v.fg !== null && lead >= -3 ? 'fg' : 'go', values: v };
   }
-  const kick = v.fg !== null && v.fg >= v.punt ? 'fg' : 'punt';
+  // (nobody punts from inside the 33 with the kick in range, whatever a coin-flip in the numbers says)
+  const kick = v.fg !== null && (v.fg >= v.punt || yl >= 67) ? 'fg' : 'punt';
   const choice = v.go > v[kick] + margin ? 'go' : kick;
   return { choice, values: v };
 }
@@ -285,40 +398,58 @@ export function chooseTry(m, team) {
   return [-10, -9, -5, -2, 1, 5, 12].includes(diff) ? '2pt' : 'kick';
 }
 
-/** Defensive call for the situation. */
-export function chooseDefense(m, team, rng, blitzRate = 0.2) {
+/** The last snaps of a half with the offense needing it all at once: somebody has to be deep. */
+const lastSnaps = (m) => m.clock <= 25 && m.yardLine < 90 && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession]));
+
+/** Defensive call for the situation. `offPlay` = the offense's call: only its personnel (how many receivers) is read. */
+export function chooseDefense(m, team, rng, blitzRate = 0.2, offPlay = null) {
   if (m.phase === 'kickoff') return getDefPlay('st_kick_return');
-  const all = listDefPlays().filter((p) => !p.custom); // the user's own defenses are only for the user
-  const s = m.situation();
-  const off = s.possession;
-  // Special teams looks.
-  return pickDefense(m, rng, all, blitzRate, off);
+  // the user's own defenses are only for the user
+  return pickDefense(m, rng, listDefPlays().filter((p) => !p.custom), blitzRate, offPlay);
 }
 
-function pickDefense(m, rng, all, blitzRate) {
+/** `blitzRate` null = the pool is already all pressures or none (suggestPlays). */
+function pickDefense(m, rng, all, blitzRate, offPlay = null, boost = null) {
   const toGo = m.toGo;
   const passDown = m.down >= 3 && toGo >= 6 || m.down === 2 && toGo >= 10 || (m.inTwoMinutes && m.score[m.possession] <= m.score[1 - m.possession]);
   const shortYds = toGo <= 2 || m.yardLine >= 96;
-  const blitz = rng.chance(blitzRate * (m.down === 3 ? 1.5 : 1));
+  const last = lastSnaps(m);
+  const blitz = blitzRate === null ? null : rng.chance(blitzRate * (last ? 0.3 : m.down === 3 ? 1.5 : 1));
   const prevent = m.inTwoMinutes && m.score[1 - m.possession] - m.score[m.possession] >= 4;
-  return rng.weighted(all, (p) => {
-    const fam = getDefFormation(p.formation)?.family || '';
+  const wr = offPlay && (offPlay.type === 'run' || offPlay.type === 'pass') ? playTags(offPlay).wr : null;
+  const score = (p) => {
+    const t = defTags(p), fam = t.fam;
     let w = 1;
-    const nickelish = /Nickel|Dime|Dollar|Quarter|Prevent|3-3-5|4-2-5|2-4-5|2-5/.test(fam);
-    const goal = fam === 'Goal';
+    const nickelish = t.cb >= 3 && !t.goal;
     const heavy = /4-4|46|5-2/.test(fam);
     const shell = /Quarter|Prevent/.test(fam);
+    if (last && !t.deep) return 0;
+    if (shell && !last && (toGo <= 3 || m.yardLine >= 90)) return 0;
+    if (t.goal && !shortYds) return 0;
+    if (!last && m.down >= 3 && toGo <= 1.5 && t.deep >= 4) return 0;
     if (passDown) w *= nickelish ? 4 : 0.6;
-    if (shortYds) w *= goal ? 6 : nickelish ? 0.3 : 1.5;
-    if (!shortYds && goal) w *= 0.05;
+    if (shortYds) w *= t.goal ? 6 : nickelish ? 0.3 : 1.5;
+    // Match the receivers on the field: corners for a spread set, big people for a heavy one.
+    if (wr >= 4) w *= t.cb < 3 ? 0 : t.cb >= 4 ? 2.5 : 1;
+    else if (wr === 3) w *= t.goal ? (m.yardLine >= 96 ? 0.3 : 0) : t.cb < 3 ? (shortYds ? 0.5 : 0) : 1;
+    else if (wr !== null && !last) w *= t.cb < 3 ? (wr === 2 ? 2 : 4) : t.cb >= 4 ? (wr === 2 ? 0.3 : passDown && !shortYds ? 0.15 : 0) : 1;
     // Heavy run fronts on short yardage, the prevent shells only when protecting a lead late or on very long downs.
     if (heavy) w *= shortYds ? 3 : passDown ? 0.15 : 0.6;
     if (shell) w *= prevent ? 6 : passDown && toGo >= 15 ? 0.8 : 0.02;
-    const isBlitz = !!p.blitz || /blitz|fire|zero/i.test(p.name);
-    w *= blitz ? (isBlitz ? 4 : 0.6) : (isBlitz ? 0.3 : 1);
+    if (blitz !== null) w *= blitz === t.heat ? 1 : 0.1;
+    if (t.rushers >= 6) w *= 0.6; // sending the house is rare
     if (prevent) w *= /cover 4|quarters|prevent|cover 3|cover 6|deep/i.test(p.name) ? 4 : 0.4;
-    return w;
-  });
+    return boost ? w * boost(p) : w;
+  };
+  return all.length ? rng.weighted(all, score) : null;
+}
+
+/** What a defensive call is: its family, corners, men deep, rushers. */
+function defTags(p) {
+  if (p._tags) return p._tags;
+  const f = getDefFormation(p.formation), fam = f?.family || '', { rushers } = pressureOf(p);
+  p._tags = { fam, goal: fam === 'Goal', cb: (f?.players || []).filter((q) => q.p === 'CB').length, deep: Object.values(p.assign || {}).filter((a) => /^zone:deep/.test(a)).length, rushers, heat: rushers >= 5 };
+  return p._tags;
 }
 
 /** Special-teams defensive look for a known special offensive call. */

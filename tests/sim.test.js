@@ -102,6 +102,7 @@ describe('ball spotting', () => {
       // Forward progress: the spot is where his progress stopped, never behind the ball.
       if (r.forwardProgress) { expect((r.spotX - r.ballSpotX) * sim.teamDir(sim.players[r.carrierId].team)).toBeGreaterThan(0); continue; } // the carrier's own direction (a fumble return runs the other way)
       const c = sim.players[r.carrierId];
+      if (c.slideSpot) continue; // he slid (a QB who picked up a fumble): spotted where the slide began, see the next test
       // Ball is spotted where he lands it: ahead of his feet when he falls forward, behind when he goes over backward
       // (the way the renderer draws the fall, c.fallDir).
       const ahead = (r.spotX - c.x) * Math.cos(c.facing) + (r.spotZ - c.z) * Math.sin(c.facing);

@@ -1536,7 +1536,7 @@ export class PlayerRenderer {
   floorLift(i, stack = 0) {
     let dy = Math.max(-this._low, stack);
     const r = this._rise?.[i];
-    if (r) dy = r.lift = Math.min(dy, (r.lift ?? 0.04) + 0.04); // getting up: a hand or knee under the turf raises him smoothly, never in one frame
+    if (r) dy = r.lift = Math.max((r.lift ?? 0) - 0.04, Math.min(dy, (r.lift ?? 0.04) + 0.04)); // getting up: a hand or knee under the turf raises him smoothly, never in one frame, and lets him down the same way
     this._low = Infinity;
     if (dy > 0.004 && this._jt?.[i]) for (const j of this._jt[i]) j[1] += dy;
     if (!(dy > 0.004)) return 0;

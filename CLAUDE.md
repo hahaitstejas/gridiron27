@@ -182,7 +182,7 @@ over, once a body: 12% speed and a bit of balance, and the runner may trip (play
 round in the air left his drawn body 3 yd from his real spot. Drawing: gait.js `turf` lifts the swinging foot over the joints of men lying there
 and never plants on them. Getting up: a man rises from where his body really lies (presentation.js `separate`, `drawn`), steps off the man beside
 him and is lifted clear of anyone under him (`riseClear`). Scenes: `DOWN_MEN` in tools/contact-scenes.js; contact-film gets piles up top man first, as
-the game does. Overlap in the film: median 0.05, over 0.15 yd in 3.6% of the touching frames, worst 0.23 (goal 0.15, not met: getting up out of a pile).
+the game does. Overlap in the film: median 0.054, over 0.15 yd in 2.6% of the touching frames, worst 0.27 (goal 0.15, not met: getting up out of a pile).
 
 ### Uniform (Dec 22, body.js, new body = `vPart < -0.5`)
 Painted by bind-pose position, not by normals (those gave wavy edges): pants stripe (`vBindZ` around the leg's outer line), belt (top band of

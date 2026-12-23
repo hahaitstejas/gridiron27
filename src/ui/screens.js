@@ -10,7 +10,7 @@ import { faceImg } from './faces.js';
 import { logoCanvas } from '../render/logo.js';
 import { teamRatings } from '../data/positions.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
-import { keymap, setKeymap, DEFAULT_KEYMAP, keysFor } from '../input/keyboard.js';
+import { keymap, setKeymap, keysFor, keyName, keysPref, applyControls, mouseMode, padText, KEY_ACTIONS } from '../input/keyboard.js';
 import { REMAPPABLE, BUTTONS } from '../input/actions.js';
 import { gameXP, lineText } from '../franchise/career.js';
 import { DRILLS, DRILL_IDS, MEDALS, medalFor, LESSONS, LESSON_IDS } from '../game/drills.js';
@@ -18,7 +18,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
   nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8 };
@@ -42,6 +42,7 @@ export const GAME_DAYS = {
 };
 export const GAME_DAY_KEYS = Object.keys(GAME_DAYS);
 export const OPTION_HELP = {
+  'how you play': 'Keyboard + mouse: point at the spot where your receiver will be and click to throw. Controller: every receiver has a button. Each has its own keys.',
   'move prompts': 'On: while you carry the ball, the move that fits shows over your runner for a moment (SPRINT in the open, JUKE or TRUCK at a tackler in front, SPIN from the side, STIFF ARM up close, HURDLE over a diving tackler, DIVE inside the 4) with its button, and a small bar under it for your sprint. Off: nothing over him.',
   'catch timing': 'On: when you press a catch button (A / X / Y / LB) matters. Right as the ball gets there is a much surer catch, a press way too early makes it harder. Off: the press only picks the kind of catch.',
   'ability goals': 'On: a star\'s trait (Sure Hands, Lockdown, Cannon...) starts each game switched off and comes on once he meets its goal, like two catches or a pass defended. Hold RT at the line to see your stars\' progress. Off: traits work from the first snap.',
@@ -142,6 +143,7 @@ export const ICONS = {
   bracket: svg('<path d="M3 5h5v4H3M3 15h5v4H3M8 7h3v10H8M11 12h4M15 9h6v6h-6z"/>'),
   fast: svg('<path d="M3 5l8 7-8 7zM12 5l8 7-8 7z"/>'),
   clipboard: svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h8M8 18h5"/>'),
+  mouse: svg('<rect x="2" y="9" width="12" height="9" rx="1.5"/><path d="M5 12h.01M8 12h.01M11 12h.01M5 15h6"/><rect x="16.5" y="7" width="6" height="10.5" rx="3"/><path d="M19.5 7v3.5"/>'),
   pad: svg('<path d="M6 8h12a4 4 0 0 1 3.8 5.2l-1.2 3.6a2.2 2.2 0 0 1-3.9.6L15 15H9l-1.7 2.4a2.2 2.2 0 0 1-3.9-.6l-1.2-3.6A4 4 0 0 1 6 8z"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>'),
 };
 
@@ -326,6 +328,21 @@ export class Screens {
       el('div.t31-press', { text: 'PRESS ANY BUTTON' }),
       el('div.t31-pad#padname', { text: padName ? `Connected: ${padName}` : '' }));
     this.nav.clear();
+  }
+
+  /** First time in: keyboard + mouse or controller (prefs.controls; Settings → How you play). `padA()` = a controller's A is down. */
+  controlChoice({ onPick, padA, pad = false }) {
+    const card = (v, icon, name, rows) => {
+      const c = el('div.cc-card', {}, el('div.cc-art', { html: icon }), el('div.cc-name', { text: name }), ...rows.map(([a, b]) => el('div.cc-row', {}, el('span', { text: a }), el('b', { text: b }))));
+      c.activate = () => onPick(padA() ? 'pad' : v); // A on a controller is the answer, whichever card is lit
+      return c;
+    };
+    const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'W A S D'], ['Throw', 'Point and click'], ['Snap', 'Space']]),
+      card('pad', ICONS.pad, 'Controller', [['Move', 'Left stick'], ['Throw', "Receiver's button"], ['Snap', 'A']])];
+    this.frame('mono-screen cc-screen', el('h1', { text: 'How are you playing?' }), el('div.cc-cards', {}, cards),
+      el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
+    this.nav.set(cards, { columns: 2, index: pad ? 1 : 0 });
+    this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); }; // Enter
   }
 
   /**
@@ -685,7 +702,7 @@ export class Screens {
         el('div.ht-text', {}, el('div.ht-label', { text: `${L.lesson}. ${L.name}` }), el('div.ht-sub', { text: done[id] ? 'Passed ✓' : `Up to ${L.reps} tries` }), i === 0 ? el('div.ht-sub.dr-desc', { text: L.desc }) : null),
         done[id] ? el('div.dr-medal.m2', { text: '✓' }) : null);
       t.activate = () => onStart(id);
-      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${L.tips.join(' · ')}</small>`; };
+      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${(mouseMode() && L.mouseTips || L.tips).map(padText).join(' · ')}</small>`; };
       return t;
     });
     const all = LESSON_IDS.every((id) => done[id]);
@@ -815,15 +832,19 @@ export class Screens {
    * the controller input, the keyboard key(s) from the live key map (Settings → Button Mapping changes them).
    */
   controls({ onBack }, tab = 0) {
-    const STICK = { LS: 'Arrow keys', RSdir: 'W A S D' };
+    const km = mouseMode();
+    const STICK = km ? { LS: 'W A S D', RSdir: 'Q E R F' } : { LS: 'Arrow keys', RSdir: 'W A S D' };
+    const RS = { '←': 'Q', '→': 'E', '↑': 'R', '↓': 'F' };
     const key = (inp) => inp.split(/\s*\+\s*|\s*\/\s*/).map((t) => {
       const b = t.replace(/^(tap|hold|click|double tap)\s+/i, '').replace(/\s+(click )?twice$/, '').trim();
+      if (/click$/.test(b) && !/^[LR]S/.test(b)) return b; // the mouse
       if (/^(Left stick|LS dir)/i.test(b)) return STICK.LS;
+      if (km && /^(RS )?[←→↑↓]$/.test(b)) return RS[b.slice(-1)];
       if (/^RS [←→↑↓]/.test(b) || /^(Right stick|Rotate RS|[←→↑↓/]+$)/i.test(b)) return STICK.RSdir;
       if (/^D-pad/.test(b)) return '1 2 3 4';
       if (b === 'LS click') return (keysFor('LS')[0] || 'F');
       if (b === 'RS click') return (keysFor('RS')[0] || 'R');
-      if (b === 'Receiver button') return 'J K U I O';
+      if (b === 'Receiver button') return ['A', 'B', 'X', 'Y', 'RB'].map((x) => keysFor(x)[0]).join(' ');
       if (b === 'Both triggers') return `${keysFor('LT')[0] || 'E'} + ${keysFor('RT')[0] || 'Shift'}`;
       const k = keysFor(b);
       return k.length ? k.join(' / ') : '';
@@ -837,8 +858,9 @@ export class Screens {
         ['Call timeout', 'View'],
       ]],
       ['Passing', [
-        ['Throw to receivers 1-5 (tap = lob, hold = bullet)', 'A / B / X / Y / RB'], ['Pump fake', 'double tap Receiver button'],
-        ['High pass modifier', 'LB'], ['Free form placement', 'LT + Left stick'], ['Scramble', 'Left stick + RT'],
+        ...(km ? [['Throw to the spot you point at (click = lob, hold = bullet)', 'Left click'], ['Pump fake', 'Right click']]
+          : [['Throw to receivers 1-5 (tap = lob, hold = bullet)', 'A / B / X / Y / RB'], ['Pump fake', 'double tap Receiver button']]),
+        ['High pass modifier', 'LB'], ...(km ? [] : [['Free form placement', 'LT + Left stick']]), ['Scramble', 'Left stick + RT'],
         ['Playmaker', 'LT + Right stick'], ['QB special moves', 'RT + Right stick'], ['Throw ball away', 'RS click'],
         ['Zone read: keep it · RPO: pull and throw', 'hold LT'], ['Option pitch', 'LB'],
       ]],
@@ -888,13 +910,13 @@ export class Screens {
     const [name, rows] = TABS[ti];
     const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };
     const items = rows.map(([what, inp]) => {
-      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || key(inp) || '—' }));
+      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), km ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || key(inp) || '—' }));
       r.activate = () => {};
       return r;
     });
-    this.frame('mono-screen ct-screen', el('h1', { text: 'Controls' }),
+    this.frame(`mono-screen ct-screen${km ? ' ct-keys' : ''}`, el('h1', { text: 'Controls' }),
       el('div.ct-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...TABS.map(([n], i) => el(`span${i === ti ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: 'RB' })),
-      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), el('span', { text: 'CONTROLLER' }), el('span', { text: 'KEYBOARD' })),
+      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), km ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
       el('div.ct-list', {}, ...items),
       el('div.setup-help.pz-help', { html: '▲▼ Move &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Situation &nbsp; <b class="btn B">B</b> Back &nbsp; Settings → Button Mapping changes buttons and keys' }));
     this.nav.set(items, { columns: 1, onBack, onTab: (d) => this.controls({ onBack }, ti + d) });
@@ -902,11 +924,12 @@ export class Screens {
 
   /**
    * Button mapping: swap the controller's action buttons (used in games; menus keep the standard layout so you can always
-   * get back here) and rebind any keyboard key. Saved with the settings (prefs.remap = { logical: physical }, prefs.keys =
-   * { code: button }); Save on the Settings screen keeps them.
+   * get back here) and rebind any keyboard key. Saved with the settings (prefs.remap = { logical: physical }, prefs.keys, or
+   * prefs.mouseKeys for keyboard + mouse, = { code: button }); Save on the Settings screen keeps them.
    */
   buttonMap(p, back, focus = 0) {
     p.remap ||= {};
+    applyControls(p); // the layout picked in Settings, saved or not (main.js puts the saved one back)
     const rows = [];
     const label = (txt, val) => [el('span.opt-label', { text: txt }), el('span.opt-val', { text: val })];
     const head = (t) => el('div.bm-head', { text: t });
@@ -931,11 +954,10 @@ export class Screens {
       return r;
     });
     // Keyboard: every button, the keys that press it; A rebinds (the next key pressed).
-    const keyName = (c) => c.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'R-Shift');
-    const kbRows = BUTTONS.map((b) => {
+    const kbRows = BUTTONS.filter((b) => b !== 'ML' && b !== 'MR').map((b) => {
       const keys = Object.entries(keymap()).filter(([, x]) => x === b).map(([c]) => keyName(c));
-      const r = el('div.opt-row', {}, ...label(`Key for ${b}`, keys.join(' / ') || '—'));
-      r.dataset.desc = `The keyboard key for ${b}. Press A (or K), then any key. Esc cancels. The key stops doing anything else.`;
+      const r = el('div.opt-row', {}, ...label(mouseMode() ? KEY_ACTIONS[b] : `Key for ${b}`, keys.join(' / ') || '—'));
+      r.dataset.desc = `The keyboard key for ${mouseMode() ? `this (${b} on a controller)` : b}. Pick it, then press any key. Esc cancels. The key stops doing anything else.`;
       r.activate = () => {
         r.lastChild.textContent = 'press a key…';
         const onKey = (e) => {
@@ -945,7 +967,7 @@ export class Screens {
           const km = { ...keymap() };
           for (const [c, x] of Object.entries(km)) if (x === b) delete km[c]; // one key per button (the new one)
           km[e.code] = b; // (and the key leaves whatever it did before)
-          p.keys = km; setKeymap(km);
+          p[keysPref(p)] = km; setKeymap(km);
           this.buttonMap(p, back, rows.indexOf(r));
         };
         window.addEventListener('keydown', onKey, true);
@@ -953,12 +975,15 @@ export class Screens {
       return r;
     });
     const reset = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Reset to defaults' }));
-    reset.activate = () => { p.remap = {}; p.keys = null; setKeymap(null); this.buttonMap(p, back); };
+    reset.activate = () => { p.remap = {}; p[keysPref(p)] = null; setKeymap(null); this.buttonMap(p, back); };
     const done = el('div.start-btn', { text: 'Done' });
     done.activate = back;
-    rows.push(...padRows, ...kbRows, reset, done);
+    const pad = [head('Controller (in games · menus keep A select / B back)'), ...padRows];
+    const kb = [head(mouseMode() ? 'Keyboard + mouse (left click throws, right click pump fakes)' : 'Keyboard'), ...kbRows];
+    const list = mouseMode() ? [...kb, ...pad] : [...pad, ...kb]; // the controls in use first
+    rows.push(...list.filter((r) => r.activate), reset, done);
     this.frame('setup-screen bm-screen', el('h1', { text: 'Button Mapping' }),
-      el('div.setup-opts', {}, head('Controller (in games · menus keep A select / B back)'), ...padRows, head('Keyboard'), ...kbRows, reset, done));
+      el('div.setup-opts', {}, ...list, reset, done));
     this.nav.set(rows, { onBack: back, index: Math.min(focus, rows.length - 1) });
   }
 
@@ -1011,6 +1036,7 @@ export class Screens {
       return row;
     };
     const rows = [
+      option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller')),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),

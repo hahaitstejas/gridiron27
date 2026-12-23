@@ -218,11 +218,11 @@ export class PlayCallScreen {
     const crumb = el('div.pc2-crumb', { text: `${m.teams[this.team]?.abbr || sideLabel} / SELECT A PLAY`.toUpperCase() });
     const pager = el('div.pc2-pager', { html: pages > 1 ? `◀ ${this.page + 1} / ${pages} ▶` : '' });
     const help = el('div.pc-help', { html:
-      `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; ◀▶ more plays &nbsp; ▲▼ group &nbsp; <b class="btn X">X</b> <b class="btn A">A</b> <b class="btn Y">Y</b> call play &nbsp; <b class="btn LB">LT</b>+<b class="btn A">A</b> star` +
-      (this.side === 'offense' ? ` &nbsp; <b class="btn RB">RT</b> flip${this.flipped ? ' (on)' : ''}` : '') +
-      (this.side === 'offense' && this.session.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned ? ` &nbsp; <b class="btn LB">LS</b> no huddle${s.twoPlayer ? '' : ` (${this.session.lastOffPlay.name})`}` : '') +
-      (this.side === 'defense' ? ` &nbsp; hold <b class="btn RB">RT</b> pressure` : '') +
-      ` &nbsp; <b class="btn view">View</b> / <b class="btn LB">LT</b>+<b class="btn RB">RT</b> timeout (${m.timeouts[this.team]})` });
+      `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; ◀▶ more plays &nbsp; ▲▼ group &nbsp; <b class="btn X">X</b> <b class="btn A">A</b> <b class="btn Y">Y</b> call play &nbsp; <b class="btn LT">LT</b>+<b class="btn A">A</b> star` +
+      (this.side === 'offense' ? ` &nbsp; <b class="btn RT">RT</b> flip${this.flipped ? ' (on)' : ''}` : '') +
+      (this.side === 'offense' && this.session.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned ? ` &nbsp; <b class="btn LB L3">LS</b> no huddle${s.twoPlayer ? '' : ` (${this.session.lastOffPlay.name})`}` : '') +
+      (this.side === 'defense' ? ` &nbsp; hold <b class="btn RT">RT</b> pressure` : '') +
+      ` &nbsp; <b class="btn view">View</b> / <b class="btn LT">LT</b>+<b class="btn RT">RT</b> timeout (${m.timeouts[this.team]})` });
     // 2 players: split screen (UPDATE 5.5, the user's call): each player's panel is always fully visible, away on top,
     // home at the bottom, both calling at once; no cover / look-away.
     this.root.append(top, ...(scout ? [scout] : []), strip, el('div.pc2-body', {}, crumb, el('div.pc2-cards', {}, cards)), pager, help);

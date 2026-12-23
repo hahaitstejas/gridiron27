@@ -1,6 +1,6 @@
-import { GOAL_X } from '../core/constants.js';
+import { GOAL_X, HALF_WIDTH, END_X } from '../core/constants.js';
 import { lateral, lateralTarget } from './tricks.js';
-import { startThrow } from './passing.js';
+import { startThrow, flightTime, maxThrowDist, predictPos, WINDUP } from './passing.js';
 import { startMove } from './tackling.js';
 import { passRushMove, userBlockMove, blowUpBlocker } from './blocking.js';
 import { dynamicKickoff } from './kicking.js';
@@ -12,7 +12,7 @@ const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = 
 /**
  * Apply the human controller to the player they control. AI has already set a desired
  * velocity; stick input overrides it ("assisted" control when the stick is neutral).
- * Input: { lx, ly, rx, ry, lt, rt, down:{}, pressed:{}, released:{}, held:{}, flick:{} }
+ * Input: { lx, ly, rx, ry, lt, rt, down:{}, pressed:{}, released:{}, held:{}, flick:{}, aim:{x,z}|null }
  */
 export function applyHuman(sim, inp, dt = 1 / 60) {
   let p = sim.players[sim.controlledId];
@@ -64,6 +64,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     // Read option: hold LT through the mesh to keep it yourself.
     if (inp.lt > 0.5 && (sim.offPlay.run?.style === 'read' || sim.offPlay.rpo)) p.task.forceKeep = true; // RPO: LT pulls it to throw
     const rpoBtn = sim.offPlay.rpo && RECEIVER_BUTTONS.find((k) => inp.pressed[k] && sim.icons[k] !== undefined);
+    if (inp.pressed.ML && inp.aim && sim.offPlay.rpo) { p.task.forceKeep = true; p.task.rpoBtn = 'ML'; } // or a click: thrown to the spot under the mouse
     if (rpoBtn) { p.task.forceKeep = true; p.task.rpoBtn = rpoBtn; } // RPO: a receiver's button pulls it and throws to him
     p.userActive = false;
     return;
@@ -149,9 +150,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     if (inp.flick.up) userBlockMove(sim, p, 'impact');
     else if (inp.flick.down) userBlockMove(sim, p, 'cut');
   }
-  const isPasser = hasBall && (p.slot === 'QB' || p.trickPasser) && p.team === sim.offIdx && !sim.passThrown && !sim.qbCrossed && sim.offPlay.type === 'pass' && sim.possTeam === sim.offIdx;
-
-  if (isPasser && b.state === 'held') {
+  if (canPass(sim, p)) {
     handlePassing(sim, p, inp);
     return;
   }
@@ -171,6 +170,36 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   handleDefense(sim, p, inp);
 }
 
+/** Can this man throw a pass right now? */
+export function canPass(sim, p) {
+  return sim.ball.state === 'held' && sim.ball.carrier === p.id && (p.slot === 'QB' || !!p.trickPasser) && p.team === sim.offIdx && !sim.passThrown && !sim.qbCrossed && sim.offPlay.type === 'pass' && sim.possTeam === sim.offIdx;
+}
+
+const HELP_FULL = 1, HELP_R = 2.5; // yards from his catch point: a click inside the first goes right to it, the help fades out by the second
+
+/**
+ * A mouse throw at the field spot `aim`: who gets it and where it goes, { rec, x, z }. The receiver is the one whose route has him
+ * closest to the spot when the ball comes down; a click near his catch point is eased onto it. Out of bounds = thrown away (rec null).
+ */
+export function mouseTarget(sim, qb, aim, kind = 'lob') {
+  const thp = sim.R(qb, 'throwPower');
+  const d = Math.hypot(aim.x - qb.x, aim.z - qb.z), k = Math.min(1, maxThrowDist(thp) / (d || 1)); // the arm's limit
+  let x = qb.x + (aim.x - qb.x) * k, z = qb.z + (aim.z - qb.z) * k;
+  if (Math.abs(aim.z) > HALF_WIDTH + 1 || Math.abs(aim.x) > END_X + 1) return { rec: null, x, z };
+  let rec = null, at = null, best = Infinity;
+  for (const id of new Set(Object.values(sim.icons))) {
+    const r = sim.players[id];
+    if (r.state !== 'active' || r === qb) continue;
+    const c = predictPos(sim, r, WINDUP + flightTime(d * k, kind, thp));
+    const gap = Math.hypot(c.x - x, c.z - z);
+    if (gap < best) { best = gap; rec = r; at = c; }
+  }
+  if (!rec) return { rec: null, x, z };
+  const ease = Math.max(0, Math.min(1, (HELP_R - best) / (HELP_R - HELP_FULL)));
+  x += (at.x - x) * ease; z += (at.z - z) * ease;
+  return { rec, x, z };
+}
+
 function handlePassing(sim, qb, inp) {
   const st = sim._passBtn || (sim._passBtn = { btn: null, t0: 0, tap: null, tapT: 0 });
   if (inp.pressed.RS) { startThrow(sim, qb, null, 'throwaway'); return; }
@@ -183,6 +212,15 @@ function handlePassing(sim, qb, inp) {
     sim.playmaker = { x: -sy * cam / n, z: sx * cam / n, t: sim.t };
     sim.emit('playmaker', { qb: qb.id });
   } else if (inp.rt > 0.5) stickMove(sim, qb, inp, cam);
+  // Mouse: right click pump fakes, left click throws at the spot that was clicked (let go = lob, held = bullet).
+  if (inp.pressed.MR) { st.btn = null; pumpFake(sim, qb); return; }
+  if (inp.pressed.ML && inp.aim && !st.btn && !st.tap) { st.btn = 'ML'; st.t0 = sim.t; st.aim = inp.aim; }
+  if (st.btn === 'ML') {
+    const aim = st.aim || inp.aim; // (an RPO pulled with a click has no saved spot)
+    const kind = sim.t - st.t0 >= BULLET_HOLD ? 'bullet' : inp.down.ML ? null : 'lob';
+    if (kind) { st.btn = null; st.aim = null; if (aim) mouseThrow(sim, qb, inp, aim, kind); }
+    return;
+  }
   // A tap waits a beat: a second tap of the same button is a pump fake, otherwise the lob goes.
   if (st.tap) {
     if (inp.pressed[st.tap]) { st.tap = null; pumpFake(sim, qb); return; }
@@ -208,13 +246,22 @@ function throwTo(sim, qb, inp, btn, kind) {
   const reach = inp.lt > 0.5 ? 5 : 3;
   const lead = m > 0.3 ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
-  if (startThrow(sim, qb, rec, kind, lead, place)) {
-    if (sim.lockId < 0) {
-      sim.controlledId = rec.id; // follow the receiver once the ball is out (not in career mode)
-      if (m > 0.25) sim._stickLatch = { id: rec.id, x: -inp.ly * cam / m, z: inp.lx * cam / m }; // EL1
-    }
-    sim.emit('userThrow', { kind, btn });
-  }
+  if (startThrow(sim, qb, rec, kind, lead, place)) { followPass(sim, rec, inp); sim.emit('userThrow', { kind, btn }); }
+}
+
+function mouseThrow(sim, qb, inp, aim, kind) {
+  const { rec, x, z } = mouseTarget(sim, qb, aim, kind);
+  if (!startThrow(sim, qb, rec, rec ? kind : 'throwaway', null, inp.down.LB ? 'high' : null, { x, z }) || !rec) return;
+  followPass(sim, rec, inp);
+  sim.emit('userThrow', { kind, btn: 'ML' });
+}
+
+/** The user takes over the receiver once the ball is out (not in career mode). */
+function followPass(sim, rec, inp) {
+  if (sim.lockId >= 0) return;
+  sim.controlledId = rec.id;
+  const cam = sim.camDir, m = Math.hypot(inp.lx, inp.ly);
+  if (m > 0.25) sim._stickLatch = { id: rec.id, x: -inp.ly * cam / m, z: inp.lx * cam / m }; // EL1
 }
 
 /** A player-locked receiver in the first 0.6 s after the snap: release moves against a jam. */

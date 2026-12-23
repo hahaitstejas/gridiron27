@@ -80,6 +80,34 @@ export class FieldLines {
   }
 }
 
+/** Keyboard + mouse: a ring on the turf where the ball will go and a thin one under the receiver who'd get it. */
+export class AimMark {
+  constructor(scene) {
+    this.group = new THREE.Group();
+    this.group.visible = false;
+    const flat = (r0, r1, color, opacity) => {
+      const m = new THREE.Mesh((r0 ? new THREE.RingGeometry(r0, r1, 48) : new THREE.CircleGeometry(r1, 20)).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      m.position.y = 0.045; m.renderOrder = 3;
+      return m;
+    };
+    this.spot = new THREE.Group();
+    this.spot.add(flat(0.62, 1.02, 0x05080f, 0.45), flat(0.7, 0.92, 0xffffff, 0.95), flat(0, 0.16, 0xffffff, 0.95)); // the dark rim keeps it readable over the white field paint
+    this.man = flat(0.62, 0.76, 0xffffff, 0.55);
+    this.group.add(this.spot, this.man);
+    scene.add(this.group);
+  }
+  /** t = { x, z, rec, far } (sim/human.js mouseTarget; far = yards from the camera's man, so a deep ring stays easy to see), or null. */
+  set(t) {
+    this.group.visible = !!t;
+    if (!t) return;
+    this.spot.position.set(t.x, 0, t.z);
+    this.spot.scale.setScalar(1 + Math.min(1, t.far / 40) * 1.3);
+    this.man.visible = !!t.rec;
+    if (t.rec) this.man.position.set(t.rec.x, 0.045, t.rec.z);
+  }
+}
+
 const CHAIN_Z = -(HALF_WIDTH + 2.2);
 
 /** The chain crew's gear: two orange poles joined by a chain, and the down marker with its flip card. */

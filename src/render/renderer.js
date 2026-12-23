@@ -12,7 +12,7 @@ import envDuskUrl from '../assets/env/stadium_01_1k.hdr?url'; // CC0, Poly Haven
 import { buildStadium } from './stadium.js';
 import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
-import { FieldLines } from './lines.js';
+import { FieldLines, AimMark } from './lines.js';
 import { Precipitation } from './weather.js';
 import { Breath } from './breath.js';
 import { Pyro } from './pyro.js';
@@ -175,6 +175,7 @@ export class GameRenderer {
     this.flagRed = this.flag.clone(); this.flagRed.traverse((o) => { if (o.material) o.material = o.material.clone(), o.material.color.set(0xd01818), o.material.emissive.set(0x300404); });
     this.flagRed.visible = false; scene.add(this.flagRed);
     this.playArt = new PlayArtOverlay(scene);
+    this.aimMark = new AimMark(scene); // keyboard + mouse: where the throw goes
     this.kickAim = new KickAim(scene); // field goal beam, kickoff landing zone + target (render/kickAim.js)
 
     this.rig = new CameraRig(container.clientWidth / container.clientHeight);
@@ -1157,6 +1158,14 @@ export class GameRenderer {
     this._lLift = snap ? lift : (this._lLift || 0) + (lift - (this._lLift || 0)) * (1 - Math.exp(-dt * (lift > (this._lLift || 0) ? 10 : 2)));
     if (this._lLift > 0.01) { cam.position.y += this._lLift; cam.lookAt(this.rig.look); }
     this.draw(cam);
+  }
+
+  /** The turf spot under a screen pixel (the mouse throw); above the horizon it runs far down the field. */
+  toField(px, py) {
+    const cam = this.rig.camera, o = cam.position;
+    const v = this._v.set((px / this.container.clientWidth) * 2 - 1, 1 - (py / this.container.clientHeight) * 2, 0.5).unproject(cam).sub(o).normalize();
+    const k = o.y / Math.max(0.01, -v.y);
+    return { x: o.x + v.x * k, z: o.z + v.z * k };
   }
 
   /** Project a world point to screen pixels (for DOM overlays like receiver icons). */

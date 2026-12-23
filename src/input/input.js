@@ -34,6 +34,7 @@ export class InputManager {
     const kb = this.keyboard ? this.keyboard.read() : { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, buttons: {} };
     const gp = this.padIndex >= 0 ? readGamepad(this.padIndex) : null;
     let raw = kb;
+    this.padA = false;
     if (gp) {
       raw = {
         lx: Math.abs(gp.lx) > Math.abs(kb.lx) ? gp.lx : kb.lx,
@@ -45,6 +46,7 @@ export class InputManager {
       };
       for (const [b, v] of Object.entries(gp.buttons)) if (v) raw.buttons[b] = true;
       if (this.swallowA) { if (!gp.buttons.A) this.swallowA = false; else raw.buttons.A = false; }
+      this.padA = !!gp.buttons.A && !this.swallowA; // the choice screen: A on a controller means "Controller"
     }
     this.state.update(raw, dt);
   }

@@ -1,5 +1,6 @@
 // Unified controller state used by the game. Both the Xbox pad and the keyboard feed this.
-export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'Up', 'Down', 'Left', 'Right'];
+// ML / MR = the left / right mouse button (the mouse throw, sim/human.js); no pad button or key maps to them.
+export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'Up', 'Down', 'Left', 'Right', 'ML', 'MR'];
 /** The controller buttons that can be swapped in Settings → Button Mapping (triggers stay analog, menus stay standard). */
 export const REMAPPABLE = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LS', 'RS'];
 
@@ -8,8 +9,9 @@ export const FLICKS = ['left', 'right', 'up', 'down', 'upLeft', 'upRight', 'down
 const NO_FLICK = Object.fromEntries(FLICKS.map((k) => [k, false]));
 const SECTORS = ['up', 'upRight', 'right', 'downRight', 'down', 'downLeft', 'left', 'upLeft'];
 
+/** `aim` = { x, z }: the field spot under the mouse while the human QB can throw (main.js), else null. */
 export function emptyFrame() {
-  const f = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: { ...NO_FLICK } };
+  const f = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: { ...NO_FLICK }, aim: null };
   for (const b of BUTTONS) { f.down[b] = false; f.pressed[b] = false; f.released[b] = false; f.held[b] = 0; }
   return f;
 }

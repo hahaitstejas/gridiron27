@@ -23,6 +23,17 @@ describe('online lockstep', () => {
     expect(g.down.B).toBe(false);
     expect(g.lx).toBeCloseTo(0.73, 2); expect(g.ry).toBe(-1); expect(g.rt).toBe(0.5);
     expect(g.held.A).toBeCloseTo(STEP);
+    expect(g.aim).toBe(null);
+  });
+
+  it('carries the mouse aim: the same value on both computers, also after the trip as text', () => {
+    const f = emptyFrame();
+    f.aim = { x: -12.3456, z: -0.01 }; f.pressed.ML = true; f.down.ML = true;
+    const mine = decodeFrame(encodeFrame(f), null), theirs = decodeFrame(JSON.parse(JSON.stringify(encodeFrame(f))), null);
+    expect(mine).toEqual(theirs);
+    expect(Object.is(mine.aim.z, theirs.aim.z)).toBe(true);
+    expect(mine.aim.x).toBeCloseTo(-12.3, 6);
+    expect(mine.pressed.ML && mine.down.ML).toBe(true);
   });
 
   const play = ({ loss = 0, outage = null } = {}) => {
@@ -36,7 +47,7 @@ describe('online lockstep', () => {
     const L = [0, 1].map((me) => new Lockstep({ me, clock: () => step * 1000 * STEP,
       send: (m) => { if (!lost(step)) wire[1 - me].push([step + 1 + net.int(0, 9), JSON.parse(JSON.stringify(m))]); } }));
     const pick = [new RNG(1), new RNG(2)];
-    let ticks = 0, mismatches = 0, calls = 0;
+    let ticks = 0, mismatches = 0, calls = 0, mouseThrows = 0;
     const hostLog = []; // what the host streams to spectators
     const blocked = (s, t) => s.needsCallFrom(t) || s.waitingForOffense(t);
     for (step = 0; step < 9000 && ticks < 6000; step++) {
@@ -59,6 +70,13 @@ describe('online lockstep', () => {
         const f = emptyFrame();
         if (r.chance(0.08)) { const b = BUTTONS[r.int(0, 5)]; f.pressed[b] = true; f.down[b] = true; }
         f.lx = r.range(-1, 1); f.ly = r.range(-1, 1);
+        // The mouse passer: clicks at some spot down the field while he has the ball.
+        const sim = s.sim;
+        if (sim?.state === 'live' && s.offTeam === me && sim.ball.state === 'held') {
+          f.aim = { x: sim.losX + sim.dir * r.range(2, 25), z: r.range(-24, 24) };
+          for (const b of BUTTONS) f.pressed[b] = f.down[b] = false; // (a mashed receiver button would throw first)
+          if (sim.t > 0.8 && r.chance(0.1)) f.pressed.ML = true;
+        }
         ls.pump(f);
       }
       // Each side runs whatever ticks it can.
@@ -75,6 +93,7 @@ describe('online lockstep', () => {
             s.humanChooseFor(c.team, base);
           }
           s.tick(STEP, { perTeam: true, 0: blocked(s, 0) ? null : frames[0], 1: blocked(s, 1) ? null : frames[1] });
+          if (me === 0 && s.sim?.pendingThrow?.aim) mouseThrows++; // ticks of windup on a clicked throw
           s.events.length = 0;
           if (me === 0) ticks++;
           (ls.h ||= []).push(stateHash(s));
@@ -84,15 +103,16 @@ describe('online lockstep', () => {
     const n = Math.min(L[0].h.length, L[1].h.length);
     if (process.env.NETDBG) console.log({ n, calls, plays: S[0].plays, score: S[0].match.score, q: S[0].match.quarter, clock: S[0].match.clock, state: S[0].state });
     for (let i = 0; i < n; i++) if (L[0].h[i] !== L[1].h[i]) mismatches++;
-    return { n, calls, mismatches, S, L, hostLog, mk };
+    return { n, calls, mismatches, mouseThrows, S, L, hostLog, mk };
   };
 
   it('two computers stay in sync through play calls, snaps and live plays', () => {
-    const { n, calls, mismatches, S } = play();
+    const { n, calls, mismatches, mouseThrows, S } = play();
     expect(n).toBeGreaterThan(2000);
     expect(calls).toBeGreaterThan(4);
     expect(S[0].plays).toBeGreaterThan(2);
     expect(mismatches).toBe(0);
+    expect(mouseThrows).toBeGreaterThan(0);
     expect(S[0].match.score).toEqual(S[1].match.score);
   }, 600000);
 

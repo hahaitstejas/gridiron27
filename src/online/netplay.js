@@ -17,26 +17,30 @@ const NEED_EVERY = 400;
 const RESEND_CHUNK = 60; // ticks per re-sent message
 const q = (v) => Math.max(-100, Math.min(100, Math.round((v || 0) * 100)));
 
-/** A controller frame → a small array [down, pressed, released, flicks, lx, ly, rx, ry, lt, rt]. */
+/** A controller frame → a small array [down, pressed, released, flicks, lx, ly, rx, ry, lt, rt], plus the mouse aim
+ *  in tenths of a yard [x, z] while there is one. */
 export function encodeFrame(f) {
   if (!f) return null;
   let d = 0, p = 0, r = 0;
   BUTTONS.forEach((b, i) => { if (f.down[b]) d |= 1 << i; if (f.pressed[b]) p |= 1 << i; if (f.released[b]) r |= 1 << i; });
   let fl = 0; FLICKS.forEach((k, i) => { if (f.flick[k]) fl |= 1 << i; });
-  return [d, p, r, fl, q(f.lx), q(f.ly), q(f.rx), q(f.ry), q(f.lt), q(f.rt)];
+  const a = [d, p, r, fl, q(f.lx), q(f.ly), q(f.rx), q(f.ry), q(f.lt), q(f.rt)];
+  if (f.aim) a.push(Math.round(f.aim.x * 10) || 0, Math.round(f.aim.z * 10) || 0); // `|| 0`: no -0, JSON would turn it into 0 on the other side only
+  return a;
 }
 
 /** Back to a frame. `held` (seconds each button has been down) is rebuilt per tick the same way on both computers. */
 export function decodeFrame(a, prev) {
   const f = emptyFrame();
   if (!a) return f;
-  const [d, p, r, fl, lx, ly, rx, ry, lt, rt] = a;
+  const [d, p, r, fl, lx, ly, rx, ry, lt, rt, ax, az] = a;
   BUTTONS.forEach((b, i) => {
     f.down[b] = !!(d & (1 << i)); f.pressed[b] = !!(p & (1 << i)); f.released[b] = !!(r & (1 << i));
     f.held[b] = f.down[b] ? (prev?.held[b] || 0) + STEP : 0;
   });
   FLICKS.forEach((k, i) => { f.flick[k] = !!(fl & (1 << i)); });
   f.lx = lx / 100; f.ly = ly / 100; f.rx = rx / 100; f.ry = ry / 100; f.lt = lt / 100; f.rt = rt / 100;
+  if (Number.isFinite(ax) && Number.isFinite(az)) f.aim = { x: ax / 10, z: az / 10 };
   return f;
 }
 

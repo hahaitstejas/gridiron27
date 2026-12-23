@@ -2,7 +2,7 @@ import { faceImg } from './faces.js';
 import { fgDistance } from '../sim/kicking.js';
 import { DRILLS, drillDef } from '../game/drills.js';
 import { crowdNoise } from '../game/penalties.js';
-import { KEY_HELP } from '../input/keyboard.js';
+import { keyHelp, keysFor, mouseMode, padText } from '../input/keyboard.js';
 import { logoDataURL } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { downText, yardLineText, clockText } from '../game/match.js';
@@ -202,6 +202,7 @@ export class Hud {
     this._logos = new Map();
   }
 
+  /** The help panel for the controls in use (main.js calls it again when they change). */
   buildHelp() {
     const pad = [
       ['Preplay offense', 'A snap · B switch player · X audible · Y hot route · RB fake snap · LB custom adjustments · LT pass protection · RT play art · hold LS motion · LS twice player lock · RS click pre-play menu (spike) · D-pad ▲▼ zoom, ◀ coach vision, ▶ subs · View timeout'],
@@ -219,8 +220,8 @@ export class Hud {
       ['Instant replay', 'RS click between plays (or pause menu) · A play/pause · X slow-mo · left stick scrub · right stick camera · LT/RT zoom · B exit'],
     ];
     this.$('help').innerHTML = `<h2>Controls</h2>
-      <table>${pad.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>
-      <h3>Keyboard</h3><table>${KEY_HELP.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>
+      ${mouseMode() ? '' : `<table>${pad.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`}
+      <h3>Keyboard</h3><table>${keyHelp().map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>
       <p class="tiny">H toggles this panel · \` toggles FPS</p>`;
   }
 
@@ -315,10 +316,14 @@ export class Hud {
     c.style.display = 'flex';
   }
 
-  /** First game in a browser: a small quick-start card (the essentials, controller and keyboard). */
+  /** First game in a browser: a small quick-start card (the essentials, for the controls in use). */
   quickstart(on) {
     const el = this.$('quickstart');
-    if (on) el.innerHTML = `<b>QUICK START</b><table>
+    const k = (b) => keysFor(b)[0] || '—';
+    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'W A S D'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],
+      ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+      <small>All controls: H · this card hides after a few plays</small>`;
+    else if (on) el.innerHTML = `<b>QUICK START</b><table>
       <tr><th></th><th>Controller</th><th>Keyboard</th></tr>
       <tr><td>Move</td><td>Left stick</td><td>Arrow keys</td></tr>
       <tr><td>Sprint</td><td>RT</td><td>P</td></tr>
@@ -365,7 +370,7 @@ export class Hud {
     if (!s.visible) return;
     const mv = this._mp.mv, row = el.querySelector('.mp-row');
     row.style.visibility = mv ? 'visible' : 'hidden';
-    if (mv) { const bt = el.querySelector('.mp-btn'); bt.textContent = mv[0]; bt.style.background = ICON_COLORS[mv[0]] || '#2b2f36'; el.querySelector('.mp-word').textContent = mv[1]; }
+    if (mv) { const bt = el.querySelector('.mp-btn'); bt.textContent = padText(mv[0]); bt.style.background = ICON_COLORS[mv[0]] || '#2b2f36'; el.querySelector('.mp-word').textContent = mv[1]; }
     const sp = sim._spr?.id === c.id ? sim._spr : null, left = sp?.tired ? 0 : 1 - Math.min(1, (sp?.run || 0) / 4);
     const bar = el.querySelector('.mp-bar i'); bar.style.width = `${Math.round(left * 100)}%`; bar.classList.toggle('tired', !!sp?.tired);
     el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
@@ -582,7 +587,7 @@ export class Hud {
     if (!r) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
     el.querySelector('.rp-fill').style.width = `${(100 * r.t) / Math.max(0.01, r.duration)}%`;
-    const help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom &nbsp; <b class="btn B">B</b> Exit`;
+    const help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit`;
     const h = el.querySelector('.rp-help');
     if (h.dataset.v !== help) { h.dataset.v = help; h.innerHTML = help; }
   }
@@ -879,6 +884,7 @@ export class Hud {
       }
       h = '';
     } else au.dataset.key = '';
+    h = padText(h);
     if (hint._h !== h) { hint._h = h; hint.innerHTML = h; } // unchanged text: no re-parse / relayout every frame
     hint.classList.toggle('hidden', !h || playcallOpen);
     this.$('pbp').style.visibility = playcallOpen ? 'hidden' : '';
@@ -962,7 +968,7 @@ export class Hud {
         if (D.tutorial) {
           db.classList.add('lesson');
           db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
-            `<ol>${D.tips.map((t) => `<li>${t}</li>`).join('')}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}`;
+            `<ol>${(mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('')}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}`;
         } else {
           db.classList.remove('lesson');
           db.innerHTML = `<span>${D.name}</span><small>Rep ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small><b>${dr.score}</b>${last ? `<small>${last.text} (${last.pts > 0 ? '+' : ''}${last.pts})</small>` : ''}`;
@@ -1012,10 +1018,13 @@ export class Hud {
     const iconSet = two ? sim._allIcons : sim?.icons;
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).
     const airTo = sim && !two && sim.humanTeam === sim.offIdx && sim.ball.state === 'air' && sim.ball.kind !== 'pitch' ? sim.ball.intended : -1;
+    const mouse = mouseMode();
     for (const [btn, elx] of Object.entries(this.icons)) {
-      const id = iconSet?.[btn], air = airTo >= 0 && id === airTo && !this._cm; // the catch bar takes its place
+      // Keyboard + mouse: only while a pre-snap menu asks for a receiver's button (hot route, motion); the throw goes by the spot under the mouse.
+      const id = mouse && !two && !(session.audible && sim?.state === 'presnap') ? undefined : iconSet?.[btn], air = airTo >= 0 && id === airTo && !this._cm; // the catch bar takes its place
       elx.classList.toggle('air', air);
       if (!(showIcons || air) || id === undefined) { elx.style.display = 'none'; continue; }
+      elx.textContent = mouse ? keysFor(btn)[0] || btn : btn;
       const p = sim.players[id];
       const s = renderer.project(p.x, p.height + 0.25, p.z);
       elx.style.display = s.visible ? 'flex' : 'none';

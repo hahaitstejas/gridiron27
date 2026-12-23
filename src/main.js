@@ -59,7 +59,8 @@ import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
 import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
-import { setKeymap } from './input/keyboard.js';
+import { applyControls, mouseMode } from './input/keyboard.js';
+import { canPass, mouseTarget } from './sim/human.js';
 
 import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
@@ -86,7 +87,7 @@ const teams = generateLeagueRosters(defaultTeams(), 2027);
 const prefs = loadPrefs();
 // Sound: Web Audio may only start after a user gesture (a key, a click, a tap; pad buttons try too).
 SFX.setVolumes(prefs);
-setKeymap(prefs.keys); // the player's own key bindings (Settings → Button Mapping)
+applyControls(prefs); // keyboard + mouse or controller, with the player's own key bindings (Settings)
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => SFX.unlockAudio(), { passive: true });
 // A saved league (Phase 4) wins; without one, the optional spreadsheets in public/local/ apply.
 let saved = null;
@@ -131,6 +132,8 @@ function mergeFrames(a, b) {
   for (const k of Object.keys(a.flick)) m.flick[k] = a.flick[k] || b.flick[k];
   return m;
 }
+/** The picked controls changed (the first-time choice, Settings), or a menu's unsaved change is dropped. */
+const useControls = () => { applyControls(prefs); hud.buildHelp(); };
 const input = new InputManager({ other: () => input2?.padIndex ?? -1 });
 input2 = new InputManager({ keyboard: false, other: () => input.padIndex }); // player 2 (local 2-player)
 input2.claiming = true; // a second controller joins whenever its A is pressed (Team Select shows it)
@@ -306,6 +309,10 @@ function toMenu() {
   lastSim = null;
   hud.hideAll();
   hideCalls();
+  if (!prefs.controls) { // first time in: keyboard + mouse or controller
+    screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => { screens.extraButtons = null; prefs.controls = v; savePrefs(prefs); useControls(); toMenu(); } });
+    return;
+  }
   screens.mainMenu({
     onPlayNow: () => {
       // UPDATE 6.0: Custom Game (team select) or This Week's Games (the league schedule).
@@ -323,7 +330,7 @@ function toMenu() {
     onFranchise: () => franchiseUI.open(),
     onControls: () => screens.controls({ onBack: toMenu }),
     onCredits: () => screens.credits({ onBack: toMenu }),
-    onSettings: () => screens.settings(prefs, { onSave: (p) => { Object.assign(prefs, p); savePrefs(prefs); setKeymap(prefs.keys); applyCamera(); toMenu(); }, onBack: () => { setKeymap(prefs.keys); toMenu(); } }), // unsaved key changes are dropped
+    onSettings: () => screens.settings(prefs, { onSave: (p) => { Object.assign(prefs, p); savePrefs(prefs); useControls(); applyCamera(); toMenu(); }, onBack: () => { useControls(); toMenu(); } }), // unsaved key changes are dropped
     onPlaybook: () => playbookScreen({ screens, teams, onBack: toMenu }),
     onSaves: () => league.saves(0, toMenu),
     onCommunity: () => onlineUI.community(),
@@ -807,7 +814,7 @@ function pause() {
     // A close call against you is waiting for your decision: challenge it from here too.
     onChallenge: session?.state === 'review' && session.review?.phase === 'call' && session.isHuman(session.review.hurt)
       ? () => { session.challenge(); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
-    onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); applyCamera(); pause(); }, onBack: pause }),
+    onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); useControls(); applyCamera(); pause(); }, onBack: () => { useControls(); pause(); } }),
     onFeedback: () => feedbackFlow(gameContext()),
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
@@ -1507,6 +1514,14 @@ function netGame(f, dt) {
   if (lostFor < 2 && link.lostAt) { hud.ticker(`Reconnected to ${link.other}`); link.lostAt = null; }
 }
 
+/** Keyboard + mouse: the player's quarterback while he can throw (or an RPO he can still pull), else null. */
+function mousePasser() {
+  const sim = session?.sim;
+  if (!mouseMode() || app !== 'game' || sim?.state !== 'live' || session.watching || session.online?.watch) return null;
+  const qb = sim.players[sim.controlled[session.online ? session.online.me : session.twoPlayer ? session.p1Team ?? 0 : session.humanTeam]];
+  return qb && !sim.pendingThrow && (canPass(sim, qb) || (sim.offPlay.rpo && qb.task?.type === 'qb_handoff')) ? qb : null;
+}
+
 function frameBody(now) {
   crowdLevel = null;
   if (session?.online && app !== 'game') { netStatus(app === 'halftime' ? 'halftime' : app === 'over' ? 'over' : 'paused'); netNote(false); }
@@ -1520,8 +1535,14 @@ function frameBody(now) {
   // Button mapping applies in games only (menus keep the standard A select / B back).
   const remap = app === 'game' && prefs.remap && Object.keys(prefs.remap).length ? prefs.remap : null;
   input.state.remap = remap; input2.state.remap = remap;
+  const thrower = mousePasser();
+  input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
   input.poll(dt);
   input2.poll(dt);
+  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
+  const mark = aim && mouseTarget(session.sim, thrower, aim);
+  renderer.aimMark.set(mark && { ...mark, far: Math.hypot(mark.x - thrower.x, mark.z - thrower.z) });
+  document.body.classList.toggle('aiming', !!aim);
   if (p2Wait && input2.connected) { const go = p2Wait; p2Wait = null; input2.consume(); go(); }
   const f = input.frame;
   let consumed = false;

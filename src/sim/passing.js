@@ -8,7 +8,7 @@ import { addFoul, foulRate } from './fouls.js';
 
 const RELEASE_HEIGHT = 2.0;
 const CATCH_HEIGHT = 1.35;
-const WINDUP = 0.2;
+export const WINDUP = 0.2;
 
 export function flightTime(dist, kind, thp) {
   if (kind === 'bullet') return dist / (15 + thp * 0.12) + 0.05;
@@ -36,14 +36,15 @@ export function predictPos(sim, r, T) {
   return { x: r.x + r.vx * T, z: r.z + r.vz * T };
 }
 
-/** Begin a throw. kind: 'bullet' | 'lob' | 'throwaway'. lead: {x,z} world-space stick lead (yards). */
-export function startThrow(sim, qb, receiver, kind, lead = null, place = null) {
+/** Begin a throw. kind: 'bullet' | 'lob' | 'throwaway'. lead: {x,z} world-space stick lead (yards).
+ *  aim: {x,z} = the mouse throw: the ball goes to this spot instead of where the receiver will be. */
+export function startThrow(sim, qb, receiver, kind, lead = null, place = null, aim = null) {
   if (sim.passThrown || sim.pendingThrow || sim.ball.state !== 'held' || sim.ball.carrier !== qb.id) return false;
   if (sim.qbCrossed) return false;
-  sim.pendingThrow = { qb: qb.id, rec: receiver ? receiver.id : -1, kind, lead, place, at: sim.t + WINDUP };
+  sim.pendingThrow = { qb: qb.id, rec: receiver ? receiver.id : -1, kind, lead, place, aim, at: sim.t + WINDUP };
   qb.anim = 'throw';
   qb.animT = 0;
-  if (receiver) qb.face = { x: receiver.x, z: receiver.z };
+  if (aim || receiver) qb.face = { x: (aim || receiver).x, z: (aim || receiver).z };
   return true;
 }
 
@@ -57,10 +58,10 @@ export function updatePendingThrow(sim) {
   }
   if (sim.t < pt.at) return;
   sim.pendingThrow = null;
-  release(sim, qb, pt.rec >= 0 ? sim.players[pt.rec] : null, pt.kind, pt.lead, pt.place);
+  release(sim, qb, pt.rec >= 0 ? sim.players[pt.rec] : null, pt.kind, pt.lead, pt.place, pt.aim);
 }
 
-function release(sim, qb, rec, kind, lead, place = null) {
+function release(sim, qb, rec, kind, lead, place = null, aim = null) {
   const rng = sim.rng;
   const thp = sim.R(qb, 'throwPower');
   const tha = sim.R(qb, 'throwAccuracy');
@@ -70,6 +71,7 @@ function release(sim, qb, rec, kind, lead, place = null) {
     const side = Math.sign(qb.z) || 1;
     tx = sim.losX + sim.dir * Math.max(3, (qb.x - sim.losX) * sim.dir + 5); // NC9: it lands past the line, even from deep in the pocket
     tz = side * (HALF_WIDTH + 2);
+    if (aim) { tx = aim.x; tz = aim.z; }
     kind = 'throwaway';
     T = flightTime(Math.hypot(tx - qb.x, tz - qb.z), kind, thp);
   } else {
@@ -81,7 +83,8 @@ function release(sim, qb, rec, kind, lead, place = null) {
       p = predictPos(sim, rec, T);
     }
     tx = p.x; tz = p.z;
-    if (lead) { tx += lead.x; tz += lead.z; }
+    if (aim) { tx = aim.x; tz = aim.z; }
+    else if (lead) { tx += lead.x; tz += lead.z; }
     else if (kind === 'lob' && !sim.isHumanControlled(qb) && tha > 72) {
       // HD9: an accurate CPU QB puts the deep ball on the side away from the nearest defender.
       let nd = null, nb = 6;

@@ -69,6 +69,7 @@ export const LESSONS = {
     name: 'Throw a Pass', lesson: 2, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Drop back, find an open receiver and hit him.',
     tips: ['Snap with A (K). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    mouseTips: ['Snap with A (K)', 'Point at the spot where your man will be and click: the ball goes there. Hold the click for a hard throw', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     plays: () => ({ off: firstOf(['singleback_ace__curl_flats', 'gun_doubles__mesh'], passPlays()), def: firstOf(['4_3_over__cover_3_sky'], zoneDefs()) }),
     goal: (r) => !!r.complete && !r.interception,
     miss: (r) => (r.interception ? 'Intercepted: throw to the man with space around him' : r.sack ? 'Sacked: throw sooner' : 'Incomplete: try the short receiver first'),
@@ -84,7 +85,7 @@ export const LESSONS = {
   t_kick: {
     name: 'Kick a Field Goal', lesson: 4, side: 'offense', reps: 5, tutorial: true, distances: [30, 30, 30, 30, 30], medals: [1, 1, 1],
     desc: 'The three-press kick meter, from 30 yards.',
-    tips: ['A (K) starts the meter, A again at the top sets the power', 'A once more as the needle comes back down to the line: that is accuracy', 'Left stick aims. Goal: make the kick'],
+    tips: ['A (K) starts the meter, the same again at the top sets the power', 'Once more as the needle comes back down to the line: that is accuracy', 'Left stick aims. Goal: make the kick'],
     plays: () => ({ off: getOffPlay('st_fg'), def: getDefPlay('st_fg_block') }),
     goal: (r) => !!r.fgGood,
     miss: () => 'No good: stop the needle right on the line on the way back',

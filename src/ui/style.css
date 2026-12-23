@@ -2639,3 +2639,37 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .rt-row.dx2.holding { background: rgba(255,255,255,0.22); }
 .rt-row.dx2.hurt .rt-c.name { color: #e0605a; }
 .rt-row.dx2 .dc-energy { justify-self: end; width: 80px; margin-right: 12px; }
+
+/* Keyboard + mouse (body.km, input/keyboard.js showKeys): every button hint shows its key as a key cap, from the live key map.
+   Player 2's play-call half stays on controller letters. */
+body.km .btn:not(#playcall2 *) { font-size: 0 !important; width: auto !important; min-width: 22px; margin: 0 1px; vertical-align: middle; padding: 0 6px !important; border-radius: 4px !important; background: #f2f2f2 !important; color: #0b0d12 !important; }
+body.km .btn:not(#playcall2 *)::after { font: 700 12px/1 var(--fd); letter-spacing: 0.3px; white-space: nowrap; }
+body.km .pb-opt .btn::after, body.km .pc2-label .btn:not(#playcall2 *)::after, body.km #pill .btn::after { font-size: 16px; }
+body.km .btn.A::after { content: var(--k-A); }
+body.km .btn.B::after { content: var(--k-B); }
+body.km .btn.X::after { content: var(--k-X); }
+body.km .btn.Y::after { content: var(--k-Y); }
+body.km .btn.LB::after { content: var(--k-LB); }
+body.km .btn.RB::after { content: var(--k-RB); }
+body.km .btn.LT::after { content: var(--k-LT); }
+body.km .btn.RT::after { content: var(--k-RT); }
+body.km .btn.view::after { content: var(--k-View); }
+body.km .btn.View::after { content: var(--k-View); }
+body.km .btn.Menu::after { content: var(--k-Menu); }
+body.km .btn.L3::after { content: var(--k-LS); }
+body.km .btn.LS::after { content: 'W A S D'; } body.km .btn.RS::after { content: 'Q E R F'; }
+body.km #playcall2 .btn::after { content: none; }
+body.km .km-btn { visibility: hidden; }
+body.km #icons .icon { width: auto; min-width: 28px; padding: 0 6px; border-radius: 6px; }
+body.aiming #game { cursor: crosshair; }
+body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline, where he may be aiming */
+
+/* First time in: how are you playing? (Screens.controlChoice) */
+.cc-cards { display: flex; gap: 28px; margin: 34px 0 26px; }
+.cc-card { width: min(380px, 42vw); padding: 30px 34px 26px; background: rgba(255,255,255,0.07); border-radius: 6px; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cc-card.focused { background: #fff; color: #000; }
+.cc-art { width: 96px; height: 96px; } .cc-art svg { width: 100%; height: 100%; stroke-width: 1.1; }
+.cc-name { font: 600 28px var(--fo, var(--fd)); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; white-space: nowrap; }
+.cc-row { width: 100%; display: flex; justify-content: space-between; font: 500 18px var(--fb); } .cc-row span { opacity: 0.65; }
+.cc-foot { font: 500 16px var(--fb); color: rgba(255,255,255,0.7); }
+.ct-keys .ct-head, .ct-keys .ct-row { grid-template-columns: 1fr 230px; }

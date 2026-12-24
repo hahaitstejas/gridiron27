@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { RNG } from '../src/core/rng.js';
 import { STEP } from '../src/core/constants.js';
 import { integrate } from '../src/sim/movement.js';
-import { listDefPlays, listOffPlays } from '../src/data/playbook.js';
+import { listDefPlays, listOffPlays, playFormation } from '../src/data/playbook.js';
 import { PlaySim } from '../src/sim/play.js';
 import { emptyFrame } from '../src/input/actions.js';
+import { ROUTES } from '../src/data/routes.js';
 import { ZONES } from '../src/ai/zones.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
@@ -12,6 +13,16 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 
 describe('routes and deep coverage', () => {
+  it('a receiver who sits down turns back to the QB, he never just stops at the top (a curl looked like a short go)', () => {
+    const bad = [];
+    for (const p of listOffPlays()) for (const q of playFormation(p).players) {
+      const r = ROUTES[(p.routes?.[q.s] || '').replace(/_[lr]$/, '')];
+      if (r?.end !== 'settle' || q.at[0] < -3) continue; // backs sit just past the line
+      const [a, b] = [r.pts.at(-2) || [0, 0], r.pts.at(-1)], up = b[0] - a[0];
+      if (b[0] >= 3 && up > 0 && Math.abs(b[1] - a[1]) <= up) bad.push(`${p.id} ${q.s}`);
+    }
+    expect(bad).toEqual([]);
+  });
   it('a planted cut turns faster than a running step, for one tick only', () => {
     const man = (cut) => ({ x: 0, z: 0, vx: 8, vz: 0, accel: 12, maxSpeed: 10, agil: 1, bulk: 0, desired: { x: 0, z: 8 }, cut });
     const a = man(1.8), b = man(0); integrate(a, STEP); integrate(b, STEP);

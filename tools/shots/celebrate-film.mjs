@@ -25,7 +25,7 @@ const names = await pg.evaluate(async () => {
   L.draw = r.draw; r.draw = () => {};
   document.querySelectorAll('body > *:not(canvas)').forEach((e) => { if (!e.querySelector('canvas')) e.style.visibility = 'hidden'; });
   const td = [...C.SOLO_CELS, ...C.TEAM_CELS, 'cel_spinball', 'cel_robot'];
-  return [...td.map((n) => [n, 'td']), ...C.SACKS.map((n) => [n, 'sack']), ...C.PICKS.map((n) => [n, 'pick'])];
+  return [...td.map((n) => [n, 'td']), ...C.SACKS.map((n) => [n, 'sack']), ...C.PICKS.map((n) => [n, 'pick']), ...C.FIRSTS.map((n) => [n, 'first'])];
 });
 const list = names.filter(([n]) => ONLY.test(n));
 let row = 0;
@@ -34,21 +34,21 @@ for (const [name, kind] of list) {
     const L = window.__lab, s = __g27.session, r = __g27.renderer, P = r.presentation, sim = s.sim, m = s.match;
     const dir = m.dirOf(m.possession), off = m.possession;
     s.state = 'presnap'; sim.state = 'presnap'; P.mode = null; P.cel = P.moment = P.spot = P.tdBall = P.tdHand = null;
-    const mine = sim.players.filter((p) => p.team === (kind === 'td' ? off : 1 - off)), star = mine.find((p) => (kind === 'sack' ? /DE|DT|LB/ : /HB|WR|CB/).test(p.pos));
+    const mine = sim.players.filter((p) => p.team === (kind === 'td' || kind === 'first' ? off : 1 - off)), star = mine.find((p) => (kind === 'sack' ? /DE|DT|LB/ : /HB|WR|CB/).test(p.pos));
     const cx = kind === 'td' ? dir * 52 : 0;
     sim.players.forEach((p, i) => { const a = i * 2.4, q = 3 + (i * 5.3) % 13; Object.assign(p, { x: cx - dir * Math.abs(Math.cos(a)) * q, z: Math.sin(a) * q + 4, vx: 0, vz: 0, state: 'active', anim: 'idle', animT: 0, facing: dir > 0 ? 0 : Math.PI, task: null, engagement: null, wrapOn: null, wrap: null }); p.px = p.x; p.pz = p.z; });
     Object.assign(star, { x: cx, z: 4, px: cx, pz: 4 });
     if (kind === 'sack') Object.assign(star, { state: 'down', anim: 'down' });
     const i = sim.players.indexOf(star);
     Object.assign(sim.ball, { state: 'held', carrier: kind === 'sack' ? sim.players.findIndex((p) => p.pos === 'QB') : i, x: star.x, z: star.z });
-    L.step = (n, show) => { for (let k = 0; k < n; k++) { L.time = (L.time ?? L.sim[2]) + 1 / 60; r.draw = show && k === n - 1 ? L.draw : () => {}; L.drawSim(sim, 1, L.time, ...L.sim.slice(3)); L.render(1 / 60, ...L.args.slice(1)); } r.draw = () => {}; };
+    L.step = (n, show) => { for (let k = 0; k < n; k++) { L.time = (L.time ?? L.sim[2]) + 1 / 60; r.draw = show && k === n - 1 ? L.draw : (c, dt) => r.rig.glide(dt) /* the camera flies to a new view */; L.drawSim(sim, 1, L.time, ...L.sim.slice(3)); L.render(1 / 60, ...L.args.slice(1)); } r.draw = () => {}; };
     L.i = i; L.kind = kind; L.name = name;
     L.step(3);
     sim.state = 'dead'; s.state = 'post';
     if (kind === 'td') P.cel = { idx: i, team: star.team, t: 0, st: 0, style: name, x: star.x, z: star.z, dir };
-    else { P.moment = { idx: i, style: name, t: 0 }; P.spotlight(i, 4.2); }
+    else { P.moment = { idx: i, team: star.team, style: name, t: 0, dir: kind === 'first' ? dir : undefined }; P.spotlight(i, 9, null, kind === 'first'); }
     // run until the act starts
-    let n = 0; const on = () => (kind === 'td' ? P.cel?.act != null : P.moment?.t > 0);
+    let n = 0; const on = () => (kind === 'td' ? P.cel?.act != null : P.moment?.act != null);
     while (!on() && n < 400) { L.step(1); n++; }
     return { wait: n / 60, dur: L.C.CLIPS[name]?.dur || 2.8 };
   }, [name, kind]);

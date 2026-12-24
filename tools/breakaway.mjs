@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Speed check on long runs (HANDOFF step 4): do fast ball carriers pull away from the men chasing them?
 // Runs headless plays; whenever the ball carrier gets 12+ yds past the line in the open, it follows him and his nearest chaser
-// (a defender behind him, within 8 yds) for up to 2.5 s and records the gap change, both men's real speeds and their ratings.
+// (not while he is wrapped up or still securing a catch; a defender behind him, within 8 yds) for up to 2.5 s and records the gap change, both men's real speeds and their ratings.
 // Usage: node tools/breakaway.mjs [--plays 4000] [--seed 3]
 import { cpuCoverageCall } from '../src/game/audibles.js';
 import { RNG } from '../src/core/rng.js';
@@ -29,7 +29,7 @@ for (let i = 0; i < N; i++) {
     const b = sim.ball;
     if (sim.state !== 'live' || b.state !== 'held' || b.carrier < 0) { if (ch) { ch.end = true; } continue; }
     const c = sim.players[b.carrier], dir = sim.dir, past = (c.x - sim.losX) * dir;
-    if (!ch && past > 12 && c.state === 'active') {
+    if (!ch && past > 12 && c.state === 'active' && !c.wrap && c.speedCap === 1) {
       // nearest defender behind him (chasing), within 8 yds; nobody in front within 6 (an open-field breakaway)
       let best = null, bd = 8, front = false;
       for (const d of sim.players) {
@@ -37,12 +37,13 @@ for (let i = 0; i < N; i++) {
         const ahead = (d.x - c.x) * dir, dist = Math.hypot(d.x - c.x, d.z - c.z);
         if (ahead > 0 && dist < 6) front = true;
         const along = (d.vx * c.vx + d.vz * c.vz) / (Math.hypot(c.vx, c.vz) || 1); // his speed in the runner's direction
-        if (ahead <= 0.5 && dist < bd && along > 4 && !d.move) { bd = dist; best = d; }
+        const behind = ((c.x - d.x) * c.vx + (c.z - d.z) * c.vz) / (dist * Math.hypot(c.vx, c.vz) || 1); // 1 = right behind him; a man coming from the side closes by his angle, not his speed
+        if (behind > 0.7 && dist < bd && along > 4 && !d.move) { bd = dist; best = d; }
       }
       if (best && !front) ch = { c, d: best, gap0: bd, t0: sim.t, sc: 0, sd: 0, n: 0 };
     }
     if (ch && !ch.done) {
-      if (b.carrier !== sim.players.indexOf(ch.c) || ch.c.state !== 'active') { ch.done = true; continue; }
+      if (b.carrier !== sim.players.indexOf(ch.c) || ch.c.state !== 'active' || ch.c.wrap || ch.c.trip) { ch.done = true; continue; }
       ch.sc += Math.hypot(ch.c.vx, ch.c.vz); ch.sd += Math.hypot(ch.d.vx, ch.d.vz); ch.n++;
       const why = ch.d.state !== 'active' ? ch.d.state : ch.d.move ? ch.d.move.type : ch.d.task?.type || '-';
       ch.why = ch.why || {}; ch.why[why] = (ch.why[why] || 0) + 1;

@@ -355,8 +355,18 @@ export class GameRenderer {
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
   /** N3 / N4: a close-up of a player at the line (`p` = the sim player, `dir` = the way his face points: +1 / -1 along x). */
   faceShot(p, dir, secs = 1.4) { this.shotP = p; this.shotDir = dir >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'face'; }
-  /** N5: the team's sideline group (bench) from the field. */
-  benchShot(team, secs = 2.2) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'bench'; }
+  /** A sideline scene (presentation.js SCENES): `n` picks the angle and the move (push in, drift past, pull back). */
+  sceneShot(team, kind, n = 0, secs = 3.2) {
+    const men = (this.presentation.bench || []).filter((b) => b.team === team && b.scene === kind);
+    if (!men.length) return false;
+    const mid = (k) => men.reduce((a, b) => a + b[k], 0) / men.length, z = mid('z'), s = Math.sign(z), low = men.every((b) => b.seat);
+    const at = { x: mid('x'), y: low ? 0.98 : kind === 'board' ? 0.95 : 1.4, z }, far = 2.6 + men.length * 0.45 + (kind === 'hype' ? 1.2 : 0);
+    const yaw = (n % 2 ? -1 : 1) * ((kind === 'board' ? 0.8 : 0.35) + (n % 3) * 0.12), move = n % 3;
+    const spot = (k) => { const e = k * k * (3 - 2 * k), a = yaw * (move === 1 ? 1 - 1.6 * e : 1), d = far * (move === 0 ? 1.12 - 0.27 * e : move === 2 ? 0.85 + 0.27 * e : 1); return { x: at.x + Math.sin(a) * d, y: at.y + (low ? 0.45 : 0.25), z: at.z - s * Math.cos(a) * d }; };
+    this.scene = { at, spot }; this.presentation.scene = { team, kind, at, cam: spot(0) };
+    this.boardT = this.boardDur = secs; this.boardKind = 'scene';
+    return true;
+  }
   /** N9 / N10: a high wide aerial over the bowl; `low` = the weather establishing shot (closer, over the near sideline), else the blimp. */
   /** AP4: a slow push in on the offense's huddle at (x, z); `dir` = the offense's direction. */
   huddleShot(x, z, dir, secs = 6) { this.shotAt = { x, z, dir }; this.boardT = this.boardDur = secs; this.boardKind = 'huddle'; }
@@ -1058,25 +1068,17 @@ export class GameRenderer {
           cam.position.set(r.x + fx * (5 - k * 0.6) + fz * 1, 1.8, r.z + fz * (5 - k * 0.6) - fx * 1);
           this.rig.aim(r.x, 1.35, r.z);
         }
-      } else if (this.boardKind === 'face' || this.boardKind === 'bench') {
-        let x, z, ty = 1.6;
-        if (this.boardKind === 'face') { const p = this.shotP; x = p.x; z = p.z; ty = 1.75; }
-        else {
-          const g = (this.presentation.bench || []).filter((b) => b.team === this.coachTeam && !b.coach && !b.trainer && !b.crew);
-          if (!g.length) this.boardT = 0;
-          x = g.reduce((a, b) => a + b.x, 0) / (g.length || 1); z = g.reduce((a, b) => a + b.z, 0) / (g.length || 1);
-        }
-        if (this.boardKind === 'face') {
-          // In front of him, a little to the side and low, a slow push in on the face under the helmet.
-          this.rig.setFov(24);
-          cam.position.set(x + this.shotDir * (4.2 - k * 0.7), 1.9, z + 1.7);
-        } else {
-          const s = Math.sign(z) || 1;
-          this.rig.setFov(26); // from above, looking down on them: turf and the sideline wall behind, the close-up fans mostly out of frame
-          cam.position.set(x - 4 + k * 2, 5.6, z - s * (12 - k * 1.5));
-          ty = 0.8;
-        }
-        this.rig.aim(x, ty, z);
+      } else if (this.boardKind === 'scene') {
+        const { at, spot } = this.scene, p = spot(k);
+        this.rig.setFov(34);
+        cam.position.set(p.x, p.y, p.z);
+        this.rig.aim(at.x, at.y, at.z);
+      } else if (this.boardKind === 'face') {
+        // In front of him, a little to the side and low, a slow push in on the face under the helmet.
+        const { x, z } = this.shotP;
+        this.rig.setFov(24);
+        cam.position.set(x + this.shotDir * (4.2 - k * 0.7), 1.9, z + 1.7);
+        this.rig.aim(x, 1.75, z);
       } else if (this.boardKind === 'huddle') {
         const h = this.shotAt, sz = Math.sign(h.z) || 1; // from the field side, behind the huddle, pushing in
         this.rig.setFov(34);
@@ -1137,6 +1139,7 @@ export class GameRenderer {
       this.draw(cam, dt);
       return;
     }
+    this.presentation.scene = null;
     const mv = this.presentation.measureView?.();
     if (mv) {
       // The measurement (Dec 2026): low from the far side, looking straight down the line to gain at the front stake and the

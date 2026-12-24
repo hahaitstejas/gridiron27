@@ -705,7 +705,7 @@ export class GameRenderer {
     const players = this.players;
     this._lastSim = sim;
     // BE3 / BE7: kick nets up for field goals / PATs; the home fans' card stunt while a kickoff waits on the tee.
-    const kk = sim.kick; this.stadium.fadePosts(this.rig.camera.position.x);
+    const kk = sim.kick; this.stadium.fadePosts(this.rig.camera.position.x); players.benchNear = Math.abs(this.rig.camera.position.z) > 12;
     if (kk?.type === 'fg' && kk.netHit && this._netKick !== kk) { this._netKick = kk; this.stadium.netHit?.(sim.dir, kk.netHit.y, kk.netHit.z); } this.stadium.setCards?.(kk?.type === 'kickoff' && !kk.launched && !session?.fast);
     this.ball.visible = true;
     this._fbP ||= new THREE.Vector3();

@@ -348,6 +348,9 @@ export class PlayerRenderer {
         BODY_UNIFORMS.takeIn.value = 0; // its hips / thighs are already the right shape (the take-in made the legs sticks)
         for (const m of [this.body.material, this.bodyLod?.material]) if (m?.userData.layer) { m.userData.layer.uShell.value = 0; m.userData.layer.uUnder.value = 0; }
       }
+      // Sideline men cast no body shadow, so their helmets don't either.
+      const H = this.parts.helmet; let all = 0;
+      H.onBeforeShadow = () => { all = H.count; H.count = Math.min(all, this._nMain ?? all); }; H.onAfterShadow = () => { H.count = all; };
       applySkeleton({ ...h.skeleton, torso: h.skeleton.headY - 0.2, helmY: 0.072, helmZ: 0.028 });
       const old = this.body.geometry;
       this.body.geometry = buildHumanGeometry(h);
@@ -777,6 +780,8 @@ export class PlayerRenderer {
     const nMain = this.lodReady ? Math.min(n, sim.players.length + (refs ? Math.min(7, refs.length) + nc : 0)) : n;
     P.body.count = nMain; P.bodyLod.count = n - nMain; this.rowOff.value = nMain;
     if (P.printed) P.printed.count = nMain;
+    this._nMain = nMain;
+    P.chin.count = this.benchNear === false ? nMain : n; // the straps (2,400 triangles each) only when the camera is near a sideline
     P.shell.count = nMain;
     P.shadowBody.count = nMain;
     // A new play: poses start fresh (no crossfade from the last play's players).

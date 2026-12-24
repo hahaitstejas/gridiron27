@@ -737,9 +737,9 @@ export function buildStadium(renderer, home, away) {
     shader.uniforms.uThin = crowdUniforms.uThin;
     shader.uniforms.uCards = crowdUniforms.uCards; shader.uniforms.uCardB = crowdUniforms.uCardB; shader.uniforms.uWave = crowdUniforms.uWave; shader.uniforms.uBall = crowdUniforms.uBall;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave; uniform vec2 uBall;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; varying float vHead; varying float vH; varying float vBand;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave; uniform vec2 uBall;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; attribute float aId; varying float vHead; varying float vH; varying float vBand;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float ph = float(gl_InstanceID) * 12.9898;
+        float ph = aId * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
         vHead = aHead; vH = h; vBand = instanceMatrix[3].y;
         float bob = max(0.0, sin(uTime * (5.0 + h * 4.0) + h * 30.0));
@@ -819,11 +819,12 @@ export function buildStadium(renderer, home, away) {
   let es = 7;
   const fill = seatPositions.filter(() => ((es = (es * 16807) % 2147483647) / 2147483647) > 0.1);
   seatPositions.length = 0; seatPositions.push(...fill);
-  const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, seatPositions.length);
+  // Drawn in slices of the bowl, so the stands behind the camera cost nothing (they were a fifth of the frame's triangles). `crowd` only holds the arrays.
+  const SLICES = 14, slice = (s) => Math.min(SLICES - 1, Math.floor((Math.atan2(s[2], s[0]) / (2 * Math.PI) + 0.5) * SLICES));
+  seatPositions.sort((p, r) => slice(p) - slice(r));
+  const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, seatPositions.length), crowdParts = [];
   const homeAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1);
-  crowdGeo.setAttribute('aHome', homeAttr);
   const upAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1); // 1 = upper deck (O9)
-  crowdGeo.setAttribute('aUp', upAttr);
   for (let i = 0; i < seatPositions.length; i++) upAttr.array[i] = seatPositions[i][4] > RIBBON_ROW ? 1 : 0;
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -847,8 +848,7 @@ export function buildStadium(renderer, home, away) {
       col.offsetHSL(0, -0.12 * rnd(), (rnd() - 0.5) * 0.18);
       crowd.setColorAt(i, col);
     }
-    crowd.instanceColor.needsUpdate = true;
-    homeAttr.needsUpdate = true;
+    for (const c of crowdParts) c.instanceColor.needsUpdate = c.geometry.attributes.aHome.needsUpdate = true;
     // Towels in the home primary (the secondary or white when it's too dark to read in the stands).
     const tc = new THREE.Color(h.colors.primary), t2 = new THREE.Color(h.colors.secondary || '#f2f2f2');
     crowdUniforms.uCardB.value.copy(tc.getHSL({}).l >= 0.2 ? t2 : tc); crowdUniforms.uTowelCol.value.copy(tc.getHSL({}).l >= 0.2 ? tc : t2.getHSL({}).l >= 0.3 ? t2 : new THREE.Color(0xf2f2f2));
@@ -861,8 +861,21 @@ export function buildStadium(renderer, home, away) {
     crowd.setMatrixAt(i, m);
     crowd.setColorAt(i, col.set(0x888888));
   }
-  crowd.frustumCulled = false;
-  bowl.add(crowd);
+  for (let k = 0, a = 0; k < SLICES; k++) {
+    let b = a; while (b < seatPositions.length && slice(seatPositions[b]) === k) b++;
+    if (b > a) {
+      const g = new THREE.BufferGeometry(), part = (arr, n) => new THREE.InstancedBufferAttribute(arr.subarray(a * n, b * n), n);
+      for (const [n, at] of Object.entries(crowdGeo.attributes)) g.setAttribute(n, at);
+      g.setIndex(crowdGeo.index);
+      g.setAttribute('aHome', part(homeAttr.array, 1)); g.setAttribute('aUp', part(upAttr.array, 1));
+      g.setAttribute('aId', new THREE.InstancedBufferAttribute(Float32Array.from({ length: b - a }, (_, i) => a + i), 1));
+      const c = new THREE.InstancedMesh(g, crowdMat, b - a);
+      c.instanceMatrix = part(crowd.instanceMatrix.array, 16); c.instanceColor = part(crowd.instanceColor.array, 3);
+      c.computeBoundingSphere(); c.boundingSphere.radius += 2; // arms, towels and jumps
+      crowdParts.push(c); bowl.add(c);
+    }
+    a = b;
+  }
   let cardsWant = 0, towelWant = 0, flashK = 0, thinWant = 0;
   const fanCount = seatPositions.length;
 

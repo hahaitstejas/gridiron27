@@ -8,7 +8,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
 
 ## Owner's rules
 - **No real or other-game IP anywhere in the repo** (code, comments, docs, commits, file names): no league, team or player names, logos, art or menus, and never the name of
-  the reference game. Reference pictures are called `ref04.N` / `ref16.N`. The look to aim for is a 2016-era football game (docs/research-2016-look.md).
+  the reference game. One exception (Dec 24): the GitHub page (README, repo description) may call it a free alternative to that game. Reference pictures are called `ref04.N` / `ref16.N`. The look to aim for is a 2016-era football game (docs/research-2016-look.md).
 - Real names, logos and photos live only in `public/local/` (git-ignored). The repo is public: never commit them.
 - Animations are our own, never from outside. Other outside art or data only if public domain / CC0, listed in `src/assets/CREDITS.md` (existing CC BY assets also need their row in `Screens.credits`).
 - **Camera (Dec 24, newest): no jump cuts, ever.** It may move to another place or angle, but it glides there (`CameraRig.glide`). Notes that describe cuts, or say it "never swings", are older.
@@ -16,6 +16,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
 - Never touch the helmet or the green of the field. No floating mid-screen callouts, music, commentary or quarter-end banners. Confirm dialogs start on No.
 - Your own defender never moves by himself: no stick = he stops.
 - Field goal needle: never faster than 0.79 s up. Nobody goes down without contact.
+- Anything players read (GitHub page, itch page, in-game text) goes through the `humanizer:humanizer` skill (Dec 24).
 - Talk simply: short, plain words. Each terminal command in its own `bash` block. Send screenshots of visual changes. Say what was and wasn't checked.
 - Build or send the itch zip only when he asks.
 - When he reports a bug, reproduce it first in the situation he was in, then fix the cause.

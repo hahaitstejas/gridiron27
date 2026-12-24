@@ -1213,7 +1213,7 @@ export class PlaySim {
    * (nobody on him for 0.35 s) starts fresh, so reversing field after shaking a tackle still counts.
    */
   forwardProgress(c, bp, td) {
-    const contact = !!(c.wrap || c.trip || c.state === 'tackled');
+    const contact = !c.slideSpot && !!(c.wrap || c.trip || c.state === 'tackled');
     const f = bp.x * td;
     if (contact) {
       c.fpT = this.t;

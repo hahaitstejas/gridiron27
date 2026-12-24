@@ -62,3 +62,15 @@ describe('solid piles', () => {
     expect(worst).toBeLessThan(1); // yd/s: a slow slump off the other man is fine (it was 55)
   });
 });
+
+it('a fall never starts with a stretched limb, however fast a foot was moving', async () => {
+  const { bindOrigin, BIND, BONE } = await import('../src/render/body.js');
+  const { Ragdolls, loadRagdolls } = await import('../src/render/ragdoll.js'); await loadRagdolls();
+  const rag = new Ragdolls(), A = Array.from({ length: 13 }, (_, b) => { const o = new THREE.Vector3(); bindOrigin(b, 1, o); return new THREE.Matrix4().makeTranslation(o.x, o.y + 0.3, o.z); });
+  const V = A.map((_, b) => new THREE.Vector3(4, 0, b === BONE.footL ? 14 : 0));
+  rag.ready(); const d = rag.spawn(0, A, V, { x: 0, y: 0, z: 0 }, false, 215, 1 / 60);
+  for (let k = 0; k < 3; k++) rag.world.step();
+  const f = d.bodies[BONE.footL].translation(), s = d.bodies[BONE.kneeL], t = s.translation(), q = s.rotation();
+  const end = new THREE.Vector3(0, -BIND.shin, 0).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
+  expect(Math.hypot(f.x - t.x - end.x, f.y - t.y - end.y, f.z - t.z - end.z)).toBeLessThan(0.1);
+});

@@ -1031,7 +1031,10 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         for (int k = 0; k < 2; k++) shTw = max(shTw, 1.0 - smoothstep(0.6, 1.2, abs(vAOP.x - (k == 0 ? -33.4 : 33.4) + (67.0 - vAOP.z) * 0.3)));
         outgoingLight *= 1.0 - min(0.4, uFieldShade * 0.5 * max(smoothstep(shEdge - 0.7, shEdge + 0.7, vAOP.z), shTw * 0.85));
       }
-      #include <opaque_fragment>`);
+      #include <opaque_fragment>
+      // Sunlit white cloth rolls off under the bloom threshold (1.6): white jerseys used to glow like lamps, close up most of all.
+      float pk = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+      if (pk > 1.0) gl_FragColor.rgb *= (1.0 + 0.5 * (1.0 - exp((1.0 - pk) * 1.6))) / pk;`);
   };
   return m;
 }

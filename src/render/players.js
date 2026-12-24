@@ -1426,8 +1426,7 @@ export class PlayerRenderer {
         push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' ? 1.2 : 0); // lifted off his feet
       }
       // He falls from where he was last seen, at the speed he was seen moving: the falling pose can hop into the other man in one frame.
-      for (let b = 0; b < RAG_BONES; b++) { const e = prev.m[b].elements, v = prev.v[b]; e[12] += v.x * dt; e[13] += v.y * dt; e[14] += v.z * dt; }
-      doll = rag.spawn(i, prev.m, prev.v, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25)); // entities.js bulk
+      doll = rag.spawn(i, prev.m, prev.v, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25), dt); // entities.js bulk
     }
     const ups = (this._rise ||= []);
     if (doll && !want) { ups[i] = this.riseFrom(i, p); rag.remove(i); doll = null; } // he starts to get up, from just how he lies

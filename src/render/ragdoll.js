@@ -89,8 +89,9 @@ export class Ragdolls {
     return out;
   }
 
-  /** A doll for player i on the animated bone matrices A (world, with the player's scale), bone velocities V, plus a push. `lbs` = his weight. */
-  spawn(i, A, V, push, low, lbs = 215) {
+  /** A doll for player i on the animated bone matrices A (world, with the player's scale), bone velocities V, plus a push. `lbs` = his weight. He starts `dt` further along
+   *  with his hips, all in one piece: each bone stepping by itself used to lock a stretched leg into the joints. */
+  spawn(i, A, V, push, low, lbs = 215, dt = 0) {
     if (this.dolls.size >= MAX_DOLLS || !this.ready()) return null;
     const W = this.world, bodies = [], used = new Set([...this.dolls.values()].map((d) => d.slot));
     let slot = 0; while (used.has(slot)) slot++;
@@ -100,7 +101,7 @@ export class Ragdolls {
     for (let b = 0; b < RAG_BONES; b++) {
       A[b].decompose(_p, _q, _s);
       const legs = b >= BONE.hipL, kick = (legs ? low : !low) ? 1 : 0.25;
-      const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(_p.x, _p.y, _p.z).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w })
+      const body = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(_p.x + V[0].x * dt, _p.y + V[0].y * dt, _p.z + V[0].z * dt).setRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w })
         .setLinvel(V[b].x + push.x * kick, V[b].y + push.y * kick, V[b].z + push.z * kick).setAngularDamping(0.5).setCcdEnabled(false));
       const [desc, c] = shapeOf(b, s);
       W.createCollider(desc.setTranslation(c[0] * s, c[1] * s, c[2] * s).setFriction(0.8).setDensity((b === BONE.head ? 1.6 : 1) * lbs / 215).setCollisionGroups(dollGroup(slot)), body);

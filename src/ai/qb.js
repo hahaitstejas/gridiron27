@@ -66,7 +66,7 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
   }
   // A back who check-released (offense.js backProtect) is the last read: the QB works his routes first.
   if (r.task?.checkdown && sim.t < CK) score -= CKW * (CK - sim.t);
-  return { score, pred, T, dist, gain };
+  return { score, pred, T, dist, gain, lane };
 }
 
 const QUICK = new Set(['option', 'slant', 'quick_out', 'hitch', 'flat', 'swing', 'screen', 'rb_screen', 'arrow', 'drag', 'stick', 'sit', 'shallow', 'angle', 'whip']);
@@ -78,6 +78,19 @@ function routeDeveloped(sim, r) {
   if (t.settled) return true;
   const minT = QUICK.has(t.name) ? 1.0 : DEEP.has(t.name) ? 2.1 : 1.6;
   return sim.t > minT && t.idx >= 1;
+}
+
+/**
+ * A short hitch or stop is thrown on time (deep curls that way got picked): the ball leaves about half a second before he sits down and gets there as he turns, while his
+ * man is still giving ground. Once he sits everybody drives on him, so by the reach sums above he was never open and the QB held it.
+ */
+function onTime(sim, r, ev) {
+  const k = r.task;
+  if (k.type !== 'route' || k.end !== 'settle' || k.settled || k.checkdown || ev.gain < 3 || ev.gain > 8 || ev.lane > 0.3) return false;
+  let left = 0, x = r.x, z = r.z;
+  for (let i = k.idx; i < k.pts.length; i++) { left += Math.hypot(k.pts[i].x - x, k.pts[i].z - z); x = k.pts[i].x; z = k.pts[i].z; }
+  if (left > r.maxSpeed * 0.5) return false;
+  return !sim.players.some((d) => d.team !== r.team && d.state === 'active' && Math.hypot(d.x - ev.pred.x, d.z - ev.pred.z) < 3.6);
 }
 
 export function qbDecide(sim, qb, dt) {
@@ -155,12 +168,14 @@ export function qbDecide(sim, qb, dt) {
   for (let i = 0; i < order.length; i++) {
     const r = order[i];
     // Under pressure the QB takes his hot read even if the route hasn't broken yet.
-    if ((!routeDeveloped(sim, r) && !(hot && sim.t > 0.45)) || r.state !== 'active') continue;
+    const dev = routeDeveloped(sim, r) || (hot && sim.t > 0.45);
+    if (r.state !== 'active' || (!dev && !(r.task?.end === 'settle' && t > 0.8))) continue;
     const deep = r.task && DEEP.has(r.task.name) && r.task.name !== 'comeback';
     const kind = deep ? 'lob' : 'bullet';
     const ev = evaluateTarget(sim, qb, r, kind);
     const s = ev.score + sim.rng.gauss(0, noise);
-    if (!pick && i < seen && s > threshold) pick = { r, kind, s };
+    if (!pick && i < seen && ((dev && s > threshold) || onTime(sim, r, ev))) pick = { r, kind, s };
+    if (!dev) continue;
     if (!best || s > best.s) best = { r, kind, s };
   }
   if (pick) {

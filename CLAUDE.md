@@ -116,6 +116,10 @@ A QB who runs back (Dec 24, the owner: "all the defenders press up including cov
 their blocks, up to 2-3 short-zone men with nobody near them come; man and deep defenders stay until 8 / 10 s. `npm run bot` qbBackBomb = back 15 yds, then deep to
 the most open man: gap to the nearest defender as the ball arrives 3.5 -> 1.8 yd, 32% -> 25% caught (Legend 18%).
 
+Designed QB runs and hitches (Dec 24): defenders read a kept ball 1.4x later (`how === 'keep'` in setRunner), twice as late on a fake-and-keep-wide run (`PlaySim.nakedBoot`), whose
+backers first flow with the fake: draws 2.7 -> 3.4 yds, boots 1.6 -> 2.6 (still low). qb.js `onTime`: a short hitch / stop is thrown half a second before he sits (all-hitch plays were sacked
+up to 75%); deep curls thrown that way got picked, so they aren't.
+
 ### Scoring and human throws (Dec 24; tests/humanThrow.test.js)
 Games had crept to 30 points: runs were never stuffed. Now backers step up on a run until the handoff (defense.js `runKey`), each run block has a better or worse
 first step (`e.rep`, blocking.js, sd 10; +15 for the defense inside the 4), 4th-down margin 0.25 -> 0.7, Pro blitz rate 0.2 -> 0.27, linemen tire less, punts go ~3.5

@@ -20,6 +20,12 @@ clear, `castRoles` sends the nearest teammates to their places (`GATHER_T` 1.9 s
 ones, so older notes naming other `cel_*` are out of date. `node tools/shots/celebrate-film.mjs [dir] --only 'bowl|spike'` films them (sheets of moments).
 The wide ground plane under the field is drawn first and without depth: it used to win over the painted turf in some frames (end zones and lines flickered).
 
+### Close-ups and sideline scenes (Dec 24, the owner: "zoom in on celebrations... cutscenes should be more plentiful")
+The play camera is unchanged. Sacks, picks, first downs, stops, big hits and TDs get a zoomed close-up that drifts (`Presentation.celebration`, lens in camera.js);
+not in a hurry-up or inside 2:00. Scenes: `SCENES` in presentation.js (tablet, talk, coach, water, board, hype; the men are always there), `renderer.sceneShot`,
+chosen in main.js (`sceneCut`): after a change of possession or kick, every fourth ordinary play, some timeouts. The play-call screen waits for a close-up or scene; A skips.
+Film: `node tools/shots/scenes.mjs out.png`, `celebrate-film.mjs`. Old `benchShot` / `BENCH_CUT` are gone.
+
 ### Falls: limits and checks (Dec 22, the owner: "the player gets flung back")
 ragdoll.js `tame`: no body part of a falling man goes up faster than `UP_MAX`, sideways `FLAT_MAX`, or spins past `SPIN_MAX` (a pose that
 jumps in one frame, worst in the big-hit slow motion, used to throw everyone in the pile 3-4 yd up). The ball arm holds to his own chest

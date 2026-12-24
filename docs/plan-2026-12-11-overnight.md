@@ -352,6 +352,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 19:15 UTC: the camera never jump cuts: every new view (close-ups, change of possession, returns, cut-aways, replays and their angles, the intro) is a flight (`CameraRig.glide`); `tools/shots/camera-cuts.mjs` watches every frame of a human game. All gates pass.
 - Dec 24, 18:55 UTC: after a throw the left stick no longer moves the receiver until the catch, or A / X with the ball in the air (tests/stickLock.test.js).
 - Dec 24, 20:00 UTC: a hit on the passer is a sack (hit sticks and dives went through him), tapping Y in position picks it off, 3-4 edge rushers rush from any spot (tests/sack, catch, scheme34).
+- Dec 24, 20:00 UTC: 17 new celebrations (sacks, first downs, picks), zoomed close-ups, six sideline scenes (bench talk, tablet, coach, water, board, hype).
 - Dec 24, 19:45 UTC: kicks: punt / kickoff camera turns to the returner at the kick (it waited for the catch), field goal camera follows the ball, punt gunners stay in front of a returner under the ball (tools/gunners.mjs), kickoff rules: end-zone kicks are live, short catches dead, recoveries dead, spots counted from the kick (tests/kickRules.test.js).
 - Dec 24, 19:25 UTC: fast runners pull away: men chasing a runner tire after 4 s like he does (points per team 26.5 -> 27.2 over 96 games).
 - Dec 24, 20:35 UTC: a human's pass-rush moves land more often (44% of tries, was 25%; base odds 0.4, a miss waits 1.2 s) (tests/rushStamina).

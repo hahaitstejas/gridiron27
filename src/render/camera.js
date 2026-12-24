@@ -54,6 +54,7 @@ export class CameraRig {
       const dist = 8 - c * 4.4, side = 2.5 - c * 1.3, up = 4.2 - c * 2.4;
       p.set(shot.x + fx * dist + fz2 * side, up, shot.z + fz2 * dist - fx * side);
       l.set(shot.x, 1.1 + c * 0.25, shot.z);
+      fov = 54 - c * 18; // zoom in on him (the owner: close-ups should feel close)
     } else switch (this.mode) {
       case 'endzone':
         p.set(focus.x - dir * 30, 14, fz * 0.3);

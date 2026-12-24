@@ -11,7 +11,7 @@ import envDayUrl from '../assets/env/orlando_stadium_1k.hdr?url'; // CC0, Poly H
 import envDuskUrl from '../assets/env/stadium_01_1k.hdr?url'; // CC0, Poly Haven: a stadium at sunset
 import envDayLite from '../assets/env/orlando_stadium_512.hdr?url'; // half size for Low: ~1 MB less to download
 import envDuskLite from '../assets/env/stadium_01_512.hdr?url';
-import { buildStadium } from './stadium.js';
+import { buildStadium, GRADE_GLSL } from './stadium.js';
 import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
 import { FieldLines, AimMark } from './lines.js';
@@ -532,6 +532,7 @@ export class GameRenderer {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon, uTime, uGrain, uCA, uAsp; uniform vec3 uTint, uSun; uniform vec2 uBlur; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        ${GRADE_GLSL}
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           vec2 rd = vUv - 0.5;
@@ -540,19 +541,8 @@ export class GameRenderer {
           if (dot(uBlur, uBlur) > 0.0) { for (int i = 1; i <= 4; i++) c += texture2D(tDiffuse, vUv + uBlur * float(i) * 0.25).rgb + texture2D(tDiffuse, vUv - uBlur * float(i) * 0.25).rgb; c /= 9.0; }
           // S5: low sun glare (dusk, camera facing it): a warm halo with a faint horizontal streak at the sun's screen spot.
           if (uSun.z > 0.0) { vec2 sd = (vUv - uSun.xy) * vec2(uAsp, 1.0); float sr = length(sd); c += vec3(1.0, 0.62, 0.3) * uSun.z * (0.5 * exp(-sr * 5.0) + 0.9 * exp(-sr * sr * 120.0) + 0.25 * exp(-abs(sd.y) * 45.0) * exp(-abs(sd.x) * 2.5)); }
-          c *= uTint; // S8: per broadcast package
-          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          c = mix(vec3(l), c, uSat);
-          // Contrast and the S-curve leave the darks alone (they clipped navy jerseys and the stands to black); lit grass and up get all of it.
-          float dk = smoothstep(0.02, 0.24, l);
-          c = mix(c, (c - 0.5) * uCon + 0.5, dk);
-          // Filmic split tone: shadows lean cool teal, highlights warm, a soft S-curve so the picture has depth instead of one flat exposure.
+          c = grade(c, vUv, uSat, uCon, uVig, uTint); // shared with the turf's own copy for Low (stadium.js)
           float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          c += vec3(-0.012, 0.004, 0.02) * (1.0 - smoothstep(0.0, 0.45, lm));
-          c += vec3(0.02, 0.008, -0.016) * smoothstep(0.55, 1.0, lm);
-          c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 * dk);
-          vec2 d = vUv - 0.5;
-          c *= 1.0 - uVig * smoothstep(0.35, 0.85, length(d * vec2(1.25, 1.0)));
           c += (hash(vUv * vec2(1731.0, 977.0) + fract(uTime) * 61.0) - 0.5) * uGrain * (1.0 - lm * 0.6); // film grain, stronger in the shadows
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
@@ -644,7 +634,11 @@ export class GameRenderer {
   draw(cam, dt = 0) {
     this.rig.glide(dt); // the camera travels to a new view, it never jumps
     if (this.stadium.flare) { cam.userData.drawH = this.renderer.domElement.height; this.stadium.flare(cam); }
-    if (this.quality === 'low' || this.noPost || !this.composer) { this.renderer.render(this.scene, cam); return; }
+    const direct = this.quality === 'low' || this.noPost || !this.composer;
+    // No post chain: the turf grades itself, so its green is the same as on High (the owner's rule).
+    const tg = this.stadium.turfGrade;
+    tg.uGradeOn.value = direct ? 1 : 0;
+    if (direct) { this.renderer.getDrawingBufferSize(tg.uGradeRes.value); tg.uGradeCon.value = this.grade.uniforms.uCon.value; tg.uGradeTint.value.copy(this.grade.uniforms.uTint.value); this.renderer.render(this.scene, cam); return; }
     this.renderPass.camera = cam;
     if (this.dof?.enabled) {
       const u = this.dof.uniforms;

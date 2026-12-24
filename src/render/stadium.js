@@ -61,6 +61,22 @@ function normalFromHeight(src, strength = 2) {
   return c;
 }
 
+/** The colour grade: tint, saturation, contrast, split tone, vignette. The post chain runs it over the whole picture; Low on the turf only. */
+export const GRADE_GLSL = `vec3 grade(vec3 c, vec2 uv, float sat, float con, float vig, vec3 tint){
+  c *= tint; // S8: per broadcast package
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, sat);
+  // Contrast and the S-curve leave the darks alone (they clipped navy jerseys and the stands to black); lit grass and up get all of it.
+  float dk = smoothstep(0.02, 0.24, l);
+  c = mix(c, (c - 0.5) * con + 0.5, dk);
+  // Filmic split tone: shadows lean cool teal, highlights warm, a soft S-curve so the picture has depth instead of one flat exposure.
+  float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c += vec3(-0.012, 0.004, 0.02) * (1.0 - smoothstep(0.0, 0.45, lm));
+  c += vec3(0.02, 0.008, -0.016) * smoothstep(0.55, 1.0, lm);
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 * dk);
+  return c * (1.0 - vig * smoothstep(0.35, 0.85, length((uv - 0.5) * vec2(1.25, 1.0))));
+}`;
+
 export function buildStadium(renderer, home, away) {
   const group = new THREE.Group();
 
@@ -252,7 +268,11 @@ export function buildStadium(renderer, home, away) {
     pdTex.needsUpdate = true;
   };
   fieldMat.defines.RAW_DARKS = ''; // the turf keeps its own green (renderer.js opaque_fragment)
+  const turfGrade = { uGradeOn: { value: 0 }, uGradeCon: { value: 1.1 }, uGradeTint: { value: new THREE.Vector3(1, 1, 1) }, uGradeRes: { value: new THREE.Vector2(1, 1) } };
   fieldMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, turfGrade);
+    sh.fragmentShader = `uniform float uGradeOn, uGradeCon; uniform vec3 uGradeTint; uniform vec2 uGradeRes;\n${GRADE_GLSL}\n` + sh.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
+      if (uGradeOn > 0.5) gl_FragColor.rgb = clamp(grade(gl_FragColor.rgb, gl_FragCoord.xy / uGradeRes, 1.1, uGradeCon, 0.16, uGradeTint), 0.0, 1.0);`);
     sh.uniforms.tDetail = { value: detail };
     sh.uniforms.uPool = uPool; sh.uniforms.uCloudSh = uCloudSh; sh.uniforms.uShade = uShade;
     sh.uniforms.tWear = uWear; sh.uniforms.uWearK = uWearK; sh.uniforms.tPud = { value: pdTex }; sh.uniforms.uPud = uPud; sh.uniforms.uPudSky = uPudSky;
@@ -1532,6 +1552,7 @@ export function buildStadium(renderer, home, away) {
     netHit(sg, y, z) { const m = nets[sg > 0 ? 1 : 0]; m.userData.hit = { y: y - 3.3, z, t: 0 }; },
     /** O9: the upper deck thins out in a late blowout (0 = full .. 1 = most of the deck has gone home); eased. */
     setBlowout(k) { thinWant = k; },
+    turfGrade,
     setLite(on) { for (const c of crowdParts) c.count = Math.ceil(c.instanceMatrix.count * (on ? 0.5 : 1)); },
     get thin() { return crowdUniforms.uThin.value; }, // dev check
     get signCount() { return signs.count; },

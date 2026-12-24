@@ -548,7 +548,7 @@ export class Hud {
     A.dd.classList.toggle('ad-late', m.playClock <= 5); // BF8: the play clock goes red under 5
     const s = renderer.project(sim.losX - sim.dir * 4.5, 0, sim.ballZ - 6);
     A.dd.style.display = s.visible ? 'block' : 'none';
-    A.dd.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(Math.min(s.y, bugTop - 90))}px) translate(-100%, -50%) skewX(-12deg)`;
+    A.dd.style.transform = `translate(${Math.round(Math.max(s.x, 92))}px, ${Math.round(Math.min(s.y, bugTop - 90))}px) translate(-100%, -50%) skewX(-12deg)`;
     this.abilityPanel(names ? sim : null, session);
   }
 

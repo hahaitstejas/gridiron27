@@ -37,8 +37,8 @@ const pickStyle = (list, p, session, recent = null) => {
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
 const CREW = [
-  ['R', -12, 4], // referee (white cap) behind the backfield, to the QB's arm side
-  ['U', -7, -3], // umpire in the offensive backfield
+  ['R', -13, 7], // referee (white cap) behind the backfield, to the QB's arm side
+  ['U', -9, -8.5], // umpire in the offensive backfield, wide enough that the camera at the line has no cap poking into it
   ['DJ', 0, 'S-'], // down judge on one sideline at the line
   ['LJ', 0, 'S+'], // line judge on the other
   ['SJ', 18, 'S+'], // side judge

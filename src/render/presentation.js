@@ -4,7 +4,7 @@
 //    a human can snap),
 //  - a seven-man officiating crew works every play: positions by the ball, signals (touchdown, incomplete,
 //    first down, penalties) and the referee faces the camera to announce fouls.
-import { CLIPS, PICKS, SACKS, SOLO_CELS, TEAM_CELS } from './celebrations.js';
+import { CLIPS, FIRSTS, PICKS, SACKS, SOLO_CELS, TEAM_CELS } from './celebrations.js';
 import { LINEUP_T, MEASURE_T } from '../game/session.js';
 import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
 import { TOSS_FLIP } from './intro.js';
@@ -28,13 +28,26 @@ const SAME_WAY = /row|wagon|pose|shush/; // teammates who face the way he faces;
 const GATHER_T = 1.9; // the longest he waits for teammates to get to their places
 const MOB_T = 0.9; // teammates mob him for a moment after his act
 const celEnd = (c) => (c.style === 'cel_slide' ? CEL_T : c.act == null ? 9 : c.act + clipOf(c.style).dur + (clipOf(c.style).team ? 0.2 : MOB_T));
+const momentOver = (mo) => mo.act != null && mo.t - mo.act > (CLIPS[mo.style]?.dur ?? 0);
 const BALL_G = 10.7, BALL_R = 0.11; // yd/s^2; the ball's half-thickness lying on the turf
 // D7: a sack / pick moment picks from its own list, by the player's id and the play count (deterministic, no RNG).
 const pickStyle = (list, p, session, recent = null) => {
   const s = (p?.id ?? 0) + (p?.number ?? 0) + (session.match.playLog?.length ?? 0);
-  for (let k = 0; k < list.length; k++) { const st = list[(s + k * 7) % list.length]; if (!recent?.includes(st)) return st; } // 7 is coprime with every list length here
+  for (let k = 0; k < list.length; k++) { const st = list[(s + k) % list.length]; if (!recent?.includes(st)) return st; }
   return list[s % list.length];
 };
+
+// Sideline scenes (main.js sceneCut -> renderer.sceneShot): small groups that are always there, so the camera only has to fly over.
+// x along the sideline, z yards off it (8.75 = on a bench), at = who he looks at (index; default the field), staff = a man in a polo, cap = helmet off.
+export const SCENES = {
+  tablet: [{ x: -12.4, z: 8.75, act: 'sc_tablet', cap: true, qb: true }, { x: -11.45, z: 8.75, act: 'sc_point', staff: true }],
+  talk: [{ x: -0.9, z: 8.75, act: 'sc_talk', cap: true }, { x: 0.1, z: 8.75, act: 'sc_listen' }, { x: 1.15, z: 8.75, act: 'sc_listen', cap: true }],
+  coach: [{ x: 5.4, z: 6.7, act: 'sc_coach', staff: true, at: 1 }, { x: 6.3, z: 6.7, act: 'sc_nod', at: 0 }],
+  water: [{ x: 22.2, z: 7.3, act: 'drink' }, { x: 21.1, z: 7.1, act: 'sc_pour', cap: true }, { x: 20.0, z: 7.4, act: 'sc_nod', at: 1 }],
+  board: [{ x: 12.7, z: 7.3, act: 'sc_board', staff: true, at: 2 }, { x: 11.6, z: 8.75, act: 'sc_rest' }, { x: 12.65, z: 8.75, act: 'sc_rest', cap: true }, { x: 13.7, z: 8.75, act: 'sc_rest' }],
+  hype: [{ x: -21.6, z: 3, act: 'sc_hype' }, { x: -20.5, z: 3.4, act: 'sc_hype' }, { x: -19.4, z: 3, act: 'sc_hype' }],
+};
+export const FIRST_T = 2.9; // seconds after the whistle a first down's close-up lasts
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
 const CREW = [
@@ -117,9 +130,18 @@ export class Presentation {
         const sit = k < 10 && (k % 5 === 1 || k % 5 === 3);
         let x = -16 + k * 3.4 + (k % 2) * 0.8, z = side * (HALF_WIDTH + 4.2 + (k % 3) * 1.3);
         if (k >= 10) { x = -24 + (k - 10) * 2.5 + ((k * 7) % 3) * 0.4; z = side * (HALF_WIDTH + 3.1 + ((k * 7) % 4) * 0.85); if (Math.abs(x - 3 * side) < 2.6) z += side * 2.2; }
-        if (sit) { const bx = [-14, 0, 14].reduce((a, c) => (Math.abs(c - x) < Math.abs(a - x) ? c : a)); x = Math.max(bx - 4.8, Math.min(bx + 4.8, x)); z = side * (HALF_WIDTH + 8.75); }
+        if (sit) { x = [-16.4, -4.4, 3.8, 16.4][[1, 3, 6, 8].indexOf(k)]; z = side * (HALF_WIDTH + 8.75); }
         out.push({ id: 200 + out.length, team, sit, number: rp.number, skin: rp.skin ?? k, height: 1.95 + (rp.height ? (rp.height - 74) * 0.02 : 0), bulk: ['T', 'G', 'C', 'DT', 'DE'].includes(rp.pos) ? 0.8 : 0.25,
           state: 'active', move: null, x, z, px: x, pz: z, hx: x, hz: z, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: sit ? 'sit' : 'idle', animT: k * 0.37, cycle: 0 });
+      });
+      // The scenes' men: reserves (from the back of the crowd) and two or three of the staff.
+      const crowd = out.filter((p) => p.team === team && !p.sit).reverse(), qbs = (t.depth?.QB || []).map((rid) => t.roster.find((r) => r.id === rid)).filter(Boolean);
+      for (const [scene, men] of Object.entries(SCENES)) men.forEach((m, k) => {
+        const mz = side * (HALF_WIDTH + m.z), o = men[m.at], f = o ? Math.atan2(side * (o.z - m.z), o.x - m.x) : -side * Math.PI / 2;
+        let p = m.staff ? null : crowd.shift();
+        if (!p && !m.staff) return; // a very short roster
+        if (m.staff) out.push(p = { id: 200 + out.length, team, staff: true, number: 0, skin: team * 5 + k + men.length, height: 1.86, bulk: 0.25, state: 'active', move: null, vx: 0, vz: 0, cycle: 0 });
+        Object.assign(p, { scene, act: m.act, seat: !!CLIPS[m.act]?.seat, cap: m.cap, qbs: m.qb && qbs.length ? qbs : null, x: m.x, z: mz, px: m.x, pz: mz, hx: m.x, hz: mz, facing: f, pfacing: f, face: f, anim: m.act, animT: k * 1.7 });
       });
       const x = 2 * side, z = side * (HALF_WIDTH + 3.4);
       out.push({ id: 200 + out.length, team, coach: true, photo: t.coaches?.hc?.face || null, number: 0, skin: team * 3 + 1, height: 1.9, bulk: 0.2, state: 'active', move: null,
@@ -129,8 +151,8 @@ export class Presentation {
       out.push({ id: 200 + out.length, team, coach: true, coord: true, faces: { oc: t.coaches?.oc?.face || null, dc: t.coaches?.dc?.face || null }, photo: t.coaches?.oc?.face || null, number: 0, skin: team * 3 + 2, height: 1.88, bulk: 0.25, state: 'active', move: null,
         x: cx, z: cz, px: cx, pz: cz, hx: cx, hz: cz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: 0.6, cycle: 0 });
       // Team staff (Dec 2026): a few men in team polos behind the reserves, standing and watching (they were block figures).
-      for (let k = 0; k < 5; k++) {
-        const sx = -17 + k * 8.3 + (k % 2) * 1.1, sz = side * (HALF_WIDTH + 7.4 + (k % 2) * 0.9);
+      for (let k = 0; k < 2; k++) { // (three more are in the scenes)
+        const sx = -17 + k * 24.6 + (k % 2) * 1.1, sz = side * (HALF_WIDTH + 7.4 + (k % 2) * 0.9);
         out.push({ id: 200 + out.length, team, staff: true, number: 0, skin: team * 5 + k * 2 + 1, height: 1.84 + (k % 3) * 0.04, bulk: 0.2 + (k % 3) * 0.12, state: 'active', move: null,
           x: sx, z: sz, px: sx, pz: sz, hx: sx, hz: sz, facing: -side * Math.PI / 2, pfacing: -side * Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: k * 0.7, cycle: 0 });
       }
@@ -149,7 +171,7 @@ export class Presentation {
       out.push({ id: 200 + out.length, team: 0, crew: role, number: 0, skin: 2 + k * 3, height: 1.92, bulk: 0.2, state: 'active', move: null,
         x, z, px: x, pz: z, hx: x, hz: z, facing: Math.PI / 2, pfacing: Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: k * 0.5, cycle: 0 });
     });
-    return out.sort((a, b) => !!b.coach - !!a.coach); // coaches first: players.js draws them with the full body (close-up cuts)
+    return out.sort((a, b) => !!b.coach - !!a.coach || !!b.qbs - !!a.qbs); // coaches first: players.js draws them with the full body (close-up cuts)
   }
 
   /** The sidelines: reserves drift a little and watch the ball; they celebrate their team's touchdowns. */
@@ -168,6 +190,7 @@ export class Presentation {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
       if (p.crew) { this.chainMan(p, dt); continue; }
+      if (p.scene) { this.sceneMan(p); continue; }
       if (p.trainer) { this.trainerStep(p, dt, b); continue; }
       // UB12: a runner who went out of bounds into them knocks the men in his way back (`stagger`, 0.9 s), pushed along his path.
       const r = sim.state === 'dead' && sim.result?.outOfBounds ? sim.players.find((q) => q.id === sim.result.carrierId) : null;
@@ -181,6 +204,7 @@ export class Presentation {
         continue;
       }
       const react = this.sideReact(p);
+      if (this.scene && !p.coach && !p.sit && this.stepAside(p, dt)) continue;
       if (p.sit) {
         // On the bench facing the field; up on his feet (and cheering) for his team's touchdown.
         const party = (this.cel && this.cel.team === p.team) || react === 'celebrate';
@@ -212,6 +236,25 @@ export class Presentation {
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
     }
+  }
+
+  /** A man in a sideline scene: his part over and over; on his feet when his team does something big. */
+  sceneMan(p) {
+    const up = !this.scene && !p.staff && ((this.cel && this.cel.team === p.team) || this.sideReact(p) === 'celebrate');
+    p.live = this.scene?.team === p.team && this.scene.kind === p.scene; // drawn every frame while the camera is on him
+    const anim = up ? 'celebrate' : p.act;
+    if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
+    if (anim === 'drink' && p.animT > 4) p.animT = 0;
+  }
+
+  /** Nobody stands between the camera and the men in the scene. */
+  stepAside(p, dt) {
+    const { cam, at } = this.scene, vx = at.x - cam.x, vz = at.z - cam.z, L = Math.hypot(vx, vz) || 1;
+    const along = ((p.x - cam.x) * vx + (p.z - cam.z) * vz) / L, off = ((p.x - cam.x) * vz - (p.z - cam.z) * vx) / L;
+    if (along < -2 || along > L + 1.5 || Math.abs(off) > 2.4) return false;
+    p.vx = (Math.sign(off * vz) || 1) * 3.4; p.x += p.vx * dt; p.facing = turn(p.facing, p.vx > 0 ? 0 : Math.PI, dt * 8); p.cycle += dt * 5;
+    if (p.anim !== 'run') { p.anim = 'run'; p.animT = 0; }
+    return true;
   }
 
   /**
@@ -333,14 +376,25 @@ export class Presentation {
       }
     } else if (e.type === 'result' && e.result && !e.result.touchdown && !e.result.turnover && e.result.offTeam === session.match.possession && session.match.down === 1 && session.match.phase === 'scrimmage' && !sim.isKick && (e.result.yards || 0) > 0) {
       this.signal(nearest(ball.x, ball.z), 'sig_first', 1.6);
-      if ((e.result.yards || 0) >= 4 && e.result.carrierId !== undefined) this.moment = { idx: e.result.carrierId, style: 'cel_first', t: 0, dir: session.match.dirOf(e.result.offTeam) };
+      const cp = sim.players[e.result.carrierId];
+      if ((e.result.yards || 0) >= 4 && cp) this.moment = { idx: e.result.carrierId, team: cp.team, style: session.fast || this.rushed(session) ? 'cel_first' : this.celPick([...FIRSTS, 'cel_first'], cp, session), t: 0, dir: session.match.dirOf(e.result.offTeam) };
     }
     // Big defensive plays get a moment too: the sacker and the interceptor celebrate after the whistle.
     if (e.type === 'result' && e.result && !session.fast) {
       const r = e.result, hit = this.hitSim === sim && !r.touchdown && !r.turnover ? this.hitBy : null;
-      const [who, list] = r.sack && r.tackler != null ? [r.tackler, SACKS] : r.interception && r.intBy != null && !r.touchdown ? [r.intBy, PICKS] : [hit, SACKS];
-      if (who != null && sim.players[who]) this.moment = { idx: who, style: this.celPick(list, sim.players[who], session), t: 0 };
+      const [who, list] = r.sack && r.tackler != null ? [r.tackler, SACKS] : r.interception && r.intBy != null && !r.touchdown ? [r.intBy, PICKS] : [hit ?? this.stopper(sim, r), SACKS], sp = sim.players[who];
+      if (sp) this.moment = { idx: who, team: sp.team, style: this.celPick(list, sp, session, this.rushed(session) ? 0 : sim.players.filter((q) => q !== sp && q.team === sp.team && Math.hypot(q.x - sp.x, q.z - sp.z) < 12).length), t: 0 };
     }
+  }
+
+  /** Hurrying, or under two minutes: nobody takes time to celebrate a first down or gather for a team one. */
+  rushed(session) { const m = session.match; return !!session.hurry || (m.clock < 120 && (m.quarter === 2 || m.quarter >= 4)); }
+
+  /** Who made the stop on a run for a loss or a failed fourth down (not on flagged or kicking plays); null otherwise. */
+  stopper(sim, r) {
+    if (sim.isKick || r.touchdown != null || r.sack || r.interception || r.turnover || (sim.fouls || []).length || r.tackler == null || sim.players[r.tackler]?.team === r.offTeam) return null;
+    const lost = sim.offPlay?.type === 'run' && (r.yards ?? 0) <= -2, fourth = sim.down === 4 && sim.firstDownX != null && r.spotX != null && (r.spotX - sim.firstDownX) * sim.dir < 0;
+    return lost || fourth ? r.tackler : null;
   }
 
   /**
@@ -444,6 +498,10 @@ export class Presentation {
     this.officials(sim, session, dir, losX, ballZ, dt);
     if (this.tossT !== null && this.tossT !== undefined) this.tossRef(sim, this.tossT, dt);
     if (!this.bench) this.bench = this.makeBench(session);
+    for (const p of this.bench) if (p.qbs) { // the starter sits there only while his offense is off the field
+      const q = p.qbs[m.possession === p.team && p.qbs[1] ? 1 : 0];
+      if (p.who !== q) { p.who = q; p.number = q.number; p.skin = q.skin ?? p.skin; p.photo = q.face || null; this.benchRev = (this.benchRev || 0) + 1; }
+    }
     this.sidelines(sim, dt);
     this.injTick(sim, dt);
     return { display, refs: [...this.refs, ...this.bench], bench: this.bench, ballAt: this.ballShown(mode, losX, ballZ) };
@@ -482,11 +540,14 @@ export class Presentation {
   }
 
   /** Player spotlight (the user's gameplay 8 reference): after a big play the camera holds close on the player for a beat. */
-  spotlight(idx, secs = 2.6, from = null) { this.spot = { idx, t: 0, dur: secs, from }; }
+  spotlight(idx, secs = 2.6, from = null, first = false) { this.spot = { idx, t: 0, dur: secs, from, first }; }
+
+  /** A close-up is on (main.js keeps the play-call screen away meanwhile). */
+  get closeUp() { return !this.cel && !!this.spot && this.spot.t < this.spot.dur && this.mode === 'huddle'; }
 
   celebration() {
     const sp = this.spot;
-    if (!this.cel && sp && sp.t < sp.dur && this.mode === 'huddle') {
+    if (this.closeUp) {
       const d = this.disp[sp.idx];
       if (d) {
         // From the game camera's side of him (in front of him and toward the viewer), whichever way he's walking.
@@ -494,7 +555,10 @@ export class Presentation {
         sp.camAt ||= { x: d.x, z: d.z, facing: d.facing };
         sp.camAt.x += (d.x - sp.camAt.x) * 0.08; sp.camAt.z += (d.z - sp.camAt.z) * 0.08; // drift with him as he walks
         if (Math.cos(d.facing - sp.camAt.facing) < 0.17) sp.camAt.facing = d.facing; // he turned his side to us: go to his front
-        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing, t: sp.t, close: 0.75 };
+        // A slow push in while the camera drifts round him, to the left or the right by turns; a team one is seen from further off.
+        const k = sp.t / sp.dur, side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
+        const wide = clipOf(this.moment?.style).team ? 0.4 : 0;
+        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.25 - 0.3 * k : 0.35 - 0.5 * k), t: sp.t, close: 0.55 + 0.35 * k - wide };
       }
     }
     const c = this.cel;
@@ -508,7 +572,8 @@ export class Presentation {
     const w = clipOf(c.style).wide || 0; // a team celebration: the middle of the group
     c.camAt.x += (d.x + Math.cos(c.face ?? 0) * w - c.camAt.x) * 0.12; c.camAt.z += (d.z + Math.sin(c.face ?? 0) * w - c.camAt.z) * 0.12;
     const k = clipOf(c.style);
-    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing, t: c.t, close: k.team ? (k.far ? 0 : 0.25) : c.outT != null ? 0.85 : 0.15 };
+    const on = c.act == null ? 0 : Math.min(1, (c.t - c.act) / (k.dur || 3)); // while he's at it the camera drifts round a little and closes in
+    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing + (c.idx % 2 ? 1 : -1) * 0.3 * on, t: c.t, close: 0.1 * on + (k.team ? (k.far ? 0 : 0.25) : c.outT != null ? 0.85 : 0.15) };
   }
 
   /** Touchdown: the scorer celebrates facing the field; teammates run over and celebrate around him. */
@@ -1122,15 +1187,23 @@ export class Presentation {
         d.vx = d.vz = 0; d.down = false;
         d.facing = turn(d.facing, this.moment.dir > 0 ? 0 : Math.PI, dt * 6);
         if (d.anim !== 'cel_first') { d.anim = 'cel_first'; d.animT = 0; }
-      } else if (this.moment?.idx === i && this.moment.style !== 'cel_first' && this.moment.t < CLIPS[this.moment.style].dur) {
+      } else if (this.moment?.idx === i && this.moment.style !== 'cel_first' && !momentOver(this.moment)) {
         // A sack, a pick, a big hit: he gets up first, then he has the field to himself.
         const mo = this.moment;
         d.vx = d.vz = 0;
         if (d.anim === 'down') { if (this.modeT > 0.25) { d.anim = 'getup'; d.animT = 0; d.upT = 0.8; } }
         else if (d.anim !== 'getup' || d.animT >= d.upT) {
+          const clip = CLIPS[mo.style];
           d.down = false; mo.t += dt;
-          if (d.anim !== mo.style) { d.anim = mo.style; d.animT = 0; }
+          if (mo.dir) d.facing = turn(d.facing, mo.dir > 0 ? 0 : Math.PI, dt * 6);
+          if (clip.team && !mo.roles) { mo.at = { x: d.x, z: d.z }; mo.face = d.facing; this.castRoles(sim, mo, clip); }
+          if (mo.act == null && (!mo.roles || mo.t > 1.3 || [...mo.roles.values()].every((r) => r.there))) mo.act = mo.t; // (his teammates are in their places)
+          const a = mo.act == null ? 'celebrate' : mo.style;
+          if (d.anim !== a) { d.anim = a; d.animT = 0; }
+          if (mo.act != null) { d.animT = mo.t - mo.act; this.drift(d, clip, d.animT, dt); }
         }
+      } else if (this.moment?.roles?.has(i) && !momentOver(this.moment) && !d.down && d.anim !== 'down' && d.anim !== 'getup') {
+        this.playRole(this.moment, this.moment.roles.get(i), d, dt);
       } else if (this.react(i, d, dt)) {
         // an after-play reaction (helmet grab, high five)
       } else if (this.helpUp(sim, i, d, dt)) {
@@ -1492,7 +1565,7 @@ Presentation.prototype.spotStep = function spotStep(s, r, sim, losX, ballZ, dir)
     const d = s.from >= 0 ? this.disp[s.from] : null;
     const at = d || (s.phase === 'relay' ? r : sim.ball);
     const dist = Math.hypot(at.x - r.x, at.z - r.z), mo = this.moment;
-    if (d && mo?.idx === s.from && CLIPS[mo.style] && mo.t < CLIPS[mo.style].dur) { // he's celebrating with it: wait a few yards off
+    if (d && mo?.idx === s.from && CLIPS[mo.style] && !momentOver(mo)) { // he's celebrating with it: wait a few yards off
       s.t = 0;
       return { tx: at.x + (r.x - at.x) / (dist || 1) * 4, tz: at.z + (r.z - at.z) / (dist || 1) * 4, face: at };
     }

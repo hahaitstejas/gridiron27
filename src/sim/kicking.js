@@ -49,7 +49,7 @@ const KICKS = {
   deep: { angle: 44, range: (kpw) => 44 + kpw * 0.3 },
   squib: { angle: 14, range: (kpw) => (38 + kpw * 0.15) }, // a line drive into the landing zone
   onside: { angle: 30, range: () => 13 },
-  punt: { angle: 61, range: (kpw) => 40 + kpw * 0.25 },
+  punt: { angle: 61, range: (kpw) => 43.5 + kpw * 0.25 },
   pooch: { angle: 70, range: (kpw) => 34 + kpw * 0.15 }, // high and soft (aimed short of the goal line)
   fg: { angle: 33, range: (kpw) => 44 + kpw * 0.24 },
 };

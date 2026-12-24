@@ -61,9 +61,10 @@ for (const [name, st] of Object.entries(strategies)) {
   const ops = listOffPlays().filter(st.plays);
   let yds = 0, n = 0, td = 0, big = 0, cmp = 0, att = 0, yac = 0, air = 0, ints = 0, sep = 0, sepN = 0;
   for (let i = 0; i < N; i++) {
+    const at = st.smart ? i * 37 : i; // the throwers sample the whole book: the first 200 plays are only its first few formations
     const rng = new RNG(1000 + i);
     const sim = new PlaySim({ rng, teams: [teams[humanTeamIdx >= 0 ? humanTeamIdx : i % 32], teams[humanTeamIdx >= 0 && (i + 7) % 32 === humanTeamIdx ? (i + 8) % 32 : (i + 7) % 32]], offIdx: 0, dir: 1, losX: -25, ballZ: 0,
-      offPlay: ops[i % ops.length], defPlay: listDefPlays()[i % listDefPlays().length], humanTeam: 0, ...DIFF });
+      offPlay: ops[at % ops.length], defPlay: listDefPlays()[at % listDefPlays().length], humanTeam: 0, ...DIFF });
     sim.snap();
     const f = emptyFrame();
     let k = 0, catchSent = false;
@@ -95,11 +96,15 @@ for (const [name, st] of Object.entries(strategies)) {
       }
       if (st.catchBtn && sim.ball.state === 'air' && sim.ball.intended === sim.controlledId && !catchSent) { s.press = st.catchBtn; catchSent = true; }
       if (st.smart && sim.t > 1.7 && sim.t < 1.72) {
-        let bestBtn = null, bestSep = -1;
+        let bestBtn = null, best = -1e9;
+        const qb = sim.bySlot(0, 'QB');
         for (const [btn, id] of Object.entries(sim.icons)) {
           const r = sim.players[id];
           let md = 99; for (const d of sim.players) if (d.team !== 0) md = Math.min(md, Math.hypot(d.x - r.x, d.z - r.z));
-          if (md > bestSep) { bestSep = md; bestBtn = btn; }
+          // What a person sees: open, close, and done with his break. Separation alone picked men 25-30 yds off who were
+          // still running into coverage; the lob hung 1.4 s and the 6 yds of room were gone when it came down.
+          const look = Math.min(md, 6) - Math.hypot(r.x - qb.x, r.z - qb.z) * 0.2 + (r.task?.settled || r.task?.idx >= 1 ? 1.5 : 0);
+          if (look > best) { best = look; bestBtn = btn; }
         }
         s.press = bestBtn; st._btn = bestBtn;
       }

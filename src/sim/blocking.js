@@ -2,6 +2,7 @@ import { frontBonus } from '../ai/defense.js';
 // Offensive line blocking, pass rush and block shedding.
 import { has } from '../data/traits.js';
 import { clamp } from '../core/math.js';
+import { GOAL_X } from '../core/constants.js';
 import { lbs } from './contact.js';
 import { addFoul, foulRate, rollReturnFoul } from './fouls.js';
 const ENGAGE_DIST = 1.05;
@@ -53,7 +54,8 @@ function turnTo(p, a, dt) {
 export function engage(sim, b, d, mode) {
   // They meet with the momentum they came in with: the pair moves on together, closes up and turns.
   const mb = lbs(b), md = lbs(d), x = d.x - b.x, z = d.z - b.z, gap = Math.hypot(x, z) || 1, wx = d.vx - b.vx, wz = d.vz - b.vz;
-  const e = { b, d, t: 0, mode, helpers: [], bal: 0, vx: (b.vx * mb + d.vx * md) / (mb + md), vz: (b.vz * mb + d.vz * md) / (mb + md), gap, gapV: (wx * x + wz * z) / gap, spin: (x * wz - z * wx) / (gap * gap) };
+  const e = { b, d, t: 0, mode, helpers: [], bal: 0, vx: (b.vx * mb + d.vx * md) / (mb + md), vz: (b.vz * mb + d.vz * md) / (mb + md), gap, gapV: (wx * x + wz * z) / gap, spin: (x * wz - z * wx) / (gap * gap),
+    rep: mode === 'run' && sim.offPlay.run?.style !== 'draw' ? sim.rng.gauss(GOAL_X - sim.losX * sim.dir <= 4 ? 15 : 0, 10) : 0 }; // who got the better first step: without it the same two men fight the same rep every run, and nobody is ever stuffed
   b.engagement = e;
   d.engagement = e;
   sim.engagements.push(e);
@@ -145,7 +147,7 @@ function updateEngagement(sim, e, dt) {
   const carrier = sim.carrier();
 
   // Power contest.
-  const dPow = (pass ? sim.R(d, 'passRush') : sim.R(d, 'blockShed')) * 0.6 + sim.R(d, 'strength') * 0.4 + d.bulk * 6;
+  const dPow = (pass ? sim.R(d, 'passRush') : sim.R(d, 'blockShed')) * 0.6 + sim.R(d, 'strength') * 0.4 + d.bulk * 6 + e.rep;
   let bPow = (pass ? sim.R(b, 'passBlock') : sim.R(b, 'runBlock')) * 0.6 + sim.R(b, 'strength') * 0.4 + b.bulk * 6;
   for (const h of e.helpers) bPow += ((pass ? sim.R(h, 'passBlock') : sim.R(h, 'runBlock')) * 0.6 + sim.R(h, 'strength') * 0.4) * (h.task?.combo ? 0.3 : 0.55); // a zone combo is a chip on the way to the backer
   // A user who keeps working (stick held) gets a little extra leverage.

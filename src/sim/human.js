@@ -243,9 +243,11 @@ function throwTo(sim, qb, inp, btn, kind) {
   const rec = sim.players[sim.icons[btn]];
   if (!rec) return;
   const cam = sim.camDir, m = Math.hypot(inp.lx, inp.ly);
+  // A QB sprinting out (RT) steers himself with the stick, so it only leads the receiver with LT: held through the throw it used to put
+  // every ball 3 yds off its man.
   // The left stick leads him (LT = free form: further, any direction); LB = high, the stick pulled back = low.
   const reach = inp.lt > 0.5 ? 5 : 3;
-  const lead = m > 0.3 ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
+  const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
   if (startThrow(sim, qb, rec, kind, lead, place)) { followPass(sim, rec, inp); sim.emit('userThrow', { kind, btn }); }
 }

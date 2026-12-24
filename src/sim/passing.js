@@ -13,7 +13,7 @@ export const WINDUP = 0.2;
 export function flightTime(dist, kind, thp) {
   if (kind === 'bullet') return dist / (15 + thp * 0.12) + 0.05;
   if (kind === 'throwaway') return dist / 26 + 0.1;
-  return dist / (13.5 + thp * 0.09) + 0.12; // lob / touch: some air under it, but not a floater
+  return dist / (15.5 + thp * 0.09) + 0.12; // lob / touch: some air under it, not a floater (~47 mph; at 43 a tapped 25-yd ball hung 1.3 s and coverage closed)
 }
 
 export function maxThrowDist(thp) { return 38 + thp * 0.33; }
@@ -82,7 +82,8 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null) {
       T = flightTime(Math.hypot(p.x - qb.x, p.z - qb.z), kind, thp);
       p = predictPos(sim, rec, T);
     }
-    tx = p.x; tz = p.z;
+    // His route can carry him over the line; the ball is thrown to where he can still catch it in bounds.
+    tx = clamp(p.x, 1 - END_X, END_X - 1); tz = clamp(p.z, 1 - HALF_WIDTH, HALF_WIDTH - 1);
     if (aim) { tx = aim.x; tz = aim.z; }
     else if (lead) { tx += lead.x; tz += lead.z; }
     else if (kind === 'lob' && !sim.isHumanControlled(qb) && tha > 72) {
@@ -383,7 +384,7 @@ function resolveCatch(sim, reach, late = false) {
     if (late) pPlay -= 0.1;
     // Y7: on a 30+ yd throw a safety who got there plays the ball in the air (deep help over the top).
     if (qbT && Math.hypot(b.target.x - qbT.x, b.target.z - qbT.z) >= 30) pPlay += (d.slot === 'FS' || d.slot === 'SS') ? 0.08 : 0.02;
-    if (50 - sim.losX * sim.dir <= 20) pPlay += 0.04; // Y1: a short field, less room to throw into (red-zone TDs were ~65%)
+    if (50 - sim.losX * sim.dir <= 20) pPlay += 0.1; // Y1: a short field, less room to throw into (red-zone TDs were ~70%)
     // A screen thrown on time arrives with the blockers already out front: much harder to get a hand on.
     if (sim.offPlay.screen && b.intended === sim.bySlot(sim.possTeam, sim.offPlay.screen.target)?.id) pPlay -= 0.14;
     // Placement keeps the ball away from defenders: high over the underneath ones, low away from all of them.

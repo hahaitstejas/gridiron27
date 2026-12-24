@@ -7,7 +7,7 @@ export const ROTATE_AT = { HB: 0.78, FB: 0.62, WR: 0.7, TE: 0.66, DT: 0.74, DE: 
 
 // Energy spent per snap by position (a ~5 s play), before effort bonuses.
 const COST = { QB: 0.003, HB: 0.095, FB: 0.06, WR: 0.052, TE: 0.045, T: 0.005, G: 0.005, C: 0.005,
-  DE: 0.095, DT: 0.105, OLB: 0.05, MLB: 0.025, CB: 0.014, FS: 0.01, SS: 0.01, K: 0, P: 0 };
+  DE: 0.07, DT: 0.08, OLB: 0.05, MLB: 0.025, CB: 0.014, FS: 0.01, SS: 0.01, K: 0, P: 0 };
 const RECOVER_PER_PLAY = 0.05; // on the sideline for one snap
 
 export function newEnergy() { return [new Map(), new Map()]; }

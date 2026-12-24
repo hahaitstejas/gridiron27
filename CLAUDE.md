@@ -95,6 +95,12 @@ A QB who runs back (Dec 24, the owner: "all the defenders press up including cov
 their blocks, up to 2-3 short-zone men with nobody near them come; man and deep defenders stay until 8 / 10 s. `npm run bot` qbBackBomb = back 15 yds, then deep to
 the most open man: gap to the nearest defender as the ball arrives 3.5 -> 1.8 yd, 32% -> 25% caught (Legend 18%).
 
+### Scoring and human throws (Dec 24; tests/humanThrow.test.js)
+Games had crept to 30 points: runs were never stuffed. Now backers step up on a run until the handoff (defense.js `runKey`), each run block has a better or worse
+first step (`e.rep`, blocking.js, sd 10; +15 for the defense inside the 4), 4th-down margin 0.25 -> 0.7, Pro blitz rate 0.2 -> 0.27, linemen tire less, punts go ~3.5
+yds longer, red-zone balls are played more. Same 20 games: 30.0 -> 26.9 points, 376 -> 356 yds; runs for 0 or less 5% -> 11%. The bot's throwers now read like a person
+(open, close, past his break; `smart*` sample the whole playbook): bullet ~60%, tapped lob ~54-58%. Buttons aim in bounds; with RT held the stick only leads with LT.
+
 ### Celebrations (Dec 24, the owner: "awful ... make a bunch of different ones"; render/celebrations.js, tests/celebrations.test.js)
 Our own keyframed clips: a clip = poses at times (`B` / `F` ball / free arm, `P` / `Q` legs, `ball: [when, how]` it leaves his hand, `team` = teammates'
 places and parts). The file's header explains every field; a new one = one more entry in `CLIPS`. 12 solo (+ spinball, robot in players.js), 9 with the team
@@ -2120,7 +2126,7 @@ Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a part
   still look like football and that there are no invariant violations. Current targets (CPU vs CPU):
   completion ~60-65%, INT ~2.5-3%, sack ~6-8%, pressure ~20-30%, median YAC ~1-3, 3.5-4.5 yds/carry.
   Bot targets: blind quick throws should average well under 15 yds/play, a tapped (lob) throw to the open man
-  ~60-65% / ~7 yds (bullets a bit better), mindless QB scrambles ~2-4 yds,
+  ~55-60% / ~6 yds (bullets ~60% / ~7), mindless QB scrambles ~2-4 yds,
   a QB who just holds the ball should be sacked in ~4-5 s (currently ~5.2 s; mindless upfield runs ~6-7 yds are
   a little high). Full games (`npm run games -- --games 16`): ~22-26
   pts and ~350-410 yds per team, ~4 penalties a game, FG make ~95% inside 30 / ~65% from 50+, no invariant

@@ -468,7 +468,9 @@ export function runDefenseAI(sim, dt) {
     if (p.holdShell && sim.t < p.holdShell && p.task.type !== 'ball' && !sim.ballLiveRun) { stop(p); continue; }
     // Play action: linebackers and safeties step up to the run fake; less aware players bite longer.
     const flea = sim.offPlay?.trick?.type === 'flea' || sim.offPlay?.trick?.type === 'reverse';
-    if (sim.offPlay?.pa && sim.ball.state !== 'air' && (p.task.type === 'zone' || p.task.type === 'man' || p.task.type === 'spy') && (flea || !/CB|NB|DB/.test(p.slot))) {
+    // A real run gets the same first step from the backers, until the handoff (they used to drop into coverage while the line fired out).
+    const runKey = sim.offPlay?.type === 'run' && sim.offPlay.run?.style !== 'draw' && !sim.offPlay.rpo;
+    if ((sim.offPlay?.pa || runKey) && sim.ball.state !== 'air' && (p.task.type === 'zone' || p.task.type === 'man' || p.task.type === 'spy') && (flea || !/CB|NB|DB/.test(p.slot))) {
       // Safeties are taught to read their keys first: they bite less than linebackers. A flea flicker's real
       // handoff fools everyone for longer, corners included.
       const safety = p.slot === 'FS' || p.slot === 'SS';
@@ -477,7 +479,7 @@ export function runDefenseAI(sim, dt) {
       if (flea) bite = /CB|NB|DB/.test(p.slot) ? bite * 0.3 : bite + 0.1;
       // Seen it already this game: they don't fall for it twice.
       if (sim.cfg.trickSeen) bite *= 0.35;
-      if (sim.t < bite) {
+      if (sim.t < bite || (runKey && !safety)) {
         const l = sim.toLocal(p.x, p.z);
         const w = sim.toWorld(Math.max(1.5, l.down - 3), l.lat * 0.9);
         seek(p, w.x, w.z, 0.6, 0.3);

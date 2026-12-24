@@ -204,7 +204,10 @@ export class Presentation {
       p.facing = turn(p.facing, cut ? Math.atan2(-Math.sign(p.z) * 0.45, 1) : Math.abs(v) > 0.4 ? Math.atan2(0, v) : look, dt * 3);
       const party = this.cel && this.cel.team === p.team && !p.coach;
       if (p.redT > 0) p.redT -= dt;
-      const anim = p.redT > 0 ? 'sig_flag' : cut ? 'readsheet' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? (p.coach ? 'readsheet' : 'run') : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : 'idle';
+      // A reserve takes a drink every half minute or so (players.js 'drink', 2.8 s).
+      p.sipT = (p.sipT ?? (p.id * 7.3) % 30) + dt; if (p.sipT > 32) p.sipT = 0;
+      const sip = !p.coach && !p.staff && p.sipT < 2.8;
+      const anim = p.redT > 0 ? 'sig_flag' : cut ? 'readsheet' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? (p.coach ? 'readsheet' : 'run') : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : sip ? 'drink' : 'idle';
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
     }

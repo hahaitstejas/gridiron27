@@ -669,7 +669,7 @@ export class PlayerRenderer {
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c);
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
-      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set('#ffffff')); P.headset.setColorAt(i, c.set('#1d1e22')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
+      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set(b.sit ? '#10151d' : b.coach ? '#ffffff' : '#c9d6de')); P.headset.setColorAt(i, c.set('#1d1e22')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
@@ -1312,6 +1312,15 @@ export class PlayerRenderer {
       cr[s].setFromMatrixPosition(cm);
       fq[s].setFromRotationMatrix(cm);
       if (s === 1) (this.handPos[i] ||= new THREE.Vector3()).copy(hd[1]);
+      // Bench: a tablet between a seated man's hands, a bottle in a drinking man's (the sheet part again).
+      if (s === 1 && p.anim === 'sit' && hasTablet(p)) {
+        _shP.copy(hd[0]).add(hd[1]).multiplyScalar(0.5); _shH.setFromMatrixPosition(hg); _shUp.set(Math.cos(p.facing), 0, Math.sin(p.facing));
+        P.sheet.setMatrixAt(i, _shM.lookAt(_shP, _shH, _shUp).setPosition(_shP).multiply(trans(0, 0.09, 0)).multiply(scaleM(2.4, 0.75, 1)));
+      } else if (s === 1 && p.anim === 'drink') { // from his hand toward his mouth
+        _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.2))).sub(hd[1]).normalize();
+        _shP.copy(hd[1]).addScaledVector(_shH, 0.13); _shUp.set(0, 1, 0);
+        P.sheet.setMatrixAt(i, _shM.makeRotationFromQuaternion(_shQ.setFromUnitVectors(_shUp, _shH)).setPosition(_shP).multiply(scaleM(0.55, 0.8, 9)));
+      }
       // A head coach holds his laminated play sheet in his right hand (the towel part, which coaches don't otherwise use).
       if (s === 1 && p.coach) {
         // Calling the play (over his mouth) or reading it (at the chest): held by its outer edge in the right hand and turned to
@@ -1903,7 +1912,7 @@ export class PlayerRenderer {
     return out.set(x + Math.cos(f) * 0.12 + rx * 0.2 * sc, 1.25 * sc, z + Math.sin(f) * 0.12 + rz * 0.2 * sc);
   }
 }
-const _shUp = new THREE.Vector3(), _shH = new THREE.Vector3(), _shP = new THREE.Vector3(), _shX = new THREE.Vector3(), _shM = new THREE.Matrix4(); // the coach's play sheet
+const _shUp = new THREE.Vector3(), _shQ = new THREE.Quaternion(), _shH = new THREE.Vector3(), _shP = new THREE.Vector3(), _shX = new THREE.Vector3(), _shM = new THREE.Matrix4(); // the coach's play sheet
 const Y_AXIS = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1), X_AXIS = new THREE.Vector3(1, 0, 0);
 const TMPQ = new THREE.Quaternion(), TMPQ2 = new THREE.Quaternion();
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis (x) along the forearm (y)
@@ -3682,9 +3691,19 @@ function computePose(p, time, sim) {
         pose.legs[0].out = 0.16; pose.legs[1].out = 0.2; pose.legs[0].flat = pose.legs[1].flat = 1;
         pose.arms[0].pitch = pose.arms[1].pitch = 0.75; pose.arms[0].elbow = pose.arms[1].elbow = 1.1; pose.arms[0].out = pose.arms[1].out = 0.08;
         pose.headYaw = Math.sin(sq * 0.37) > 0.8 ? Math.sin(sq * 2) * 0.5 : 0;
+        if (hasTablet(p)) { // going over the last series on a tablet: held in both hands over the knees, a finger swiping now and then
+          pose.head = 0.45; pose.headYaw = 0; pose.arms[0].pitch = pose.arms[1].pitch = 0.62; pose.arms[0].elbow = 1.25 + 0.12 * Math.max(0, Math.sin(sq * 3)); pose.arms[1].elbow = 1.25; pose.arms[0].out = pose.arms[1].out = -0.12;
+        }
         pose.noGait = true;
       }
       break;
+    case 'drink': {
+      // A reserve takes a drink: the bottle comes up to the mask, his head tips back, then it goes down again (2.8 s).
+      const up = smooth01(0, 0.5, t) * (1 - smooth01(2.1, 2.7, t));
+      pose.head = -0.3 * up; pose.arms[1].pitch = 0.2 + 1.15 * up; pose.arms[1].elbow = 0.4 + 1.85 * up; pose.arms[1].out = 0.05 - 0.75 * up;
+      pose.arms[0].pitch = 0.1; pose.arms[0].elbow = 0.35;
+      break;
+    }
     case 'playsheet':
       // Head coach calling the play: the sheet up over his mouth in the right hand (forearm folded up), the left arm hanging.
       pose.lean = 0.06; pose.head = 0.12;
@@ -4359,6 +4378,9 @@ function qbCarriage(pose, p, sim, time) {
 
 // Includes going down and getting up: a tackled runner keeps the ball cradled (drawn in his hand), so it never looks loose.
 const CARRY_ANIMS = new Set(['smother', 'drive', 'trip', 'stagger', 'run', 'idle', 'juke', 'spin', 'truck', 'stiffarm', 'stumble', 'hurdle', 'goalleap', 'backpedal', 'falling', 'down', 'getup', 'dive', 'slide']);
+
+/** Bench men (ids from 200) who study a tablet while they sit. */
+const hasTablet = (p) => p.sit && p.id % 2 === 0;
 
 /** A hand towel as cloth, not a card: pinched where it's tucked in the belt, wrapped a little round the thigh, soft vertical folds
  * that grow toward the free end (y 0 = belt, hanging to -0.24). */

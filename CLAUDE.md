@@ -1192,6 +1192,8 @@ presentation.js `makeBench`: 30 reserves a team (was 10): the 20 extra stand in 
 runner who goes out of bounds into them knocks the men within 1.4 yd back (`bumpT` 0.9 s, `stagger` pose, pushed along his path, then they
 drift back). Film: scratchpad side2.mjs (`renderer.benchShot(team, secs)`, bump forced by hand).
 
+Dec 24: seated men with an even id study a tablet, standing reserves take a drink every half minute (pose `drink`); both props are the coaches' `sheet` part.
+
 ### Snow field tracks (Dec 2026, the owner's snow reference)
 stadium.js: the snow layer's opacity follows `setSnowDepth(k)` (main.js: 0.35 → 1 over a snow game) and its `alphaMap` is a field-sized wear
 canvas (`WEAR_PX` 8 per yd): renderer `wearSnow(sim)` stamps alternating footprints every 0.6 yd along each player's path plus a faint

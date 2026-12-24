@@ -83,3 +83,5 @@ checked by `officeMove` (franchise/onlineLeague.js, the normal rules) on a copy 
 again; `f.online.keep` = who to re-sign first. The CPU no longer trades or swaps men on friends' teams (`friendRuns`, manager.js); it still fills empty spots, free agency and the draft.
 **supabase/security.sql** (the user runs it once): `post_league_result` compares both computers' scores (posted / confirmed / disputed), recovery codes reset a lost password (`newRecoveryCode`,
 `resetPassword`); without it the game falls back to the old way. Community Files: Preview (`previewRows`) shows what's inside a file first.
+
+Two-player desync check in two tabs (mock backend): `node tools/shots/online-tabs.mjs [seconds] [url]`.

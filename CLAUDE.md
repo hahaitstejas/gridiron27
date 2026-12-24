@@ -19,6 +19,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
 - Anything players read (GitHub page, itch page, in-game text) goes through the `humanizer:humanizer` skill (Dec 24).
 - Talk simply: short, plain words. Each terminal command in its own `bash` block. Send screenshots of visual changes. Say what was and wasn't checked.
 - Build or send the itch zip only when he asks.
+- Keep the repo small (Dec 24): each batch removes what it made dead (code, files, assets, one-off scripts). No renders, film or build output in git. `tests/reposize.test.js` guards it.
 - When he reports a bug, reproduce it first in the situation he was in, then fix the cause.
 
 ## Working rule

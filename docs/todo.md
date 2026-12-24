@@ -11,7 +11,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 - [x] Drop or update tools/genplays.mjs (dropped Dec 16).
 
 ## Next (asked Dec 16)
-- [ ] More cut-scenes between plays: players on the bench looking at a tablet, coaches talking to players, players sitting and
+- [x] More cut-scenes between plays (Dec 24): players on the bench looking at a tablet, coaches talking to players, players sitting and
       talking, drinking from cups. Less "play after play with nothing in between"; the little things make it feel premium.
 - [x] Field goals: moving the aim up no longer adds range (Dec 24).
 - [x] Kick meter: 1.3 s up on a chip shot, 0.79 s from 60 yds, never faster (Dec 24).

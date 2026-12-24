@@ -153,3 +153,7 @@ some linemen; some skill players wear a towel on the front of the hip that sways
 pouch; the shoulder-pad edge lifts with a raised arm; hard falls untuck the jersey hem a little (`COL_STYLE3`, `TEX_W` 78, `players.tuckAll()`
 at halftime / new game); a warm skin rim at arm / neck edges; snow sticks to the back of a player who lay in it. Poses: QB head-first dive
 near the line, a rare hurdle over a low diver, the TE / back chip punch (`p.chipT` from offense.js).
+
+## Sleeve on a raised arm (Dec 24)
+The jersey stays on the pads, so a throw showed bare arm from the chest. `P.cap` (players.js) = a short open sleeve on the upper arm that grows out of the shoulder
+as the arm comes past level. Plain sleeve color, no stripes. Radius 0.128 yd: thinner is hidden inside the arm. Check: pose-live `throw:0.09:QB:neckB throw:0.17:QB:neckH`.

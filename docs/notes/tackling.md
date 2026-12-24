@@ -154,3 +154,8 @@ A held runner's fall can carry him forward (`o.secondEffort`). movement.js: big 
 ## Sacks (Dec 24)
 `contactTackle`: a passer who isn't in a move of his own goes down to any hit with `arms` > 0.5 (`sacked`), and a diver is judged at once if the throw is in its
 windup. Before, a user's hit stick on the passer failed ~23% of the time and a dive ~6%: he went through him and the ball got away. Now 0 of 159.
+
+## Plan section 5 measured (Dec 24)
+No unexplained falls: 2,899 downs, the only ones with no defender inside 1.3 yd were kneels, slides and diving catches. A two-man hold doesn't slide in the lab
+(planted feet move under 0.4 yd/s); contact-film's high `slide` on 'two, both sides' is the run-up. Overlap worst 0.30 still open: a bigger `riseClear` lift and a
+faster step-off in `separate` changed nothing.

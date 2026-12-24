@@ -1365,7 +1365,11 @@ export class Presentation {
       } else if (th && th.i === i) {
         // N13: the nearest official takes the ball from the scorer (a short jog in, then a hand-over), then carries it out.
         const tb = this.tdBall && !this.tdBall.gone ? this.tdBall : null, sc = tb || this.disp[th.idx] || sim.players[th.idx];
-        if (!th.has && tb) { // the scorer let go of it: the official walks to the ball, bends and picks it up once it has settled
+        const cam = this.cel?.camAt;
+        if (cam && !th.has && !(this.cel.act != null && this.cel.t > celEnd(this.cel) - 0.8)) { // the close-up is on: he waits level with the scorer, out of the picture's middle
+          const fx = Math.cos(cam.facing), fz = Math.sin(cam.facing), lat = -(r.x - cam.x) * fz + (r.z - cam.z) * fx, side = th.side ||= lat < 0 ? -1 : 1;
+          tx = cam.x - fz * side * 4.2 - fx * 0.5; tz = cam.z + fx * side * 4.2 - fz * 0.5; face = { x: cam.x, z: cam.z };
+        } else if (!th.has && tb) { // the scorer let go of it: the official walks to the ball, bends and picks it up once it has settled
           const dd = Math.hypot(tb.x - r.x, tb.z - r.z), settled = (tb.rest && (tb.kind !== 'putt' || tb.hit)) || (tb.kind !== 'top' && tb.by == null && tb.y <= BALL_R + 0.01 && Math.hypot(tb.vx, tb.vz) < 1.2);
           tx = tb.x + (r.x - tb.x) / (dd || 1) * 0.45; tz = tb.z + (r.z - tb.z) / (dd || 1) * 0.45; face = tb;
           r.bend = dd < 0.9 && settled;

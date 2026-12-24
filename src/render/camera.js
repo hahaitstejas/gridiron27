@@ -201,7 +201,11 @@ export class CameraRig {
         l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
       }
     }
-    if (snap) {
+    // A close-up (or the way back from one) seen from another side is a clean cut: easing there flew over the man's head and spun the picture.
+    const ax = this.look.x - this.pos.x, az = this.look.z - this.pos.z, bx = l.x - p.x, bz = l.z - p.z;
+    const turned = !!shot !== !!this._wasShot && ax * bx + az * bz < 0.5 * Math.hypot(ax, az) * Math.hypot(bx, bz);
+    this._wasShot = !!shot;
+    if (snap || turned) {
       this.pos.copy(p);
       this.look.copy(l);
     } else {
@@ -211,7 +215,7 @@ export class CameraRig {
       this.look.lerp(l, kl);
     }
     if (!this.debug && Math.abs(this.camera.fov - fov) > 0.01) {
-      this.camera.fov = snap ? fov : this.camera.fov + (fov - this.camera.fov) * (1 - Math.exp(-dt * 3));
+      this.camera.fov = snap || turned ? fov : this.camera.fov + (fov - this.camera.fov) * (1 - Math.exp(-dt * 3));
       this.camera.updateProjectionMatrix();
     }
     this.camera.position.copy(this.pos);

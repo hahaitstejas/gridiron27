@@ -207,7 +207,7 @@ export class PlayerRenderer {
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
       traps: part(trapsGeometry(), mat(0.6), MAX, false), // players: the slope of the shoulders from the neck out under the pads (the collar was hollow: the field showed through it)
       upper: part(new THREE.CapsuleGeometry(0.055, 0.17, 3, 10), mat(0.7), MAX * 2, false), // players: the arm inside the sleeve (hollow: the sky showed through under a raised arm)
-      cap: part(new THREE.CylinderGeometry(0.104, 0.086, 0.2, 14, 1, true).translate(0, -0.08, 0), Object.assign(mat(0.9), { side: THREE.DoubleSide }), MAX * 2, false), // the short sleeve on a raised arm (the jersey stays on the pads, so a throw showed bare arm from the chest)
+      cap: part(new THREE.CylinderGeometry(0.128, 0.114, 0.2, 14, 1, true).translate(0, -0.08, 0), Object.assign(mat(1, 0, 0.1), { side: THREE.DoubleSide }), MAX * 2, false), // the short sleeve on a raised arm (the jersey stays on the pads, so a throw showed bare arm from the chest)
       neck: part(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false), mat(0.7), MAX, false), // officials / coaches: a skin plug filling the gap between a loose collar and the neck (the field showed through it)
       headset: part(headsetGeometry(), mat(0.45, 0.2), MAX, false), // PG6: head coach / coordinators, over the cap (skull frame, yards)
     };
@@ -507,7 +507,7 @@ export class PlayerRenderer {
       const mud = (col, k = 1) => c.set(col).lerp(MUD, dirt * k);
       this.regionC(i, REGION.jersey, mud(jersey));
       this.regionC(i, REGION.sleeve, mud(uni.sleeves || uni.shoulders || jersey));
-      this.parts.cap.setColorAt(i * 2, c); this.parts.cap.setColorAt(i * 2 + 1, c); // c = the muddied sleeve color just above
+      c.multiplyScalar(0.82); this.parts.cap.setColorAt(i * 2, c); this.parts.cap.setColorAt(i * 2 + 1, c); // the muddied sleeve color just above, under the bloom threshold
       this.regionC(i, REGION.pants, mud(pants, 1.4));
       const stripe = uni.stripe === 'none' ? pants : (uni.stripe || (isDark(pants) ? team.colors.secondary : team.colors.primary));
       this.regionC(i, REGION.stripe, mud(stripe, 1.2));

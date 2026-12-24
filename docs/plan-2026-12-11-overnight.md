@@ -326,3 +326,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: routes break sharply (drift past a square cut 1.8 -> 0.2 yd) and deep defenders stay on top of the deepest route (beaten 17% -> 1%).
 - Dec 24: coverage stays home when the QB runs straight back (his deep throw had 3.5 yd of room, now 1.8); bot qbBackBomb.
 - To look at: a human's throw to the open man completes ~47% in the bot (target 60%), same before today's changes; full games average ~30 pts a team (target 22-26).
+- Dec 24: tacklers touch their man (falls with daylight 55% -> ~6%), real necks and whole jerseys, receivers reach early, knocked balls visibly change course, no words on screen for bats / toe taps. (The contact lab's head-on scenes lead the runner less now, so its old numbers don't compare.)
+- Dec 24: games 30.0 -> 26.9 points on the same seeds: runs can be stuffed, fewer 4th-down tries, longer punts; the bot's throws to the open man 47% -> 58%.

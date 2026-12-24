@@ -21,7 +21,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export function introShot(t, kickX = 0, dir = 1, coach = null) {
   if (t < 3.0) {
     const k = ease(t / 3.0);
-    const a = lerp(-2.2, -0.9, k);
+    const a = lerp(-0.9, -2.2, k); // ends above the tunnel the teams come out of
     return { pos: [Math.cos(a) * 100, lerp(52, 34, k), Math.sin(a) * 70], look: [0, 0, 0] };
   }
   if (t < 6.4) {
@@ -37,9 +37,9 @@ export function introShot(t, kickX = 0, dir = 1, coach = null) {
     return { pos: [cx + lerp(4, 2.2, k), 1.9, cz - s * lerp(6, 3.6, k)], look: [cx, 1.6, cz] };
   }
   if (t < 10.4) {
-    // The crowd: low on the far sideline, panning along the stands.
+    // The crowd: from the coach, tilting up at the stands behind him (the camera flies between shots, it never cuts).
     const k = ease((t - 8.6) / 1.8);
-    return { pos: [lerp(-20, 12, k), 1.6, 24], look: [lerp(-14, 18, k), 12, 60] };
+    return { pos: [lerp(2, 12, k), 1.6, -24], look: [lerp(4, 18, k), 12, -60] };
   }
   const k = ease(Math.min(1, (t - 10.4) / (INTRO_T - 10.4)));
   return { pos: [lerp(kickX + dir * 10, kickX - dir * 15, k), lerp(34, 7.2, k), lerp(-30, 0, k)], look: [kickX + dir * lerp(25, 8, k), 0.5, 0] };

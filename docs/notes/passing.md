@@ -38,12 +38,15 @@ Designed QB runs and hitches (Dec 24): defenders read a kept ball 1.4x later (`h
 backers first flow with the fake: draws 2.7 -> 3.4 yds, boots 1.6 -> 2.6 (still low). qb.js `onTime`: a short hitch / stop is thrown half a second before he sits (all-hitch plays were sacked
 up to 75%); deep curls thrown that way got picked, so they aren't.
 
-Camera cuts (Dec 24, the owner: never swings; tests/cameraCut.test.js): camera.js cuts whenever the wanted view is 60+ deg away (close-ups 30) or 18+ yds off, and after every cut-away
-(`renderer._cutBack`): easing used to fly over the players looking straight down at a change of possession, a kick return or after a touchdown. This replaces the older notes about the
-camera swinging / easing back. The official waits beside the scorer during his close-up. Third-down face shots come once a play, coordinator shots only in games with a human.
+Camera flights (Dec 24, the owner: "never any camera like jump cuts"; tests/cameraCut.test.js; replaces every older note about cuts or a camera that never swings): each shot still just
+sets the view it wants (`rig.aim` for what it looks at, `rig.setFov` for the lens). `renderer.draw` calls `CameraRig.glide(dt)`: when the wanted view jumps, the camera flies there from what was
+last on screen (0.5-2.2 s by distance and turn, x1.4 while a play is live), circling its subject, staying out of the stands. So a new shot needs no code of its own. A cut-away's clock (`boardT`), a replay's
+first tick and the snap (`holdSnap`) wait for `rig.flying`. Goal-line end-zone shots start after the whistle; the 3rd-down face shot is always the MLB (he faces the camera).
+Film tools: `rig.shown = null` starts the next frame right there. `node tools/shots/camera-cuts.mjs 95 --seed 5 -v` plays a human game, lists the flights and fails on any jump.
+The official waits beside the scorer during his close-up. Coordinator shots only in games with a human.
 
 Between plays (Dec 24; tests/ownSpots.test.js): presentation.js `ownSpots` keys every man's place by `rid` (`p.id` is only his place in that play's list: a new lineup
-used to swap men around). Too far to run to the line in time = he starts 6 yds out under a camera cut (`presentation.cut`); a play with no walk to the line cuts too. A tackler
+used to swap men around). Too far to run to the line in time = he starts 6 yds out while the camera flies to the new spot (`presentation.cut`); the same for a play with no walk to the line. A tackler
 eases onto the pile over 0.25 s (`wrap[i].g`), and a wrap ends with its play (`wrap[i].sim`). live-film.mjs draws each frame once: drawing it again drops the physics bodies.
 
 ### Scoring and human throws (Dec 24; tests/humanThrow.test.js)

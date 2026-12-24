@@ -206,11 +206,12 @@ export class PlayerRenderer {
       capC: part(mergeGeometries([new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(0.09, 8, 4).scale(1, 0.6, 1).translate(0, 1, 0)].map((g) => g.toNonIndexed())), mat(0.85), MAX, false), // + the button on top (PG5)
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
       traps: part(trapsGeometry(), mat(0.6), MAX, false), // players: the slope of the shoulders from the neck out under the pads (the collar was hollow: the field showed through it)
+      upper: part(new THREE.CapsuleGeometry(0.055, 0.17, 3, 10), mat(0.7), MAX * 2, false), // players: the arm inside the sleeve (hollow: the sky showed through under a raised arm)
       neck: part(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false), mat(0.7), MAX, false), // officials / coaches: a skin plug filling the gap between a loose collar and the neck (the field showed through it)
       headset: part(headsetGeometry(), mat(0.45, 0.2), MAX, false), // PG6: head coach / coordinators, over the cap (skull frame, yards)
     };
     this.parts.face.geometry.setAttribute('aFace', this.faceAttr);
-    this.pairs = new Set([this.parts.decal]);
+    this.pairs = new Set([this.parts.decal, this.parts.upper]);
     for (const p of Object.values(this.parts)) scene.add(p);
 
     // Contact shadows: a soft dark patch under every figure (grounds the feet; the sun shadow alone reads as floating).
@@ -598,7 +599,7 @@ export class PlayerRenderer {
         }
         this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0) + (!sag && (lk.cuff ?? xh(3266489917) < 15) ? 16 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
       }
-      P.face.setColorAt(i, c.set(skin)); P.traps.setColorAt(i, c.set(skin).multiplyScalar(0.8)); P.neck.setColorAt(i, c);
+      P.face.setColorAt(i, c.set(skin)); P.traps.setColorAt(i, c.set(skin).multiplyScalar(0.8)); P.neck.setColorAt(i, c); P.upper.setColorAt(i * 2, c); P.upper.setColorAt(i * 2 + 1, c);
       P.helmet.setColorAt(i, c.set(helmet));
       const hstripe = uni.stripe === 'none' ? helmet : uni.stripe || (u.helmetStripe ? team.colors.secondary : helmet);
       // Facemask: the uniform's, else the team's secondary color when it stands out from the shell (most teams), else gray.
@@ -781,6 +782,7 @@ export class PlayerRenderer {
     P.body.count = nMain; P.bodyLod.count = n - nMain; this.rowOff.value = nMain;
     if (P.printed) P.printed.count = nMain;
     this._nMain = nMain;
+    P.upper.count = nMain * 2; // the sideline's sleeves are too far off to look into
     P.chin.count = this.benchNear === false ? nMain : n; // the straps (2,400 triangles each) only when the camera is near a sideline
     P.shell.count = nMain;
     P.shadowBody.count = nMain;
@@ -1305,6 +1307,7 @@ export class PlayerRenderer {
       this.bone(i, s ? BONE.clavR : BONE.clavL, clav, w);
       this.bone(i, s ? BONE.handR : BONE.handL, cl(el).multiply(trans(0, -B.fore, 0)).multiply(rotX(-(a.wrist || 0))).multiply(rotY(side * (a.palm || 0))), w);
       this.bone(i, s ? BONE.shR : BONE.shL, sh, w);
+      P.upper.setMatrixAt(i * 2 + s, longer ? cl(sh).multiply(trans(0, -0.085, 0)) : ZERO);
       this.bone(i, s ? BONE.elR : BONE.elL, el, w);
       // Both hands, and where a ball sits when this arm cradles it (along the forearm, tucked toward the chest), with the
       // forearm's rotation so the carried ball lies along it.
@@ -1479,7 +1482,7 @@ export class PlayerRenderer {
     for (const k of ['helmet', 'face', 'visor', 'mask', 'chin']) fix(P[k], i, BONE.head);
     fix(P.traps, i, BONE.chest); // the neck: from where the shoulders are now to where the head is now
     if (this._nLo?.[i]) this.neckColumn(i, this._nLo[i].applyMatrix4(D[BONE.chest]), this._nHi[i].applyMatrix4(D[BONE.head]), M[BONE.chest], p.bulk);
-    fix(P.decal, i * 2, BONE.head); fix(P.decal, i * 2 + 1, BONE.head);
+    fix(P.decal, i * 2, BONE.head); fix(P.decal, i * 2 + 1, BONE.head); fix(P.upper, i * 2, BONE.shL); fix(P.upper, i * 2 + 1, BONE.shR);
     fix(P.towel, i, BONE.hips); fix(P.shoe, i, BONE.footR); fix(P.shoeL, i, BONE.footL);
     for (let s = 0; s < 2; s++) {
       const Db = D[s ? BONE.elR : BONE.elL];
@@ -1613,7 +1616,7 @@ export class PlayerRenderer {
     for (const k of RIGID_PARTS) {
       const mesh = P[k];
       if (!mesh) continue;
-      const idx = mesh === P.decal ? [i * 2, i * 2 + 1] : [i];
+      const idx = this.pairs.has(mesh) ? [i * 2, i * 2 + 1] : [i];
       for (const j of idx) {
         if (j >= mesh.count) continue;
         const e = mesh.instanceMatrix.array, o = j * 16;
@@ -4437,7 +4440,7 @@ const RIDERS = [[BONE.spine, BONE.hips, BONE.chest], [BONE.neck, BONE.chest, BON
   [BONE.handL, BONE.elL], [BONE.handR, BONE.elR], [BONE.toeL, BONE.footL], [BONE.toeR, BONE.footR]];
 // Wrists by animation: [cock toward the forearm's front, palm turn] in radians (stiff arm / block: fingers up, palm out).
 const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.2, -0.4, 0.2], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15, 0.35] };
-const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck', 'traps'];
+const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck', 'traps', 'upper'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a
 // forearm that goes through the ground bends out of it instead of lifting the whole body off the turf.

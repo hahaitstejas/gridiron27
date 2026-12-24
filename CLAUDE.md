@@ -1187,7 +1187,7 @@ shoulders up into the helmet, wherever the head turns) and `P.traps` (`trapsGeom
 discards the mesh's own neck and the undershirt's tight collar on padded players, and the head under the helmet is painted near black, so the vents show padding.
 Jersey under the arm: `python3 tools/blender/smooth_armpit.py` (after export_game_body.py, before lod-human-b.mjs) slims and smooths it in real poses
 (pit_poses.json, throws included); it used to look torn. It also spreads the sleeve's hold on the arm over the shoulder (cloth edges stretched past 2.5x at a full throw: 1,077 -> 75) and
-moves the printed numbers and patches with the cloth. The body mesh is drawn from both sides. Check: pose-live views neckS / neckB / neckF / neckH / neckL / pit / pit2.
+moves the printed numbers and patches with the cloth. Then `tuck_flap.py` (before the LOD): the sleeve's loose lower rim follows the arm, not the chest (it was a spike of cloth from armpit to arm). `P.upper` = a plain arm inside each sleeve, which was hollow. The body mesh is drawn from both sides. Check: pose-live views neckS / neckB / neckF / neckH / neckL / pit / pit2.
 
 ### Grass / mud stains (Dec 2026)
 body.js (fragment): patchy smears on the knees, thigh fronts, hip sides, jersey belly and sleeve backs (bind-pose masks x two-octave value

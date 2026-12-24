@@ -140,7 +140,9 @@ export function qbDecide(sim, qb, dt) {
   const order = (sim.offPlay.read || []).map((s) => sim.bySlot(sim.offIdx, s)).filter((r) => r && r !== qb);
   for (const p of sim.players) if (p.team === sim.offIdx && p.task?.type === 'route' && !order.includes(p)) order.push(p);
   const readTime = 0.6 - awr * 0.0025;
-  const seen = Math.max(1, Math.floor((t - 0.6) / readTime) + 1);
+  // Everybody has sat down (hitches): from here on the windows only close, so the best man gets it now.
+  const sat = order.every((r) => r.task?.settled || r.task?.type !== 'route');
+  const seen = sat ? order.length : Math.max(1, Math.floor((t - 0.6) / readTime) + 1);
   // Few receivers out (max protect, two-man routes): nobody else is coming open, so he settles sooner.
   const few = order.length <= 3;
   let threshold = 2.6 - clamp((t - 1.3) / (few ? 1.6 : 2.4), 0, 1) * 3.30;
@@ -170,7 +172,7 @@ export function qbDecide(sim, qb, dt) {
     const blocked = sim.players.some((o) => o.team === qb.team && o !== qb && Math.hypot(o.x - cr.x, o.z - cr.z) < 1.6);
     if (dist < 8.5 && !blocked && (dx * cr.vx + dz * cr.vz) / (dist || 1) > 2.5) incoming = true;
   }
-  if (incoming) threshold = Math.min(threshold, -0.3);
+  if (incoming || sat) threshold = Math.min(threshold, -0.3);
   const hot = pressure > 0.6 || incoming;
   let pick = null, best = null;
   for (let i = 0; i < order.length; i++) {

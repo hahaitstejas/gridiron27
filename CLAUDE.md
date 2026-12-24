@@ -935,6 +935,8 @@ rounds}, history[], seed, offseason{step, …} }`.
   29+ year-olds ×0.7 and like youth, contenders like vets), picks ×1.15 for rebuilders / ×0.88 for contenders, guards a
   starting QB (×1.35 ask), never gives up its only K / P, and contenders hold their starters in season; CPU-CPU pick trades
   only go contender ← non-contender.
+- Long franchises hold still (Dec 24; `node tools/seasons.mjs [--years 13] [--seed n]` prints ratings, ages, rosters and pay year by year): growth is trimmed by how far the league's best 22s
+  crept from year one (`f.strength0` / `f.creep`), players over 85 grow less, CPU teams keep money back for empty roster spots (`spendCap`), honors lift an ask by 18% at most and a tag costs at most 1.35x his value.
 - `extras.js`: news feed (`addNews`, `f.news`: notable results, your games, injuries to your players / stars, trades,
   awards, records, draft headlines, the champion), records (`f.records.game/season` for `RECORD_CATS`, announced only
   after the first season, `recordsSince`), awards at the end of the regular season (title-game MVP: `championshipMVP` from `recordGame`) (`giveAwards`: MVP, OPOY, DPOY,

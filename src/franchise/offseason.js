@@ -18,6 +18,11 @@ import { SALARY_CAP, MIN_SALARY, marketValue, rookieSalary, payroll, fits, trade
 import { managed } from './manager.js';
 
 const capOf = (f) => f.cap ?? SALARY_CAP;
+/** What a CPU team lets itself spend: the cap less a small deal for every roster spot still empty (else stars ate it all and rosters shrank to 40). */
+const spendCap = (f, team, k, kept = team.roster.length) => capOf(f) * k - Math.max(0, ROSTER_LIMIT - kept) * MIN_SALARY * 1.5;
+
+/** The league's strength: the mean of each team's best 22. Growth is trimmed by how far it has crept from the first season (tools/seasons.mjs). */
+const strength = (teams) => teams.reduce((s, t) => s + t.roster.map((p) => p.ovr ?? overall(p)).sort((a, b) => b - a).slice(0, 22).reduce((a, v) => a + v, 0) / 22, 0) / teams.length;
 
 export const OFFSEASON_STEPS = ['summary', 'progression', 'resign', 'freeagency', 'draft', 'cutdown'];
 export const ROSTER_LIMIT = 53;
@@ -36,6 +41,7 @@ export function progressPlayers(f, teams) {
   const rng = rngOf(f);
   const report = [];
   const retired = [];
+  const now = strength(teams), creep = f.creep = Math.max(-1.5, Math.min(3, (now - (f.strength0 ??= now)) * 1.3));
   teams.forEach((t, ti) => {
     for (const p of [...t.roster]) {
       ensureContract(p, rng);
@@ -46,11 +52,11 @@ export function progressPlayers(f, teams) {
       const age = p.age;
       // Skill growth by age; young players with high potential grow most. (About half of it now happens during the
       // season, two weeks at a time: development.js.)
-      const skill = age <= 23 ? rng.gauss(1.2 + p.pot * 1.5, 1.3) : age <= 26 ? rng.gauss(0.5 + p.pot * 0.8, 1.1) : age <= 29 ? rng.gauss(0, 1)
-        : age <= 32 ? -rng.gauss(1.5, 1) : -rng.gauss(3, 1.4);
+      const skill = (age <= 23 ? rng.gauss(1.2 + p.pot * 1.5, 1.3) : age <= 26 ? rng.gauss(0.5 + p.pot * 0.8, 1.1) : age <= 29 ? rng.gauss(0.2, 1)
+        : age <= 32 ? -rng.gauss(0.5, 1) : -rng.gauss(2.4, 1.4)) - (p.career ? 0 : creep + Math.max(0, before - 85) * 0.22); // the best have the least left to learn
       // The career player grows through the points he earns (franchise/career.js), not by chance: only age fades him.
       const mine = p.career;
-      const phys = mine && age <= 29 ? 0 : age <= 25 ? rng.gauss(0.5, 0.8) : age <= 28 ? rng.gauss(-0.3, 0.6) : age <= 31 ? -rng.gauss(1.5, 0.8) : -rng.gauss(3, 1.2);
+      const phys = mine && age <= 29 ? 0 : age <= 25 ? rng.gauss(0.5, 0.8) : age <= 28 ? rng.gauss(-0.3, 0.6) : age <= 31 ? -rng.gauss(1, 0.8) : -rng.gauss(2.6, 1.2);
       const keys = new Set([...Object.keys(OVERALL_WEIGHTS[p.pos] || {}), 'awareness']);
       if (!mine || age > 30) for (const k of keys) if (!PHYS.includes(k)) p.ratings[k] = clampR(p.ratings[k] + (mine ? Math.min(0, skill) : skill + rng.gauss(0, 0.8)));
       for (const k of PHYS) p.ratings[k] = clampR(p.ratings[k] + phys + rng.gauss(0, 0.6));
@@ -105,16 +111,16 @@ export function finishResigning(f, teams) {
   const pool = [...(f.offseason.pool || []), ...poolForOffseason(f)]; // this season's free agents are still out there
   teams.forEach((t, ti) => {
     // CPU teams keep their best expiring players while the money fits.
-    let pay = payroll(t) - expiring(t).reduce((s, p) => s + (p.salary || 0), 0);
+    let pay = payroll(t) - expiring(t).reduce((s, p) => s + (p.salary || 0), 0), kept = t.roster.length - expiring(t).length;
     // CPU teams franchise-tag a star they can't afford to lose.
     if (ti !== managed(f)) {
-      const star = expiring(t).filter((p) => p.ovr >= 84 && p.age <= 30 && !p.career).sort((a, b) => b.ovr - a.ovr)[0];
-      if (star && pay + tagSalary(teams, star) <= capOf(f) * 0.97 && rng.chance(0.7)) { star.salary = tagSalary(teams, star); star.years = 1; star.tagged = f.year; pay += star.salary; }
+      const star = expiring(t).filter((p) => p.ovr >= 84 && p.age <= 30 && !p.career && p.tagged !== f.year - 1).sort((a, b) => b.ovr - a.ovr)[0];
+      if (star && pay + tagSalary(teams, star) <= capOf(f) * 0.97 && rng.chance(0.7)) { star.salary = tagSalary(teams, star); star.years = 1; star.tagged = f.year; pay += star.salary; kept++; }
     }
     for (const p of expiring(t).sort((a, b) => b.ovr - a.ovr)) {
       const ask = askingSalary(p);
-      const keep = ti !== managed(f) && p.ovr >= 66 && p.age < 33 && pay + ask <= capOf(f) * 0.97 && rng.chance(0.75);
-      if (keep) { p.years = contractYears(p); p.salary = ask; pay += ask; }
+      const keep = ti !== managed(f) && p.ovr >= 66 && p.age < 33 && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75);
+      if (keep) { p.years = contractYears(p); p.salary = ask; pay += ask; kept++; }
       else { releasePlayer(t, p.id); delete p.pinned; p.prevTeam = ti; pool.push(p); }
     }
   });
@@ -157,7 +163,7 @@ export function advanceFreeAgency(f, teams, hours = 1) {
       const short = Object.entries(needs(t)).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
       if (!short.length || !rng.chance(0.06 + 0.04 * Math.min(4, short.length))) continue;
       const [pos] = short[rng.int(0, Math.min(2, short.length - 1))];
-      const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, capOf(f) * 0.98));
+      const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, spendCap(f, t, 0.98, t.roster.length + 1)));
       if (!p) continue;
       const ask = faAsk(f, p);
       if (signFreeAgent(f, t, p.id)) out.push({ hour: fa.hour, team: t.abbr, ti, pos: p.pos, name: `${p.first[0]}. ${p.last}`, ovr: p.ovr, salary: ask, years: p.years });
@@ -197,7 +203,7 @@ export function cpuFreeAgency(f, teams) {
     if (ti === managed(f)) return;
     for (const [pos, short] of Object.entries(needs(t))) {
       for (let k = 0; k < short; k++) {
-        const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, capOf(f) * 0.98));
+        const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, spendCap(f, t, 0.98, t.roster.length + 1)));
         if (p) signFreeAgent(f, t, p.id);
       }
     }
@@ -317,7 +323,7 @@ export function cpuCutDowns(f, teams) {
   teams.forEach((t, ti) => {
     if (ti === managed(f)) return;
     cutDownCharged(f, t, capOf(f));
-    fillRoster(f, t, 50);
+    fillRoster(f, t, ROSTER_LIMIT);
     specialistsFromPool(f, t);
   });
 }
@@ -344,6 +350,10 @@ export function fillRoster(f, team, size) {
   while (team.roster.length < size) {
     const need = needs(team);
     const p = pool.filter((q) => fits(team, askingSalary(q), 0, capOf(f))).sort((a, b) => (need[b.pos] || 0) - (need[a.pos] || 0) || b.ovr - a.ovr)[0];
-    if (!p || !signFreeAgent(f, team, p.id)) break;
+    if (p && signFreeAgent(f, team, p.id)) continue;
+    // Nobody fits: a leftover on the minimum (teams always find a body).
+    const q = pool.filter((x) => askingSalary(x) < MIN_SALARY * 6).sort((a, b) => (need[b.pos] || 0) - (need[a.pos] || 0) || b.ovr - a.ovr)[0];
+    if (!q) break;
+    pool.splice(pool.indexOf(q), 1); q.salary = MIN_SALARY; q.years = 1; addPlayer(team, q);
   }
 }

@@ -2,6 +2,7 @@
 // Selection blends the season's production with the player's rating (linemen and kickers have few stats).
 // Honors stick to the player (`p.honors`) and raise his asking price for a few years (contracts.js marketValue).
 import { addNews } from './extras.js';
+import { marketValue } from './contracts.js';
 
 // Spots per team: All-Pro (one league-wide) and Pro Bowl (one per conference, two deep where the NFL is).
 const ALL_PRO = { QB: 1, HB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, OLB: 2, MLB: 1, CB: 2, FS: 1, SS: 1, K: 1, P: 1 };
@@ -79,7 +80,7 @@ export function honorsPremium(p, year = null) {
 export function tagSalary(teams, p) {
   const top = teams.flatMap((t) => t.roster).filter((q) => q.pos === p.pos).map((q) => q.salary || 0).sort((a, b) => b - a).slice(0, 5);
   const avg = top.reduce((a, b) => a + b, 0) / Math.max(1, top.length);
-  return Math.round(Math.max(avg, (p.salary || 0) * 1.2) * 20) / 20;
+  return Math.round(Math.min(marketValue(p) * 1.35, Math.max(avg, (p.salary || 0) * 1.2)) * 20) / 20; // tag on tag on tag used to climb past $100M
 }
 
 /** Tag a player (offseason re-signing step): he stays on a 1-year deal at the tag price. */

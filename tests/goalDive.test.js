@@ -17,7 +17,7 @@ describe('goal-line dive', () => {
     for (let i = 0; i < 400 && !(sim.ball.state === 'held' && sim.players[sim.ball.carrier].slot !== 'QB'); i++) sim.tick(STEP, frame());
     const c = sim.players[sim.ball.carrier];
     sim.controlled[0] = c.id;
-    for (const d of sim.players) if (d.team === 1) { d.x = -40; d.z = 0; d.engagement = null; }
+    for (const d of sim.players) if (d !== c) { d.x = -40; d.z = 0; d.engagement = null; } // nobody in his way, his own blockers included
     Object.assign(c, { x: 50 - gx, z: 0, px: 50 - gx, pz: 0, vx: 6, vz: 0, facing: 0 });
     return { sim, c };
   };

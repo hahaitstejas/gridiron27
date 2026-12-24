@@ -16,14 +16,16 @@ const round05 = (v) => Math.round(v * 20) / 20;
 /** What a player would ask for on the open market ($M / season). */
 export function marketValue(p) {
   const ovr = p.ovr ?? overall(p);
-  const x = Math.max(0, Math.min(1.3, (ovr - 58) / 35));
+  const x = Math.max(0, Math.min(1.1, (ovr - 58) / 35));
   let v = MIN_SALARY + Math.pow(x, 2.4) * 28 * (POS_PAY[p.pos] ?? 0.8);
   const age = p.age || 26;
   if (age > 30) v *= Math.pow(0.85, age - 30); // teams won't pay for decline
   // Recent Pro Bowls and All-Pro nods: he wants to be paid like it (franchise/honors.js).
   if (p.honors?.length) {
     const last = Math.max(...p.honors.map((x) => x.year));
-    for (const x of p.honors) if (x.year >= last - 2) v *= x.h === 'All-Pro' ? 1.12 : x.h === 'All-Pro 2nd team' ? 1.07 : 1.04;
+    let k = 1;
+    for (const x of p.honors) if (x.year >= last - 2) k *= x.h === 'All-Pro' ? 1.12 : x.h === 'All-Pro 2nd team' ? 1.07 : 1.04;
+    v *= Math.min(1.18, k); // years of honors used to stack up to a $96M ask
   }
   return round05(Math.max(MIN_SALARY, v));
 }

@@ -46,7 +46,7 @@ export function developmentTick(f, teams, rng, recent) {
         // Young: about 60% of a year's growth spread over 8 ticks, with a performance kicker and plenty of noise.
         const room = Math.max(0, (p.potOvr ?? (p.ovr + 4 + (p.pot ?? 0.5) * 10)) - p.ovr);
         const base = (age <= 23 ? 0.32 + (p.pot ?? 0.5) * 0.4 : 0.15 + (p.pot ?? 0.5) * 0.2) * Math.min(1, room / 4);
-        const exp = base * (0.5 + plays * 0.6) * (1 + Math.min(1.2, grade) * 0.7);
+        const exp = base * (0.5 + plays * 0.6) * (1 + Math.min(1.2, grade) * 0.7) * Math.max(0.3, 1 - Math.max(0, f.creep || 0) * 0.25) * Math.max(0.25, 1 - Math.max(0, p.ovr - 84) * 0.07);
         delta = rng.chance(Math.min(0.85, exp)) ? (rng.chance(0.18 + Math.min(0.25, grade * 0.15)) ? 2 : 1) : 0;
       } else if (age >= 31 && late > 0.4) {
         delta = rng.chance(0.06 + (age - 31) * 0.03) ? -1 : 0;

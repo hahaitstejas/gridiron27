@@ -1183,7 +1183,7 @@ function onSessionEvent(e) {
       const idx = r.interception ? r.intBy : r.sack ? r.tackler : (r.yards || 0) >= 20 && !r.turnover ? r.carrierId : null;
       const p = idx != null ? sim.players[idx] : null;
       const line = p && (e.statLines || []).find((l) => l.rid === p.rid);
-      if (p && line) renderer.presentation.spotlight(idx, 2.6, renderer.rig.camera.position.clone());
+      if (p && line) renderer.presentation.spotlight(idx, r.sack || r.interception ? 4.2 : 2.6, renderer.rig.camera.position.clone());
       // X4: a player's second big play of the game: his game line in the scorebug strip.
       if (p && gfxOk()) {
         if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };

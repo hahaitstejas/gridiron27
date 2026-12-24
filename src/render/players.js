@@ -13,6 +13,7 @@ import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/fac
 import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES, PARENT } from './ragdoll.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
+import { CLIPS, poseClip } from './celebrations.js';
 import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -1143,7 +1144,7 @@ export class PlayerRenderer {
     if (this.onPose) this.onPose(i, p, pose); // dev / measurement hook (tools/shots/arm-motion.mjs)
     { // FG6: the trunk can't snap either (run -> block flipped lean / twist and the hands rode along: the worst pops left)
       const tp = (this._trunkPrev ||= [])[i], ap = this._armPrev?.[i];
-      if (tp && ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !ARM_FAST.has(p.anim)) {
+      if (tp && ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0 && !fastArms(p)) {
         const lim = ARM_RATE * (REACH_OUT.has(p.anim) ? 0.25 : armK(p)) * Math.max(dt, 1 / 60);
         pose.lean = tp[0] + Math.max(-lim, Math.min(lim, pose.lean - tp[0])); pose.twist = tp[1] + Math.max(-lim, Math.min(lim, (pose.twist || 0) - tp[1]));
         const rl = ROLL_RATE * Math.max(dt, 1 / 60); // a cue that let go of its side lean at once threw both hands 0.7 yd across
@@ -1160,6 +1161,7 @@ export class PlayerRenderer {
     if (pose.rootRoll) root.multiply(rotZ(pose.rootRoll));
     if (pose.rootYaw) root.multiply(rotY(pose.rootYaw));
     root.multiply(scaleM(sc, sc, sc));
+    if (pose.flip) root.multiply(trans(0, B.hipH, 0)).multiply(rotX(pose.flip)).multiply(trans(0, -B.hipH, 0)); // a somersault turns about the hips
     // Contact shadow: centered between the feet, smaller and darker when he's up on his toes, wider when he's down.
     const lying = p.anim === 'down' || p.anim === 'falling' || p.anim === 'tackle';
     const cs = (lying ? 1.9 : 0.95 + 0.25 * (official ? 0 : p.bulk)) * sc * Math.max(0.55, 1 - pose.rootY * 1.5);
@@ -1234,7 +1236,7 @@ export class PlayerRenderer {
     // on or off used to pop the arm half a yard in one frame). Fresh after a new play, a gap in frames or a replay seek.
     {
       const ap = (this._armPrev ||= [])[i], live = ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0;
-      const step = Math.max(dt, 1 / 60), lim = (ARM_FAST.has(p.anim) ? ARM_RATE_FAST : ARM_RATE * armK(p)) * step, capped = live && !ARM_FAST.has(p.anim) && (p.anim === 'swat' || !REACH_ANIMS.has(p.anim)), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
+      const step = Math.max(dt, 1 / 60), lim = (fastArms(p) ? ARM_RATE_FAST : ARM_RATE * armK(p)) * step, capped = live && !fastArms(p) && (p.anim === 'swat' || !REACH_ANIMS.has(p.anim)), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
       for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; a.curl ||= h[2] || 0; } }
       for (let s = 0, k = 0; s < 2; s++) {
         const a = pose.arms[s];
@@ -1821,7 +1823,9 @@ export class PlayerRenderer {
     const bh = this.ballHand?.[i] ?? -1;
     if (hs && bh >= 0) { if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing); return out.copy(hs[bh]); }
     if (hs && p.anim === 'catch' && p.oneHandArm >= 0 && (p.animT || 0) < 0.45) { if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing); return out.copy(hs[p.oneHandArm]); } // CD4: in the catching hand
-    if (hs && (twoHands || this.display?.[i]?.anim === 'cel_slide')) { // UA3: the touchdown slider keeps it in both hands, held up on his back
+    const da = this.display?.[i]?.anim, clip = CLIPS[da], held = clip && (clip.hold || (clip.ball ? clip.two ? 'both' : 'hand' : clip.two && 'both'));
+    if (hs && held === 'hand') { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]); return out.copy(hs[arm]); }
+    if (hs && (twoHands || held || da === 'cel_slide')) { // UA3: the touchdown slider keeps it in both hands, held up on his back
       // Between the hands, the ball crosswise to the body (as a passer holds it at the chest, or a catcher secures it).
       // Between the hands; with the hands spread (a pick's arms flung up) it stays in the higher hand instead of the air between them.
       const sp = hs[0].distanceTo(hs[1]);
@@ -1867,6 +1871,7 @@ const ROBOT = [[1.57, 1.57, 0.2, 0.2, 0.2, 0.2, 0.3, 0.45], [0.2, 0.2, 0.2, 1.57
 
 // ---------- Arm IK: hands go to the ball ----------
 const ARM_RATE = 14, ARM_RATE_FAST = 30, ARM_FAST = new Set(['throw', 'kick', 'pump', 'spike']);
+const fastArms = (p) => ARM_FAST.has(p.anim) || !!CLIPS[p.anim];
 const REACH_OUT = new Set(['swat', 'stiffarm']); // the body turns and rises under these arms too: arm and trunk both a bit slower
 const ROLL_RATE = 2.5; // rad/s
 const HAND_STEP = 0.15; // yd: the most the arm's own angles may move the hand in 1/60 s (three angles at full rate added up to 0.6)
@@ -2602,10 +2607,11 @@ function stance2(pose, p, sim, time) {
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
-const GROUND_SKIP = new Set(['sit', 'cel_slide', 'cel_kneel', 'cel_spinball', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
+const GROUND_SKIP = new Set(['sit', 'cel_slide', 'cel_spinball', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
 const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'chestbump', 'slap', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
-  if (!sole || GROUND_SKIP.has(p.anim) || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
+  const clip = CLIPS[p.anim];
+  if (!sole || GROUND_SKIP.has(p.anim) || clip?.feet === false || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
   const B = BIND, kz = B.kneeZ ?? 0, fz = (B.footZ ?? 0.06) - kz, ankH = B.hipH - B.thigh - B.shin - 0.01;
   let low = Infinity;
   for (const l of pose.legs) {
@@ -2618,7 +2624,8 @@ function groundFeet(pose, p, sole) {
   }
   const ground = B.hipH + pose.crouch + pose.rootY + low; // height of the lowest sole point
   if (typeof window !== 'undefined' && window.__gfDbg) window.__gfDbg.push([p.anim, +ground.toFixed(3)]);
-  if (ground < 0) pose.rootY -= ground;
+  if (clip) pose.rootY -= ground < pose.y ? ground - pose.y : (ground - pose.y) * Math.max(0, 1 - pose.y / 0.1); // feet as high as the clip's hop says
+  else if (ground < 0) pose.rootY -= ground;
   else if (GROUND_PULL.has(p.anim) && ground < 0.08) pose.rootY -= ground;
 }
 
@@ -2785,6 +2792,7 @@ function computePose(p, time, sim) {
     legs: [{ hip: 0, knee: 0.05 }, { hip: 0, knee: 0.05 }],
   };
   const t = p.animT;
+  if (CLIPS[p.anim]) { poseClip(pose, p.anim, t, p.ballArm !== -1); celFlick(p, pose); return pose; } // celebrations.js
   const runLegs = (amp) => {
     // Sprint mechanics: the thigh drives further forward than back, the knee folds through the swing,
     // arms pump opposite the legs with the hands coming up, shoulders counter-rotate, two bounces per cycle.
@@ -3495,38 +3503,6 @@ function computePose(p, time, sim) {
       break;
     }
     // ---- touchdown celebrations (scorer) ----
-    case 'cel_spike': {
-      // Dec 15 rework (the owner: "janky"): every beat eased (kf), the ball arm up overhead, a step into a hard spike (the ball leaves
-      // the hand at 0.5 s: presentation.js releaseBall), then a roar with both arms flexed out.
-      const B = p.ballArm === -1 ? 0 : 1, A = pose.arms[B], F = pose.arms[1 - B], r = smooth01(1.0, 1.3, t), pu = r * Math.sin((t - 1.1) * 8);
-      A.pitch = kf(t, [[0, 0.7], [0.3, 3.05], [0.4, 3.15], [0.55, 0.5], [0.75, 0.4], [1.1, 1.6]]) + pu * 0.08;
-      A.elbow = kf(t, [[0, 1.5], [0.3, 0.7], [0.4, 1.0], [0.55, 0.15], [0.75, 0.3], [1.1, 1.7]]);
-      A.out = kf(t, [[0, 0.1], [0.4, 0.2], [0.55, 0.05], [1.1, 0.9]]) + pu * 0.06;
-      F.pitch = kf(t, [[0, 0.4], [0.3, 1.3], [0.55, 0.2], [1.1, 1.6]]) + pu * 0.08; F.elbow = kf(t, [[0, 1.2], [0.55, 0.6], [1.1, 1.7]]);
-      F.out = kf(t, [[0, 0.25], [0.55, 0.5], [1.1, 0.9]]) + pu * 0.06;
-      pose.lean = kf(t, [[0, 0], [0.35, -0.25], [0.55, 0.5], [0.8, 0.35], [1.15, -0.12]]);
-      pose.crouch = kf(t, [[0, 0], [0.4, 0], [0.55, -0.16], [0.85, -0.1], [1.15, -0.06]]);
-      pose.rootY = kf(t, [[0, 0], [0.3, 0.04], [0.45, 0]]);
-      pose.head = kf(t, [[0, 0], [0.55, 0.35], [0.9, 0.2], [1.2, -0.35]]);
-      pose.legs[1 - B].hip = kf(t, [[0, 0], [0.4, 0.1], [0.55, 0.6], [1.15, 0.2]]); pose.legs[1 - B].knee = kf(t, [[0, 0.1], [0.55, 0.7], [1.15, 0.3]]);
-      pose.legs[B].hip = kf(t, [[0, 0], [0.55, -0.25], [1.15, 0.05]]); pose.legs[B].knee = 0.3;
-      pose.legs[0].out = pose.legs[1].out = 0.12;
-      break;
-    }
-    case 'cel_slam': {
-      // Two hands over the head, a hop, slammed down (released 0.62 s), then both arms up in a V.
-      const cr = kf(t, [[0, 0], [0.25, -0.15], [0.35, 0], [0.65, -0.2], [1.0, -0.12], [1.3, -0.04]]), v = smooth01(1.0, 1.35, t);
-      pose.rootY = kf(t, [[0, 0], [0.3, 0], [0.43, 0.22], [0.56, 0.04], [0.65, 0]]); pose.crouch = cr;
-      pose.lean = kf(t, [[0, 0], [0.42, -0.35], [0.65, 0.6], [0.9, 0.45], [1.3, -0.15]]);
-      pose.head = kf(t, [[0, 0], [0.42, -0.3], [0.7, 0.4], [1.3, -0.35]]);
-      for (const L of pose.legs) { L.hip = -cr * 2.2; L.knee = -cr * 4; L.out = 0.14; }
-      for (const A of pose.arms) {
-        A.pitch = kf(t, [[0, 0.8], [0.35, 3.2], [0.5, 3.25], [0.66, 0.6], [0.9, 0.5], [1.3, 2.55]]) + v * Math.sin(t * 7) * 0.12;
-        A.elbow = kf(t, [[0, 1.4], [0.35, 1.6], [0.5, 1.7], [0.66, 0.2], [1.3, 0.35]]);
-        A.out = kf(t, [[0, 0.15], [0.66, 0.1], [1.3, 0.6]]);
-      }
-      break;
-    }
     case 'cel_spinball': {
       // Down on his haunches, he spins the ball on its point (released 0.52 s), stands and watches it, arms out.
       const B = p.ballArm === -1 ? 0 : 1, A = pose.arms[B], F = pose.arms[1 - B];
@@ -3540,31 +3516,7 @@ function computePose(p, time, sim) {
       pose.noGait = true;
       break;
     }
-    case 'cel_toss': {
-      // Flips the ball back over his shoulder into the stands (released 0.42 s), then raises the roof.
-      const B = p.ballArm === -1 ? 0 : 1, A = pose.arms[B], F = pose.arms[1 - B], r = smooth01(0.9, 1.2, t), w = Math.sin(t * 9);
-      A.pitch = kf(t, [[0, 0.7], [0.22, 0.25], [0.44, 3.4], [0.6, 3.0], [0.95, 2.4]]) * (1 - r) + (2.4 + 0.3 * w) * r;
-      A.elbow = kf(t, [[0, 1.4], [0.22, 0.6], [0.44, 0.2], [0.95, 0.9]]) * (1 - r) + (0.9 - 0.4 * w) * r;
-      A.out = kf(t, [[0, 0.1], [0.44, 0.15], [0.95, 0.6]]);
-      F.pitch = kf(t, [[0, 0.4], [0.44, 0.8], [0.95, 2.2]]) * (1 - r) + (2.4 + 0.3 * w) * r; F.elbow = kf(t, [[0, 1.0], [0.95, 0.9]]) * (1 - r) + (0.9 - 0.4 * w) * r;
-      F.out = kf(t, [[0, 0.25], [0.95, 0.6]]);
-      pose.lean = kf(t, [[0, 0], [0.22, 0.18], [0.44, -0.3], [0.8, -0.1]]); pose.head = kf(t, [[0, 0], [0.44, -0.4], [1.0, -0.25]]);
-      pose.rootY = r * Math.abs(w) * 0.05; pose.legs[0].knee = pose.legs[1].knee = 0.15 + r * 0.15 * (1 - Math.abs(w));
-      break;
-    }
     // ---- dances (Dec 15): the ball is flicked aside first (celFlick), then a loop on his own beat ----
-    case 'cel_shuffle': {
-      // Heel-toe shuffle: knees lifting in turn, arms pumping opposite, hips swinging.
-      const w = Math.sin(t * 14.5), u = Math.abs(Math.sin(t * 14.5));
-      pose.rootY = u * 0.05; pose.crouch = -0.12; pose.twist = w * 0.25; pose.rootRoll = w * 0.06; pose.headYaw = w * 0.15; pose.lean = 0.08;
-      pose.legs[0].hip = 0.25 + 0.4 * Math.max(0, w); pose.legs[0].knee = 0.35 + 0.7 * Math.max(0, w);
-      pose.legs[1].hip = 0.25 + 0.4 * Math.max(0, -w); pose.legs[1].knee = 0.35 + 0.7 * Math.max(0, -w);
-      pose.legs[0].out = pose.legs[1].out = 0.14;
-      pose.arms[0].pitch = 0.7 + 0.7 * w; pose.arms[1].pitch = 0.7 - 0.7 * w;
-      for (const A of pose.arms) { A.elbow = 1.7; A.out = 0.25; }
-      celFlick(p, pose);
-      break;
-    }
     case 'cel_robot': {
       // The robot: snaps from one stiff pose to the next every 0.3 s.
       const K = ROBOT, n = Math.floor(t / 0.3), e = smooth01(0, 0.22, (t % 0.3) / 0.3), a = K[(n + K.length - 1) % K.length], b = K[n % K.length];
@@ -3574,65 +3526,6 @@ function computePose(p, time, sim) {
       pose.twist = m(6); pose.headYaw = m(7); pose.crouch = -0.03 * (1 - e); pose.lean = 0;
       pose.legs[0].knee = pose.legs[1].knee = 0.06; pose.legs[0].out = pose.legs[1].out = 0.12;
       celFlick(p, pose);
-      break;
-    }
-    case 'cel_rock': {
-      // Rock the baby: arms cradled in front, rocking side to side, looking down at them.
-      const w = Math.sin(t * 8.8);
-      for (const A of pose.arms) { A.pitch = 1.05; A.elbow = 1.9; A.out = -0.25; }
-      pose.arms[0].pitch += w * 0.12; pose.arms[1].pitch -= w * 0.12;
-      pose.twist = w * 0.4; pose.rootRoll = w * 0.07; pose.headYaw = w * 0.2; pose.head = 0.35; pose.lean = 0.1;
-      pose.legs[0].out = pose.legs[1].out = 0.18; pose.legs[0].knee = pose.legs[1].knee = 0.25 + Math.abs(w) * 0.1;
-      celFlick(p, pose);
-      break;
-    }
-    case 'cel_shimmy': {
-      // Knees bent, shoulders shimmying fast, sinking down and back up.
-      const cr = -(0.1 + 0.2 * (0.5 - 0.5 * Math.cos(t * 2.4))), sh = Math.sin(t * 24);
-      pose.crouch = cr; for (const L of pose.legs) { L.hip = -cr * 2.2; L.knee = -cr * 3.4; L.out = 0.25; }
-      pose.twist = sh * 0.14; pose.lean = 0.15; pose.head = -0.15;
-      pose.arms[0].pitch = 1.0 + sh * 0.12; pose.arms[1].pitch = 1.0 - sh * 0.12;
-      for (const A of pose.arms) { A.elbow = 1.4; A.out = 0.55; }
-      celFlick(p, pose);
-      break;
-    }
-    case 'cel_roof': {
-      // Raise the roof: palms pushing up on the beat, a bounce in the knees, playing to both sides of the stands.
-      const ph = t * 13.8, up = Math.max(0, Math.sin(ph)), side = Math.sin(ph / 4);
-      pose.rootY = Math.abs(Math.sin(ph)) * 0.05; pose.legs[0].knee = pose.legs[1].knee = 0.25 + 0.2 * (1 - Math.abs(Math.sin(ph)));
-      pose.legs[0].out = pose.legs[1].out = 0.14;
-      for (const A of pose.arms) { A.pitch = 2.35 + 0.4 * up; A.elbow = 1.15 - 0.75 * up; A.out = 0.65; }
-      pose.head = -0.25; pose.headYaw = side * 0.35; pose.twist = side * 0.2;
-      celFlick(p, pose);
-      break;
-    }
-    case 'cel_kneel': {
-      // Down to one knee, head bowed, then one hand up to the sky.
-      const B = p.ballArm === -1 ? 0 : 1, k = kf(t, [[0, 0], [0.6, 1]]);
-      pose.noGait = true; pose.crouch = -0.48 * k;
-      pose.lean = kf(t, [[0, 0], [0.6, 0.35], [1.4, 0.35], [1.8, 0.02]]);
-      pose.head = kf(t, [[0, 0], [0.6, 0.5], [1.4, 0.5], [1.8, -0.5]]);
-      pose.legs[0].hip = 1.35 * k; pose.legs[0].knee = 1.55 * k; pose.legs[0].out = 0.12;
-      pose.legs[1].hip = -0.1 * k; pose.legs[1].knee = 1.6 * k; pose.legs[1].out = 0.05;
-      pose.arms[1 - B].pitch = 0.8; pose.arms[1 - B].elbow = 0.9; pose.arms[1 - B].out = 0.1;
-      pose.arms[B].pitch = kf(t, [[0, 0.5], [1.4, 0.5], [1.8, 2.95]]); pose.arms[B].elbow = kf(t, [[0, 1.0], [1.4, 1.2], [1.8, 0.05]]); pose.arms[B].out = 0.12;
-      celFlick(p, pose);
-      break;
-    }
-    case 'cel_point': {
-      // Point to the sky with both hands (rising into it, then a slow bob).
-      const k = kf(t, [[0, 0], [0.45, 1]]), b = Math.sin(t * 3) * 0.04 * k;
-      pose.lean = -0.2 * k; pose.head = -0.45 * k;
-      pose.arms[0].pitch = 0.4 + 2.3 * k + b; pose.arms[1].pitch = 0.4 + 2.55 * k - b; pose.arms[0].elbow = 1.2 - 0.85 * k; pose.arms[1].elbow = 1.2 - 1.15 * k;
-      pose.arms[0].out = 0.25; pose.arms[1].out = 0.1;
-      break;
-    }
-    case 'cel_flex': {
-      // Wide stance, both arms flexed, squeezing on a beat.
-      const k = kf(t, [[0, 0], [0.4, 1]]), sq = Math.max(0, Math.sin(t * 6)) * k;
-      pose.crouch = -0.08 * k - 0.04 * sq; pose.legs[0].out = pose.legs[1].out = 0.28 * k; pose.legs[0].knee = pose.legs[1].knee = 0.3 * k + 0.1 * sq;
-      pose.lean = -0.05 - 0.08 * sq; pose.head = -0.15 * sq;
-      for (const A of pose.arms) { A.pitch = 0.5 + 1.0 * k; A.out = 0.3 + 0.55 * k + sq * 0.08; A.elbow = 1.0 + 0.75 * k + sq * 0.2; }
       break;
     }
     case 'cel_leap': {
@@ -3646,114 +3539,11 @@ function computePose(p, time, sim) {
       pose.arms[0].pitch = pose.arms[1].pitch = 2.6 + air * 0.4 - squat * 1.6; pose.arms[0].out = pose.arms[1].out = 0.35;
       break;
     }
-    case 'cel_dance': {
-      // Side to side with the arms swinging (the celebration wheel's "Dance").
-      const w = Math.sin(t * 7);
-      pose.rootRoll = w * 0.12; pose.twist = w * 0.35; pose.rootY = Math.abs(Math.cos(t * 7)) * 0.12;
-      pose.legs[0].out = 0.2 + Math.max(0, w) * 0.3; pose.legs[1].out = 0.2 + Math.max(0, -w) * 0.3; pose.legs[0].knee = pose.legs[1].knee = 0.45;
-      pose.arms[0].pitch = 1.9 + w * 0.6; pose.arms[1].pitch = 1.9 - w * 0.6; pose.arms[0].out = pose.arms[1].out = 0.55; pose.arms[0].elbow = pose.arms[1].elbow = 0.9;
-      break;
-    }
     case 'cel_first':
       // First down: the runner pops up and points the way the offense is going.
       pose.lean = 0.05; pose.arms[1].pitch = 1.6; pose.arms[1].elbow = 0.02; pose.arms[1].out = 0.05; pose.arms[0].pitch = 0.3; pose.arms[0].elbow = 1.2;
       break;
-    case 'cel_sack':
-      // Sack: arms out wide, chest up, a little shimmy.
-      pose.lean = -0.18; pose.head = -0.3; pose.rootY = Math.abs(Math.sin(t * 5)) * 0.08;
-      pose.arms[0].pitch = pose.arms[1].pitch = 1.4; pose.arms[0].out = pose.arms[1].out = 1.25 + Math.sin(t * 9) * 0.1; pose.arms[0].elbow = pose.arms[1].elbow = 0.25;
-      pose.legs[0].out = pose.legs[1].out = 0.25;
-      break;
-    case 'cel_pick':
-      // Interception: the ball held up high in one hand.
-      pose.lean = -0.1; pose.head = -0.35; pose.arms[1].pitch = 3.0; pose.arms[1].elbow = 0.05; pose.arms[0].pitch = 0.9; pose.arms[0].elbow = 1.3;
-      pose.rootY = Math.abs(Math.sin(t * 4)) * 0.05;
-      break;
     // ---- more celebrations (D7): our own, picked per player / play count in presentation.js ----
-    case 'cel_flexsky': {
-      // Sack: both arms flexed, then both pointing to the sky.
-      const k = Math.min(1, Math.max(0, (t - 0.7) / 0.35)); // 0 flexed -> 1 pointing
-      pose.crouch = -0.08 * (1 - k); pose.legs[0].out = pose.legs[1].out = 0.28 * (1 - k) + 0.12; pose.legs[0].knee = pose.legs[1].knee = 0.3;
-      pose.lean = -0.1 - 0.15 * k; pose.head = -0.2 - 0.3 * k;
-      for (const a of pose.arms) {
-        a.pitch = 1.5 + (2.95 - 1.5) * k; a.elbow = 1.75 + (0.05 - 1.75) * k;
-        a.out = 0.85 + Math.sin(t * 7) * 0.06 * (1 - k) + (0.14 - 0.85) * k;
-      }
-      pose.rootY = k * Math.abs(Math.sin(t * 6)) * 0.04;
-      break;
-    }
-    case 'cel_helmet': {
-      // Sack (the reference clips): up off the turf, one hand on top of the helmet and the other tugging the facemask straight,
-      // head bowed a touch, then a nod and the hands come down.
-      const k = Math.min(1, t / 0.3) * (1 - Math.min(1, Math.max(0, (t - 1.7) / 0.4))), tug = Math.sin(t * 9) * 0.06;
-      pose.lean = -0.05; pose.head = 0.18 * k + 0.12 * Math.max(0, Math.sin((t - 1.3) * 5)) * (t > 1.3 && t < 1.95 ? 1 : 0); pose.headYaw = 0.15 * k;
-      pose.legs[0].out = pose.legs[1].out = 0.14; pose.legs[0].knee = pose.legs[1].knee = 0.12;
-      const [L, R] = pose.arms;
-      R.pitch = 0.2 + 2.85 * k; R.elbow = 0.3 + 2.05 * k; R.out = 0.15 + 0.2 * k;
-      L.pitch = 0.2 + (2.25 + tug) * k; L.elbow = 0.3 + 2.15 * k; L.out = 0.1 - 0.4 * k;
-      break;
-    }
-    case 'cel_spin': {
-      // A slow spin with the arms out (one full turn over ~1.6 s).
-      const u = Math.min(1, t / 1.6), e = u * u * (3 - 2 * u);
-      pose.rootYaw = e * Math.PI * 2; pose.crouch = -0.05; pose.legs[0].knee = pose.legs[1].knee = 0.3; pose.legs[0].out = pose.legs[1].out = 0.14;
-      pose.lean = -0.05; pose.head = -0.25; pose.rootRoll = Math.sin(e * Math.PI) * 0.06;
-      pose.arms[0].pitch = pose.arms[1].pitch = 1.45; pose.arms[0].out = pose.arms[1].out = 1.3; pose.arms[0].elbow = pose.arms[1].elbow = 0.15;
-      break;
-    }
-    case 'cel_ballup': {
-      // Interception: the ball held up high in one hand, backpedalling away from the play (presentation.js walks him back).
-      const sw = Math.sin(t * 8);
-      pose.lean = -0.18; pose.head = -0.4;
-      pose.arms[1].pitch = 3.0; pose.arms[1].elbow = 0.05; pose.arms[1].out = 0.2;
-      pose.arms[0].pitch = 0.5 + sw * 0.35; pose.arms[0].elbow = 1.2; pose.arms[0].out = 0.35;
-      pose.legs[0].hip = -0.2 + sw * 0.4; pose.legs[1].hip = -0.2 - sw * 0.4;
-      pose.legs[0].knee = 0.35 + Math.max(0, -sw) * 0.8; pose.legs[1].knee = 0.35 + Math.max(0, sw) * 0.8;
-      pose.rootY = Math.abs(Math.cos(t * 8)) * 0.04;
-      break;
-    }
-    case 'cel_bow': {
-      // Touchdown: a bow. One hand sweeps across the belly, the other behind his back; down, a hold, back up.
-      const dn = Math.min(1, Math.max(0, (t - 0.3) / 0.45)), up = Math.min(1, Math.max(0, (t - 1.3) / 0.5)), k = dn * (1 - up);
-      const e = k * k * (3 - 2 * k);
-      pose.lean = 0.95 * e; pose.head = -0.55 * e + -0.1; pose.crouch = -0.04 * e;
-      pose.legs[0].out = pose.legs[1].out = 0.05; pose.legs[0].hip = pose.legs[1].hip = 0.1 * e; pose.legs[0].knee = pose.legs[1].knee = 0.1 + 0.1 * e;
-      pose.arms[1].pitch = 0.9 + 0.2 * e; pose.arms[1].elbow = 1.7; pose.arms[1].out = -0.25;
-      pose.arms[0].pitch = -0.7; pose.arms[0].elbow = 1.4; pose.arms[0].out = 0.12;
-      break;
-    }
-    case 'cel_heel': {
-      // Touchdown: a jump with a heel click (legs wide on the way up, together with the heels kicked back at the top).
-      const c = (t % 1.0), air = c >= 0.15 && c < 0.7 ? Math.sin(((c - 0.15) / 0.55) * Math.PI) : 0;
-      const squat = c < 0.15 ? Math.sin((c / 0.15) * Math.PI * 0.5) : c >= 0.7 && c < 0.85 ? Math.sin(((c - 0.7) / 0.15) * Math.PI) * 0.7 : 0;
-      const click = Math.max(0, (air - 0.75) / 0.25); // 1 at the top of the jump
-      pose.rootY = air * 0.4; pose.crouch = -0.14 * squat;
-      pose.legs[0].hip = pose.legs[1].hip = 0.4 * squat - 0.15 * air; pose.legs[0].knee = pose.legs[1].knee = 0.8 * squat + air * (0.4 + 1.1 * click);
-      pose.legs[0].out = pose.legs[1].out = 0.45 * air * (1 - click) + 0.08;
-      pose.arms[0].pitch = pose.arms[1].pitch = 1.3 + 0.8 * air; pose.arms[0].out = pose.arms[1].out = 0.9; pose.arms[0].elbow = pose.arms[1].elbow = 0.3;
-      pose.lean = 0.05 * squat - 0.1 * air;
-      break;
-    }
-    case 'cel_salute': {
-      // Touchdown: a salute to the crowd (hand to the brow), then both arms up and swaying to the stands.
-      const w = Math.min(1, Math.max(0, (t - 0.9) / 0.4));
-      pose.lean = -0.08; pose.head = -0.25 * w - 0.05; pose.rootRoll = Math.sin(t * 3.2) * 0.05 * w;
-      pose.legs[0].out = pose.legs[1].out = 0.1;
-      pose.arms[1].pitch = 1.55 + (2.3 - 1.55) * w; pose.arms[1].out = 0.85 + (0.7 - 0.85) * w; pose.arms[1].elbow = 2.3 + (0.15 - 2.3) * w;
-      pose.arms[0].pitch = 0.1 + (2.3 - 0.1) * w; pose.arms[0].out = 0.2 + (0.7 - 0.2) * w; pose.arms[0].elbow = 0.3 + (0.15 - 0.3) * w;
-      if (w > 0.9) { const sw = Math.sin(t * 3.2); pose.arms[0].out += sw * 0.15; pose.arms[1].out -= sw * 0.15; }
-      break;
-    }
-    case 'cel_chest': {
-      // Touchdown: a leap chest first, elbows back, timed on the game clock so a teammate's jump meets his.
-      const c = (time % 1.1) / 1.1, air = c >= 0.2 && c < 0.62 ? Math.sin(((c - 0.2) / 0.42) * Math.PI) : 0;
-      const squat = c < 0.2 ? Math.sin((c / 0.2) * Math.PI * 0.5) : c >= 0.62 && c < 0.8 ? Math.sin(((c - 0.62) / 0.18) * Math.PI) * 0.7 : c >= 0.8 ? 1 - (c - 0.8) / 0.2 : 0;
-      pose.rootY = air * 0.38; pose.crouch = -0.16 * squat;
-      pose.legs[0].hip = pose.legs[1].hip = 0.5 * squat + air * 0.3; pose.legs[0].knee = pose.legs[1].knee = 0.9 * squat + air * 0.7;
-      pose.lean = 0.1 * squat - 0.3 * air; pose.head = -0.2 * air;
-      pose.arms[0].pitch = pose.arms[1].pitch = -0.2 - air * 0.7 + squat * 0.3; pose.arms[0].elbow = pose.arms[1].elbow = 1.3; pose.arms[0].out = pose.arms[1].out = 0.55 + air * 0.35;
-      break;
-    }
     case 'hold':
       // Field-goal holder: down on his right knee, leaning in, hands out low and forward for the snap, then the spot.
       pose.crouch = -0.48; pose.lean = 0.42; pose.head = 0.1;

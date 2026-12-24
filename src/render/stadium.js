@@ -113,6 +113,8 @@ export function buildStadium(renderer, home, away) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 700), new THREE.MeshLambertMaterial({ color: 0x1d3d1a }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.02;
+  // Drawn first and without depth: 2 cm under the turf, it won the depth test in some frames and the whole painted field vanished (flicker by the end zones).
+  ground.material.depthWrite = false; ground.renderOrder = -1; sky.renderOrder = -2;
   group.add(ground);
 
   // O1: a city skyline ringing the bowl beyond the rim: dark towers with lit windows and red beacons on one 2048 x 256 canvas wrapped on an

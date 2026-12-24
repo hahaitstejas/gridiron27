@@ -1103,6 +1103,7 @@ export class GameSession {
     if (this.state === 'post') {
       this.postQuick(input);
       this.wait -= dt;
+      if (this.celT != null && (this.celT += dt) > 1.2 && [0, 1].some((t) => this.isHuman(t) && this.inputFor(input, t)?.pressed.A)) this.wait = 0; // seen it
       if (this.wait <= 0) this.enterPlaycall();
     }
   }
@@ -1387,10 +1388,13 @@ export class GameSession {
     this.state = 'post';
     // A touchdown gets a few seconds for the celebration (render/presentation.js) and the crowd cut-away after it
     // (main.js tdCut, renderer.crowdShot); the clock is stopped anyway.
-    this.wait = this.fast ? 0 : r.touchdown !== null && r.touchdown !== undefined && !this.practice ? 6.4 : 0.7; // the celebration (presentation CEL_T 3.8, from ~1.3 s) then the crowd cut
-    if (close) this.wait = MEASURE_T;
+    this.wait = this.fast ? 0 : r.touchdown !== null && r.touchdown !== undefined && !this.practice ? 8.2 : 0.7; // the celebration (render/celebrations.js: up to ~7 s with a team one) then the crowd cut
+    // A sack or a pick gets its celebration too, in a game somebody plays and when there's no rush. A skips any of them.
+    if (!this.fast && !this.practice && !this.watching && r.touchdown == null && (r.sack || r.interception) && [0, 1].some((t) => this.isHuman(t)) && !(m.clock < 120 && (m.quarter === 2 || m.quarter >= 4))) this.wait = 3.9;
+    this.celT = this.wait > 3 ? 0 : null;
+    if (close) { this.wait = MEASURE_T; this.celT = null; }
     // An injury: the trainers jog out and help him off (render/presentation.js startInjury); the clock is stopped for it.
-    else if (!this.fast && !this.practice && sim.injuries?.length) this.wait = Math.max(this.wait, INJURY_T);
+    else if (!this.fast && !this.practice && sim.injuries?.length) { this.wait = Math.max(this.wait, INJURY_T); this.celT = null; }
   }
 }
 

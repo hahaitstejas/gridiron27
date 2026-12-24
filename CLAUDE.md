@@ -77,6 +77,16 @@ E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → But
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
+### Celebrations (Dec 24, the owner: "awful ... make a bunch of different ones"; render/celebrations.js, tests/celebrations.test.js)
+Our own keyframed clips: a clip = poses at times (`B` / `F` ball / free arm, `P` / `Q` legs, `ball: [when, how]` it leaves his hand, `team` = teammates'
+places and parts). The file's header explains every field; a new one = one more entry in `CLIPS`. 12 solo (+ spinball, robot in players.js), 9 with the team
+(bowling, rowing, boxing, fishing, a team photo, a train, a jump shot, push-ups, a nap), 6 after sacks and big hits, 4 after picks. presentation.js: the scorer jogs
+clear, `castRoles` sends the nearest teammates to their places (`GATHER_T` 1.9 s at most), the act starts (`cel.act`), the ball leaves from where it is drawn
+(`releaseBall`: spike, slam, bowl, shot, putt, top, flick). After a sack / pick he gets up first, then has `moment` to himself; the session holds 'post' 3.9 s for it
+(8.2 s for a touchdown) in games with a human, not inside 2:00; A skips. Only `cel_slide`, `celebrate`, `cel_first`, `cel_leap` and those two are left of the old
+ones, so older notes naming other `cel_*` are out of date. `node tools/shots/celebrate-film.mjs [dir] --only 'bowl|spike'` films them (sheets of moments).
+The wide ground plane under the field is drawn first and without depth: it used to win over the painted turf in some frames (end zones and lines flickered).
+
 ## Contact rebuild (Dec 22 – Jan 5, docs/plan-2026-12-23-contact.md)
 Owner (Dec 22): new animations are designed by us (Blender or the like), never taken from outside. The run cycles are hand-keyed in
 `tools/anim/loco.mjs` (writes clips.json; edit the keys there). Shoulder pads are a rigid shell on

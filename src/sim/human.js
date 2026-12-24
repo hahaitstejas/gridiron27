@@ -2,6 +2,7 @@ import { GOAL_X, HALF_WIDTH, END_X } from '../core/constants.js';
 import { lateral, lateralTarget } from './tricks.js';
 import { startThrow, flightTime, maxThrowDist, predictPos, WINDUP } from './passing.js';
 import { startMove } from './tackling.js';
+import { seek } from './movement.js';
 import { passRushMove, userBlockMove, blowUpBlocker } from './blocking.js';
 import { dynamicKickoff } from './kicking.js';
 
@@ -45,9 +46,14 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
       if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
     }
+    // Switch stick: before the throw a man in coverage flicks the right stick at a teammate in coverage and becomes him. (With the ball out, or
+    // right on the passer, the same flick is the hit stick.)
+    const to = sim.lockId < 0 ? switchStick(sim, p, inp.flick, cam) : null;
+    if (to) { sim.controlledId = to.id; p = to; sim.emit('switch', { player: p.id }); inp = { ...inp, flick: {} }; }
+    if (sim._swId !== p.id) { if (sim._swId !== undefined) sim._swT = sim.t; sim._swId = p.id; }
     // LB: defensive assist (the AI plays him while it's held). Without it he does nothing by himself (the owner, Dec 23): no stick, he stops.
     if (inp.down.LB && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) { sx = sz = mag = 0; }
-    else if (mag <= 0.2 && p.state === 'active' && !p.move) { p.desired.x = 0; p.desired.z = 0; }
+    else if (mag <= 0.2 && p.state === 'active' && !p.move && !(sim.t - (sim._swT ?? -9) < SWITCH_CARRY)) { p.desired.x = 0; p.desired.z = 0; }
   } else if (inp.pressed.B && sim.lockId < 0 && sim.state === 'live' && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) {
     // Offense B (not the ball carrier): switch to the man with the ball, or the one the pass is going to / nearest the ball.
     const b = sim.ball, held = b.state === 'held' ? sim.players[b.carrier] : null;
@@ -169,6 +175,24 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     return;
   }
   handleDefense(sim, p, inp);
+}
+
+const SWITCH_CARRY = 0.35; // s a man just switched to keeps doing his job before an idle stick stops him
+const COVER = new Set(['man', 'zone', 'spy', 'bracket']);
+const DIRS = { up: [1, 0], upRight: [1, 1], right: [0, 1], downRight: [-1, 1], down: [-1, 0], downLeft: [-1, -1], left: [0, -1], upLeft: [1, -1] }; // [away from the camera, screen right]
+
+/** The teammate in coverage nearest to where the flick points (within 60 degrees of it), or null. */
+function switchStick(sim, p, flick, cam) {
+  const k = Object.keys(DIRS).find((d) => flick[d]), qb = sim.ball.state === 'held' ? sim.players[sim.ball.carrier] : null;
+  if (!k || sim.state !== 'live' || sim.kick || sim.passThrown || qb?.task?.type !== 'qb_pass' || !COVER.has(p.task?.type) || p.engagement || Math.hypot(qb.x - p.x, qb.z - p.z) < 3.5) return null;
+  const l = Math.hypot(...DIRS[k]), ux = DIRS[k][0] * cam / l, uz = DIRS[k][1] * cam / l;
+  let best = null, bs = Infinity;
+  for (const q of sim.players) {
+    if (q === p || q.team !== p.team || q.state !== 'active' || q.engagement || !COVER.has(q.task?.type)) continue;
+    const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, cos = (dx * ux + dz * uz) / d;
+    if (cos > 0.5 && d / cos ** 3 < bs) { bs = d / cos ** 3; best = q; }
+  }
+  return best;
 }
 
 /** Can this man throw a pass right now? */
@@ -356,6 +380,9 @@ function handleDefense(sim, p, inp) {
   p._rh = null;
   // Ball in the air: X swat, A play the receiver (hit him as it arrives), Y ball hawk (go for the pick).
   if (b.state === 'air') {
+    // The press commits him: Y goes to where the ball comes down, X / A to the man it is thrown to, from up to 4 yd away.
+    const pick = b.pickT?.get(p.id) !== undefined, rec = sim.players[b.intended], at = pick ? b.target : rec;
+    if (at && !p.move && (pick || b.swatT?.get(p.id) !== undefined) && Math.hypot(at.x - p.x, at.z - p.z) < 4) seek(p, at.x, at.z, 1, 0.05);
     if (inp.pressed.X || inp.pressed.A) { b.swatT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
     else if (inp.pressed.Y) { b.pickT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
     return;

@@ -481,8 +481,9 @@ export function runDefenseAI(sim, dt) {
       if (sim.cfg.trickSeen) bite *= 0.35;
       if (sim.t < bite || (runKey && !safety)) {
         const l = sim.toLocal(p.x, p.z);
-        const w = sim.toWorld(Math.max(1.5, l.down - 3), l.lat * 0.9);
-        seek(p, w.x, w.z, 0.6, 0.3);
+        const wide = runKey && sim.t > 0.25 && Math.abs(sim.offPlay.run?.aim?.[1] ?? 0) >= 6; // the line goes sideways: he goes with it
+        const w = wide ? sim.toWorld(Math.max(2, l.down - 1.5), l.lat + Math.sign(sim.offPlay.run.aim[1]) * 4) : sim.toWorld(Math.max(1.5, l.down - 3), l.lat * 0.9);
+        seek(p, w.x, w.z, wide ? 0.85 : 0.6, 0.3);
         continue;
       }
     }
@@ -630,12 +631,17 @@ function zone(sim, p) {
   const home = { down: z.down + (dep === 'over' ? 1.2 : dep === 'under' ? (z.deep ? -0.5 : -1.5) : 0) + (p.task.sink > sim.t ? 2 : 0), lat };
   // Threats in my area. Deep defenders stay over the top of all vertical threats and split the
   // difference between them; underneath defenders mirror the most dangerous one.
+  const flat = /flat/.test(p.task.zone);
   let threat = null, ts = -1e9;
   let deepest = -99, latSum = 0, wSum = 0;
   for (const r of sim.players) {
     if (r.team !== sim.possTeam || (r.task?.type !== 'route' && r.task?.type !== 'catch')) continue;
     const l = sim.toLocal(r.x, r.z);
-    const dd = Math.hypot(l.down - home.down, l.lat - home.lat);
+    let dd = Math.hypot(l.down - home.down, l.lat - home.lat);
+    if (flat && l.down < 7 && l.lat * home.lat > 0 && Math.abs(l.lat) > 3) { // a back or tight end on his way out to the flat: seen while he is still coming, and he outranks the route behind it
+      const go = Math.max(0, sim.toLocal(r.x + r.vx, r.z + r.vz).lat * Math.sign(home.lat) - Math.abs(l.lat)); // yd/s toward the sideline
+      if (go > 1.5 || Math.abs(l.lat) > 8) dd = Math.max(0, dd * 0.5 - 1.5);
+    }
     // Deep zones own their lane all the way to the end line; underneath zones have a radius.
     if (z.deep ? Math.abs(l.lat - home.lat) > z.r * 1.1 || l.down < home.down - z.r : dd > z.r * 1.35) continue;
     if (z.deep) {
@@ -671,13 +677,13 @@ function zone(sim, p) {
       const dd = Math.abs(l.lat - home.lat);
       if (l.down > home.down + 2 && dd < vd) { vd = dd; v = l; }
     }
-    if (v) { tDown = Math.min(v.down - 2.5, home.down + 9); tLat = home.lat + (v.lat - home.lat) * 0.8; }
+    if (v) { tDown = Math.min(v.down - 2.5, home.down + (flat ? 5 : 9)); tLat = home.lat + (v.lat - home.lat) * 0.8; }
   }
   // Backed up to the goal line: the zone shrinks into the end zone (nobody stands past the end line).
   tDown = Math.min(tDown, sim.roomDeep ? sim.roomDeep() : tDown);
   const w = sim.toWorld(tDown, tLat);
   const qb = sim.bySlot(sim.offIdx, 'QB');
-  const d = seek(p, w.x, w.z, z.deep ? (deepest > 12 ? 1 : 0.95) : 0.85, 1.2);
+  const d = seek(p, w.x, w.z, z.deep ? (deepest > 12 ? 1 : 0.95) : threat && Math.hypot(w.x - p.x, w.z - p.z) > 3 ? 1 : 0.85, 1.2);
   if (qb && d < 5) p.face = { x: qb.x, z: qb.z };
 }
 

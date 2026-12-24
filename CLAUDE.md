@@ -68,7 +68,7 @@ catch (`catchType 'spectacular'`) / defensive assist, B switch, LT strafe. Runni
 hold dive, Y hurdle, LB pitch, RB protect, RS ↑ truck, ↓ dead leg (`stopgo`), ←→ juke, rotate spin, LT + RS ↑ effort reach (`c.reachT`),
 LT + RT + A celebrate (the taunt). Blocking: RT effort, RS ↑ impact / ↓ cut block (`userBlockMove`). Defense engaged: A disengage, Y swat
 (`batHands`), RS ↑ bull, ↑◀▶ club, ←→ rip, rotate spin, ↓◀▶ swim, ↓ long arm. Pursuit: A breakdown tackle (`breakdownT`), X dive, RB strip,
-RS ↑ hit stick, ↓ cut stick (`move.low` → tackle style low), other flicks blow up a blocker (`blowUpBlocker`); coverage A chucks. RS
+RS ↑ hit stick (before the throw, in coverage: any flick = switch stick), ↓ cut stick (`move.low` → tackle style low), other flicks blow up a blocker (`blowUpBlocker`); coverage A chucks. RS
 gestures: input/actions.js `FLICKS` (8 directions on release / after 0.09 s, a 120+ deg sweep = spinL / spinR; tests/gestures.test.js).
 Controls screen tabs follow the same list (screens.js `controls`); tests/presnapControls.test.js.
 Keyboard (UPDATE 5.8, the user's layout, input/keyboard.js `DEFAULT_KEYMAP` / `LEFT` / `RIGHT`): arrows = left stick (move), WASD =
@@ -84,6 +84,19 @@ the open man did. passing.js: traffic counts from 2.2 yd, more on long balls (`b
 it is thrown right at takes it (`laneTip`); help over there = more balls played; a receiver has little balance under him right after a covered or long catch (`r.bal`).
 Now: covered man 36% caught at a yard, 57% at 1.5, 77% open; bad lobs picked 16%, bad bombs 14%, open men 2-4%. 21 games: 25 points, 335 yds, 62% cmp.
 Punts: the gunners ran back at their own punter until the kick (their target was the ball); now they leave downfield, the shield gets a clean step at the kick.
+
+### The owner's play test (Dec 24; tests/ownerDec24.test.js)
+- Switch stick (human.js `switchStick`): on defense, in coverage, before the throw, a right-stick flick makes you the coverage teammate nearest that direction (`DIRS`, within
+  60 deg). Within 3.5 yds of the passer, engaged, or once the ball is out the same flick is the hit stick / rush move. After Y or X / A with the ball in the air your man goes to
+  the ball's spot / the receiver by himself from up to 4 yd. A man just switched to keeps doing his job `SWITCH_CARRY` 0.35 s.
+- No button row at the line on ordinary snaps (kicks keep theirs). three.js hides only on `visible === false`: never give it null (the kick arc on the opponent's kickoff).
+- The neck column and collar fall with the body (`neckColumn` in ragPass); a new rigid part that rides on a bone must be moved there too (they were the floating brown sticks).
+- `rebuildPresnap` keeps a defender you walked somewhere (`userMoved`) and the man you control. Versus a CPU offense you have 20 s (9 in a hurry-up) to call a defense, clock running.
+- Scramble drill (offense.js): starts when the route is over or the QB leaves the pocket; short men go up, middle ones run with him, deep ones come back. Flat zones see a back
+  or tight end coming (a flat man 6+ yds open at 2 s: 32% -> 15%). A drop or a ball off a receiver's fingers falls at his feet, so few picks come off them.
+- Draw: handoff at 0.9 s (was 1.1), stuffed 22% -> 7%. Runs aimed 6+ wide: backers flow sideways. Kick meter 0.9 s each way; a lifted field goal loses up to 8% distance.
+- Every foul gets the referee close-up, a clear signal (`signalArm` poses) and a box saying what it means (`FOUL_WHY` in hud.js). Kick nets are dark and up all game; posts and
+  net fade when the camera is behind them (`fadePosts`). No highlight reel at halftime. Replay wipe is black.
 
 ### Tackles touch, hands reach (Dec 24; `node tools/shots/tackle-gap.mjs [plays] --seed n`, `catch-reach.mjs`, `live-film.mjs <event> <out.png>`)
 Drawing only: `closeIn` (players.js) draws a free man closing on the runner in until the two bodies just touch (`airTo`: the air between their 11 capsules last frame,

@@ -16,7 +16,7 @@ export const CROSSBAR = 3.33; // 10 ft
 // ---------- Kick meter (classic three-press) ----------
 // Press 1 starts the power bar rising, press 2 sets power, then the needle falls back; press 3
 // near the accuracy line sets accuracy. Error is how far from the line the third press was.
-export const METER = { riseTime: 0.6, fallSpeed: 2.03, // the owner: 0.6 s up, 0.6 s from the top back to the end (less when power is set early)
+export const METER = { riseTime: 0.9, fallSpeed: 1.35, // the owner (Dec 24: 0.6 s was too fast): 0.9 s up, 0.9 s from the top back to the end (less when power is set early)
   accLine: 0.08, floor: -0.22, top: 1.116, red: 1.084 };
 // The owner's clip: the fixed 100 line (value 1) sits ~9% of the bar below the tip; past it the bar keeps going (still full power,
 // launchKick clamps to 1) to `top`; red = where the bar's red cap starts (hud.js / style.css .km-cap, the last 2.4%) = an overkick.
@@ -284,6 +284,8 @@ export const fgDistance = (yardLine) => Math.ceil(100 - yardLine + 17 - 1e-6);
 /** The owner (Dec 16): the left stick up / down lifts or lowers a field goal (FG_LOFT deg each way at the same leg speed): higher
  *  clears the line and the bar sooner but carries no farther; lower goes a touch shorter and is easier to block. */
 export const FG_LOFT = 7;
+/** Height isn't free: a lifted kick loses up to 8% of its distance (the same leg speed at 40 deg used to carry farther than at 33). */
+const fgSpeed = (R, loft) => Math.sqrt((R * (1 - 0.08 * Math.max(0, loft || 0)) * GRAVITY) / Math.sin(2 * (loft > 0 ? fgAngle(loft) : (KICKS.fg.angle * Math.PI) / 180)));
 export const fgAngle = (loft) => ((KICKS.fg.angle + clamp(loft || 0, -1, 1) * FG_LOFT) * Math.PI) / 180;
 
 export function fgPreview(sim, sx, sz, aim, power = 1, loft = 0) {
@@ -291,7 +293,7 @@ export function fgPreview(sim, sx, sz, aim, power = 1, loft = 0) {
   if (!kicker) return null;
   const kpw = sim.R(kicker, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0);
   const R = KICKS.fg.range(kpw) * power * (1 + 0.15 * sim.sl(kicker.team, 'fgPower'));
-  const v = Math.sqrt((R * GRAVITY) / Math.sin((2 * KICKS.fg.angle * Math.PI) / 180)), theta = fgAngle(loft);
+  const v = fgSpeed(R, loft), theta = fgAngle(loft);
   const plane = (GOAL_X + 10) * sim.dir, az = clamp(aim || 0, -1, 1) * 6, yaw = Math.atan2(az - sz, plane - sx);
   let x = sx, y = 0.5, z = sz, vx = Math.cos(yaw) * v * Math.cos(theta), vz = Math.sin(yaw) * v * Math.cos(theta), vy = v * Math.sin(theta);
   const pts = [[x, y, z]], dt = 1 / 60;
@@ -326,7 +328,7 @@ export function launchKick(sim, kicker, params) {
   const R = (type === 'onside' ? spec.range(kpw) : spec.range(kpw) * power) * (1 + 0.15 * sim.sl(kicker.team, kickKey + 'Power'));
   let theta = (spec.angle * Math.PI) / 180;
   let v = Math.sqrt((R * GRAVITY) / Math.sin(2 * theta));
-  if (type === 'fg') theta = fgAngle(params.loft); // same leg speed, launched higher / lower
+  if (type === 'fg') { theta = fgAngle(params.loft); v = fgSpeed(R, params.loft); }
   // Aim: a point downfield; field goals aim at the posts.
   let ax, az;
   const sx = b.x, sz = b.z;

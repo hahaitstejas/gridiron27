@@ -664,9 +664,6 @@ function careerAhead() {
   return s.state === 'presnap' || s.state === 'live' || s.state === 'post' ? s.watching : true;
 }
 function showHalftimeBoard() {
-  // X5: up to three first-half highlights (touchdowns and takeaways first) before the halftime board; B skips the reel.
-  const hl = (session.highlights || []).filter((h) => h.q <= 2).sort((a, b) => /Touchdown|Interception|Fumble/.test(b.label) - /Touchdown|Interception|Fumble/.test(a.label)).slice(0, 3);
-  if (hl.length && cutsOk() && !session.twoPlayer && speed <= 1) { app = 'replay'; startReplay(true, { items: hl, i: 0, onEnd: () => { app = 'halftime'; hud.hideAll(); hideCalls(); screens.halftimeBoard(session, showHalftime); } }); return; }
   app = 'halftime';
   hud.hideAll();
   hideCalls();
@@ -1223,7 +1220,7 @@ function onSessionEvent(e) {
   else if (e.type === 'reviewDone') hud.banner(e.reversed ? 'REVERSED' : 'CALL STANDS', e.text.replace(/^After review, /, ''), 2.6, e.reversed ? 'score' : 'miss');
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
-  else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
+  else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text, e.foul?.type); if (cutsOk() && !session.twoPlayer) renderer.refShot(3.4); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
   else if (e.type === 'handoff') carrierStat(e);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
@@ -1282,7 +1279,8 @@ function onSessionEvent(e) {
   else if (e.type === 'flag') {
     renderer.showFlag?.(e); flagGestures(e);
     // EK4: a foul you get to accept or decline: cut to the referee giving the signal and pointing at the side that fouled, then the card.
-    if (e.pending && cutsOk() && !session.twoPlayer) { renderer.refShot(3.4); session.penaltyHold = 3.4; }
+    if (e.outcome && e.foul?.type !== 'kickoff_oob') hud.flag(e.outcome.text, e.foul?.type);
+    if (e.outcome && cutsOk() && !session.twoPlayer) { renderer.refShot(3.4); if (e.pending) session.penaltyHold = 3.4; else session.wait = Math.max(session.wait || 0, 3.8); }
   }
   else if (e.type === 'trait') { const p = session?.sim?.players[e.player]; if (p) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait}: ${p.name}`); }
   else if (e.type === 'hardCount') hud.ticker(e.result === 'jump' ? 'Hard count: the defense jumped! Free play' : e.result === 'flinch' ? 'Hard count: your line flinched' : 'Hard count: nobody bit');
@@ -1781,7 +1779,9 @@ function frameBody(now) {
     const showArt = sim && artReleased && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap'
       && session.humanTeam !== null && session.humanTeam !== undefined && ((input.frame.rt || 0) > 0.5 || coachVision) && !SPECIAL_ART.has(sim.offPlay.type);
     // Playing a defender: his own man / zone / rush stays drawn until the ball is out (no RT needed).
-    const art = showArt ? playArt(sim, session.humanTeam) : sim && !session.twoPlayer && !session.watching && !pcOpenNow() && session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
+    // Two players on one screen: the defender's job shows only once the ball is snapped (nothing gives a call away at the line).
+    const art = showArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
+      : session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
     hud.zoneLabels(art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...)
     hud.readout(showArt && session.humanSide === 'offense' ? coverageRead(sim) : null);

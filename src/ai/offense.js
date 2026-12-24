@@ -166,9 +166,9 @@ function qbHandoff(sim, p) {
       return;
     }
   }
-  seek(p, mesh.x, mesh.z, play.run.style === 'draw' ? 0.55 : 0.75, 0.6);
-  if (rb) p.face = play.run.style === 'draw' && sim.t < 0.8 ? { x: p.x + sim.dir * 10, z: p.z } : { x: rb.x, z: rb.z };
-  const minT = play.run.style === 'draw' ? 1.0 : play.run.style === 'jet' ? 0.05 : (play.run.style === 'read' || play.rpo) && human ? 0.62 : play.run.style === 'read' ? 0.42 : 0.35; // a human RPO gets a read-option ride to decide
+  seek(p, mesh.x, mesh.z, play.run.style === 'draw' ? 0.7 : 0.75, 0.6);
+  if (rb) p.face = play.run.style === 'draw' && sim.t < 0.55 ? { x: p.x + sim.dir * 10, z: p.z } : { x: rb.x, z: rb.z };
+  const minT = play.run.style === 'draw' ? 0.7 : play.run.style === 'jet' ? 0.05 : (play.run.style === 'read' || play.rpo) && human ? 0.62 : play.run.style === 'read' ? 0.42 : 0.35; // a human RPO gets a read-option ride to decide
   if (sim.ball.carrier === p.id && sim.ball.state === 'held' && rb && rb.state === 'active' && sim.t > minT && Math.hypot(rb.x - p.x, rb.z - p.z) < 1.3) {
     sim.handedOff = true;
     sim.emit('handoff', { from: p.id, to: rb.id });
@@ -191,7 +191,7 @@ function runPath(sim, p) {
   const aim = sim.toWorld(play.run.aim[0], play.run.aim[1]);
   if (p.task.phase === 'mesh') {
     // Delay slightly so the QB reaches the mesh point (much longer on draws: sell the pass first).
-    if (sim.t < (play.run.style === 'draw' ? 0.6 : play.run.style === 'jet' ? 0 : 0.15)) { stop(p); return; }
+    if (sim.t < (play.run.style === 'draw' ? 0.35 : play.run.style === 'jet' ? 0 : 0.15)) { stop(p); return; }
     const d = seek(p, mesh.x, mesh.z, 0.7, 0.3);
     if (d < 0.6) p.task.phase = 'hole';
   } else {
@@ -632,44 +632,47 @@ function optionBreak(sim, p, t) {
 }
 
 /**
- * Scramble drill: the route is over but the QB still has the ball behind the line and is on the move. Short
- * receivers climb, deep ones come back toward him, everyone drifts the way he's rolling and away from the nearest
- * defender, so there's still someone to throw to (the old behavior: stand still at the end of the route).
+ * Scramble drill: the QB still has the ball and the route is over, or he has left the pocket. Short men turn upfield, middle ones run
+ * with him toward his sideline, deep ones come back to it; with the QB standing still each man slides to the grass away from his cover man.
+ * Each picks a spot and runs to it at speed, then picks again.
  */
 function scrambleDrill(sim, p, qb) {
-  const me = sim.toLocal(p.x, p.z), q = sim.toLocal(qb.x, qb.z);
-  const qv = sim.toLocal(qb.x + qb.vx, qb.z + qb.vz);
-  const vLat = qv.lat - q.lat;
-  let down = me.down < 7 ? me.down + 3 : me.down > 16 ? me.down - 3 : me.down + 0.5;
-  let lat = me.lat + clamp(vLat, -6, 6) * 0.7 + (q.lat - me.lat) * 0.08;
-  // Find grass: away from the closest defender.
-  let near = null, nd = 6;
-  for (const d of sim.players) {
-    if (d.team === p.team || d.state !== 'active') continue;
-    const dd = Math.hypot(d.x - p.x, d.z - p.z);
-    if (dd < nd) { nd = dd; near = d; }
-  }
-  if (near) { const dl = sim.toLocal(near.x, near.z); lat += Math.sign(me.lat - dl.lat || 1) * (6 - nd) * 0.8; down += Math.sign(me.down - dl.down || 1) * (6 - nd) * 0.4; }
-  lat = clamp(lat, -24, 24);
-  const w = sim.toWorld(Math.max(1, down), lat);
+  const t = p.task, me = sim.toLocal(p.x, p.z), q = sim.toLocal(qb.x, qb.z);
   const pm = sim.playmaker; // a human QB's LT + RS flick: everyone breaks toward that side for 3 s
-  if (pm && sim.t - pm.t < 3) { w.x += pm.x * 7; w.z = clamp(w.z + pm.z * 7, -25, 25); }
-  seek(p, w.x, w.z, 0.7, 0.8);
-  p.face = { x: qb.x, z: qb.z };
+  if (pm && sim.t - pm.t < 3) { t.spot = null; seek(p, p.x + pm.x * 7, clamp(p.z + pm.z * 7, -25, 25), 1, 0.8); return; }
+  const vLat = sim.toLocal(qb.x + qb.vx, qb.z + qb.vz).lat - q.lat, roll = Math.abs(vLat) > 2 ? Math.sign(vLat) : Math.abs(q.lat) > 5 ? Math.sign(q.lat) : 0;
+  if (!t.spot || sim.t > t.spotT || t.spotRoll !== roll || Math.hypot(t.spot.x - p.x, t.spot.z - p.z) < 1) {
+    let near = null, nd = 7;
+    for (const d of sim.players) {
+      const dd = d.team === p.team || d.state !== 'active' ? 99 : Math.hypot(d.x - p.x, d.z - p.z);
+      if (dd < nd) { nd = dd; near = d; }
+    }
+    const dl = near && sim.toLocal(near.x, near.z), away = near ? Math.sign(me.lat - dl.lat || -me.lat || 1) : 0;
+    let down = me.down, lat = me.lat;
+    if (!roll) { lat += away * 5; down += me.down < 7 ? 2 : me.down > 16 ? -4 : near && dl.down > me.down ? -2 : 1; }
+    else if (me.down < 6 && Math.abs(me.lat - q.lat) < 14) { down += 11; lat += roll * 4; }
+    else if (me.down > 17) { down -= 7; lat += roll * 5; }
+    else { lat += roll * 9; down += near && dl.down > me.down ? -2 : 2; }
+    if (Math.abs(lat) > 24.5) { lat = Math.sign(lat) * 24.5; down += me.down > 12 ? -5 : 4; } // out of room: up or back along the sideline
+    t.spot = sim.toWorld(Math.max(2, down), lat); t.spotT = sim.t + 1.3; t.spotRoll = roll;
+    t.spot.x = clamp(t.spot.x, -58.5, 58.5);
+  }
+  seek(p, t.spot.x, t.spot.z, 0.95, 0.4);
 }
 
-/** Is the QB still holding the ball and moving around (out of the pocket or sliding) with the pass not thrown? */
+/** Is the QB still holding the ball behind the line, looking to throw? */
 function qbExtending(sim, qb) {
   if (!qb || sim.passThrown || sim.ball.state !== 'held' || sim.ball.carrier !== qb.id) return false;
   if (sim.toLocal(qb.x, qb.z).down > 0) return false; // he's past the line: a runner now
-  return qb.task?.phase === 'scramble' || Math.hypot(qb.vx, qb.vz) > 2.2;
+  return true;
 }
 
 function route(sim, p) {
   const t = p.task;
   // Route run (or sitting in a void) while the QB extends the play: keep working to get open.
-  const qbX = (t.settled || t.done) ? sim.bySlot(sim.offIdx, 'QB') : null;
-  if (qbX && (t.done || t.drill || sim.t - (t.settledT ?? sim.t) > 0.8) && qbExtending(sim, qbX)) { t.drill = true; scrambleDrill(sim, p, qbX); return; }
+  const qbX = sim.bySlot(sim.offIdx, 'QB'), moving = qbX && Math.hypot(qbX.vx, qbX.vz) > 2.2;
+  const broke = moving && !sim.offPlay.boot && sim.t > 1.8 && Math.abs(sim.toLocal(qbX.x, qbX.z).lat) > 5; // he has left the pocket: the drawn route is off
+  if (qbX && (t.done || t.drill || broke || sim.t - (t.settledT ?? sim.t) > (moving ? 0.6 : 2)) && qbExtending(sim, qbX)) { t.drill = true; scrambleDrill(sim, p, qbX); return; }
   if (t.done) { stop(p); return; }
   if (t.settled) {
     // Sit in the void and face the QB, sliding away from the closest defender.

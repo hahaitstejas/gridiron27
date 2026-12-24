@@ -417,7 +417,7 @@ function resolveCatch(sim, reach, late = false) {
       pInt += (0.5 + sim.R(d, 'catching') * 0.004 - pInt) * clean;
       pInt = Math.min(0.9, pInt * (1 + 0.7 * sim.sl(d.team, 'interceptions')));
       if (b.late) pInt *= 1.5;
-      if (b.tipped) pInt *= 0.4;
+      if (b.tipped) pInt *= b.offHands ? 0.15 : 0.4;
       if (b.place) pInt *= 0.6;
       if (recDist < 0.8) pInt *= 0.7;
       if (userPick) pInt = Math.min(0.92, pInt + 0.22 + sim.R(d, 'catching') * 0.002);
@@ -462,7 +462,7 @@ function resolveCatch(sim, reach, late = false) {
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down') continue;
     const dd = Math.hypot(d.x - r.x, d.z - r.z);
-    if (dd < 2.2) contest += (2.2 - dd) * 0.27 * (sim.R(d, 'coverage') / 80) * (sees(sim, d) ? 1 : 0.55) * (1 + 0.35 * inFront(b, d, r)) * (1 + 0.12 * taller(b, d, r));
+    if (dd < 2.2) contest += (2.2 - dd) * 0.3 * (sim.R(d, 'coverage') / 80) * (sees(sim, d) ? 1 : 0.55) * (1 + 0.35 * inFront(b, d, r)) * (1 + 0.12 * taller(b, d, r));
   }
   // A long ball gives them all time to get there, and two men on him leave no window at all.
   const long = clamp(((b.flew || 0) - 12) / 22, 0, 1), on = sim.players.filter((d) => d.team !== sim.possTeam && d.state !== 'down' && Math.hypot(d.x - r.x, d.z - r.z) < 2).length;
@@ -477,7 +477,7 @@ function resolveCatch(sim, reach, late = false) {
   if (sim.offPlay.screen && r === sim.bySlot(sim.possTeam, sim.offPlay.screen.target)) contest *= 0.45;
   const sure = has(r, 'sureHands') ? contest * 0.4 : 0; // Sure Hands: traffic matters much less
   contest -= sure;
-  const clean = 0.76 + sim.R(r, 'catching') * 0.0022 + 0.12 * sim.sl(r.team, 'catching'); // hands alone: the rest of the way to 1 is a drop
+  const clean = 0.82 + sim.R(r, 'catching') * 0.0018 + 0.12 * sim.sl(r.team, 'catching'); // hands alone: the rest of the way to 1 is a drop
   // The throw made it hard: off its spot, a stretch, a rocket from close in.
   let pCatch = clean - contest - Math.min(0.45, (b.off || 0) * 0.18) - clamp((rc.d - 0.8) * 0.15, 0, 0.15);
   if (b.kind === 'bullet' && b.T < 0.45) pCatch -= 0.05;
@@ -615,11 +615,11 @@ function deflect(sim, p, how = 'knock') {
   const b = sim.ball, rng = sim.rng, a = rng.gauss(0, 1), c = Math.min(2, Math.abs(rng.gauss(0, 1))), u = rng.range(0, 1), v = Math.hypot(b.vx, b.vz) || 1;
   // Which side: away from the man who hit it (GF4), a coin flip when he is square behind the ball.
   const cross = b.vx * (b.z - p.z) - b.vz * (b.x - p.x), side = Math.abs(cross) > v * 0.12 ? Math.sign(cross) : Math.sign(a) || 1;
-  const [turn, sp, vy] = how === 'knock' ? (u > 0.65 ? [0.9 + 0.35 * c, 2 + c, 3 + 2 * (u - 0.65)] : [0.9 + 0.35 * c, 5.5 + 1.6 * c, -1.6 + 3 * u]) : how === 'tip' ? [0.2 + 0.2 * c, v * 0.42, 1.8 + 1.6 * u]
-    : how === 'bat' ? [1.2 + 0.6 * c, 1.2 + c, 3.4 + 1.4 * u] : [0.6 + 0.5 * c, 1.6 + 0.8 * c, 2.6 + 1.2 * u];
+  const [turn, sp, vy] = how === 'knock' ? (u > 0.65 ? [0.9 + 0.35 * c, 2 + c, 3 + 2 * (u - 0.65)] : [0.9 + 0.35 * c, 5.5 + 1.6 * c, -1.6 + 3 * u]) : how === 'tip' ? [0.2 + 0.2 * c, v * 0.42, 0.3 + 1.1 * u]
+    : how === 'bat' ? [1.2 + 0.6 * c, 1.2 + c, 3.4 + 1.4 * u] : [0.6 + 0.5 * c, 1.6 + 0.8 * c, 0.6 + u * u * 2.2]; // off a receiver's own hands it mostly falls at his feet: a pick off a drop is rare
   const dir = Math.atan2(b.vz, b.vx) + side * turn;
   b.vx = Math.cos(dir) * sp; b.vz = Math.sin(dir) * sp; b.vy = vy;
-  b.tipped = true;
+  b.tipped = true; b.offHands = p.team === sim.possTeam;
   b.wobble = -1; // render only: a tipped / dropped ball tumbles end over end (the replay keeps wobble)
   b.resolved = true;
   if (p.team !== sim.possTeam) sim.stats.pdBy = p.id; // a pass defended (stats, ability goals)

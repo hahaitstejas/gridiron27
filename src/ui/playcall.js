@@ -93,7 +93,7 @@ export class PlayCallScreen {
     if (off && !keep) {
       const fg = fgDistance(m.yardLine);
       const ids = m.phase === 'try' ? ['st_fg']
-        : ['st_punt', ...(fg <= 66 ? ['st_fg'] : []), 'st_fake_punt', 'st_fake_punt_pass', ...(fg <= 55 ? ['st_fake_fg'] : []), 'st_kneel', 'st_spike'];
+        : ['st_punt', 'st_fg', 'st_fake_punt', 'st_fake_punt_pass', ...(fg <= 55 ? ['st_fake_fg'] : []), 'st_kneel', 'st_spike'];
       tabs.push(kinds(m.phase === 'try' ? 'Extra Point' : 'Special Teams', 'All', () => ids.map(getOffPlay), { special: true }));
     }
     return tabs;

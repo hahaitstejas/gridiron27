@@ -1229,11 +1229,9 @@ export class PlayerRenderer {
       P.capC.setMatrixAt(i, ZERO); P.capB.setMatrixAt(i, ZERO); P.headset.setMatrixAt(i, ZERO);
       if (this.human) { const o = bindOrigin(BONE.chest, w, this._nv ||= new THREE.Vector3()); P.traps.setMatrixAt(i, cl(pel).multiply(trans(-o.x, -o.y, -o.z)));
         // The neck: one smooth column from the shoulders up into the helmet, wherever the head is turned.
-        const lo = this._nLo ||= new THREE.Vector3(), up = this._nUp ||= new THREE.Vector3(), sx = this._nX ||= new THREE.Vector3(), sz = this._nZ ||= new THREE.Vector3();
-        lo.set(0, 1.79 - o.y, 0.035 - o.z).applyMatrix4(pel); up.set(0, 0.05, 0.005).applyMatrix4(head).sub(lo);
-        sx.setFromMatrixColumn(pel, 0).normalize(); sz.crossVectors(sx, up).normalize(); sx.crossVectors(up, sz).normalize();
-        const nk = 0.07 + 0.012 * Math.min(1, p.bulk || 0);
-        P.neck.setMatrixAt(i, cl(ZERO).makeBasis(sx.multiplyScalar(nk), lo.clone().set(up.x, up.y, up.z), sz.multiplyScalar(nk * 1.05)).setPosition(lo.x + up.x / 2, lo.y + up.y / 2, lo.z + up.z / 2)); } else { P.traps.setMatrixAt(i, ZERO); P.neck.setMatrixAt(i, ZERO); }
+        const lo = (this._nLo ||= [])[i] ||= new THREE.Vector3(), hi = (this._nHi ||= [])[i] ||= new THREE.Vector3();
+        lo.set(0, 1.79 - o.y, 0.035 - o.z).applyMatrix4(pel); hi.set(0, 0.05, 0.005).applyMatrix4(head);
+        this.neckColumn(i, lo, hi, pel, p.bulk); } else { P.traps.setMatrixAt(i, ZERO); P.neck.setMatrixAt(i, ZERO); }
       // The whole helmet assembly (shell, mask, chin strap, decals, visor) a touch smaller and sitting a little lower and
       // further forward on the skull: a real helmet is ~10 in wide on ~23 in of shoulder pads, not a bobblehead.
       hgS.copy(hg).multiply(trans(0, -0.01, 0.0)).multiply(scaleM(HELM_K, HELM_K, HELM_K));
@@ -1463,6 +1461,8 @@ export class PlayerRenderer {
     const P = this.parts, tm = (this._rtm ||= new THREE.Matrix4());
     const fix = (part, idx, b) => { if (!part) return; part.getMatrixAt(idx, tm); part.setMatrixAt(idx, tm.premultiply(D[b])); };
     for (const k of ['helmet', 'face', 'visor', 'mask', 'chin']) fix(P[k], i, BONE.head);
+    fix(P.traps, i, BONE.chest); // the neck: from where the shoulders are now to where the head is now
+    if (this._nLo?.[i]) this.neckColumn(i, this._nLo[i].applyMatrix4(D[BONE.chest]), this._nHi[i].applyMatrix4(D[BONE.head]), M[BONE.chest], p.bulk);
     fix(P.decal, i * 2, BONE.head); fix(P.decal, i * 2 + 1, BONE.head);
     fix(P.towel, i, BONE.hips); fix(P.shoe, i, BONE.footR); fix(P.shoeL, i, BONE.footL);
     for (let s = 0; s < 2; s++) {
@@ -1473,6 +1473,14 @@ export class PlayerRenderer {
     if (this.hands[i]) this.handPos[i]?.copy(this.hands[i][1]);
     { const at = this.drawnAt?.[i], h = M[BONE.hips].elements, c = M[BONE.chest].elements; if (at) at.lie = [(h[12] + c[12]) / 2, (h[14] + c[14]) / 2]; }
     save(M);
+  }
+
+  /** The neck of player i: a column from `lo` (between the shoulders) to `hi` (in the helmet), its sides along the chest's x. */
+  neckColumn(i, lo, hi, chest, bulk) {
+    const up = this._nUp ||= new THREE.Vector3(), sx = this._nX ||= new THREE.Vector3(), sz = this._nZ ||= new THREE.Vector3();
+    up.subVectors(hi, lo); sx.setFromMatrixColumn(chest, 0).normalize(); sz.crossVectors(sx, up).normalize(); sx.crossVectors(up, sz).normalize();
+    const nk = 0.07 + 0.012 * Math.min(1, bulk || 0);
+    this.parts.neck.setMatrixAt(i, (this._nM ||= new THREE.Matrix4()).makeBasis(sx.multiplyScalar(nk), up, sz.multiplyScalar(nk * 1.05)).setPosition(lo.x + up.x / 2, lo.y + up.y / 2, lo.z + up.z / 2));
   }
 
   /** How player i lies as he starts to get up: where his hips are, each joint's bend, and how far he is turned from the way the get-up pose lies. */
@@ -3726,44 +3734,47 @@ function computePose(p, time, sim) {
       // Throwing the flag.
       runLegs(Math.min(0.6, run)); pose.arms[1].pitch = 2.6 - Math.min(1, t / 0.3) * 1.2; pose.arms[1].elbow = 0.3;
       break;
-    case 'sig_holding':
-      pose.lean = 0; pose.arms[0].pitch = pose.arms[1].pitch = 1.3; pose.arms[0].elbow = 0.9; pose.arms[1].elbow = 0.5;
-      pose.arms[0].out = -0.45; pose.arms[1].out = -0.2; // one hand grips the other wrist
+    // The foul signals: `signalArm(pose, side, pitch, out, elbow, twist)`; twist -1.4 lays the forearm across the body.
+    case 'sig_holding': // the right fist up in front of the chest, the left hand gripping that wrist and tugging it down
+      pose.lean = 0; signalArm(pose, 0, 0.75 + Math.max(0, Math.sin(t * 5)) * -0.15, 0.05, 2.0, 0); signalArm(pose, 1, 0.95, -0.05, 1.45, -1.35);
       break;
-    case 'sig_offside':
-      pose.lean = 0; pose.arms[0].pitch = pose.arms[1].pitch = 0.25; pose.arms[0].elbow = pose.arms[1].elbow = 1.7; pose.arms[0].out = pose.arms[1].out = 0.75; // hands on hips
+    case 'sig_offside': // hands on hips, elbows wide
+      pose.lean = 0; signalArm(pose, 0, -0.35, 0.8, 1.55, -1.25); signalArm(pose, 1, -0.35, 0.8, 1.55, -1.25);
       break;
-    case 'sig_pi':
-      pose.lean = 0.05; pose.arms[0].pitch = pose.arms[1].pitch = 1.55 + Math.sin(t * 6) * 0.1; pose.arms[0].elbow = pose.arms[1].elbow = 0.1; pose.arms[0].out = pose.arms[1].out = -0.05; // push
-      break;
-    case 'sig_false_start': {
-      const w = Math.sin(t * 10);
-      pose.lean = 0; pose.arms[0].pitch = 1.3 + w * 0.3; pose.arms[1].pitch = 1.3 - w * 0.3; pose.arms[0].elbow = pose.arms[1].elbow = 1.6; pose.arms[0].out = pose.arms[1].out = -0.2; // rolling forearms
+    case 'sig_pi': { // both open hands pushed away from the chest, again and again
+      const w = 0.5 + 0.5 * Math.sin(t * 6);
+      pose.lean = 0.05; for (const k of [0, 1]) signalArm(pose, k, 0.8 + 0.7 * w, 0.12, 1.7 - 1.6 * w, 0);
       break;
     }
-    case 'sig_personal':
-      pose.lean = 0; pose.arms[0].pitch = 0.9; pose.arms[0].elbow = 1.6; pose.arms[1].pitch = 2.9; pose.arms[1].elbow = 1.4; pose.arms[1].out = 0.3; // chop at the wrist overhead
+    case 'sig_false_start': { // forearms level in front of the chest, rolling round each other
+      pose.lean = 0; signalArm(pose, 0, 0.95 + Math.sin(t * 9) * 0.3, 0.2, 1.5, -1.45); signalArm(pose, 1, 0.95 - Math.sin(t * 9) * 0.3, 0.2, 1.5, -1.45);
       break;
-    case 'sig_formation':
-      // Forearms folded across the chest.
-      pose.lean = 0; pose.arms[0].pitch = pose.arms[1].pitch = 1.2; pose.arms[0].elbow = pose.arms[1].elbow = 1.9; pose.arms[0].out = pose.arms[1].out = -0.55;
+    }
+    case 'sig_personal': { // one wrist chopped on the other above the head
+      const w = Math.max(0, Math.sin(t * 6));
+      pose.lean = 0; signalArm(pose, 0, 2.55, 0.35, 1.2, -1.2); signalArm(pose, 1, 2.95 - 0.3 * w, 0.5, 0.75 + 0.35 * w, -1.2);
       break;
-    case 'sig_motion':
-      // One flat hand sweeping sideways at shoulder height.
-      pose.lean = 0; pose.arms[1].pitch = 1.5; pose.arms[1].elbow = 0.1; pose.arms[1].out = 0.2 + Math.sin(t * 5) * 0.6;
+    }
+    case 'sig_formation': // arms folded, forearms stacked level
+      pose.lean = 0; signalArm(pose, 0, 0.7, 0.25, 1.6, -1.45); signalArm(pose, 1, 1.0, 0.2, 1.6, -1.45);
       break;
-    case 'sig_contact':
-      // One open hand pushed forward, the other at the side.
-      pose.lean = 0.05; pose.arms[1].pitch = 1.5 + Math.sin(t * 7) * 0.08; pose.arms[1].elbow = 0.2 + Math.max(0, Math.sin(t * 7)) * 0.4; pose.arms[1].out = 0;
+    case 'sig_motion': // one flat hand sweeping sideways at shoulder height
+      pose.lean = 0; signalArm(pose, 1, 1.5, 0.35 + Math.sin(t * 5) * 0.8, 0.05, 0); signalArm(pose, 0, 0, 0.12, 0.1, 0);
       break;
-    case 'sig_grounding':
-      // Both palms pushed down and out, toward the ground.
-      pose.lean = 0.1; pose.arms[0].pitch = pose.arms[1].pitch = 0.7 + Math.sin(t * 6) * 0.15; pose.arms[0].elbow = pose.arms[1].elbow = 0.2; pose.arms[0].out = pose.arms[1].out = 0.35;
+    case 'sig_contact': { // one open hand pushed forward, the other at the side
+      const w = 0.5 + 0.5 * Math.sin(t * 6);
+      pose.lean = 0.05; signalArm(pose, 1, 0.8 + 0.7 * w, 0.1, 1.7 - 1.6 * w, 0); signalArm(pose, 0, 0, 0.12, 0.1, 0);
       break;
-    case 'sig_kicker':
-      // Personal-foul chop, then a kicking swing of the arm.
-      pose.lean = 0; pose.arms[0].pitch = 0.9; pose.arms[0].elbow = 1.6;
-      pose.arms[1].pitch = (t % 2) < 1 ? 2.9 : 0.4 + Math.sin(t * 7) * 0.9; pose.arms[1].elbow = (t % 2) < 1 ? 1.4 : 0.1; pose.arms[1].out = 0.25;
+    }
+    case 'sig_grounding': { // both arms held out low, swept across the body from side to side
+      const w = Math.sin(t * 4) * 0.7;
+      pose.lean = 0.08; signalArm(pose, 0, 0.95, w, 0.1, 0); signalArm(pose, 1, 0.95, -w, 0.1, 0);
+      break;
+    }
+    case 'sig_kicker': // the personal-foul chop, then a hand swung down at the lifted leg
+      pose.lean = 0;
+      if (t % 2.4 < 1.2) { signalArm(pose, 0, 2.55, 0.35, 1.2, -1.2); signalArm(pose, 1, 2.95 - 0.3 * Math.max(0, Math.sin(t * 6)), 0.5, 0.9, -1.2); }
+      else { const w = Math.max(0, Math.sin(t * 6)); signalArm(pose, 0, 0.3, 0.5, 0.3, 0); signalArm(pose, 1, 0.5 + 0.2 * w, 0, 0.3, 0); pose.legs[1].hip = 0.35 + 0.65 * w; pose.legs[1].knee = 0.15; }
       break;
     case 'callplay': {
       // The quarterback calling the play to the huddle: upright, leaning in a little, one hand working with the call (a chop,
@@ -4390,6 +4401,9 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
 const STACK_ANIMS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip']);
 const STACK_R = [0.12, 0.13, 0.12]; // hips, chest, head: how thick a body is there, for stacking (stackLift)
+/** One arm of a referee's signal (0 = right, 1 = left). */
+function signalArm(pose, k, pitch, out, elbow, twist) { Object.assign(pose.arms[k], { pitch, out, elbow, twist }); }
+
 const RIDERS = [[BONE.spine, BONE.hips, BONE.chest], [BONE.neck, BONE.chest, BONE.head], [BONE.clavL, BONE.chest], [BONE.clavR, BONE.chest],
   [BONE.handL, BONE.elL], [BONE.handR, BONE.elR], [BONE.toeL, BONE.footL], [BONE.toeR, BONE.footR]];
 // Wrists by animation: [cock toward the forearm's front, palm turn] in radians (stiff arm / block: fingers up, palm out).

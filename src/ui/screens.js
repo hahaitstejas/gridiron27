@@ -890,7 +890,7 @@ export class Screens {
       ]],
       ['Defense pursuit & coverage', [
         ['Sprint', 'RT'], ['Strafe', 'LT'], ['Defensive assist', 'LB'], ['Strip ball', 'RB'], ['Dive tackle', 'X'], ['Switch player', 'B'],
-        ['Breakdown tackle', 'A'], ['Hit stick', 'RS ↑'], ['Cut stick', 'RS ↓'], ['Blow up blocker', 'RS ←/→'],
+        ['Breakdown tackle', 'A'], ['Hit stick', 'RS ↑'], ['Switch stick (in coverage, before the throw)', 'RS + direction'], ['Cut stick', 'RS ↓'], ['Blow up blocker', 'RS ←/→'],
         ['Coverage: swat / attempt interception', 'Y'], ['Coverage: press / chuck receiver', 'A + Left stick'],
       ]],
       ['Kicking & returns', [

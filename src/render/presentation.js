@@ -316,7 +316,7 @@ export class Presentation {
       this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0, def: e.foul?.team !== session.match.possession && e.outcome.accepted !== false && !e.outcome.offsetting };
       if (e.foul?.team !== undefined && !session.fast) this.penReact = { team: e.foul.team, t: 0 };
       // N14: the referee and the three officials nearest the spot meet there for a beat before he announces it.
-      if (e.pending && !session.fast) { this.announce.pend = true; this.announce.side = -session.match.dirOf(e.foul?.team ?? 0); } // EK4
+      if (session.humanTeams?.length && !session.twoPlayer && !session.fast) { this.announce.pend = true; this.announce.side = -session.match.dirOf(e.foul?.team ?? 0); } // EK4
       else if (!session.fast && this.refsPlaced) {
         const ids = this.refs.map((r, k) => ({ k, d: Math.hypot(r.x - ball.x, r.z - ball.z) })).filter((o) => o.k > 0).sort((a, b) => a.d - b.d).slice(0, 3).map((o) => o.k);
         this.announce.hud = { x: ball.x, z: ball.z, ids: [0, ...ids] };
@@ -1382,7 +1382,7 @@ export class Presentation {
         if (!an.placed) { an.placed = true; r.x = r.px = tx; r.z = r.pz = tz; r.facing = r.pfacing = f; }
         face = { x: tx + Math.cos(f) * 5, z: tz + Math.sin(f) * 5 };
         if (an.t < 1.7) { r.sig = an.sig; r.sigT = 0.2; r.sigFace = f; } else { r.sig = 'sig_side'; r.sigT = 0.2; r.sigFace = f; }
-        if (session.state !== 'penalty' && an.t > 0.5) this.announce = null;
+        if (session.state !== 'penalty' && an.t > 3.4) this.announce = null;
       } else if (this.announce && i === 0 && this.announce.t < HUDDLE_T + 4) {
         // Referee announces the penalty from the middle of the field, facing the offense's backfield (camera).
         tx = losX - dir * 6; tz = ballZ;

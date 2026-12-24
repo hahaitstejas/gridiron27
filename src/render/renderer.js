@@ -705,7 +705,7 @@ export class GameRenderer {
     const players = this.players;
     this._lastSim = sim;
     // BE3 / BE7: kick nets up for field goals / PATs; the home fans' card stunt while a kickoff waits on the tee.
-    const kk = sim.kick; this.stadium.setNet?.(kk?.type === 'fg'); // up through the whole kick; down for the next snap
+    const kk = sim.kick; this.stadium.fadePosts(this.rig.camera.position.x);
     if (kk?.type === 'fg' && kk.netHit && this._netKick !== kk) { this._netKick = kk; this.stadium.netHit?.(sim.dir, kk.netHit.y, kk.netHit.z); } this.stadium.setCards?.(kk?.type === 'kickoff' && !kk.launched && !session?.fast);
     this.ball.visible = true;
     this._fbP ||= new THREE.Vector3();
@@ -1054,8 +1054,8 @@ export class GameRenderer {
         else {
           const fx = Math.cos(r.facing), fz = Math.sin(r.facing);
           this.rig.setFov(30 - k * 4);
-          cam.position.set(r.x + fx * (6.2 - k * 0.8) + fz * 1.2, 1.85, r.z + fz * (6.2 - k * 0.8) - fx * 1.2);
-          cam.lookAt(r.x, 1.45, r.z);
+          cam.position.set(r.x + fx * (5 - k * 0.6) + fz * 1, 1.8, r.z + fz * (5 - k * 0.6) - fx * 1);
+          cam.lookAt(r.x, 1.35, r.z);
         }
       } else if (this.boardKind === 'face' || this.boardKind === 'bench') {
         let x, z, ty = 1.6;

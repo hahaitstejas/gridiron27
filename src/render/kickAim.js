@@ -79,8 +79,8 @@ export class KickAim {
     const type = sim?.offPlay?.type;
     const fgLook = type === 'fg' || sim?.offPlay?.fake === 'fg';
     // Only while the kick is still to come: a fake or a blown snap never kicks, and its arc hung there, backwards, over the next kickoff.
-    const aiming = !!sim && sim.meter && sim.kickLook && (sim.state === 'presnap' || (sim.state === 'live' && !!sim.kick && !sim.kick.launched));
-    const zoneOn = !!sim && type === 'kickoff' && sim.offPlay.kick !== 'onside' && (sim.humanTeams?.length || sim.humanTeam != null)
+    const aiming = !!sim && !!sim.meter && !!sim.kickLook && (sim.state === 'presnap' || (sim.state === 'live' && !!sim.kick && !sim.kick.launched));
+    const zoneOn = !!sim && type === 'kickoff' && sim.offPlay.kick !== 'onside' && (!!sim.humanTeams?.length || sim.humanTeam != null)
       && sim.state !== 'dead' && sim.state !== 'finished' && (!sim.kick?.launched || sim.ball.state === 'kick');
     this.group.visible = aiming || zoneOn;
     if (!this.group.visible) return;

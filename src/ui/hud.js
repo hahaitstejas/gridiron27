@@ -156,6 +156,19 @@ const spotText = (sim) => {
 const lastName = (p) => (p.name || '').split(' ').filter((w) => !/^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(w)).pop() || '';
 const ordinal = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th'}`;
 
+/** What a foul means, in plain words (the announcement box, while the referee gives the signal). */
+const FOUL_WHY = {
+  false_start: 'A man on offense moved before the snap.', delay_of_game: 'The play clock ran out before the snap.',
+  offsides: 'A defender was across the line before the snap.', offsides_live: 'A defender was across the line at the snap.',
+  holding_off: 'A blocker grabbed and held a defender.', holding_def: 'A defender grabbed a receiver who did not have the ball.',
+  dpi: 'A defender hit or held the receiver before the ball got there.', opi: 'The receiver pushed the defender away to get open.',
+  roughing: 'The quarterback was hit after the ball was gone.', facemask_def: 'The tackler grabbed the face mask.', facemask_off: 'The runner grabbed a face mask.',
+  horse_collar: 'The runner was pulled down by the back of his collar.', grounding: 'The quarterback threw it away with no receiver near to escape a sack.',
+  illegal_formation: 'The offense was not lined up right.', illegal_motion: 'A man was moving the wrong way at the snap.',
+  illegal_contact: 'A defender hit a receiver more than 5 yards past the line.', unr_def: 'A late hit after the play was over.', unr_off: 'A late hit after the play was over.',
+  running_into_kicker: 'A rusher bumped the kicker.', roughing_kicker: 'A rusher hit the kicker hard.', ibb: 'A blocker pushed a man in the back.', fc_interference: 'The returner was not given room to make the fair catch.',
+};
+
 export class Hud {
   constructor(root) {
     this.root = root;
@@ -167,7 +180,7 @@ export class Hud {
       <div id="icons"></div>
       <div id="tags"><div class="tag me"></div><div class="tag other"></div></div>
       <div id="banner" class="hidden"><div class="big"></div><div class="small"></div></div>
-      <div id="intro" class="hidden"></div><div id="halfcard" class="hidden"></div><div id="pbp" class="hidden"><span class="pb-tag"></span><span class="pb-text"></span></div><div id="flagbox" class="hidden"><div class="fb-head"><span class="fb-chip">FLAG</span><span class="fb-ref">REFEREE ANNOUNCEMENT</span></div><div class="fb-foul"></div><div class="flagtext"></div></div>
+      <div id="intro" class="hidden"></div><div id="halfcard" class="hidden"></div><div id="pbp" class="hidden"><span class="pb-tag"></span><span class="pb-text"></span></div><div id="flagbox" class="hidden"><div class="fb-head"><span class="fb-chip">FLAG</span><span class="fb-ref">REFEREE ANNOUNCEMENT</span></div><div class="fb-foul"></div><div class="flagtext"></div><div class="fb-why"></div></div>
       <div id="ticker"></div><div id="pill" class="hidden"></div><div id="kickchip" class="hidden"></div>
       <div id="callout"></div>
       <div id="statcard" class="hidden"></div><div id="spotlight" class="hidden"></div><div id="drivecard" class="hidden"></div>
@@ -463,17 +476,18 @@ export class Hud {
     this.bannerT = secs;
   }
 
-  flag(text) {
+  flag(text, type = null) {
     // "Holding, offense, #72. 10 yard penalty, repeat 3rd down" → foul name / who + enforcement, read out like the referee.
     const f = this.$('flagbox');
     const [first, ...rest] = text.split('. ');
     const [foul, ...who] = first.split(', ');
     f.querySelector('.fb-foul').textContent = foul;
     f.querySelector('.flagtext').textContent = [who.join(' '), rest.join('. ')].filter(Boolean).join(' · ');
+    f.querySelector('.fb-why').textContent = FOUL_WHY[type] || '';
     f.classList.toggle('declined', /declined/.test(text));
     f.classList.remove('hidden');
     f.style.animation = 'none'; void f.offsetWidth; f.style.animation = '';
-    this.flagT = 4.2;
+    this.flagT = type ? 6 : 4.2;
   }
 
   placeTag(el, p, renderer, session) {
@@ -830,13 +844,12 @@ export class Hud {
       const me = sim.players[sim.lockId];
       h = `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.slot}) &nbsp; the CPU calls and snaps &nbsp; <b class="btn view">View</b> Timeout`;
     } else if (pre && session.humanSide === 'offense') {
-      const two = session.twoPlayer; // 2 players on one screen: nothing here may tell the defense run / pass / fake
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
       else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; Left stick: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀▶' : `landing spot${spotText(sim)}`}${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; D-pad ▲▼ punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
-        : `<b class="btn A">A</b> Snap &nbsp; <b class="btn B">B</b> Switch player &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Hot route &nbsp; ${(sim.offPlay.type === 'pass' || two) && session.match.phase === 'scrimmage' ? `<b class="btn LT">LT</b> Protection${two ? '' : protTag(sim.offPlay)} &nbsp; ` : ''}${session.hardCounted || session.match.phase !== 'scrimmage' ? '' : '<b class="btn RB">RB</b> Fake snap &nbsp; '}<b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}<b class="btn view">View</b> Timeout`;
-    } else if (pre && session.humanSide === 'defense') h = `${fgTag(session, sim)}<b class="btn B">B</b> Switch player &nbsp; ${sim.kickLook ? '' : `<b class="btn A">A</b> Hot route &nbsp; <b class="btn X">X</b> Audible &nbsp; <b class="btn Y">Y</b> Coverage &nbsp; <b class="btn LT">LT</b> Global &nbsp; <b class="btn RB">RB</b> Keys &nbsp; <b class="btn LB">LB</b> Adjust &nbsp; ${session.twoPlayer ? '' : '<b class="btn RT">RT</b> Play art &nbsp; '}`}${retTag(sim)}${sim.kickLook && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout${session.twoPlayer ? '' : coverageTag(session.defAdj)}`;
+        : ''; // no button row at the line (the owner): H and Settings show the controls
+    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${retTag(sim)}${sim.kickLook && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
     else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
     else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
@@ -1259,18 +1272,6 @@ export class Hud {
 }
 
 /** Small note of the defense's current coverage call, e.g. " · Press, inside". */
-function protTag(play) {
-  const k = play.prot || play.protKey;
-  return k ? ` <small>(${{ left: 'slide left', right: 'slide right', max: 'max', out: 'all out' }[k]})</small>` : '';
-}
-
-function coverageTag(adj) {
-  if (!adj) return '';
-  const parts = [adj.cover === 'press' ? 'Press' : adj.cover === 'off' ? 'Off' : '', adj.shade === 'in' ? 'inside' : adj.shade === 'out' ? 'outside' : '', adj.disguise ? 'disguised' : '',
-    adj.depth === 'over' ? 'over the top' : adj.depth === 'under' ? 'underneath' : '', adj.aggr || '', adj.expect === 'house' ? 'bringing the house' : adj.expect ? `expecting ${adj.expect === 'short' ? 'short passes' : 'a ' + adj.expect}` : '', adj.front ? `${adj.front} line` : '', adj.show === 'blitz' ? 'showing blitz' : adj.show === 'crowd' ? 'crowding the line' : ''].filter(Boolean);
-  return parts.length ? ` &nbsp; <small>${parts.join(', ')}</small>` : '';
-}
-
 /** Wind for the kicker: speed and an arrow as seen from the camera. */
 /** "53-yard attempt" before a field goal (whole yards, rounded up). */
 /** Receiving a kickoff / punt: the return call buttons and what's called now. */

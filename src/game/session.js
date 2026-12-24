@@ -37,6 +37,7 @@ import { traitsOf, goalProgress } from '../data/traits.js';
  */
 /** 2 players: how long the defense gets to call its play once the offense has picked (UPDATE 5.8). */
 export const DEF_CALL_T = 15;
+const DEF_HURRY_T = 9; // ...and against a hurry-up
 /** The offense's personnel as the defense sees it: backs / tight ends / receivers on the field ("11" = 1 RB, 1 TE). */
 export function personnelOf(play) {
   if (!play) return null;
@@ -919,9 +920,19 @@ export class GameSession {
   }
 
   rebuildPresnap() {
-    const t = this.presnapT, l = this.lineupT;
+    const t = this.presnapT, l = this.lineupT, was = this.sim;
     this.startPresnap();
     this.presnapT = t; this.lineupT = l;
+    // A defender a human walked somewhere stays there, and stays his man, when either side changes its play (the CPU checking at the line used to
+    // send him back to his spot at the snap). A flipped or different formation lines up fresh.
+    const now = this.sim;
+    if (!was || was.kickLook || now.kickLook || was.defPlay?.formation !== now.defPlay?.formation || !!was.defPlay.flipped !== !!now.defPlay.flipped) return;
+    for (const p of now.defense()) {
+      const o = was.players.find((q) => q.team === p.team && q.slot === p.slot);
+      if (o?.userMoved && o.rid === p.rid) Object.assign(p, { x: o.x, z: o.z, px: o.x, pz: o.z, alignX: o.alignX, alignZ: o.alignZ, userMoved: true });
+    }
+    const t0 = was.defIdx, me = was.players[was.controlled[t0]];
+    if (this.isHuman(t0) && me?.team === t0) { const p = now.players.find((q) => q.team === t0 && q.rid === me.rid); if (p) now.controlled[t0] = p.id; }
   }
 
   /** Advance the game by dt seconds. `input` is the human's controller frame (or null). */
@@ -935,6 +946,7 @@ export class GameSession {
       // The play clock (and a running game clock) tick while the human picks a play.
       if (humanInvolved && !this.fast) this.realtimePresnap(dt);
       // 2 players: out of time to call the defense = the staff's suggestion (so a slow pick can't burn the offense's clock).
+      if (this.defClock === null && !this.twoPlayer && !this.practice && !this.drill && m.phase === 'scrimmage' && this.isHuman(this.defTeam) && this.calls(this.defTeam) && !this.calls(this.offTeam) && !this.choice.def) this.defClock = this.tempoTarget < 20 ? DEF_HURRY_T : DEF_CALL_T + 5; // a CPU offense doesn't wait for you either
       if (this.defClock !== null && this.choice.off && !this.choice.def && (this.defClock -= dt) <= 0) {
         this.choice.def = this.cpuDefenseFor(this.choice.off);
         this.defClock = null;
@@ -1155,6 +1167,7 @@ export class GameSession {
         // time; reaching the line takes the rest of the runoff at once (less the line-up), then the clock counts down 1:1 to the snap (it used to
         // run 4x / 2.5x and dump the leftover ~15-20 s at the snap, so the play clock still read ~:28 when he snapped).
         else if (!cpuOff) gdt = this.state === 'presnap' ? Math.max(dt, left - Math.max(0, this.lineupT - this.presnapT)) : dt; // the line-up's own seconds count 1:1, so it reads :20 when they're set
+        else if (this.defClock > 0) gdt = left * dt / Math.max(dt, this.defClock); // your call on defense: the clock runs the whole time, to where the CPU's huddle ends
         else gdt = dt * (this.state === 'playcall' ? 4 : 2.5);
         gdt = Math.min(gdt, Math.max(dt, left));
       } else if (cpuOff) gdt = this.state === 'presnap' ? dt : 0; // the CPU is set: it snaps on its count

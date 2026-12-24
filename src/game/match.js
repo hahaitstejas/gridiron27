@@ -87,6 +87,12 @@ export class Match {
   }
 
   // ---- play setup ----
+  /** Kickoff out of bounds or short of the landing zone: 25 yds from the kick (30 on a safety kick, from the 20 or a re-kick behind it), or where an onside kick went out if that's better. */
+  badKickoffYL(r) {
+    const yl = 100 - this.yardLine - (this.yardLine <= 20 ? 30 : 25);
+    return r.onsideKick ? Math.max(yl, Math.round(this.ylOf(1 - r.offTeam, r.spotX))) : yl;
+  }
+
   setupKickoff(kickingTeam, yl) {
     this.phase = 'kickoff';
     this.kicker = kickingTeam;
@@ -347,10 +353,10 @@ export class Match {
       }
       let yl;
       if (r.touchback) yl = r.kickType === 'kickoff' ? r.touchbackYL ?? TOUCHBACK_KICKOFF : TOUCHBACK_PUNT;
-      else if (r.kickOOB || r.kickShort) yl = r.kickType === 'kickoff' ? 40 : this.ylOf(recv, r.spotX);
+      else if (r.kickOOB || r.kickShort) yl = r.kickType === 'kickoff' ? this.badKickoffYL(r) : this.ylOf(recv, r.spotX);
       else yl = this.ylOf(recv, r.spotX);
       if (r.touchback) this.say('Touchback', 'info');
-      if (r.kickShort) this.say('Kick short of the landing zone: ball at the 40', 'info');
+      if (r.kickShort) this.say(`Kick short of the landing zone: ball at the ${yl}`, 'info');
       this.changePossession(recv, yl, r.touchback || r.kickOOB || r.kickShort ? 0 : r.spotZ, true);
       return this.afterPlay(true);
     }
@@ -715,6 +721,7 @@ export function clockText(sec) {
 
 function describePlay(m, r, sim, rich = false) {
   const n = (id) => nameOf(sim, id);
+  if (r.reason === 'recovered') return n(r.carrierId) ? `${n(r.carrierId)} recovers the kick` : 'Kick recovered';
   if (rich) {
     const y = Math.round(r.yards || 0), yds = `${y} yd${Math.abs(y) === 1 ? '' : 's'}`;
     const tk = r.tackler !== null && r.tackler !== undefined && n(r.tackler) ? ` (${n(r.tackler)})` : '';

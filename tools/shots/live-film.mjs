@@ -1,4 +1,4 @@
-// node tools/shots/live-film.mjs <event> <out.png> [--nth 1] [--seed 3] [--at -30,-18,-8,0,8,20] [--dist 6] [--wide]
+// node tools/shots/live-film.mjs <event> <out.png> [--nth 1] [--seed 3] [--at -30,-18,-8,0,8,20] [--dist 6] [--wide] [--play '^BUBBLE SCREEN$'] (every snap runs one of those plays)
 // The nth <event> (catch, drop, fingertips, deflection, batted, interception, tackle, sack ...) of a CPU game, filmed live, not from the
 // replay: the game is played once without drawing to find it, then again up to it; `at` = ticks (1/60 s) from the event. --wide = the game's own camera.
 import { createRequire } from 'module';
@@ -14,10 +14,12 @@ const pg = await b.newPage({ viewport: wide ? { width: 640, height: 360 } : { wi
 pg.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ controls: 'pad', graphics: 'medium', intro: false, stats: false, autoReplay: false, time: 'day' })));
 const load = async () => { await toLineup(pg, { seed }); await pg.evaluate(() => { const s = __g27.session, r = __g27.renderer; window.__t = s.tick.bind(s); s.tick = () => {}; window.__d = r.draw; r.draw = () => {}; window.__ds = r.drawSim; window.__play = 0; window.__sim = null;
-  window.__step = () => { __t(1 / 60, null); if (s.sim !== __sim) { __sim = s.sim; __play++; } return s.sim; }; }); };
+  window.__step = () => { __t(1 / 60, null); if (s.sim !== __sim) { __sim = s.sim; __play++; if (__calls.length && __sim.state === 'presnap' && !__sim.isKick) { s.choice.off = __calls[__play % __calls.length]; s.rebuildPresnap(); __sim = s.sim; } } return s.sim; }; });
+  await pg.evaluate(async (name) => { window.__calls = name ? (await import('/src/data/playbook.js')).listOffPlays().filter((p) => new RegExp(name).test(p.name)) : []; }, arg('--play', '')); // --play: every snap is one of these
+};
 await load();
 const hit = await pg.evaluate(async ([type, nth]) => { let k = 0, t0 = performance.now(); for (let i = 0; i < 400000; i++) { const sim = __step(); const e = sim?.events.find((e) => e.type === type);
-  if (e && sim.state !== 'presnap' && ++k >= nth) return { play: __play, t: sim.t, who: e.player ?? e.tackler ?? sim.ball.intended }; if (performance.now() - t0 > 1500) { await new Promise((f) => setTimeout(f)); t0 = performance.now(); } if (__g27.session.state === 'over') return null; } }, [type, +arg('--nth', 1)]);
+  if (e && sim.state !== 'presnap' && ++k >= nth) return { play: __play, t: sim.t, who: e.player ?? e.to ?? e.tackler ?? sim.ball.intended }; if (performance.now() - t0 > 1500) { await new Promise((f) => setTimeout(f)); t0 = performance.now(); } if (__g27.session.state === 'over') return null; } }, [type, +arg('--nth', 1)]);
 if (!hit) { console.log('no', type); process.exit(1); }
 await load();
 const dir = mkdtempSync(tmpdir() + '/live-');

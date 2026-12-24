@@ -340,3 +340,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 14:00 UTC: ran every play 16 times and fixed the groups that were far off (speed option, weak-side wide zone, receiver screens, QB runs, curls: numbers in CLAUDE.md). 30 full games: 26.4 points, 367 yds, 3rd down 41%, no rule breaks.
 - Dec 24 (sleeves): the spike of cloth between armpit and arm is gone (tools/blender/tuck_flap.py), sleeves are no longer hollow under a raised arm; swing plays marked as screens, man coverage plays screens, curls thrown early only with room; live-film `--play` films one play over and over (a bubble screen and a speed option looked right).
 - Dec 24 (later): all-hitch plays no longer hold the ball (sacks 29% -> 6%), legs of fallen men stay inside what a hip allows (no more splits).
+- Dec 24 (last): the down tag no longer runs off the left edge; the umpire stands wider, out of the line camera.

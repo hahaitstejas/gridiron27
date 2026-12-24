@@ -1027,7 +1027,8 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 /* Timeouts (1.1): team-colored banner, the bar that was just used flashes on the scorebug */
 #banner.timeout .big { color: #fff; background: var(--tc, #333); padding: 4px 28px 8px; letter-spacing: 4px; font-style: normal; }
 #banner.timeout .small { font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
-.sb3-to.blink i.used { background: #ffd23a; animation: toblink 0.45s steps(2, start) infinite; }
+/* used one: red with a white ring, so it never passes for one left (black, white or gold by scorebug) or hides on a red team color */
+.sb3-to.blink i.used, .pk i.used { background: #ff2d20 !important; box-shadow: 0 0 0 1px #fff; transform: scale(1.35); animation: toblink 0.45s steps(2, start) infinite; }
 .sb3-to.blink i.on { background: #111; }
 @keyframes toblink { to { visibility: hidden; } }
 #banner.timeout { z-index: 15; top: 14%; }
@@ -1836,7 +1837,6 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 .pk { color: #fff; font-family: 'Saira Condensed', var(--fc); font-variant-numeric: tabular-nums; line-height: 1; }
 .pk img { object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55)); }
 .pk i { font-style: normal; }
-.pk .used { animation: flagpulse 0.5s infinite; background: #ffd400 !important; }
 .pk-flag { background: #ffd400; color: #111; padding: 0 0.469vw; letter-spacing: 1px; animation: flagpulse 0.8s ease-in-out infinite; }
 .pk-stat { letter-spacing: 0.5px; color: #c9ced6; font-size: 0.8em; } .pk-stat b { color: #fff; }
 .pk-tri { font-size: 0.55em; vertical-align: 0.25em; margin-right: 0.156vw; }

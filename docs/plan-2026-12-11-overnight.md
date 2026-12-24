@@ -345,3 +345,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 17:10 UTC: early curl / hitch throws need room for the flight time (curl plays 2.5 -> 4.2 yds, picks 4% -> 2%); 28 games: 27.2 points, 357 yds, 3rd down 42%.
 - Dec 24, 17:35 UTC: the field goal meter's speed goes by distance (the owner's idea): slow on short kicks, fast on long ones.
 - Dec 24, 18:00 UTC: field goal meter tops out at the old 45-yard speed, at 60 yards; Skills Drills let you pick both teams.
+- Dec 24, 18:20 UTC: receiver buttons match the play's letters (680 plays had the Y man on B or A: pressing Y threw to somebody else).

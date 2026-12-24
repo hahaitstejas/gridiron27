@@ -365,9 +365,10 @@ export class PlaySim {
     const free = new Set(runners);
     const give = (btn, p) => { if (p && free.has(p)) { icons[btn] = p.id; free.delete(p); } };
     give('RB', runners.find((p) => loc(p).down < -2.5 && Math.abs(loc(p).lat) < 4.5));
-    give('X', [...free].sort((a, b) => loc(a).lat - loc(b).lat)[0]);
+    // The play's own Y man always gets Y (the owner on "Verticals Y Cross": the tight end had B, so Y threw to the slot man).
+    give('Y', [...free].find((p) => p.slot === 'Y') || [...free].find((p) => p.pos === 'TE'));
+    give('X', [...free].find((p) => p.slot === 'X') || [...free].sort((a, b) => loc(a).lat - loc(b).lat)[0]);
     give('B', [...free].sort((a, b) => loc(b).lat - loc(a).lat)[0]);
-    give('Y', [...free].find((p) => p.pos === 'TE'));
     for (const btn of ['A', 'Y', 'RB']) if (!icons[btn]) give(btn, [...free][0]);
     return icons;
   }

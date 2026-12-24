@@ -60,7 +60,7 @@ RB fake snap (hard count), LB custom adjustments (flip), LT protection, RT play 
 player lock (`session.userLock` → `sim.lockId`), RS click pre-play menu (spike), D-pad ▲▼ camera zoom / ◀ coach vision (play art stays up)
 / ▶ subs, View timeout. Defense: A hot route, B switch, X audible (other plays in the formation), Y coverage audibles, RB defensive keys
 (`KEY_CALLS`), LB custom adjustments (`CUSTOM_CALLS` → coverage / front sub-menus), LT global coverage (`GLOBAL_CALLS`), RS ←→ shifts your
-man's group (line or backers), RS click pre-play (reset). Passing: receivers A B X Y RB (tap lob, hold bullet, double tap = pump fake:
+man's group (line or backers), RS click pre-play (reset). Passing: receivers A B X Y RB (the play's own Y man is always on Y, its X man on X: `iconMap`, tests/passButtons.test.js; tap lob, hold bullet, double tap = pump fake:
 a tap waits `DOUBLE_TAP` 0.2 s), LB high, stick pulled back low, LT free-form lead, LT + RS playmaker (`sim.playmaker` → scrambleDrill),
 RT + RS QB moves, RS click throw away. Ball in air: A possession / play receiver, X RAC / swat, Y aggressive / ball hawk, LB spectacular
 catch (`catchType 'spectacular'`) / defensive assist, B switch, LT strafe. Running: A stiff arm, B spin, X tap slide / give up (anyone),

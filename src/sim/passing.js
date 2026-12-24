@@ -455,7 +455,7 @@ function resolveCatch(sim, reach, late = false) {
       // Through him before the ball is there: the harder and the earlier, the plainer it is. A man with his eyes on the ball gets the benefit of the doubt.
       const p = clamp(q.h.dv * 0.15, 0, 0.6) * clamp((q.early - 0.08) / 0.2, 0, 1) * (q.sees ? 0.4 : 1);
       if (rng.next() < p * ((b.x - sim.losX) * sim.dir > 15 ? 1.5 : 0.85) * foulRate(sim)) { // HD6: most DPI is on deep balls
-        addFoul(sim, 'dpi', sim.players[id].team, sim.players[id], { spotX: b.x });
+        addFoul(sim, 'dpi', sim.players[id].team, sim.players[id], { spotX: b.x, spotZ: b.z });
         break;
       }
     }
@@ -531,7 +531,7 @@ function resolveCatch(sim, reach, late = false) {
       incomplete(sim, 'oob');
       return;
     }
-  }
+  } else if (edge > -0.35) { r.toeTap = true; sim.emit('toeTap', { player: r.id }); } // both feet down just inside the line
   const catchRoll = rng.next();
   if (catchRoll < pCatch) {
     // CD4 / CD5 (render flags): an off-target ball for a CTH 85+ receiver is rarely taken one-handed; a low-CTH receiver

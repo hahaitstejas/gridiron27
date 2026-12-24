@@ -28,17 +28,17 @@ describe('close calls and reviews', () => {
   });
   it('a challenge that loses costs a challenge and a timeout', () => {
     let right = null;
-    for (let i = 0; i < 60 && !right; i++) { const cc = closeCall({ ...base, spotX: 30.05 }, simLike(), new RNG(i)); if (cc && !cc.wrong) right = cc; }
-    expect(right.kind).toBe('spot');
+    for (let i = 0; i < 60 && !right; i++) { const cc = closeCall(base, simLike({ stats: { catchZ: 26.3 } }), new RNG(i)); if (cc && !cc.wrong) right = cc; }
+    expect(right.kind).toBe('sideline');
     const m = { challenges: [2, 2], timeouts: [3, 3] };
     const s = settleReview(m, right, right.hurt);
     expect(s.reversed).toBe(false);
     expect(m.challenges[right.hurt]).toBe(1);
     expect(m.timeouts[right.hurt]).toBe(2);
   });
-  it('spots near the line to gain and runners just short of the goal line are close calls; others are not', () => {
-    expect(closeCall({ ...base, spotX: 29.8 }, simLike(), new RNG(1))?.kind).toBe('spot');
-    expect(closeCall({ ...base, spotX: 49.7, complete: false }, simLike({ firstDownX: 55 }), new RNG(1))?.kind).toBe('goal');
+  it('the spot of the ball is never ruled wrong: near the line to gain or the goal line the true spot stands', () => {
+    for (let i = 0; i < 40; i++) expect(closeCall({ ...base, spotX: 29.8 }, simLike(), new RNG(i))).toBe(null);
+    expect(closeCall({ ...base, spotX: 49.7, complete: false }, simLike({ firstDownX: 55 }), new RNG(1))).toBe(null);
     expect(closeCall({ ...base, spotX: 20 }, simLike(), new RNG(1))).toBe(null);
     expect(boothReviews({ quarter: 4, clock: 90 }, { call: { touchdown: null } })).toBe(true);
     expect(boothReviews({ quarter: 3, clock: 90 }, { call: { touchdown: null } })).toBe(false);

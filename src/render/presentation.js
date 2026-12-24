@@ -12,7 +12,8 @@ import { MONITOR } from './sideline.js';
 
 const BIG = new Set(['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'LDT', 'RDT', 'RE', 'NT', 'DT', 'DT1', 'DT2']); // linemen's slots (AE7 / AE8)
 const JOG = 4.2; // yd/s
-const HUDDLE_IN = 4, HUDDLE_MAX = 5.5; // everyone is in the huddle this long after the whistle (nobody faster than 7.5 yd/s); the play-call screen never waits longer than HUDDLE_MAX
+const HUDDLE_IN = 3; // everyone tries to be in the huddle this long after the whistle (nobody faster than 7.5 yd/s)
+const HUDDLE_WAIT = 1.5; // the longest the play-call screen waits for them (the owner, Dec 24: it was far too long); a scene that is on holds it by itself (main.js cutOn)
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
 const STRIDES = new Set(['run', 'backpedal', 'shuffle']);
@@ -371,8 +372,8 @@ export class Presentation {
       // D14: remember where the ball was and where it goes; an official walks the yardage off if it's accepted and 5+ yards.
       const m = session.match, o = e.outcome;
       this.penWalk = null;
-      if (!session.fast && !e.presnap && o && !o.offsetting && !o.dead && o.newYL !== undefined && Math.abs(o.newYL - m.yardLine) >= 5 && m.phase === 'scrimmage') {
-        this.penWalk = { outcome: o, x: m.xOf(m.possession, m.yardLine), z: m.ballZ || 0 };
+      if (!session.fast && !e.presnap && o && !o.offsetting && !o.dead && o.newYL !== undefined && Math.abs(o.newYL - (o.fromYL ?? m.yardLine)) >= 5 && m.phase === 'scrimmage') {
+        this.penWalk = { outcome: o, x: m.xOf(m.possession, o.fromYL ?? m.yardLine), z: o.z ?? (m.ballZ || 0) };
       }
     } else if (e.type === 'result' && e.result && !e.result.touchdown && !e.result.turnover && e.result.offTeam === session.match.possession && session.match.down === 1 && session.match.phase === 'scrimmage' && !sim.isKick && (e.result.yards || 0) > 0) {
       this.signal(nearest(ball.x, ball.z), 'sig_first', 1.6);
@@ -1159,7 +1160,7 @@ export class Presentation {
 
   /** A team still on its way into the huddle: the play-call screen waits for it (the owner, Dec 24: huddle, then the screen, then the clap). */
   gathering(team) {
-    return this.mode === 'huddle' && !this.noHuddle && this.modeT < HUDDLE_MAX && !!this.out?.[team];
+    return this.mode === 'huddle' && !this.noHuddle && this.modeT < HUDDLE_WAIT && !!this.out?.[team];
   }
 
   huddle(sim, m, dir, losX, ballZ, dt) {

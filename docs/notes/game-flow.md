@@ -5,7 +5,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 ### The owner's bugs, Dec 24 evening (tests/passButtons.test.js, tests/navExact.test.js)
 - Throws on the move: passing.js `predictPos` follows a receiver in the scramble drill (`task.drill`, `task.spot`), not his dead drawn route. Rolling out, the ball came down 4.6 yds from him (median), now 0.1. A person's
   left stick still leads the throw up to 3 yds.
-- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, at most `HUDDLE_MAX` 5.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
+- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, waiting at most `HUDDLE_WAIT` 1.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
   clap, break. Not in online games.
 - A replay's bodies follow its own clock, scrubbed too; wound back they start clean (`PlayerRenderer.freshPoses`).
 - `Nav.set(..., { exact: true })`: row 0 really means row 0 (else the remembered row wins). Use it for lists that redraw themselves.
@@ -91,7 +91,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   (`st_onside`, declared any time) keep the old alignment (`kickoff_onside`) against the hands team (`st_onside_return`).
   Measured: avg start ~the 29, ~8% touchbacks, ~1.5% return TDs (was 23.6 / 26% / 5%). Special plays/formations are in
   `playbooks/special.json` (ids `st_*`; `listOffPlays()`/`listDefPlays()` hide them unless `all=true`).
-- Reviews (`game/review.js`): after a play without flags, `closeCall(result, sim, rng)` finds a close call (sideline catch
+- Reviews (`game/review.js`): after a play without flags, `closeCall(result, sim, rng)` finds a close call (sideline catch only since Dec 24
   `stats.catchZ` within 0.7 yd of the sideline, spot within 0.4 yd of the line to gain, runner down < 0.5 yd short of the
   goal line) and the ruling on the field (`call`), wrong `MISS` of the time. `session.startReview`: the booth reviews
   inside 2:00 of a half, in OT and on touchdowns on the field (`boothReviews`); otherwise the team it went against may
@@ -403,3 +403,14 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   play for the CPU (Pro 6.9) and 3.0 human fumbles per 100 touches (Pro 1.2). Now Legend = CPU +4 / human -2 ratings, react 0.78,
   accuracy 0.8: 7.9 yds a play, 1.7 fumbles per 100 (the rating gap already raises fumbles, so `humanFumble` is 0.85). Measure with
   `node tools/diffcheck.mjs 1600 pro,legend`.
+
+## Dec 24: ball spot, routes, motion, coach picks
+- Spot: `ydLine(yl)` rounds a spot once; `r.yards` = yard line to yard line; `m.toGoShown` for "& N". Teams change ends after Q1 / Q3: `ballZ` flips. Missed FG keeps the hash.
+- Forward progress counts only while he is held (wrap / trip) or going down, not just with a man near (it gave up to 1.5 yds).
+- Penalties: roughing / face mask / horse collar / unnecessary roughness with `tackOn` are added to the end of the play (play and stats count). Run holding past the line is
+  walked off from the hold. DPI and fc_interference use the foul's side of the field; fc_interference = receivers' ball 15 yds on. Reviews never move the ball spot (only sideline catches).
+- No huddle / spike: `session.hurry` resets every play call. 2 players: a queued spike picks the defense itself. Play screen waits `HUDDLE_WAIT` 1.5 s for the huddle;
+  only a close-up or sideline scene that is on (or queued) holds it longer (main.js `cutOn`).
+- Until the throw a man on a route stays in bounds (`PlaySim.stayIn`). Motion: at his spot he turns upfield, takes his stance, 0.4 s, then `motion.done`; a jet-style
+  snap waits for that unless his first route leg carries on the way he is going (`motionEarly`).
+- Suggested plays: 15 (`SUGGESTIONS`, five pages), safe / yards / change-up in turn.

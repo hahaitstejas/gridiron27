@@ -3,7 +3,7 @@ import { GOAL_X, END_X, HALF_WIDTH, HASH_Z, BALL_CARRY_HEIGHT } from '../core/co
 import { needsRest, energyOf } from '../game/fatigue.js';
 import { clamp } from '../core/math.js';
 import { makeSimPlayer } from './entities.js';
-import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound } from './movement.js';
+import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound, faceToward } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
 import { updateTackles, updateMoves } from './tackling.js';
@@ -28,6 +28,7 @@ const OL_SLOTS = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
 // Ratings that fade as a player tires (see game/fatigue.js).
 const TIRING = new Set(['speed', 'acceleration', 'agility', 'strength', 'passRush', 'blockShed', 'breakTackle', 'tackling', 'runBlock', 'passBlock']);
 export const MAX_PLAY_TIME = 40;
+const ROUTE_TASKS = new Set(['route', 'catch', 'escort']), IN_Z = HALF_WIDTH - 0.3; // stayIn: his feet stay inside the line
 
 /**
  * Simulates a single scrimmage play from the snap to the whistle. Pure logic: no rendering,
@@ -399,7 +400,7 @@ export class PlaySim {
     const speed = opts.speed ?? 5.5 + this.R(p, 'speed') * 0.01;
     let len = 0, a = p;
     for (const q of path) { len += Math.hypot(q.x - a.x, q.z - a.z); a = q; }
-    this.motion = { id, to, path, speed, cap: Math.min(7, len / speed + 0.4) }; // cap: how long the session waits for him
+    this.motion = { id, to, path, speed, cap: Math.min(7, len / speed + 0.8) }; // cap: how long the session waits for him
     return true;
   }
 
@@ -422,6 +423,9 @@ export class PlaySim {
     const play = this.offPlay, here = this.toLocal(p.x, p.z).lat;
     const dir = Math.sign(this.toLocal(p.x + p.vx, p.z + p.vz).lat - here);
     if (play.run?.carrier === p.slot) return Math.sign((play.run.aim?.[1] ?? here) - here) === dir;
+    // The owner (Dec 24): a man with a route to run gets set first, unless it just carries on the way he is going (a flat, a swing).
+    const a = play.routes?.[p.slot] || '', first = ROUTES[a.replace(/_(l|r)$/, '')]?.pts[0];
+    if (first) { const s = a.endsWith('_l') ? -1 : a.endsWith('_r') ? 1 : Math.sign(here) || 1; return Math.sign(first[1] * s) === dir && Math.abs(first[1]) > Math.abs(first[0]); }
     return true;
   }
 
@@ -549,7 +553,12 @@ export class PlaySim {
     let tgt = mo.path?.[0] ?? mo.to;
     if (tgt !== mo.to && Math.hypot(tgt.x - p.x, tgt.z - p.z) < 0.6) { mo.path.shift(); tgt = mo.path[0]; }
     const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz);
-    if (d < 0.15) { p.vx = p.vz = 0; mo.done = true; p.anim = 'idle'; }
+    if (d < 0.15) {
+      // There: he turns to the line of scrimmage and gets in his stance (he used to stay sideways, looking at the sideline), then he is set.
+      p.vx = p.vz = 0; p.anim = stanceFor(p);
+      faceToward(p, p.x + this.dir, p.z, 9, dt);
+      if ((mo.setT = (mo.setT || 0) + dt) > 0.4) mo.done = true;
+    }
     else {
       const v = Math.min(mo.speed, d / dt);
       p.vx = (dx / d) * v; p.vz = (dz / d) * v;
@@ -747,8 +756,11 @@ export class PlaySim {
           p.desired.x *= 1 - k; p.desired.z *= 1 - k;
         }
         if (p.state === 'active' && !p.wrap && !p.trip && !this.isHumanControlled(p)) steerRound(p, this.players);
+        const inb = !this.kick && p.team === this.offIdx && b.carrier !== p.id && ROUTE_TASKS.has(p.task?.type);
+        if (inb && !this.passThrown) this.stayIn(p);
         const pvx = p.vx, pvz = p.vz;
         integrate(p, dt);
+        if (inb && !this.passThrown && Math.abs(p.z) > IN_Z && p.vz * p.z > 0) { p.z = Math.sign(p.z) * IN_Z; p.vz = 0; }
         if (this.slick) this.footing(p, pvx, pvz, dt);
         this.bodyTrip(p, this.ballLiveRun && b.state === 'held' && b.carrier === p.id);
       }
@@ -1189,17 +1201,19 @@ export class PlaySim {
     }
   }
 
+  /** Until the throw a man on his route stays on the field: he slows in time to stop at the sideline and works along it. */
+  stayIn(p) {
+    const s = Math.sign(p.z), room = Math.max(0, IN_Z - Math.abs(p.z)), v = Math.sqrt(1.4 * p.accel * room);
+    if (p.desired.z * s > v) p.desired.z = room ? s * v : -s * 1.5; // knocked over the line: he steps back in
+  }
+
   /**
-   * Forward progress: while a defender is on the runner, remember the furthest point the ball reached
+   * Forward progress: while a defender has hold of the runner (or he is going down), remember the furthest point the ball reached
    * (c.fp, along his team's direction). Wrapped up and driven back 2+ yards = whistle. Breaking free
    * (nobody on him for 0.35 s) starts fresh, so reversing field after shaking a tackle still counts.
    */
   forwardProgress(c, bp, td) {
-    let contact = false;
-    for (const d of this.players) {
-      if (d.team === c.team || d.engagement || (d.state !== 'active' && d.state !== 'down')) continue;
-      if (Math.hypot(d.x - c.x, d.z - c.z) < 0.9) { contact = true; break; }
-    }
+    const contact = !c.slideSpot && !!(c.wrap || c.trip || c.state === 'tackled');
     const f = bp.x * td;
     if (contact) {
       c.fpT = this.t;

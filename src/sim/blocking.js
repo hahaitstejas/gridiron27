@@ -292,7 +292,8 @@ export function shed(sim, e, gx, gz, kind = null) {
 /**
  * User pass-rush moves while engaged (A / RS up: bull rush, X / RS left: swim, Y / RS right: spin, RS down: rip).
  * Each is a rating contest against the blocker: power moves use strength, finesse moves use pass rush and
- * agility. A good edge beats an average tackle more often than not; double teams are hard to beat.
+ * agility. Only a human throws these (the CPU has counterInside), so the odds are generous (Dec 24, the owner: too hard to get to the QB);
+ * double teams are still hard to beat.
  */
 export const RUSH_MOVES = {
   bull: { atk: (s, d) => s.R(d, 'strength') * 0.6 + s.R(d, 'passRush') * 0.4, def: (s, b) => s.R(b, 'strength') * 0.55 + s.R(b, 'passBlock') * 0.45 },
@@ -324,7 +325,7 @@ export function passRushMove(sim, d, type, bonus = 0) {
   const mv = RUSH_MOVES[type] || RUSH_MOVES.swim;
   const edge = mv.atk(sim, d) - mv.def(sim, e.b) + (has(d, 'edgeBender') ? 10 : 0) - (has(e.b, 'brickWall') ? 8 : 0);
   // Quick get-off (a move early in the rep) helps; each extra blocker hurts. FI6: but not before the hands are on him (the first 0.2 s of contact).
-  const p = Math.max(0.12, Math.min(0.85, 0.2 + edge * 0.013 + (e.t < 0.2 ? -0.06 : e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) + bonus - e.helpers.length * 0.18 - rushTired(d)));
+  const p = Math.max(0.2, Math.min(0.9, 0.4 + edge * 0.013 + (e.t < 0.2 ? -0.06 : e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) + bonus - e.helpers.length * 0.18 - rushTired(d)));
   rushSpend(sim, d);
   sim.emit('rushMove', { player: d.id, kind: type });
   d.moveVis = { kind: type, t: sim.t, side: d.id % 2 ? 1 : -1, tried: true }; // render-only: the attempt shows even if it fails
@@ -336,7 +337,7 @@ export function passRushMove(sim, d, type, bonus = 0) {
     if (type === 'bull' || type === 'longarm') {
       // Walk the blocker back into the pocket; often that's enough to shed him too (the long arm drives less, sheds less).
       e.bal += type === 'bull' ? 18 : 14;
-      if (sim.rng.next() < (type === 'bull' ? 0.3 : 0.2)) shed(sim, e, qb ? qb.x : d.x, qb ? qb.z : d.z, type);
+      if (sim.rng.next() < (type === 'bull' ? 0.5 : 0.35)) shed(sim, e, qb ? qb.x : d.x, qb ? qb.z : d.z, type);
     } else if (type === 'disengage') {
       const c = sim.carrier(), to = c && c.team !== d.team ? c : qb;
       shed(sim, e, to ? to.x : d.x, to ? to.z : d.z, type);
@@ -347,7 +348,7 @@ export function passRushMove(sim, d, type, bonus = 0) {
     sim.emit('rushWin', { player: d.id, kind: type });
   } else {
     // A missed move costs ground (a failed spin most of all).
-    d.rushMoveCd = sim.t + 1.8;
+    d.rushMoveCd = sim.t + 1.2;
     if (!counter) d.rushFail = { type, t: sim.t }; // one counter per miss
     e.bal -= type === 'spin' ? 10 : 6;
   }

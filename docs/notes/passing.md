@@ -99,6 +99,7 @@ Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a mis
 - Pass rush (user DL/edge engaged with a blocker): `RUSH_MOVES` in blocking.js — A / RS↑ bull rush (strength; drives
   the blocker back, may shed), X swim, Y spin, RS↓ rip (pass rush / agility); odds from the rating contest, get-off
   bonus, double teams hurt; fail = lost ground and a longer cooldown. Holding the stick gives a little leverage.
+  Dec 24: base 0.4 (was 0.2), a miss waits 1.2 s (was 1.8), bull / long arm shed more often: moves land 44% (was 25%).
   `npm run bot` userEdgeMoves vs userEdgeStick measures it (~16% vs ~7% sacks).
   Rush stamina (Dec 2026): every move (and the CPU's counterInside) costs energy (`rushSpend`: 0.006 for PRS 95+ up to 0.02 at
   PRS 50, added to the play's fatigue cost via `p.rushSpent`); below 0.75 energy moves land less often (`rushTired`, -0.1 at 0.5,

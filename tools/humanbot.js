@@ -42,9 +42,10 @@ const strategies = {
   smartTapHigh: { plays: (p) => p.type === 'pass', smart: true, tap: true, place: 'high', input: () => ({}) },
   smartTapLow: { plays: (p) => p.type === 'pass', smart: true, tap: true, place: 'low', input: () => ({}) },
   smartTapOnRun: { plays: (p) => p.type === 'pass', smart: true, tap: true, input: (t) => ({ lx: t > 0.6 ? 1 : 0, rt: 1 }) }, // EL1: stick held through the throw
+  smartTapStick: { plays: (p) => p.type === 'pass', smart: true, tap: true, input: (t) => (t > 1.95 ? { lx: Math.sin(t * 9), ly: -0.8, rt: 1 } : {}) }, // stick pushed around after the throw: must match smartTap's cmp
   smartTapAggressive: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'Y', input: () => ({}) },
   smartTapRAC: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'X', input: () => ({}) },
-  smartTapPossession: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'B', input: () => ({}) },
+  smartTapPossession: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'A', input: () => ({}) },
   // Bad throws, which should be punished: the man with the most defenders on and in front of him; and a deep heave to him.
   badThrow: { plays: (p) => p.type === 'pass' && !p.screen, smart: true, bad: 1, input: () => ({}) },
   badTap: { plays: (p) => p.type === 'pass' && !p.screen, smart: true, bad: 1, tap: true, input: () => ({}) },

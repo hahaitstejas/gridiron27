@@ -45,6 +45,10 @@ const strategies = {
   smartTapAggressive: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'Y', input: () => ({}) },
   smartTapRAC: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'X', input: () => ({}) },
   smartTapPossession: { plays: (p) => p.type === 'pass', smart: true, tap: true, catchBtn: 'B', input: () => ({}) },
+  // Bad throws, which should be punished: the man with the most defenders on and in front of him; and a deep heave to him.
+  badThrow: { plays: (p) => p.type === 'pass' && !p.screen, smart: true, bad: 1, input: () => ({}) },
+  badTap: { plays: (p) => p.type === 'pass' && !p.screen, smart: true, bad: 1, tap: true, input: () => ({}) },
+  badBomb: { plays: (p) => p.type === 'pass' && !p.screen, smart: true, bad: 2, tap: true, input: () => ({}) },
   holdBall: { plays: (p) => p.type === 'pass', input: () => ({}) },
   // Retreat and zig-zag in the backfield holding the ball (time-wasting exploit): should end in a sack quickly.
   qbRetreat: { plays: (p) => p.type === 'pass', input: (t) => ({ ly: t > 0.4 ? 0.8 : 0, lx: t > 0.4 ? Math.sin(t * 0.9) : 0, rt: 1 }) },
@@ -103,7 +107,13 @@ for (const [name, st] of Object.entries(strategies)) {
           let md = 99; for (const d of sim.players) if (d.team !== 0) md = Math.min(md, Math.hypot(d.x - r.x, d.z - r.z));
           // What a person sees: open, close, and done with his break. Separation alone picked men 25-30 yds off who were
           // still running into coverage; the lob hung 1.4 s and the 6 yds of room were gone when it came down.
-          const look = Math.min(md, 6) - Math.hypot(r.x - qb.x, r.z - qb.z) * 0.2 + (r.task?.settled || r.task?.idx >= 1 ? 1.5 : 0);
+          const dist = Math.hypot(r.x - qb.x, r.z - qb.z);
+          let mess = 0; // defenders near him or in the lane
+          for (const d of sim.players) if (d.team !== 0 && d.state === 'active' && !d.engagement) {
+            const u = Math.max(0, Math.min(1, ((d.x - qb.x) * (r.x - qb.x) + (d.z - qb.z) * (r.z - qb.z)) / (dist * dist)));
+            mess += Math.max(0, 4 - Math.hypot(d.x - qb.x - (r.x - qb.x) * u, d.z - qb.z - (r.z - qb.z) * u));
+          }
+          const look = st.bad ? mess + (st.bad === 2 ? dist * 0.5 : 0) : Math.min(md, 6) - Math.hypot(r.x - qb.x, r.z - qb.z) * 0.2 + (r.task?.settled || r.task?.idx >= 1 ? 1.5 : 0);
           if (look > best) { best = look; bestBtn = btn; }
         }
         s.press = bestBtn; st._btn = bestBtn;
@@ -244,3 +254,4 @@ for (const pos of ['DE', 'DT', 'MLB']) {
   }
   console.log(`userSplit${pos}`.padEnd(17) + `pressure ${(100 * pres / n).toFixed(0)}%  sacks ${(100 * sacks / n).toFixed(0)}%  never blocked ${(100 * unblocked / n).toFixed(0)}%`);
 }
+

@@ -13,7 +13,7 @@ const teams = generateLeagueRosters(defaultTeams(), 2027);
 
 describe('routes and deep coverage', () => {
   it('a planted cut turns faster than a running step, for one tick only', () => {
-    const man = (cut) => ({ x: 0, z: 0, vx: 8, vz: 0, accel: 12, agil: 1, bulk: 0, desired: { x: 0, z: 8 }, cut });
+    const man = (cut) => ({ x: 0, z: 0, vx: 8, vz: 0, accel: 12, maxSpeed: 10, agil: 1, bulk: 0, desired: { x: 0, z: 8 }, cut });
     const a = man(1.8), b = man(0); integrate(a, STEP); integrate(b, STEP);
     expect(a.vz).toBeGreaterThan(b.vz * 1.5);
     expect(a.cut).toBe(0);

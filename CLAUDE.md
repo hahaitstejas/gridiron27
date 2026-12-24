@@ -77,6 +77,14 @@ E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → But
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
+### Speed, coverage, bad throws (Dec 24, the owner: "players aren't too fast, coverage is realistic, bad throws are punished"; tests/speedup.test.js)
+Top speeds were right (SPD 90 = 20.4 mph) but men reached them in 4 yards. movement.js `integrate`: the push fades as he nears top speed (corner: 10 yd 1.37 -> 1.60 s,
+40 yd 4.62, near full speed only after ~10 yd). `npm run bot` badThrow / badTap / badBomb throw at the most covered man: a deep heave used to gain 9.3 yds a try, twice what
+the open man did. passing.js: traffic counts from 2.2 yd, more on long balls (`b.flew`) and with two men there; a defender standing in the lane jumps for it, and one
+it is thrown right at takes it (`laneTip`); help over there = more balls played; a receiver has little balance under him right after a covered or long catch (`r.bal`).
+Now: covered man 36% caught at a yard, 57% at 1.5, 77% open; bad lobs picked 16%, bad bombs 14%, open men 2-4%. 21 games: 25 points, 335 yds, 62% cmp.
+Punts: the gunners ran back at their own punter until the kick (their target was the ball); now they leave downfield, the shield gets a clean step at the kick.
+
 ### Tackles touch, hands reach (Dec 24; `node tools/shots/tackle-gap.mjs [plays] --seed n`, `catch-reach.mjs`, `live-film.mjs <event> <out.png>`)
 Drawing only: `closeIn` (players.js) draws a free man closing on the runner in until the two bodies just touch (`airTo`: the air between their 11 capsules last frame,
 render/bodyLines.js), and the defender nearest a catch lunges the same way. A diver in the air isn't a physics doll any more (he trailed a yard behind his spot).

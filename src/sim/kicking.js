@@ -49,7 +49,7 @@ const KICKS = {
   deep: { angle: 44, range: (kpw) => 44 + kpw * 0.3 },
   squib: { angle: 14, range: (kpw) => (38 + kpw * 0.15) }, // a line drive into the landing zone
   onside: { angle: 30, range: () => 13 },
-  punt: { angle: 61, range: (kpw) => 43.5 + kpw * 0.25 },
+  punt: { angle: 61, range: (kpw) => 42 + kpw * 0.25 },
   pooch: { angle: 70, range: (kpw) => 34 + kpw * 0.15 }, // high and soft (aimed short of the goal line)
   fg: { angle: 33, range: (kpw) => 44 + kpw * 0.24 },
 };
@@ -410,6 +410,7 @@ export function launchKick(sim, kicker, params) {
     // The punt-rush unit (and the safe call's hold men) turns and blocks for the return (it used to just jog back without blocking anyone).
     if (p.team !== sim.offIdx && (p.task?.type === 'st_rush' || p.task?.type === 'st_hold') && type === 'punt') p.task = { type: 'kr_block', drive: { x: -sim.dir, z: 0 } };
     if (p.engagement) sim.breakEngagement(p.engagement);
+    if (type === 'punt' && p.team === sim.offIdx && p.slot !== 'GL' && p.slot !== 'GR') p.noEngageT = 1.2 + (p.id % 4) * 0.1; // the shield lets its men go and gets a step before anybody turns to block it
   }
   // A human on the kicking team takes over a coverage man in the middle of the field.
   if (sim.humanTeam === sim.offIdx && type !== 'fg') {
@@ -851,7 +852,8 @@ function runSpecialAI(sim, dt) {
           p.task.hold = false; // it landed (or someone caught it): go
         }
         const ret = sim.players.find((q) => q.team === sim.defIdx && q.task?.type === 'returner');
-        const tgt = b.state === 'kick' && !b.bounces ? b.target : b;
+        // Before the punt the ball is behind them: they go to where it will come down (they used to run back at their own punter).
+        const tgt = b.state === 'kick' && !b.bounces ? b.target : k.type === 'punt' && !k.launched ? { x: sim.dir * Math.min(sim.losX * sim.dir + 44, GOAL_X - 2), z: sim.ballZ } : b;
         // Stay in lanes until close, then converge on the returner/ball.
         const lat0 = sim.toLocal(p.alignX, p.alignZ).lat;
         const d = Math.hypot(tgt.x - p.x, tgt.z - p.z);
@@ -866,7 +868,7 @@ function runSpecialAI(sim, dt) {
           // (no contact before the catch), so the returner gets a moment to start.
           // Dec 16 (the owner): a punt coming down inside the 16: race to the goal line to stop it bouncing in, then down it.
           if (k.type === 'punt' && GOAL_X - tgt.x * sim.dir < 16) { seek(p, sim.dir * (GOAL_X - 1.5), tgt.z + sim.dir * lat0 * 0.15, 1, 0.3); break; }
-          const stopAt = k.type === 'punt' ? 8 : 4; // Dec 16 (the owner: 2-3 on the returner at once): punts give him a beat more
+          const stopAt = k.type === 'punt' ? 6 : 4; // Dec 16 (the owner: 2-3 on the returner at once): punts give him a beat more
           seek(p, tgt.x - sim.dir * stopAt, laneZ, d < stopAt + 5 ? 0.5 : 1, 0.6);
         } else if (ret && d < 14) seek(p, ret.x, ret.z, 1, 0.1);
         else seek(p, tgt.x - sim.dir * (d > 15 ? 4 : 0), laneZ, 1, 0.5);
@@ -891,8 +893,8 @@ function runSpecialAI(sim, dt) {
           // CPU fair catch when the coverage will be on him as the ball arrives.
           if (k.type === 'punt' && !p.fairCatch && !sim.isHumanControlled(p) && b.T - b.t < 1.2) {
             const left = Math.max(0, b.T - b.t);
-            const r = (landYL < 15 ? 12 : 8) + Math.min(3, Math.hypot(sim.wind.x, sim.wind.z) * 0.4); // HH1: a ball moving in the wind is harder to field on the run; AS7: backed up inside his 15 he takes the sure thing sooner
-            const close = sim.players.some((q) => q.team === sim.offIdx && Math.hypot(q.x - b.target.x, q.z - b.target.z) < r + q.maxSpeed * left * 0.6);
+            const r = (landYL < 15 ? 12 : 4) + Math.min(3, Math.hypot(sim.wind.x, sim.wind.z) * 0.4); // HH1: a ball moving in the wind is harder to field on the run; AS7: backed up inside his 15 he takes the sure thing sooner
+            const close = sim.players.some((q) => q.team === sim.offIdx && Math.hypot(q.x - b.target.x, q.z - b.target.z) < r + q.maxSpeed * left * 0.4);
             if (close) { p.fairCatch = true; sim.emit('fairCatchSignal', { player: p.id }); }
           }
         } else if (b.state === 'kick') stop(p);

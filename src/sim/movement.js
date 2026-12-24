@@ -22,7 +22,9 @@ export function integrate(p, dt) {
       const along = dx * ux + dz * uz;
       const latx = dx - along * ux, latz = dz - along * uz;
       const brake = along < 0 ? 1.6 * cut : 1;
-      const aAlong = Math.max(-limAlong * brake * dt, Math.min(limAlong * dt, along));
+      // Speed builds up: the first steps are the hardest push, near top speed there is little left (10 yd in ~1.6 s, full speed after ~20).
+      const push = limAlong * Math.max(0.08, 1.05 - 0.95 * sp / p.maxSpeed);
+      const aAlong = Math.max(-limAlong * brake * dt, Math.min(push * dt, along));
       const ll = Math.hypot(latx, latz);
       // DH1: a big body at speed carries his momentum (turns wider than a light one).
       const latMax = limLat * dt * (1 + 0.6 * Math.max(0, 1 - sp / 6)) * (sp > 5 ? 1 - 0.2 * (p.bulk || 0) : 1);

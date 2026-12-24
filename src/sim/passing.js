@@ -134,6 +134,7 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null) {
   }
   const b = sim.ball;
   b.state = 'air';
+  b.flew = Math.hypot(tx - qb.x, tz - qb.z); // how long a throw it is
   b.kind = kind;
   b.x = qb.x; b.z = qb.z; b.y = RELEASE_HEIGHT;
   b.t = 0;
@@ -277,12 +278,14 @@ function laneTip(sim, b) {
     if (d.team === sim.possTeam || d.state !== 'active' || d.engagement || b.laneTried.has(d.id) || !sees(sim, d)) continue;
     const t = d.task?.type;
     if (t !== 'zone' && t !== 'man' && t !== 'ball' && t !== 'spy') continue;
-    const off = Math.hypot(d.x - b.x, d.z - b.z);
-    if (off > 0.8 || b.y > 2.5 + ((d.height || 2.06) * 36 - 74) * 0.025) continue;
+    const off = Math.hypot(d.x - b.x, d.z - b.z), up = b.y - 2.5 - ((d.height || 2.06) * 36 - 74) * 0.025; // over his standing reach: he has to jump for it
+    if (off > 1.15 || up > 0.65) continue;
     if (Math.hypot(d.x - b.target.x, d.z - b.target.z) < 2.5) continue; // at the catch point resolveCatch plays it
     b.laneTried.add(d.id);
-    const chance = (b.kind === 'lob' ? 0.1 : 0.4) * (1 - off / 0.9) + sim.R(d, 'coverage') * 0.001;
+    const near = (1 - off / 1.25) * (1 - 0.6 * Math.max(0, up)), chance = (b.kind === 'lob' ? 0.15 : 0.55) * near + sim.R(d, 'coverage') * 0.001;
     if (sim.rng.next() < chance) {
+      // Thrown right at him, between his knees and his helmet: he takes it.
+      if (up < 0.3 && sim.rng.next() < near * (0.1 + sim.R(d, 'catching') * 0.006)) { interception(sim, d); return; }
       deflect(sim, d);
       d.anim = 'swat'; d.animT = 0;
       return;
@@ -382,6 +385,7 @@ function resolveCatch(sim, reach, late = false) {
     const under = qbT && Math.hypot(d.x - qbT.x, d.z - qbT.z) < Math.hypot(b.target.x - qbT.x, b.target.z - qbT.z) - 1;
     if (b.kind === 'lob') pPlay += under ? -0.1 : 0.03;
     if (late) pPlay -= 0.1;
+    pPlay += 0.06 * clamp(((b.flew || 0) - 12) / 22, 0, 1) + 0.09 * Math.min(2, defC.filter((c) => c !== dc && c.d < 1.8).length); // help there: one takes the man, the other the ball
     // Y7: on a 30+ yd throw a safety who got there plays the ball in the air (deep help over the top).
     if (qbT && Math.hypot(b.target.x - qbT.x, b.target.z - qbT.z) >= 30) pPlay += (d.slot === 'FS' || d.slot === 'SS') ? 0.08 : 0.02;
     if (50 - sim.losX * sim.dir <= 20) pPlay += 0.1; // Y1: a short field, less room to throw into (red-zone TDs were ~70%)
@@ -406,16 +410,16 @@ function resolveCatch(sim, reach, late = false) {
       const ir = sim.players[b.intended];
       const irDist = ir ? Math.hypot(ir.x - b.x, ir.z - b.z) : 9;
       const away = Math.min(recDist, irDist);
-      const crowd = defC.filter((c) => c.d < 1.6).length;
+      const crowd = defC.filter((c) => c.d < 1.6).length, long = clamp(((b.flew || 0) - 12) / 22, 0, 1);
       let pInt = (0.15 + sim.R(d, 'catching') * 0.0028) * (dc.d < 0.7 ? 1 : 0.5);
-      pInt += clamp(away - dc.d - 0.2, 0, 1.5) * 0.12 + Math.max(0, crowd - 1) * 0.14;
+      pInt += clamp(away - dc.d - 0.2, 0, 1.5) * 0.12 + Math.max(0, crowd - 1) * 0.26 + long * 0.05;
       const clean = dc.d < 0.9 && away > 2 ? clamp(0.5 + (away - 2) / 1.5, 0, 1) : 0;
       pInt += (0.5 + sim.R(d, 'catching') * 0.004 - pInt) * clean;
       pInt = Math.min(0.9, pInt * (1 + 0.7 * sim.sl(d.team, 'interceptions')));
       if (b.late) pInt *= 1.5;
       if (b.tipped) pInt *= 0.4;
       if (b.place) pInt *= 0.6;
-      if (recDist < 0.8) pInt *= 0.6;
+      if (recDist < 0.8) pInt *= 0.7;
       if (userPick) pInt = Math.min(0.92, pInt + 0.22 + sim.R(d, 'catching') * 0.002);
       const hawk = has(d, 'ballhawk') ? 0.12 : 0;
       const intRoll = rng.next();
@@ -458,8 +462,11 @@ function resolveCatch(sim, reach, late = false) {
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down') continue;
     const dd = Math.hypot(d.x - r.x, d.z - r.z);
-    if (dd < 2) contest += (2 - dd) * 0.22 * (sim.R(d, 'coverage') / 80) * (sees(sim, d) ? 1 : 0.55) * (1 + 0.35 * inFront(b, d, r)) * (1 + 0.12 * taller(b, d, r));
+    if (dd < 2.2) contest += (2.2 - dd) * 0.27 * (sim.R(d, 'coverage') / 80) * (sees(sim, d) ? 1 : 0.55) * (1 + 0.35 * inFront(b, d, r)) * (1 + 0.12 * taller(b, d, r));
   }
+  // A long ball gives them all time to get there, and two men on him leave no window at all.
+  const long = clamp(((b.flew || 0) - 12) / 22, 0, 1), on = sim.players.filter((d) => d.team !== sim.possTeam && d.state !== 'down' && Math.hypot(d.x - r.x, d.z - r.z) < 2).length;
+  contest *= 1 + 0.6 * long + 0.45 * Math.max(0, on - 1);
   // Catch types: aggressive halves the effect of traffic, run-after-catch makes it worse, possession is surer when clean.
   const ct = b.catchType && r.id === b.intended ? b.catchType : null;
   if (sim.backShoulder === r.id) contest *= 0.4 * clamp(1 - ((r.height || 2.06) - 2.06) * 4, 0.75, 1.2); // NC5: a tall receiver shields it better (height in yd; 2.06 = 6'2")
@@ -470,7 +477,7 @@ function resolveCatch(sim, reach, late = false) {
   if (sim.offPlay.screen && r === sim.bySlot(sim.possTeam, sim.offPlay.screen.target)) contest *= 0.45;
   const sure = has(r, 'sureHands') ? contest * 0.4 : 0; // Sure Hands: traffic matters much less
   contest -= sure;
-  const clean = 0.74 + sim.R(r, 'catching') * 0.0022 + 0.12 * sim.sl(r.team, 'catching'); // hands alone: the rest of the way to 1 is a drop
+  const clean = 0.76 + sim.R(r, 'catching') * 0.0022 + 0.12 * sim.sl(r.team, 'catching'); // hands alone: the rest of the way to 1 is a drop
   // The throw made it hard: off its spot, a stretch, a rocket from close in.
   let pCatch = clean - contest - Math.min(0.45, (b.off || 0) * 0.18) - clamp((rc.d - 0.8) * 0.15, 0, 0.15);
   if (b.kind === 'bullet' && b.T < 0.45) pCatch -= 0.05;
@@ -535,6 +542,8 @@ function resolveCatch(sim, reach, late = false) {
     r.speedCap = contest > 0.15 ? 0.3 : contest < 0.05 && Math.hypot(r.vx, r.vz) > 6 ? 0.6 : 0.46; // TB4: a clean catch at speed stays in stride
     r.recoverAt = sim.t + 0.6;
     // shortcut: a catch in the end zone is a touchdown at once, so only hits before the ball count there; delay the score if that shows.
+    // He is reaching, looking back, on one foot: the longer the ball and the closer the coverage, the less he has under him for a hit.
+    r.bal = Math.min(r.bal ?? 1, 1 - 0.35 * long - Math.min(0.35, contest));
     r.secure = { until: sim.t + SECURE, hold: pCatch - catchRoll, high: b.y > 2.1 }; // how surely he has it: a hit now can still take it (`knockLoose`)
     // Going up or down for the ball costs the run after the catch.
     if (b.place) { r.speedCap = Math.min(r.speedCap, b.place === 'low' ? 0.35 : 0.45); r.recoverAt = sim.t + 0.6; }

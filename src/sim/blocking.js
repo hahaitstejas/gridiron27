@@ -248,7 +248,7 @@ function updateEngagement(sim, e, dt) {
   if (b.task?.type === 'screen_wall') rate *= 1.1;
   // EC8: a receiver's stalk block holds while the run comes his way and gives way once it's gone to the other side.
   if (b.task?.type === 'stalk' && carrier) rate *= Math.abs(carrier.z - b.z) < 10 ? 0.8 : 1.4;
-  if (b.task?.type === 'kr_block') rate *= sim.ball.state === 'kick' ? (sim.kick?.type === 'punt' ? 2 : 3) : 8; // coverage fights through return blocks (vises hold gunners a bit longer)
+  if (b.task?.type === 'kr_block') rate *= sim.ball.state === 'kick' ? (sim.kick?.type === 'punt' ? 5 : 3) : sim.kick?.type === 'punt' ? 16 : 8; // coverage fights through return blocks (vises hold gunners a bit longer)
   if (pass && sim.isHumanControlled(d) && d.userActive) rate *= 1.25; // a human working his rush: a bit more push
   if (b.userPush && sim.isHumanControlled(b)) rate *= 1 - 0.25 * b.userPush; // PH1: a human blocker leaning into his man
   // FD1: a fast edge against a slower tackle: the tackle oversets to stop the outside speed and the rusher counters inside (once a rep).

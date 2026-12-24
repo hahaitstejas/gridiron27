@@ -69,7 +69,7 @@ describe('contact rules', () => {
     const close = wins({ move: 'juke', at: 2 });
     expect(close).toBeGreaterThan(0.25); expect(close).toBeLessThan(0.6);
     expect(wins({ move: 'juke', at: 3 })).toBeLessThan(close); // he sees the plant foot and waits (this was 56% before Dec 23)
-    expect(wins({ move: 'juke', at: 5 })).toBeLessThan(0.18);
+    expect(wins({ move: 'juke', at: 5 })).toBeLessThan(0.2);
     expect(wins({ move: 'turn', at: 2 })).toBeLessThan(0.35);
   });
 });

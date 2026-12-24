@@ -348,5 +348,6 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 18:20 UTC: receiver buttons match the play's letters (680 plays had the Y man on B or A: pressing Y threw to somebody else).
 - Dec 24, 18:30 UTC: throws on the move go to the man, huddle before the play screen, replay bodies when scrubbed, depth chart top spot.
 - Dec 24, 19:00 UTC: CLAUDE.md cut from ~48,000 words to ~1,100 (rules, commands, map); all its details moved word for word to docs/notes/ (15 topic files). No game code changed.
+- Dec 24, 19:15 UTC: the camera never jump cuts: every new view (close-ups, change of possession, returns, cut-aways, replays and their angles, the intro) is a flight (`CameraRig.glide`); `tools/shots/camera-cuts.mjs` watches every frame of a human game. All gates pass.
 - Dec 24, 18:55 UTC: after a throw the left stick no longer moves the receiver until the catch, or A / X with the ball in the air (tests/stickLock.test.js).
 - Dec 24, 20:00 UTC: a hit on the passer is a sack (hit sticks and dives went through him), tapping Y in position picks it off, 3-4 edge rushers rush from any spot (tests/sack, catch, scheme34).

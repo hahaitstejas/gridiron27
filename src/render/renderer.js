@@ -618,7 +618,8 @@ export class GameRenderer {
   }
 
   /** Draw the scene through the post chain (or straight to the screen on low). */
-  draw(cam) {
+  draw(cam, dt = 0) {
+    this.rig.glide(dt); // the camera travels to a new view, it never jumps
     if (this.stadium.flare) { cam.userData.drawH = this.renderer.domElement.height; this.stadium.flare(cam); }
     if (this.quality === 'low' || this.noPost || !this.composer) { this.renderer.render(this.scene, cam); return; }
     this.renderPass.camera = cam;
@@ -977,9 +978,9 @@ export class GameRenderer {
     if (da) for (const a of da) if (a && fr - a.frame < 3) lift = Math.max(lift, (3.8 - cam.position.y) * THREE.MathUtils.clamp((1.7 - Math.hypot(a.x - cam.position.x, a.z - cam.position.z)) / 0.7, 0, 1));
     this._rLift = snap ? lift : (this._rLift || 0) + (lift - (this._rLift || 0)) * (1 - Math.exp(-dt * (lift > (this._rLift || 0) ? 10 : 2)));
     cam.position.y += this._rLift;
-    cam.lookAt(f.x, f.y, f.z);
+    this.rig.aim(f.x, f.y, f.z);
     this._ca = true; // S9
-    this.draw(cam);
+    this.draw(cam, dt);
   }
 
   /** Pylon camera (replays): fixed low at `at`, turning to follow the eased focus, zooming in as the play gets farther away. */
@@ -993,8 +994,8 @@ export class GameRenderer {
     const d = Math.hypot(f.x - at.x, f.z - at.z);
     this.rig.setFov(Math.min(62, Math.max(16, (2 * Math.atan(7 / Math.max(1, d)) * 180) / Math.PI)));
     cam.position.set(at.x, at.y, at.z);
-    cam.lookAt(f.x, Math.min(Math.max(0.6, f.y * 0.8), 3), f.z); // stays on the field under a kick / pass in the air (zoomed in on a high ball it was a shot of the sky and a light tower)
-    this.draw(cam);
+    this.rig.aim(f.x, Math.min(Math.max(0.6, f.y * 0.8), 3), f.z); // stays on the field under a kick / pass in the air (zoomed in on a high ball it was a shot of the sky and a light tower)
+    this.draw(cam, dt);
   }
 
   /** A scripted camera shot (pregame intro): pos/look arrays. Also parks the game camera there for a smooth hand-off. */
@@ -1004,10 +1005,10 @@ export class GameRenderer {
     const cam = this.rig.camera;
     this.rig.setFov();
     cam.position.set(...pos);
-    cam.lookAt(...look);
+    this.rig.aim(...look);
     this.rig.pos.copy(cam.position);
     this.rig.look.set(...look);
-    this.draw(cam);
+    this.draw(cam, dt);
   }
 
   /** Slow orbit over the empty stadium for menus. */
@@ -1017,8 +1018,8 @@ export class GameRenderer {
     const cam = this.rig.camera;
     this.rig.setFov();
     cam.position.set(Math.cos(t) * 70, 28, Math.sin(t) * 45);
-    cam.lookAt(0, 0, 0);
-    this.draw(cam);
+    this.rig.aim(0, 0, 0);
+    this.draw(cam, dt);
   }
 
   /** End of the game (E11): a high, slow orbit round the lit bowl for `secs`; k = 0..1 through the shot, `excitement` for the crowd. */
@@ -1028,9 +1029,9 @@ export class GameRenderer {
     const cam = this.rig.camera, a = 0.5 + k * 1.1, e = k * k * (3 - 2 * k);
     this.rig.setFov(46);
     cam.position.set(Math.cos(a) * 112, 46 - e * 8, Math.sin(a) * 70);
-    cam.lookAt(0, 2, 0);
+    this.rig.aim(0, 2, 0);
     this.rig.pos.copy(cam.position);
-    this.draw(cam);
+    this.draw(cam, dt);
   }
 
   render(dt, focus, dir, phase, snap, excitement = 0.2) {
@@ -1042,7 +1043,7 @@ export class GameRenderer {
     if (this.boardT > 0) {
       // Timeout cutaway (the user's reference video): a high wide shot across the bowl to the big video board flashing TIMEOUT,
       // with a slow push in; then back to the game camera.
-      this.boardT -= dt;
+      if (!this.rig.flying) this.boardT -= dt; // the shot's time starts once the camera is there
       const k = 1 - Math.max(0, this.boardT) / this.boardDur, sx = this.boardSide, st = this.stadium;
       const cam = this.rig.camera;
       const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coord && b.team === this.coachTeam);
@@ -1055,7 +1056,7 @@ export class GameRenderer {
           const fx = Math.cos(r.facing), fz = Math.sin(r.facing);
           this.rig.setFov(30 - k * 4);
           cam.position.set(r.x + fx * (5 - k * 0.6) + fz * 1, 1.8, r.z + fz * (5 - k * 0.6) - fx * 1);
-          cam.lookAt(r.x, 1.35, r.z);
+          this.rig.aim(r.x, 1.35, r.z);
         }
       } else if (this.boardKind === 'face' || this.boardKind === 'bench') {
         let x, z, ty = 1.6;
@@ -1075,12 +1076,12 @@ export class GameRenderer {
           cam.position.set(x - 4 + k * 2, 5.6, z - s * (12 - k * 1.5));
           ty = 0.8;
         }
-        cam.lookAt(x, ty, z);
+        this.rig.aim(x, ty, z);
       } else if (this.boardKind === 'huddle') {
         const h = this.shotAt, sz = Math.sign(h.z) || 1; // from the field side, behind the huddle, pushing in
         this.rig.setFov(34);
         cam.position.set(h.x - h.dir * (7 - k * 2), 2.3, h.z - sz * (9 - k * 2.5));
-        cam.lookAt(h.x, 1.3, h.z);
+        this.rig.aim(h.x, 1.3, h.z);
       } else if (this.boardKind === 'pair') {
         // UA2: behind the two (opposite the way they walk) and a step to one side, chest high, a slow push in on their backs.
         const a = this.presentation.disp[this.pair[0]], b = this.presentation.disp[this.pair[1]];
@@ -1093,7 +1094,7 @@ export class GameRenderer {
           const back = 5.2 - k * 1.2, side = 1.6 * this.pairSide;
           this.rig.setFov(30);
           cam.position.set(x - u.x * back - u.z * side, 1.75, z - u.z * back + u.x * side);
-          cam.lookAt(x + u.x * 0.6, 1.35, z + u.z * 0.6);
+          this.rig.aim(x + u.x * 0.6, 1.35, z + u.z * 0.6);
         }
       } else if (this.boardKind === 'walk') {
         const g = this.presentation.disp.filter((d) => d.team === this.coachTeam);
@@ -1101,39 +1102,39 @@ export class GameRenderer {
         const x = g.reduce((a, d) => a + d.x, 0) / (g.length || 1), z = g.reduce((a, d) => a + d.z, 0) / (g.length || 1), s = Math.sign(z) || 1;
         this.rig.setFov(34);
         cam.position.set(x - 4 + k * 3, 2.4, z - s * 14);
-        cam.lookAt(x, 1.3, z);
+        this.rig.aim(x, 1.3, z);
       } else if (this.boardKind === 'aerial') {
         // The blimp: far above the end stands, drifting sideways while it looks down on the field; the weather shot is lower and nearer.
         const sx = this.boardSide, low = this.aerialLow;
         this.rig.setFov(low ? 50 : 38);
         cam.position.set(sx * (low ? 70 : 118) - sx * k * 8, low ? 38 : 82, (low ? -52 : -70) + k * (low ? 16 : 40));
-        cam.lookAt(0, 0, 0);
+        this.rig.aim(0, 0, 0);
       } else if (co) {
         // He walks toward the camera reading the sheet (presentation.js coordCut): from in front of him and a little to the field
         // side, it backs off at his pace with a slow push in on his face and the sheet.
         const s = Math.sign(co.z) || 1;
         this.rig.setFov(24 - k * 3);
         cam.position.set(co.x + 3.2, 1.8, co.z - s * 1.6);
-        cam.lookAt(co.x, 1.55, co.z);
+        this.rig.aim(co.x, 1.55, co.z);
       } else if (this.boardKind === 'crane') {
         // Sweeping in from above a corner of the rim, looking down the field at midfield.
         const e = k * k * (3 - 2 * k), sz = this.craneZ || 1;
         this.rig.setFov(40);
         cam.position.set(sx * (96 - e * 30), 56 - e * 16, sz * (34 - e * 14)); // over the end stands, clear of the light towers on the long sides
-        cam.lookAt(-sx * (4 + e * 6), 0, 0);
+        this.rig.aim(-sx * (4 + e * 6), 0, 0);
       } else if (this.boardKind === 'crowd') {
         // Low on the end line, tilted up at the fans in the end-zone stands, the board above them; a slow drift across.
         // N6: tighter than before (a group of fans, not the whole end), still a slow drift across.
         this.rig.setFov(32);
         cam.position.set(sx * (st.endLineX - 7 - k * 1.5), 1.6 + k * 0.5, 17 - k * 7);
-        cam.lookAt(sx * (st.endLineX + 22), st.boardY * 0.3, 9 - k * 8);
+        this.rig.aim(sx * (st.endLineX + 22), st.boardY * 0.3, 9 - k * 8);
       } else {
         this.rig.setFov(34);
         cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);
-        cam.lookAt(sx * st.boardX, st.boardY - 2, 0);
+        this.rig.aim(sx * st.boardX, st.boardY - 2, 0);
       }
-      this._cutBack = true; // back to the game camera with a cut, never a slide across the field
-      this.draw(cam);
+      this._cutBack = true; // the game camera's own view at once: rig.glide flies there
+      this.draw(cam, dt);
       return;
     }
     const mv = this.presentation.measureView?.();
@@ -1143,9 +1144,9 @@ export class GameRenderer {
       const cam = this.rig.camera;
       this.rig.setFov(36);
       cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 5.2 - mv.k * 1.1);
-      cam.lookAt(mv.x, 0.3 + mv.up * 0.75, mv.z - 0.7);
+      this.rig.aim(mv.x, 0.3 + mv.up * 0.75, mv.z - 0.7);
       this._cutBack = true;
-      this.draw(cam);
+      this.draw(cam, dt);
       return;
     }
     const shot = this.presentation.celebration();
@@ -1158,8 +1159,8 @@ export class GameRenderer {
     const da = this.players.drawnAt, fr = this.players.frameNo;
     if (!shot && !this.rig.debug && da) for (const a of da) if (a && fr - a.frame < 3) lift = Math.max(lift, (3.8 - cam.position.y) * THREE.MathUtils.clamp((1.7 - Math.hypot(a.x - cam.position.x, a.z - cam.position.z)) / 0.7, 0, 1));
     this._lLift = snap ? lift : (this._lLift || 0) + (lift - (this._lLift || 0)) * (1 - Math.exp(-dt * (lift > (this._lLift || 0) ? 10 : 2)));
-    if (this._lLift > 0.01) { cam.position.y += this._lLift; cam.lookAt(this.rig.look); }
-    this.draw(cam);
+    if (this._lLift > 0.01) { cam.position.y += this._lLift; this.rig.aim(this.rig.look.x, this.rig.look.y, this.rig.look.z); }
+    this.draw(cam, dt);
   }
 
   /** The turf spot under a screen pixel (the mouse throw); above the horizon it runs far down the field. */

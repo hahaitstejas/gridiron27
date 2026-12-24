@@ -11,5 +11,5 @@ export async function toLineup(pg, { url = process.env.URL || 'http://localhost:
     for (let k = 0; k < 4000 && !ok(); k++) s.tick(1 / 60, null);
     return ok();
   }, null, { timeout: 60000 });
-  await pg.evaluate(() => { __g27.renderer.draw = window.__draw; });
+  await pg.evaluate(() => { __g27.renderer.draw = window.__draw; __g27.renderer.rig.shown = null; /* start there, no flight */ });
 }

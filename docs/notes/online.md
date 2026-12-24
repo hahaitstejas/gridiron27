@@ -1,0 +1,85 @@
+# Notes: Accounts, community files, online games, online leagues
+
+Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
+
+### Online (UPDATE 6.0, `src/online/`, `ui/online.js`; UI side only: the sim never sees it)
+Supabase (`supabase/schema.sql` + `supabase/README.md` = the one-time project setup, done Dec 2026: project `clnugyyjwlbkccgesnsx`; `src/online/config.js` holds the project URL
+and the public anon key, overridable by `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; empty = online off, the Online screens say
+so). `online/backend.js` is one interface with two implementations: Supabase (`@supabase/supabase-js`, imported lazily only when
+keys exist; never in the offline file) and a localStorage mock (`?mockOnline` or localStorage `g27.mockOnline` = '1'; tests and
+trying the screens). Accounts are username + password (optional, only online features need one): Supabase logins are email based,
+so a username maps to `<name>@players.gridiron27.app` (the project has "Confirm email" off); a trigger makes the `profiles` row.
+Home menu → Online (`MODES` in screens.js, rail icon `globe`; cards Community Files / Leaderboards / Friends / Cloud Saves / Account): Community Files (`OnlineUI.community`: columns File / Type / By / Date / Downloads / Likes / Size, ◀▶ + X sort them via sortable.js on the fetched list (newest first); type tabs on LB/RB (Dec 2026, the owner's call: `SORTS` = All / Rosters (= leagues) / Playbooks / Draft Classes / Team Looks / My Uploads, `listFiles({ kind })`). Draft classes upload as kind 'draft' with a `draft-` file name (`tag`); a database without extras3.sql refuses that kind, so they go up as kind 'league' and `listFiles` reads the draft- name back as a draft class, Y search, Menu shares the current league, or a league.csv picked from disk (`shareCsv`, Dec 2026: applied to a copy of the current league like Spreadsheets → Import, your own league / league info untouched) (only full leagues: `notFull` = 2+ teams, 40+ players and a depth chart each, checked on upload and download) = `serializeLeague` without the franchise, A = Download
+& Play (→ `LeagueUI.adoptLeague`: a new save slot; downloaded text is `clean`ed of `<` `>` first: some screens build HTML from names)
+/ Like / Report (5 hide a file) / Delete your own), Cloud Saves (`OnlineUI.cloud`: back up the current league, A downloads a save
+into its slot and loads it = `LeagueUI.loadSlot`; while signed in every league save backs up by itself 20 s later:
+`cloudAutoBackup` → `league.onSaved`), Account (`OnlineUI.account`). Saves upload with `cacheControl: '0'` (the storage CDN served the old copy after an overwrite). Checked live (Node, `NODE_USE_ENV_PROXY=1`): sign up / in / out, duplicate names, cloud save push / pull / overwrite / delete, share / search / download / like / report / delete, and the row-level security refusing direct anonymous writes. Bug reports + feedback (UPDATE 6.0, `supabase/extras.sql`): `online/bugReports.js` `installBugReports(gameContext)` (main.js) sends
+uncaught errors / unhandled rejections from BUILT games only (`import.meta.env.PROD`; never dev or tests) to `error_reports` (each message
+once per session, max 10, browser noise skipped) with `GAME_VERSION`, the build mode and a small snapshot (screen, session state, mode,
+quarter, clock, down, yard line, score, play id); `feedbackFlow(context)` in ui/online.js (pause menu Send Feedback, home → Settings card)
+= `choose` (Bug / Idea / Other, ui/dialog.js) + `ask` → `feedback`. Both tables are insert-only for players; read them in the Supabase
+dashboard (Table Editor). Sharing more than leagues (UPDATE 6.1, `ui/sharePacks.js`): Menu on Community Files asks League / My
+Playbook / A Team Look; a playbook pack = your custom plays, routes, defenses and starred plays (`applyPlaybookPack` adds the ids you
+don't have and re-registers them), a team look = one team's colors, logo, uniforms and stadium (`applyTeamLook(t, p, { names: false })`
+on your play-as team; names stay so abbreviations never clash); the list tags them [Playbook] / [Team look] and A offers Add to My
+Playbook / Use on My Team. Team looks need `supabase/extras2.sql` (adds 'look' to the kind check). Leaderboards (UPDATE 6.0, `public.scores` + `submit_score` in extras.sql): `BOARDS` in ui/online.js = every drill + scenario;
+the drill / scenario result screens post the score when signed in (`postScoreLine` → `.dr-online`: "your best N · #rank"; scenarios
+only on a win, `scenarioPoints` = 1000 + 10·margin + seconds left) and get a Leaderboard button; `OnlineUI.leaderboards(i, back)`
+(home → Online → Leaderboards, LB / RB = board, top 25 + your own rank row). Backend: `submitScore` / `topScores`. Friends (UPDATE 6.0, supabase/friends.sql, `OnlineUI.friends`): challenges for you, friend requests, friends (green ONLINE NOW from
+Realtime presence, else "seen N min ago" from `profiles.last_seen`, a 60 s heartbeat), requests you sent; A = accept / decline /
+challenge / remove (confirm), Menu = add by username. `startSocial` (ui/online.js, at boot) keeps one Realtime channel per signed-in
+player (`watchSocial`: presence + postgres_changes on friendships / challenges) and pops up "X challenges you" in the menus.
+Test accounts made Dec 2 2026: TestFriendA27 / TestFriendB27 (delete in the Supabase dashboard when done).
+Online games (UPDATE 6.0, first playable version): `ui/onlineGame.js` `OnlineGameFlow` = Friends → Challenge → Team Select → an
+invite (`challenges.settings`: both teams' data via `teamsToWire` (embedded photos stripped), the game settings, seed, host team)
+→ the waiting room (`openRoom(challenge.room)`: Realtime broadcast; the joiner says ready, the host says start) → `startGame(p,
+{ online: { me, other, teams } })` on both computers. `online/netplay.js`: `Lockstep` (one encoded frame per 60 Hz tick per team,
+scheduled `DELAY` 8 ticks ahead, batched; a tick runs only when both teams' frames are in, else WAITING FOR YOUR OPPONENT) +
+commands stamped on a tick (`call` = play id / flip, or the whole play for a custom one; `timeout`; `nohuddle`) + a state hash every
+120 ticks (`stateHash`, mismatch = out of sync); `connect()` upgrades the room to a WebRTC data channel (STUN only) and falls back
+to the relay. main.js `netGame()`: your play-call panel only (`playcall.show(..., { full: true })`, its picks / timeouts / no-huddles
+go out as commands), the sim input of a team that still has to call is null by session state (never by the UI), no replays /
+freeze frames / camera-driven stick changes online, Menu = leave (confirm), the other side leaving or 25 s of silence ends it.
+The HUD hides the opponent's pre-snap menus (`hud.onlineTeam`). tests/netplay.test.js: two sessions through two Lockstep queues
+with random delay stay identical for 6000 ticks. Checked live: two browsers, challenge pop-up, both games start, WebRTC opens.
+UPDATE 6.1: Menu pauses the game for both (no input goes out; `netStatus` tells the other side paused / halftime / over, shown in
+`#netwait`, repeated every 5 s so a long pause never looks like a lost connection; only 25 s of real silence ends the game); the
+final screen's Restart is Rematch (`OnlineGameFlow.requestRematch` / `checkRematch`: both ask over the same room, then both start
+the same teams with home / away swapped and a new seed; lockstep messages carry the round `r`, early ones wait in `link.early`);
+head-to-head record per friend (localStorage `g27.h2h`, Friends screen; since Dec 2026 `noteHeadToHead` / `h2hSync` in ui/online.js
+also keep it in the hidden cloud save `_h2h`, merged on sign-in by `mergeHeadToHead`: per friend the record with more games and the
+union of the last 10 games; the friend's actions panel has Recent Games).
+Reconnects (Dec 2026): the relay doesn't promise delivery and one lost frame message used to stall the game for good (then end
+it after 25 s). Now every `f` message carries `ack` (the next tick still needed from the other side), each side keeps what it
+sent in `Lockstep.sent` until acked, and a side stuck on a missing tick sends `need` (every 400 ms) → the other re-sends from
+there in 60-tick chunks (`resend`). A long silence no longer ends the game: the HUD says CONNECTION TO X LOST · RECONNECTING
+(Menu → Leave Game ends it) and play carries on when messages flow again ("Reconnected" ticker). tests/netplay.test.js plays
+6000 ticks with 15% of messages lost plus a 3-second total dropout: stays in sync (without re-sends it stalls after 8 ticks).
+Spectators (Dec 2026): while in an online game, `setPlaying({ room, vs })` (backend.js) rides on the social channel's
+presence, so friends see IN A GAME · vs on the Friends screen and get Watch Their Game (`OnlineGameFlow.watch`). The watcher
+joins the game room and sends `watch`; the host (`link.host`, the challenger) answers with the setup in 60 KB `specSetup` pieces
+and the input log so far (`link.log`: Lockstep `take().raw` = [tick, a0, c0, a1, c1] per tick), then `streamToWatchers` (main.js)
+sends what's new about twice a second, packed (`packLog`: a frame equal to the one before goes as 0). All over the room
+broadcast, never the players' direct channel. main.js `startWatch` / `watchGame` run the same GameSession from the log (catch-up
+at up to 4x when joining late, Menu / B leaves; no head-to-head or league result for watchers). tests/netplay.test.js: the
+host log packed into messages replays into a third session identical tick for tick. Not yet: rejoining after a page reload.
+
+### Online franchise with friends (UPDATE 7.0, docs/online-franchise.md)
+Online → Leagues (`ui/onlineLeague.js` `OnlineLeagueUI`): one shared league in the cloud, each friend runs a team. The league is a
+normal franchise with `userTeam = -1` and `f.online.humans` (`franchise/onlineLeague.js`, pure: `createOnlineLeague`, `weekStatus`,
+`gameKey`, `advanceOnline` = posted results in / sim the rest (friend games only when the owner says) / advance / `autoOffseason`,
+`applyMoves` = members' depth charts, `resultFrom`; tests/onlineLeague.test.js). The engine keeps human teams' charts in the weekly
+CPU rebuild and copes with no user team (`weeklyOffers`, season history). Cloud: `supabase/leagues.sql` (the user runs it once):
+`online_leagues` (version, status), `league_members` (invited / joined, team), `league_results`, `league_moves`, the `leagues` bucket
+(`<id>/league.json`: members read, the owner writes; `uploadLeague` refuses a stale `expect` version), `league_role()`, and league
+mates may challenge each other. Friend games: Play <name> → `OnlineGameFlow.challengeWith(user, setup)` with every sim setting
+spelled out in `setup.p` plus `setup.opts` (unavailable, conditions, noTies, neutral, gameDay) and `setup.league` { id, key, name };
+main.js passes `opts` to `startGame` and `postOnlineLeagueResult` posts `resultFrom(matchToResult(match), injuries)` at game over
+(both sides post; the first counts). League files carry their own league info: `withInfo` keeps the player's own LEAGUE untouched.
+Dev hooks: `__g27.onlineLeagues`, `__g27.online` (the backend module). Not yet: members' own front office, playing CPU games yourself.
+
+Dec 24 additions: **Front Office** for every member (`office()` in ui/onlineLeague.js; a league move of kind 'office' = `{ stamp, year, list, keep }`): sign / release / extend moves are
+checked by `officeMove` (franchise/onlineLeague.js, the normal rules) on a copy when made and again when the owner advances, worst record first; `weekStamp` keeps last week's list from running
+again; `f.online.keep` = who to re-sign first. The CPU no longer trades or swaps men on friends' teams (`friendRuns`, manager.js); it still fills empty spots, free agency and the draft.
+**supabase/security.sql** (the user runs it once): `post_league_result` compares both computers' scores (posted / confirmed / disputed), recovery codes reset a lost password (`newRecoveryCode`,
+`resetPassword`); without it the game falls back to the old way. Community Files: Preview (`previewRows`) shows what's inside a file first.

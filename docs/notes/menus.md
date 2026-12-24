@@ -1,0 +1,113 @@
+# Notes: Menus, controls, settings, website and offline builds
+
+Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
+
+### Controls: mouse or controller (Dec 23)
+`prefs.controls` is null (ask, `screens.controlChoice` before the menu), 'mouse' or 'pad' (Settings, "How you play"); rebinds live in
+`prefs.mouseKeys` / `prefs.keys`. `applyControls(prefs)` in input/keyboard.js sets the live layout. Write hints as `.btn <button>` or run them through
+`padText()`, and they show the right key by themselves. Mouse throw: `frame.aim` {x,z} plus ML / MR, `mouseTarget` / `mouseThrow` in sim/human.js (click =
+lob, hold = bullet, right click = pump fake; the receiver is whoever's route gets him closest; full help inside 1 yd, none past 2.5). The aim goes online
+in tenths of a yard. Film tools: set `controls` in `g27.settings` to skip the question.
+Every tackle is contact (Dec 23, the owner: a QB went down with the diver 2 yd away): a dive counts inside `DIVE_REACH` 1.2 yd between their middles
+(was 1.5-2.1), judged at its closest point; CPU dives start only if they can get there. Pass-rush shed rate 2 -> 2.7 to keep sacks at ~6.8%.
+`SACKS` in tools/contact-scenes.js = hits on a standing QB; contact-film prints `gap` = the air between the drawn men as he goes down.
+Tackle dive: `diveSpeed` (tackling.js) = his speed + 5, at most 1.12 of top speed: ~3.7 yd from a sprint, 4.9 on wet grass (was 4.2 / 6.2).
+
+### Play Now: Custom Game / This Week's Games (UPDATE 6.0, `ui/weekGames.js`)
+Quick Play → Play Now opens a two-tile chooser (`playNowChooser`): Custom Game = the team select; This Week's Games
+(`weekGamesScreen`) = the league schedule (`localBook.schedule` from the league book's [SCHEDULE], else `public/local/schedule.csv`
+via `scheduleFromRows`; none = a how-to message). `currentWeek(weeks)`: the first week whose last game date isn't past today;
+no dates = the last week viewed (localStorage `g27.weekGames`). Matchup cards (both logos in team color, OVR, date / time); LB / RB
+change the week, Y back to this week; A = team select with home / away and the game day (`gameDayOf`: Thursday / Monday / Sunday
+night, Saturday, opener, Thanksgiving, Christmas) filled in.
+
+### Menus (look and navigation)
+UPDATE 3.1 design (the user's slides; the "UPDATE 3.1" blocks at the end of style.css override the older Monochrome theme):
+Oswald (`@fontsource/oswald`, `--fo`) for display type (wordmark, titles, tabs, buttons), Saira Condensed for body text; dark
+navy gradients, filled panels with no outlines, the focused item white; team colors come back on team-specific screens
+(`el()` sets CSS custom properties with `setProperty`, so `style: { '--tc': … }` works).
+- Load-in (`Screens.title(padName, LEAGUE.logo)`): black, `brandMark()` = GRIDIRON [league logo] 27, PRESS ANY BUTTON (any key / pad button).
+- Home (`Screens.mainMenu`, the user's reference in black / white): a thin icon rail (wordmark on top, Quick Play / Franchise /
+  Edit League icons, Settings at the bottom), the focused mode's crumbs, big title and one line, its sub-modes as big cards
+  (Play Now / Practice / Skills Drills / Scenarios; Create / Load; Rosters / Teams & League / Playbook / Saves; Settings /
+  Controls) on the darkened stadium, black hint bar. Items can pin a direction with `el.navTo = { left: el }` (nav.js).
+- Play call: a see-through band (field + huddle visible), `TEAM / SELECT A PLAY` rail, pill help bar; the situation is in the scorebug.
+- Scorebug: GRIDIRON [league logo] 27; scores take over the middle (`hud.bugTake`: TOUCHDOWN / FIELD GOAL in the team's color, 5 s).
+- Hold RT: names under your skill players + slanted down & distance / play-clock badge (`Hud.artOverlay`, `hud.artOn`).
+- Replays: `Hud.wipe(c1, c2)` chevron-stripe bumper with the GRIDIRON card in and out of every replay.
+- Franchise: New Franchise / Season start with `teamPickScreen` (ui/teamPick.js: logo grid + team card with OVR/OFF/DEF, five best
+  players, `leagueRanks`, franchise info, roster tiers) then the settings. Hub = tabs (LB/RB: Gameday, Weekly Hub, Manage Roster,
+  Front Office, League; `this._tab`, `boxMenu(label)` maps the old boxes to tabs) + News Center ticker; Gameday (`gamedayPanel`):
+  week strip, both teams big with OVR/OFF/DEF, kickoff time / venue / weather, Play / Sim / Preview / Advance / Sim to Playoffs.
+  Standings = team-colored division columns with seeds; League Leaders opens on an overview (six categories, top three with photos).
+  Draft: clock panel (with the next four teams), the focused prospect's header with a scouting report (the position's top four
+  `OVERALL_WEIGHTS` ratings as letter grades, `letterOf` in ui/offseason.js; unscouted = shifted by the scouting error and marked ?),
+  the board (# / GRADE / NEED fit from `needs()`), the wall of picks so far, a pick strip (THE PICKS), your roster needs.
+- UPDATE 3.2 (the user's reference screenshots, black / white): Edit League and Rosters are tile hubs (`rx-tile`: title top-left,
+  big line icon bottom-right; `rosterHub` in rosterEditor.js: Manage Players, Create Player, Order Depth Chart, Trade Players,
+  Spreadsheets). Manage Players (`rosterScreen`, ti -1 = all teams) is one sortable table (LT team, RT position: a tap steps to the next, holding opens
+  that list (`.rx-poslist`, `.lt` under the team chip); LB/RB still step teams; ◀▶ column,
+  X sort; rating columns = SPD STR AGI ACC AWR + the position's `OVERALL_WEIGHTS` keys) under the focused player's header
+  (`playerHero`: team-colored photo panel, first name thin / last name bold, bio, traits); A = Actions panel (Edit / Trade /
+  Release). Player card (`playerCard`) = header + LB/RB tabs Player Info / Ratings (attribute tiles with bars) / Appearance.
+  Free Agents (Dec 2026, the owner's ask: the hub's 6th tile) = the same table over the league's pool (`BOOK.freeAgents`: league.csv
+  [FREE_AGENTS], plus anyone released in the editor outside a franchise: main.js `onRosters` `onRelease`); LB/RB picks the team to sign to,
+  A = `faActions` (Sign to the <team> / Sign to Another Team… / Set Overall / Remove from Free Agents); signing = `addPlayer` (fresh id on a
+  clash), saved with the league like the rest of the book.
+  Depth chart (`depthChartScreen`, Dec 16 redo from the owner's reference): the focused player's `playerHero` (with DT: STARTER / 2ND
+  STRING...) over one table SLOT | PLAYER | POS | OVR | AGE | that slot's rating columns (| ENERGY in games): the slot's order numbered,
+  then eligible players not on it as "--" rows. A picks up / puts down (or adds a "--" man), X removes, Y reorders the slot best first,
+  LT/RT = slot (a tap steps, holding opens the slot list like Manage Players), LB/RB = team (`opts.teams`: League only, never the franchise), Menu = whole-chart panel (Rebuild Best First, Play the
+  Backups, Worst First, Starters Back In). Old `.dx-*` CSS stays for the cut-down screen.
+  Class prefixes rx- / rt- / rh- / pcd- / dx- (pc2- belongs to the play-call screen).
+- UPDATE 3.3: settings-style screens (`setup-screen` / `gs-screen`: Practice, Settings, New Franchise...) get a right-hand
+  description panel (`Screens.frame` → `nav.onFocus`, text from `OPTION_HELP` by row label or `el.dataset.desc`); list menus
+  (`menu-screen`: Saves, My Plays, Spreadsheets) render as tile grids with spatial nav (nav.js detects `.menu-screen .menu-list`);
+  every `stats-screen` table and non-hub `hub-screen` page shares the monochrome table look. Shared helpers in rosterEditor.js:
+  `playerTable` (header card + table + hint bar), `actionsPanel`, `numberPicker` (new signings pick a jersey number unless
+  `prefs.autoNumbers`). Practice squad (`practiceSquadScreen`) and cut-downs (`cutDownScreen` in franchiseMore.js) use them.
+- Quick Play Team Select, pause, post-game etc. keep their layouts with the new type / panels. Team Select (UPDATE 5.7): holding ▲▼
+  keeps scrolling teams (`dirOf` repeat: 380 ms, then every 110 ms); the same team may take both sides: main.js `mirrorTeam` gives
+  the away side a copy with its own player ids (+1e6) and depth chart, and `fixClash` puts it in the other uniform.
+Tiles use `Nav.set(items, { spatial: true })`: the stick moves to the nearest item in that direction by on-screen
+rectangles (any layout). Original line-art icons (`ICONS` in screens.js). The design is our own; don't copy other games'
+menus or trade dress.
+
+### Controls screen (UPDATE 5.4)
+`Screens.controls({ onBack }, tab)`: every control by situation (LB/RB tabs: offense at the line, passing, ball in the air,
+ball carrier, defense at the line, defense live, kicking & returns, game & menus), one row per control with the pad input and
+the keyboard key(s) read from the live key map (`keysFor`), so Button Mapping changes show up; CSS `.ct-*`. The hexagon
+under the controlled player follows where the body is drawn (`PlayerRenderer.drawnAt`, a tackler wrapped onto the pile is
+drawn off his sim spot). Its look (the user's reference): a thin solid teal hexagon inside a broken bright-green one with a dark
+edge, points to the sides (canvas texture, `hexTex` in the PlayerRenderer constructor; player 2 orange).
+
+### Settings
+Easier to read (Dec 24): Text size, High contrast (`ui/readable.js` rewrites the style sheet's own rules: small type x1.2, faded text solid) and Camera shake (`rig.shakeK`).
+Settings (prefs in localStorage `g27.settings`, `DEFAULT_PREFS` in `ui/screens.js`): Camera distance (`camZoom` 0.8-1.3, multiplies the package zoom), camera (standard / wide /
+tight / high — `CameraRig.zoom` and the `sky` mode), name tags, post-play stat card, auto replay of big plays
+(touchdowns, interceptions, big hits, onside recoveries; not in practice).
+
+Gameplay sliders (Settings → Gameplay sliders, `prefs.sliders`, `SLIDER_KEYS`/`defaultSliders()` in `ui/screens.js`):
+`{ user: {...}, cpu: {...}, penalties, fatigue }`, 0–100 with 50 = default. The session hands each `PlaySim` per-team
+sets (`slidersFor(team)`: user set for human teams); `sim.sl(team, key)` maps a slider to -1..1. Effects: QB accuracy
+(throw scatter), pass/run blocking and pass rush/run defense (block shed rate), WR catching, interceptions, pass
+coverage (reaction delay), tackling, fumbles, FG/punt/kickoff power and accuracy; penalties scale the foul rate,
+fatigue scales energy costs.
+
+### Website (GitHub Pages)
+`npm run build:web` (vite mode `web`: relative base, no `public/` copied, `dist-web/`) builds the public site;
+`.github/workflows/pages.yml` runs it on every push to main and deploys to `https://<owner>.github.io/gridiron27/` (one-time:
+repo Settings → Pages → Source "GitHub Actions"). Built from the repo only, so git-ignored personal files never ship; the
+local-league reads (`localLeague.js`, franchise free agents / schedule CSVs) are skipped in that mode (`NO_LOCAL`). First
+game in a browser: a small quick-start card (`Hud.quickstart`, localStorage `g27.seenHelp`) for the first three snaps.
+
+`npm run build:itch` (tools/itch.mjs) = the same web build zipped for itch.io (index.html at the root, checks itch's 1000-file /
+500 MB limits) → `release/gridiron27-itch.zip`; upload as Kind of project: HTML, "played in the browser".
+
+### Offline single file
+`npm run build:offline` (vite mode `offline`, `vite-plugin-singlefile`, then `tools/offline.mjs` renames it) inlines all JS,
+CSS, fonts and assets into `dist-offline/Gridiron27.html` (git-ignored, ~6.3 MB: it had grown to 11.9 MB; vite.config.js
+`halfEnvMaps` swaps in half-size stadium light maps (`src/assets/env/*_512.hdr`, made by `python3 tools/halfhdr.py src/assets/env/*_1k.hdr`)
+and drops @fontsource's .woff fallbacks, so each font is inlined once as woff2). It never copies `public/` and skips the
+`public/local/` spreadsheet fetches on `file:` (`localLeague.js`): a file opened from disk is its own browser origin, so
+bring a league over with League → Saves & Files → export / import `.g27.json`.

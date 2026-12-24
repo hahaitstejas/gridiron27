@@ -98,7 +98,7 @@ test without a browser; `src/render` draws, `src/ui` is menus and the scorebug.
 | `supabase/` | database setup for the online features |
 | `docs/` | the current plan and its log |
 
-See [CLAUDE.md](CLAUDE.md) for the full guide.
+See [CLAUDE.md](CLAUDE.md) for the rules and the map, and [docs/notes](docs/notes) for the details.
 
 Credits for third-party art are in Settings → Credits and [src/assets/CREDITS.md](src/assets/CREDITS.md).
 

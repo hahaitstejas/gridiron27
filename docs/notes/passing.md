@@ -1,0 +1,151 @@
+# Notes: Throws, routes, coverage, catches, pocket, QB, bootlegs
+
+Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
+
+### Speed, coverage, bad throws (Dec 24, the owner: "players aren't too fast, coverage is realistic, bad throws are punished"; tests/speedup.test.js)
+Top speeds were right (SPD 90 = 20.4 mph) but men reached them in 4 yards. movement.js `integrate`: the push fades as he nears top speed (corner: 10 yd 1.37 -> 1.60 s,
+40 yd 4.62, near full speed only after ~10 yd). `npm run bot` badThrow / badTap / badBomb throw at the most covered man: a deep heave used to gain 9.3 yds a try, twice what
+the open man did. passing.js: traffic counts from 2.2 yd, more on long balls (`b.flew`) and with two men there; a defender standing in the lane jumps for it, and one
+it is thrown right at takes it (`laneTip`); help over there = more balls played; a receiver has little balance under him right after a covered or long catch (`r.bal`).
+Now: covered man 36% caught at a yard, 57% at 1.5, 77% open; bad lobs picked 16%, bad bombs 14%, open men 2-4%. 21 games: 25 points, 335 yds, 62% cmp.
+Punts: the gunners ran back at their own punter until the kick (their target was the ball); now they leave downfield, the shield gets a clean step at the kick.
+
+### The owner's play test (Dec 24; tests/ownerDec24.test.js)
+- Switch stick (human.js `switchStick`): on defense, in coverage, before the throw, a right-stick flick makes you the coverage teammate nearest that direction (`DIRS`, within
+  60 deg). Within 3.5 yds of the passer, engaged, or once the ball is out the same flick is the hit stick / rush move. After Y or X / A with the ball in the air your man goes to
+  the ball's spot / the receiver by himself from up to 4 yd. A man just switched to keeps doing his job `SWITCH_CARRY` 0.35 s.
+- No button row at the line on ordinary snaps (kicks keep theirs). three.js hides only on `visible === false`: never give it null (the kick arc on the opponent's kickoff).
+- The neck column and collar fall with the body (`neckColumn` in ragPass); a new rigid part that rides on a bone must be moved there too (they were the floating brown sticks).
+- `rebuildPresnap` keeps a defender you walked somewhere (`userMoved`) and the man you control. Versus a CPU offense you have 20 s (9 in a hurry-up) to call a defense, clock running.
+- Scramble drill (offense.js): starts when the route is over or the QB leaves the pocket; short men go up, middle ones run with him, deep ones come back. Flat zones see a back
+  or tight end coming (a flat man 6+ yds open at 2 s: 32% -> 15%). A drop or a ball off a receiver's fingers falls at his feet, so few picks come off them.
+- A QB who runs at the line: the two short-zone men nearest his path come up before he gets there (`run` in runDefenseAI); mindless scrambles 5.2 -> 3.7 yds, wide 6.8 -> 4.6.
+- Draw: handoff at 0.9 s (was 1.1), stuffed 22% -> 7%. Runs aimed 6+ wide: backers flow sideways. Kick meter 0.9 s each way; a lifted field goal loses up to 8% distance.
+- Every foul gets the referee close-up, a clear signal (`signalArm` poses) and a box saying what it means (`FOUL_WHY` in hud.js). Kick nets are dark and up all game; posts and
+  net fade when the camera is behind them (`fadePosts`). No highlight reel at halftime. Replay wipe is black.
+
+### Sharp breaks and deep help (Dec 24, the owner: "route running ... sharp turns", "coverage accurate"; tests/routes.test.js)
+offense.js `route`: a receiver sinks his speed just in time for a break (the sharper, the slower; RTE keeps more), then plants: `p.cut` (movement.js
+`integrate`, set each tick, 0.22 s) lets that foot push 1.1 + RTE x 0.01 as hard, sideways and braking. `node tools/routecuts.mjs`: drift past a 70-110 deg corner
+1.83 -> 0.22 yd, time in the turn 0.42 -> 0.15 s. defense.js `zone`: deep men aim over where the deepest route will be (`LEAD_DEEP` 0.4 s) and run
+flat out once it's past 12: receivers behind the deep man in his zone at 2.5 s 17% -> 1%. Sim 3 x 1,500: 61% cmp, 7.0% sacks, 10.5 yds a catch (was 11.8).
+
+A QB who runs back (Dec 24, the owner: "all the defenders press up including coverage"): `plaster` no longer sends the coverage at 11 yds deep / 5.5 s. The rushers get off
+their blocks, up to 2-3 short-zone men with nobody near them come; man and deep defenders stay until 8 / 10 s. `npm run bot` qbBackBomb = back 15 yds, then deep to
+the most open man: gap to the nearest defender as the ball arrives 3.5 -> 1.8 yd, 32% -> 25% caught (Legend 18%).
+
+Designed QB runs and hitches (Dec 24): defenders read a kept ball 1.4x later (`how === 'keep'` in setRunner), twice as late on a fake-and-keep-wide run (`PlaySim.nakedBoot`), whose
+backers first flow with the fake: draws 2.7 -> 3.4 yds, boots 1.6 -> 2.6 (still low). qb.js `onTime`: a short hitch / stop is thrown half a second before he sits (all-hitch plays were sacked
+up to 75%); deep curls thrown that way got picked, so they aren't.
+
+Camera cuts (Dec 24, the owner: never swings; tests/cameraCut.test.js): camera.js cuts whenever the wanted view is 60+ deg away (close-ups 30) or 18+ yds off, and after every cut-away
+(`renderer._cutBack`): easing used to fly over the players looking straight down at a change of possession, a kick return or after a touchdown. This replaces the older notes about the
+camera swinging / easing back. The official waits beside the scorer during his close-up. Third-down face shots come once a play, coordinator shots only in games with a human.
+
+Between plays (Dec 24; tests/ownSpots.test.js): presentation.js `ownSpots` keys every man's place by `rid` (`p.id` is only his place in that play's list: a new lineup
+used to swap men around). Too far to run to the line in time = he starts 6 yds out under a camera cut (`presentation.cut`); a play with no walk to the line cuts too. A tackler
+eases onto the pile over 0.25 s (`wrap[i].g`), and a wrap ends with its play (`wrap[i].sim`). live-film.mjs draws each frame once: drawing it again drops the physics bodies.
+
+### Scoring and human throws (Dec 24; tests/humanThrow.test.js)
+Games had crept to 30 points: runs were never stuffed. Now backers step up on a run until the handoff (defense.js `runKey`), each run block has a better or worse
+first step (`e.rep`, blocking.js, sd 10; +15 for the defense inside the 4), 4th-down margin 0.25 -> 0.7, Pro blitz rate 0.2 -> 0.27, linemen tire less, punts go ~3.5
+yds longer, red-zone balls are played more. Same 20 games: 30.0 -> 26.9 points, 376 -> 356 yds; runs for 0 or less 5% -> 11%. The bot's throwers now read like a person
+(open, close, past his break; `smart*` sample the whole playbook): bullet ~60%, tapped lob ~54-58%. Buttons aim in bounds; with RT held the stick only leads with LT.
+
+Whole-book audit (Dec 24; all ~8,600 plays x 16, grouped by play name; tests/runFits.test.js). Fixed groups, yards a play: speed option 10.0 -> ~6.5 (defense.js `pitchMan` /
+`pitchGuard`: one free man takes the pitch), wide zone to the weak side 0.6 -> ~4 (offense.js `pickRunTarget`: on a wide run the play-side tackle takes the end even 3+ yds outside him),
+receiver screens 0.9 -> ~4 (no linemen to wait for = thrown at 0.6 s; split men on 'block' stalk, one defender each), designed QB runs from the gun 2.0 -> ~4.5 (`late` in setRunner),
+curl plays 2.8 -> ~4 (qb.js `onTime` wants 8 yds x the flight time from a man under the throw, 6.2 behind it; passing.js `boxedOut`: a man who sits has his body between a defender behind him and the ball).
+Man defenders whose receiver only blocks on a pass play the screen (defense.js `man`: the widest sets the edge, `p.force`; bubble screens 10.4 -> 7).
+qb.js `sat`: once every receiver has sat down the ball comes out (all-hitch plays: sacks 29% -> 6%).
+Jet sweeps read ~0 in `npm run sim` only: it snaps without the motion; playaudit runs it (4.9).
+
+### Time in the pocket (Dec 23; `node tools/pockettime.mjs`, tests/pocket.test.js)
+A person drops back and holds the ball. 4 rushers: somebody within 2 yd before 2.0 s on 1% (Rookie), 4% (Pro, All-Pro), 6% (Legend) of plays (was 27-39%),
+typical sack 4.7 / 3.8 / 3.6 / 3.4 s. `assignProtection` (ai/offense.js): the line takes its men in order left to right (`inOrder`), down linemen before
+men who may only be showing blitz (dropped once they back out); a back beside the QB stays in for a rusher nobody has (`pickup`). `rush` builds up
+speed (0.3 + 0.4 t of his top speed, pass plays). A set blocker rarely loses in the first second (blocking.js, the clamp on `sim.t`). The CPU QB
+waits longer for a good look (qb.js `threshold`, `readTime`, `routeDeveloped`), 2.15 s a throw. Harder levels get there sooner only through ratings.
+
+### Catches in traffic (Dec 23; passing.js, `node tools/catchlab.mjs`, tests/catch.test.js)
+`sees(sim, d)`: a defender plays or picks a ball only after it has been in front of him ~0.27 s (AWR + COV; `b.eyes`; a user's swat / pick press turns
+his head). `bodyOnReceiver`: a defender running into the target in the last 0.5 s is a real `readHit` (`b.hits`, emits `contact`); early ones can be DPI.
+After the catch `r.secure` (0.3 s, `hold` = how surely he has it) lets a hit in `contactTackle` knock it out (`knockLoose`: incomplete, or picked).
+Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a miss is shown by its cause: hit (`jarred`), breakup, throw (`fingertips`,
+`b.off` = how far the throw missed its spot), hands (`drop`).
+
+### Trick plays and QB controls
+- Run styles (`run.style`): `read` (zone read: at the mesh the QB reads the backside end, `readKeep()` in offense.js; the
+  human holds LT to keep), `speed_option` (QB keeps toward the edge with the back in `pitch_trail`; `PlaySim.pitchOption()`
+  on LB or automatically when a defender closes / he reaches the edge), `jet` (play `motion: { slot, across, depth, speed }`:
+  the session's snap starts the motion and snaps when he reaches the QB, `jetWait`), `draw`, `pitch`. QB carriers
+  (`qb_keep`): a sneak only straight ahead from under center; otherwise a designed run after a short ride.
+- The CPU only calls QB-run / option plays with a mobile QB (speed ≥ 76, `qbRun` in playcaller.js).
+- Fakes (`special.json`, `fake: 'punt'|'fg'`, formations `punt_fake` / `fg_fake`): scrimmage plays the defense reads as a
+  kick (`defenseForSpecial`); unassigned special-teams defenders rush up front / zone behind (`fakeKickAssign`). Hidden
+  from the normal lists (`isScrimmagePlay`), offered in the 4th-down Special Teams tab; the CPU fakes ~3% on 4th & short.
+  No tells (Dec 16, the owner): `sim.kickLook` (= isKick, or a fake before the snap) drives everything a kick shows at the line:
+  a human runs the kick meter with the K / P controlled and the FG / punt aim (ring, arc, panel, camera, kick stances via `FAKE_LOOK` →
+  `p.lookSlot`: the fake FG's holder kneels); the snap drops the meter and hands him the QB. `fakeLook` is on in every game, receiver
+  icons stay hidden. tests/fakeKick.test.js.
+- Pass rush (user DL/edge engaged with a blocker): `RUSH_MOVES` in blocking.js — A / RS↑ bull rush (strength; drives
+  the blocker back, may shed), X swim, Y spin, RS↓ rip (pass rush / agility); odds from the rating contest, get-off
+  bonus, double teams hurt; fail = lost ground and a longer cooldown. Holding the stick gives a little leverage.
+  `npm run bot` userEdgeMoves vs userEdgeStick measures it (~16% vs ~7% sacks).
+  Rush stamina (Dec 2026): every move (and the CPU's counterInside) costs energy (`rushSpend`: 0.006 for PRS 95+ up to 0.02 at
+  PRS 50, added to the play's fatigue cost via `p.rushSpent`); below 0.75 energy moves land less often (`rushTired`, -0.1 at 0.5,
+  -0.3 at 0). tests/rushStamina.test.js.
+- Catch types (ball in the air to the user's receiver, `b.catchType`): Y aggressive (traffic ×0.55, no run after), X run after
+  catch (traffic ×1.35, full speed after), B possession (+6% clean, feet in at the sideline). Defense: Y = go for the pick
+  (`b.pickT`: big INT bonus, fewer swats). `npm run bot` smartTapAggressive / RAC / Possession.
+- Defensive hot routes (Y at the line, on the controlled defender; `DEF_HOT` / `defHotRoute` in audibles.js): A blitz, X QB
+  spy, Y hook zone (side by alignment), B deep middle, RB flat zone; the session rebuilds the play and keeps him controlled.
+- Hard count (`session.hardCount()`, LT at the line, once per play, not vs a human defense): ~5% a CPU lineman jumps = a dead-ball
+  offsides (`presnapFlag`: 5 yards, back to the play call; less vs high-awareness lines), otherwise nothing. It never snaps the ball
+  (the owner, Dec 2026: only A starts the play; the old free play and your own lineman's flinch are gone).
+- Taunting (UPDATE 5.4, human.js `taunt`): a human ball carrier 3+ yds past the line holding LT high-steps with the ball held
+  out (players.js: ball arm out, other arm pointing back; `carryPoint` puts the ball in that hand), at 84% speed; the ball can
+  come out: per second 5% in the clear + 2.2·(closeness)² with the nearest free defender inside 6 yds (~60%/s at 3 yds).
+- Catch timing (Dec 15, the owner; Settings → Catch timing, `prefs.catchTiming`, default Off, never online): `cfg.catchTiming` makes the
+  catch button's timing the skill (passing.js: pressed in the last 0.2 s before the ball arrives +0.10, 0.2-0.45 s +0.04, earlier -0.06;
+  `catchTiming` event). Off: the old +0.04 for a press in the last 0.5 s.
+  UB8 (the owner's reference clip): hud.js `#catchmeter` over the human's receiver from `CM_SPAN` 0.45 s before the ball arrives: yellow
+  (0.45-0.2 = good) | green (< 0.2 = perfect) | red (a `CM_LATE` 0.07 s tail), a white needle sweeping to the arrival; a press fills the
+  bar with its zone, it fades 0.6 s after the ball comes down; the air icon hides meanwhile. Film: scratchpad cmfilm.mjs (CPU game, sets
+  `cfg.catchTiming` / `humanTeam` mid-flight and fakes the press).
+- Move prompts (Dec 15, UB13, the owner's reference; Settings → Move prompts, `prefs.movePrompts`, default On): hud.js `movePrompt` puts
+  `#moveprompt` over the human's ball carrier (not a QB behind the line, not while being tackled): the move that fits, picked every 0.7 s
+  from the nearest free defender (HURDLE Y over a diver, STIFF ARM A inside 1.7 yd, SPIN B from the side, TRUCK RS ↑ for a big back or
+  JUKE RS ←→ head-on, SPRINT RT with nobody inside 7 yd), and a small sprint bar under it (CH9 `sim._spr`: empties over 4 s, red when
+  tired). UI only. Film: scratchpad mpfilm.mjs (CPU game, hands the carrier to a "human" mid-run).
+- Goal-line dive (Dec 15, UB14, the owner: "X to dive"): inside 4 yds of the goal line any X (tap or hold) dives (human.js; a QB behind the
+  line still slides) with `reachT` set, so the ball leads and stays stretched out as he lands (play.js reach + the plane check while
+  falling); players.js shows the ball in his hand during it; the move prompt reads X DIVE there. tests/goalDive.test.js.
+- Pocket feel (Y8, main.js `pocketRumble`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
+  free rusher closes inside 2.5 yd.
+- Passing: hold LB (high) / LT (low) while throwing (`b.place`: harder for defenders to play, -5% catch, no YAC);
+  LS click = pump fake (coverage defenders may freeze ~0.4 s, less with awareness).
+
+### Backs in pass protection (Dec 2026, the owner: "running backs don't do anything while blocking")
+offense.js `backProtect` (HB / FB with a pass_block task and nobody to block, not max protect): each back rolls a plan once (`t.plan`):
+stay in all play (`STAY_IN` 60%: slides up to a yard to mirror the nearest unblocked defender in front, eyes on him, picks up anyone who
+comes through the normal free-rusher pickup), chip (25% of the rest: shoves the nearest rusher a lineman is blocking, `chip` event, then
+releases) or check-release into the flat at ~1.3 s (`makeRoute` 'flat', `task.checkdown`: qb.js scores him down until 2.6 s, the last
+read). Measured: idle time 33% -> 14%. Sacks fell (2.5 -> ~1.6 a team per game, sim 8.7% -> ~5.4%): most of the old extra sacks were the
+QB holding the ball with no outlet until `plaster` collapsed the pocket. Retuning the rush for working backs is plan item G16.
+Fullback depth (same day): `place()` uses the FB depth chart whenever anyone healthy is on it; `fbFallback` only fills an empty chart
+(it used to ignore the owner's chart whenever the roster had no listed FB). Depth lists drop ids no longer on the roster.
+
+### Creep read (Dec 12 2026, the owner's exploit)
+A human who walks a non-lineman up to the line before the snap (LS, `p.userMoved`, within 2.5 yds of the line and 9 of the QB) used to
+get free sacks (nickel / safety on the edge: 13% sacks, 9-13% his own). offense.js `readCreep(sim)` at the snap (pass plays, no screens):
+`sim.creepRead` = his id, the line slides toward him (`sim.creepSlide`, used by `assignProtection` when no slide was called), and with
+chance 0.35 + QB AWR x 0.005 the nearest back / TE becomes a `pass_block` on him (`task.creep`, kept by assignProtection); qb.js goes hot
+the moment he comes free. `node tools/creepbot.mjs [--plays 150]`: his own sacks 1-3%, team sacks back near the 7% baseline. CPU games
+never set `userMoved`, so sim / games numbers are unchanged. tests/creep.test.js.
+
+### Bootlegs (Dec 13 2026)
+Boot passes were sacked 21% of the time (the QB stopped dead at the end of the roll-out and couldn't read until it was over). Now the
+boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the boot-side end / OLB crashes on the run fake for
+0.35-1.25 s by awareness (defense.js `rush`), and a pressured boot QB reads on the move after 1.1 s (qb.js). Scratch check: count
+`result.sack` over 600 boot plays (~10%). Reverses / boots: an aware backside edge man stays home for 1.6 s (defense.js `pursue`, DB8).

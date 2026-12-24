@@ -15,13 +15,13 @@ function thrown(stick) {
     offPlay: getOffPlay('gun_doubles__four_verticals'), defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam: 0 });
   sim.snap();
   while (sim.t < 1.2) sim.tick(STEP, emptyFrame());
-  const btn = Object.keys(sim.icons)[0], rec = sim.players[sim.icons[btn]], f = emptyFrame();
+  const btn = Object.keys(sim.icons).find((b) => sim.players[sim.icons[b]].slot === 'X'), rec = sim.players[sim.icons[btn]], f = emptyFrame();
   f.pressed[btn] = true; f.down[btn] = true; sim.tick(STEP, f);
   while (sim.controlledId !== rec.id) sim.tick(STEP, emptyFrame());
   const path = [];
   for (let i = 0; i < 300 && (!sim.passThrown || sim.ball.state === 'air'); i++) {
     sim.tick(STEP, { ...emptyFrame(), ...stick(sim.ball.state === 'air' ? sim.ball.t : -1) });
-    path.push([rec.x, rec.z]);
+    if (!sim.passThrown || sim.ball.state === 'air') path.push([rec.x, rec.z]); // from the tick it is caught or down the stick is his
   }
   expect(sim.passThrown).toBe(true);
   return { sim, rec, path };

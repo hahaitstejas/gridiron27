@@ -729,6 +729,23 @@ function squareUp(sim, p, c, dist, awr, dt) {
   return true;
 }
 
+/** The back trailing a QB on an option run, while the pitch is still on. */
+function pitchMan(sim, c) {
+  if (!c.task?.option || c.slot !== 'QB' || sim.toLocal(c.x, c.z).down > 2) return null;
+  return sim.players.find((q) => q.team === c.team && q.task?.type === 'pitch_trail' && q.state === 'active') || null;
+}
+
+/** Who plays the pitch: of the free men, the one nearest the back's side of the field who isn't the closest to the QB. */
+function pitchGuard(sim, c, back) {
+  if (sim._pgT === sim.t) return sim._pg;
+  const free = sim.players.filter((d) => d.team !== c.team && d.state === 'active' && !d.engagement && d.task?.type === 'pursue');
+  const qbMan = free.reduce((a, d) => (!a || Math.hypot(d.x - c.x, d.z - c.z) < Math.hypot(a.x - c.x, a.z - c.z) ? d : a), null);
+  const far = (d) => Math.hypot(d.x - (sim.losX + 2 * sim.dir), d.z - (back.z + back.vz * 0.6)) - (d === sim._pg ? 1.5 : 0); // the same man keeps him
+  sim._pg = free.filter((d) => d !== qbMan).sort((a, b) => far(a) - far(b))[0] || null;
+  sim._pgT = sim.t;
+  return sim._pg;
+}
+
 function pursue(sim, p, dt) {
   const c = sim.carrier();
   if (!c) { stop(p); return; }
@@ -740,6 +757,13 @@ function pursue(sim, p, dt) {
   }
   const dist = Math.hypot(c.x - p.x, c.z - p.z);
   const awr = sim.R(p, 'awareness');
+  const back = pitchMan(sim, c);
+  if (back && pitchGuard(sim, c, back) === p) { // option: he has the pitch, somebody else has the QB
+    const d = sim.dir;
+    seek(p, Math.max(back.x * d, sim.losX * d) * d + 2.5 * d, back.z + back.vz * 0.4 + Math.sign(back.z - c.z) * 1.2, 1, 0.5); // outside him, up at the line
+    p.face = { x: back.x, z: back.z };
+    return;
+  }
   if (squareUp(sim, p, c, dist, awr, dt)) return;
   // Solve for the intercept point |C + V t - P| = s t; better awareness takes truer angles.
   const s = p.maxSpeed;

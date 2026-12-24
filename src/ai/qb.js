@@ -90,7 +90,11 @@ function onTime(sim, r, ev) {
   let left = 0, x = r.x, z = r.z;
   for (let i = k.idx; i < k.pts.length; i++) { left += Math.hypot(k.pts[i].x - x, k.pts[i].z - z); x = k.pts[i].x; z = k.pts[i].z; }
   if (left > r.maxSpeed * 0.5) return false;
-  return !sim.players.some((d) => d.team !== r.team && d.state === 'active' && Math.hypot(d.x - ev.pred.x, d.z - ev.pred.z) < 3.6);
+  const qb = sim.bySlot(sim.offIdx, 'QB'), px = ev.pred.x - qb.x, pz = ev.pred.z - qb.z, pl = Math.hypot(px, pz) || 1;
+  return !sim.players.some((d) => { // a man under the throw drives on it and gets there first: he needs more room than one behind it
+    const dx = d.x - ev.pred.x, dz = d.z - ev.pred.z, dd = Math.hypot(dx, dz);
+    return d.team !== r.team && d.state === 'active' && !d.engagement && d.task?.type !== 'rush' && dd < (dx * px + dz * pz < -0.2 * dd * pl ? 6 : 3.6);
+  });
 }
 
 export function qbDecide(sim, qb, dt) {
@@ -101,7 +105,9 @@ export function qbDecide(sim, qb, dt) {
   if ((qb._decT = (qb._decT || 0) - dt) > 0) return;
   // Designed screen: wait for the linemen to get out in front (unless he's about to get hit).
   const scr = sim.offPlay.screen;
-  if (scr && sim.t < (scr.throwAt ?? 1.35) && pressureOn(sim, qb, true) < 0.55) return;
+  const quick = scr && !scr.release?.length && Math.abs(sim.toLocal(0, sim.bySlot(sim.offIdx, scr.target)?.z ?? 0).lat) > 4.5; // to a man split out, no linemen to wait for: out at once
+  const scrAt = quick ? 0.6 : scr?.throwAt ?? 1.35;
+  if (scr && sim.t < scrAt && pressureOn(sim, qb, true) < 0.55) return;
   qb._decT = 0.1;
   const t = sim.t;
   const awr = sim.R(qb, 'awareness');
@@ -109,7 +115,7 @@ export function qbDecide(sim, qb, dt) {
   const task = qb.task;
   // Finish the drop before reading (unless the rush forces an early throw).
   // ...a bootleg is read on the move: the roll-out is long and the end on that side is often unblocked.
-  if ((t < 0.55 || (task.phase === 'drop' && !(sim.offPlay.boot && t > 1.1 && pressure > 0.4))) && pressure < 0.7) return;
+  if (!quick && (t < 0.55 || (task.phase === 'drop' && !(sim.offPlay.boot && t > 1.1 && pressure > 0.4))) && pressure < 0.7) return;
   // AS3: a double move (out-and-up, zig) gets a pump fake as the receiver makes his first break, once a play.
   if (t > 1.15 && t < 1.6 && sim._pumpT === undefined && pressure < 0.5 && Object.values(sim.offPlay.routes || {}).some((r) => /^(out_up|zig)/.test(r))) { pumpFake(sim, qb); qb._decT = 0.35; return; }
   // Designed screen (Dec 2026): the line has let the rush in on purpose, so it's the screen or nothing: throw it on time
@@ -120,7 +126,7 @@ export function qbDecide(sim, qb, dt) {
       let near = 9;
       // Rushers going by him on their way to the quarterback don't count: that's the screen working.
       for (const d of sim.players) if (d.team !== qb.team && d.state === 'active' && !d.engagement && d.task?.type !== 'rush') near = Math.min(near, Math.hypot(d.x - st.x, d.z - st.z));
-      if (near > 1.4 || t > (scr.throwAt ?? 1.35) + 0.45) {
+      if (near > 1.4 || t > scrAt + 0.45) {
         if (near > 1.0 || pressure < 0.5) { startThrow(sim, qb, st, 'bullet'); return; }
         startThrow(sim, qb, null, 'throwaway'); return;
       }

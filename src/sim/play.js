@@ -594,7 +594,7 @@ export class PlaySim {
         p.task = play.run.style === 'speed_option' ? { type: 'pitch_trail' } : { type: 'run_path', phase: 'mesh' };
       } else if (a && ROUTES[a.replace(/_(l|r)$/, '')]) {
         p.task = this.makeRoute(p, a);
-      } else if (a === 'stalk') {
+      } else if (a === 'stalk' || (play.screen && a === 'block' && Math.abs(this.toLocal(p.x, p.z).lat) > 4.5)) { // split out on a screen: he blocks a man out there
         p.task = { type: 'stalk' };
       } else {
         p.task = play.type === 'run' ? { type: 'run_block', pull: (play.run?.pull || []).includes(p.slot), slice: play.run?.slice?.[p.slot] } : { type: 'pass_block' };
@@ -1007,7 +1007,7 @@ export class PlaySim {
     const rb = this.bySlot(this.offIdx, this.offPlay.run.carrier);
     if (!rb || rb.task?.type !== 'pitch_trail' || rb.state !== 'active') return false;
     if (this.toLocal(qb.x, qb.z).down > 0.5) return false; // no forward laterals
-    b.state = 'snap'; b.t = 0; b.T = 0.35; b.from = { x: qb.x, y: 1.1, z: qb.z }; b.carrier = rb.id; b.pitch = true;
+    b.state = 'snap'; b.t = 0; b.T = 0.35; b.from = { x: qb.x, y: 1.1, z: qb.z }; b.carrier = rb.id; b.pitch = true; this.optionPitch = true;
     qb.task = { type: 'escort' };
     qb.anim = 'throw'; qb.animT = 0.15;
     this.emit('pitch', { from: qb.id, to: rb.id });
@@ -1087,6 +1087,8 @@ export class PlaySim {
         this.controlledId = this.nearestTo(t, p).id;
       }
     });
+    // A designed QB run from the gun starts long before a handoff would: nobody knows yet that he isn't dropping back or giving it.
+    const late = how === 'keep' && this.t < 0.7 && this.offPlay.run?.style !== 'speed_option' && this.toLocal(p.x, p.z).down < -2.5;
     for (const q of this.players) {
       if (q === p) continue;
       if (q.team === p.team) {
@@ -1099,7 +1101,7 @@ export class PlaySim {
         const qbRun = how === 'scramble' ? (q.task?.type !== 'man' ? 0.3 : 0.75) : 1;
         // HA9 / IA2: a zone defender already playing the ball (breaking on the throw, rallying to it) is moving at the catch: quicker read.
         const onBall = how === 'catch' && q.task?.type === 'ball' && q.task.prev?.type === 'zone' ? (q.task.rally ? 0.9 : 0.75) : 1;
-        q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (how === 'handoff' ? 1.3 : how === 'keep' ? (this.nakedBoot() ? 2 : 1.4) : 1) };
+        q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (this.optionPitch ? (q === this._pg ? 0 : 0.5) : how === 'handoff' ? 1.3 : how === 'keep' ? (this.nakedBoot() ? 2 : 1.4) : 1) + (late ? (this.offPlay.run.style === 'draw' ? 0.2 : 0.4) : 0) };
         // Kick coverage keeps its lanes while closing so the returner can't find a seam.
         if (this.kick && q.team === this.offIdx) q.task.lane = (q.alignZ - this.ballZ) * 0.35;
       }

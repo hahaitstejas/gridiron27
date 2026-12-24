@@ -559,6 +559,7 @@ function pickRunTarget(sim, p, side) {
   const me = sim.toLocal(p.x, p.z);
   const claimed = new Set();
   for (const q of sim.players) if (q !== p && q.team === sim.possTeam && q.task?.target !== undefined) claimed.add(q.task.target);
+  const wide = Math.abs(sim.offPlay.run?.aim?.[1] ?? 0) >= 5; // a wide run: the end man is his even lined up 3+ yds outside (he used to come in free)
   let best, bs = 1e9;
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down' || claimed.has(d.id) || d.engagement) continue;
@@ -566,13 +567,14 @@ function pickRunTarget(sim, p, side) {
     if (l.down < -1 || l.down > 10) continue;
     const second = l.down > 2.5; // linebackers / box safeties
     const latOff = (l.lat - me.lat) * side; // positive = playside of me
-    if (latOff < (second ? -4 : -1.6) || latOff > (second ? 6 : 3.2)) continue;
+    if (latOff < (second ? -4 : -1.6) || latOff > (second ? 6 : wide ? 4.5 : 3.2)) continue;
     let s = Math.hypot(l.lat - me.lat - side * 0.6, (l.down - me.down) * 0.7);
     // CE5: a puller who has come around kicks out the first man outside the hole (the end / outside backer).
     if (p.task.pulled) s = Math.abs(l.lat - (p.task.slice ?? (sim.offPlay.run?.aim?.[1] ?? 0) + side * 1.8)) + Math.abs(l.down - 1) * 0.5;
     // JD8: on gap runs the playside tackle down-blocks: he takes the first man inside him (the puller kicks out the end)
     else if (sim.offPlay.run?.scheme === 'gap' && (p.slot === 'RT' || p.slot === 'LT') && me.lat * side > 1.5 && !second) s = Math.abs(l.lat - (me.lat - side * 1.3)) + Math.abs(l.down - 1) * 0.5;
     if (second) s += 1.5;
+    else if (wide && !p.task.pulled && (p.slot === 'RT' || p.slot === 'LT') && me.lat * side > 1.5 && latOff > -0.3) s -= 3; // the play-side tackle takes the end before any backer
     if (s < bs) { bs = s; best = d.id; }
   }
   return best;
@@ -580,17 +582,20 @@ function pickRunTarget(sim, p, side) {
 
 function stalk(sim, p) {
   // Receivers block the nearest defensive back in front of them.
+  const scr = sim.offPlay.screen && sim.bySlot(sim.possTeam, sim.offPlay.screen.target);
   let best = null, bd = 14;
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down') continue;
-    if (!['LCB', 'RCB', 'NB', 'FS', 'SS', 'DB'].includes(d.slot)) continue;
-    const dist = Math.hypot(d.x - p.x, d.z - p.z);
+    if (!['LCB', 'RCB', 'NB', 'FS', 'SS', 'DB'].includes(d.slot) && !(scr && d.task?.type !== 'rush' && !d.engagement)) continue;
+    // On a screen the men out there split the defenders nearest the catch between them.
+    if (scr && sim.players.some((q) => q !== p && q.team === p.team && q.task?.type === 'stalk' && q.task.target === d.id && Math.hypot(d.x - q.x, d.z - q.z) < Math.hypot(d.x - p.x, d.z - p.z))) continue;
+    const dist = Math.hypot(d.x - p.x, d.z - p.z) + (scr ? 0.6 * Math.hypot(d.x - scr.x, d.z - scr.z) : 0);
     if (dist < bd) { bd = dist; best = d; }
   }
   if (best) {
     p.task.target = best.id;
     const c = sim.carrier();
-    const ref = c || { x: sim.losX, z: sim.ballZ };
+    const ref = scr && c?.slot === 'QB' ? scr : c || scr || { x: sim.losX, z: sim.ballZ };
     let ux = ref.x - best.x, uz = ref.z - best.z;
     const ul = Math.hypot(ux, uz) || 1;
     seek(p, best.x + (ux / ul) * 0.9, best.z + (uz / ul) * 0.9, bd > 3 ? 0.8 : 0.6, 0.6);
@@ -711,7 +716,7 @@ function route(sim, p) {
     t.idx++;
     if (near < 0.6) { t.cutT = sim.t + 0.22; p.cut = 1.1 + rte * 0.01; }
     if (t.idx === DOUBLE_MOVE[t.name?.replace(/_[lr]$/, '')]) p.dblT = sim.t; // HA7: the second break of a double move
-    if (ROUTES[t.name]?.option && !t.broke && t.idx >= 1) { optionBreak(sim, p, t); return; }
+    if (ROUTES[t.name]?.option && !t.broke && t.idx >= t.pts.length - 1) { optionBreak(sim, p, t); return; }
     if (t.idx >= t.pts.length) {
       if (t.end === 'settle') { t.settled = true; t.settledT = sim.t; }
       else { t.done = true; stop(p); }

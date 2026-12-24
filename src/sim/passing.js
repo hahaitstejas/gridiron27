@@ -381,6 +381,7 @@ function resolveCatch(sim, reach, late = false) {
     const o = offC[0]?.p, qbT = sim.players[b.thrower];
     let pPlay = sim.R(d, 'coverage') * 0.0035 + 0.1 + clamp(recDist - dc.d, -1, 1.5) * 0.28 + (userSwat ? 0.32 * (1 - Math.abs(sim.t - (userPick ? b.pickT : b.swatT).get(d.id) - 0.25) / 0.6) : 0); // a user's jump is worth most a quarter second before the ball
     if (o) pPlay += 0.2 * inFront(b, d, o) + 0.02 * taller(b, d, o) + (Math.hypot(d.x - o.x, d.z - o.z) < CONTACT ? (sim.R(d, 'strength') - sim.R(o, 'strength')) * 0.002 : 0);
+    if (o) pPlay -= boxedOut(b, d, o) * 0.3;
     // Touch passes drop in over underneath defenders; a defender over the top can still play it.
     const under = qbT && Math.hypot(d.x - qbT.x, d.z - qbT.z) < Math.hypot(b.target.x - qbT.x, b.target.z - qbT.z) - 1;
     if (b.kind === 'lob') pPlay += under ? -0.1 : 0.03;
@@ -462,7 +463,7 @@ function resolveCatch(sim, reach, late = false) {
   for (const d of sim.players) {
     if (d.team === sim.possTeam || d.state === 'down') continue;
     const dd = Math.hypot(d.x - r.x, d.z - r.z);
-    if (dd < 2.2) contest += (2.2 - dd) * 0.3 * (sim.R(d, 'coverage') / 80) * (sees(sim, d) ? 1 : 0.55) * (1 + 0.35 * inFront(b, d, r)) * (1 + 0.12 * taller(b, d, r));
+    if (dd < 2.2) contest += (2.2 - dd) * 0.3 * (sim.R(d, 'coverage') / 80) * (sees(sim, d) ? 1 : 0.55) * (1 + 0.35 * inFront(b, d, r)) * (1 + 0.12 * taller(b, d, r)) * (1 - 0.6 * boxedOut(b, d, r));
   }
   // A long ball gives them all time to get there, and two men on him leave no window at all.
   const long = clamp(((b.flew || 0) - 12) / 22, 0, 1), on = sim.players.filter((d) => d.team !== sim.possTeam && d.state !== 'down' && Math.hypot(d.x - r.x, d.z - r.z) < 2).length;
@@ -582,6 +583,12 @@ function resolveCatch(sim, reach, late = false) {
 function inFront(b, d, r) {
   const dx = d.x - r.x, dz = d.z - r.z;
   return -(dx * b.vx + dz * b.vz) / ((Math.hypot(dx, dz) || 1) * (Math.hypot(b.vx, b.vz) || 1));
+}
+
+/** 0..1: a man sitting down or coming back to the ball (curl, hitch) has his body between it and a defender behind him. */
+function boxedOut(b, d, r) {
+  const v = Math.hypot(b.vx, b.vz) || 1, away = (r.vx * b.vx + r.vz * b.vz) / v, side = (r.vx * b.vz - r.vz * b.vx) / v; // his speed away from the passer / across
+  return clamp(1.5 - 0.5 * Math.hypot(Math.max(0, away), side), 0, 1) * Math.max(0, -inFront(b, d, r));
 }
 
 /** Inches the defender has on the man when they go up for a high ball (up to 4), else 0. KG5: going up early for it (Y / LB) is worth 2. */

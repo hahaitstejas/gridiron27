@@ -62,10 +62,10 @@ function shapeOf(b, s) {
     case BONE.hips: return [R.ColliderDesc.cuboid(0.16 * s, 0.13 * s, 0.13 * s), [0, 0.02, 0]];
     case BONE.chest: return [R.ColliderDesc.cuboid(B.shX * 0.8 * s, B.shY * 0.5 * s, 0.15 * s), [0, B.shY * 0.5, 0]];
     case BONE.head: return [R.ColliderDesc.capsule(0.06 * s, 0.145 * s), [0, 0.08 + (B.helmY || 0), 0.02 + (B.helmZ || 0)]] /* helmet and neck */;
-    case BONE.shL: case BONE.shR: return [cap(B.upper, 0.065), [0, -B.upper / 2, 0]];
+    case BONE.shL: case BONE.shR: return [cap(B.upper, 0.08), [0, -B.upper / 2, 0]];
     case BONE.elL: case BONE.elR: return [cap(B.fore + 0.05, 0.055), [0, -(B.fore + 0.05) / 2, 0]];
-    case BONE.hipL: case BONE.hipR: return [cap(B.thigh, 0.085), [0, -B.thigh / 2, (B.kneeZ ?? 0) / 2]];
-    case BONE.kneeL: case BONE.kneeR: return [cap(B.shin, 0.065), [0, -B.shin / 2, 0]];
+    case BONE.hipL: case BONE.hipR: return [cap(B.thigh, 0.105), [0, -B.thigh / 2, (B.kneeZ ?? 0) / 2]];
+    case BONE.kneeL: case BONE.kneeR: return [cap(B.shin, 0.08), [0, -B.shin / 2, 0]];
     default: return [R.ColliderDesc.cuboid(0.05 * s, 0.04 * s, 0.12 * s), [0, -0.05, 0.06]];
   }
 }
@@ -143,7 +143,7 @@ export class Ragdolls {
     let b = this.walls.get(i);
     if (!b) {
       b = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, 1.15 * s, z));
-      this.world.createCollider(R.ColliderDesc.capsule(0.35 * s, 0.19 * s).setFriction(0.4).setCollisionGroups(WALL), b);
+      this.world.createCollider(R.ColliderDesc.capsule(0.35 * s, 0.32 * s).setFriction(0.4).setCollisionGroups(WALL), b);
       this.walls.set(i, b);
     }
     b.setNextKinematicTranslation({ x, y: 1.15 * s, z });

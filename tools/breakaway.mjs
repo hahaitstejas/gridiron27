@@ -37,7 +37,8 @@ for (let i = 0; i < N; i++) {
         const ahead = (d.x - c.x) * dir, dist = Math.hypot(d.x - c.x, d.z - c.z);
         if (ahead > 0 && dist < 6) front = true;
         const along = (d.vx * c.vx + d.vz * c.vz) / (Math.hypot(c.vx, c.vz) || 1); // his speed in the runner's direction
-        if (ahead <= 0.5 && dist < bd && along > 4 && !d.move) { bd = dist; best = d; }
+        const behind = ((c.x - d.x) * c.vx + (c.z - d.z) * c.vz) / (dist * Math.hypot(c.vx, c.vz) || 1); // 1 = right behind him; a man coming from the side closes by his angle, not his speed
+        if (behind > 0.7 && dist < bd && along > 4 && !d.move) { bd = dist; best = d; }
       }
       if (best && !front) ch = { c, d: best, gap0: bd, t0: sim.t, sc: 0, sd: 0, n: 0 };
     }

@@ -43,7 +43,7 @@ In a game: `H` controls screen, `` ` `` FPS overlay.
 
 Which gates: gameplay = vitest + sim + bot + games; visuals = smoke and a look at film; passing, routes or QB = also `node tools/throwcheck.mjs`; tackles, falls or poses = also
 `node tools/shots/fall-check.mjs`, `tools/contactlab.mjs`, `tools/shots/contact-film.mjs`; plays = `node tools/playaudit.mjs --only '<regex>'`. Each tool's first lines explain it.
-Film tools need the dev server. The cloud browser draws about 1 frame a second: for tests of flow set `__g27.renderer.draw = () => {}`.
+Film tools need the dev server. The cloud browser draws about 1 frame a second: for tests of flow set `__g27.renderer.draw = (c, dt) => __g27.renderer.rig.glide(dt)` (an empty draw leaves the camera in flight and nobody snaps).
 
 Healthy numbers: 60-65% completions, 2-3% interceptions, 6-8% sacks, about 4.4 yards a carry, about 27 points and 355 yards a team per game, no invariant violations.
 

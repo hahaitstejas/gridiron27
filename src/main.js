@@ -151,6 +151,7 @@ const playcall = new PlayCallScreen(document.getElementById('playcall'), new Nav
 const playcall2 = new PlayCallScreen(document.getElementById('playcall2'), new Nav());
 const hideCalls = () => { playcall.hide(); playcall2.hide(); };
 const pcOpenNow = () => playcall.open || playcall2.open;
+let huddleSkip = null; // the play whose huddle the player skipped with A
 playcall.hud = hud; playcall2.hud = hud; // for the NO HUDDLE scorebug note
 hud.prefs = prefs;
 // Face-photo fitting blocks the main thread for a moment: never during a live snap (it waits for the dead ball).
@@ -1596,19 +1597,27 @@ function frameBody(now) {
     }
     // Play-call screen.
     const p1 = session.p1Team ?? 0; // 2 players: the game team player 1 has (0 home, 1 away)
+    // The huddle forms first, then the play-call screen opens (A opens it at once; Y no-huddle, B spike and View timeout work meanwhile).
+    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t));
+    if (gathering) {
+      const g = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : f;
+      if (f.pressed.A || (two && input2.frame.pressed.A)) huddleSkip = session.sim;
+      session.postQuick(g);
+      if (session.quick?.kind || session.quick?.timeout != null) session.applyQuick();
+    }
     if (two) {
       // Split screen: player 1's panel at the bottom, player 2's at the top, each on its own controller, at the same time.
       // UPDATE 5.8: the offense calls first; the defense's half shows a waiting card, then the offense's personnel and a
       // 15 s clock. On a no-huddle the defense's half stays up at the line (same personnel) until the snap.
       for (const [pc, team, fr] of [[playcall, p1, f], [playcall2, 1 - p1, input2.frame]]) {
         const need = session.needsCallFrom(team), wait = session.waitingForOffense(team);
-        if ((need || wait) && (!pc.open || pc.waiting !== wait)) pc.show(session, (play) => session.humanChooseFor(team, play), team, { waiting: wait });
+        if (!gathering && (need || wait) && (!pc.open || pc.waiting !== wait)) pc.show(session, (play) => session.humanChooseFor(team, play), team, { waiting: wait });
         if (pc.open && !need && !wait) pc.hide();
         if (pc.open) pc.update(fr, dt);
       }
     } else {
       const opp = session.oppPhase === 1; // practice: now picking the opponent's play
-      if (session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : {}); playcall.opp = opp; }
+      if (!gathering && session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : {}); playcall.opp = opp; }
       if (playcall.open && !session.needsHumanCall) playcall.hide();
       if (playcall.open) playcall.update(f, dt);
     }
@@ -1685,7 +1694,11 @@ function frameBody(now) {
 
   // ---- Render ----
   const animRate = app === 'replay' ? (replay?.playing ? (replay.speed ?? 1) * (1 - 0.55 * (replay.push || 0)) : 0) : app === 'game' && session ? (turnFreeze && !(turnFreeze.wait > 0) ? 0 : session.watching && session.state !== 'playcall' ? Math.max(speed, 4) : speed * slowK()) : app === 'paused' ? 0 : 1;
-  animTime += dt * animRate;
+  // A replay's bodies follow its own clock, scrubbed too: held or wound back they used to keep their last shape (men lying down while the pass was in the air).
+  const rt = app === 'replay' && replay ? replay.player.t : null, moved = rt === null || replay._at == null ? 0 : rt - replay._at;
+  if (rt !== null) replay._at = rt;
+  if (moved < 0) renderer.players.freshPoses();
+  animTime += animRate || rt === null ? dt * animRate : Math.abs(moved);
   renderer.players.countDowns = app === 'game' && !!session && !session.practice && !session.watching; // dirt progression: falls this game
   const sim = session?.sim || null;
   if (app !== 'replay' && sim !== lastSim) {

@@ -12,6 +12,7 @@ import { MONITOR } from './sideline.js';
 
 const BIG = new Set(['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'LDT', 'RDT', 'RE', 'NT', 'DT', 'DT1', 'DT2']); // linemen's slots (AE7 / AE8)
 const JOG = 4.2; // yd/s
+const HUDDLE_IN = 4, HUDDLE_MAX = 5.5; // everyone is in the huddle this long after the whistle (nobody faster than 7.5 yd/s); the play-call screen never waits longer than HUDDLE_MAX
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
 const STRIDES = new Set(['run', 'backpedal', 'shuffle']);
@@ -1092,8 +1093,13 @@ export class Presentation {
     return { x, z, cx, cz, lx: callX, lz: callZ, role: front ? 'front' : 'back' };
   }
 
+  /** A team still on its way into the huddle: the play-call screen waits for it (the owner, Dec 24: huddle, then the screen, then the clap). */
+  gathering(team) {
+    return this.mode === 'huddle' && !this.noHuddle && this.modeT < HUDDLE_MAX && !!this.out?.[team];
+  }
+
   huddle(sim, m, dir, losX, ballZ, dt) {
-    const count = [0, 0];
+    const count = [0, 0]; this.out = [0, 0];
     // who calls each side's huddle: the QB, the middle linebacker (else any backer / safety)
     const callers = [0, 1].map((t) => {
       const mine = sim.players.filter((q) => q.team === t);
@@ -1150,11 +1156,13 @@ export class Presentation {
           // AE8: linemen walk back more often (two in three) and slower.
           const big = BIG.has(p.slot), walk = dist < 8 && ((p.id * 13 + p.number) % 3 < (big ? 2 : 1)) && !this.hurry;
           const pace = 0.8 + ((p.id * 37 + (p.number || 0) * 11) % 9) / 9 * 0.4; // BH5: each man his own pace
-          const v = Math.min((walk ? (big ? 1.7 : 2.1) : JOG * (dist > 12 ? 1.3 : 1)) * pace, dist / dt);
+          // Far away (a deep receiver) or late: he runs, to be in by HUDDLE_IN.
+          const need = Math.min(7.5, dist / Math.max(0.4, HUDDLE_IN - this.modeT));
+          const v = Math.min(Math.max((walk ? (big ? 1.7 : 2.1) : JOG * (dist > 12 ? 1.3 : 1)) * pace, need), dist / dt);
           d.vx = (dx / dist) * v; d.vz = (dz / dist) * v;
           d.x += d.vx * dt; d.z += d.vz * dt;
           d.facing = turn(d.facing, Math.atan2(dz, dx), dt * 8);
-          const ja = walk ? 'walk_hips' : 'run';
+          const ja = walk && v < 2.7 ? 'walk_hips' : 'run';
           if (d.anim !== ja) { d.anim = ja; d.animT = 0; }
           d.cycle += dt * (2.2 + v * 1.05);
         } else {
@@ -1164,6 +1172,7 @@ export class Presentation {
           if (d.anim !== ha) { d.anim = ha; d.animT = 0; }
         }
       }
+      if (this.inj?.i !== i && Math.hypot(s.x - d.x, s.z - d.z) > 0.6) this.out[p.team]++;
       this.spots.set(`${p.team}:${k}`, { rid: p.rid, x: d.x, z: d.z, f: d.facing, hx: s.x, hz: s.z, hf: Math.atan2(s.lz - s.z, s.lx - s.x) });
     });
     return this.disp;

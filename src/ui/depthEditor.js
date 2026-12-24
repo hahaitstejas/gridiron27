@@ -91,7 +91,7 @@ export function depthChartScreen(screens, team, opts) {
         ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'
         : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LT">LT</b><b class="btn RT">RT</b> POSITION (HOLD: LIST)</span>${teams ? '<span><b class="btn LB">LB</b><b class="btn RB">RB</b> TEAM</span>' : ''}<span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
     const goTeam = (d) => { if (holding || !teams) return; const n = teams.length, i = teams.indexOf(team); depthChartScreen(screens, teams[(i + d + n) % n], { ...opts, slot: cur }); };
-    screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goTeam,
+    screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, exact: true, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goTeam,
       onBack: () => (holding ? draw(focusIdx) : (screens.extraButtons = null, onDone())) });
     if (!rows.length) show(null);
     screens.extraButtons = (f) => {

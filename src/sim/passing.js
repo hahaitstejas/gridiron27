@@ -22,6 +22,11 @@ export function maxThrowDist(thp) { return 38 + thp * 0.33; }
 export function predictPos(sim, r, T) {
   const t = r.task;
   const sp = Math.max(Math.hypot(r.vx, r.vz), r.maxSpeed * 0.85);
+  // Scramble drill (offense.js): he has left his drawn route for `t.spot`. Aiming along the old route threw it 10+ yds from him (the owner, Dec 24).
+  if (t && t.type === 'route' && t.drill && t.spot) {
+    const dx = t.spot.x - r.x, dz = t.spot.z - r.z, d = Math.hypot(dx, dz) || 1, go = Math.min(d, sp * T);
+    return { x: r.x + (dx / d) * go, z: r.z + (dz / d) * go };
+  }
   if (t && t.type === 'route' && !t.settled) {
     let x = r.x, z = r.z, remain = sp * T;
     for (let i = t.idx; i < t.pts.length && remain > 0; i++) {

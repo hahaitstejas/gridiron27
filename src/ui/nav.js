@@ -17,14 +17,14 @@ export class Nav {
     this.onTab = null;
   }
 
-  set(items, { columns = 1, onBack = null, onTab = null, index = 0, spatial = false } = {}) {
+  set(items, { columns = 1, onBack = null, onTab = null, index = 0, spatial = false, exact = false } = {}) {
     this.items = items.filter(Boolean);
     // Coming back to a list you left with A (edit a player, then back out) puts you on the row you picked, not
     // at the top. Lists are told apart by their screen and title; the row by its text (else its old index).
-    // A caller that asks for a specific row (index > 0) still gets it.
+    // A caller that asks for a specific row (index > 0, or `exact` when it may be the first) still gets it.
     this.key = this.listKey();
     const mem = Nav.memory.get(this.key);
-    if (mem && !index) {
+    if (mem && !index && !exact) {
       const j = this.items.findIndex((el) => el.textContent === mem.text);
       index = j >= 0 ? j : mem.index;
     }

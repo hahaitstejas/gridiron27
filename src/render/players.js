@@ -788,7 +788,7 @@ export class PlayerRenderer {
     P.shadowBody.count = nMain;
     // A new play: poses start fresh (no crossfade from the last play's players).
     this._refAt ||= [];
-    if (sim !== this.poseSim) { this.poseSim = sim; this._refAt.length = 0; this.lastAnim.length = 0; this.fadeT.length = 0; this.fallAnim.length = 0; this.rag.clear(); }
+    if (sim !== this.poseSim) { this.freshPoses(); this.poseSim = sim; this._refAt.length = 0; }
     const dt = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));
     this.lastTime = time;
     this.rag.step(dt);
@@ -1408,6 +1408,13 @@ export class PlayerRenderer {
       for (let j = 0; j < 3; j++) e[12 + j] += e[j] * o.x + e[4 + j] * o.y + e[8 + j] * o.z;
     }
     return A;
+  }
+
+  /** Nothing carries over from the last frame drawn (a new play, a replay wound back): no crossfade, no falling bodies, nobody halfway up. */
+  freshPoses() {
+    this.lastAnim.length = 0; this.fadeT.length = 0; this.fallAnim.length = 0; this.rag.clear();
+    for (const q of this._ragPrev || []) if (q) q.f = -9;
+    if (this.early) this.early.length = 0;
   }
 
   /**

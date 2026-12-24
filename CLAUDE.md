@@ -76,6 +76,14 @@ E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → But
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
+### The owner's bugs, Dec 24 evening (tests/passButtons.test.js, tests/navExact.test.js)
+- Throws on the move: passing.js `predictPos` follows a receiver in the scramble drill (`task.drill`, `task.spot`), not his dead drawn route. Rolling out, the ball came down 4.6 yds from him (median), now 0.1. A person's
+  left stick still leads the throw up to 3 yds.
+- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, at most `HUDDLE_MAX` 5.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
+  clap, break. Not in online games.
+- A replay's bodies follow its own clock, scrubbed too; wound back they start clean (`PlayerRenderer.freshPoses`).
+- `Nav.set(..., { exact: true })`: row 0 really means row 0 (else the remembered row wins). Use it for lists that redraw themselves.
+
 ### Speed, coverage, bad throws (Dec 24, the owner: "players aren't too fast, coverage is realistic, bad throws are punished"; tests/speedup.test.js)
 Top speeds were right (SPD 90 = 20.4 mph) but men reached them in 4 yards. movement.js `integrate`: the push fades as he nears top speed (corner: 10 yd 1.37 -> 1.60 s,
 40 yd 4.62, near full speed only after ~10 yd). `npm run bot` badThrow / badTap / badBomb throw at the most covered man: a deep heave used to gain 9.3 yds a try, twice what

@@ -22,11 +22,14 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   // Stick to world: up = away from camera (along +camDir x), right = screen right (+z * camDir).
   let sx = -inp.ly * cam, sz = inp.lx * cam;
   let mag = Math.min(1, Math.hypot(inp.lx, inp.ly));
-  // EL1: the QB's stick still held after a throw must not steer the receiver away from the ball. It is ignored until it
-  // comes back to neutral, swings 60+ degrees off the QB's direction, or the pass is over (the AI runs to the catch; the windup counts).
-  const lk = sim._stickLatch;
+  // The man you threw to runs to the ball by himself: the stick does nothing until he has it, or until A (possession) or X (run after catch)
+  // is pressed with the ball in the air. A stick already held at that press doesn't count until it is let go or swings 60+ degrees.
+  const lk = sim._stickLock, bs = sim.ball.state;
   if (lk && lk.id === p.id) {
-    if (mag < 0.25 || !(sim.ball.state === 'air' || (sim.ball.state === 'held' && sim.ball.carrier !== p.id)) || sx * lk.x + sz * lk.z < 0.5 * Math.hypot(sx, sz)) sim._stickLatch = null;
+    const l = Math.hypot(sx, sz) || 1;
+    if (!lk.on && bs === 'air' && (inp.pressed.A || inp.pressed.X)) { lk.on = true; lk.x = sx / l; lk.z = sz / l; }
+    const coming = bs === 'air' || (bs === 'held' && sim.ball.carrier !== p.id); // (the windup counts)
+    if (!coming || (lk.on && (mag < 0.25 || (sx * lk.x + sz * lk.z) / l < 0.5))) sim._stickLock = null;
     else { sx = sz = mag = 0; inp = { ...inp, lx: 0, ly: 0 }; }
   }
   const sprint = inp.rt > 0.5;
@@ -273,22 +276,21 @@ function throwTo(sim, qb, inp, btn, kind) {
   const reach = inp.lt > 0.5 ? 5 : 3;
   const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
-  if (startThrow(sim, qb, rec, kind, lead, place)) { followPass(sim, rec, inp); sim.emit('userThrow', { kind, btn }); }
+  if (startThrow(sim, qb, rec, kind, lead, place)) { followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
 }
 
 function mouseThrow(sim, qb, inp, aim, kind) {
   const { rec, x, z } = mouseTarget(sim, qb, aim, kind);
   if (!startThrow(sim, qb, rec, rec ? kind : 'throwaway', null, inp.down.LB ? 'high' : null, { x, z }) || !rec) return;
-  followPass(sim, rec, inp);
+  followPass(sim, rec);
   sim.emit('userThrow', { kind, btn: 'ML' });
 }
 
 /** The user takes over the receiver once the ball is out (not in career mode). */
-function followPass(sim, rec, inp) {
+function followPass(sim, rec) {
   if (sim.lockId >= 0) return;
   sim.controlledId = rec.id;
-  const cam = sim.camDir, m = Math.hypot(inp.lx, inp.ly);
-  if (m > 0.25) sim._stickLatch = { id: rec.id, x: -inp.ly * cam / m, z: inp.lx * cam / m }; // EL1
+  sim._stickLock = { id: rec.id, on: false };
 }
 
 /** A player-locked receiver in the first 0.6 s after the snap: release moves against a jam. */

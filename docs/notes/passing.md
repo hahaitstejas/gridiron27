@@ -2,6 +2,11 @@
 
 Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
 
+### The stick after a throw (Dec 24, the owner: "if they move the left joystick it moves the receiver so they don't catch the ball"; tests/stickLock.test.js)
+human.js `sim._stickLock` (set by `followPass`): the man you threw to runs to the ball by himself. The left stick does nothing until he has it, or until A (possession) / X (run after
+catch) is pressed with the ball in the air; a stick held at that press counts only once let go or swung 60+ deg. Y / LB pick a catch without handing him over. `npm run bot` smartTapStick
+pushes the stick around after every throw: its completions must match smartTap (were 12% against 54%). Player lock / career and co-op player 2 steer their own man as before.
+
 ### Speed, coverage, bad throws (Dec 24, the owner: "players aren't too fast, coverage is realistic, bad throws are punished"; tests/speedup.test.js)
 Top speeds were right (SPD 90 = 20.4 mph) but men reached them in 4 yards. movement.js `integrate`: the push fades as he nears top speed (corner: 10 yd 1.37 -> 1.60 s,
 40 yd 4.62, near full speed only after ~10 yd). `npm run bot` badThrow / badTap / badBomb throw at the most covered man: a deep heave used to gain 9.3 yds a try, twice what

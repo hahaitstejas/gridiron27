@@ -350,3 +350,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 19:00 UTC: CLAUDE.md cut from ~48,000 words to ~1,100 (rules, commands, map); all its details moved word for word to docs/notes/ (15 topic files). No game code changed.
 - Dec 24, 19:15 UTC: the camera never jump cuts: every new view (close-ups, change of possession, returns, cut-aways, replays and their angles, the intro) is a flight (`CameraRig.glide`); `tools/shots/camera-cuts.mjs` watches every frame of a human game. All gates pass.
 - Dec 24, 18:55 UTC: after a throw the left stick no longer moves the receiver until the catch, or A / X with the ball in the air (tests/stickLock.test.js).
+- Dec 24, 19:25 UTC: fast runners pull away: men chasing a runner tire after 4 s like he does (points per team 26.5 -> 27.2 over 96 games).

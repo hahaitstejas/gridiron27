@@ -58,6 +58,7 @@ import { GameSession } from './game/session.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
+import { applyReadable } from './ui/readable.js';
 import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
 import { applyControls, mouseMode } from './input/keyboard.js';
 import { canPass, mouseTarget } from './sim/human.js';
@@ -272,7 +273,9 @@ const camMode = () => CAM_MODE[prefs.camera] || 'broadcast';
 const applyCamera = () => {
   renderer.rig.mode = camMode();
   renderer.rig.zoom = ({ wide: 1.3, tight: 0.8 }[prefs.camera] || 1) * (prefs.camZoom || 1);
+  renderer.rig.shakeK = prefs.shake ?? 1;
   renderer.setQuality(prefs.graphics || 'high');
+  applyReadable(prefs);
 };
 applyCamera();
 

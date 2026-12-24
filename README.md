@@ -96,7 +96,6 @@ test without a browser; `src/render` draws, `src/ui` is menus and the scorebug.
 | `tools/` | headless games and checks (`npm run sim`, `npm run games`, `npm run fuzz`), film and screenshot scripts |
 | `art/`, `tools/blender/` | the player model's source files and the scripts that build it |
 | `supabase/` | database setup for the online features |
-| `electron/` | the desktop app shell |
 | `docs/` | the current plan and its log |
 
 See [CLAUDE.md](CLAUDE.md) for the full guide.

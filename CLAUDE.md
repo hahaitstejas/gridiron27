@@ -39,7 +39,6 @@ npm run bot          # scripted 'human' exploits vs CPU defense  (-- --difficult
 npm run fuzz         # random-input (button masher) human / career / 2-player games: no crashes, every game ends
 npm run build        # production build to dist/
 npm run build:offline  # ONE self-contained file: dist-offline/Gridiron27.html (double-click, no server, no wifi)
-npm run app          # run the Mac app shell (Electron) on the current build;  npm run app:build → release/Gridiron 27-*.dmg (on a Mac)
 ```
 
 URL flags (dev server):
@@ -737,7 +736,7 @@ X deletes, Y space, Menu done, B cancel; a physical keyboard just types into the
 use them are `async`; main.js gives the input frame to `modalUpdate` before the screen's Nav / `extraButtons` while one is open.
 Leaving the player card or the team editor after edits asks "Undo your changes to …?" (`ui/undoGuard.js`: `snapOnce` when the
 editor opens, `guardedBack` on B; Keep Changes preselected, since the editors autosave; LB / RB to another team drops the snapshot).
-Never call `window.prompt` / `confirm` / `alert` (the Electron preload's prompt stand-in is now unused). Dev: `__g27.dialog`.
+Never call `window.prompt` / `confirm` / `alert`. Dev: `__g27.dialog`.
 
 - **Playbook** (`ui/playbookEditor.js`, logic in `data/customPlays.js`): "My Plays" — a small spec (formation, per-slot
   routes or block, primary read, drop, play action, bootleg; or a run: carrier incl. QB keeper, side, hole, zone/gap)
@@ -1451,6 +1450,7 @@ drawn off his sim spot). Its look (the user's reference): a thin solid teal hexa
 edge, points to the sides (canvas texture, `hexTex` in the PlayerRenderer constructor; player 2 orange).
 
 ### Settings
+Easier to read (Dec 24): Text size, High contrast (`ui/readable.js` rewrites the style sheet's own rules: small type x1.2, faded text solid) and Camera shake (`rig.shakeK`).
 Settings (prefs in localStorage `g27.settings`, `DEFAULT_PREFS` in `ui/screens.js`): Camera distance (`camZoom` 0.8-1.3, multiplies the package zoom), camera (standard / wide /
 tight / high — `CameraRig.zoom` and the `sky` mode), name tags, post-play stat card, auto replay of big plays
 (touchdowns, interceptions, big hits, onside recoveries; not in practice).
@@ -1473,14 +1473,6 @@ flight (`WIND_PUSH`, landing prediction included) and adds drift + scatter to de
 sets lights, fog, sky gradient (stadium `sky` uniforms), light-tower lamps, the snow layer on the field and
 `Precipitation` (rain streaks / snow points, one draw call each, animated in the vertex shader around the camera).
 The kick hint shows the wind (arrow from the camera's view). `npm run games -- --weather rain` measures the effect.
-
-### Mac app (`electron/`)
-`electron/main.cjs` serves `dist-app/` (`vite build --mode app`: no `public/` copied) from a local server on 127.0.0.1:27027
-(fixed, so IndexedDB / localStorage saves persist between launches) and the user's league folder as `/local/` (default
-`~/Documents/Gridiron27`, created with a read-me; app menu → Open / Choose League Folder…, stored in userData config.json).
-`preload.cjs` + `prompt.html` replace `window.prompt` (Electron has none; the editors use it) with a modal dialog via
-`ipcRenderer.sendSync`. electron-builder config is the `build` key in package.json (arm64 dmg + zip, ad-hoc signed
-`identity: "-"`, icon `build/icon.png`, or a personal `public/local/app-icon.png` when present: tools/app-build.mjs); output in `release/` (git-ignored).
 
 ### Website (GitHub Pages)
 `npm run build:web` (vite mode `web`: relative base, no `public/` copied, `dist-web/`) builds the public site;
@@ -1921,7 +1913,7 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   `embedLeagueImages(data)` turns every logo, alternate / league / conference logo, uniform patch image and player photo that is a
   file in public/local/ or a web link into a data URL before a Community upload (WebP, JPEG faces in Safari; `SIZES`: regulars 320 px, the rest 256, both smaller until the file fits, regulars last; a full league lands
   around 256-320, was 72-96. A file over 9.6 MB is stored gzipped, `packFile` / `unpackFile` in online/backend.js: game copies from before Dec 23 can't open those). Files shared before this still point at the sharer's computer: share them again. `viaRelay` skips the
-  /remote relay in the web / offline builds (it only exists in dev and the Mac app).
+  /remote relay in the web / offline builds (it only exists in dev).
 - Celebrations (D7-D9): seven more TD celebrations (`cel_flexsky` / `cel_spin` / `cel_ballup` / `cel_bow` / `cel_heel` / `cel_salute` /
   `cel_chest`, presentation.js `pickStyle`), sack / pick celebrations, idle defensive linemen between plays, line-up strolls.
   Throws (D2 / D3, players.js `throwVariety` / `throwStyle`): throws on the run, fading away and sidearm, plus the release follow-through.
@@ -2081,8 +2073,7 @@ at that position and is **pinned** to the top of the depth chart in file order (
 CB1, CB2, nickel, CB4). Implemented in `src/data/csv.js` (`parseCSV`, `importRosterRows`, `exportRosterCSV`).
 
 ### Local league spreadsheets (git-ignored, personal use)
-`npm run export-league [-- folder]` writes ONE file, `public/local/league.csv` (or the folder given, e.g. the Mac app's
-~/Documents/Gridiron27), keeping everything already there: older separate sheets (teams, roster, depth, coaches, uniforms,
+`npm run export-league [-- folder]` writes ONE file, `public/local/league.csv` (or the folder given), keeping everything already there: older separate sheets (teams, roster, depth, coaches, uniforms,
 stadiums, retired_numbers, free_agents, schedule) are folded in and moved into `backup-*/` with copies of every old file;
 League → Spreadsheets → Export league.csv does the same from inside the game (as a download). Without a league save, the game loads whichever exist at startup,
 in the order teams → roster → depth (`src/data/localLeague.js`). **`public/local/` is git-ignored: personal

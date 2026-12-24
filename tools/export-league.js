@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the whole league to ONE editable spreadsheet, league.csv, in your league folder (public/local/, git-ignored; or a
-// folder given as the first argument, e.g. the Mac app's ~/Documents/Gridiron27).
+// folder given as the first argument).
 //   npm run export-league
 //   npm run export-league -- ~/Documents/Gridiron27
 // Everything already in the folder is loaded first and kept: league.csv itself, and any older separate sheets (teams, roster,

@@ -6,7 +6,6 @@ test-output/
 public/local/
 dist-offline/
 release/
-dist-app/
 dist-web/
 
 __pycache__/

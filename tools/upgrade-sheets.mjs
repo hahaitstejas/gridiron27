@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs before `npm run dev` (predev): adds any new columns the game understands to your own spreadsheets in public/local/
-// (or a folder given as the first argument, e.g. the Mac app's ~/Documents/Gridiron27). Only header rows change; your rows
+// (or a folder given as the first argument). Only header rows change; your rows
 // stay exactly as they are, and the old file is copied to <name>.before-upgrade.csv first. Quiet when nothing is missing.
 import fs from 'fs';
 import path from 'path';

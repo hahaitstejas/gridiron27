@@ -1,7 +1,7 @@
 // Image relay for web logos / face photos (league.csv `logo_image`, roster `face` links). Browsers only let the game draw
 // a web image into its 3D textures when that site allows it (CORS), and most image hosts don't, so the game asks its own
 // server instead: GET /remote?u=<url>. The server fetches the image once, keeps it in a disk cache and serves it from the
-// game's own address. Used by the dev server (vite.config.js) and the Mac app (electron/main.cjs). Images only.
+// game's own address. Used by the dev server (vite.config.js). Images only.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');

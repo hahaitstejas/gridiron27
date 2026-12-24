@@ -2664,3 +2664,8 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 .cc-row { width: 100%; display: flex; justify-content: space-between; font: 500 18px var(--fb); } .cc-row span { opacity: 0.65; }
 .cc-foot { font: 500 16px var(--fb); color: rgba(255,255,255,0.7); }
 .ct-keys .ct-head, .ct-keys .ct-row { grid-template-columns: 1fr 230px; }
+
+/* High contrast (Settings): black behind menus, a yellow ring on what's picked. Faded text is made solid by ui/readable.js. */
+.hi-con { --dim: rgba(255, 255, 255, 0.95); }
+.hi-con .screen { background: #000 !important; }
+.hi-con .focused { outline: 3px solid #ffe14d; outline-offset: -3px; }

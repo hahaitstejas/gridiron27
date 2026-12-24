@@ -14,7 +14,7 @@ export class CameraRig {
     this.camera.lookAt(this.look);
     this._p = new THREE.Vector3();
     this._l = new THREE.Vector3();
-    this.shake = 0;
+    this.shake = 0; this.shakeK = 1; // Settings → Camera shake
     this.yaw = 0; // broadcast swing off the attack direction (carry / pass shots), radians
     this.zoom = 1; // broadcast distance/height scale (settings: wide / tight)
   }
@@ -217,7 +217,7 @@ export class CameraRig {
     this.camera.position.copy(this.pos);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 2.5);
-      const s = this.shake * 0.25;
+      const s = this.shake * 0.25 * this.shakeK;
       this.camera.position.x += (Math.random() - 0.5) * s;
       this.camera.position.y += (Math.random() - 0.5) * s;
     }

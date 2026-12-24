@@ -120,9 +120,9 @@ export function pickFile(accept = '.json', asDataUrl = false) {
 /** Load an image (data URL or path) as an HTMLImageElement, or null. */
 /**
  * A web image's address as the game should load it: through the game's own server (/remote, tools/remote-images.cjs) when
- * there is one (dev server, Mac app), so hosts that don't allow cross-site use still work. Other addresses unchanged.
+ * there is one (dev server), so hosts that don't allow cross-site use still work. Other addresses unchanged.
  */
-// The /remote relay exists only on the dev server and in the Mac app; the web build (GitHub Pages, itch) and the offline
+// The /remote relay exists only on the dev server; the web build (GitHub Pages, itch) and the offline
 // file have none, so links go straight to their host there (a menu <img> always works; a 3D texture needs the host's CORS).
 const NO_RELAY = typeof import.meta !== 'undefined' && ['web', 'offline'].includes(import.meta.env?.MODE);
 export function viaRelay(src) {

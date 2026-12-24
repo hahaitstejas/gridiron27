@@ -1,4 +1,4 @@
-// Automatic bug reports (UPDATE 6.0): uncaught errors and rejected promises in a built game (web, itch, Mac app) go to the
+// Automatic bug reports (UPDATE 6.0): uncaught errors and rejected promises in a built game (web, itch) go to the
 // Supabase `error_reports` table, so the game tests itself on every player's computer. Never from the dev server or tests,
 // each distinct message once per session, at most 10 per session; nothing personal (the signed-in user id is attached by
 // the database only if there is one). `contextFn()` adds a small snapshot (screen, game state).

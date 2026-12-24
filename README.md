@@ -1,6 +1,11 @@
 # Gridiron 27
 
-A 3D American football game you play in your browser. Controller or keyboard. All teams, players and leagues are fictional.
+Gridiron 27 is a free Madden alternative you play in your browser. It's full 3D American football with nothing to
+download or sign up for, and no ads. Play with a controller or a keyboard. All teams, players and leagues are fictional.
+
+## [▶ Play now, free](https://hahaitstejas.itch.io/gridiron-27)
+
+Desktop Chrome, Edge or Safari.
 
 ![A snap in the afternoon sun](docs/screens/day.jpg)
 
@@ -8,13 +13,22 @@ A 3D American football game you play in your browser. Controller or keyboard. Al
 |---|---|
 | ![Snow game](docs/screens/snow.jpg) | ![Night game](docs/screens/night.jpg) |
 
-## Play now
+## Why play it
 
-**[▶ hahaitstejas.github.io/gridiron27](https://hahaitstejas.github.io/gridiron27/)**: no install, no account.
-Also on **[itch.io](https://hahaitstejas.itch.io/gridiron-27)**. Desktop Chrome, Edge or Safari.
+The playbook has about 8,700 offense plays and 1,500 defense plays, and you can add your own. Tackled players fall with
+real physics, runners fight through wraps and piles get pushed.
 
-Press any button, pick **Play Now**, choose two teams, play. New to it? **Quick Play → How to Play** has four short
-lessons. Your first game shows the basic controls; press **H** in a game for all of them. Saves stay in your browser.
+You can run a whole franchise, with the draft, trades and the salary cap, or follow one player's career. Friends can play
+you on the same screen or online. You can also edit the teams, rosters, uniforms and stadiums, since the whole league
+fits in one spreadsheet.
+
+## First game
+
+1. Press any button, pick **Play Now**, choose two teams.
+2. New to it? **Quick Play → How to Play** has four short lessons.
+3. Press **H** in a game to see every control. Saves stay in your browser.
+
+Found a bug or want something added? [Open an issue](https://github.com/hahaitstejas/gridiron27/issues/new).
 
 ## Your own league: one file
 
@@ -42,17 +56,17 @@ Settings → Controls (every control, by situation).
 
 ## Modes
 
-- **Playbook**: about 8,700 offense plays in 420 formations and 1,500 defense plays, plus your own.
-- **Quick Play**: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
+- Playbook: about 8,700 offense plays in 420 formations and 1,500 defense plays, plus your own.
+- Quick Play: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
   **This Week's Games** sets up a game from your league's real schedule.
-- **Franchise**: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
+- Franchise: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
   (mostly games) or **Advanced**: player personas, a deal room for contracts (signing bonus, no-trade clause, incentives,
   dealbreakers), a 48-hour free agent frenzy, and a front office desk where you can hand jobs to your GM. Also a single
   season, a tournament and a fantasy draft.
-- **Career**: one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
+- Career: one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
   sideline the game sims ahead to your next snap.
-- **Practice**: any play from any spot, skills drills with medals, late-game scenarios.
-- **Edit League**: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,
+- Practice: any play from any spot, skills drills with medals, late-game scenarios.
+- Edit League: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,
   your own plays and draft classes.
 - **Online** (an account is optional: only these need one): play a friend online (with rematches and spectators),
   online franchise leagues with friends, leaderboards for drills and scenarios, Community Files (leagues, playbooks,
@@ -101,5 +115,8 @@ test without a browser; `src/render` draws, `src/ui` is menus and the scorebug.
 See [CLAUDE.md](CLAUDE.md) for the rules and the map, and [docs/notes](docs/notes) for the details.
 
 Credits for third-party art are in Settings → Credits and [src/assets/CREDITS.md](src/assets/CREDITS.md).
+
+Gridiron 27 is an independent, original game. It is not affiliated with or endorsed by Electronic Arts, the NFL or the
+NFL Players Association. Madden NFL is a trademark of Electronic Arts.
 
 © 2026 hahaitstejas. All rights reserved (see [LICENSE](LICENSE)).

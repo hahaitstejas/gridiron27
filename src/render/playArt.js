@@ -171,7 +171,7 @@ export class PlayArtOverlay {
       if (pts.length < 2) continue;
       const showHead = L.head && (e >= 1 || e * total > 0.3);
       const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-      const hl = showHead ? Math.min(w * (L.bigHead ? 3.0 : 3.2), Math.hypot(last.x - prev.x, last.z - prev.z) * 0.8) : 0;
+      const hl = showHead ? Math.min(w * (L.bigHead ? 3.0 : 3.2), Math.hypot(last.x - prev.x, last.z - prev.z) * 0.55) : 0; // a short last leg (a curl's turn back) still shows some line
       const alphaAt = (d) => (L.fade ? 0.3 + 0.68 * Math.min(1, d / Math.max(0.01, total)) : L.alpha ?? 1);
       const segs = [];
       for (let i = 1; i < pts.length; i++) {
@@ -204,7 +204,7 @@ export class PlayArtOverlay {
       if (L.dot) disc(last, L.dotSize || 0.4, c, 0.95);
       if (showHead) {
         const dx = last.x - prev.x, dz = last.z - prev.z, l = Math.hypot(dx, dz) || 1;
-        const ux = dx / l, uz = dz / l, hw = w * (L.bigHead ? 1.45 : 1.6), a = alphaAt(run);
+        const ux = dx / l, uz = dz / l, hw = Math.min(w * (L.bigHead ? 1.45 : 1.6), hl * 0.7), a = alphaAt(run);
         const base = { x: last.x - ux * hl, z: last.z - uz * hl };
         const bl = [base.x - uz * hw, base.z + ux * hw], br = [base.x + uz * hw, base.z - ux * hw];
         const o = 1.3, tip = [last.x + ux * w * 0.4, last.z + uz * w * 0.4];

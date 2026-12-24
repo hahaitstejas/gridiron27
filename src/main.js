@@ -1860,7 +1860,7 @@ function frameBody(now) {
         camPhase = 'kickcam';
         // The owner: the shot goes to the returner as soon as the ball is kicked (not after the catch): the deep man nearest the ball.
         let rr = rc;
-        if (!rr && sim.kick?.launched && (b.state === 'kick' || b.state === 'loose') && !settle) {
+        if (!rr && sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'loose') && !settle) {
           let bd = 1e9;
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
@@ -1880,10 +1880,9 @@ function frameBody(now) {
     // a TV game's kick shot. A block or a fumble (the ball comes loose) goes back to the broadcast view for the rest of the play.
     if (sim && sim.offPlay?.type === 'fg' && sim.ball.state === 'loose') fgBroke = sim;
     if (sim && (sim.offPlay?.type === 'fg' || (sim.fakeLook && sim.offPlay.fake === 'fg')) && fgBroke !== sim && session.state !== 'playcall' && sim.state !== 'finished' && !session.watching) {
-      // Once the kick is away the camera tilts up after the ball (camera.js `fg`).
+      // Once the kick is away the camera follows the ball (camera.js `fg`).
       const kb = sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'air') ? sim.ball : null;
-      focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
-      // Dec 16 (the owner): no end-zone / behind-the-posts cuts any more; camera.js `fg` just tilts up after the ball.
+      focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null, fast: !!kb }; camPhase = 'fg';
     }
     // Breakaway (Dec 2026, HANDOFF step 4: the 2004-era clips): once a ball carrier on a scrimmage play is 12+ yds past the line with
     // nobody within 6 yds in front of him, the broadcast camera drops into a low chase shot from the side, behind him with the

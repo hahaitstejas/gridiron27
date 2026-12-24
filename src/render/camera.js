@@ -98,18 +98,18 @@ export class CameraRig {
         if (phase === 'fg') {
           // Dec 16 (the owner's full-screen reference clip, fitted to it: holder 70% down the frame, the line 57%, the posts in
           // view at the top): 17 yds behind the holder, 8.25 up, 15 deg down, 50 deg lens. Once the kick is away the camera
-          // follows the ball down the field (no cuts) and comes down to stand 16 yds in front of the posts, looking up at them.
-          const gx = 60 * dir, c0 = focus.x - dir * 24;
-          let e2 = 0;
-          if (focus.ball) {
-            const bx = dir * Math.min(dir * focus.ball.x, 61);
-            const k = Math.max(0, Math.min(1, (bx - c0 - dir * 7) * dir / Math.max(10, (gx - c0 - dir * 7) * dir)));
-            const e = Math.min(1, k * 1.1); e2 = e * e * (3 - 2 * e);
+          // goes after the ball, aimed at it (Dec 24: panning to the posts was confusing), and stops 16 yds in front of them.
+          const c0 = focus.x - dir * 24, ball = focus.ball, far = dir * 44; // 44 = 16 yds short of the posts
+          if (ball) {
+            const cx = dir * Math.max(dir * c0, Math.min(dir * ball.x - 14, dir * far));
+            fov = 46;
+            p.set(cx, 8.25, fz * 0.5 + ball.z * 0.5);
+            l.set(dir * Math.min(dir * ball.x, 61), Math.max(1, ball.y), ball.z);
+          } else {
+            fov = 50.6;
+            p.set(c0, 8.25, fz);
+            l.set(c0 + dir * 10, 8.25 - 10 * Math.tan(15.2 * Math.PI / 180), fz * 0.5);
           }
-          const cx = c0 + (gx - dir * 16 - c0) * e2, cy = 8.25 - 4.25 * e2, pitch = (15.2 - 16.1 * e2) * Math.PI / 180;
-          fov = 50.6 - 10.6 * e2;
-          p.set(cx, cy, fz * (1 - e2));
-          l.set(cx + dir * 10, cy - 10 * Math.tan(pitch), fz * (1 - e2) * 0.5);
           break;
         }
         if (phase === 'goalline') {
@@ -135,6 +135,7 @@ export class CameraRig {
           // Kickoffs / punts (Dec 2026, E4 / E5): high behind the kicking team, rising as the ball goes up and following its flight;
           // when a returner has it live it cuts low behind him, facing upfield like the carry shot.
           const kc = focus.kc, kd = kc.kd;
+          if (kc.run && !this._kr) this.brisk = true; // the kick is away: turn to the returner fast (the owner: it came too late)
           this._kr = kc.run || this._kr ? 1 : 0; // a cut (Dec 24): the two shots face each other, easing between them flipped over the top
           const e = this._kr, z0 = this.zoom;
           // A: behind the kicker
@@ -258,8 +259,9 @@ export class CameraRig {
     const cos = Math.sin(to.pitch) * Math.sin(was.pitch) + Math.cos(to.pitch) * Math.cos(was.pitch) * Math.cos(to.yaw - was.yaw);
     if (Math.hypot(to.px - was.px, to.py - was.py, to.pz - was.pz) > 0.6 + 40 * dt || Math.acos(Math.min(1, cos)) > 0.07 + 3 * dt) {
       const a = this.shown, far = Math.hypot(to.px - a.px, to.py - a.py, to.pz - a.pz), turn = Math.abs(wrapA(to.yaw - a.yaw));
-      this.flight = { a, t: 0, dur: Math.min(2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
+      this.flight = { a, t: 0, dur: Math.min(this.brisk ? 1.2 : 2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
     }
+    this.brisk = false;
     const f = this.flight;
     if (!f) { this.shown = to; return; }
     f.t += dt * this.hurry;

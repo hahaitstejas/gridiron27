@@ -285,6 +285,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   ZONE blue, HOOK CURL lime, CURL FLAT purple, FLAT teal, solid bars, red rush arrows; only your own man is named there. `userArt(sim, man)`: the
   job of the defender you play (a line to his man, his zone, his rush) is drawn without RT, before the snap and until the ball is out (`live`:
   rebuilt every frame). Player tags = last name in white capitals under the feet, no box. tests/userDefender.test.js.
+- Curls, hitches and hooks turn back to the QB (Dec 24, the owner: they "look like a very short go"): a `settle` route that ends running upfield needs a last leg back
+  (1-2 yds back, 2.2 to the side) in the route data, so the card, the field art and the receiver all show it (tests/routes.test.js). The Dec 17 jitter cut had removed
+  those legs (~3,100 uses put back). Backs who sit at the line keep the plain stop. Curl plays (tools run, 1,300 plays each): sit-down throws 56% -> 60% caught, 5.4 -> 5.1 yds a play.
 - The defender you play never moves by himself (Dec 23, human.js): no stick = he stops; LB held = the AI plays him. Kick returners still track the ball.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,

@@ -348,3 +348,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 18:20 UTC: receiver buttons match the play's letters (680 plays had the Y man on B or A: pressing Y threw to somebody else).
 - Dec 24, 18:30 UTC: throws on the move go to the man, huddle before the play screen, replay bodies when scrubbed, depth chart top spot.
 - Dec 24, 19:00 UTC: CLAUDE.md cut from ~48,000 words to ~1,100 (rules, commands, map); all its details moved word for word to docs/notes/ (15 topic files). No game code changed.
+- Dec 24, 19:20 UTC: curls, hitches and hooks turn back to the QB again (~3,100 uses; the Dec 17 jitter cut had dropped that leg): card, field art and the receiver. Gates, throwcheck (cut at 110 s, both sides alike), 6 games fine.

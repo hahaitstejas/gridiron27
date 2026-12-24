@@ -13,6 +13,10 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 
 describe('routes and deep coverage', () => {
+  it('Curl Combo: the CPU looks at a quick route first (curls first made it 3.5 yards a play, Dec 24)', () => {
+    const late = listOffPlays().filter((p) => p.name === 'CURL COMBO' && !/^(quick|drag|swing|stick)/.test(p.routes[p.read[0]]));
+    expect(late.map((p) => p.id)).toEqual([]);
+  });
   it('a receiver who sits down turns back to the QB, he never just stops at the top (a curl looked like a short go)', () => {
     const bad = [];
     for (const p of listOffPlays()) for (const q of playFormation(p).players) {

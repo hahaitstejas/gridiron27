@@ -82,6 +82,10 @@ After the catch `r.secure` (0.3 s, `hold` = how surely he has it) lets a hit in 
 Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a miss is shown by its cause: hit (`jarred`), breakup, throw (`fingertips`,
 `b.off` = how far the throw missed its spot), hands (`drop`).
 
+### Weak plays (Dec 24; `node tools/playaudit.mjs --only '__curl_combo$'`)
+CURL COMBO's `read` lists the quick outs / swing / stick before the curls and hitches (they are covered by the time they break): 3.5 to 5.2
+yards, 52 to 72% caught, 7 to 4% sacks (all passes: about 5.8, 57-62%). Smash (7.7 yds, 7% sacks) and the counters (4.4 a carry) measured healthy.
+
 ### Trick plays and QB controls
 - Run styles (`run.style`): `read` (zone read: at the mesh the QB reads the backside end, `readKeep()` in offense.js; the
   human holds LT to keep), `speed_option` (QB keeps toward the edge with the back in `pitch_trail`; `PlaySim.pitchOption()`

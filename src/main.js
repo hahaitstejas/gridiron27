@@ -54,6 +54,8 @@ import { getOffPlay, getDefPlay } from './data/playbook.js';
 import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
 import { GameRenderer } from './render/renderer.js';
+import { FIRST_T } from './render/presentation.js';
+import { CLIPS } from './render/celebrations.js';
 import { GameSession } from './game/session.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
@@ -836,9 +838,9 @@ let boardFlash = null;
 let tdCut = null;
 // Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
 let breakCut = null, breakN = 0;
-// N3-N10 cut-aways: a turnover's bench shot waits a beat (`turnCut`), the aerials are shown once per half (`aerialKey`), the 3rd-down face shot is the MLB's (he faces the game camera).
-const BENCH_CUT = true; // N5: the close bench shot (staff now have heads, hair / caps, hands)
-let turnCut = null, aerialKey = null, faceFor = null, thirdFor = null, bigPlays = null;
+// Sideline scenes (`sceneCut`: presentation.js SCENES) after a change of possession and on every fourth ordinary play; N3-N10 cut-aways: the aerials are shown once per half (`aerialKey`), the 3rd-down face shot is the MLB's (he faces the game camera).
+const SCENE_KINDS = ['tablet', 'water', 'coach', 'talk', 'hype', 'board'];
+let sceneCut = null, sceneN = 0, aerialKey = null, faceFor = null, thirdFor = null, bigPlays = null;
 /** Scorebug-strip graphics (drive summary, third-down record, second big play, two-minute warning): never in fast / watched / practice / sped-up games. */
 const gfxOk = () => !!session && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game';
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
@@ -1150,14 +1152,16 @@ function onSessionEvent(e) {
     else if (e.kind === 'timeout') {
       flashBoard('TIMEOUT', e.team ?? 0);
       // Cut to the video board (not in sped-up / headless-like games), the board at the end the offense is going toward;
-      // X8: every other timeout cuts to the head coach of the team that called it instead.
+      // X8: or to the head coach of the team that called it, or to a coach drawing it up for his men, by turns.
       if (session && !session.fast && speed <= 1.5 && !session.practice) {
-        if (cutsOk() && !session.twoPlayer && e.team != null && (timeoutN++ % 2)) renderer.coachShot(e.team, 2.4);
+        const n = timeoutN++ % 3;
+        const ok = n && cutsOk() && !session.twoPlayer && e.team != null;
+        if (ok && n === 1) renderer.coachShot(e.team, 2.4);
+        else if (ok && renderer.sceneShot(e.team, 'board', sceneN++)) { /* the coach draws it up on the sideline */ }
         else renderer.boardShot(session.match.dirOf(session.match.possession) || 1);
       }
     }
     else if (e.kind === 'turnover') {
-      if (BENCH_CUT && cutsOk() && !session.twoPlayer) turnCut = { t: 1.4 };
       flashBoard(/Intercept/.test(e.text) ? 'INTERCEPTION!' : /downs/.test(e.text) ? 'STOPPED!' : 'TAKEAWAY!', session.match.possession); }
   }
   else if (e.type === 'result') {
@@ -1182,8 +1186,9 @@ function onSessionEvent(e) {
     if (r && sim && !session.fast && !session.practice && !session.watching && speed <= 1.5 && !r.touchdown && !r.kickType && !r.penalty) {
       const idx = r.interception ? r.intBy : r.sack ? r.tackler : (r.yards || 0) >= 20 && !r.turnover ? r.carrierId : null;
       const p = idx != null ? sim.players[idx] : null;
-      const line = p && (e.statLines || []).find((l) => l.rid === p.rid);
-      if (p && line) renderer.presentation.spotlight(idx, r.sack || r.interception ? 4.2 : 2.6, renderer.rig.camera.position.clone());
+      // ... and so do first downs, stops and big hits when nobody is in a hurry: whoever has a celebration coming (presentation.js `moment`).
+      const pr = renderer.presentation, mo = pr.moment, who = idx ?? (pr.rushed(session) ? null : mo?.idx);
+      if (who != null && sim.players[who]) pr.spotlight(who, mo?.idx !== who || mo.dir ? FIRST_T : CLIPS[mo.style]?.team ? 5.4 : 4.3, renderer.rig.camera.position.clone(), !!mo?.dir);
       // X4: a player's second big play of the game: his game line in the scorebug strip.
       if (p && gfxOk()) {
         if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };
@@ -1269,7 +1274,7 @@ function onSessionEvent(e) {
       // T6: a home win at night ends under fireworks in the home colors (not in a dome).
       if (w === 0 && pyroOk() && session.teams[0].stadium?.roof !== 'dome') renderer.pyro.fireworks([session.teams[0].primary, session.teams[0].secondary, '#ffffff'], FINAL_CUT + 3);
     }
-    breakCut = null; tdCut = null;
+    breakCut = null; tdCut = null; sceneCut = null;
     app = 'over';
     hideCalls();
     setTimeout(() => { if (app === 'over' && session) { finalCut = null; hud.hideAll(); if (session.drill) showDrillResult(); else if (session.scenario) showScenarioResult(); else showFinal(); } }, session.drill ? 1500 : finalCut ? (FINAL_CUT + (finalCut.potg ? POTG_CUT : 0)) * 1000 : 2500);
@@ -1598,10 +1603,15 @@ function frameBody(now) {
     // Play-call screen.
     const p1 = session.p1Team ?? 0; // 2 players: the game team player 1 has (0 home, 1 away)
     // The huddle forms first, then the play-call screen opens (A opens it at once; Y no-huddle, B spike and View timeout work meanwhile).
-    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t));
+    // A close-up or a sideline scene that is on (or about to be) also comes first; A skips it.
+    const cutOn = !!sceneCut || renderer.presentation.closeUp || (renderer.boardKind === 'scene' && renderer.boardT > 0);
+    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && (cutOn || [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t)));
     if (gathering) {
       const g = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : f;
-      if (f.pressed.A || (two && input2.frame.pressed.A)) huddleSkip = session.sim;
+      if (f.pressed.A || (two && input2.frame.pressed.A)) {
+        huddleSkip = session.sim; sceneCut = null; renderer.presentation.spot = null;
+        if (renderer.boardKind === 'scene') renderer.boardT = 0;
+      }
       session.postQuick(g);
       if (session.quick?.kind || session.quick?.timeout != null) session.applyQuick();
     }
@@ -1850,7 +1860,7 @@ function frameBody(now) {
         camPhase = 'kickcam';
         // The owner: the shot goes to the returner as soon as the ball is kicked (not after the catch): the deep man nearest the ball.
         let rr = rc;
-        if (!rr && sim.kick?.launched && (b.state === 'kick' || b.state === 'loose') && !settle) {
+        if (!rr && sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'loose') && !settle) {
           let bd = 1e9;
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
@@ -1870,10 +1880,9 @@ function frameBody(now) {
     // a TV game's kick shot. A block or a fumble (the ball comes loose) goes back to the broadcast view for the rest of the play.
     if (sim && sim.offPlay?.type === 'fg' && sim.ball.state === 'loose') fgBroke = sim;
     if (sim && (sim.offPlay?.type === 'fg' || (sim.fakeLook && sim.offPlay.fake === 'fg')) && fgBroke !== sim && session.state !== 'playcall' && sim.state !== 'finished' && !session.watching) {
-      // Once the kick is away the camera tilts up after the ball (camera.js `fg`).
+      // Once the kick is away the camera follows the ball (camera.js `fg`).
       const kb = sim.kick?.launched && (sim.ball.state === 'kick' || sim.ball.state === 'air') ? sim.ball : null;
-      focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null }; camPhase = 'fg';
-      // Dec 16 (the owner): no end-zone / behind-the-posts cuts any more; camera.js `fg` just tilts up after the ball.
+      focus = { x: losX, z: sim.ballZ, ball: kb ? { x: kb.x, y: kb.y, z: kb.z } : null, fast: !!kb }; camPhase = 'fg';
     }
     // Breakaway (Dec 2026, HANDOFF step 4: the 2004-era clips): once a ball carrier on a scrimmage play is 12+ yds past the line with
     // nobody within 6 yds in front of him, the broadcast camera drops into a low chase shot from the side, behind him with the
@@ -1971,9 +1980,13 @@ function frameBody(now) {
         if (name) { renderer.coachShot(ti, 2.8, off ? 'oc' : 'dc'); hud.coordCard(t, name, off ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 2.8); }
       }
     }
-    // N5: after a turnover, a beat later, the team that gave it up on its bench (never over a touchdown cut-away or a replay-worthy hold).
-    if (turnCut && (!cutsOk() || session.twoPlayer || session.state === 'live' || session.state === 'presnap')) turnCut = null;
-    else if (turnCut && session.state === 'post' && (turnCut.t -= dt) <= 0) { if (!(renderer.boardT > 0) && !tdCut) renderer.benchShot(1 - m.possession, 2.2); turnCut = null; }
+    // A sideline scene, once the celebration's close-up is over (never over another cut-away).
+    if (sceneCut && (!cutsOk() || session.state === 'live' || session.state === 'presnap')) sceneCut = null;
+    else if (sceneCut && (sceneCut.t -= dt) <= 0 && !renderer.presentation.closeUp) {
+      if (!(renderer.boardT > 0) && !tdCut && !breakCut) renderer.sceneShot(sceneCut.team, sceneCut.kind, sceneN);
+      sceneCut = null; sceneN++;
+    }
+    if (renderer.boardKind === 'scene' && renderer.boardT > 0 && (session.state === 'presnap' || session.state === 'live')) renderer.boardT = 0;
     // N9 / N10: the first kickoff of each half: a weather establishing shot in rain / snow (first half), a blimp aerial at night.
     if (cutsOk() && !session.twoPlayer && m.phase === 'kickoff' && (m.quarter === 1 || m.quarter === 3) && (session.state === 'playcall' || session.state === 'presnap') && !(renderer.boardT > 0)) {
       const w = session.settings.weather || {};
@@ -1999,7 +2012,7 @@ function frameBody(now) {
     if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== session.plays && session.presnapT > 0.5 && gfxOk()) {
       thirdFor = session.plays;
       const T = m.stats?.team?.[m.possession];
-      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${Math.max(1, Math.round(m.toGo))}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
+      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoShown}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }
     if (renderer.boardKind === 'face' && renderer.boardT > 0 && !(sim && sim.state === 'presnap' && session.state === 'presnap')) renderer.boardT = 0; // the snap, or the play call, comes first
     if (renderer.boardKind === 'coach' && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }
@@ -2017,12 +2030,19 @@ function frameBody(now) {
       pairFor = sim;
       const r = sim.result || {}, late = (m.quarter === 2 || m.quarter >= 4) && m.clock < 120;
       const plain = !sim.isKick && r.touchdown == null && !r.turnover && !r.safety && !sim.fouls?.length && !sim.injuries?.length && m.phase === 'scrimmage';
-      pairCut = plain && !late && !session.hurry && !((session.tempoTarget ?? 99) < 20) && cutsOk() && !session.twoPlayer && pairN++ % 4 === 3 ? { t: 1.5 } : null;
+      pairCut = plain && !late && !session.hurry && !((session.tempoTarget ?? 99) < 20) && cutsOk() && !session.twoPlayer ? { t: 1.5, n: pairN++ % 4 } : null;
+      // The ball changes hands (or a kick is over): always a scene. An ordinary play: every fourth, unless he has just had a close-up.
+      const pr = renderer.presentation, over = r.touchdown == null && !m.over && (sim.isKick || r.turnover || m.possession !== sim.offIdx) && !sim.fouls?.length && !sim.injuries?.length;
+      if (cutsOk() && !session.twoPlayer && !pr.rushed(session) && !pr.measure && (over || (pairCut?.n === 1 && !pr.spot))) {
+        const kind = r.interception ? 'tablet' : SCENE_KINDS[sceneN % SCENE_KINDS.length];
+        sceneCut = { t: 0.6, kind, team: kind === 'tablet' ? 1 - m.possession : over ? sim.offIdx : sceneN % 2 }; // the quarterback of the team without the ball: his offense is off the field
+      }
+      if (pairCut?.n !== 3) pairCut = null;
     }
     if (pairCut && (!cutsOk() || session.state === 'presnap' || session.state === 'live')) pairCut = null;
     else if (pairCut && (pairCut.t -= dt) <= 0) {
       const pr = renderer.presentation;
-      if (!(renderer.boardT > 0) && !tdCut && !walkCut && !turnCut && !breakCut && !pr.spot && !pr.inj && !pr.measure && !pr.announce && !hud.artOn
+      if (!(renderer.boardT > 0) && !tdCut && !walkCut && !sceneCut && !breakCut && !pr.spot && !pr.inj && !pr.measure && !pr.announce && !hud.artOn
         && (session.state === 'post' || session.state === 'playcall')) renderer.pairShot(1.6);
       pairCut = null;
     }

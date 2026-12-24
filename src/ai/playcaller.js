@@ -252,9 +252,10 @@ function pickPlay(m, rng, want, keep = null, boost = null) {
 /** What each suggested play is for, in order (the play-call screen can print it on the card). */
 export const SUGGEST_LABELS = { offense: ['Safe', 'Gets the yards', 'Change-up'], defense: ['Safe', 'Tight coverage', 'Pressure'] };
 
+const SUGGESTIONS = 15; // five pages of three cards (the owner, Dec 24)
 /**
- * Three different ideas for a human's call: offense = a safe one, one that gets the yards needed, a change-up; defense = zone,
- * man, pressure. Never a `badCall`, never the same play name or concept twice. `stats` = this team's calls today (session.callStats["team:side"]): what worked for this
+ * Different ideas for a human's call, three at a time (each page of cards): offense = a safe one, one that gets the yards needed, a change-up; defense = zone,
+ * man, pressure. Never a `badCall`, never the same play name twice (nor concept, while there are others). `stats` = this team's calls today (session.callStats["team:side"]): what worked for this
  * team today comes back, what lost yards does not. `offPlay` = the offense's call when the defense may see its personnel
  * (2 players); `keep` = a filter on the plays (skills drills).
  */
@@ -276,11 +277,14 @@ export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep 
     return w;
   };
   const out = [];
-  const fresh = (p) => (!keep || keep(p)) && !out.some((q) => base(q) === base(p) || (offense && q.concept === p.concept));
+  let anyConcept = false;
+  const fresh = (p) => (!keep || keep(p)) && !out.some((q) => base(q) === base(p) || (offense && !anyConcept && q.concept === p.concept));
   const add = (p) => { if (p && fresh(p)) out.push(p); };
   if (!offense) {
     const last = lastSnaps(m);
-    for (const f of [(p, heat) => !heat && p.coverage !== 'man', (p, heat) => !heat && p.coverage === 'man', (p, heat) => (last ? !heat : heat)]) {
+    const kinds = [(p, heat) => !heat && p.coverage !== 'man', (p, heat) => !heat && p.coverage === 'man', (p, heat) => (last ? !heat : heat)];
+    for (let i = 0; i < SUGGESTIONS; i++) {
+      const f = kinds[i % 3];
       add(pickDefense(m, rng, listDefPlays().filter((p) => !p.custom && fresh(p) && f(p, pressureOf(p).rushers >= 5)), null, offPlay, boost));
     }
     return out;
@@ -294,14 +298,19 @@ export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep 
   const pick = (w, f) => pickPlay(m, rng, { ...want, ...w }, (p) => fresh(p) && f(p), boost);
   // Runs are the safe call while the yards are there for them and the clock allows it; else a short throw.
   const runOK = !(hurry && noTO) && (down <= 2 ? toGo <= 12 : toGo <= 3);
-  add(runOK && pick({ run: true }, (p) => kind(p) === 'run'));
-  if (!out.length) add(pick({ run: false, quick: true }, (p) => kind(p) === 'pass' && (down < 3 || need > 15 || reaches(p))));
-  add(pick({ run: false }, (p) => kind(p) === 'pass' && reaches(p)) || pick({ run: false, deep: true }, (p) => (kind(p) === 'pass' || kind(p) === 'deep') && reaches(p)));
-  // The change-up: the end zone on the last play, else play action, a screen, a draw or a shot downfield.
-  if (needsHail(m, team) && clock <= 12) add(getOffPlay('hail_mary_hail_mary__hail_mary'));
-  const ups = ['pa', 'screen', 'deep', ...(runOK || (down === 3 && !hurry) ? ['draw'] : [])];
-  while (out.length < 3 && ups.length) { const k = ups.splice(Math.floor(rng.next() * ups.length), 1)[0]; add(pick({}, (p) => kind(p) === k && (down < 3 || k === 'screen' || k === 'draw' || reaches(p)))); }
-  for (let i = 0; i < 6 && out.length < 3; i++) add(pick({}, () => true)); // a drill's filter, or little left that fits
+  while (out.length < SUGGESTIONS) {
+    const n = out.length, page = n + 3;
+    add(runOK && pick({ run: true }, (p) => kind(p) === 'run'));
+    if (out.length === n) add(pick({ run: false, quick: true }, (p) => kind(p) === 'pass' && (down < 3 || need > 15 || reaches(p))));
+    add(pick({ run: false }, (p) => kind(p) === 'pass' && reaches(p)) || pick({ run: false, deep: true }, (p) => (kind(p) === 'pass' || kind(p) === 'deep') && reaches(p)));
+    // The change-up: the end zone on the last play, else play action, a screen, a draw or a shot downfield.
+    if (needsHail(m, team) && clock <= 12) add(getOffPlay('hail_mary_hail_mary__hail_mary'));
+    const ups = ['pa', 'screen', 'deep', ...(runOK || (down === 3 && !hurry) ? ['draw'] : [])];
+    while (out.length < page && ups.length) { const k = ups.splice(Math.floor(rng.next() * ups.length), 1)[0]; add(pick({}, (p) => kind(p) === k && (down < 3 || k === 'screen' || k === 'draw' || reaches(p)))); }
+    for (let i = 0; i < 6 && out.length < page; i++) add(pick({}, () => true)); // a drill's filter, or little left that fits
+    if (out.length === n) { if (anyConcept) break; anyConcept = true; }
+  }
+  out.length = Math.min(out.length, SUGGESTIONS);
   return out;
 }
 

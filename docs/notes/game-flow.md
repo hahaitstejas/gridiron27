@@ -5,7 +5,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 ### The owner's bugs, Dec 24 evening (tests/passButtons.test.js, tests/navExact.test.js)
 - Throws on the move: passing.js `predictPos` follows a receiver in the scramble drill (`task.drill`, `task.spot`), not his dead drawn route. Rolling out, the ball came down 4.6 yds from him (median), now 0.1. A person's
   left stick still leads the throw up to 3 yds.
-- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, at most `HUDDLE_MAX` 5.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
+- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, waiting at most `HUDDLE_WAIT` 1.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
   clap, break. Not in online games.
 - A replay's bodies follow its own clock, scrubbed too; wound back they start clean (`PlayerRenderer.freshPoses`).
 - `Nav.set(..., { exact: true })`: row 0 really means row 0 (else the remembered row wins). Use it for lists that redraw themselves.
@@ -76,19 +76,22 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   stay <= 1 and untonemapped so bloom ignores it); kickoffs the landing zone (the user's landingzone.jpeg: a neon band with black "LANDING ZONE" block
   letters inside each end of the zone, at the goal line and the 20, thin neon sideline lines, no fill; shown on every kickoff in a
   game with a human, kicking or returning, until the ball comes down) plus, for the kicker, a target ring at the predicted landing
-  spot; punts the ring (both locked to the setup spot taken before the snap, `KickAim.anchor`: they used to slide back with the snapped ball). FG camera (camera.js `fg`, Dec 16, fitted to the owner's full-screen clip: holder 70% down the frame, the line 57%, the posts in view at the top): 17 yds behind the holder, 8.25 up, 15 deg down, 50 deg lens; once the kick is away it follows the ball down the field and comes down to 16 yds in front of the posts, 4 up, looking slightly up at them (40 deg). No cuts: the end-zone / behind-the-posts shots (AP2 / N11) are gone. The FG line is tight like the reference (special.json field_goal / fg_fake: 1.0-yd splits, wings at [-1.9, ±4.5]). The FG panel adds an AIM KICK (LS) cell. FG net (Dec 16, the owner: "awful"): stadium.js nets stay up through the whole kick (renderer `setNet` while `kick.type === 'fg'`), a finer 0.17-yd mesh; kicking.js `fgCoast` catches a ball 1.5 yds behind the posts, crossbar up, |z| < 6 (`kick.netHit`), and drops it straight down; the renderer calls `stadium.netHit` and the net bags out ~0.9 yd around the spot and swings back (`netBulge`).
+  spot; punts the ring (both locked to the setup spot taken before the snap, `KickAim.anchor`: they used to slide back with the snapped ball). FG camera (camera.js `fg`, Dec 16, fitted to the owner's full-screen clip: holder 70% down the frame, the line 57%, the posts in view at the top): 17 yds behind the holder, 8.25 up, 15 deg down, 50 deg lens; once the kick is away it goes after the ball, aimed at it, and stops 16 yds in front of the posts (Dec 24). No cuts: the end-zone / behind-the-posts shots (AP2 / N11) are gone. The FG line is tight like the reference (special.json field_goal / fg_fake: 1.0-yd splits, wings at [-1.9, ±4.5]). The FG panel adds an AIM KICK (LS) cell. FG net (Dec 16, the owner: "awful"): stadium.js nets stay up through the whole kick (renderer `setNet` while `kick.type === 'fg'`), a finer 0.17-yd mesh; kicking.js `fgCoast` catches a ball 1.5 yds behind the posts, crossbar up, |z| < 6 (`kick.netHit`), and drops it straight down; the renderer calls `stadium.netHit` and the net bags out ~0.9 yd around the spot and swings back (`netBulge`).
   Kickoffs use the NFL's dynamic kickoff (`dynamicKickoff(sim)`: every kickoff except a declared onside): formation
   `kickoff` puts the kicker's ten teammates at the receiving 40 (25 yds from a kick at the 35), `kick_return` has nine in the
   setup zone (their 30-35) and two returners deep; nobody but the kicker and returners moves until the ball hits the ground
   or a player (`cover_wait` stands, launch gives coverage `task.hold`, `kr_block` waits). First bounce (`k.landYL`, yards
-  from the receiving goal): past the 20 (`LANDING_ZONE`) → dead, `kickShort`, ball at the 40; in the end zone → touchback.
-  Touchbacks come out to the 35 (in the air / out the back) or the 20 (landed in the zone, then downed in the end zone:
-  `kick.touchbackYL` → `result.touchbackYL`); out of bounds → the 40. The CPU aims for the landing zone (deep ~the 5, squib ~the
+  from the receiving goal): past the 20 (`LANDING_ZONE`) → dead, `kickShort`; a returner standing short of the zone who
+  touches it in the air does the same. One that comes down in the end zone is live: run it out or down it (Dec 24, rules
+  checked). Touchbacks come out to the 35 (in the end zone on the fly or out the back) or the 20 (landed in the zone, then
+  downed in the end zone: `kick.touchbackYL` → `result.touchbackYL`). Short or out of bounds → `match.badKickoffYL`: 25 yds
+  from the kick (the 40 from the 35), 30 on a safety kick; the 40 / 30-35 alignment stays put wherever the kick is from.
+  A kick the kicking team recovers is dead there (`recovered`). The CPU aims for the landing zone (deep ~the 5, squib ~the
   15); its returner takes a touchback on a ball caught in the end zone, brings out one that bounced in. Onside kicks
   (`st_onside`, declared any time) keep the old alignment (`kickoff_onside`) against the hands team (`st_onside_return`).
   Measured: avg start ~the 29, ~8% touchbacks, ~1.5% return TDs (was 23.6 / 26% / 5%). Special plays/formations are in
   `playbooks/special.json` (ids `st_*`; `listOffPlays()`/`listDefPlays()` hide them unless `all=true`).
-- Reviews (`game/review.js`): after a play without flags, `closeCall(result, sim, rng)` finds a close call (sideline catch
+- Reviews (`game/review.js`): after a play without flags, `closeCall(result, sim, rng)` finds a close call (sideline catch only since Dec 24
   `stats.catchZ` within 0.7 yd of the sideline, spot within 0.4 yd of the line to gain, runner down < 0.5 yd short of the
   goal line) and the ruling on the field (`call`), wrong `MISS` of the time. `session.startReview`: the booth reviews
   inside 2:00 of a half, in OT and on touchdowns on the field (`boothReviews`); otherwise the team it went against may
@@ -285,6 +288,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   ZONE blue, HOOK CURL lime, CURL FLAT purple, FLAT teal, solid bars, red rush arrows; only your own man is named there. `userArt(sim, man)`: the
   job of the defender you play (a line to his man, his zone, his rush) is drawn without RT, before the snap and until the ball is out (`live`:
   rebuilt every frame). Player tags = last name in white capitals under the feet, no box. tests/userDefender.test.js.
+- Curls, hitches and hooks turn back to the QB (Dec 24, the owner: they "look like a very short go"): a `settle` route that ends running upfield needs a last leg back
+  (1-2 yds back, 2.2 to the side) in the route data, so the card, the field art and the receiver all show it (tests/routes.test.js). The Dec 17 jitter cut had removed
+  those legs (~3,100 uses put back). Backs who sit at the line keep the plain stop. Curl plays (tools run, 1,300 plays each): sit-down throws 56% -> 60% caught, 5.4 -> 5.1 yds a play.
 - The defender you play never moves by himself (Dec 23, human.js): no stick = he stops; LB held = the AI plays him. Kick returners still track the ball.
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,
@@ -397,3 +403,14 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   play for the CPU (Pro 6.9) and 3.0 human fumbles per 100 touches (Pro 1.2). Now Legend = CPU +4 / human -2 ratings, react 0.78,
   accuracy 0.8: 7.9 yds a play, 1.7 fumbles per 100 (the rating gap already raises fumbles, so `humanFumble` is 0.85). Measure with
   `node tools/diffcheck.mjs 1600 pro,legend`.
+
+## Dec 24: ball spot, routes, motion, coach picks
+- Spot: `ydLine(yl)` rounds a spot once; `r.yards` = yard line to yard line; `m.toGoShown` for "& N". Teams change ends after Q1 / Q3: `ballZ` flips. Missed FG keeps the hash.
+- Forward progress counts only while he is held (wrap / trip) or going down, not just with a man near (it gave up to 1.5 yds).
+- Penalties: roughing / face mask / horse collar / unnecessary roughness with `tackOn` are added to the end of the play (play and stats count). Run holding past the line is
+  walked off from the hold. DPI and fc_interference use the foul's side of the field; fc_interference = receivers' ball 15 yds on. Reviews never move the ball spot (only sideline catches).
+- No huddle / spike: `session.hurry` resets every play call. 2 players: a queued spike picks the defense itself. Play screen waits `HUDDLE_WAIT` 1.5 s for the huddle;
+  only a close-up or sideline scene that is on (or queued) holds it longer (main.js `cutOn`).
+- Until the throw a man on a route stays in bounds (`PlaySim.stayIn`). Motion: at his spot he turns upfield, takes his stance, 0.4 s, then `motion.done`; a jet-style
+  snap waits for that unless his first route leg carries on the way he is going (`motionEarly`).
+- Suggested plays: 15 (`SUGGESTIONS`, five pages), safe / yards / change-up in turn.

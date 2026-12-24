@@ -38,6 +38,9 @@ describe('pass-rush stamina', () => {
     expect(Math.abs(fresh - mild)).toBeLessThan(0.03); // nothing above 0.75 energy
     expect(tired).toBeLessThan(fresh - 0.12);
   });
+  it('an even matchup: a fresh move gets past the blocker often (Dec 24, the owner: too hard)', () => {
+    expect(winRate(1)).toBeGreaterThan(0.35);
+  });
   it('the energy spent carries over in the fatigue model', () => {
     const energy = newEnergy();
     const p = { id: 3, team: 1, rid: 9, pos: 'DE', task: { type: 'rush' } };

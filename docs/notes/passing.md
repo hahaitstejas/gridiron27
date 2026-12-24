@@ -45,7 +45,7 @@ up to 75%); deep curls thrown that way got picked, so they aren't.
 
 Camera flights (Dec 24, the owner: "never any camera like jump cuts"; tests/cameraCut.test.js; replaces every older note about cuts or a camera that never swings): each shot still just
 sets the view it wants (`rig.aim` for what it looks at, `rig.setFov` for the lens). `renderer.draw` calls `CameraRig.glide(dt)`: when the wanted view jumps, the camera flies there from what was
-last on screen (0.5-2.2 s by distance and turn, x1.4 while a play is live), circling its subject, staying out of the stands. So a new shot needs no code of its own. A cut-away's clock (`boardT`), a replay's
+last on screen (0.5-2.2 s by distance and turn, 1.2 s at most for the turn to the returner once a kick is away (`brisk`), x1.4 while a play is live), circling its subject, staying out of the stands. So a new shot needs no code of its own. A cut-away's clock (`boardT`), a replay's
 first tick and the snap (`holdSnap`) wait for `rig.flying`. Goal-line end-zone shots start after the whistle; the 3rd-down face shot is always the MLB (he faces the camera).
 Film tools: `rig.shown = null` starts the next frame right there. `node tools/shots/camera-cuts.mjs 95 --seed 5 -v` plays a human game, lists the flights and fails on any jump.
 The official waits beside the scorer during his close-up. Coordinator shots only in games with a human.
@@ -99,13 +99,15 @@ Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a mis
 - Pass rush (user DL/edge engaged with a blocker): `RUSH_MOVES` in blocking.js — A / RS↑ bull rush (strength; drives
   the blocker back, may shed), X swim, Y spin, RS↓ rip (pass rush / agility); odds from the rating contest, get-off
   bonus, double teams hurt; fail = lost ground and a longer cooldown. Holding the stick gives a little leverage.
+  Dec 24: base 0.4 (was 0.2), a miss waits 1.2 s (was 1.8), bull / long arm shed more often: moves land 44% (was 25%).
   `npm run bot` userEdgeMoves vs userEdgeStick measures it (~16% vs ~7% sacks).
   Rush stamina (Dec 2026): every move (and the CPU's counterInside) costs energy (`rushSpend`: 0.006 for PRS 95+ up to 0.02 at
   PRS 50, added to the play's fatigue cost via `p.rushSpent`); below 0.75 energy moves land less often (`rushTired`, -0.1 at 0.5,
   -0.3 at 0). tests/rushStamina.test.js.
 - Catch types (ball in the air to the user's receiver, `b.catchType`): Y aggressive (traffic ×0.55, no run after), X run after
   catch (traffic ×1.35, full speed after), B possession (+6% clean, feet in at the sideline). Defense: Y = go for the pick
-  (`b.pickT`: big INT bonus, fewer swats). `npm run bot` smartTapAggressive / RAC / Possession.
+  (`b.pickT`: big INT bonus, more when he is nearer the ball than the receiver, 0.35 yd more reach, his try comes before a CPU teammate's; not timed,
+  so tapping it is fine. Dec 24: a user in position who taps Y picks off 54%, it was 36%). `npm run bot` smartTapAggressive / RAC / Possession.
 - Defensive hot routes (Y at the line, on the controlled defender; `DEF_HOT` / `defHotRoute` in audibles.js): A blitz, X QB
   spy, Y hook zone (side by alignment), B deep middle, RB flat zone; the session rebuilds the play and keeps him controlled.
 - Hard count (`session.hardCount()`, LT at the line, once per play, not vs a human defense): ~5% a CPU lineman jumps = a dead-ball

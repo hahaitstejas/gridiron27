@@ -273,6 +273,7 @@ export class GameSession {
     this.state = m.over ? 'over' : 'playcall';
     if (m.over) { this.flushMessages(); this.emit('gameOver', { winner: m.winner }); return; }
     this.choice = { off: null, def: null };
+    this.hurry = false; // only this play's own no-huddle / spike call sets it (it used to carry over, so the next play got no huddle)
     this.defClock = null; // 2 players: the defense's call clock, from the offense's pick
     this.ndDef = false; // 2 players, no-huddle: the defense may still change its play (same personnel) until the snap
     this.defAdj = null;
@@ -343,6 +344,7 @@ export class GameSession {
     else if (q.kind === 'spike' && this.humanSide === 'offense' && this.match.phase === 'scrimmage' && !this.match.justWarned) {
       this.choice.off = getOffPlay('st_spike');
       this.hurry = 'spike'; // no extra runoff (runoffBudget)
+      if (this.twoPlayer && !this.choice.def) this.choice.def = this.lastDef?.[this.defTeam] || this.cpuDefenseFor(this.choice.off); // no time to call a defense
       this.quickSpike = true; // snapped as soon as the line is set (presnap)
     }
   }
@@ -393,6 +395,7 @@ export class GameSession {
     if (this.state !== 'playcall') return;
     if (team === this.offTeam) {
       this.choice.off = play;
+      this.hurry = false;
       if (!/^st_/.test(play.id)) {
         this.lastOffPlay = play;
         const r = (this.recentOff ||= {})[team] ||= [];
@@ -406,7 +409,6 @@ export class GameSession {
       this.choice.def = play; this.defClock = null; (this.lastDef ||= {})[team] = play;
       if (!/^st_/.test(play.id)) { const r = (this.recentDef ||= {})[team] ||= []; const i = r.indexOf(play); if (i >= 0) r.splice(i, 1); r.unshift(play); r.length = Math.min(r.length, 9); }
     }
-    this.hurry = false;
   }
 
   /** No-huddle: rerun the last offensive play straight away (no extra accelerated-clock runoff). */
@@ -1230,14 +1232,14 @@ export class GameSession {
       }
       this.emit('flag', { foul: fouls[0], outcome });
     }
-    // Kickoff out of bounds: the receiving team takes the ball at the 40 or makes them re-kick from 5 yards back.
+    // Kickoff out of bounds: the receiving team takes the ball (the 40 after a kick from the 35) or makes them re-kick from 5 yards back.
     if (!fouls.length && r.kickType === 'kickoff' && r.kickOOB && !r.onside && m.phase === 'kickoff') {
-      const kicking = r.offTeam, recv = 1 - kicking;
+      const kicking = r.offTeam, recv = 1 - kicking, at = m.badKickoffYL(r), spot = at > 50 ? `their ${100 - at}` : `the ${at}`;
       const out = { type: 'kickoff_oob', team: kicking, accepted: false, kickoffRekick: true, newYL: Math.max(1, m.yardLine - 5),
-        text: 'Kickoff out of bounds: ball at the 40', acceptText: `Kickoff out of bounds: re-kick from the ${Math.max(1, m.yardLine - 5)}` };
+        text: `Kickoff out of bounds: ball at ${spot}`, acceptText: `Kickoff out of bounds: re-kick from the ${Math.max(1, m.yardLine - 5)}` };
       if (!this.fast && this.isHuman(recv) && this.lock === null) {
         this.pendingPenalty = { outcome: out, recommend: false, foul: { type: 'kickoff_oob', team: kicking },
-          choice: { name: 'Kickoff out of bounds', yards: 5, accept: `Re-kick from their ${out.newYL}`, decline: 'Your ball at the 40' } };
+          choice: { name: 'Kickoff out of bounds', yards: 5, accept: `Re-kick from their ${out.newYL}`, decline: `Your ball at ${spot}` } };
         this.state = 'penalty';
         this.emit('flag', { foul: { type: 'kickoff_oob', team: kicking }, outcome: out, pending: true });
         return;
@@ -1326,7 +1328,7 @@ export class GameSession {
     }
     if (outcome && outcome.accepted && !outcome.offsetting) {
       m.stats.team[outcome.team].penalties++;
-      m.stats.team[outcome.team].penYds += Math.round(Math.abs(outcome.newYL - m.yardLine));
+      m.stats.team[outcome.team].penYds += outcome.yards ?? Math.round(Math.abs(outcome.newYL - m.yardLine));
     }
     if (r.ibb) { // return foul already applied to the result (sim/fouls.js)
       m.stats.team[r.ibb.team].penalties++;

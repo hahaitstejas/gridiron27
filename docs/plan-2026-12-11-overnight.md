@@ -348,7 +348,14 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 18:20 UTC: receiver buttons match the play's letters (680 plays had the Y man on B or A: pressing Y threw to somebody else).
 - Dec 24, 18:30 UTC: throws on the move go to the man, huddle before the play screen, replay bodies when scrubbed, depth chart top spot.
 - Dec 24, 19:00 UTC: CLAUDE.md cut from ~48,000 words to ~1,100 (rules, commands, map); all its details moved word for word to docs/notes/ (15 topic files). No game code changed.
+- Dec 24, 19:20 UTC: curls, hitches and hooks turn back to the QB again (~3,100 uses; the Dec 17 jitter cut had dropped that leg): card, field art and the receiver. Gates, throwcheck (cut at 110 s, both sides alike), 6 games fine.
 - Dec 24, 19:15 UTC: the camera never jump cuts: every new view (close-ups, change of possession, returns, cut-aways, replays and their angles, the intro) is a flight (`CameraRig.glide`); `tools/shots/camera-cuts.mjs` watches every frame of a human game. All gates pass.
 - Dec 24, 18:55 UTC: after a throw the left stick no longer moves the receiver until the catch, or A / X with the ball in the air (tests/stickLock.test.js).
+- Dec 24, 20:00 UTC: a hit on the passer is a sack (hit sticks and dives went through him), tapping Y in position picks it off, 3-4 edge rushers rush from any spot (tests/sack, catch, scheme34).
+- Dec 24, 20:00 UTC: 17 new celebrations (sacks, first downs, picks), zoomed close-ups, six sideline scenes (bench talk, tablet, coach, water, board, hype).
+- Dec 24, 19:45 UTC: kicks: punt / kickoff camera turns to the returner at the kick (it waited for the catch), field goal camera follows the ball, punt gunners stay in front of a returner under the ball (tools/gunners.mjs), kickoff rules: end-zone kicks are live, short catches dead, recoveries dead, spots counted from the kick (tests/kickRules.test.js).
 - Dec 24, 19:25 UTC: fast runners pull away: men chasing a runner tire after 4 s like he does (points per team 26.5 -> 27.2 over 96 games).
 - Dec 24, 19:50 UTC: repo size: tests/reposize.test.js (file and total limits, no orphan tools), owner rule added, four unused screenshot scripts removed.
+- Dec 24, 19:50 UTC: ball spot fixes (yards add up, hash after a quarter, forward progress only when held, penalty spots, no wrong spot calls), routes stay in bounds, motion men get set, 15 suggested plays, no huddle / spike fixes, shorter huddle wait.
+- Dec 24, 20:35 UTC: a human's pass-rush moves land more often (44% of tries, was 25%; base odds 0.4, a miss waits 1.2 s) (tests/rushStamina).
+- Dec 24, 21:30 UTC: itch build made from main; gates pass; zip served from a sub-folder: CPU game to the final screen, 60 scripted plays with keyboard and mouse, no errors. Itch text in the project files.

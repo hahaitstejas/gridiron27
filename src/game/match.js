@@ -87,6 +87,12 @@ export class Match {
   }
 
   // ---- play setup ----
+  /** Kickoff out of bounds or short of the landing zone: 25 yds from the kick (30 on a safety kick, from the 20 or a re-kick behind it), or where an onside kick went out if that's better. */
+  badKickoffYL(r) {
+    const yl = 100 - this.yardLine - (this.yardLine <= 20 ? 30 : 25);
+    return r.onsideKick ? Math.max(yl, Math.round(this.ylOf(1 - r.offTeam, r.spotX))) : yl;
+  }
+
   setupKickoff(kickingTeam, yl) {
     this.phase = 'kickoff';
     this.kicker = kickingTeam;
@@ -119,6 +125,12 @@ export class Match {
     this.driveStart = { team, yl: this.yardLine, quarter: this.quarter, clock: this.clock, plays: 0 };
     if (this.ot) this.ot.poss[team]++;
   }
+
+  /**
+   * Yards to go as shown: between the yard lines as shown, so the ball on the 37 with the marker at the 45 always reads 8 (each
+   * number used to be rounded by itself, a yard off about one play in three).
+   */
+  get toGoShown() { return Math.max(1, ydLine(this.firstYL) - ydLine(this.yardLine)); }
 
   setFirstDown() {
     this.firstYL = Math.min(100, this.yardLine + 10);
@@ -208,7 +220,7 @@ export class Match {
     const off = r.offTeam;
     let line = describePlay(this, r, sim, true);
     if (r.kickType === 'fg' && b.phase === 'scrimmage') line = line.replace(/ is (GOOD|NO GOOD)$/, ` ${Math.ceil(100 - b.yardLine + 17 - 1e-6)}-yd try is $1`);
-    if (penalty && penalty.accepted) line = `${penalty.text} (play nullified)`;
+    if (penalty && penalty.accepted) line = penalty.tackOn ? `${line} · ${penalty.text}` : `${penalty.text}${penalty.kickSpot ? '' : ' (play nullified)'}`;
     else if (b.phase === 'scrimmage' && this.phase === 'scrimmage' && this.possession === off && this.down === 1 && !r.kickType && (r.yards || 0) > 0 && r.touchdown === null) line += ' · FIRST DOWN';
     this.lastPlayText = b.sit ? `${b.sit}: ${line}` : line;
     this.logWinProb(this.lastPlayText);
@@ -265,8 +277,10 @@ export class Match {
   applyResultInner(r, sim, penalty = null) {
     const off = r.offTeam;
     const def = 1 - off;
+    // The official gain: from yard line to yard line, so the yards, the spot and the distance left agree.
+    if (this.phase === 'scrimmage' && !r.kickType && r.possTeam === off && !r.incomplete && !r.safety) r.yards = (r.touchdown === off ? 100 : ydLine(this.ylOf(off, r.spotX))) - ydLine(this.yardLine);
     const desc = describePlay(this, r, sim);
-    if (!(penalty && penalty.accepted)) recordStats(this, r, sim); // an accepted flag wipes out the play's stats
+    if (!(penalty && penalty.accepted && !penalty.tackOn)) recordStats(this, r, sim); // an accepted flag wipes out the play's stats (not a foul added on at the end)
     if (this.driveStart) this.driveStart.plays++;
     this.lastResult = r;
     let stop = false;
@@ -315,7 +329,7 @@ export class Match {
         this.say(`${dist}-yard field goal is no good`, 'miss');
         const spotOfKick = this.yardLine - 7;
         const recvYL = Math.max(20, 100 - spotOfKick);
-        this.changePossession(def, recvYL, 0);
+        this.changePossession(def, recvYL, this.ballZ);
       }
       return this.afterPlay(true);
     }
@@ -347,10 +361,10 @@ export class Match {
       }
       let yl;
       if (r.touchback) yl = r.kickType === 'kickoff' ? r.touchbackYL ?? TOUCHBACK_KICKOFF : TOUCHBACK_PUNT;
-      else if (r.kickOOB || r.kickShort) yl = r.kickType === 'kickoff' ? 40 : this.ylOf(recv, r.spotX);
+      else if (r.kickOOB || r.kickShort) yl = r.kickType === 'kickoff' ? this.badKickoffYL(r) : this.ylOf(recv, r.spotX);
       else yl = this.ylOf(recv, r.spotX);
       if (r.touchback) this.say('Touchback', 'info');
-      if (r.kickShort) this.say('Kick short of the landing zone: ball at the 40', 'info');
+      if (r.kickShort) this.say(`Kick short of the landing zone: ball at the ${yl}`, 'info');
       this.changePossession(recv, yl, r.touchback || r.kickOOB || r.kickShort ? 0 : r.spotZ, true);
       return this.afterPlay(true);
     }
@@ -424,7 +438,10 @@ export class Match {
       if (this.ot && (this.ot.suddenDeath || this.ot.poss[1 - off] === 0)) return this.endGame('OT');
       return this.setupKickoff(off, 20);
     }
+    if (p.kickSpot) { this.say(p.text, 'penalty'); this.changePossession(1 - off, p.kickSpot, p.z, true); return; }
+    if (p.tackOn && this.ylOf(off, r.spotX) >= this.firstYL) { this.stats.team[off].firstDowns++; if (this.down === 3) this.stats.team[off].thirdConv++; } // the play counts
     this.yardLine = clamp(p.newYL, 1, 99);
+    if (p.z != null) this.ballZ = clamp(p.z, -HASH_Z, HASH_Z);
     this.say(p.text, 'penalty');
     if (p.team === off) {
       if (p.lossOfDown) this.down++;
@@ -551,6 +568,7 @@ export class Match {
     // End of Q1/Q3: teams switch ends; the drive continues.
     this.say(`End of the ${['1st', '2nd', '3rd'][q - 1]} quarter`, 'quarter');
     this.quarter++;
+    this.ballZ = -this.ballZ; // the field turns round: the same hash as the offense sees it
     this.clock = this.periodLength();
   }
 
@@ -693,16 +711,18 @@ function nameOf(sim, id) {
 }
 
 const ORD = ['', '1st', '2nd', '3rd', '4th'];
+/** The yard line a spot is called at (1-99; the ball inside a goal line's last half yard is still on the 1). */
+export const ydLine = (yl) => (yl >= 100 ? 100 : clamp(Math.round(yl), 1, 99));
 export function downText(m) {
   if (m.phase === 'kickoff') return 'Kickoff';
   if (m.phase === 'try') return m.twoPt ? '2-Pt Try' : 'PAT';
   // Under half a yard to go reads like a broadcast: "3rd & Inches".
-  const togo = m.firstYL >= 100 ? 'Goal' : m.toGo < 0.5 ? 'Inches' : String(Math.max(1, Math.round(m.toGo)));
+  const togo = m.firstYL >= 100 ? 'Goal' : m.toGo < 0.5 ? 'Inches' : String(m.toGoShown);
   return `${ORD[Math.min(4, m.down)]} & ${togo}`;
 }
 
 export function yardLineText(m, team = m.possession, yl = m.yardLine) {
-  const y = Math.round(yl);
+  const y = ydLine(yl);
   if (y === 50) return '50';
   const own = y < 50;
   return `${(own ? m.teams[team] : m.teams[1 - team]).abbr} ${own ? y : 100 - y}`;
@@ -715,6 +735,7 @@ export function clockText(sec) {
 
 function describePlay(m, r, sim, rich = false) {
   const n = (id) => nameOf(sim, id);
+  if (r.reason === 'recovered') return n(r.carrierId) ? `${n(r.carrierId)} recovers the kick` : 'Kick recovered';
   if (rich) {
     const y = Math.round(r.yards || 0), yds = `${y} yd${Math.abs(y) === 1 ? '' : 's'}`;
     const tk = r.tackler !== null && r.tackler !== undefined && n(r.tackler) ? ` (${n(r.tackler)})` : '';

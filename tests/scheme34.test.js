@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { buildDepthChart, defScheme, frontLists, isEdgeOLB } from '../src/data/depthChart.js';
+import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
+import { PlaySim } from '../src/sim/play.js';
+import { RNG } from '../src/core/rng.js';
 import formations from '../src/data/playbooks/formations.json';
 
 // 3-4 rosters list their edge rushers as OLB; in four-man fronts they play end (the owner's report).
@@ -42,4 +45,21 @@ describe('one edge rusher at outside backer', () => {
     expect(frontLists(t, formations.defense['4_3_over']).LE[0]).toBe(star.id);
     expect(frontLists(t, formations.defense.quarter_normal).LE[0]).toBe(star.id);
   });
+});
+
+// Dec 24, the owner: a 3-4 edge rusher kept dropping into zone. The 3-4 pictures draw him at LE / RE, which the swap skipped.
+it('an edge OLB rushes from whatever spot he lines up at', () => {
+  const teams = generateLeagueRosters(defaultTeams(), 1), t = teams[3];
+  for (const p of t.roster.filter((q) => q.pos === 'OLB').slice(0, 2)) { p.ratings.passRush = 88; p.ratings.coverage = 50; }
+  t.depth = buildDepthChart(t.roster);
+  const off = listOffPlays().find((p) => p.type === 'pass' && !p.screen);
+  let n = 0, rush = 0;
+  for (const defPlay of listDefPlays().filter((d) => /^3_4_(under|tite|odd|even)/.test(d.formation))) {
+    const sim = new PlaySim({ rng: new RNG(++n), teams: [teams[0], t], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: off, defPlay, humanTeam: null });
+    sim.snap();
+    const edges = sim.defense().filter((d) => d.pos === 'OLB' && d.r.passRush >= d.r.coverage + 12);
+    rush += edges.filter((d) => d.task.type === 'rush').length / (edges.length || 1);
+  }
+  expect(n).toBeGreaterThan(10);
+  expect(rush / n).toBeGreaterThan(0.8);
 });

@@ -150,3 +150,7 @@ stunts (`task.stunt`) and kicker dives, plus a roll after a hard fall, a three-p
 ### Tackling IV (Dec 13 2026, plan DB / DH)
 A held runner's fall can carry him forward (`o.secondEffort`). movement.js: big bodies (bulk) turn wider above 5 yd/s. human.js: the hit stick has a timing window like the dive
 (0.6-1.2 yd = `move.timed`). The energy bar also shows sprint wind. tests/tacklemix.test.js keeps the style mix in range.
+
+## Sacks (Dec 24)
+`contactTackle`: a passer who isn't in a move of his own goes down to any hit with `arms` > 0.5 (`sacked`), and a diver is judged at once if the throw is in its
+windup. Before, a user's hit stick on the passer failed ~23% of the time and a dive ~6%: he went through him and the ball got away. Now 0 of 159.

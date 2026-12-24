@@ -263,7 +263,7 @@ function fairCatchInterference(sim) {
   for (const d of sim.players) {
     if (d.team !== sim.offIdx || d.state !== 'active' || Math.hypot(d.x - ret.x, d.z - ret.z) > 1) continue;
     k.fcChecked = true;
-    if (sim.rng.next() < 0.1 * foulRate(sim)) addFoul(sim, 'fc_interference', d.team, d, { spotX: ret.x });
+    if (sim.rng.next() < 0.1 * foulRate(sim)) addFoul(sim, 'fc_interference', d.team, d, { spotX: ret.x, spotZ: ret.z });
     return;
   }
 }
@@ -642,6 +642,8 @@ function updateKickFlight(sim, dt) {
       const isRet = p.task?.type === 'returner';
       if (k.muffed && (p.recoverTry || 0) > sim.t) continue; // the muffer can't re-grab it at once
       if (d > (isRet || onGround ? 1.2 : 0.7)) continue;
+      // Touched by a man standing short of the landing zone before it got there: the same dead ball as one that lands there.
+      if (isRet && b.bounces === 0 && k.type === 'kickoff' && dynamicKickoff(sim) && GOAL_X + p.x * sim.teamDir(sim.defIdx) > LANDING_ZONE) { kickDead(sim, 'kickShort'); return; }
       // Only the receiving team fields kicks in the air (kicking team must let it land, except onside).
       // Dec 16 (the owner: the punting team never downs it): a cover man who gets to a bouncing punt short of the goal line downs it there.
       if (p.team === sim.offIdx && k.type === 'punt' && b.bounces > 0 && !k.muffed && d < 1 && b.x * sim.dir < GOAL_X - 0.3 && !sim.isHumanControlled(p)) { kickDead(sim, 'downed'); return; }
@@ -681,11 +683,10 @@ function updateKickFlight(sim, dt) {
     b.bounces++;
     if (b.bounces === 1) {
       sim.emit('kickLanded', {});
-      // Dynamic kickoff: short of the landing zone = the receiving 40; in the end zone = touchback to the 35.
+      // Dynamic kickoff: short of the landing zone = dead, the receiving 40. One that comes down in the end zone is live: run it out or down it (the 35).
       if (k.type === 'kickoff' && dynamicKickoff(sim)) {
         k.landYL = GOAL_X + b.x * sim.teamDir(sim.defIdx);
         if (k.landYL > LANDING_ZONE) { kickDead(sim, 'kickShort'); return; }
-        if (k.landYL < 0) { kickDead(sim, 'touchback'); return; }
       }
     }
     const sp = Math.hypot(b.vx, b.vz);
@@ -782,10 +783,11 @@ function catchKick(sim, p) {
   sim.stats.returner = p.team === sim.defIdx ? p.id : null;
   sim.emit('kickCaught', { player: p.id });
   if (p.team === sim.offIdx) {
-    // Kicking team recovered (onside kick).
+    // The kicking team recovered it (onside kick, muffed punt): dead right there, they can't run with it. In the end zone it's a touchdown.
     sim.emit('onsideRecovered', { player: p.id });
     sim.possTeam = sim.offIdx;
     sim.setRunner(p, 'onside');
+    sim.whistle(p.x * sim.dir >= GOAL_X ? 'td' : 'recovered');
     return;
   }
   // Fair catch (punts): called while the ball was in the air.
@@ -799,7 +801,7 @@ function catchKick(sim, p) {
   const deep = -b.x * recvDir - GOAL_X; // yards deep in own end zone (positive = in end zone)
   // CPU returner: a kickoff caught in the air in the end zone is a touchback to the 35, better than most returns;
   // one that bounced in from the landing zone only comes out to the 20, so he usually brings that one out.
-  const cpuKneel = !sim.isHumanControlled(p) && k.type === 'kickoff' && (dynamicKickoff(sim) ? (b.bounces ? deep > 3 : deep > 0.3) : deep > 2.5);
+  const cpuKneel = !sim.isHumanControlled(p) && k.type === 'kickoff' && (dynamicKickoff(sim) ? (k.landYL >= 0 ? deep > 3 : deep > 0.3) : deep > 2.5);
   if (deep > 0 && (p.kneel || cpuKneel)) {
     b.carrier = p.id;
     p.kneeling = true; p.state = 'down'; p.downT = 3; p.anim = 'kneel'; p.vx *= 0.3; p.vz *= 0.3; // DG10: he takes a knee in the end zone
@@ -808,6 +810,7 @@ function catchKick(sim, p) {
     return;
   }
   p.caughtInEZ = deep > 0;
+  if (deep > 0 && k.type === 'kickoff') k.touchbackYL = kickoffTouchback(sim); // tackled in there: the same spot as a knee
   sim.setRunner(p, 'return');
   // Securing a kick costs a beat before the return gets going.
   // DG3: one already moving upfield at the catch takes it in stride (catch and go in one motion).
@@ -816,13 +819,16 @@ function catchKick(sim, p) {
   p.speedCap = inStride ? 0.6 : 0.55; p.recoverAt = sim.t + (inStride ? 0.4 : 0.45) + (crowded ? 0.2 : 0); const keepV = inStride ? 0.55 : 0.4; p.vx *= keepV; p.vz *= keepV;
 }
 
+/** Where a kickoff touchback comes out: the 20 if it landed in the landing zone first, else the 35. */
+const kickoffTouchback = (sim) => (dynamicKickoff(sim) && sim.kick.landYL >= 0 ? 20 : 35);
+
 /** Kick play ends without a live return. */
 function kickDead(sim, why) {
   const k = sim.kick;
   k.endReason = why;
   // Kickoff touchbacks: to the 35 when it reached the end zone in the air, to the 20 when it landed in the
   // landing zone first and was downed in the end zone (dynamic kickoff); 35 for every old-style kick too.
-  if (why === 'touchback' && k.type === 'kickoff') k.touchbackYL = dynamicKickoff(sim) && k.landYL !== undefined && k.landYL >= 0 ? 20 : 35;
+  if (why === 'touchback' && k.type === 'kickoff') k.touchbackYL = kickoffTouchback(sim);
   sim.possTeam = sim.defIdx;
   sim.emit(why, {});
   sim.whistle(why);
@@ -873,7 +879,8 @@ function runSpecialAI(sim, dt) {
           // Ball still in the air: get downfield in your lane, then break down a few yards short of the catch
           // (no contact before the catch), so the returner gets a moment to start.
           // Dec 16 (the owner): a punt coming down inside the 16: race to the goal line to stop it bouncing in, then down it.
-          if (k.type === 'punt' && GOAL_X - tgt.x * sim.dir < 16) { seek(p, sim.dir * (GOAL_X - 1.5), tgt.z + sim.dir * lat0 * 0.15, 1, 0.3); break; }
+          // Not when the returner is under it: both gunners ran by him to the goal line and he had nobody in front of him.
+          if (k.type === 'punt' && GOAL_X - tgt.x * sim.dir < 16 && !(ret && Math.hypot(ret.x - tgt.x, ret.z - tgt.z) < 4)) { seek(p, sim.dir * (GOAL_X - 1.5), tgt.z + sim.dir * lat0 * 0.15, 1, 0.3); break; }
           const stopAt = k.type === 'punt' ? 6 : 4; // Dec 16 (the owner: 2-3 on the returner at once): punts give him a beat more
           seek(p, tgt.x - sim.dir * stopAt, laneZ, d < stopAt + 5 ? 0.5 : 1, 0.6);
         } else if (ret && d < 14) seek(p, ret.x, ret.z, 1, 0.1);

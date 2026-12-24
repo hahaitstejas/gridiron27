@@ -250,8 +250,8 @@ export function emitContact(sim, c, d, h) {
 
 /** contact.js: read the hit, take his balance, then he falls, is held, or runs out of it. */
 function contactTackle(sim, d, c, air) {
-  // A diver is judged where he gets closest, not where he takes off.
-  if (moveActive(d, 'tackle_dive') && d.move.t < 0.27) {
+  // A diver is judged where he gets closest, not where he takes off (at once on a passer in his windup: the ball got away while he was on him).
+  if (moveActive(d, 'tackle_dive') && d.move.t < 0.27 && sim.pendingThrow?.qb !== c.id) {
     const x = d.x - c.x, z = d.z - c.z, r = Math.hypot(x, z);
     if (r > 0.9 && x * (d.vx - c.vx) + z * (d.vz - c.vz) < 0) return;
   }
@@ -283,8 +283,10 @@ function contactTackle(sim, d, c, air) {
     strip: m.strip || (stick && front < -0.3 && sim.isHumanControlled(d)), dive };
   const okHold = canHold(sim, c) && !air;
   // Nobody can be held up here (a passer, the goal line, the sideline): the same grip pulls him down on the spot or doesn't.
-  const down = c.bal <= 0 || (!okHold && !sneak && c.bal - h.grip * (c.task?.type === 'qb_pass' ? 2 : 1.15) <= 0) /* a passer with his eyes downfield isn't braced */;
-  if (down && !(over && c.bal > -0.25)) {
+  // A passer who isn't dodging goes down to any hit that gets shoulder or arms on him: a hit stick or dive used to bounce off or go through him.
+  const sacked = c.task?.type === 'qb_pass' && !mv && !air && h.arms > 0.5;
+  const down = sacked || c.bal <= 0 || (!okHold && !sneak && c.bal - h.grip * (c.task?.type === 'qb_pass' ? 2 : 1.15) <= 0) /* a passer with his eyes downfield isn't braced */;
+  if (down && (sacked || !(over && c.bal > -0.25))) {
     if (has(d, 'enforcer') && (o.bigHit || (c.bal <= 0 && c.bal > -0.1 * h.cost))) sim.emit('trait', { player: d.id, trait: 'enforcer' }); // his extra power put him down
     if (m.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     if (stiff) { sim.emit('stiffLose', { player: c.id, tackler: d.id }); c.stiffLost = sim.t; }

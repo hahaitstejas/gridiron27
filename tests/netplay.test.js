@@ -72,10 +72,12 @@ describe('online lockstep', () => {
         f.lx = r.range(-1, 1); f.ly = r.range(-1, 1);
         // The mouse passer: clicks at some spot down the field while he has the ball.
         const sim = s.sim;
-        if (sim?.state === 'live' && s.offTeam === me && sim.ball.state === 'held') {
-          f.aim = { x: sim.losX + sim.dir * r.range(2, 25), z: r.range(-24, 24) };
-          for (const b of BUTTONS) f.pressed[b] = f.down[b] = false; // (a mashed receiver button would throw first)
-          if (sim.t > 0.8 && r.chance(0.1)) f.pressed.ML = true;
+        if (sim?.state === 'live' && s.offTeam === me && !sim.passThrown) {
+          for (const b of BUTTONS) f.pressed[b] = f.down[b] = false; // (a mashed receiver button would throw first, also during a shotgun snap)
+          if (sim.ball.state === 'held') {
+            f.aim = { x: sim.losX + sim.dir * r.range(2, 25), z: r.range(-24, 24) };
+            if (sim.t > 0.8 && r.chance(0.1)) f.pressed.ML = true;
+          }
         }
         ls.pump(f);
       }

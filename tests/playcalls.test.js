@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chooseOffense, chooseDefense, suggestPlays, fourthDecision, SUGGEST_LABELS } from '../src/ai/playcaller.js';
+import { chooseOffense, chooseDefense, suggestPlays, fourthDecision } from '../src/ai/playcaller.js';
 import { listOffPlays } from '../src/data/playbook.js';
 import { matchAt, offenseFlags, defenseFlags, suggestionFlags, kindOf } from '../tools/callcheck.mjs';
 import { RNG } from '../src/core/rng.js';
@@ -24,12 +24,12 @@ describe('play calling: nothing a coach would laugh at', () => {
       expect(defenseFlags(d, s, p), `${JSON.stringify(s)} ${d.id} vs ${p.id}`).toEqual([]);
     }
   });
-  it('three different suggestions, both sides', () => {
+  it('fifteen different suggestions, both sides', () => {
     const rng = new RNG(4);
     for (const s of SPOTS) for (let i = 0; i < 8; i++) for (const [team, side] of [[0, 'offense'], [1, 'defense']]) {
       const list = suggestPlays(matchAt(s), team, rng);
       expect(suggestionFlags(list, s, side).filter((f) => f !== 'three times the same idea'), `${JSON.stringify(s)} ${list.map((p) => p.id)}`).toEqual([]);
-      expect(list.length).toBe(SUGGEST_LABELS[side].length);
+      expect(list.length).toBe(15);
     }
   });
   it('suggestions bring back what worked for this team, and drop what lost yards', () => {
@@ -40,7 +40,7 @@ describe('play calling: nothing a coach would laugh at', () => {
   });
   it('a skills drill filter keeps to its kind of play', () => {
     const list = suggestPlays(matchAt(SPOTS[2]), 0, new RNG(1), { keep: (p) => p.type === 'run' });
-    expect(list.length).toBe(3);
+    expect(list.length).toBe(15);
     expect(list.every((p) => p.type === 'run')).toBe(true);
   });
   it('no punt from inside the 33 with the kick in range', () => {

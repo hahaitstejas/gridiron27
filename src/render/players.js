@@ -670,7 +670,7 @@ export class PlayerRenderer {
       this.region(i, REGION.shoe, '#151515');
       P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c);
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
-      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set(b.sit ? '#10151d' : b.coach ? '#ffffff' : '#c9d6de')); P.headset.setColorAt(i, c.set('#1d1e22')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
+      P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set(b.sit || b.act === 'sc_tablet' ? '#10151d' : b.coach ? '#ffffff' : '#c9d6de')); P.headset.setColorAt(i, c.set('#1d1e22')); const cap = st || b.cap ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
       for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, b.team, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
     });
@@ -797,9 +797,9 @@ export class PlayerRenderer {
     if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) {
       const q = refs[r], la = (this._refAt[r] ||= { x: NaN, z: NaN, f: -9 });
       // Frame time: a sideline figure standing still (bench, staff) is re-posed every 3rd frame; its last bones stay in the texture.
-      if (r >= 7 && this.frameNo - la.f < 3 && Math.abs(q.x - la.x) + Math.abs(q.z - la.z) < 0.03) continue;
+      if (r >= 7 && !q.live && this.frameNo - la.f < 3 && Math.abs(q.x - la.x) + Math.abs(q.z - la.z) < 0.03) continue;
       la.x = q.x; la.z = q.z; la.f = this.frameNo;
-      this.drawPlayer(sim, q, sim.players.length + r, alpha, time, dt, r < 7 || !!q.coach || !!q.crew || !!q.trainer || !!q.staff);
+      this.drawPlayer(sim, q, sim.players.length + r, alpha, time, dt, r < 7 || !!q.coach || !!q.crew || !!q.trainer || !!q.staff || !!q.cap);
     }
     // Catch / interception pulse under the player with the ball.
     if (this.pulseT > 0) {
@@ -1218,7 +1218,7 @@ export class PlayerRenderer {
     this.bone(i, BONE.neck, neck, w);
     this.bone(i, BONE.head, head, w);
     // Build: width, limb thickness, chest depth (linemen are deep through the chest), shoulder pads (none on officials).
-    this.texel(i, COL_PARAMS, w, official ? 0.92 : limb, w * (official ? 0.95 : 1 + p.bulk * 0.22), official ? 0.72 : 1);
+    this.texel(i, COL_PARAMS, w, official ? 0.92 : limb, w * (official ? 0.95 : 1 + p.bulk * 0.22), official && !p.cap ? 0.72 : 1);
     // Gear sits on the skull (the MakeHuman head bone pivots at the top of the neck: helmY / helmZ up to the skull center).
     const hg = B.helmY || B.helmZ ? cl(head).multiply(trans(0, B.helmY, B.helmZ)) : head;
     if (official) {
@@ -1319,10 +1319,10 @@ export class PlayerRenderer {
       fq[s].setFromRotationMatrix(cm);
       if (s === 1) (this.handPos[i] ||= new THREE.Vector3()).copy(hd[1]);
       // Bench: a tablet between a seated man's hands, a bottle in a drinking man's (the sheet part again).
-      if (s === 1 && p.anim === 'sit' && hasTablet(p)) {
+      if (s === 1 && ((p.anim === 'sit' && hasTablet(p)) || p.anim === 'sc_tablet' || p.anim === 'sc_board')) {
         _shP.copy(hd[0]).add(hd[1]).multiplyScalar(0.5); _shH.setFromMatrixPosition(hg); _shUp.set(Math.cos(p.facing), 0, Math.sin(p.facing));
         P.sheet.setMatrixAt(i, _shM.lookAt(_shP, _shH, _shUp).setPosition(_shP).multiply(trans(0, 0.09, 0)).multiply(scaleM(2.4, 0.75, 1)));
-      } else if (s === 1 && p.anim === 'drink') { // from his hand toward his mouth
+      } else if (s === 1 && (p.anim === 'drink' || p.anim === 'sc_pour')) { // from his hand toward his mouth
         _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.2))).sub(hd[1]).normalize();
         _shP.copy(hd[1]).addScaledVector(_shH, 0.13); _shUp.set(0, 1, 0);
         P.sheet.setMatrixAt(i, _shM.makeRotationFromQuaternion(_shQ.setFromUnitVectors(_shUp, _shH)).setPosition(_shP).multiply(scaleM(0.55, 0.8, 9)));

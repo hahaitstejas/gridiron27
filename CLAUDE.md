@@ -11,7 +11,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
   the reference game. Reference pictures are called `ref04.N` / `ref16.N`. The look to aim for is a 2016-era football game (docs/research-2016-look.md).
 - Real names, logos and photos live only in `public/local/` (git-ignored). The repo is public: never commit them.
 - Animations are our own, never from outside. Other outside art or data only if public domain / CC0, listed in `src/assets/CREDITS.md` (existing CC BY assets also need their row in `Screens.credits`).
-- **Camera (Dec 24, newest): no jump cuts, ever.** It may move to another place or angle, but it glides there. Notes that describe cuts, or say it "never swings", are older.
+- **Camera (Dec 24, newest): no jump cuts, ever.** It may move to another place or angle, but it glides there (`CameraRig.glide`). Notes that describe cuts, or say it "never swings", are older.
 - **After a throw the left stick does not move the receiver (Dec 24).** The person controls him from the catch on; before it only through the catch buttons (possession, run after catch...).
 - Never touch the helmet or the green of the field. No floating mid-screen callouts, music, commentary or quarter-end banners. Confirm dialogs start on No.
 - Your own defender never moves by himself: no stick = he stops.
@@ -73,7 +73,7 @@ Healthy numbers: 60-65% completions, 2-3% interceptions, 6-8% sacks, about 4.4 y
 | Celebrations, huddles, officials, sideline | `render/celebrations.js`, `presentation.js`, `sideline.js` | animation, broadcast |
 | Player model, uniforms, gear, faces | `render/body.js`, `data/design.js`, `tools/blender/` | player-look, visual-batches |
 | Stadium, field, weather, light, speed | `render/stadium.js`, `renderer.js`, `weather.js`, `fieldTexture.js` | stadium-light, updates |
-| Camera, HUD, scorebug, replay, sound | `render/camera.js`, `ui/hud.js`, `replay/replay.js`, `audio/audio.js` | broadcast, passing ("Camera cuts") |
+| Camera, HUD, scorebug, replay, sound | `render/camera.js`, `ui/hud.js`, `replay/replay.js`, `audio/audio.js` | broadcast, passing ("Camera flights") |
 | Menus and settings | `ui/screens.js`, `nav.js`, `dialog.js`, `readable.js` | menus |
 | Franchise, career, league editing | `src/franchise/`, `ui/franchise*.js`, `ui/league.js`, `data/league.js` | franchise |
 | Online | `src/online/`, `ui/online*.js`, `supabase/` | online, docs/online-franchise.md |

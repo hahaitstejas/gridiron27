@@ -218,6 +218,9 @@ the runner is past him a beat late (`pastT`, awareness) and then fights harder t
 getting off 2.1 -> 1.7. Sim 4,000 x 2: sacks 6.9-7.1%, 4.6-4.7 yds a carry, 62% completions, pancakes 6.8 a game.
 Online games check both sides run the same rules (`__SIM_ID__` in vite.config.js = a hash of src/core, data, sim, ai, game; ui/onlineGame.js).
 
+Dec 24: a doll's joints are measured before its first step along the speed he had (`spawn(..., dt)`): each bone used to step by itself, which locked stretched legs and lost shoes into a fall.
+White cloth and prints roll off under the bloom threshold (`NO_GLOW`, body.js); jerseys used to glow. Towels hang from the belt.
+
 ### Solid falls (Dec 22, render only; replaces the older "Physics falls" / "Limp" notes below where they differ)
 ragdoll.js: dolls collide with each other (a group bit per doll) and with standing men near them (`wall`: a post from the thighs up), weigh
 what the player weighs, and are no longer pulled into the animation's lying pose. Each joint keeps its bend relative to its real parent
@@ -1164,7 +1167,8 @@ The head sits higher and further back than in the bind pose (`NECK_UP` / `NECK_B
 shoulders up into the helmet, wherever the head turns) and `P.traps` (`trapsGeometry`) fills the collar, which was hollow: grass showed through the shirt. body.js
 discards the mesh's own neck and the undershirt's tight collar on padded players, and the head under the helmet is painted near black, so the vents show padding.
 Jersey under the arm: `python3 tools/blender/smooth_armpit.py` (after export_game_body.py, before lod-human-b.mjs) slims and smooths it in real poses
-(pit_poses.json); it used to look torn. The body mesh is drawn from both sides. Check: pose-live views neckS / neckB / neckF / neckH / neckL / pit / pit2.
+(pit_poses.json, throws included); it used to look torn. It also spreads the sleeve's hold on the arm over the shoulder (cloth edges stretched past 2.5x at a full throw: 1,077 -> 75) and
+moves the printed numbers and patches with the cloth. The body mesh is drawn from both sides. Check: pose-live views neckS / neckB / neckF / neckH / neckL / pit / pit2.
 
 ### Grass / mud stains (Dec 2026)
 body.js (fragment): patchy smears on the knees, thigh fronts, hip sides, jersey belly and sleeve backs (bind-pose masks x two-octave value

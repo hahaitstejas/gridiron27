@@ -15,7 +15,7 @@ const T = 0.8;
 
 /**
  * The ball reaches a man standing 0.4 yd behind its spot (0, 0) from a passer 12 yards back at -x. spec.def = null (alone) or { at: degrees around him (180 = the
- * ball's side), speed: yd/s, time: s after the ball that he gets there, blind: back to the ball, r: ratings, bulk, height }; spec.high = a high ball.
+ * ball's side), speed: yd/s, time: s after the ball that he gets there, blind: back to the ball, r: ratings, bulk, height }; spec.high = a high ball; spec.mash = the user taps Y over and over.
  */
 export function rep(spec, seed) {
   const sim = new PlaySim({ rng: new RNG(seed), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -10, ballZ: 0, offPlay, defPlay, humanTeam: null, penaltyRate: spec.flags ?? 0 });
@@ -41,6 +41,7 @@ export function rep(spec, seed) {
   sim.passThrown = true; sim.releaseT = sim.t;
   const out = { events: [], force: 0, saw: false };
   while (sim.t - sim.releaseT < T + 1.2 && sim.state === 'live') {
+    if (spec.mash && Math.round(sim.t / STEP) % 8 === 0) sim.ball.pickT.set(d.id, sim.t);
     sim.tick(STEP, null);
     if (d && sim.ball.state === 'air' && !sim.ball.tipped) out.saw = sees(sim, d);
     for (const e of sim.events) { out.events.push(e.type); if (e.type === 'contact') out.force ||= e.force; }

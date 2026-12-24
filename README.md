@@ -1,7 +1,7 @@
 # Gridiron 27
 
-**A free Madden alternative that runs in your browser.** Full 3D American football: no download, no account, no ads.
-Controller or keyboard. All teams, players and leagues are fictional.
+Gridiron 27 is a free Madden alternative you play in your browser. It's full 3D American football with nothing to
+download or sign up for, and no ads. Play with a controller or a keyboard. All teams, players and leagues are fictional.
 
 ## [▶ Play now, free](https://hahaitstejas.github.io/gridiron27/)
 
@@ -15,12 +15,12 @@ Desktop Chrome, Edge or Safari. Also on [itch.io](https://hahaitstejas.itch.io/g
 
 ## Why play it
 
-- **Free.** Open the link and you're playing.
-- **Deep playbook.** About 8,700 offense plays and 1,500 defense plays, plus your own.
-- **Franchise and Career.** Draft, trades, free agency and the salary cap, or one player working their way up.
-- **Play your friends.** On one screen or online, including online franchise leagues.
-- **Make it yours.** Edit teams, rosters, logos, uniforms and stadiums. The whole league fits in one spreadsheet.
-- **Physical football.** Tackled players fall with real physics, runners fight through wraps and piles get pushed.
+The playbook has about 8,700 offense plays and 1,500 defense plays, and you can add your own. Tackled players fall with
+real physics, runners fight through wraps and piles get pushed.
+
+You can run a whole franchise, with the draft, trades and the salary cap, or follow one player's career. Friends can play
+you on the same screen or online. You can also edit the teams, rosters, uniforms and stadiums, since the whole league
+fits in one spreadsheet.
 
 ## First game
 
@@ -56,17 +56,17 @@ Settings → Controls (every control, by situation).
 
 ## Modes
 
-- **Playbook**: about 8,700 offense plays in 420 formations and 1,500 defense plays, plus your own.
-- **Quick Play**: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
+- Playbook: about 8,700 offense plays in 420 formations and 1,500 defense plays, plus your own.
+- Quick Play: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
   **This Week's Games** sets up a game from your league's real schedule.
-- **Franchise**: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
+- Franchise: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
   (mostly games) or **Advanced**: player personas, a deal room for contracts (signing bonus, no-trade clause, incentives,
   dealbreakers), a 48-hour free agent frenzy, and a front office desk where you can hand jobs to your GM. Also a single
   season, a tournament and a fantasy draft.
-- **Career**: one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
+- Career: one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
   sideline the game sims ahead to your next snap.
-- **Practice**: any play from any spot, skills drills with medals, late-game scenarios.
-- **Edit League**: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,
+- Practice: any play from any spot, skills drills with medals, late-game scenarios.
+- Edit League: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,
   your own plays and draft classes.
 - **Online** (an account is optional: only these need one): play a friend online (with rematches and spectators),
   online franchise leagues with friends, leaderboards for drills and scenarios, Community Files (leagues, playbooks,

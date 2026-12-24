@@ -16,6 +16,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
 - Never touch the helmet or the green of the field. No floating mid-screen callouts, music, commentary or quarter-end banners. Confirm dialogs start on No.
 - Your own defender never moves by himself: no stick = he stops.
 - Field goal needle: never faster than 0.79 s up. Nobody goes down without contact.
+- Anything players read (GitHub page, itch page, in-game text) goes through the `humanizer:humanizer` skill (Dec 24).
 - Talk simply: short, plain words. Each terminal command in its own `bash` block. Send screenshots of visual changes. Say what was and wasn't checked.
 - Build or send the itch zip only when he asks.
 - When he reports a bug, reproduce it first in the situation he was in, then fix the cause.

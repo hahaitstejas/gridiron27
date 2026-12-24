@@ -619,7 +619,7 @@ function updateReplay(f, dt) {
   r.push = r.playing ? Math.max(0, Math.min(1, (1.4 - left) / 1.4)) : r.push || 0;
   if (Math.abs(f.lx) > 0.2) { t += f.lx * dt * 3; r.playing = false; }
   else if (r.hold > 0) r.hold -= dt; // freeze frame (AF1)
-  else if (r.playing) t += dt * r.speed * (1 - 0.55 * r.push);
+  else if (r.playing && !(t === 0 && renderer.rig.flying)) /* the play starts once the camera is there */ t += dt * r.speed * (1 - 0.55 * r.push);
   if (r.freezeAt != null && t >= r.freezeAt && r.playing) { t = r.freezeAt; r.freezeAt = null; r.hold = 0.7; }
   if (t >= r.player.duration) { t = r.player.duration; r.playing = false; }
   // An automatic replay closes itself shortly after the end.
@@ -836,16 +836,16 @@ let boardFlash = null;
 let tdCut = null;
 // Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
 let breakCut = null, breakN = 0;
-// N3-N10 cut-aways: a turnover's bench shot waits a beat (`turnCut`), the aerials are shown once per half (`aerialKey`), the 3rd-down face cuts alternate (`faceN`).
+// N3-N10 cut-aways: a turnover's bench shot waits a beat (`turnCut`), the aerials are shown once per half (`aerialKey`), the 3rd-down face shot is the MLB's (he faces the game camera).
 const BENCH_CUT = true; // N5: the close bench shot (staff now have heads, hair / caps, hands)
-let turnCut = null, aerialKey = null, faceN = 0, faceFor = null, thirdFor = null, bigPlays = null;
+let turnCut = null, aerialKey = null, faceFor = null, thirdFor = null, bigPlays = null;
 /** Scorebug-strip graphics (drive summary, third-down record, second big play, two-minute warning): never in fast / watched / practice / sped-up games. */
 const gfxOk = () => !!session && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game';
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
 let finalCut = null;
 // Pyro only after dark, at a home stadium, in a game someone is watching at normal speed.
 const pyroOk = () => renderer.cond?.time && renderer.cond.time !== 'day' && !session?.settings?.neutral && !session?.fast && !session?.practice && speed <= 1.5;
-const FINAL_CUT = 3.0, POTG_CUT = 2.4;
+const FINAL_CUT = 4.5, POTG_CUT = 4.6; // both with the flight there
 /** Cinematic cuts only in a game with a human at normal speed (never fast / sped-up / practice / watched / online). */
 function cutsOk() {
   return !!session && !session.fast && !session.watching && !session.practice && !session.online && speed <= 1.5 && app === 'game'
@@ -1659,7 +1659,7 @@ function frameBody(now) {
     // Not online / watched games (the hold must be the same on every computer).
     if (session.state === 'presnap' && !session.online && !session.watching && !session.fast) {
       if (renderer.boardT > 0 && gameInput?.pressed?.A && !pcOpen) renderer.boardT = 0;
-      camSettle = renderer.boardT > 0 ? 0 : camSettle + dt;
+      camSettle = renderer.boardT > 0 || renderer.rig.flying ? 0 : camSettle + dt;
       session.holdSnap = camSettle < 0.45;
     } else { session.holdSnap = false; camSettle = 9; }
     // 2 players: only the pad whose panel is open is held back (a no-huddle defense picking at the line mustn't freeze the
@@ -1908,7 +1908,7 @@ function frameBody(now) {
       const c = sim.players[sim.ball.carrier];
       if (c && 50 - c.x * sim.dir <= 4 && 50 - c.x * sim.dir > -2 && sim.controlledId !== c.id && !session.lock) goalSim = sim;
     }
-    if (goalSim === sim && sim && (sim.state === 'live' || sim.state === 'dead') && renderer.rig.mode === 'broadcast' && !sim.result?.touchdown
+    if (goalSim === sim && sim?.state === 'dead' && /* after the whistle: turning round to face the pile mid-run lost the play */ renderer.rig.mode === 'broadcast' && !sim.result?.touchdown
       && (camPhase === 'live' || camPhase === 'carry' || camPhase === 'dead')) {
       camPhase = 'goalline';
       focus = { x: b.x, z: b.z, dir: sim.dir };
@@ -1946,10 +1946,10 @@ function frameBody(now) {
     else if (sim && sim.state === 'live' && sim.isKick && sim.ballLiveRun && sim.ball.carrier >= 0) gainX = 12; // a return under way
     const excite = sim && sim.state === 'live' ? Math.min(1, 0.35 + (sim.ball.state === 'air' ? 0.3 : 0) + Math.max(0, gainX - 6) / 28) : hud.bannerT > 0 || hud.tdUp || renderer.boardKind === 'crowd' && renderer.boardT > 0 ? 1 : 0.15 + noise * 0.7;
     if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
-    else if (tdCut && (tdCut.t -= dt) <= 0 && !renderer.presentation.cel) { /* never in the middle of the celebration (the owner: janky) */ renderer.crowdShot(tdCut.side, 1.3); walkCut = cutsOk() && !session.twoPlayer ? { t: 1.3, team: m.possession } : null; tdCut = null; }
+    else if (tdCut && (tdCut.t -= dt) <= 0 && !renderer.presentation.cel) { /* never in the middle of the celebration (the owner: janky) */ renderer.crowdShot(tdCut.side, 1.3); walkCut = cutsOk() && !session.twoPlayer ? { t: 0, team: m.possession } : null; tdCut = null; }
     // AP8: after the crowd cut, a sideline shot of the scorers walking back (camera only: the session's own timing is unchanged).
     if (walkCut && (!cutsOk() || session.state === 'presnap' || session.state === 'live')) walkCut = null;
-    else if (walkCut && (walkCut.t -= dt) <= 0) { renderer.walkShot(walkCut.team, 1.5); walkCut = null; }
+    else if (walkCut && !(renderer.boardT > 0) && (walkCut.t -= dt) <= 0) { renderer.walkShot(walkCut.team, 1.5); walkCut = null; }
     if (renderer.boardKind === 'walk' && renderer.boardT > 0 && (session.state === 'presnap' || session.state === 'live')) renderer.boardT = 0;
     if (renderer.boardKind === 'crowd' && renderer.boardT > 0 && session.state !== 'post') renderer.boardT = 0;
     if (breakCut) {
@@ -1990,8 +1990,9 @@ function frameBody(now) {
       faceFor = session.plays;
       const big = (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) || m.yardLine >= 80;
       if (big) {
-        const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), mlb = sim.players.find((p) => p.slot === 'MLB' && p.team === sim.defIdx);
-        if (faceN++ % 2 && mlb) renderer.faceShot(mlb, -sim.dir, 1.4); else if (qb) renderer.faceShot(qb, sim.dir, 1.4);
+        // the MLB faces the game camera: a push-in. (The QB's face meant flying round the whole line and back with the snap waiting.)
+        const mlb = sim.players.find((p) => p.slot === 'MLB' && p.team === sim.defIdx);
+        if (mlb) renderer.faceShot(mlb, -sim.dir, 1.4);
       }
     }
     // X3: third down, a beat after the line sets: that offense's third-down record today (and RED ZONE inside the 20) over its end of the bug.
@@ -2030,6 +2031,7 @@ function frameBody(now) {
     boardFrame(m, dt);
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);
     // Wide view for a human on either side, kicks included (the kicker and the rush / coverage in frame).
+    renderer.rig.hurry = Math.max(speed, session.watching && session.state !== 'playcall' ? 4 : 1, sim?.state === 'live' ? 1.4 : 1); // quicker while the play is on
     renderer.rig.wideView = !playerCam && (session.humanSide === 'defense' || session.humanSide === 'offense');
     // Rally towels (Dec 2026): the home crowd twirls them on the visitors' big downs and for ~9 s after a home score.
     if (m.score[0] > (towelScore ?? m.score[0])) towelT = 9;

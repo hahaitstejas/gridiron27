@@ -436,8 +436,7 @@ export class Presentation {
         if (!ms.cleared && (d.down || d.anim === 'down' || d.anim === 'getup')) { d.down = false; d.anim = 'idle'; d.animT = 0; }
         if (Math.abs(d.x - ms.x) >= 3.6 || d.z < ms.z - 2.6 || d.z > ms.z + 6.5) continue;
         const side = Math.sign(d.x - ms.x) || -ms.dir;
-        d.x = ms.x + side * 3.6;
-        if (!ms.cleared) d.px = d.x; // the camera cut hides the first jump
+        d.x += side * Math.min(8 * dt, 3.6 - Math.abs(d.x - ms.x)); // he steps out of the shot while the camera flies in
       }
       ms.cleared = true;
     }
@@ -494,7 +493,7 @@ export class Presentation {
         // In front of him (the way he's facing / walking), so it's his face and number, not his back.
         sp.camAt ||= { x: d.x, z: d.z, facing: d.facing };
         sp.camAt.x += (d.x - sp.camAt.x) * 0.08; sp.camAt.z += (d.z - sp.camAt.z) * 0.08; // drift with him as he walks
-        if (Math.cos(d.facing - sp.camAt.facing) < 0.17) sp.camAt.facing = d.facing; // he turned his side to us: cut to his front (the camera never swings round him)
+        if (Math.cos(d.facing - sp.camAt.facing) < 0.17) sp.camAt.facing = d.facing; // he turned his side to us: go to his front
         return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing, t: sp.t, close: 0.75 };
       }
     }

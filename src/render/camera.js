@@ -3,6 +3,12 @@ import * as THREE from 'three';
 // Camera rig with smoothed follow. Modes: broadcast (behind the offense), endzone, sky, follow.
 // Dec 15 (the owner): the game camera stays nearly straight down the field (it zooms, it doesn't swing); 0.62 rad swings looked like a spin.
 const YAW_MAX = 0.12;
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** A view as the point looked at, the way there (yaw, pitch), how far off the camera stands, and the lens. */
+function viewOf(pos, at, fov) {
+  const x = at.x - pos.x, y = at.y - pos.y, z = at.z - pos.z, r = Math.hypot(x, y, z) || 0.01;
+  return { x: at.x, y: at.y, z: at.z, r, yaw: Math.atan2(z, x), pitch: Math.asin(y / r), fov, px: pos.x, py: pos.y, pz: pos.z };
+}
 
 export class CameraRig {
   constructor(aspect) {
@@ -16,6 +22,10 @@ export class CameraRig {
     this._l = new THREE.Vector3();
     this.shake = 0; this.shakeK = 1; // Settings → Camera shake
     this.yaw = 0; // broadcast swing off the attack direction (carry / pass shots), radians
+    this.at = new THREE.Vector3(); // what the camera looks at this frame (aim)
+    this.fov = 54; // the lens the current shot asks for (camera.fov = the lens shown: they differ in a flight)
+    this.shown = this.wanted = this.flight = null; // see glide(); shown = null: the next frame is simply there (film tools)
+    this.hurry = 1; // sped-up games: flights go this much faster
     this.zoom = 1; // broadcast distance/height scale (settings: wide / tight)
   }
 
@@ -201,9 +211,8 @@ export class CameraRig {
         l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
       }
     }
-    // The camera never swings (the owner): a shot from another side (a close-up, a change of possession, a kick return) is a clean cut. Easing
-    // there flew over the players looking straight down and spun the picture. Close-ups cut from 30 degrees on, everything else from 60, and
-    // so does a new spot more than 18 yards off (a ball in flight never gets that far ahead of the picture).
+    // A shot from another side (a close-up, a change of possession, a kick return) or more than 18 yards off isn't eased here (that flew over the
+    // players looking straight down): the rig takes the new view at once and glide() flies the camera there.
     const ax = this.look.x - this.pos.x, az = this.look.z - this.pos.z, bx = l.x - p.x, bz = l.z - p.z;
     const turned = ax * bx + az * bz < (!!shot !== !!this._wasShot ? 0.87 : 0.5) * Math.hypot(ax, az) * Math.hypot(bx, bz) || Math.hypot(l.x - this.look.x, l.z - this.look.z) > 18;
     this._wasShot = !!shot;
@@ -216,10 +225,7 @@ export class CameraRig {
       this.pos.lerp(p, k);
       this.look.lerp(l, kl);
     }
-    if (!this.debug && Math.abs(this.camera.fov - fov) > 0.01) {
-      this.camera.fov = snap || turned ? fov : this.camera.fov + (fov - this.camera.fov) * (1 - Math.exp(-dt * 3));
-      this.camera.updateProjectionMatrix();
-    }
+    if (!this.debug) this.setFov(snap || turned || Math.abs(this.fov - fov) < 0.01 ? fov : this.fov + (fov - this.fov) * (1 - Math.exp(-dt * 3)));
     this.camera.position.copy(this.pos);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 2.5);
@@ -227,13 +233,49 @@ export class CameraRig {
       this.camera.position.x += (Math.random() - 0.5) * s;
       this.camera.position.y += (Math.random() - 0.5) * s;
     }
-    this.camera.lookAt(this.look);
+    this.aim(this.look.x, this.look.y, this.look.z);
     if (phase !== 'kickcam') this._kr = 0;
     this._lastPhase = shot ? this._lastPhase : phase;
   }
 
   /** Scripted shots (replay orbit, intro, menu) use the standard lens. */
-  setFov(f = 54) { if (this.camera.fov !== f) { this.camera.fov = f; this.camera.updateProjectionMatrix(); } }
+  setFov(f = 54) { this.fov = f; if (this.camera.fov !== f) { this.camera.fov = f; this.camera.updateProjectionMatrix(); } }
+
+  /** Every shot looks at its subject through here, so glide() knows what it is. */
+  aim(x, y, z) { this.at.set(x, y, z); this.camera.lookAt(x, y, z); }
+
+  get flying() { return !!this.flight; }
+
+  /**
+   * No jump cuts, ever (the owner, Dec 24). Called right before every draw with the camera set to the view the shot wants: when that view
+   * jumps, the camera flies there from where it was last shown, circling the thing it looks at (never through it, never straight down).
+   */
+  glide(dt) {
+    const cam = this.camera, to = viewOf(cam.position, this.at, this.fov), was = this.wanted;
+    this.wanted = to;
+    if (!this.shown || this.debug) { this.shown = to; this.flight = null; return; }
+    const cos = Math.sin(to.pitch) * Math.sin(was.pitch) + Math.cos(to.pitch) * Math.cos(was.pitch) * Math.cos(to.yaw - was.yaw);
+    if (Math.hypot(to.px - was.px, to.py - was.py, to.pz - was.pz) > 0.6 + 40 * dt || Math.acos(Math.min(1, cos)) > 0.07 + 3 * dt) {
+      const a = this.shown, far = Math.hypot(to.px - a.px, to.py - a.py, to.pz - a.pz), turn = Math.abs(wrapA(to.yaw - a.yaw));
+      this.flight = { a, t: 0, dur: Math.min(2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
+    }
+    const f = this.flight;
+    if (!f) { this.shown = to; return; }
+    f.t += dt * this.hurry;
+    const k = f.t / f.dur;
+    if (k >= 1) { this.flight = null; this.shown = to; return; }
+    f.yaw += wrapA(to.yaw - f.yaw); // the subject may turn meanwhile: keep going round the same way
+    const e = k * k * k * (k * (k * 6 - 15) + 10), a = f.a, mix = (p, q) => p + (q - p) * e;
+    const x = mix(a.x, to.x), y = mix(a.y, to.y), z = mix(a.z, to.z), r = mix(a.r, to.r), yaw = mix(a.yaw, f.yaw), pitch = mix(a.pitch, to.pitch);
+    const keep = (v, m) => Math.max(-m, Math.min(m, v)); // out of the stands, unless the shot itself is up there
+    cam.position.set(
+      keep(x - Math.cos(yaw) * Math.cos(pitch) * r, Math.max(66, Math.abs(a.px), Math.abs(to.px))),
+      Math.max(Math.min(a.py, to.py), y - Math.sin(pitch) * r) + f.lift * 4 * e * (1 - e),
+      keep(z - Math.sin(yaw) * Math.cos(pitch) * r, Math.max(33, Math.abs(a.pz), Math.abs(to.pz))));
+    cam.lookAt(x, y, z);
+    cam.fov = mix(a.fov, to.fov); cam.updateProjectionMatrix();
+    this.shown = viewOf(cam.position, { x, y, z }, cam.fov);
+  }
 
   resize(aspect) {
     this.camera.aspect = aspect;

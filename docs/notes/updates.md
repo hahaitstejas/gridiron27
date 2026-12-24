@@ -167,6 +167,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   (SPD 56 7.5, 90 10.0, 99 10.6 yd/s), the carrier runs at 95% of it with the ball (play.js) and ~92% in the open. Open-field
   chases (carrier 12+ past the line, a pursuer behind him within 8): a chaser 5+ SPD faster closes ~1 yd/s, equal speed about
   holds, a runner 20+ faster pulls away ~1.5 yd/s.
+  Dec 24: only the runner got winded after 4 s (`carryT`, play.js), so he ran at 89% against chasers at 100% and a runner 10 faster was
+  reeled in. Now the men chasing him tire the same way (6% after 4 s of the run). `tests/breakaway.test.js`: 10 faster gains the whole way.
+  The ball still costs 5%: 3% was tried and added ~4 points a team per game.
 - Camera: broadcast presnap 10.5 back / 4.6 up (was 15 / 7.2), live 12 / 5.6. Dev: `window.__g27.renderer.rig.debug = { p, l }`.
 - Stands (stadium.js `standMat` shader): seat treads in the seat color, darker risers so rows read, concrete stair aisles every `AISLE` 12
   yds (`AISLE_W` 1.5, painted step edges) and dark tunnel mouths in the lower `TUNNEL_ROWS`; `gap()` keeps fans out of both.

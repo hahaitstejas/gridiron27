@@ -391,6 +391,13 @@ export class PlayerRenderer {
     } catch (e) { console.warn('[Gridiron 27] human body not loaded, using the procedural one', e); }
   }
 
+  /** Low graphics: everyone wears the sideline's lighter body (same vertices, a third of the triangles). */
+  setLite(on) {
+    if (!this.lodReady) return;
+    this.fullIndex ||= this.body.geometry.index;
+    this.body.geometry.setIndex(on ? this.bodyLod.geometry.index : this.fullIndex);
+  }
+
   /** Snow settling on the players' cloth (0 none .. 1 heavy), body shader. */
   setSnow(k) { BODY_UNIFORMS.snow.value = k; }
   setFieldShade(k) { BODY_UNIFORMS.fieldShade.value = k; }

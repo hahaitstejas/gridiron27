@@ -821,7 +821,9 @@ export function buildStadium(renderer, home, away) {
   seatPositions.length = 0; seatPositions.push(...fill);
   // Drawn in slices of the bowl, so the stands behind the camera cost nothing (they were a fifth of the frame's triangles). `crowd` only holds the arrays.
   const SLICES = 14, slice = (s) => Math.min(SLICES - 1, Math.floor((Math.atan2(s[2], s[0]) / (2 * Math.PI) + 0.5) * SLICES));
-  seatPositions.sort((p, r) => slice(p) - slice(r));
+  // Mixed up within a slice, so Low can draw the first half of each and lose fans evenly, not whole rows.
+  const mix = (s) => Math.abs(Math.sin(s[0] * 12.9898 + s[1] * 4.1414 + s[2] * 78.233) * 43758.5453) % 1;
+  seatPositions.sort((p, r) => slice(p) - slice(r) || mix(p) - mix(r));
   const crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, seatPositions.length), crowdParts = [];
   const homeAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1);
   const upAttr = new THREE.InstancedBufferAttribute(new Float32Array(seatPositions.length), 1); // 1 = upper deck (O9)
@@ -1530,6 +1532,7 @@ export function buildStadium(renderer, home, away) {
     netHit(sg, y, z) { const m = nets[sg > 0 ? 1 : 0]; m.userData.hit = { y: y - 3.3, z, t: 0 }; },
     /** O9: the upper deck thins out in a late blowout (0 = full .. 1 = most of the deck has gone home); eased. */
     setBlowout(k) { thinWant = k; },
+    setLite(on) { for (const c of crowdParts) c.count = Math.ceil(c.instanceMatrix.count * (on ? 0.5 : 1)); },
     get thin() { return crowdUniforms.uThin.value; }, // dev check
     get signCount() { return signs.count; },
   };

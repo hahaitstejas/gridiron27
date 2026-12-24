@@ -9,6 +9,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import envDayUrl from '../assets/env/orlando_stadium_1k.hdr?url'; // CC0, Poly Haven: midday inside a stadium (stands in the reflections)
 import envDuskUrl from '../assets/env/stadium_01_1k.hdr?url'; // CC0, Poly Haven: a stadium at sunset
+import envDayLite from '../assets/env/orlando_stadium_512.hdr?url'; // half size for Low: ~1 MB less to download
+import envDuskLite from '../assets/env/stadium_01_512.hdr?url';
 import { buildStadium } from './stadium.js';
 import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
@@ -55,7 +57,7 @@ const _X = new THREE.Vector3(1, 0, 0);
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis along the forearm
 
 export class GameRenderer {
-  constructor(container, home, away) {
+  constructor(container, home, away, lite = false) {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // 1.5 at most: on a Retina screen 2x is 78% more pixels (and the post chain runs on all of them) for a barely visible gain
     // with MSAA on; it was what made laptops run hot.
@@ -113,7 +115,8 @@ export class GameRenderer {
     // midday = a real stadium HDRI, dusk = a stadium at sunset, night = our own lit stadium captured into a cube map.
     this.envs = {};
     this.envKey = null;
-    this.loadEnv('day', envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
+    this.lite = lite;
+    this.loadEnv('day', lite ? envDayLite : envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
@@ -227,7 +230,7 @@ export class GameRenderer {
     if (key === 'night') { requestAnimationFrame(() => requestAnimationFrame(() => { if (this.envKey === 'night') this.captureNightEnv(); })); return; }
     const env = this.envs[key];
     if (env && env !== 'loading') this.players.setEnvMap(env);
-    else this.loadEnv(key, key === 'day' ? envDayUrl : envDuskUrl);
+    else this.loadEnv(key, key === 'day' ? (this.lite ? envDayLite : envDayUrl) : (this.lite ? envDuskLite : envDuskUrl));
   }
 
   /** Snow games: feet clear the snow as players run (a print every ~0.6 yd, left / right of the path), a body on the ground a patch. */
@@ -579,6 +582,7 @@ export class GameRenderer {
   /** Graphics quality: 'high' (post + bloom), 'medium' (post, no bloom), 'low' (no post, lower pixel ratio cap). */
   setQuality(q) {
     this.quality = q;
+    this.setLite(q === 'low');
     // Sharper shadows on high: a 4096 map over the same area (the PCF blur radius is in texels, so it halves in yards too).
     const ms = q === 'high' ? 4096 : 2048;
     if (this.key.shadow.mapSize.x !== ms) { this.key.shadow.mapSize.set(ms, ms); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
@@ -590,6 +594,15 @@ export class GameRenderer {
     this.shed = 0; this.noPost = false; // quality ladder (adapt) starts over
     for (const fx of [this.spray, this.breath, this.pyro]) fx.points.visible = q !== 'low'; // AJ3: particle effects off on low
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
+  }
+
+  /** Weak graphics (Chromebooks): no shadow pass (the contact blobs stay), lighter bodies, half the crowd. */
+  setLite(on) {
+    this.lite = on;
+    this.key.castShadow = !on;
+    this.players.setLite(on);
+    this.presentation.lite = on; // fewer reserves, from the next game
+    this.stadium.setLite(on);
   }
 
   /** Per-frame camera-driven looks in the grade pass: S3 eye adaptation, S5 dusk sun glare, S9 replay fringing, S10 whip blur. */
@@ -697,6 +710,7 @@ export class GameRenderer {
     const k = this.key.shadow;
     if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; this._adaptAt = now; return true; }
     if (this.pixelRatio > 1) return false; // the pixel ratio goes next (adapt)
+    if (this.quality === 'low') return this.pixelRatio > 0.75 && this.dropPixels(now); // no post chain to shed on low
     if (this.bloom?.enabled) { this.bloom.enabled = false; this._adaptAt = now; return true; }
     const rt = this.composer?.renderTarget1;
     if (rt && rt.samples > 2) {
@@ -706,8 +720,17 @@ export class GameRenderer {
     // Still slow (Dec 14 2026, the owner at ~30 fps): no MSAA, then no post chain at all (the 'low' path), then under 1x pixels.
     if (rt && rt.samples > 0) { for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 0; t.dispose(); } this._adaptAt = now; return true; }
     if (!this.noPost && this.composer) { this.noPost = true; this._adaptAt = now; return true; }
-    if (this.pixelRatio > 0.75) { this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio); this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.125); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); this._adaptAt = now; return true; }
-    return false;
+    if (!this.lite) { this.setLite(true); this._adaptAt = now; return true; }
+    return this.pixelRatio > 0.75 && this.dropPixels(now);
+  }
+
+  dropPixels(now) {
+    this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
+    this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.125);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.resize();
+    this._adaptAt = now;
+    return true;
   }
 
   /** Draw a frame of a play simulation. */

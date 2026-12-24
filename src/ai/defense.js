@@ -440,6 +440,13 @@ function plaster(sim) {
 
 export function runDefenseAI(sim, dt) {
   if ((sim._plasterT = (sim._plasterT || 0) - dt) <= 0) { sim._plasterT = 0.25; plaster(sim); }
+  // The quarterback tucks it and runs at the line: the two short-zone men nearest his path step up before he gets there (they used to wait until he was past it).
+  const qr = sim.carrier(), run = new Set();
+  if (qr?.slot === 'QB' && qr.team === sim.offIdx && sim.offPlay.type === 'pass' && !sim.passThrown && !sim.qbCrossed && sim.t > 0.9 && qr.vx * sim.dir > 3.5 && (sim.losX - qr.x) * sim.dir < 4.5) {
+    const at = { x: sim.losX + sim.dir * 2, z: qr.z + qr.vz * 0.6 };
+    sim.players.filter((d) => d.team !== qr.team && d.state === 'active' && !d.engagement && (d.task?.type === 'zone' || d.task?.type === 'spy') && !ZONES[d.task.zone]?.deep)
+      .map((d) => [Math.hypot(d.x - at.x, d.z - at.z), d]).filter(([k]) => k < 12).sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(([, d]) => run.add(d.id));
+  }
   for (const p of sim.players) {
     if (!p.task || !DEF_TASKS.has(p.task.type)) continue;
     if (p.state !== 'active' || p.engagement || p.move) continue;
@@ -501,6 +508,7 @@ export function runDefenseAI(sim, dt) {
       seek(p, w.x, w.z, 0.9, 0.3);
       continue;
     }
+    if (run.has(p.id)) { p.face = { x: qr.x, z: qr.z }; seek(p, qr.x + qr.vx * 0.45, qr.z + qr.vz * 0.45, 1, 0.1); continue; }
     switch (p.task.type) {
       case 'bracket': bracket(sim, p); break;
       case 'rush': rush(sim, p); break;

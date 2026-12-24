@@ -93,6 +93,7 @@ Punts: the gunners ran back at their own punter until the kick (their target was
 - `rebuildPresnap` keeps a defender you walked somewhere (`userMoved`) and the man you control. Versus a CPU offense you have 20 s (9 in a hurry-up) to call a defense, clock running.
 - Scramble drill (offense.js): starts when the route is over or the QB leaves the pocket; short men go up, middle ones run with him, deep ones come back. Flat zones see a back
   or tight end coming (a flat man 6+ yds open at 2 s: 32% -> 15%). A drop or a ball off a receiver's fingers falls at his feet, so few picks come off them.
+- A QB who runs at the line: the two short-zone men nearest his path come up before he gets there (`run` in runDefenseAI); mindless scrambles 5.2 -> 3.7 yds, wide 6.8 -> 4.6.
 - Draw: handoff at 0.9 s (was 1.1), stuffed 22% -> 7%. Runs aimed 6+ wide: backers flow sideways. Kick meter 0.9 s each way; a lifted field goal loses up to 8% distance.
 - Every foul gets the referee close-up, a clear signal (`signalArm` poses) and a box saying what it means (`FOUL_WHY` in hud.js). Kick nets are dark and up all game; posts and
   net fade when the camera is behind them (`fadePosts`). No highlight reel at halftime. Replay wipe is black.
@@ -1302,6 +1303,8 @@ The jersey is its own layer: `parts.shell` draws the torso / upper-arm triangles
 Slim build, sole to head: shoulder width ~0.64 yd, chest depth ~0.30 and hip / thigh width ~0.40 on the CC BY reference; ours were 0.72 / 0.45 / 0.48, so cap width (0.055), plate depth (0.035) in tools/buildhuman.mjs and the hip take-in (0.3) in render/body.js `buildPos` were tightened.
 
 ### Frame rate (Dec 2026, the owner's 40-45 fps)
+- Dec 24: 4.12M -> 3.39M triangles a frame at the line: the crowd is 14 slices of the bowl culled one by one (`crowdParts`; a fan's own number is `aId`, not gl_InstanceID), sideline
+  men's chin straps draw only near a sideline (`players.benchNear`) and their helmets cast no shadow.
 - Shadows: the field players cast their shadow from the light body (players.js `shadowBody`: its own geometry over the LOD body's
   buffers, an empty draw range except inside the shadow pass via `onBeforeShadow`; three.js tests layers against the MAIN camera in the
   shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.

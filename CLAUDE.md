@@ -8,7 +8,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
 
 ## Owner's rules
 - **No real or other-game IP anywhere in the repo** (code, comments, docs, commits, file names): no league, team or player names, logos, art or menus, and never the name of
-  the reference game. Reference pictures are called `ref04.N` / `ref16.N`. The look to aim for is a 2016-era football game (docs/research-2016-look.md).
+  the reference game. One exception (Dec 24): the GitHub page (README, repo description) may call it a free alternative to that game. Reference pictures are called `ref04.N` / `ref16.N`. The look to aim for is a 2016-era football game (docs/research-2016-look.md).
 - Real names, logos and photos live only in `public/local/` (git-ignored). The repo is public: never commit them.
 - Animations are our own, never from outside. Other outside art or data only if public domain / CC0, listed in `src/assets/CREDITS.md` (existing CC BY assets also need their row in `Screens.credits`).
 - **Camera (Dec 24, newest): no jump cuts, ever.** It may move to another place or angle, but it glides there (`CameraRig.glide`). Notes that describe cuts, or say it "never swings", are older.

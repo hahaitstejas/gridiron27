@@ -1,6 +1,11 @@
 # Gridiron 27
 
-A 3D American football game you play in your browser. Controller or keyboard. All teams, players and leagues are fictional.
+**A free Madden alternative that runs in your browser.** Full 3D American football: no download, no account, no ads.
+Controller or keyboard. All teams, players and leagues are fictional.
+
+## [▶ Play now, free](https://hahaitstejas.github.io/gridiron27/)
+
+Desktop Chrome, Edge or Safari. Also on [itch.io](https://hahaitstejas.itch.io/gridiron-27).
 
 ![A snap in the afternoon sun](docs/screens/day.jpg)
 
@@ -8,13 +13,22 @@ A 3D American football game you play in your browser. Controller or keyboard. Al
 |---|---|
 | ![Snow game](docs/screens/snow.jpg) | ![Night game](docs/screens/night.jpg) |
 
-## Play now
+## Why play it
 
-**[▶ hahaitstejas.github.io/gridiron27](https://hahaitstejas.github.io/gridiron27/)**: no install, no account.
-Also on **[itch.io](https://hahaitstejas.itch.io/gridiron-27)**. Desktop Chrome, Edge or Safari.
+- **Free.** Open the link and you're playing.
+- **Deep playbook.** About 8,700 offense plays and 1,500 defense plays, plus your own.
+- **Franchise and Career.** Draft, trades, free agency and the salary cap, or one player working their way up.
+- **Play your friends.** On one screen or online, including online franchise leagues.
+- **Make it yours.** Edit teams, rosters, logos, uniforms and stadiums. The whole league fits in one spreadsheet.
+- **Physical football.** Tackled players fall with real physics, runners fight through wraps and piles get pushed.
 
-Press any button, pick **Play Now**, choose two teams, play. New to it? **Quick Play → How to Play** has four short
-lessons. Your first game shows the basic controls; press **H** in a game for all of them. Saves stay in your browser.
+## First game
+
+1. Press any button, pick **Play Now**, choose two teams.
+2. New to it? **Quick Play → How to Play** has four short lessons.
+3. Press **H** in a game to see every control. Saves stay in your browser.
+
+Found a bug or want something added? [Open an issue](https://github.com/hahaitstejas/gridiron27/issues/new).
 
 ## Your own league: one file
 
@@ -101,5 +115,8 @@ test without a browser; `src/render` draws, `src/ui` is menus and the scorebug.
 See [CLAUDE.md](CLAUDE.md) for the rules and the map, and [docs/notes](docs/notes) for the details.
 
 Credits for third-party art are in Settings → Credits and [src/assets/CREDITS.md](src/assets/CREDITS.md).
+
+Gridiron 27 is an independent, original game. It is not affiliated with or endorsed by Electronic Arts, the NFL or the
+NFL Players Association. Madden NFL is a trademark of Electronic Arts.
 
 © 2026 hahaitstejas. All rights reserved (see [LICENSE](LICENSE)).

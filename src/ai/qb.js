@@ -47,6 +47,9 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
   sep += (s2 + (4 - s2) * blind) * 0.25;
   const gain = (pred.x - sim.losX) * sim.dir;
   let score = sep - lane * 1.6 + clamp(gain, -5, 30) * 0.04;
+  // Early on he looks for the chunk behind the backers before the check-down, and a 35-yard heave has to be wide open (pro mix by air yards: 17 / 47 / 21 / 12%).
+  if (sim.t < 2.6) score += gain >= 9 && gain <= 22 ? 1.6 : gain < 2 ? -0.3 : 0;
+  if (gain > 32) score -= 1;
   if (sim.firstDownX !== null) {
     const past = (pred.x - sim.firstDownX) * sim.dir;
     // On 3rd / 4th down the sticks are the point: a catch short of them usually loses the down.
@@ -119,7 +122,7 @@ export function qbDecide(sim, qb, dt) {
   const seen = Math.max(1, Math.floor((t - 0.6) / readTime) + 1);
   // Few receivers out (max protect, two-man routes): nobody else is coming open, so he settles sooner.
   const few = order.length <= 3;
-  let threshold = 2.6 - clamp((t - 1) / (few ? 1.6 : 2.4), 0, 1) * 3.30;
+  let threshold = 2.6 - clamp((t - 1.3) / (few ? 1.6 : 2.4), 0, 1) * 3.30;
   if (pressure > 0.55) threshold = Math.min(threshold, -0.5);
   // IE2: a rusher pushing the pocket up the middle (in his face, inside 3 yds) gets the ball out a beat sooner.
   const ql = sim.toLocal(qb.x, qb.z).lat;

@@ -329,3 +329,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: tacklers touch their man (falls with daylight 55% -> ~6%), real necks and whole jerseys, receivers reach early, knocked balls visibly change course, no words on screen for bats / toe taps. (The contact lab's head-on scenes lead the runner less now, so its old numbers don't compare.)
 - Dec 24: games 30.0 -> 26.9 points on the same seeds: runs can be stuffed, fewer 4th-down tries, longer punts; the bot's throws to the open man 47% -> 58%.
 - Dec 24: men build up speed (10 yd in 1.6 s, was 1.37), bad throws cost you (a heave at the covered man was worth 9.3 yds a try, now 6.5 and picked 13%), deep completions 45% -> 33%, punt gunners run downfield instead of back at their punter; 21 games ~25 points, 335 yds, picks 2.3%.
+- Dec 24: the CPU QB looks 10-20 yards downfield before checking down (10% -> 17% of throws, pro ~21%).

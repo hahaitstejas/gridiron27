@@ -137,7 +137,7 @@ yds longer, red-zone balls are played more. Same 20 games: 30.0 -> 26.9 points, 
 Whole-book audit (Dec 24; all ~8,600 plays x 16, grouped by play name; tests/runFits.test.js). Fixed groups, yards a play: speed option 10.0 -> ~6.5 (defense.js `pitchMan` /
 `pitchGuard`: one free man takes the pitch), wide zone to the weak side 0.6 -> ~4 (offense.js `pickRunTarget`: on a wide run the play-side tackle takes the end even 3+ yds outside him),
 receiver screens 0.9 -> ~4 (no linemen to wait for = thrown at 0.6 s; split men on 'block' stalk, one defender each), designed QB runs from the gun 2.0 -> ~4.5 (`late` in setRunner),
-curl plays 2.8 -> ~4 (qb.js `onTime` wants 6 yds from a man under the throw; passing.js `boxedOut`: a man who sits has his body between a defender behind him and the ball).
+curl plays 2.8 -> ~4 (qb.js `onTime` wants 8 yds x the flight time from a man under the throw, 6.2 behind it; passing.js `boxedOut`: a man who sits has his body between a defender behind him and the ball).
 Man defenders whose receiver only blocks on a pass play the screen (defense.js `man`: the widest sets the edge, `p.force`; bubble screens 10.4 -> 7).
 qb.js `sat`: once every receiver has sat down the ball comes out (all-hitch plays: sacks 29% -> 6%).
 Jet sweeps read ~0 in `npm run sim` only: it snaps without the motion; playaudit runs it (4.9).

@@ -342,3 +342,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24 (later): all-hitch plays no longer hold the ball (sacks 29% -> 6%), legs of fallen men stay inside what a hip allows (no more splits).
 - Dec 24 (last): the down tag no longer runs off the left edge; the umpire stands wider, out of the line camera.
 - Dec 24 (field goals, reported again): older copies gave a lifted kick up to 6 yds more range (59 -> 65, 70 with the wind); the fix from this morning holds (lift now costs up to 4 yds, measured with real kicks) and tests/fgLoft.test.js guards it.
+- Dec 24, 17:10 UTC: early curl / hitch throws need room for the flight time (curl plays 2.5 -> 4.2 yds, picks 4% -> 2%); 28 games: 27.2 points, 357 yds, 3rd down 42%.

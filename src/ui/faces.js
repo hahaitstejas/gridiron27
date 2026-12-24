@@ -33,14 +33,14 @@ export function faceImg(p, cls = '', { portrait = true } = {}) {
 }
 
 /** An uploaded photo → a square, face-centred JPEG data URL (size px), small enough to keep in a league save. */
-export function shrinkFace(img, size = 160) {
+export function shrinkFace(img, size = 160, q = 0.85, type = 'image/jpeg') {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const s = Math.min(img.width, img.height);
   // Square crop from the top-middle (head shots are usually framed with the face in the upper part).
   const sx = (img.width - s) / 2, sy = Math.max(0, (img.height - s) * 0.2);
   c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, size, size);
-  return c.toDataURL('image/jpeg', 0.85);
+  return c.toDataURL(type, q);
 }
 
 // The six preset skin tones (players.js draws with these when a player has no photo-derived tone).

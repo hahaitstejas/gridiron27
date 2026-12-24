@@ -38,6 +38,15 @@ export const DOWN_MEN = {
   'into his trunk': { tacklers: [T(-9, 0, { dist: 4.5, lying: 90 })] },
 };
 
+/** A passer standing still in the pocket (a sack must show contact, the owner, Dec 23). */
+export const SACKS = {
+  'sack, dive': { still: true, tacklers: [T(20, 5, { dist: 3, move: 'tackle_dive', moveAt: 2.2 })] },
+  'sack, dive from behind': { still: true, tacklers: [T(160, 6, { dist: 3, move: 'tackle_dive', moveAt: 2.2 })] },
+  'sack, on his feet': { still: true, tacklers: [T(0, 5, { dist: 3 })] },
+  'sack, from the side': { still: true, tacklers: [T(90, 6, { dist: 3 })] },
+  'sack, hit stick': { still: true, tacklers: [T(150, 7, { dist: 3, move: 'hitstick' })] },
+};
+
 const neutral = (p, bulk) => {
   for (const k of Object.keys(p.r)) p.r[k] = 75;
   Object.assign(p, { bulk, height: 2.03, traits: [], maxSpeed: 8.9, accel: 11.25, agil: 1.15, fatigue: 0, energy: 1 });
@@ -53,13 +62,14 @@ export function makeScene(sc, seed) {
   c.r = { ...c.r }; neutral(c, sc.bulk ?? 0.35);
   Object.assign(c, { state: 'active', x: 0, z: 0, vx: 7, vz: 0, facing: 0 });
   Object.assign(sim.ball, { state: 'held', carrier: c.id });
-  sim.ballLiveRun = true;
+  sim.ballLiveRun = !sc.still;
+  if (sc.still) Object.assign(c, { vx: 0, task: { type: 'qb_pass' } });
   const ds = sc.tacklers.map((t, i) => {
     const d = sim.defense()[i];
     d.r = { ...d.r }; neutral(d, t.bulk);
     const a = (t.at * Math.PI) / 180, x = Math.cos(a) * t.dist, z = Math.sin(a) * t.dist;
     // Lead the runner a little so a man from the side or behind meets him.
-    const hx = 7 * (t.dist / Math.max(t.speed, 6)) - x, hz = -z, l = Math.hypot(hx, hz) || 1;
+    const hx = (sc.still ? 0 : 7) * (t.dist / Math.max(t.speed, 6)) - x, hz = -z, l = Math.hypot(hx, hz) || 1;
     Object.assign(d, { state: 'active', x, z, vx: (hx / l) * t.speed, vz: (hz / l) * t.speed, facing: Math.atan2(hz, hx), spec: t });
     if (t.lying != null) { const l = (t.lying * Math.PI) / 180; Object.assign(d, { state: 'down', downT: 1e9, anim: 'down', vx: Math.cos(l) * 2, vz: Math.sin(l) * 2, facing: l }); }
     return d;
@@ -77,11 +87,11 @@ export function makeScene(sc, seed) {
     }
     if (c.wrap) { const w = c.wrap, k = w.grips ? w.speed : w.speed * (1 - 0.5 * Math.min(1, w.t / w.dur)); c.desired.x = w.dx * k; c.desired.z = w.dz * k; }
     else if (c.trip) moveDir(c, c.trip.dx, c.trip.dz, 0.4);
-    else moveDir(c, 1, 0, 0.8);
+    else moveDir(c, 1, 0, sc.still ? 0 : 0.8);
     if (c.state === 'active' || c.state === 'stumble') { integrate(c, STEP); sim.bodyTrip(c, true); }
     for (const d of ds) {
       if (d.state === 'down' || d.state === 'tackled') { if (d.wrapOn == null) { d.vx *= 0.85; d.vz *= 0.85; d.x += d.vx * STEP; d.z += d.vz * STEP; } continue; }
-      if (d.spec.move && !d.spec.started && Math.hypot(d.x - c.x, d.z - c.z) < 1.6) {
+      if (d.spec.move && !d.spec.started && Math.hypot(d.x - c.x, d.z - c.z) < (d.spec.moveAt || 1.6)) {
         d.spec.started = startMove(sim, d, d.spec.move);
         if (d.move) d.move.low = !!d.spec.low;
       }

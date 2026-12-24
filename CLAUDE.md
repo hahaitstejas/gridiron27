@@ -150,6 +150,9 @@ never his hips: turning a lying man swings them 2 yd.
 `padText()`, and they show the right key by themselves. Mouse throw: `frame.aim` {x,z} plus ML / MR, `mouseTarget` / `mouseThrow` in sim/human.js (click =
 lob, hold = bullet, right click = pump fake; the receiver is whoever's route gets him closest; full help inside 1 yd, none past 2.5). The aim goes online
 in tenths of a yard. Film tools: set `controls` in `g27.settings` to skip the question.
+Every tackle is contact (Dec 23, the owner: a QB went down with the diver 2 yd away): a dive counts inside `DIVE_REACH` 1.2 yd between their middles
+(was 1.5-2.1), judged at its closest point; CPU dives start only if they can get there. Pass-rush shed rate 2 -> 2.7 to keep sacks at ~6.8%.
+`SACKS` in tools/contact-scenes.js = hits on a standing QB; contact-film prints `gap` = the air between the drawn men as he goes down.
 Tackle dive: `diveSpeed` (tackling.js) = his speed + 5, at most 1.12 of top speed: ~3.7 yd from a sprint, 4.9 on wet grass (was 4.2 / 6.2).
 
 ### Blocks with momentum (Dec 22, blocking.js)
@@ -1859,8 +1862,8 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   6.2 -> 0.8, returns 4.4 -> 9.6 yds, 20+ yd returns 12%, fair catches 22%.
 - Shared leagues carry their pictures (the owner's itch download had names but no logos / photos): `ui/embedImages.js`
   `embedLeagueImages(data)` turns every logo, alternate / league / conference logo, uniform patch image and player photo that is a
-  file in public/local/ or a web link into a data URL before a Community upload (faces 160 px JPEG, smaller until the file fits
-  the 10 MB bucket). Files shared before this still point at the sharer's computer: share them again. `viaRelay` skips the
+  file in public/local/ or a web link into a data URL before a Community upload (WebP, JPEG faces in Safari; `SIZES`: regulars 320 px, the rest 256, both smaller until the file fits, regulars last; a full league lands
+  around 256-320, was 72-96. A file over 9.6 MB is stored gzipped, `packFile` / `unpackFile` in online/backend.js: game copies from before Dec 23 can't open those). Files shared before this still point at the sharer's computer: share them again. `viaRelay` skips the
   /remote relay in the web / offline builds (it only exists in dev and the Mac app).
 - Celebrations (D7-D9): seven more TD celebrations (`cel_flexsky` / `cel_spin` / `cel_ballup` / `cel_bow` / `cel_heel` / `cel_salute` /
   `cel_chest`, presentation.js `pickStyle`), sack / pick celebrations, idle defensive linemen between plays, line-up strolls.

@@ -1,7 +1,7 @@
 import { clamp } from '../core/math.js';
 import { HALF_WIDTH } from '../core/constants.js';
 import { seek, stop } from '../sim/movement.js';
-import { diveSpeed, startMove } from '../sim/tackling.js';
+import { DIVE_REACH, diveSpeed, startMove } from '../sim/tackling.js';
 import { ZONES } from './zones.js';
 
 const DEF_TASKS = new Set(['rush', 'man', 'zone', 'spy', 'pursue', 'ball', 'bracket']);
@@ -779,7 +779,7 @@ function pursue(sim, p, dt) {
   if (!p.move && (p.moveCd || 0) < sim.t && dist > 1.2 && dist < 2.6) {
     const cs = Math.hypot(c.vx, c.vz);
     const away = ((c.x - p.x) * c.vx + (c.z - p.z) * c.vz) / (dist * (cs || 1));
-    if (away > 0.3 && cs > p.maxSpeed * 0.8 && dist < 1.9 + 0.27 * (diveSpeed(p) - cs * away) /* he can get there */ && sim.rng.chance(dt * 8)) {
+    if (away > 0.3 && cs > p.maxSpeed * 0.8 && dist < DIVE_REACH + 0.27 * (diveSpeed(p) - cs * away) /* he can get there */ && sim.rng.chance(dt * 8)) {
       const lead = Math.min(0.28, dist / Math.max(4, diveSpeed(p) - cs * away)); // he lays out for where the runner will be
       p.facing = Math.atan2(c.z + c.vz * lead - p.z, c.x + c.vx * lead - p.x);
       startMove(sim, p, 'tackle_dive');

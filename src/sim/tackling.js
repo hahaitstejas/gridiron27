@@ -48,6 +48,8 @@ function biteOn(sim, p, m) {
   }
 }
 
+/** Between the two men's middles when a dive counts: his hands and shoulder are on him, he isn't still in the air short of him. */
+export const DIVE_REACH = 1.2;
 /** How fast a tackler leaves his feet: his own speed plus what one push gives (3.5-4 yd from a sprint, about 2 from a stand). */
 export const diveSpeed = (p) => Math.min(p.maxSpeed * 1.12, Math.hypot(p.vx, p.vz) + 5);
 
@@ -193,7 +195,7 @@ export function updateTackles(sim, dt) {
       }
     }
     let reach = 1.05;
-    if (moveActive(d, 'tackle_dive')) reach = clamp(1.5 + 0.05 * Math.hypot(d.vx, d.vz), 1.5, 2.1); // CH5: a faster dive reaches farther
+    if (moveActive(d, 'tackle_dive')) reach = DIVE_REACH;
     else if (moveActive(d, 'hitstick')) reach = 1.15;
     if (d.engagement) reach = 0.65;
     if (d.state === 'stumble') reach = 0.6;

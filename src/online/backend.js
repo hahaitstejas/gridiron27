@@ -8,6 +8,18 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 export const MAX_FILE_MB = 10;
 export const FILE_KINDS = { league: 'League (teams + rosters)', playbook: 'Playbook' };
+/** Longest file text to aim for: photos in it are base64, which gzip packs back to ~3/4, so this much still fits the 10 MB bucket. */
+export const maxFileText = () => (typeof CompressionStream === 'undefined' ? 9.4 : 12.2) * 1024 * 1024;
+/** The bytes to store: plain JSON while it fits (every version of the game reads it), gzip when it doesn't. */
+export async function packFile(text) {
+  const plain = new Blob([text], { type: 'application/json' });
+  if (plain.size <= 9.6 * 1024 * 1024 || typeof CompressionStream === 'undefined') return plain;
+  return new Blob([await new Response(plain.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()], { type: 'application/json' });
+}
+export async function unpackFile(blob) {
+  const [a, b] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  return a === 0x1f && b === 0x8b ? new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text() : blob.text();
+}
 // Supabase logins are email based: a username maps to a fixed address that never receives mail (email confirmation is
 // off in the project, see supabase/README.md).
 const emailOf = (u) => `${u.toLowerCase()}@players.gridiron27.app`;
@@ -62,8 +74,9 @@ export const listCommunity = (opts = {}) => need().listFiles(state.user, opts);
 export async function uploadCommunity({ title, description = '', kind = 'league', data, tag = null }) {
   const text = typeof data === 'string' ? data : JSON.stringify(data);
   if (!title?.trim()) throw new Error('Give the file a name.');
-  if (text.length > MAX_FILE_MB * 1024 * 1024) throw new Error(`Files are limited to ${MAX_FILE_MB} MB.`);
-  return needUser().uploadFile(state.user, { title: title.trim().slice(0, 60), description: description.trim().slice(0, 300), kind, text, tag });
+  const blob = await packFile(text);
+  if (blob.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`Files are limited to ${MAX_FILE_MB} MB.`);
+  return needUser().uploadFile(state.user, { title: title.trim().slice(0, 60), description: description.trim().slice(0, 300), kind, text, blob, tag });
 }
 export const downloadCommunity = (file) => need().downloadFile(file);
 export const toggleLike = (file) => needUser().toggleLike(state.user, file);
@@ -196,15 +209,15 @@ async function supabaseBackend() {
       for (const x of rows) { x.mine = !!u && x.user_id === u.id; if (x.kind === 'league' && /\/draft-/.test(x.path || '')) x.kind = 'draft'; }
       return rows;
     },
-    async uploadFile(u, { title, description, kind, text, tag }) {
+    async uploadFile(u, { title, description, kind, blob, tag }) {
       const path = `${u.id}/${tag ? `${tag}-` : ''}${Date.now().toString(36)}.json`;
-      ok(await sb.storage.from('community').upload(path, new Blob([text], { type: 'application/json' }), { contentType: 'application/json' }));
-      return ok(await sb.from('community_files').insert({ user_id: u.id, username: u.username, title, description, kind, size: text.length, path }).select().single());
+      ok(await sb.storage.from('community').upload(path, blob, { contentType: 'application/json' }));
+      return ok(await sb.from('community_files').insert({ user_id: u.id, username: u.username, title, description, kind, size: blob.size, path }).select().single());
     },
     async downloadFile(file) {
       const blob = ok(await sb.storage.from('community').download(file.path));
       sb.rpc('count_download', { fid: file.id }).then(() => {}, () => {}); // best effort
-      return blob.text();
+      return unpackFile(blob);
     },
     async toggleLike(u, file) {
       if (file.liked) ok(await sb.from('community_likes').delete().eq('file_id', file.id).eq('user_id', u.id));

@@ -261,3 +261,10 @@ First step after you approve: copy this plan to `docs/plan-2026-12-23-contact.md
 2. A diving tackler who misses lies flat for a beat, then gets up.
 3. Sideline look: team-colored box, bench, yard markers, down pole.
 Nothing else from that game: no play-calling, passing or rules ideas.
+
+## Added Dec 23 by the owner, in this order
+1. Celebrations: "awful". New ones made by us, many and all different; a spike must look like a spike; team ones (bowling ball and other fun
+   ones you don't see coming); sacks and interceptions get their own.
+2. Nobody goes down without contact (dives fixed Dec 23; keep checking on film).
+3. Routes: sharp cuts at the break. Coverage: defenders do the job the play art shows.
+4. Animation in general: keep studying physics-animation work and closing the gap.

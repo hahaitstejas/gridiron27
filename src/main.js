@@ -1950,7 +1950,7 @@ function frameBody(now) {
     }
     // Coordinator cut (Dec 2026, the owner's reference): now and then at the play call, a sideline close-up of the offense's or the
     // defense's coordinator with his play sheet up and a name card (hud.coordCard). Never hurried, sped-up, practice or watched games.
-    if (session.state === 'playcall' && coordLast !== 'playcall' && !session.fast && !session.practice && !session.watching && speed <= 1.5
+    if (session.state === 'playcall' && session.humanTeam !== null && /* a CPU call lasts one frame */ coordLast !== 'playcall' && !session.fast && !session.practice && !session.watching && speed <= 1.5
       && m.phase === 'scrimmage' && !((m.quarter === 2 || m.quarter >= 4) && m.clock < 120) && !(renderer.boardT > 0)) {
       coordN++;
       if (coordN % 5 === 2) {
@@ -1973,9 +1973,9 @@ function frameBody(now) {
     }
     // N3 / N4: 3rd down in a big moment (Q4 within a score, or the red zone): once the line is set, ~1.4 s on the QB's face, then
     // (alternating) the defense's signal caller. Camera only: the play clock, the line-up window and the snap carry on.
-    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && faceFor !== sim && session.presnapT > 0.5
+    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && faceFor !== session.plays && session.presnapT > 0.5
       && cutsOk() && !session.twoPlayer && !(renderer.boardT > 0) && !session.practice && !artView) {
-      faceFor = sim;
+      faceFor = session.plays;
       const big = (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) || m.yardLine >= 80;
       if (big) {
         const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), mlb = sim.players.find((p) => p.slot === 'MLB' && p.team === sim.defIdx);
@@ -1983,8 +1983,8 @@ function frameBody(now) {
       }
     }
     // X3: third down, a beat after the line sets: that offense's third-down record today (and RED ZONE inside the 20) over its end of the bug.
-    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== sim && session.presnapT > 0.5 && gfxOk()) {
-      thirdFor = sim;
+    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== session.plays && session.presnapT > 0.5 && gfxOk()) {
+      thirdFor = session.plays;
       const T = m.stats?.team?.[m.possession];
       if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${Math.max(1, Math.round(m.toGo))}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }

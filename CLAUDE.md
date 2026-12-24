@@ -120,6 +120,10 @@ Designed QB runs and hitches (Dec 24): defenders read a kept ball 1.4x later (`h
 backers first flow with the fake: draws 2.7 -> 3.4 yds, boots 1.6 -> 2.6 (still low). qb.js `onTime`: a short hitch / stop is thrown half a second before he sits (all-hitch plays were sacked
 up to 75%); deep curls thrown that way got picked, so they aren't.
 
+Camera cuts (Dec 24, the owner: never swings; tests/cameraCut.test.js): camera.js cuts whenever the wanted view is 60+ deg away (close-ups 30) or 18+ yds off, and after every cut-away
+(`renderer._cutBack`): easing used to fly over the players looking straight down at a change of possession, a kick return or after a touchdown. This replaces the older notes about the
+camera swinging / easing back. The official waits beside the scorer during his close-up. Third-down face shots come once a play, coordinator shots only in games with a human.
+
 ### Scoring and human throws (Dec 24; tests/humanThrow.test.js)
 Games had crept to 30 points: runs were never stuffed. Now backers step up on a run until the handoff (defense.js `runKey`), each run block has a better or worse
 first step (`e.rep`, blocking.js, sd 10; +15 for the defense inside the 4), 4th-down margin 0.25 -> 0.7, Pro blitz rate 0.2 -> 0.27, linemen tire less, punts go ~3.5

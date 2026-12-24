@@ -487,10 +487,10 @@ export class Presentation {
       const d = this.disp[sp.idx];
       if (d) {
         // From the game camera's side of him (in front of him and toward the viewer), whichever way he's walking.
-        // In front of him (the way he's facing / walking), easing as he turns, so it's his face and number, not his back.
+        // In front of him (the way he's facing / walking), so it's his face and number, not his back.
         sp.camAt ||= { x: d.x, z: d.z, facing: d.facing };
         sp.camAt.x += (d.x - sp.camAt.x) * 0.08; sp.camAt.z += (d.z - sp.camAt.z) * 0.08; // drift with him as he walks
-        sp.camAt.facing = turn(sp.camAt.facing, d.facing, 0.04);
+        if (Math.cos(d.facing - sp.camAt.facing) < 0.17) sp.camAt.facing = d.facing; // he turned his side to us: cut to his front (the camera never swings round him)
         return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing, t: sp.t, close: 0.75 };
       }
     }

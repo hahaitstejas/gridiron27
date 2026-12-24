@@ -1132,7 +1132,7 @@ export class GameRenderer {
         cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);
         cam.lookAt(sx * st.boardX, st.boardY - 2, 0);
       }
-      this.rig.pos.copy(cam.position); // the game camera eases back from here
+      this._cutBack = true; // back to the game camera with a cut, never a slide across the field
       this.draw(cam);
       return;
     }
@@ -1144,12 +1144,13 @@ export class GameRenderer {
       this.rig.setFov(36);
       cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 5.2 - mv.k * 1.1);
       cam.lookAt(mv.x, 0.3 + mv.up * 0.75, mv.z - 0.7);
-      this.rig.pos.copy(cam.position);
+      this._cutBack = true;
       this.draw(cam);
       return;
     }
     const shot = this.presentation.celebration();
-    this.rig.update(dt, focus, dir, phase, snap, { shot });
+    this.rig.update(dt, focus, dir, phase, snap || this._cutBack, { shot });
+    this._cutBack = false;
     // Live camera low behind a pile (after the whistle, carry / kick shots): a man walking past the lens filled the frame with
     // his helmet. Rise over anyone within 1.7 yd of it, like the replay orbit (not in the scorer close-up, which is meant to be tight).
     const cam = this.rig.camera;

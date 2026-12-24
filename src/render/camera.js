@@ -122,10 +122,10 @@ export class CameraRig {
         }
         if (phase === 'kickcam' && focus.kc) {
           // Kickoffs / punts (Dec 2026, E4 / E5): high behind the kicking team, rising as the ball goes up and following its flight;
-          // when a returner has it live the camera drops and swings (eased ~0.8 s) behind him, facing upfield like the carry shot.
+          // when a returner has it live it cuts low behind him, facing upfield like the carry shot.
           const kc = focus.kc, kd = kc.kd;
-          this._kr = Math.max(0, Math.min(1, (this._kr || 0) + (kc.run ? dt : -dt) * 2.2)); // ~0.45 s to the returner once the ball is away
-          const e = this._kr * this._kr * (3 - 2 * this._kr), z0 = this.zoom;
+          this._kr = kc.run || this._kr ? 1 : 0; // a cut (Dec 24): the two shots face each other, easing between them flipped over the top
+          const e = this._kr, z0 = this.zoom;
           // A: behind the kicker
           const ay = Math.min(1, (focus.y || 0) / 25);
           const aBack = (kc.punt && !kc.launched ? 16 : 22 + 12 * ay) * z0, aUp = (kc.punt && !kc.launched ? (kc.px != null ? 7 : 9) : 12 + 12 * ay) * z0;
@@ -201,9 +201,11 @@ export class CameraRig {
         l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
       }
     }
-    // A close-up (or the way back from one) seen from another side is a clean cut: easing there flew over the man's head and spun the picture.
+    // The camera never swings (the owner): a shot from another side (a close-up, a change of possession, a kick return) is a clean cut. Easing
+    // there flew over the players looking straight down and spun the picture. Close-ups cut from 30 degrees on, everything else from 60, and
+    // so does a new spot more than 18 yards off (a ball in flight never gets that far ahead of the picture).
     const ax = this.look.x - this.pos.x, az = this.look.z - this.pos.z, bx = l.x - p.x, bz = l.z - p.z;
-    const turned = !!shot !== !!this._wasShot && ax * bx + az * bz < 0.5 * Math.hypot(ax, az) * Math.hypot(bx, bz);
+    const turned = ax * bx + az * bz < (!!shot !== !!this._wasShot ? 0.87 : 0.5) * Math.hypot(ax, az) * Math.hypot(bx, bz) || Math.hypot(l.x - this.look.x, l.z - this.look.z) > 18;
     this._wasShot = !!shot;
     if (snap || turned) {
       this.pos.copy(p);

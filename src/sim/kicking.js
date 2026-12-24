@@ -263,7 +263,7 @@ function fairCatchInterference(sim) {
   for (const d of sim.players) {
     if (d.team !== sim.offIdx || d.state !== 'active' || Math.hypot(d.x - ret.x, d.z - ret.z) > 1) continue;
     k.fcChecked = true;
-    if (sim.rng.next() < 0.1 * foulRate(sim)) addFoul(sim, 'fc_interference', d.team, d, { spotX: ret.x });
+    if (sim.rng.next() < 0.1 * foulRate(sim)) addFoul(sim, 'fc_interference', d.team, d, { spotX: ret.x, spotZ: ret.z });
     return;
   }
 }

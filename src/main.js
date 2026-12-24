@@ -1598,7 +1598,7 @@ function frameBody(now) {
     // Play-call screen.
     const p1 = session.p1Team ?? 0; // 2 players: the game team player 1 has (0 home, 1 away)
     // The huddle forms first, then the play-call screen opens (A opens it at once; Y no-huddle, B spike and View timeout work meanwhile).
-    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t));
+    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t, renderer.boardT > 0));
     if (gathering) {
       const g = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : f;
       if (f.pressed.A || (two && input2.frame.pressed.A)) huddleSkip = session.sim;
@@ -1999,7 +1999,7 @@ function frameBody(now) {
     if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== session.plays && session.presnapT > 0.5 && gfxOk()) {
       thirdFor = session.plays;
       const T = m.stats?.team?.[m.possession];
-      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${Math.max(1, Math.round(m.toGo))}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
+      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoShown}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }
     if (renderer.boardKind === 'face' && renderer.boardT > 0 && !(sim && sim.state === 'presnap' && session.state === 'presnap')) renderer.boardT = 0; // the snap, or the play call, comes first
     if (renderer.boardKind === 'coach' && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }

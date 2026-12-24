@@ -1250,13 +1250,13 @@ export class PlayerRenderer {
       let tw = ZERO;
       if (g.towel) {
         const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0)), dtn = Math.atan2(Math.sin(p.facing - (p.pfacing ?? p.facing)), Math.cos(p.facing - (p.pfacing ?? p.facing)));
-        tw = cl(hips).multiply(trans(-0.13 * wide, 0.04, 0.172 * wide)).multiply(rotY(-0.55)).multiply(rotZ(-0.12 + Math.max(-0.7, Math.min(0.7, dtn * 6)) + Math.sin(time * 11 + i) * spd * 0.012))
+        tw = cl(hips).multiply(trans(-0.12 * wide, 0.13, 0.172 * wide)).multiply(rotY(-0.55)).multiply(rotZ(-0.12 + Math.max(-0.7, Math.min(0.7, dtn * 6)) + Math.sin(time * 11 + i) * spd * 0.012))
           .multiply(rotX(0.08 - spd * 0.05 + Math.sin(time * 9 + i * 2) * spd * 0.02)).multiply(scaleM(0.85, 1.05, 1)); // on the front of the hip, not across the fly
       }
       // Hand towel hanging from the back of the belt (plan U7): about a third of the linemen; sways a little with speed.
       else if ((p.look?.backTowel ?? (['T', 'G', 'C', 'DT', 'DE'].includes(p.pos) && ((p.id * 2654435761) >>> 0) % 100 < 35))) {
         const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0));
-        tw = cl(hips).multiply(trans(0.07 * wide, 0.03, -0.2 * wide)).multiply(rotX(-0.12 - spd * 0.04 + Math.sin(time * 9 + i) * spd * 0.01)).multiply(rotY(Math.PI)).multiply(scaleM(1.0, 1.3, 1));
+        tw = cl(hips).multiply(trans(0.07 * wide, 0.15, -(0.108 + 0.035 * (p.bulk ?? 0.5)) * wide)).multiply(rotX(0.07 + spd * 0.04 + Math.sin(time * 9 + i) * spd * 0.01)).multiply(rotY(Math.PI)).multiply(scaleM(1.0, 1.3, 1));
       }
       P.towel.setMatrixAt(i, tw); P.sheet.setMatrixAt(i, ZERO);
       // Decals on both sides (the left one mirrored through x), a little behind the ear hole.

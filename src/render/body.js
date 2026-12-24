@@ -1032,9 +1032,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         outgoingLight *= 1.0 - min(0.4, uFieldShade * 0.5 * max(smoothstep(shEdge - 0.7, shEdge + 0.7, vAOP.z), shTw * 0.85));
       }
       #include <opaque_fragment>
-      // Sunlit white cloth rolls off under the bloom threshold (1.6): white jerseys used to glow like lamps, close up most of all.
-      float pk = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
-      if (pk > 1.0) gl_FragColor.rgb *= (1.0 + 0.5 * (1.0 - exp((1.0 - pk) * 1.6))) / pk;`);
+      ${NO_GLOW}`);
   };
   return m;
 }
@@ -1144,6 +1142,10 @@ export function buildDecalGeometry(h) {
   return g;
 }
 
+/** Sunlit white cloth and printing roll off under the bloom threshold (1.6): white jerseys used to glow like lamps, close up most of all. */
+const NO_GLOW = `float pk = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+      if (pk > 1.0) gl_FragColor.rgb *= (1.0 + 0.5 * (1.0 - exp((1.0 - pk) * 1.6))) / pk;`;
+
 /**
  * Lettering material: the instance's number (filled in its number color, outlined in the trim color like a twill
  * number) or its name, with soft anti-aliased edges; everything else on the patch is transparent.
@@ -1158,7 +1160,8 @@ export function decalMaterial(envMap, shellK = 0) {
     sh.fragmentShader = `uniform float uNight; uniform sampler2D boneTex; uniform sampler2D numTex; uniform sampler2D numTex2; uniform sampler2D patchTex; uniform sampler2D nameTex; uniform float nameRows;
 flat varying float vInst; flat varying float vRegion; varying vec2 vBody; flat varying float vPart; varying float vBindY; varying vec3 vBindN; varying vec3 vAOP; varying float vBindX; varying float vBindZ;
 vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
-` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+` + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      ${NO_GLOW}`).replace('#include <color_fragment>', `#include <color_fragment>
       vec4 nb = tex(${COL_NUMBER});
       vec3 ncol = tex(${COL_NUMCOL}).rgb, jersey = tex(${COL_COLORS}).rgb, trim = tex(${COL_COLORS} + 3).rgb;
       // The outline: the trim color when it stands out from both the jersey and the number, else a dark edge.

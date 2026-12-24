@@ -95,7 +95,7 @@ function onTime(sim, r, ev) {
   const qb = sim.bySlot(sim.offIdx, 'QB'), px = ev.pred.x - qb.x, pz = ev.pred.z - qb.z, pl = Math.hypot(px, pz) || 1;
   return !sim.players.some((d) => { // a man under the throw drives on it and gets there first: he needs more room than one behind it
     const dx = d.x - ev.pred.x, dz = d.z - ev.pred.z, dd = Math.hypot(dx, dz);
-    return d.team !== r.team && d.state === 'active' && !d.engagement && d.task?.type !== 'rush' && dd < (dx * px + dz * pz < -0.2 * dd * pl ? 6 : 3.6);
+    return d.team !== r.team && d.state === 'active' && !d.engagement && d.task?.type !== 'rush' && dd < (dx * px + dz * pz < -0.2 * dd * pl ? 6 : 4.8);
   });
 }
 

@@ -25,6 +25,18 @@ const LOOSE = { [BONE.chest]: 0.5, [BONE.head]: 0.55, [BONE.shL]: 1.1, [BONE.shR
   [BONE.elL]: 1.2, [BONE.elR]: 1.2, [BONE.kneeL]: 1.2, [BONE.kneeR]: 1.2 };
 const NEAR = 0.45; // yd from his real spot he may come to rest without being pulled
 const REST = [0.35, 0.85]; // s after he's off his feet: the pull of the pose fades out over this
+// How far a thigh swings against the hips (sine): out to the side, across the other leg, straight back. One man in ten used to lie in a split.
+const HIP_OUT = 0.68, HIP_IN = 0.42, HIP_BACK = 0.42, _d0 = new THREE.Vector3(), _d1 = new THREE.Vector3(), _ql = new THREE.Quaternion(), _qh = new THREE.Quaternion();
+/** Bring a thigh's bend q (against the hips) inside those limits, in place; returns how far (rad) it was past them. */
+export function hipLimit(q, left) {
+  const s = left ? 1 : -1, v = _d0.set(0, -1, 0).applyQuaternion(q);
+  const x = Math.max(-HIP_IN, Math.min(HIP_OUT, v.x * s)) * s, z = Math.max(-HIP_BACK, v.z);
+  if (x === v.x && z === v.z && (v.y <= 0 || z > 0)) return 0;
+  _d1.set(x, 0, z); if (_d1.length() > 1) _d1.setLength(1);
+  _d1.y = (v.y > 0 && z > 0.3 ? 1 : -1) * Math.sqrt(Math.max(0, 1 - _d1.x ** 2 - _d1.z ** 2));
+  q.premultiply(_ql.setFromUnitVectors(v, _d1));
+  return v.angleTo(_d1);
+}
 const LIMP = 7; // damping (1/s) of a man at rest
 const HOLD_T = 0.9; // s a tackler's hands stay on the man he brought down
 // Collision groups (membership << 16 | what it hits): turf bit 0, standing men bit 1, then one bit per doll (a doll never hits
@@ -174,7 +186,13 @@ export class Ragdolls {
       if (b > 0) { // the pose's bend against its parent, put on the parent as it really lies
         const pb = d.bodies[PARENT[b]], c = pb.rotation(); pw = pb.angvel();
         if (d.rest) _q.copy(d.rest[b]); else { A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert()); }
-        _q.premultiply(_qi.set(c.x, c.y, c.z, c.w));
+        _qi.set(c.x, c.y, c.z, c.w);
+        if (b === BONE.hipL || b === BONE.hipR) {
+          hipLimit(_q, b === BONE.hipL);
+          const n = body.rotation(), past = hipLimit(_qh.set(n.x, n.y, n.z, n.w).premultiply(_qc.copy(_qi).invert()), b === BONE.hipL);
+          if (past > 0.05) { _qh.premultiply(_qi); _qc.set(n.x, n.y, n.z, n.w).slerp(_qh, Math.min(1, dt * 12)); body.setRotation({ x: _qc.x, y: _qc.y, z: _qc.z, w: _qc.w }, true); }
+        }
+        _q.premultiply(_qi);
       }
       const r = body.rotation();
       _qi.set(r.x, r.y, r.z, r.w).invert().premultiply(_q); // target * current^-1
@@ -206,7 +224,9 @@ export class Ragdolls {
       if (!b) return q;
       A[b].decompose(_p, _q, _s); A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert());
       const ang = _q.angleTo(q), max = LOOSE[b] ?? 9;
-      return ang > max ? _q.clone().slerp(q, max / ang) : q;
+      const e = ang > max ? _q.clone().slerp(q, max / ang) : q;
+      if (b === BONE.hipL || b === BONE.hipR) hipLimit(e, b === BONE.hipL);
+      return e;
     });
   }
 

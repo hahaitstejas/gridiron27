@@ -139,6 +139,7 @@ Whole-book audit (Dec 24; all ~8,600 plays x 16, grouped by play name; tests/run
 receiver screens 0.9 -> ~4 (no linemen to wait for = thrown at 0.6 s; split men on 'block' stalk, one defender each), designed QB runs from the gun 2.0 -> ~4.5 (`late` in setRunner),
 curl plays 2.8 -> ~4 (qb.js `onTime` wants 6 yds from a man under the throw; passing.js `boxedOut`: a man who sits has his body between a defender behind him and the ball).
 Man defenders whose receiver only blocks on a pass play the screen (defense.js `man`: the widest sets the edge, `p.force`; bubble screens 10.4 -> 7).
+qb.js `sat`: once every receiver has sat down the ball comes out (all-hitch plays: sacks 29% -> 6%).
 Jet sweeps read ~0 in `npm run sim` only: it snaps without the motion; playaudit runs it (4.9).
 
 ### Celebrations (Dec 24, the owner: "awful ... make a bunch of different ones"; render/celebrations.js, tests/celebrations.test.js)
@@ -186,7 +187,7 @@ tackleCarrier) 0.33-0.48 s = when a knee or elbow reaches the turf in the drawn 
 ### Lying still (Dec 23, ragdoll.js `drive`)
 `REST` 0.35-0.85 s into a fall the pull of the animated pose fades out; from then on the bends he landed in (`restOf`, clamped to `LOOSE`) are his
 pose, damping rises to `LIMP` and the engine lets him sleep. Before this, muscles fought the turf for the set lying pose and men twitched.
-Joint limits are pulled back at a rate, never in one snap (necks fastest, and also at rest).
+Hips: `hipLimit` (43 deg out, 25 across, 25 back; one man in ten used to lie in a split). Joint limits are pulled back at a rate, never in one snap (necks fastest, and also at rest).
 
 ### Feet (Dec 23)
 The drawn feet are the sim's feet: `stepLen` / `dutyOf` / `STAND` in sim/contact.js are the one source for step length and time on the ground, and

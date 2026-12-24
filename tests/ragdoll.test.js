@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Ragdolls, loadRagdolls, RAG_BONES } from '../src/render/ragdoll.js';
+import { Ragdolls, loadRagdolls, RAG_BONES, hipLimit } from '../src/render/ragdoll.js';
 
 // A pose that jumps in one frame used to throw the whole doll yards into the air.
 describe('physics falls', () => {
@@ -73,4 +73,15 @@ it('a fall never starts with a stretched limb, however fast a foot was moving', 
   const f = d.bodies[BONE.footL].translation(), s = d.bodies[BONE.kneeL], t = s.translation(), q = s.rotation();
   const end = new THREE.Vector3(0, -BIND.shin, 0).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
   expect(Math.hypot(f.x - t.x - end.x, f.y - t.y - end.y, f.z - t.z - end.z)).toBeLessThan(0.1);
+});
+
+it('a thigh never lies out in a split or folded straight back', () => {
+  const T = THREE, down = () => new T.Vector3(0, -1, 0);
+  for (let i = 0; i < 300; i++) {
+    const left = i % 2 === 0, q = new T.Quaternion().setFromEuler(new T.Euler(Math.sin(i) * 3, Math.sin(i * 2.3) * 3, Math.sin(i * 5.1) * 3));
+    hipLimit(q, left); const v = down().applyQuaternion(q), out = v.x * (left ? 1 : -1);
+    expect(Math.abs(q.length() - 1)).toBeLessThan(1e-6); expect(out).toBeLessThan(0.69); expect(out).toBeGreaterThan(-0.43); expect(v.z).toBeGreaterThan(-0.43);
+    expect(hipLimit(q, left)).toBeLessThan(0.01); // already inside: left alone
+  }
+  expect(hipLimit(new T.Quaternion(), true)).toBe(0);
 });

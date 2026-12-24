@@ -15,7 +15,7 @@ Desktop Chrome, Edge or Safari.
 
 ## Why play it
 
-The playbook has about 8,700 offense plays and 1,500 defense plays, and you can add your own. Tackled players fall with
+The playbook has about 8,700 offense plays and 1,400 defense plays, and you can add your own. Tackled players fall with
 real physics, runners fight through wraps and piles get pushed.
 
 You can run a whole franchise, with the draft, trades and the salary cap, or follow one player's career. Friends can play
@@ -56,7 +56,7 @@ Settings → Controls (every control, by situation).
 
 ## Modes
 
-- Playbook: about 8,700 offense plays in 420 formations and 1,500 defense plays, plus your own.
+- Playbook: about 8,700 offense plays in 420 formations and 1,400 defense plays, plus your own.
 - Quick Play: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
   **This Week's Games** sets up a game from your league's real schedule.
 - Franchise: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**

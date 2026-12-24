@@ -117,9 +117,11 @@ export function finishResigning(f, teams) {
       const star = expiring(t).filter((p) => p.ovr >= 84 && p.age <= 30 && !p.career && p.tagged !== f.year - 1).sort((a, b) => b.ovr - a.ovr)[0];
       if (star && pay + tagSalary(teams, star) <= capOf(f) * 0.97 && rng.chance(0.7)) { star.salary = tagSalary(teams, star); star.years = 1; star.tagged = f.year; pay += star.salary; kept++; }
     }
-    for (const p of expiring(t).sort((a, b) => b.ovr - a.ovr)) {
+    const list = f.online?.keep?.[ti] || [];
+    for (const p of expiring(t).sort((a, b) => list.includes(b.id) - list.includes(a.id) || b.ovr - a.ovr)) {
       const ask = askingSalary(p);
-      const keep = ti !== managed(f) && p.ovr >= 66 && p.age < 33 && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75);
+      const wanted = list.includes(p.id); // a friend's keep list (online leagues): first while the money lasts
+      const keep = wanted ? pay + ask <= capOf(f) * 0.99 : ti !== managed(f) && p.ovr >= 66 && p.age < 33 && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75);
       if (keep) { p.years = contractYears(p); p.salary = ask; pay += ask; kept++; }
       else { releasePlayer(t, p.id); delete p.pinned; p.prevTeam = ti; pool.push(p); }
     }

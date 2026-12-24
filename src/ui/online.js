@@ -5,7 +5,7 @@ import { el } from './nav.js';
 import { ICONS } from './screens.js';
 import { ask, confirmBox, notice, choose } from './dialog.js';
 import {
-  onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
+  newRecoveryCode, resetPassword, onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
   listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB, sendFeedback,
   submitScore, topScores, listFriends, addFriend, acceptFriend, removeFriend, listChallenges, sendChallenge, answerChallenge, watchSocial, touchSeen,
 } from '../online/backend.js';
@@ -20,6 +20,7 @@ import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
 import { bookJSON, isLeagueBook, importLeagueBook } from '../data/leagueBook.js';
 import { LEAGUE, leagueInfoJSON, setLeagueInfo } from '../data/leagueInfo.js';
+import { overall } from '../data/positions.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
 import { listSaves, writeSave, pickFile } from '../data/storage.js';
 
@@ -41,6 +42,26 @@ export function notFull(data) {
     if (!t.depth || Object.keys(t.depth).length < 10) return `${name} has no depth chart`;
   }
   return '';
+}
+
+/** The preview list of a shared file: [label, value] rows. Pure (tests/preview.test.js). */
+export function previewRows(kind, raw) {
+  const ovr = (p) => Math.round(p.ovr ?? overall({ ...p, ratings: p.ratings || {} })), who = (p, at = '') => [`${p.pos}  ${p.first} ${p.last}${at}`, `${ovr(p)}`];
+  const best = (list, n) => [...list].sort((a, b) => ovr(b) - ovr(a)).slice(0, n);
+  if (kind === 'playbook') {
+    const named = [...(raw.plays || []), ...(raw.defs || [])].map((p) => [p.name || p.id || 'A play', p.formation || '']);
+    return [['Plays', `${raw.plays?.length || 0}`], ['Routes', `${raw.routes?.length || 0}`], ['Defenses', `${raw.defs?.length || 0}`], ...named.slice(0, 40)];
+  }
+  if (kind === 'look') { raw = raw.look || {}; return [['Look of', `${raw.city || ''} ${raw.name || raw.abbr || ''}`.trim() || 'a team'], ['Colors', Object.values(raw.colors || {}).filter((c) => typeof c === 'string').join('  ')],
+    ['Uniforms', Object.keys(raw.uniforms || {}).join(', ') || 'the defaults'], ['Own logo picture', raw.logo?.dataUrl || raw.logo?.image ? 'yes' : 'no'], ['Stadium', raw.stadium ? 'yes' : 'no']]; }
+  if (kind === 'draft') return [['Prospects', `${raw.players?.length || 0}`], ...best(raw.players || [], 25).map((p) => who(p, `, ${p.age}`))];
+  const bad = notFull(raw);
+  if (bad) return [['Not a full league', bad]];
+  const all = raw.teams.flatMap((t) => t.roster.map((p) => ({ p, t }))), top = all.filter(({ p }) => !['K', 'P', 'LS'].includes(p.pos)).sort((a, b) => ovr(b.p) - ovr(a.p)).slice(0, 12);
+  const team = (t) => best(t.roster, 22).reduce((s, p) => s + ovr(p), 0) / 22;
+  return [['Teams', `${raw.teams.length}`], ['Players', all.length.toLocaleString('en-US')], ['Own logos', `${raw.teams.filter((t) => t.logo?.dataUrl || t.logo?.image).length} teams`],
+    ['Player photos', `${all.filter(({ p }) => p.face).length}`], ['— Best players —', ''], ...top.map(({ p, t }) => who(p, `, ${t.abbr}`)),
+    ['— Teams (their best 22) —', ''], ...[...raw.teams].sort((a, b) => team(b) - team(a)).map((t) => [`${t.city} ${t.name}`, team(t).toFixed(1)])];
 }
 
 // Leaderboards (UPDATE 6.0): every skills drill (its score) and scenario (only wins count: 1000 + 10 x the margin + time left).
@@ -148,6 +169,7 @@ export class OnlineUI {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
         this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = SORTS.length - 1; this.community(); }),
+        this.tile('Recovery Code', 'A new code that lets you back in if you forget your password', 'clock', async () => { await this.showRecovery(); this.account(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
           await signOut(); this.hub(5);
@@ -173,7 +195,7 @@ export class OnlineUI {
       busy(S, create ? 'Creating your account…' : 'Signing in…');
       try {
         await (create ? signUp : signIn)(form.username, form.password);
-        if (create) await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' });
+        if (create) { await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' }); await this.showRecovery(true); }
         if (then) then(); else this.hub(5);
       } catch (e) { await notice(e.message, { title: create ? "Couldn't create the account" : "Couldn't sign in" }); this.account(then); }
     };
@@ -183,11 +205,25 @@ export class OnlineUI {
     ];
     const signInBtn = Object.assign(el('div.start-btn', { text: 'Sign In' }), { activate: () => go(false) });
     const createBtn = Object.assign(el('div.start-btn', { text: 'Create Account' }), { activate: () => go(true) });
+    const forgotBtn = Object.assign(el('div.start-btn.secondary', { text: 'Forgot Password' }), { activate: async () => {
+      const name = await ask('Username', form.username, { max: 20 }); if (!name?.trim()) return;
+      const code = await ask('Your recovery code (from when you made the account)', '', { max: 40 }); if (!code?.trim()) return;
+      const pw = await ask('New password (6+ characters)', '', { secret: true, max: 64 }); if (!pw) return;
+      busy(S, 'Setting your new password…');
+      try { await resetPassword(name.trim(), code, pw); await notice('Your new password works now. That code is used up, so here comes a new one.', { title: 'Welcome back' }); await this.showRecovery(true); if (then) then(); else this.hub(5); }
+      catch (e) { await notice(e.message, { title: "Couldn't reset the password" }); this.account(then); }
+    } });
     S.frame('setup-screen', el('h1', { text: 'Account' }),
       el('div.league-status', { text: 'Optional. An account keeps your saves in the cloud and lets you share files with the community. Playing offline never needs one.' }),
-      el('div.setup-opts', {}, ...rows, signInBtn, createBtn),
+      el('div.setup-opts', {}, ...rows, signInBtn, createBtn, forgotBtn),
       el('div.setup-help', { html: '<b class="btn A">A</b> edit / select &nbsp; <b class="btn B">B</b> back' }));
-    S.nav.set([...rows, signInBtn, createBtn], { columns: 1, onBack: back });
+    S.nav.set([...rows, signInBtn, createBtn, forgotBtn], { columns: 1, onBack: back });
+  }
+
+  /** Show a fresh recovery code. `quiet`: say nothing when the project doesn't have them yet (supabase/security.sql). */
+  async showRecovery(quiet = false) {
+    try { await notice('Write this down or take a picture: it is the only way back in if you forget your password. It is shown once.', { title: 'Your recovery code', code: await newRecoveryCode() }); }
+    catch (e) { if (!quiet) await notice(e.message, { title: 'Recovery code' }); }
   }
 
   // ---------- cloud saves ----------
@@ -512,12 +548,31 @@ export class OnlineUI {
     });
   }
 
+  /** A file's text; the one just previewed isn't downloaded again. */
+  async fetchFile(f) {
+    if (this._got?.id !== f.id) this._got = { id: f.id, text: await downloadCommunity(f) };
+    return this._got.text;
+  }
+
+  /** What's inside, before it touches anything of yours. */
+  async preview(f, back) {
+    const S = this.screens;
+    busy(S, 'Opening a preview…');
+    let rows;
+    try { rows = previewRows(f.kind, clean(JSON.parse(await this.fetchFile(f)))); } catch (e) { await notice(`It can't be read (${e.message}).`, { title: 'Preview' }); back(); return; }
+    const els = rows.map(([a, b]) => el('div.ol-row', {}, el('span', { text: a }), el('b', { text: b })));
+    for (const r of els) r.activate = back;
+    S.frame('mono-screen rx-screen ol-screen', el('h1', { text: `Preview · ${f.title}` }), el('div.ol-list', {}, els),
+      el('div.mm2-bar', { html: '<span>▲▼ SCROLL</span><span><b class="btn B">B</b> BACK</span>' }));
+    S.nav.set(els, { columns: 1, onBack: back });
+  }
+
   /** Download a playbook / team look / draft class and use it. */
   async usePack(f) {
     if (f.kind === 'draft') {
       busy(this.screens, 'Downloading…');
       try {
-        const raw = clean(JSON.parse(await downloadCommunity(f)));
+        const raw = clean(JSON.parse(await this.fetchFile(f)));
         const why = badDraftPack(raw);
         if (why) throw new Error(`This isn't a usable draft class (${why}).`);
         raw.name = f.title;
@@ -533,7 +588,7 @@ export class OnlineUI {
     if (!await confirmBox(ask1, { yes: f.kind === 'playbook' ? 'Add Plays' : 'Apply Look' })) return;
     busy(this.screens, 'Downloading…');
     try {
-      const raw = clean(JSON.parse(await downloadCommunity(f)));
+      const raw = clean(JSON.parse(await this.fetchFile(f)));
       if (f.kind === 'playbook') {
         const n = applyPlaybookPack(raw);
         await notice(n ? `Added ${n} new plays / routes / defenses. Find them in the "My Plays" tab when you call a play.` : 'You already had everything in it.', { title: 'Playbook added' });
@@ -553,12 +608,13 @@ export class OnlineUI {
     const u = currentUser();
     const pack = f.kind === 'playbook' || f.kind === 'look' || f.kind === 'draft';
     const items = [
+      ['Preview', () => this.preview(f, back), 'See what is inside first'],
       pack && [f.kind === 'playbook' ? 'Add to My Playbook' : f.kind === 'draft' ? 'Save to My Draft Classes' : 'Use on My Team', async () => { await this.usePack(f); back(); }],
       !pack && ['Download & Play', async () => {
         if (!await confirmBox(`Download "${f.title}" by ${f.username} and load it? It becomes a new save; your current league stays in its own save.`, { yes: 'Download' })) return;
         busy(S, 'Downloading…');
         try {
-          const text = await downloadCommunity(f);
+          const text = await this.fetchFile(f);
           const raw = clean(JSON.parse(text));
           const bad = notFull(raw);
           if (bad) throw new Error(`This isn't a full league file (${bad}).`);

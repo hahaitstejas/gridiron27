@@ -2,10 +2,15 @@
 // the league is an ordinary franchise (`f`) with `userTeam = -1` and `f.online = { humans: [team indexes] }`. Games
 // between two human teams ("friend games") are played online and their results posted; every other game is quick-simmed
 // when the owner advances the week. Human teams keep the depth charts their players set (`applyMoves`); everything else
-// about them (signings, trades, the offseason) runs like a CPU team for now. The network side is ui/onlineLeague.js.
+// their front office moves (`office`: sign, release, extend, a keep list); the rest of the offseason runs like a CPU team. The network side is ui/onlineLeague.js.
 import { createFranchise, currentGames, recordGame, simGame, advance, startNextSeason } from './franchise.js';
 import { progressPlayers, finishResigning, cpuFreeAgency, makeDraft, finishDraft, cpuCutDowns } from './offseason.js';
 import { placeInDepth } from '../data/depthChart.js';
+import { releasePlayer } from '../data/rosterOps.js';
+import { signInSeason, addFreeAgent } from './freeAgents.js';
+import { chargeRelease } from './contracts.js';
+import { canExtend, offerExtension, openingDemand } from './negotiation.js';
+import { standings } from './season.js';
 
 export const ONLINE_LEAGUE_VERSION = 1;
 
@@ -44,11 +49,52 @@ export function weekLabel(f) {
   return `${f.year} · Season over`;
 }
 
+/** Which week a front-office list belongs to: last week's never runs again. */
+export const weekStamp = (f) => `${f.year}-${f.phase}-${f.week}`;
+export const MAX_OFFICE = 12;
+
+/** One take-it-or-leave-it offer: 5% over his ask (there is no back and forth in an online league). */
+export const extendTerms = (p) => { const o = openingDemand(p); return { ...o, salary: Math.round(o.salary * 21) / 20 }; };
+
+/**
+ * One front-office move on a team: { do: 'sign', id, drop } | { do: 'release', id } | { do: 'extend', id }. Checked by the same rules as a franchise
+ * you run alone (cap, roster size, the player still there), so a stale or made-up move just fails. Returns { ok, reason }.
+ */
+export function officeMove(f, teams, ti, a) {
+  const t = teams[ti], p = t.roster.find((q) => q.id === a.id);
+  if (f.phase === 'offseason') return { ok: false, reason: 'Wait for the season.' };
+  if (a.do === 'sign') { const r = signInSeason(f, t, a.id, a.drop ?? null); return r.ok ? r : { ok: false, reason: r.reason === 'roster-full' ? 'Your roster is full: pick someone to release.' : r.reason }; }
+  if (!p) return { ok: false, reason: 'He is not on your team.' };
+  if (a.do === 'release') {
+    if (t.roster.length <= 46) return { ok: false, reason: 'You need at least 46 players.' };
+    chargeRelease(f, t, p); releasePlayer(t, p.id); addFreeAgent(f, p);
+    return { ok: true, player: p };
+  }
+  if (a.do === 'extend') {
+    if (!canExtend(f, p)) return { ok: false, reason: 'Only players in the last year of a deal can be extended.' };
+    return offerExtension(f, teams, t, p, extendTerms(p)).result === 'accept' ? { ok: true, player: p } : { ok: false, reason: `${p.last} wants to test the market.` };
+  }
+  return { ok: false, reason: 'Unknown move.' };
+}
+
+/** Everybody's front office for this week, the worst record first (so he gets first pick of the free agents). */
+function applyOffice(f, teams, moves) {
+  const row = standings(teams, f.schedule);
+  const pct = (ti) => { const r = row[ti]; return (r.w || 0) / Math.max(1, (r.w || 0) + (r.l || 0) + (r.t || 0)); };
+  const mine = Object.entries(moves).map(([ti, m]) => [+ti, m?.office]).filter(([ti, o]) => o && teams[ti] && isHuman(f, ti)).sort((a, b) => pct(a[0]) - pct(b[0]) || a[0] - b[0]);
+  for (const [ti, o] of mine) {
+    if (Array.isArray(o.keep) && o.year === f.year) (f.online.keep ||= {})[ti] = o.keep.slice(0, 60);
+    if (o.stamp !== weekStamp(f) || !Array.isArray(o.list)) continue;
+    for (const a of o.list.slice(0, MAX_OFFICE)) officeMove(f, teams, ti, a);
+  }
+}
+
 /**
  * Members' moves on their own teams, applied before games are played or simmed: { [team]: { depth: { slot: [ids] } } }.
  * Unknown ids (released, traded) are dropped; a slot that ends up empty keeps the team's own order.
  */
 export function applyMoves(f, teams, moves = {}) {
+  applyOffice(f, teams, moves);
   for (const [ti, m] of Object.entries(moves)) {
     const t = teams[+ti];
     if (!t || !isHuman(f, +ti) || !m?.depth) continue;
@@ -90,6 +136,7 @@ export function autoOffseason(f, teams) {
   progressPlayers(f, teams);
   finishResigning(f, teams);
   cpuFreeAgency(f, teams);
+  delete f.online?.keep; // used up
   makeDraft(f, teams);
   finishDraft(f, teams);
   cpuCutDowns(f, teams);

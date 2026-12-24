@@ -60,6 +60,14 @@ export async function signUp(username, password) {
   return state.user;
 }
 export async function signIn(username, password) { setUser(await need().signIn(username, password)); return state.user; }
+/** A new recovery code for the signed-in player (the old one stops working). Shown once: only its hash is kept. */
+export const newRecoveryCode = () => needUser().newRecoveryCode(state.user);
+/** Forgot the password: the code sets a new one and signs in. */
+export async function resetPassword(username, code, password) {
+  if ((password || '').length < 6) throw new Error('Passwords need at least 6 characters.');
+  if (!await need().resetPassword(username, code, password)) throw new Error('That username and recovery code don\'t match.');
+  return signIn(username, password);
+}
 export async function signOut() { await state.backend?.signOut(); setUser(null); }
 
 // ---- cloud saves (league / franchise save slots) ----
@@ -152,6 +160,8 @@ async function supabaseBackend() {
   const { createClient } = await import('@supabase/supabase-js');
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: 'g27.auth', autoRefreshToken: true } });
   const ok = (r) => { if (r.error) throw new Error(r.error.message); return r.data; };
+  const missing = (r) => r.error?.code === 'PGRST202' || /could not find the function/i.test(r.error?.message || ''); // that .sql file hasn't been run yet
+  const rpc = (r) => { if (missing(r)) throw new Error('Recovery codes are not switched on for this server yet.'); return ok(r); };
   const profile = async (uid) => ok(await sb.from('profiles').select('id, username').eq('id', uid).single());
   let retrack = null; // re-send this player's presence (setPlaying)
   return {
@@ -173,6 +183,9 @@ async function supabaseBackend() {
       return profile(r.data.user.id);
     },
     async signOut() { await sb.auth.signOut(); },
+    // supabase/security.sql
+    async newRecoveryCode() { return rpc(await sb.rpc('new_recovery_code')); },
+    async resetPassword(username, code, password) { return rpc(await sb.rpc('reset_password', { name: username, code, new_password: password })); },
 
     async listSaves(u) {
       return ok(await sb.from('cloud_saves').select('slot, name, size, updated_at').eq('user_id', u.id).order('updated_at', { ascending: false }));
@@ -342,12 +355,14 @@ async function supabaseBackend() {
       return v;
     },
     async postLeagueResult(u, league, key, result) {
+      const p = await sb.rpc('post_league_result', { lid: league.id, k: key, r: result }); // the server compares both computers' scores
+      if (!missing(p)) return ok(p);
       const r = await sb.from('league_results').insert({ league_id: league.id, game_key: key, result, reported_by: u.id });
       if (r.error && !/duplicate|unique/i.test(r.error.message)) throw new Error(r.error.message); // the other side posted it first: same result
     },
     async leagueResults(u, league) {
-      const rows = ok(await sb.from('league_results').select('game_key, result').eq('league_id', league.id));
-      return Object.fromEntries(rows.map((r) => [r.game_key, r.result]));
+      const rows = ok(await sb.from('league_results').select('*').eq('league_id', league.id));
+      return Object.fromEntries(rows.filter((r) => !r.disputed).map((r) => [r.game_key, r.result]));
     },
     async clearLeagueResults(u, league, keys) { if (keys.length) ok(await sb.from('league_results').delete().eq('league_id', league.id).in('game_key', keys)); },
     async saveLeagueMove(u, league, kind, data) {
@@ -393,6 +408,12 @@ function mockBackend() {
       return pub(u);
     },
     async signOut() { db.session = null; save(); },
+    async newRecoveryCode(u) { const x = db.users.find((y) => y.id === u.id); x.code = `CODE-${db.nextId++}`; save(); return x.code; },
+    async resetPassword(username, code, password) {
+      const x = db.users.find((y) => y.username.toLowerCase() === username.toLowerCase());
+      if (!x?.code || x.code !== code.trim().toUpperCase()) return false;
+      x.password = password; delete x.code; save(); return true;
+    },
     async listSaves(u) {
       return Object.values(db.saves[u.id] || {}).map(({ slot, name, size, updated_at }) => ({ slot, name, size, updated_at })).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
     },
@@ -533,9 +554,15 @@ function mockBackend() {
     },
     async postLeagueResult(u, league, key, result) {
       const r = (db.leagueResults ||= []);
-      if (!r.some((x) => x.league_id === league.id && x.game_key === key)) { r.push({ league_id: league.id, game_key: key, result, reported_by: u.id }); save(); }
+      const old = r.find((x) => x.league_id === league.id && x.game_key === key);
+      const same = old && !old.disputed && old.reported_by !== u.id && String(old.result.score) === String(result.score);
+      if (!old) r.push({ league_id: league.id, game_key: key, result, reported_by: u.id });
+      else if (old.disputed) Object.assign(old, { result, reported_by: u.id, disputed: false });
+      else if (old.reported_by !== u.id && !same) old.disputed = true;
+      save();
+      return !old || !old.disputed ? (same ? 'confirmed' : 'posted') : 'disputed';
     },
-    async leagueResults(u, league) { return Object.fromEntries((db.leagueResults || []).filter((x) => x.league_id === league.id).map((x) => [x.game_key, x.result])); },
+    async leagueResults(u, league) { return Object.fromEntries((db.leagueResults || []).filter((x) => x.league_id === league.id && !x.disputed).map((x) => [x.game_key, x.result])); },
     async clearLeagueResults(u, league, keys) { db.leagueResults = (db.leagueResults || []).filter((x) => !(x.league_id === league.id && keys.includes(x.game_key))); save(); },
     async saveLeagueMove(u, league, kind, data) {
       const r = (db.leagueMoves ||= []);

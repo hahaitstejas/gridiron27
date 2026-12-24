@@ -5,7 +5,7 @@
 import { tradeValue, fits } from './contracts.js';
 import { tradePlayer } from '../data/rosterOps.js';
 import { standings, rank } from './season.js';
-import { managed, protectedCareer } from './manager.js';
+import { managed, protectedCareer, friendRuns } from './manager.js';
 
 export const ROUNDS = 7;
 const ROUND_VALUE = [10, 4.6, 2.4, 1.4, 0.9, 0.55, 0.35];
@@ -218,7 +218,7 @@ export function cpuPickTrade(f, teams, rng) {
   if (!rng.chance(0.4)) return null;
   const rows = rank(standings(teams, f.schedule));
   const buyer = rows[rng.int(0, 7)].team, seller = rows[rows.length - 1 - rng.int(0, 7)].team;
-  if (buyer === managed(f) || seller === managed(f) || buyer === seller) return null;
+  if (buyer === managed(f) || seller === managed(f) || buyer === seller || friendRuns(f, buyer) || friendRuns(f, seller)) return null;
   if (teamMode(f, teams, seller) === 'contend' || teamMode(f, teams, buyer) === 'rebuild') return null; // contenders buy, rebuilders sell
   const vet = teams[seller].roster.filter((p) => (p.age ?? 26) >= 28 && p.ovr >= 76 && p.pos !== 'K' && p.pos !== 'P' && p.pos !== 'FB' && !p.injury && !p.noTrade && !protectedCareer(f, p) && needsPosition(teams[buyer], p)).sort((a, b) => b.ovr - a.ovr)[0];
   if (!vet) return null;

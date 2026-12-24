@@ -1392,7 +1392,7 @@ function postOnlineLeagueResult(s) {
   const lg = s.online.league;
   const r = resultFrom(matchToResult(s.match), s.injuries || []);
   postLeagueResult({ id: lg.id }, lg.key, r)
-    .then(() => hud.ticker(`Result sent to ${lg.name}`))
+    .then((how) => hud.ticker(how === 'disputed' ? `The two computers sent different scores to ${lg.name}: it doesn't count, play it again or let the owner sim it` : `Result sent to ${lg.name}`))
     .catch((e) => notice(`The result couldn't be sent to ${lg.name}: ${e.message}. Your opponent's copy may still get there.`, { title: 'Online league' }));
 }
 // Head-to-head against each friend from online games (this browser), shown on the Friends screen.

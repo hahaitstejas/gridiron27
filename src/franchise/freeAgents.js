@@ -7,7 +7,7 @@ import { addPlayer, releasePlayer } from '../data/rosterOps.js';
 import { overall, OVERALL_WEIGHTS } from '../data/positions.js';
 import { marketValue, fits, MIN_SALARY, chargeRelease, deadSplit } from './contracts.js';
 import { activeCount } from './health.js';
-import { managed, protectedCareer } from './manager.js';
+import { managed, protectedCareer, friendRuns } from './manager.js';
 
 export const ROSTER_MAX = 53;
 const STARTERS = { QB: 1, HB: 1, FB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, OLB: 2, MLB: 1, CB: 3, FS: 1, SS: 1, K: 1, P: 1 };
@@ -201,7 +201,7 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
     if (ti === managed(f)) return;
     // Short-handed (injured reserve): fill the open spots now, up to three a week; otherwise about half the teams look.
     const short = ROSTER_MAX - activeCount(t);
-    if (short <= 0 && !rng.chance(0.5)) return;
+    if (short <= 0 && (friendRuns(f, ti) || !rng.chance(0.5))) return;
     for (let k = 0; k < Math.max(1, Math.min(3, short)); k++) signOne(t, ti);
   });
   return moves;

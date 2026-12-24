@@ -58,3 +58,9 @@ leagues and playbooks work without it.
 
 Run `supabase/extras3.sql` once the same way. It lets Community Files hold draft classes. Until then, sharing a draft class
 says it needs this step; downloading works for any that are already there.
+
+## Checked league results and recovery codes (Dec 24 2026)
+
+Run `supabase/security.sql` once the same way (after `leagues.sql`). League scores then count only from the two players in the game, a second,
+different score marks the game disputed (play it again or let the owner sim it), and players get a recovery code that resets a lost password.
+Until then results work as before and the game says recovery codes aren't switched on.

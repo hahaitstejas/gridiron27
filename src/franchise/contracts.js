@@ -3,7 +3,7 @@
 import { RNG } from '../core/rng.js';
 import { overall } from '../data/positions.js';
 import { tradePlayer } from '../data/rosterOps.js';
-import { managed, protectedCareer } from './manager.js';
+import { managed, protectedCareer, friendRuns } from './manager.js';
 
 export const SALARY_CAP = 230;
 export const MIN_SALARY = 0.75;
@@ -146,7 +146,7 @@ export function executeTrade(teamA, giveA, teamB, giveB) {
  */
 export function cpuTrades(f, teams, rng, cap = SALARY_CAP) {
   const out = [];
-  const cpu = teams.map((_, i) => i).filter((i) => i !== managed(f));
+  const cpu = teams.map((_, i) => i).filter((i) => i !== managed(f) && !friendRuns(f, i));
   const tries = rng.int(0, 9) === 0 ? 1 : 0; // player-for-player swaps are rare (most real trades are for picks: trades.js cpuPickTrade)
   for (let k = 0; k < tries; k++) {
     const a = teams[rng.pick(cpu)], b = teams[rng.pick(cpu)];

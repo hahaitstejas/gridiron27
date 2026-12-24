@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
-import { createOnlineLeague, friendGames, gameKey, advanceOnline, weekStatus, depthMove, applyMoves, isHuman } from '../src/franchise/onlineLeague.js';
+import { createOnlineLeague, friendGames, gameKey, advanceOnline, weekStatus, depthMove, applyMoves, isHuman, weekStamp } from '../src/franchise/onlineLeague.js';
 import { quickSim } from '../src/franchise/quicksim.js';
 import { currentGames } from '../src/franchise/franchise.js';
 import { serializeLeague, deserializeLeague } from '../src/data/league.js';
@@ -83,5 +83,21 @@ describe('head-to-head across computers', async () => {
     expect(m.Bo.w).toBe(3);
     expect(m.Bo.games.map((g) => g.at)).toEqual(['2026-12-03T10:00:00Z', '2026-12-02T10:00:00Z']);
     expect(m.Al.l).toBe(1);
+  });
+
+  it("a friend's front office: sign, release and extend at the advance, once, by the franchise rules", () => {
+    const teams = generateLeagueRosters(defaultTeams(), 41), f = createOnlineLeague(teams, { humans: [0, 1], seed: 5 });
+    const t = teams[0], fa = [...f.freeAgents].sort((a, b) => a.ovr - b.ovr)[0], drop = [...t.roster].filter((p) => !['K', 'P', 'LS', 'QB'].includes(p.pos)).sort((a, b) => a.ovr - b.ovr)[0];
+    const last = t.roster.find((p) => p.id !== drop.id && p.ovr > 70); last.years = 1; delete last.ext;
+    const office = { stamp: weekStamp(f), year: f.year, keep: [last.id], list: [{ do: 'sign', id: fa.id, drop: drop.id }, { do: 'extend', id: last.id }, { do: 'release', id: teams[5].roster[0].id }] };
+    const other = teams[5].roster.length;
+    applyMoves(f, teams, { 0: { office }, 5: { office } }); applyMoves(f, teams, { 0: { office } }); // team 5 is nobody's; twice changes nothing
+    expect(t.roster.some((p) => p.id === fa.id)).toBe(true);
+    expect(t.roster.some((p) => p.id === drop.id)).toBe(false);
+    expect(last.ext).toBeTruthy();
+    expect(t.roster.length).toBe(53); expect(teams[5].roster.length).toBe(other);
+    expect(f.online.keep[0]).toEqual([last.id]);
+    const n = t.roster.length; applyMoves(f, teams, { 0: { office: { ...office, stamp: 'old', list: [{ do: 'release', id: t.roster[9].id }] } } });
+    expect(t.roster.length).toBe(n);
   });
 });

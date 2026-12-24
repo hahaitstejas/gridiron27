@@ -11,7 +11,10 @@ import { leagueInfoJSON, setLeagueInfo } from '../data/leagueInfo.js';
 import { CONFERENCES, DIVISIONS } from '../data/teams.js';
 import { standings, rank } from '../franchise/season.js';
 import { currentGames, unavailableFor, gameConditions } from '../franchise/franchise.js';
-import { createOnlineLeague, weekStatus, weekLabel, gameKey, advanceOnline, applyMoves, depthMove, isHuman } from '../franchise/onlineLeague.js';
+import { inSeasonAsk } from '../franchise/freeAgents.js';
+import { payroll } from '../franchise/contracts.js';
+import { canExtend } from '../franchise/negotiation.js';
+import { officeMove, extendTerms, weekStamp, MAX_OFFICE, createOnlineLeague, weekStatus, weekLabel, gameKey, advanceOnline, applyMoves, depthMove, isHuman } from '../franchise/onlineLeague.js';
 import { depthChartScreen } from './depthEditor.js';
 import { teamsToWire } from './onlineGame.js';
 import { attachLogos } from './league.js';
@@ -151,6 +154,7 @@ export class OnlineLeagueUI {
     tiles.push(this.tile('This Week', `${st.label}: every game${st.friend.length ? `, ${st.friend.length - st.waiting.length}/${st.friend.length} friend games played` : ''}`, 'list', () => this.week(), ''));
     tiles.push(this.tile('Standings', 'Division by division', 'chart', () => this.standingsScreen()));
     if (myTeam != null) tiles.push(this.tile('My Depth Chart', `${teamName(d.teams[myTeam])}: your starters (used in every game)`, 'people', () => this.depth()));
+    if (myTeam != null && f.phase !== 'offseason') tiles.push(this.tile('Front Office', 'Sign, release and extend players; who to keep after the season', 'chart', () => this.office()));
     tiles.push(this.tile('Members', `${joined.length} running a team${members.length > joined.length ? `, ${members.length - joined.length} invited` : ''}`, 'people', () => this.membersScreen()));
     if (owner) {
       tiles.push(this.tile('Invite a Friend', 'They pick a team nobody runs', 'user', () => this.invite()));
@@ -246,12 +250,12 @@ export class OnlineLeagueUI {
   }
 
   /** A simple list page (B goes back to the league). */
-  page(title, rows, hint = '') {
+  page(title, rows, hint = '', back = () => this.back()) {
     const S = this.S;
     const items = rows.filter((r) => r.activate);
     S.frame('mono-screen rx-screen ol-screen', el('h1', { text: `${this.cur.L.name} · ${title}` }), el('div.ol-list', {}, rows),
       el('div.mm2-bar', { html: `${hint ? `<span>${hint}</span>` : ''}<span><b class="btn B">B</b> BACK</span>` }));
-    S.nav.set(items, { columns: 1, onBack: () => this.back() });
+    S.nav.set(items, { columns: 1, onBack: back });
   }
 
   /** Your team's depth chart: edited on a copy, saved as your move (the owner's advance and every game use it). */
@@ -262,6 +266,47 @@ export class OnlineLeagueUI {
     let t = null;
     const send = () => { clearTimeout(t); t = setTimeout(() => saveLeagueMove(L, 'depth', depthMove(team)).catch((e) => notice(`Couldn't save your depth chart: ${e.message}`)), 600); };
     depthChartScreen(this.S, team, { onChange: send, onDone: () => { clearTimeout(t); saveLeagueMove(L, 'depth', depthMove(team)).catch(() => {}).finally(() => this.back()); } });
+  }
+
+  /**
+   * Your front office: a list of moves for this week, tried on a copy right away and made for real when the owner advances (the worst record goes
+   * first, so a free agent two of you want goes there). The keep list is used when the season ends.
+   */
+  async office() {
+    const { L } = this.cur;
+    this.busy('Opening your front office…');
+    let d, moves;
+    try { [d, moves] = await Promise.all([this.load(L), leagueMoves(L)]); } catch (e) { await this.fail(e, () => this.back()); return; }
+    const { myTeam, members } = this.cur, f = d.f, team = d.teams[myTeam], all = movesByTeam(moves, members), was = all[myTeam]?.office;
+    const names = new Map([...d.teams.flatMap((t) => t.roster), ...(f.freeAgents || [])].map((p) => [p.id, `${p.pos} ${p.first} ${p.last}`]));
+    const mine = { stamp: weekStamp(f), year: f.year, list: was?.stamp === weekStamp(f) ? was.list : [], keep: was?.year === f.year ? was.keep || [] : [] };
+    applyMoves(f, d.teams, { [myTeam]: { depth: all[myTeam]?.depth, office: mine } });
+    const send = async () => { try { await saveLeagueMove(L, 'office', mine); } catch (e) { await notice(`Couldn't save your moves: ${e.message}`); } this.office(); };
+    const make = async (a) => {
+      if (mine.list.length >= MAX_OFFICE) { await notice(`${MAX_OFFICE} moves a week is the most.`); this.office(); return; }
+      const r = officeMove(f, d.teams, myTeam, a);
+      if (!r.ok) { await notice(r.reason); this.office(); return; }
+      mine.list.push(a); await send();
+    };
+    const line = (p, right, fn) => { const r = el('div.ol-row', {}, el('span', { text: `${p.pos}  ${p.first} ${p.last}  ·  ${p.ovr}  ·  age ${p.age}` }), el('b', { text: right })); r.activate = fn; return r; };
+    const pick = (title, list, right, fn) => this.page(title, list.length ? list.map((p) => line(p, right(p), () => fn(p))) : [el('div.ol-row', {}, el('span', { text: 'Nobody right now.' }))], '<b class="btn A">A</b> PICK', () => this.office());
+    const roster = [...team.roster].sort((a, b) => a.ovr - b.ovr), money = (v) => `$${v.toFixed(1)}M`;
+    const go = (text, right, fn) => { const r = el('div.ol-row', {}, el('span', { text }), el('b', { text: right })); r.activate = fn; return r; };
+    const rows = [
+      go('Sign a free agent', `cap room ${money(Math.max(0, (f.cap || 0) - payroll(team)))}`, () => pick('Free agents', [...(f.freeAgents || [])].sort((a, b) => b.ovr - a.ovr).slice(0, 80), (p) => money(inSeasonAsk(p)), (p) => {
+        if (team.roster.filter((q) => !q.injury?.ir && !q.practiceSquad).length < 53) { make({ do: 'sign', id: p.id }); return; }
+        pick(`Release who for ${p.last}?`, roster.slice(0, 40), (q) => money(q.salary || 0), (q) => make({ do: 'sign', id: p.id, drop: q.id }));
+      })),
+      go('Release a player', `${team.roster.length} on the roster`, () => pick('Release a player', roster, (p) => money(p.salary || 0), async (p) => {
+        if (await confirmBox(`Release ${p.first} ${p.last}?`, { yes: 'Release', danger: true })) make({ do: 'release', id: p.id }); else this.office();
+      })),
+      go('Extend a player', 'last year of his deal', () => pick('Extend a player', roster.filter((p) => canExtend(f, p)).reverse(), (p) => { const o = extendTerms(p); return `${money(o.salary)} x ${o.years}`; }, (p) => make({ do: 'extend', id: p.id }))),
+      go('Keep after the season', `${mine.keep.length} on the list`, () => pick('Keep who when his deal runs out? (first in line for the money)', roster.filter((p) => (p.years ?? 0) <= 1 && !p.ext).reverse(), (p) => (mine.keep.includes(p.id) ? 'KEEP' : 'the GM decides'), (p) => {
+        mine.keep = mine.keep.includes(p.id) ? mine.keep.filter((id) => id !== p.id) : [...mine.keep, p.id]; send();
+      })),
+      ...mine.list.map((a, i) => go(`${{ sign: 'Signing', release: 'Releasing', extend: 'Extending' }[a.do]} ${names.get(a.id) || '?'}${a.drop != null ? `, releasing ${names.get(a.drop) || '?'}` : ''}`, 'A to take back', () => { mine.list.splice(i, 1); send(); })),
+    ];
+    this.page('Front Office', rows, 'Moves happen when the week advances');
   }
 
   async invite() {
@@ -325,7 +370,11 @@ export class OnlineLeagueUI {
 export function movesByTeam(moves, members) {
   const teamOf = new Map(members.filter((m) => m.status === 'joined' && m.team != null).map((m) => [m.user_id, m.team]));
   const out = {};
-  for (const m of moves || []) if (m.kind === 'depth' && teamOf.has(m.user_id)) out[teamOf.get(m.user_id)] = m.data;
+  for (const m of moves || []) {
+    if (!teamOf.has(m.user_id)) continue;
+    const o = (out[teamOf.get(m.user_id)] ||= {});
+    if (m.kind === 'depth') o.depth = m.data?.depth; else if (m.kind === 'office') o.office = m.data;
+  }
   return out;
 }
 

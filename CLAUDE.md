@@ -124,6 +124,10 @@ Camera cuts (Dec 24, the owner: never swings; tests/cameraCut.test.js): camera.j
 (`renderer._cutBack`): easing used to fly over the players looking straight down at a change of possession, a kick return or after a touchdown. This replaces the older notes about the
 camera swinging / easing back. The official waits beside the scorer during his close-up. Third-down face shots come once a play, coordinator shots only in games with a human.
 
+Between plays (Dec 24; tests/ownSpots.test.js): presentation.js `ownSpots` keys every man's place by `rid` (`p.id` is only his place in that play's list: a new lineup
+used to swap men around). Too far to run to the line in time = he starts 6 yds out under a camera cut (`presentation.cut`); a play with no walk to the line cuts too. A tackler
+eases onto the pile over 0.25 s (`wrap[i].g`), and a wrap ends with its play (`wrap[i].sim`). live-film.mjs draws each frame once: drawing it again drops the physics bodies.
+
 ### Scoring and human throws (Dec 24; tests/humanThrow.test.js)
 Games had crept to 30 points: runs were never stuffed. Now backers step up on a run until the handoff (defense.js `runKey`), each run block has a better or worse
 first step (`e.rep`, blocking.js, sd 10; +15 for the defense inside the 4), 4th-down margin 0.25 -> 0.7, Pro blitz rate 0.2 -> 0.27, linemen tire less, punts go ~3.5

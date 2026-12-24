@@ -55,7 +55,7 @@ const SIGNAL = {
 };
 
 function proxyOf(p) {
-  return { id: p.id, team: p.team, number: p.number, skin: p.skin, height: p.height, bulk: p.bulk, slot: p.slot, pos: p.pos,
+  return { id: p.id, rid: p.rid, team: p.team, number: p.number, skin: p.skin, height: p.height, bulk: p.bulk, slot: p.slot, pos: p.pos,
     state: 'active', move: null, x: p.x, z: p.z, px: p.x, pz: p.z, facing: p.facing, pfacing: p.facing, vx: 0, vz: 0, anim: 'idle', animT: 0, cycle: 0 };
 }
 
@@ -380,6 +380,9 @@ export class Presentation {
     const huddling = !sim.isKick && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && sim.state !== 'presnap';
     const lining = !sim.isKick && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < session.lineupT && this.spots.size;
     const mode = huddling ? 'huddle' : lining ? 'lineup' : null;
+    // A play with no walk to the line (kicks, the first snap after one): the men are simply there, so the camera cuts to them.
+    if (sim !== this.seenSim) { if (this.seenState && this.seenState !== 'presnap' && sim.state === 'presnap' && !lining) this.cut = true; this.seenSim = sim; }
+    this.seenState = sim.state;
     if (mode !== this.mode) { this.mode = mode; this.modeT = 0; if (mode === 'huddle') { this.startHuddle(sim); this.startInjury(sim, session); } }
     if (mode !== 'huddle') this.inj = null;
     this.modeT += dt;
@@ -785,7 +788,7 @@ export class Presentation {
     sim.players.forEach((p, i) => {
       const d = (this.disp[i] = proxyOf(p));
       if (p.kneeling) { d.anim = 'kneel'; d.down = false; } // victory formation: he just stands back up
-      else if (p.state === 'down' || p.state === 'tackled') {
+      else if (p.state === 'down' || p.state === 'tackled' || this.gang?.[i]?.on) { // `gang`: drawn joining the pile (players.js), so he gets up out of it like the rest
         d.anim = 'down'; d.down = true;
         // Everyone gets up in his own time (Dec 2026, the user's cut-scene list): the ball carrier first (he hands the ball
         // to the official), the rest anywhere from right away to ~2.5 s, a few linemen at the bottom of the pile last.
@@ -1161,7 +1164,7 @@ export class Presentation {
           if (d.anim !== ha) { d.anim = ha; d.animT = 0; }
         }
       }
-      this.spots.set(`${p.team}:${k}`, { x: d.x, z: d.z, f: d.facing, hx: s.x, hz: s.z, hf: Math.atan2(s.lz - s.z, s.lx - s.x) });
+      this.spots.set(`${p.team}:${k}`, { rid: p.rid, x: d.x, z: d.z, f: d.facing, hx: s.x, hz: s.z, hf: Math.atan2(s.lz - s.z, s.lx - s.x) });
     });
     return this.disp;
   }
@@ -1172,11 +1175,42 @@ export class Presentation {
    * than a sprint), eases up, turns into the formation and settles into his stance. Everyone is set by lineT
    * (session.lineupT: a no-huddle takes as long as the run back takes).
    */
+  /** Every man leaves from where HE stood, whatever his place in the new play's list; one who just came in takes the nearest place left by a man who went out. */
+  ownSpots(sim) {
+    const old = this.disp, spots = new Map(); this.disp = [];
+    for (const t of [0, 1]) {
+      const left = [...this.spots].filter(([k]) => k.startsWith(`${t}:`)).map(([, s]) => s), men = sim.players.map((p, i) => ({ p, i })).filter((m) => m.p.team === t);
+      men.forEach((m, k) => { m.k = k; const j = left.findIndex((s) => s.rid === m.p.rid); if (j >= 0) [m.s] = left.splice(j, 1); });
+      for (const m of men) {
+        if (!m.s && left.length) { let b = 0; left.forEach((s, j) => { if (Math.hypot(s.x - m.p.x, s.z - m.p.z) < Math.hypot(left[b].x - m.p.x, left[b].z - m.p.z)) b = j; }); [m.s] = left.splice(b, 1); }
+        if (!m.s) continue;
+        m.s.rid = m.p.rid; spots.set(`${t}:${m.k}`, m.s);
+        this.disp[m.i] = old.find((d) => d?.rid === m.p.rid) || Object.assign(proxyOf(m.p), { x: m.s.x, z: m.s.z, px: m.s.x, pz: m.s.z, facing: m.s.f, pfacing: m.s.f });
+      }
+    }
+    this.spots = spots;
+  }
+
   lineup(sim, t, dt, lineT = LINEUP_T) {
     const count = [0, 0];
     const END = lineT - 0.12, HV = 7.5; // HV: a man still out of the huddle hustles in at this pace
     // The owner (Dec 15): EVERYONE comes back to the huddle before it breaks. Men who hadn't got there yet when the play was called
     // run in first; the team claps once the last one is in (capped so the break still fits the line-up).
+    // Nobody runs faster than a man can (Dec 24: up to 46 yd/s after a quick call): too far out to make the huddle, he goes straight to his spot; too far
+    // for that as well (a new series: other men from another place) he starts a jog away from it, and if that's most of them the camera cuts.
+    if (this.lineSim !== sim) {
+      this.lineSim = sim; this.ownSpots(sim); const seen = [0, 0], cap = END - 1.6; let far = 0;
+      for (const p of sim.players) {
+        const sp = this.spots.get(`${p.team}:${seen[p.team]++}`); if (!sp) continue;
+        const on = t > 0.1 && this.disp.find((d) => d?.rid === p.rid); // the call changed while they walked: everybody goes on from where he is now
+        if (on) { sp.x = on.x; sp.z = on.z; sp.f = on.facing; sp.hx = null; sp.t1 = t; }
+        const go = (x, z) => Math.hypot(p.x - x, p.z - z);
+        if (sp.hx != null && !this.noHuddle && (Math.hypot(sp.hx - sp.x, sp.hz - sp.z) > cap * 9 || go(sp.hx, sp.hz) > 1.4 * 7)) sp.hx = null;
+        const d = go(sp.x, sp.z);
+        if ((sp.hx == null || this.noHuddle) && d > 8.5 * (END - (sp.t1 || 0) - 0.2)) { sp.x = p.x + (sp.x - p.x) * 6 / d; sp.z = p.z + (sp.z - p.z) * 6 / d; far++; }
+      }
+      if (far > 8) this.cut = true;
+    }
     const late = (sp) => (this.noHuddle || !sp || sp.hx == null ? 0 : Math.hypot(sp.hx - sp.x, sp.hz - sp.z) / HV);
     const clapAt = [0, 0];
     if (!this.noHuddle) {
@@ -1187,7 +1221,7 @@ export class Presentation {
     sim.players.forEach((p, i) => {
       const k = count[p.team]++;
       const sp = this.spots.get(`${p.team}:${k}`);
-      const CLAP = this.noHuddle ? 0 : clapAt[p.team] + 0.28;
+      const CLAP = this.noHuddle || sp?.hx == null ? 0 : clapAt[p.team] + 0.28;
       const arr = Math.min(late(sp), clapAt[p.team]);
       const from = sp && sp.hx != null && !this.noHuddle ? { x: sp.hx, z: sp.hz, f: sp.hf } : sp;
       if (sp && arr > 0 && t < arr) { // still coming in to the huddle
@@ -1207,7 +1241,7 @@ export class Presentation {
       if (!from) { d.x = p.x; d.z = p.z; d.facing = p.facing; d.anim = p.anim; return; }
       // a beat apart: the far men go first (they have the furthest to run), the rest with a small personal delay
       const dist = Math.hypot(p.x - from.x, p.z - from.z);
-      const t0 = CLAP + Math.max(0, 0.22 - dist * 0.012) + ((p.id * 37) % 7) * 0.012;
+      const t0 = (sp.t1 || 0) + CLAP + Math.max(0, 0.22 - dist * 0.012) + ((p.id * 37) % 7) * 0.012;
       if (t < t0) {
         d.x = from.x; d.z = from.z; d.facing = from.f; d.vx = d.vz = 0;
         if (t < CLAP - 0.28) { const ha = d.anim === 'huddle' || d.anim === 'huddle_stand' || d.anim === 'callplay' || d.anim === 'callsignal' ? d.anim : 'huddle_stand'; if (d.anim !== ha) { d.anim = ha; d.animT = 0; } } // waiting for the last man in

@@ -92,7 +92,7 @@ export class TurfSpray {
   }
 
   /** Watch the players for hard cuts (sharp change of velocity at speed) and bodies landing on the turf. */
-  watch(sim, dt) {
+  watch(sim, dt, drawn) {
     if (!sim?.players || dt <= 0) return;
     if (this.lastSim !== sim) { this.last.clear(); this.lastSim = sim; }
     const inv = 60; // per sim tick (STEP = 1/60 s)
@@ -113,7 +113,7 @@ export class TurfSpray {
           this.burst(p.x, p.z, vx / sp * 0.5, vz / sp * 0.5, Math.min(0.6, 0.15 + sp * 0.04), KINDS.splash);
         }
         // landing: falling / tackled / diving into the turf
-        if (p.anim === 'down' && L.anim && L.anim !== 'down' && L.anim !== 'getup') this.burst(p.x, p.z, L.vx * 0.1, L.vz * 0.1, Math.min(1, 0.5 + was * 0.06));
+        if (p.anim === 'down' && L.anim && L.anim !== 'down' && L.anim !== 'getup') this.burst(drawn?.[p.id]?.lie?.[0] ?? p.x, drawn?.[p.id]?.lie?.[1] ?? p.z, L.vx * 0.1, L.vz * 0.1, Math.min(1, 0.5 + was * 0.06));
         if (sp > 0.3 || p.anim !== L.anim) { L.vx = vx; L.vz = vz; }
         L.anim = p.anim;
       } else this.last.set(p.id, { vx, vz, anim: p.anim, cd: 0 });

@@ -954,7 +954,7 @@ export class PlayerRenderer {
       x += (dx / d) * back - (dz / d) * side; z += (dz / d) * back + (dx / d) * side;
     }
     if (!official && sim?.players) {
-      let w = this.wrap[i];
+      let w = this.wrap[i]; if (w && w.sim !== sim) { w.sim ??= sim; if (w.sim !== sim) w = this.wrap[i] = null; } // a new play: the old pile's pull is over (men slid 17 yd in 0.2 s)
       if ((p.anim === 'tackle' || p.anim === 'tackle_dive') && !(w && w.id >= 0)) {
         const c0 = this.wrapTarget(sim, p, x, z);
         if (c0) w = this.wrap[i] = { id: c0.id, k: 0, side: ((i % 3) - 1) * 0.22 + (i % 2 ? 0.06 : -0.06), lift: p.gang ? 0.12 : 0 }; // gang tacklers land beside and on top of the first
@@ -971,22 +971,25 @@ export class PlayerRenderer {
         else {
           const cx = c.px + (c.x - c.px) * alpha, cz = c.pz + (c.z - c.pz) * alpha;
           const k = w.k * w.k * (3 - 2 * w.k);
-          if (p.anim === 'down' || (p.anim === 'tackle' && (p.animT || 0) > 0.55)) {
-            // On the ground: over the runner's legs, lying the way he fell.
+          // From beside the runner to on top of him over 0.25 s as he lands (it was one frame: men hopped up to a yard), and still from there as he gets up.
+          const land = p.anim === 'down' || (p.anim === 'tackle' && (p.animT || 0) > 0.55);
+          if (on) w.g = Math.max(0, Math.min(1, (w.g || 0) + (land ? dt : -dt) * 4));
+          const g = (w.g || 0) * w.g * (3 - 2 * w.g) || 0, dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz) || 1;
+          let gx = x, gz = z, gf = f; // standing: he is already on him (closeIn above); nearer than this put chest in chest
+          const want = 0.6 * (p.height / 2.06);
+          if (d > want) { gx += (dx / d) * (d - want) * k; gz += (dz / d) * (d - want) * k; }
+          gf += angDiff(Math.atan2(dz, dx), f) * k;
+          if (g > 0) { // on the ground: over the runner's legs, lying the way he fell
             const back = !!(this.fall[w.id] && this.fall[w.id].fwd < -0.25), cf = c.facing + (back ? Math.PI : 0);
             const ux = Math.cos(cf), uz = Math.sin(cf);
             const side = w.front != null && back ? -w.side : w.side, head = w.front != null && w.front !== back; // TA2: he came from the end the runner fell toward
             const al = (head ? -0.15 : 0.55) * (p.height / 2.06);
             const tx = cx - ux * al - uz * side, tz = cz - uz * al + ux * side;
-            x += (tx - x) * k; z += (tz - z) * k;
-            f += angDiff(head ? cf + Math.PI : cf, f) * k;
-            pileLift = (0.14 + (w.lift || 0)) * k; pileFall = { fwd: 1, side: 0 };
-          } else {
-            const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz) || 1;
-            const want = 0.6 * (p.height / 2.06); // he is already on him (closeIn above); nearer put chest in chest
-            if (d > want) { x += (dx / d) * (d - want) * k; z += (dz / d) * (d - want) * k; }
-            f += angDiff(Math.atan2(dz, dx), f) * k;
+            const lf = f + angDiff(head ? cf + Math.PI : cf, f) * k;
+            gx += (x + (tx - x) * k - gx) * g; gz += (z + (tz - z) * k - gz) * g; gf += angDiff(lf, gf) * g;
+            pileLift = (0.14 + (w.lift || 0)) * k * g; if (land || !on) pileFall = { fwd: 1, side: 0 };
           }
+          x = gx; z = gz; f = gf;
         }
       }
     }

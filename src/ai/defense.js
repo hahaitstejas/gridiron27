@@ -416,37 +416,26 @@ function plaster(sim) {
   const qb = sim.carrier();
   if (!qb || qb.slot !== 'QB' || qb.team !== sim.offIdx || sim.passThrown || sim.qbCrossed || sim.ballLiveRun || sim.offPlay.type !== 'pass') return;
   // A quarterback who keeps the ball and runs around in the backfield (UPDATE 5.1: a human could circle for 30+ s and
-  // lose 30 yds a snap): the longer he holds it and the deeper he drifts behind the line, the more of the defense
-  // collapses on him. Blocks don't last forever either. Tight man coverage stays on its receiver until it's late.
-  const depth = (sim.losX - qb.x) * sim.dir;
-  if (sim.t > 5.5 || depth > 11) {
-    const late = sim.t > 7.5 || depth > 16;
-    for (const d of sim.players) {
-      if (d.team === qb.team || d.state !== 'active' || d.task?.type === 'pursue') continue;
-      if (d.engagement) { if (d.engagement.d === d && (late || d.engagement.t > 3.5)) sim.breakEngagement(d.engagement); continue; }
-      if (!late && d.task?.type === 'man') {
-        const r = sim.players[d.task.target];
-        if (r && Math.hypot(r.x - d.x, r.z - d.z) < 4) continue;
-      }
-      d.task = { type: 'pursue', at: sim.t, hunt: true };
-    }
-    return;
-  }
-  if (sim.t < 4.0) return;
-  const want = sim.t > 5 ? 2 : 1;
+  // lose 30 yds a snap): the longer he holds it and the deeper he drifts behind the line, the less his blocks last.
+  // Coverage never leaves for him (the owner, Dec 24: run back, everybody comes up, throw it over them): the rushers get loose, and only
+  // short zones with nobody near them join in. After 8 s (he's just running round) the rest come one at a time, the deep men last (10 s).
+  const depth = (sim.losX - qb.x) * sim.dir, collapse = sim.t > 5.5 || depth > 11, late = sim.t > 7.5 || depth > 16;
+  if (collapse) for (const d of sim.players) if (d.engagement?.d === d && d.team !== qb.team && (late || d.engagement.t > 3.5)) sim.breakEngagement(d.engagement);
+  if (sim.t < 4.0 && !collapse) return;
+  const want = sim.t > 8 ? 11 : late ? 3 : collapse || sim.t > 5 ? 2 : 1;
   let have = 0;
   for (const d of sim.players) if (d.team !== qb.team && d.task?.plaster) have++;
   if (have >= want) return;
   let best = null, bs = 1e9;
   for (const d of sim.players) {
-    if (d.team === qb.team || d.engagement || d.state !== 'active' || d.task?.type !== 'zone' || ZONES[d.task.zone]?.deep) continue;
+    if (d.team === qb.team || d.engagement || d.state !== 'active' || (d.task?.type !== 'zone' && !(sim.t > 8 && d.task?.type === 'man')) || (sim.t < 10 && ZONES[d.task.zone]?.deep)) continue;
     let near = 99;
     for (const r of sim.players) if (r.team === qb.team && (r.task?.type === 'route' || r.task?.type === 'catch')) near = Math.min(near, Math.hypot(r.x - d.x, r.z - d.z));
-    if (near < 4) continue;
+    if (near < 4 && sim.t < 8) continue;
     const s = Math.hypot(d.x - qb.x, d.z - qb.z) - near * 0.3;
     if (s < bs) { bs = s; best = d; }
   }
-  if (best) best.task = { type: 'rush', blitz: true, plaster: true };
+  if (best) best.task = collapse ? { type: 'pursue', at: sim.t, hunt: true, plaster: true } : { type: 'rush', blitz: true, plaster: true };
 }
 
 export function runDefenseAI(sim, dt) {
@@ -624,6 +613,7 @@ function man(sim, p, dt) {
   if (sim.t < 0.7) { const qb = sim.bySlot(sim.offIdx, 'QB'); if (qb) p.face = { x: qb.x, z: qb.z }; }
 }
 
+const LEAD_DEEP = 0.4; // s
 function zone(sim, p) {
   const z = ZONES[p.task.zone] || ZONES.hook_middle;
   const c = sim.carrier();
@@ -650,7 +640,7 @@ function zone(sim, p) {
       if (l.down > 4) {
         const w = Math.max(0.2, l.down - 4);
         latSum += l.lat * w; wSum += w;
-        deepest = Math.max(deepest, l.down);
+        deepest = Math.max(deepest, l.down + clamp(r.vx * sim.dir, 0, 9) * LEAD_DEEP); // where he'll be, or a man at full speed runs past the cushion
       }
     } else {
       // ED3: pass off a crosser a teammate's zone already has closer (last tick's claims), so two men don't carry one route.
@@ -685,7 +675,7 @@ function zone(sim, p) {
   tDown = Math.min(tDown, sim.roomDeep ? sim.roomDeep() : tDown);
   const w = sim.toWorld(tDown, tLat);
   const qb = sim.bySlot(sim.offIdx, 'QB');
-  const d = seek(p, w.x, w.z, z.deep ? 0.95 : 0.85, 1.2);
+  const d = seek(p, w.x, w.z, z.deep ? (deepest > 12 ? 1 : 0.95) : 0.85, 1.2);
   if (qb && d < 5) p.face = { x: qb.x, z: qb.z };
 }
 

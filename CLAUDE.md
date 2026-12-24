@@ -77,6 +77,16 @@ E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → But
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
+### Sharp breaks and deep help (Dec 24, the owner: "route running ... sharp turns", "coverage accurate"; tests/routes.test.js)
+offense.js `route`: a receiver sinks his speed just in time for a break (the sharper, the slower; RTE keeps more), then plants: `p.cut` (movement.js
+`integrate`, set each tick, 0.22 s) lets that foot push 1.1 + RTE x 0.01 as hard, sideways and braking. `node tools/routecuts.mjs`: drift past a 70-110 deg corner
+1.83 -> 0.22 yd, time in the turn 0.42 -> 0.15 s. defense.js `zone`: deep men aim over where the deepest route will be (`LEAD_DEEP` 0.4 s) and run
+flat out once it's past 12: receivers behind the deep man in his zone at 2.5 s 17% -> 1%. Sim 3 x 1,500: 61% cmp, 7.0% sacks, 10.5 yds a catch (was 11.8).
+
+A QB who runs back (Dec 24, the owner: "all the defenders press up including coverage"): `plaster` no longer sends the coverage at 11 yds deep / 5.5 s. The rushers get off
+their blocks, up to 2-3 short-zone men with nobody near them come; man and deep defenders stay until 8 / 10 s. `npm run bot` qbBackBomb = back 15 yds, then deep to
+the most open man: gap to the nearest defender as the ball arrives 3.5 -> 1.8 yd, 32% -> 25% caught (Legend 18%).
+
 ### Celebrations (Dec 24, the owner: "awful ... make a bunch of different ones"; render/celebrations.js, tests/celebrations.test.js)
 Our own keyframed clips: a clip = poses at times (`B` / `F` ball / free arm, `P` / `Q` legs, `ball: [when, how]` it leaves his hand, `team` = teammates'
 places and parts). The file's header explains every field; a new one = one more entry in `CLIPS`. 12 solo (+ spinball, robot in players.js), 9 with the team
@@ -1632,7 +1642,7 @@ Players carry a `task` (`route`, `pass_block`, `run_block`, `stalk`, `escort`, `
   special, reverse; laterals (LB as a carrier, CPU last-gasp `cfg.lastGasp`); defenses don't fall for the same trick twice
   (`session.tricksRun` → `cfg.trickSeen`). Fakes are read (`fakeKickAssign`: contain, jammers on gunners, spy).
 - UPDATE 5.1 exploits: a QB who keeps the ball in the backfield gets the defense collapsing on him (`plaster`: after 5.5 s or
-  11 yds deep everyone not in tight man coverage pursues, blocks give way; free rushers chasing a moving QB take pursuit
+  11 yds deep blocks give way (coverage stays home since Dec 24, see the top); free rushers chasing a moving QB take pursuit
   angles), bot `qbEvade` longest 34 s → ~7 s; blockers pick up a free rusher when their man isn't coming (`coming()` in
   offense.js `passBlock`; idle double-team helpers peel off in blocking.js), the CPU QB throws hot when an unblocked rusher
   is closing (`incoming` in qb.js) and with a clean pocket late checks down / scrambles instead of throwing it away. Bots:

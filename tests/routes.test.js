@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest';
+import { RNG } from '../src/core/rng.js';
+import { STEP } from '../src/core/constants.js';
+import { integrate } from '../src/sim/movement.js';
+import { listDefPlays, listOffPlays } from '../src/data/playbook.js';
+import { PlaySim } from '../src/sim/play.js';
+import { emptyFrame } from '../src/input/actions.js';
+import { ZONES } from '../src/ai/zones.js';
+import { defaultTeams } from '../src/data/teams.js';
+import { generateLeagueRosters } from '../src/data/generator.js';
+
+const teams = generateLeagueRosters(defaultTeams(), 2027);
+
+describe('routes and deep coverage', () => {
+  it('a planted cut turns faster than a running step, for one tick only', () => {
+    const man = (cut) => ({ x: 0, z: 0, vx: 8, vz: 0, accel: 12, agil: 1, bulk: 0, desired: { x: 0, z: 8 }, cut });
+    const a = man(1.8), b = man(0); integrate(a, STEP); integrate(b, STEP);
+    expect(a.vz).toBeGreaterThan(b.vz * 1.5);
+    expect(a.cut).toBe(0);
+  });
+  it('hardly anybody gets behind the deep man in his own zone by 2.5 s', () => {
+    const ops = listOffPlays().filter((p) => p.type === 'pass' && !p.screen), defs = listDefPlays();
+    let n = 0, beat = 0;
+    for (let i = 0; i < 160; i++) {
+      const sim = new PlaySim({ rng: new RNG(i), teams: [teams[i % 32], teams[(i + 3) % 32]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: ops[(i * 101) % ops.length], defPlay: defs[(i * 9) % defs.length], humanTeam: 0 });
+      sim.snap();
+      const f = emptyFrame();
+      while (!sim.finished && sim.t < 2.5) sim.tick(STEP, f);
+      if (sim.finished || sim.ballLiveRun) continue;
+      for (const d of sim.players) {
+        const z = d.team === 1 && ZONES[(sim.defPlay.assign?.[d.slot] || '').slice(5)];
+        if (!z?.deep || d.state === 'down') continue;
+        const down = sim.toLocal(d.x, d.z).down;
+        for (const r of sim.players) {
+          const q = sim.toLocal(r.x, r.z);
+          if (r.team || r.task?.type !== 'route' || Math.abs(q.lat - z.lat) > z.r * 0.9 || q.down < 8) continue;
+          n++; if (q.down > down + 0.5) beat++;
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(80);
+    expect(beat / n).toBeLessThan(0.06); // 17% before Dec 24
+  });
+  it('coverage stays home when the QB runs straight back with the ball', () => {
+    const ops = listOffPlays().filter((p) => p.type === 'pass' && !p.screen), defs = listDefPlays();
+    const back = { ...emptyFrame(), ly: 1, rt: 1 };
+    let deep = 0;
+    for (let i = 0; i < 40; i++) {
+      const sim = new PlaySim({ rng: new RNG(i), teams: [teams[i % 32], teams[(i + 3) % 32]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: ops[(i * 101) % ops.length], defPlay: defs[(i * 31) % defs.length], humanTeam: 0 });
+      sim.snap();
+      const qb = sim.bySlot(0, 'QB');
+      let cover = [];
+      while (!sim.finished && sim.t < 5 && sim.losX - qb.x < 17) { sim.tick(STEP, back); if (sim.losX - qb.x < 10) cover = sim.players.filter((d) => d.task?.type === 'man' || ZONES[d.task?.zone]?.deep); }
+      if (sim.state !== 'live' || sim.ballLiveRun) continue; // (a fumbled snap)
+      if (sim.losX - qb.x > 12) deep++;
+      const left = cover.filter((d) => d.task?.type === 'pursue');
+      expect(left.map((d) => d.slot), sim.defPlay.id).toEqual([]);
+      expect(sim.players.filter((d) => d.task?.plaster).length).toBeLessThan(4);
+    }
+    expect(deep).toBeGreaterThan(20);
+  });
+});

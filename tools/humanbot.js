@@ -50,6 +50,8 @@ const strategies = {
   qbRetreat: { plays: (p) => p.type === 'pass', input: (t) => ({ ly: t > 0.4 ? 0.8 : 0, lx: t > 0.4 ? Math.sin(t * 0.9) : 0, rt: 1 }) },
   // Smarter: always run away from the nearest defender (stays in bounds), never throw.
   qbEvade: { plays: (p) => p.type === 'pass', evade: true, input: () => ({}) },
+  // Run straight back 15 yds to pull the defense up, then a bullet to whoever is deepest and open (the owner, Dec 24).
+  qbBackBomb: { plays: (p) => p.type === 'pass' && !p.screen, bomb: true, input: (t) => ({ ly: t > 0.4 ? 1 : 0, rt: 1 }) },
   runUpfield: { plays: (p) => p.type === 'run', input: (t) => ({ ly: t > 0.9 ? -1 : 0, rt: 1 }) },
 };
 
@@ -75,6 +77,21 @@ for (const [name, st] of Object.entries(strategies)) {
         az -= Math.max(0, Math.abs(qb.z) - 20) * Math.sign(qb.z) * 0.3; // stay off the sideline
         if (qb.x < -55) ax = Math.abs(ax); // and out of his own end zone
         s.ly = -ax; s.lx = az; s.rt = 1;
+      }
+      if (st.bomb && !sim.passThrown) {
+        const qb = sim.bySlot(0, 'QB');
+        if (k === 0) st._at = 0;
+        if (!st._at && qb && sim.losX - qb.x > 15) {
+          let best = -99;
+          for (const [btn, id] of Object.entries(sim.icons)) {
+            const r = sim.players[id];
+            let md = 99; for (const d of sim.players) if (d.team !== 0 && d.x > r.x - 4) md = Math.min(md, Math.hypot(d.x - r.x, d.z - r.z));
+            const v = Math.min(md, 10) + (r.x - sim.losX) * 0.3;
+            if (v > best) { best = v; st._btn = btn; }
+          }
+          st._at = sim.t; s.press = st._btn;
+        }
+        if (st._at && sim.t < st._at + 0.3) s.hold = st._btn;
       }
       if (st.catchBtn && sim.ball.state === 'air' && sim.ball.intended === sim.controlledId && !catchSent) { s.press = st.catchBtn; catchSent = true; }
       if (st.smart && sim.t > 1.7 && sim.t < 1.72) {

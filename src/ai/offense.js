@@ -689,20 +689,24 @@ function route(sim, p) {
   if (!target) { t.done = true; stop(p); return; }
   const dx = target.x - p.x, dz = target.z - p.z;
   const d = Math.hypot(dx, dz);
-  // Slow into sharp breaks; better route runners keep more speed.
-  let frac = 1;
-  const next = t.pts[t.idx + 1];
-  if (next && d < 1.8) {
-    const ax = dx / (d || 1), az = dz / (d || 1);
-    const bx = next.x - target.x, bz = next.z - target.z;
-    const bl = Math.hypot(bx, bz) || 1;
-    const cos = ax * (bx / bl) + az * (bz / bl);
-    if (cos < 0.6) frac = 0.5 + sim.R(p, 'routeRunning') * 0.004 + (cos + 1) * 0.08;
+  // A break: he sinks his hips just in time to be at the corner's speed (the sharper the turn, the slower; better route runners keep
+  // more), then plants (integrate `cut`) and leaves on the new line at once instead of rounding it off.
+  let frac = 1, near = 0.6;
+  const next = t.pts[t.idx + 1], rte = sim.R(p, 'routeRunning');
+  if (next && d < 4) {
+    const bx = next.x - target.x, bz = next.z - target.z, half = (1 - (dx * bx + dz * bz) / ((d || 1) * (Math.hypot(bx, bz) || 1))) / 2; // sin^2 of half the turn
+    if (half > 0.08) {
+      const vb = p.maxSpeed * Math.max(0.18, 1 - half * (1.45 - rte * 0.005));
+      frac = Math.min(1, Math.sqrt(vb * vb + 2 * p.accel * 1.3 * Math.max(0, d - 0.3)) / p.maxSpeed);
+      near = 0.35;
+    }
   }
+  if (sim.t < (t.cutT || 0)) p.cut = 1.1 + rte * 0.01;
   if (!next && t.end === 'settle') frac = Math.min(frac, 0.7);
   seek(p, target.x, target.z, frac, next || t.end === 'continue' ? 0.01 : 1.2);
-  if (d < 0.6) {
+  if (d < near) {
     t.idx++;
+    if (near < 0.6) { t.cutT = sim.t + 0.22; p.cut = 1.1 + rte * 0.01; }
     if (t.idx === DOUBLE_MOVE[t.name?.replace(/_[lr]$/, '')]) p.dblT = sim.t; // HA7: the second break of a double move
     if (ROUTES[t.name]?.option && !t.broke && t.idx >= 1) { optionBreak(sim, p, t); return; }
     if (t.idx >= t.pts.length) {

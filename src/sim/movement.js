@@ -13,12 +13,15 @@ export function integrate(p, dt) {
   const dl = Math.hypot(dx, dz);
   if (dl > 1e-6) {
     // Split into along-velocity and lateral parts: lateral change (cutting) scales with agility.
-    let limAlong = p.accel, limLat = p.accel * p.agil;
+    // `cut`: the foot he plants at a route's break pushes harder than a running step (set each tick by offense.js route).
+    const cut = p.cut || 1;
+    p.cut = 0;
+    let limAlong = p.accel, limLat = p.accel * p.agil * cut;
     if (sp > 0.3) {
       const ux = p.vx / sp, uz = p.vz / sp;
       const along = dx * ux + dz * uz;
       const latx = dx - along * ux, latz = dz - along * uz;
-      const brake = along < 0 ? 1.6 : 1;
+      const brake = along < 0 ? 1.6 * cut : 1;
       const aAlong = Math.max(-limAlong * brake * dt, Math.min(limAlong * dt, along));
       const ll = Math.hypot(latx, latz);
       // DH1: a big body at speed carries his momentum (turns wider than a light one).

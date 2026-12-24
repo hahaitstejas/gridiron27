@@ -729,11 +729,12 @@ export class PlaySim {
         if (p.state === 'tackled') continue;
         if (p.engagement) continue;
         if (this.ball.state === 'loose') this.chaseLooseBall(p);
-        // Running with the ball costs a little top speed, so equal-speed pursuers can close.
-        if (this.ballLiveRun && b.state === 'held' && b.carrier === p.id) {
-          // GB1: a CPU carrier 4+ s into a run at full tilt is winded (6% off, like a human's sprint wind)
+        // Running with the ball costs a little top speed. GB1: after 4+ s of a run everybody still running is winded (6% off, like a human's
+        // sprint wind), the men chasing the runner as much as he is: when only he tired, they reeled in runners 10 points faster.
+        const has = b.state === 'held' && b.carrier === p.id;
+        if (this.ballLiveRun && (has || p.team !== this.players[b.carrier]?.team)) {
           p.carryT = (p.carryT || 0) + dt;
-          const k = p.carryT > 4 && !this.isHumanControlled(p) ? 0.95 * 0.94 : 0.95;
+          const k = (has ? 0.95 : 1) * (p.carryT > 4 && !this.isHumanControlled(p) ? 0.94 : 1);
           p.desired.x *= k; p.desired.z *= k;
         }
         // Wrapped up (tackling.js updateHold): he churns forward along his drive line.

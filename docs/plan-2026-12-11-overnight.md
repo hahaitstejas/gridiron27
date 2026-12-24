@@ -359,3 +359,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 19:50 UTC: ball spot fixes (yards add up, hash after a quarter, forward progress only when held, penalty spots, no wrong spot calls), routes stay in bounds, motion men get set, 15 suggested plays, no huddle / spike fixes, shorter huddle wait.
 - Dec 24, 20:35 UTC: a human's pass-rush moves land more often (44% of tries, was 25%; base odds 0.4, a miss waits 1.2 s) (tests/rushStamina).
 - Dec 24, 21:30 UTC: itch build made from main; gates pass; zip served from a sub-folder: CPU game to the final screen, 60 scripted plays with keyboard and mouse, no errors. Itch text in the project files.
+- Dec 24, 22:37 UTC: throws show a short sleeve on the raised arm instead of bare arm from the chest; tackle falls / holds / overlap measured (docs/notes/tackling.md), overlap still 0.30 worst. Gates pass.

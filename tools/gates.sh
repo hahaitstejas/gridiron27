@@ -1,5 +1,5 @@
 #!/bin/bash
-# Every check before a push, in about 10 minutes: vitest (3 parts), random-input games, the human bots, the browser smoke test.
+# Every check before a push, in 10-15 minutes (4 cores; run it in the background): vitest (3 parts), random-input games, the human bots, the browser smoke test.
 # bash tools/gates.sh [folder for the logs]   exit 0 = all passed. Don't edit files in this checkout while it runs (use a second git worktree).
 cd "$(dirname "$0")/.." || exit 1
 O=${1:-/tmp/g27-gates}; mkdir -p "$O"; bad=0

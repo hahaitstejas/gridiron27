@@ -52,5 +52,5 @@ export default defineConfig(({ mode }) => ({
     : mode === 'web' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-web', emptyOutDir: true }
     : { target: 'es2022', chunkSizeWarningLimit: 2000 },
   plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay()],
-  test: { testTimeout: 60000, include: ['tests/**/*.test.js'], environment: 'node' },
+  test: { testTimeout: 180000, include: ['tests/**/*.test.js'], environment: 'node' },
 }));

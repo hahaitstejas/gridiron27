@@ -25,7 +25,7 @@ export const COL_FLEX = 104; // 3 texels of joint bend (players.js `flex`, 0..1)
 export const COL_STYLE = 107; // (arm-sleeve pattern color r, g, b; pattern 0 none / 1 rings / 2 length stripe)
 export const COL_STYLE2 = 108; // (slide / dive grass stain 0..1, side -1 / +1 of the body (bind x), jersey hem untucked 0..1 (J9), snow stuck on the back 0..1 (J13))
 export const COL_STYLE3 = 109; // (cleat accent r, g, b; flags: 1 = white tape over the cleat, 2 = hand-warmer pouch (shown in snow games))
-export const COL_STYLE4 = 110; // (flags: 1 sagging socks, 2 neck roll, 4 knee braces, 8 rib protector, 16 folded-over sock top; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
+export const COL_STYLE4 = 110; // (flags: 1 sagging socks, (2 was the neck roll), 4 knee braces, 8 rib protector, 16 folded-over sock top; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
 export const COL_STYLE5 = 111; // (bicep band r, g, b (0 = none); torn sleeve edge 0..1 after many falls)
 export const COL_STYLE6 = 112; // per frame: (jersey hem flap 0..1 by speed on skill players, blink 0 / 1, -, animation clock for the flap phase)
 export const TEX_W = 113;
@@ -297,9 +297,6 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       vec2 ax = vec2(sign(p.x) * 0.205, 0.033);
       q.xz = ax + (q.xz - ax) * k;
     }
-    // Neck (Dec 2026, the owner: "the players don't have necks"): the MakeHuman neck is thin and set forward of the collar, so
-    // from behind / above the field showed between the shoulder pads and the back of the helmet. Wider, and the back of the neck
-    // pushed out toward the helmet's back edge (a football neck), between the collar and the bottom of the skull.
     // Coaches / officials (no pads, no helmet): the neck tube (r ~0.065) sits inside a collar three times as wide, and the
     // field / the shirt's inside showed through the gap:
     bool bare = fl.z < 0.01 && uTakeIn < 0.5;
@@ -315,16 +312,6 @@ vec3 buildPos(vec3 p, vec3 nrm) {
       float w = smoothstep(ring + 0.08, ring - 0.01, p.y); // a long taper (a 0.04 band stretched into a box-like step)
       q.y -= w * mix(0.1, 0.07, back);
       q.z -= w * back * 0.035; q.x *= 1.0 + 0.12 * w; // out to the collar's back and sides
-    }
-    if (!bare && abs(p.x) < 0.12 && p.y > 1.81 && p.y < 1.96 && p.z < 0.1) {
-      float nw = smoothstep(1.815, 1.84, p.y) * smoothstep(1.95, 1.88, p.y) * smoothstep(-0.075, -0.035, p.z);
-      vec2 d = q.xz - vec2(0.0, 0.07);
-      d.x *= 1.0 + 0.32 * nw;
-      if (d.y < 0.0) d.y *= 1.0 + 0.85 * nw;
-      // Neck roll / cowboy collar (plan U6): a padded ring round the back and sides of the neck, just above the collar.
-      float nr = mod(floor(texelFetch(boneTex, ivec2(${COL_STYLE4}, gl_InstanceID + uRowOff), 0).x / 2.0), 2.0);
-      d *= 1.0 + 0.3 * nr * step(4.5, aRegion) * step(aRegion, 5.5) * step(uShell, 0.0) * smoothstep(0.035, 0.0, abs(p.y - 1.845)) * smoothstep(0.03, -0.04, d.y) * smoothstep(0.12, 0.09, length(d));
-      q.xz = vec2(0.0, 0.07) + d;
     }
     // Elbow pad: a padded sleeve around the elbow (a little bulk on the arm tube) for players who wear one.
     if (((aPart > 0.5 && aPart < 1.5) || (aPart < -0.5 && aRegion > 4.5 && aRegion < 6.5)) && uShell <= 0.0) {
@@ -432,6 +419,11 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       vec4 s4 = tex(${COL_STYLE4});
       float sag = mod(floor(s4.x), 2.0) * 0.11;
       bool sagRim = sag > 0.0 && region == 4 && vBindY < uRegY.w - sag + 0.012 && vBindY > uRegY.w - sag - 0.004;
+      // Under the helmet: the neck is its own smooth piece (players.js necks), the undershirt's tight collar goes with the old one, and what shows
+      // through the helmet's vents and ear holes is padding, not a bare head.
+      if (vPart < -0.5 && tex(${COL_FLAGS}).z > 0.01) {
+        if ((region == 5 && vBindY > 1.77 && vBindY < 1.9 && vBindZ < 0.108 && abs(vBindX) < 0.12) || (region == 0 && vBindY > 1.775 && length(vec2(vBindX, vBindZ - 0.04)) < 0.1)) discard;
+      }
       if (sag > 0.0 && region == 4 && vBindY > uRegY.w - sag) region = 5;
       // Layers: the shell is only the jersey and sleeves (cut per pixel at the real hem, cuff and neck); the plain body hides
       // those zones behind a dark undershirt, so the arm shows inside the sleeve and a gap at the hem reads as depth.
@@ -447,8 +439,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       if (region == 4 && mod(floor(s4.x / 16.0), 2.0) > 0.5 && cuffY > -0.03 && cuffY < 0.085) col *= cuffY < 0.0 ? 1.18 : 0.78;
       // Jersey cloth stretched tight over the shoulder-pad tops (plan U1): a lighter, glossier sheen there.
       if ((region == 0 || region == 1) && !underLayer) col *= 1.0 + 0.09 * smoothstep(1.56, 1.64, vBindY) * smoothstep(0.35, 0.75, vBindN.y * inversesqrt(max(dot(vBindN, vBindN), 1e-8)));
-      // Neck roll (plan U6): dark padded collar round the back and sides of the neck.
-      if (region == 5 && mod(floor(s4.x / 2.0), 2.0) > 0.5 && abs(vBindY - 1.845) < 0.045 && abs(vBindX) < 0.14 && vBindN.z * inversesqrt(max(dot(vBindN, vBindN), 1e-8)) < 0.3) col = tex(${COL_COLORS}).rgb * 0.12 + 0.06;
+      if (vPart < -0.5 && region == 5 && tex(${COL_FLAGS}).z > 0.01 && vBindY >= 1.9 && vBindZ < 0.095) col = vec3(0.035);
       // Knee brace (plan U8): dark sleeve with straps top and bottom and a metal hinge on each side of the knee.
       if (region == 2 && mod(floor(s4.x / 4.0), 2.0) > 0.5) {
         float ky = vBindY - uRegY.w - 0.07;
@@ -829,7 +820,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           col = mix(col, col * vec3(1.1, 0.85, 0.82), smoothstep(0.05, 0.0, length((fs - vec2(0.5, 0.4)) * vec2(1.0, 1.4))) * 0.3 * fmask);
         }
       }
-      if (uShell > 0.5 && !gl_FrontFacing) col *= 0.45; // the inside of the cloth
+      if ((uShell > 0.5 || region == 0) && !gl_FrontFacing) col *= uShell > 0.5 ? 0.45 : 0.7; // the inside of the cloth
       // Gloves: a grippy palm patch in a contrasting color (skill players), white tape round the fingers (some linemen). The hand
       // hangs straight down in the bind pose, palm toward the thigh: the palm side faces the body's middle (bind normal x against
       // the side the hand is on). Fingers start ~0.12 yd below the wrist.

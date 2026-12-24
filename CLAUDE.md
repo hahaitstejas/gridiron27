@@ -77,6 +77,14 @@ E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → But
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 
+### Tackles touch, hands reach (Dec 24; `node tools/shots/tackle-gap.mjs [plays] --seed n`, `catch-reach.mjs`, `live-film.mjs <event> <out.png>`)
+Drawing only: `closeIn` (players.js) draws a free man closing on the runner in until the two bodies just touch (`airTo`: the air between their 11 capsules last frame,
+render/bodyLines.js), and the defender nearest a catch lunges the same way. A diver in the air isn't a physics doll any more (he trailed a yard behind his spot).
+Falls that start with daylight between the men: 55% -> ~6%, dives 75% -> 0. Hit sticks and break-downs get lower. The lab's head-on scenes lead the runner
+less than in docs/baseline/contact-old.md. Receivers put their hands out ~0.55 s before the ball; a miss (`drop` pose) starts from where the hands were.
+passing.js `deflect(sim, p, how)`: 'knock' slaps it aside and down (one in three pops up), 'tip' glances off fingertips and flies on, 'bat' straight up at the line, 'drop'.
+No words on screen for bats, toe taps or diving catches. tools/shots/ready.mjs `toLineup` gets any film tool to a snap in seconds (nothing drawn on the way).
+
 ### Sharp breaks and deep help (Dec 24, the owner: "route running ... sharp turns", "coverage accurate"; tests/routes.test.js)
 offense.js `route`: a receiver sinks his speed just in time for a break (the sharper, the slower; RTE keeps more), then plants: `p.cut` (movement.js
 `integrate`, set each tick, 0.22 s) lets that foot push 1.1 + RTE x 0.01 as hard, sideways and braking. `node tools/routecuts.mjs`: drift past a 70-110 deg corner
@@ -1116,10 +1124,12 @@ they get the full body (`nMain`), not the faceted LOD. Unpadded figures on the n
 URL) → `team.coaches.hc/oc/dc.face` → the head coach's / coordinator's 3D face (`coachShot(team, secs, 'oc'|'dc')` swaps the
 coordinator's photo; `presentation.benchRev` + `faceRev` repaint the bench in renderer.drawSim).
 
-### Necks (Dec 2026)
-body.js `buildPos` (new body only): the neck between the collar (bind y ~1.82) and the skull (~1.93) is ~30% wider and its back is pushed
-out toward the helmet's back edge (around x = 0, z = 0.07): the thin MakeHuman neck left a see-through gap under the helmet from behind.
-Check: `node tools/shots/pose-live.mjs N throw:0.3:QB:neckL stand:0:QB:neckB` (views neckS / neckB / neckF / neckH / neckL / neckR).
+### Necks and collars (redone Dec 24, the owner: "necks don't seem to exist")
+The head sits higher and further back than in the bind pose (`NECK_UP` / `NECK_BACK`, players only). The neck is its own smooth instanced column (`P.neck`, from the
+shoulders up into the helmet, wherever the head turns) and `P.traps` (`trapsGeometry`) fills the collar, which was hollow: grass showed through the shirt. body.js
+discards the mesh's own neck and the undershirt's tight collar on padded players, and the head under the helmet is painted near black, so the vents show padding.
+Jersey under the arm: `python3 tools/blender/smooth_armpit.py` (after export_game_body.py, before lod-human-b.mjs) slims and smooths it in real poses
+(pit_poses.json); it used to look torn. The body mesh is drawn from both sides. Check: pose-live views neckS / neckB / neckF / neckH / neckL / pit / pit2.
 
 ### Grass / mud stains (Dec 2026)
 body.js (fragment): patchy smears on the knees, thigh fronts, hip sides, jersey belly and sleeve backs (bind-pose masks x two-octave value
@@ -2361,7 +2371,7 @@ flap with the wind (`setWind`, one cloth ShaderMaterial + one pole mesh).
 render/pyro.js `Pyro` (one Points pool, glow adds light, smoke is see-through grey; updated from `renderer.draw` only while live): `flames(side)`
 on the end-zone wall after a home touchdown, `fireworks(colors, secs)` over the bowl after a home win (not in domes); both only after dark,
 not neutral / fast / practice / sped up (main.js `pyroOk`). Check: `node tools/shots/pyro.mjs <dir>`. Gear (body.js `COL_STYLE4`, TEX_W 79):
-sagging socks, neck rolls, knee braces, rib protectors, wrist tape patterns; linemen's back towel (the towel part); `p.look.socks / neckRoll /
+sagging socks, knee braces, rib protectors, wrist tape patterns; linemen's back towel (the towel part); `p.look.socks /
 kneeBrace / ribs / backTowel / tape` override. Face-mask fouls: the fouler's `mask` hold gesture, the target's `jolt` (main.js `flagGestures`).
 Final cut (E11 / X6): main.js `finalCut` draws in the menu branch (the game branch now skips `app === 'over' && finalCut`; before that the
 orbit never showed): ~3 s orbit, then `POTG_CUT` 2.4 s pushing in on the player of the game (`playerOfGame`) if he was on the field, HUD hidden.

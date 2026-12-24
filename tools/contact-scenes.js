@@ -52,6 +52,8 @@ const neutral = (p, bulk) => {
   Object.assign(p, { bulk, height: 2.03, traits: [], maxSpeed: 8.9, accel: 11.25, agil: 1.15, fatigue: 0, energy: 1 });
 };
 
+// How much a tackler leads the runner: not at all from dead ahead (he comes to him: a full lead had him running away from the hit).
+const lead = (t) => 1 - Math.max(0, Math.cos((t.at * Math.PI) / 180));
 /** A scene: {sim, c (the runner), ds (tacklers), step()}. One step = one sim tick. */
 export function makeScene(sc, seed) {
   sc = { ...sc, tacklers: sc.tacklers.map((t) => ({ ...t })) };
@@ -69,7 +71,7 @@ export function makeScene(sc, seed) {
     d.r = { ...d.r }; neutral(d, t.bulk);
     const a = (t.at * Math.PI) / 180, x = Math.cos(a) * t.dist, z = Math.sin(a) * t.dist;
     // Lead the runner a little so a man from the side or behind meets him.
-    const hx = (sc.still ? 0 : 7) * (t.dist / Math.max(t.speed, 6)) - x, hz = -z, l = Math.hypot(hx, hz) || 1;
+    const hx = (sc.still ? 0 : 7) * lead(t) * (t.dist / Math.max(t.speed, 6)) - x, hz = -z, l = Math.hypot(hx, hz) || 1;
     Object.assign(d, { state: 'active', x, z, vx: (hx / l) * t.speed, vz: (hz / l) * t.speed, facing: Math.atan2(hz, hx), spec: t });
     if (t.lying != null) { const l = (t.lying * Math.PI) / 180; Object.assign(d, { state: 'down', downT: 1e9, anim: 'down', vx: Math.cos(l) * 2, vz: Math.sin(l) * 2, facing: l }); }
     return d;
@@ -96,7 +98,7 @@ export function makeScene(sc, seed) {
         if (d.move) d.move.low = !!d.spec.low;
       }
       const eta = Math.min(0.6, Math.hypot(c.x - d.x, c.z - d.z) / (d.spec.speed + 4)); // lead him, like a pursuit angle
-      moveDir(d, c.x + c.vx * eta - d.x, c.z + c.vz * eta - d.z, d.spec.speed / 8.9);
+      moveDir(d, c.x + c.vx * eta * lead(d.spec) - d.x, c.z + c.vz * eta * lead(d.spec) - d.z, d.spec.speed / 8.9);
       integrate(d, STEP);
     }
     for (const d of ds) if (d.spec.started) d.spec.started = 'done';

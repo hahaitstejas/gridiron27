@@ -6,6 +6,7 @@
 // gap = air between the runner and the nearest tackler, as drawn, on the tick he is brought down (yd; 0 = they touch).
 // shortcut: shoulders and hips have no limit yet; add them with the ragdoll limits.
 import { createRequire } from 'module';
+import { toLineup } from './ready.mjs';
 import { execFileSync } from 'child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'fs';
 const require = createRequire(process.cwd() + '/package.json');
@@ -19,12 +20,10 @@ const pg = await b.newPage({ viewport: NUMBERS ? { width: 64, height: 48 } : { w
 const errors = [];
 pg.on('pageerror', (e) => errors.push(e.message));
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ controls: 'pad', graphics: 'high', intro: false, time: 'day', weather: 'clear', stats: false })));
-await pg.goto(process.env.URL || 'http://localhost:5173/'); await pg.waitForTimeout(4000);
-await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
-await pg.evaluate(() => __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5, time: 'day', weather: 'clear' }, { seed: 7, speed: 4 }));
-await pg.waitForFunction(() => { const s = __g27.session; return s?.match.phase === 'scrimmage' && s.sim?.state === 'presnap' && s.state === 'presnap'; }, null, { timeout: 300000 });
+await toLineup(pg);
+if (NUMBERS) await pg.evaluate(() => { __g27.renderer.draw = () => {}; }); // bones only
 const names = await pg.evaluate(async () => {
-  const L = window.__lab = { ...(await import('/tools/contact-scenes.js')), ...(await import('/src/render/body.js')), separate: (await import('/src/render/presentation.js')).separate };
+  const L = window.__lab = { ...(await import('/tools/contact-scenes.js')), ...(await import('/src/render/body.js')), ...(await import('/src/render/bodyLines.js')), separate: (await import('/src/render/presentation.js')).separate };
   L.STEP = (await import('/src/core/constants.js')).STEP;
   const s = __g27.session, r = __g27.renderer;
   s.tick = () => {}; __g27.speed = 1;
@@ -36,6 +35,8 @@ const names = await pg.evaluate(async () => {
 });
 
 const rows = [];
+console.log('hit                    overlap med / worst   bent        slide    pop   gap   worst overlap (parts, anims, * = physics body, ticks after contact) | worst bend | biggest pop (man, s into getting up, [x,y,z])');
+const print = (r) => console.log(`${r.name.padEnd(23)}${r.med.toFixed(3)} / ${r.max.toFixed(3)}        ${(r.bent.toFixed(0) + ' ' + r.bentAt).padEnd(12)}${(100 * r.slide).toFixed(0).padStart(4)}%  ${r.pop.toFixed(2).padStart(5)}  ${(r.gap?.toFixed(2) ?? '-').padStart(4)}   ${r.overAt} | ${r.bentWhen} | ${r.popAt}`);
 for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
   const slug = name.replace(/\W+/g, '-');
   await pg.evaluate((name) => {
@@ -48,25 +49,13 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
     for (const i of men) { sc.sim.players[i].anim = 'run'; T.lastAnim[i] = undefined; T.gait.s[i] = undefined; T.gait.state(i).w = 1; }
     const spawn = L.spawn ||= T.rag.spawn; T.rag.spawn = (i, ...a) => (men.includes(i) ? spawn.call(T.rag, i, ...a) : null); // the parked men lie down too: keep the physics for ours
     const B = L.BIND, BONE = L.BONE;
-    // [bone, the point its limb ends at (bone frame), radius]
-    const LIMBS = [[BONE.hips, [0, B.spineY || 0.1, 0], 0.14], [BONE.chest, [0, B.shY, 0], 0.17], [BONE.head, [0, 0.14, 0], 0.14],
-      ...[BONE.shL, BONE.shR].map((k) => [k, [0, -B.upper, 0], 0.065]), ...[BONE.elL, BONE.elR].map((k) => [k, [0, -B.fore, 0], 0.055]),
-      ...[BONE.hipL, BONE.hipR].map((k) => [k, [0, -B.thigh, 0], 0.085]), ...[BONE.kneeL, BONE.kneeR].map((k) => [k, [0, -B.shin, 0], 0.065])];
-    const at = (m, v) => { const e = m.elements; return [e[12] + e[0] * v[0] + e[4] * v[1] + e[8] * v[2], e[13] + e[1] * v[0] + e[5] * v[1] + e[9] * v[2], e[14] + e[2] * v[0] + e[6] * v[1] + e[10] * v[2]]; };
-    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
-    const segDist = (p1, q1, p2, q2) => { // closest points of two segments
-      const d1 = sub(q1, p1), d2 = sub(q2, p2), rr = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, rr), c = dot(d1, rr), bb = dot(d1, d2), den = a * e - bb * bb;
-      const cl = (x) => Math.max(0, Math.min(1, x));
-      let u = den > 1e-9 ? cl((bb * f - c * e) / den) : 0, v = e > 1e-9 ? (bb * u + f) / e : 0;
-      if (v < 0 || v > 1) { v = cl(v); u = a > 1e-9 ? cl((bb * v - c) / a) : 0; }
-      return len(sub([p1[0] + d1[0] * u, p1[1] + d1[1] * u, p1[2] + d1[2] * u], [p2[0] + d2[0] * v, p2[1] + d2[1] * v, p2[2] + d2[2] * v]));
-    };
+    const { at, sub, dot, len, segDist } = L, LIMBS = L.limbsOf(B, BONE);
     const deg = 180 / Math.PI;
     const M = L.M = { sc, men, overlap: [], bent: 0, bentAt: '', slide: 0, feet: 0, pop: 0, ticks: 0, prev: [], contact: null, focus: null };
     M.tick = (getup) => {
       sc.step(); L.time += L.STEP; L.draw(sc.sim, 1, L.time, null); M.ticks++;
       const men3 = men.map((i) => ({ i, p: sc.sim.players[i], A: T.boneFrames(i) }));
-      const segs = men3.map(({ A }) => LIMBS.map(([k, end, rad]) => ({ a: at(A[k], [0, 0, 0]), b: at(A[k], end), r: rad * len([A[k].elements[0], A[k].elements[1], A[k].elements[2]]) })));
+      const segs = men3.map(({ A }) => L.capsules(A, LIMBS));
       let worst = 0, where = '', near = 99;
       for (let x = 0; x < segs.length; x++) for (let y = x + 1; y < segs.length; y++) segs[x].forEach((s1, k1) => segs[y].forEach((s2, k2) => {
         const o = s1.r + s2.r - segDist(s1.a, s1.b, s2.a, s2.b);
@@ -119,12 +108,11 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
     const o = [...M.overlap].sort((a, c) => a - c);
     return { name, gap: M.gap, med: o[o.length >> 1] || 0, max: o[o.length - 1] || 0, bent: M.bent, bentAt: M.bentAt, bentWhen: M.bentWhen || '', overAt: M.overAt || '', popAt: M.popAt || '', log: M.log || [], slide: M.feet ? M.slide / M.feet : 0, pop: M.pop };
   }, name));
+  print(rows.at(-1));
   if (NUMBERS) continue;
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${out}${slug}_%d.png`, '-vf', 'tile=3x2', '-frames:v', '1', `${out}${slug}.png`]);
   for (let k = 0; k < 6; k++) rmSync(`${out}${slug}_${k}.png`);
 }
 await b.close();
-console.log('hit                    overlap med / worst   bent        slide    pop   gap   worst overlap (parts, anims, * = physics body, ticks after contact) | worst bend | biggest pop (man, s into getting up, [x,y,z])');
 if (process.env.LOG) writeFileSync(process.env.LOG, JSON.stringify(rows));
-for (const r of rows) console.log(`${r.name.padEnd(23)}${r.med.toFixed(3)} / ${r.max.toFixed(3)}        ${(r.bent.toFixed(0) + ' ' + r.bentAt).padEnd(12)}${(100 * r.slide).toFixed(0).padStart(4)}%  ${r.pop.toFixed(2).padStart(5)}  ${(r.gap?.toFixed(2) ?? '-').padStart(4)}   ${r.overAt} | ${r.bentWhen} | ${r.popAt}`);
 if (errors.length) { console.log('PAGE ERRORS', errors); process.exit(1); }

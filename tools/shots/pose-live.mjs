@@ -2,6 +2,7 @@
 // sim.state 'live'), so live-only poses and moving hands show; logs each pose's arm / leg angles and the foot bone's spot.
 // Env: TIME (day | night ...), PROPS (JSON fields set on him, e.g. '{"reachOut":true}'), CARRIER=1 (he has the ball), URL (e.g. http://localhost:5173/?model=a for the old body), OUT, HOLD (ms before the shot), PATCHES=1 (chest / sleeve patches on).
 import { createRequire } from 'module';
+import { toLineup } from './ready.mjs';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('playwright');
 const out = (process.env.OUT || '/tmp/g27shots') + '/';
@@ -12,13 +13,7 @@ const pg = await b.newPage({ viewport: { width: 520, height: 520 } });
 pg.on('pageerror', (e) => console.log('ERR', e.message));
 await pg.addInitScript(([pr, ca]) => { window.__props = pr ? JSON.parse(pr) : null; window.__carrier = !!ca; }, [process.env.PROPS || '', process.env.CARRIER || '']);
 await pg.addInitScript((time) => localStorage.setItem('g27.settings', JSON.stringify({ graphics: 'high', intro: false, time, weather: 'clear' })), process.env.TIME || 'day');
-await pg.goto(process.env.URL || 'http://localhost:5173/'); await pg.waitForTimeout(4000);
-await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
-await pg.evaluate((time) => __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5, time, weather: 'clear' }, { seed: 7, speed: 4 }), process.env.TIME || 'day');
-for (let i = 0; i < 3000; i++) {
-  await pg.waitForTimeout(100);
-  if (await pg.evaluate(() => { const s = __g27.session; return s.match.phase === 'scrimmage' && s.sim?.state === 'presnap' && s.state === 'presnap'; })) break;
-}
+await toLineup(pg, { time: process.env.TIME || 'day' });
 await pg.waitForTimeout(1500);
 // PATCHES=1: every uniform gets chest / sleeve patches too (the collar's league logo and the captain's C are always on).
 if (process.env.PATCHES) await pg.evaluate(() => { for (const t of __g27.session.teams) for (const k of ['home', 'away', 'alt']) {
@@ -52,12 +47,12 @@ for (const item of list) {
     // close views for patches / prints: chest, back2 (upper back), sleeves (sleeveL / sleeveR = the wearer's left / right)
     const CLOSE = { chest: { p: [1.45, 1.5, 20.02], l: [0, 1.42, 20] }, back2: { p: [-1.45, 1.5, 20.02], l: [0, 1.42, 20] },
       sleeveL: { p: [0.35, 1.48, 18.6], l: [0, 1.4, 20] }, sleeveR: { p: [0.35, 1.48, 21.4], l: [0, 1.4, 20] }, face: { p: [0.95, 1.86, 20.0], l: [0, 1.84, 20] }, hands: { p: [1.2, 1.05, 20.6], l: [0, 0.95, 20] }, belt: { p: [0.75, 1.12, 20.15], l: [0, 1.08, 20] }, arms: { p: [2.1, 1.3, 20.01], l: [0, 1.22, 20] },
-      neckS: { p: [0.05, 1.78, 21.4], l: [0, 1.72, 20] }, neckB: { p: [-0.9, 1.95, 20.9], l: [0, 1.72, 20] }, neckF: { p: [0.9, 1.95, 20.7], l: [0, 1.72, 20] }, neckH: { p: [-1.1, 2.7, 21.0], l: [0, 1.7, 20] }, neckL: { p: [-0.8, 2.1, 19.3], l: [0, 1.72, 20] }, legs: { p: [2.0, 1.0, 20.6], l: [0, 0.85, 20] }, over: { p: [0.4, 3.2, 22.6], l: [0.6, 1.2, 20.1] }, armpit: { p: [1.3, 1.35, 20.75], l: [0.05, 1.42, 20.22] }, armpitB: { p: [-1.2, 1.35, 20.75], l: [0, 1.42, 20.22] }, armC: { p: [0.8, 1.3, 20.62], l: [0, 1.26, 20.3] }, armA: { p: [1.1, 1.3, 19.3], l: [0, 1.27, 19.72] }, armB: { p: [1.1, 1.3, 20.7], l: [0, 1.27, 20.28] }, shoe: { p: [1.0, 0.45, 20.7], l: [0, 0.05, 20.05] }, socks: { p: [1.1, 0.36, 20.55], l: [0, 0.3, 20] }, socksB: { p: [-1.1, 0.36, 20.55], l: [0, 0.3, 20] }, thighL: { p: [0.01, 0.9, 22.3], l: [0, 0.85, 20] }, thighR: { p: [0.01, 0.9, 17.7], l: [0, 0.85, 20] }, legsB: { p: [-2.0, 1.0, 20.6], l: [0, 0.85, 20] }, neckR: { p: [-0.8, 2.1, 20.7], l: [0, 1.72, 20] } };
+      pit: { p: [-0.62, 1.42, 20.72], l: [0, 1.36, 20.16] }, pit2: { p: [-0.75, 1.6, 20.35], l: [0, 1.4, 20.14] }, neckS: { p: [0.05, 1.78, 21.4], l: [0, 1.72, 20] }, neckB: { p: [-0.9, 1.95, 20.9], l: [0, 1.72, 20] }, neckF: { p: [0.9, 1.95, 20.7], l: [0, 1.72, 20] }, neckH: { p: [-1.1, 2.7, 21.0], l: [0, 1.7, 20] }, neckL: { p: [-0.8, 2.1, 19.3], l: [0, 1.72, 20] }, legs: { p: [2.0, 1.0, 20.6], l: [0, 0.85, 20] }, over: { p: [0.4, 3.2, 22.6], l: [0.6, 1.2, 20.1] }, armpit: { p: [1.3, 1.35, 20.75], l: [0.05, 1.42, 20.22] }, armpitB: { p: [-1.2, 1.35, 20.75], l: [0, 1.42, 20.22] }, armC: { p: [0.8, 1.3, 20.62], l: [0, 1.26, 20.3] }, armA: { p: [1.1, 1.3, 19.3], l: [0, 1.27, 19.72] }, armB: { p: [1.1, 1.3, 20.7], l: [0, 1.27, 20.28] }, shoe: { p: [1.0, 0.45, 20.7], l: [0, 0.05, 20.05] }, socks: { p: [1.1, 0.36, 20.55], l: [0, 0.3, 20] }, socksB: { p: [-1.1, 0.36, 20.55], l: [0, 0.3, 20] }, thighL: { p: [0.01, 0.9, 22.3], l: [0, 0.85, 20] }, thighR: { p: [0.01, 0.9, 17.7], l: [0, 0.85, 20] }, legsB: { p: [-2.0, 1.0, 20.6], l: [0, 0.85, 20] }, neckR: { p: [-0.8, 2.1, 20.7], l: [0, 1.72, 20] } };
     r.debug = CLOSE[view] || (view === 'front' ? { p: [4.5, 1.1, 20.01], l: [0, 0.95, 20] } : view === 'back' ? { p: [-4.5, 1.1, 20.01], l: [0, 0.95, 20] } : { p: [0.01, 1.1, 24.5], l: [0, 0.95, 20] });
   }, [anim, t, slot, view]);
   await pg.waitForTimeout(900);
   await pg.evaluate(([anim, t]) => { const p = window.__poseP; p.anim = anim; p.animT = +t || 0; window.__holdT = +t || 0; }, [anim, t]);
-  await pg.waitForTimeout(+(process.env.HOLD || 2500));
+  await pg.waitForTimeout(+(process.env.HOLD || 1500));
   if (process.env.HIDE) await pg.evaluate((h) => { const P = __g27.renderer.players; for (const k of h.split(',')) { const m = P.parts?.[k] || P[k]; if (m) m.visible = false; } }, process.env.HIDE); // HIDE=printed,shell: find which part draws something
   console.log(item, await pg.evaluate(() => { const P = __g27.renderer.players; let out = null; P.onFoot = (i, s, foot, p) => { if (p === window.__poseP) { const e = foot.elements; window.__ft = [+(e[12] - p.x).toFixed(3), +e[13].toFixed(3), +(e[14] - p.z).toFixed(3), +p.facing.toFixed(2)]; } }; P.onPose = (i, p, pose) => { if (p === window.__poseP) out = JSON.stringify({ foot: window.__ft, anim: p.anim, arms: pose.arms.map((a) => [a.pitch, a.elbow, a.out].map((v) => +v.toFixed(2))), legs: pose.legs.map((l) => [l.hip, l.knee].map((v) => +v.toFixed(2))), crouch: +pose.crouch.toFixed(2), rp: +(pose.rootPitch || 0).toFixed(2), lean: +(pose.lean || 0).toFixed(2), t: +(p.animT || 0).toFixed(2) }); }; return new Promise((r) => setTimeout(() => r(out), 300)); }));
   if (process.env.OPP) console.log(await pg.evaluate(() => { const p = window.__poseP; return __g27.session.sim.players.filter((q) => q.team !== p.team && Math.hypot(q.x - p.x, q.z - p.z) < 3).map((q) => [q.x, q.z, q.state, q.anim, q.team, p.team]); }));

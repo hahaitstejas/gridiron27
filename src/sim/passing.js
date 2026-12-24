@@ -259,9 +259,8 @@ function batAtLine(sim, b) {
     const chance = ((b.kind === 'lob' ? 0.18 : 0.42) * (1 - off / 1.1) + sim.R(d, 'passRush') * 0.0012) * (hands ? 1.6 : 1);
     const short = 1 + clamp((2.06 - (qb.height || 2.06)) * 36, -3, 4) * 0.12; // IE7: a short QB throws through the line's hands (OC7: a tall one over them)
     if (sim.rng.next() < chance * short) {
-      deflect(sim, d, 0.7);
+      deflect(sim, d, 'bat'); // ED7: off the hands at the line it pops up and comes down near the line
       b.batted = true;
-      b.vy += 2.2; b.vx *= 0.5; b.vz *= 0.5; // ED7: off the hands at the line it pops straight up and comes down near the line
       d.anim = 'swat'; d.animT = 0;
       sim.emit('batted', { player: d.id });
       return;
@@ -283,7 +282,7 @@ function laneTip(sim, b) {
     b.laneTried.add(d.id);
     const chance = (b.kind === 'lob' ? 0.1 : 0.4) * (1 - off / 0.9) + sim.R(d, 'coverage') * 0.001;
     if (sim.rng.next() < chance) {
-      deflect(sim, d, 0.8);
+      deflect(sim, d);
       d.anim = 'swat'; d.animT = 0;
       return;
     }
@@ -335,7 +334,7 @@ export function knockLoose(sim, d, r, h) {
   r.vx -= h.rx * h.dv * 0.45; r.vz -= h.rz * h.dv * 0.45;
   r.state = 'stumble'; r.stumbleT = 0.4; r.anim = 'drop'; r.animT = 0;
   sim.emit('jarred', { player: r.id, by: d.id });
-  deflect(sim, d, 0.8);
+  deflect(sim, d);
   return true;
 }
 const SECURE = 0.3; // s it takes to put the ball away
@@ -556,16 +555,15 @@ function resolveCatch(sim, reach, late = false) {
     if (breaker) {
       breaker.anim = 'swat'; breaker.animT = 0;
       r.anim = 'drop'; r.animT = 0;
-      deflect(sim, breaker, 0.7);
+      deflect(sim, breaker);
     } else if (catchRoll < clean) {
       sim.emit('fingertips', { player: r.id });
       r.anim = 'drop'; r.animT = 0;
-      deflect(sim, r, 0.5);
+      deflect(sim, r, 'tip');
     } else {
       sim.emit('drop', { player: r.id });
       r.anim = 'drop'; r.animT = 0; // the ball pops off his hands (pose only)
-      deflect(sim, r, 0.6);
-      sim.ball.vy += 2.4; // B7: it pops up off his hands before it falls (no rng; the ball is dead on an incompletion)
+      deflect(sim, r, 'drop'); // B7: it pops up off his hands before it falls
     }
   }
 }
@@ -599,14 +597,18 @@ function interception(sim, d) {
   sim.setRunner(d, 'interception');
 }
 
-function deflect(sim, p, mag = 1) {
-  const b = sim.ball;
-  const rng = sim.rng;
-  // GF4: it glances off away from the hand / pad that hit it (from the deflector toward the ball), plus some scatter.
-  const ax = b.x - p.x, az = b.z - p.z, al = Math.hypot(ax, az) || 1;
-  b.vx = b.vx * 0.15 + (ax / al) * 1.5 * mag + rng.gauss(0, 2) * mag;
-  b.vz = b.vz * 0.15 + (az / al) * 1.5 * mag + rng.gauss(0, 2) * mag;
-  b.vy = Math.abs(b.vy) * 0.15 + rng.range(0.8, 2.6) * mag;
+/**
+ * The ball comes off a hand, and it has to look like it: `how` = 'knock' (a defender slaps it aside and down, 6-9 yd/s, or one in three pops up, where anybody may get it), 'tip' (it glances
+ * off fingertips and flies on, up and a bit to the side), 'bat' (straight up off a rusher's hands), 'drop' (out of the receiver's own hands).
+ */
+function deflect(sim, p, how = 'knock') {
+  const b = sim.ball, rng = sim.rng, a = rng.gauss(0, 1), c = Math.min(2, Math.abs(rng.gauss(0, 1))), u = rng.range(0, 1), v = Math.hypot(b.vx, b.vz) || 1;
+  // Which side: away from the man who hit it (GF4), a coin flip when he is square behind the ball.
+  const cross = b.vx * (b.z - p.z) - b.vz * (b.x - p.x), side = Math.abs(cross) > v * 0.12 ? Math.sign(cross) : Math.sign(a) || 1;
+  const [turn, sp, vy] = how === 'knock' ? (u > 0.65 ? [0.9 + 0.35 * c, 2 + c, 3 + 2 * (u - 0.65)] : [0.9 + 0.35 * c, 5.5 + 1.6 * c, -1.6 + 3 * u]) : how === 'tip' ? [0.2 + 0.2 * c, v * 0.42, 1.8 + 1.6 * u]
+    : how === 'bat' ? [1.2 + 0.6 * c, 1.2 + c, 3.4 + 1.4 * u] : [0.6 + 0.5 * c, 1.6 + 0.8 * c, 2.6 + 1.2 * u];
+  const dir = Math.atan2(b.vz, b.vx) + side * turn;
+  b.vx = Math.cos(dir) * sp; b.vz = Math.sin(dir) * sp; b.vy = vy;
   b.tipped = true;
   b.wobble = -1; // render only: a tipped / dropped ball tumbles end over end (the replay keeps wobble)
   b.resolved = true;

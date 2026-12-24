@@ -1,3 +1,4 @@
+import { airGap, capsules, limbsOf } from './bodyLines.js';
 import { uniformFor } from '../data/uniforms.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -161,7 +162,7 @@ export class PlayerRenderer {
     BODY_UNIFORMS.nameTex.value = this.nameTex;
     BODY_UNIFORMS.nameRows.value = MAX;
     const fabric = fabricNormal();
-    this.body = part(buildBodyGeometry(), bodyMaterial(envMap, fabric, { value: 0 }, { under: true }), MAX);
+    this.body = part(buildBodyGeometry(), Object.assign(bodyMaterial(envMap, fabric, { value: 0 }, { under: true }), { side: THREE.DoubleSide }), MAX); // both sides: under a raised arm the shirt's folded cloth shows its inside
     this.body.customDepthMaterial = bodyDepthMaterial({ value: 0 }, -1); // its jersey zones tucked inside the shell in the shadow pass too (acne on the shell)
     this.body.receiveShadow = true;
     // Sideline players (the instances after the 22 players and 7 officials) are drawn from a much lighter copy of the body:
@@ -204,6 +205,7 @@ export class PlayerRenderer {
       // Officials' / coaches' ball cap: a rounded six-panel crown and a curved front brim (unit sizes, scaled per instance).
       capC: part(mergeGeometries([new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(0.09, 8, 4).scale(1, 0.6, 1).translate(0, 1, 0)].map((g) => g.toNonIndexed())), mat(0.85), MAX, false), // + the button on top (PG5)
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
+      traps: part(trapsGeometry(), mat(0.6), MAX, false), // players: the slope of the shoulders from the neck out under the pads (the collar was hollow: the field showed through it)
       neck: part(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false), mat(0.7), MAX, false), // officials / coaches: a skin plug filling the gap between a loose collar and the neck (the field showed through it)
       headset: part(headsetGeometry(), mat(0.45, 0.2), MAX, false), // PG6: head coach / coordinators, over the cap (skull frame, yards)
     };
@@ -577,12 +579,11 @@ export class PlayerRenderer {
         const tape = line && ch >= 55 && ch < 85;
         this.texel(i, COL_STYLE3, any ? ac.r : 0, any ? ac.g : 0, any ? ac.b : 0, (tape ? 1 : 0) + (p.pos === 'QB' || p.pos === 'C' ? 2 : 0));
       }
-      // Extras (plan U4 / U6 / U8 / U9 / U10; body.js COL_STYLE4): sagging socks, neck roll, knee braces, rib protector, wrist tape pattern.
+      // Extras (plan U4 / U6 / U8 / U9 / U10; body.js COL_STYLE4): sagging socks, knee braces, rib protector, wrist tape pattern.
       {
         const xh = (n) => ((p.id * n) >>> 0) % 100, lk = p.look || {};
         const backer = ['LB', 'OLB', 'MLB'].includes(p.pos), skillPos = ['WR', 'HB', 'TE', 'CB', 'FS', 'SS'].includes(p.pos);
         const sag = lk.socks ? lk.socks === 'sag' : xh(2891336453) < (skillPos ? 30 : 10);
-        const roll = lk.neckRoll ?? ((line || backer) && xh(1911520717) < (line ? 20 : 30));
         const brace = lk.kneeBrace ?? (line && xh(2654435769) < 25);
         const rib = lk.ribs ?? (p.pos === 'QB' ? xh(1540483477) < 50 : ['HB', 'FB'].includes(p.pos) && xh(1540483477) < 30);
         const tp = lk.tape ?? (xh(3039177861) < 55 ? 0 : 1 + xh(668265263) % 3);
@@ -592,9 +593,9 @@ export class PlayerRenderer {
           const bc = this._col.set(lk.bicep && lk.bicep !== 'none' ? lk.bicep : [team.colors.secondary, team.colors.accent, '#f2f2f2'][xh(374761393) % 3] || '#f2f2f2');
           this.texel(i, COL_STYLE5, Math.max(bc.r, 0.01), Math.max(bc.g, 0.01), Math.max(bc.b, 0.01), 0);
         }
-        this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (roll ? 2 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0) + (!sag && (lk.cuff ?? xh(3266489917) < 15) ? 16 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
+        this.texel(i, COL_STYLE4, (sag ? 1 : 0) + (brace ? 4 : 0) + (rib ? 8 : 0) + (!sag && (lk.cuff ?? xh(3266489917) < 15) ? 16 : 0), xh(2246822519) < 50 ? -1 : 1, tp, 0);
       }
-      P.face.setColorAt(i, c.set(skin));
+      P.face.setColorAt(i, c.set(skin)); P.traps.setColorAt(i, c.set(skin).multiplyScalar(0.8)); P.neck.setColorAt(i, c);
       P.helmet.setColorAt(i, c.set(helmet));
       const hstripe = uni.stripe === 'none' ? helmet : uni.stripe || (u.helmetStripe ? team.colors.secondary : helmet);
       // Facemask: the uniform's, else the team's secondary color when it stands out from the shell (most teams), else gray.
@@ -624,7 +625,7 @@ export class PlayerRenderer {
       this.number(i, (r * 13 + 7) % 100, '#111111');
       flags(i, true, 0.15, 0);
       this.region(i, REGION.shoe, '#0e0e0e');
-      P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.helmet.setColorAt(i, c.set(skin)); P.towel.setColorAt(i, c.set(cap)); P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(r === 0 ? '#141414' : cap)); P.stripe.setColorAt(i, c.set(cap)); P.mask.setColorAt(i, c.set(cap)); P.chin.setColorAt(i, c.set(cap));
+      P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c); P.helmet.setColorAt(i, c.set(skin)); P.towel.setColorAt(i, c.set(cap)); P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(r === 0 ? '#141414' : cap)); P.stripe.setColorAt(i, c.set(cap)); P.mask.setColorAt(i, c.set(cap)); P.chin.setColorAt(i, c.set(cap));
       for (let k = 0; k < 2; k++) (k ? P.shoe : P.shoeL).setColorAt(i, c.set('#0e0e0e'));
     }
     // Sideline players and coaches (Presentation.bench) after the officials.
@@ -641,7 +642,7 @@ export class PlayerRenderer {
         this.number(i, -1, '#111111');
         flags(i, false, 0.3, 0);
         this.region(i, REGION.shoe, '#151515');
-        P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.helmet.setColorAt(i, c.set(skin)); P.stripe.setColorAt(i, c.set('#141414'));
+        P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c); P.helmet.setColorAt(i, c.set(skin)); P.stripe.setColorAt(i, c.set('#141414'));
         P.towel.setColorAt(i, c.set('#141414')); P.capC.setColorAt(i, c.set('#141414')); P.capB.setColorAt(i, c.set('#141414'));
         P.visor.setColorAt(i, c.set('#1a1f2a')); P.mask.setColorAt(i, c.set('#141414')); P.chin.setColorAt(i, c.set('#141414'));
         for (let s2 = 0; s2 < 2; s2++) { this.decalAttr.setXY(i * 2 + s2, 0, s2); (s2 ? P.shoe : P.shoeL).setColorAt(i, c.set('#151515')); }
@@ -663,7 +664,7 @@ export class PlayerRenderer {
       if (img) { this.faceAttr.setX(i, 1); const fk = b.photo + (img.warped ? '#w' : ''); if (this._faceCell?.[i] !== fk) { this.paintFace(i, img); (this._faceCell ||= [])[i] = fk; this._facesDirty = true; } }
       flags(i, false, b.coach || tr ? 0.35 : 0.3, b.coach || tr ? 0 : 1.3, img ? 1 : 0);
       this.region(i, REGION.shoe, '#151515');
-      P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88));
+      P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c);
       P.helmet.setColorAt(i, c.set(b.coach || tr ? skin : helmet)); P.stripe.setColorAt(i, c.set(tr ? '#f6f6f2' : b.coach ? team.colors.primary : u.helmetStripe ? team.colors.secondary : helmet));
       P.towel.setColorAt(i, c.set(b.coach ? '#d8d5ca' : '#f4f4f4')); P.sheet.setColorAt(i, c.set('#ffffff')); P.headset.setColorAt(i, c.set('#1d1e22')); const cap = st ? team.colors.primary : tr ? '#e4e3dc' : b.coach ? team.colors.primary : '#e4e3dc'; P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.visor.setColorAt(i, c.set('#1a1f2a')); // off-white caps: pure white bloomed
       P.mask.setColorAt(i, c.set(isDark(helmet) ? '#cfcfcf' : '#333333')); P.chin.setColorAt(i, c.set('#f2f2f2'));
@@ -919,10 +920,32 @@ export class PlayerRenderer {
     // the hit, then lands on top of him (across his legs / hips, facing the way the pile fell) and stays there until he
     // gets up, easing back to his own spot. The sim keeps the two a little apart for collisions; this is render-only.
     let pileLift = 0, pileFall = null;
+    // The last step before the hit: the sim keeps two men ~0.85-1.1 yd apart, their drawn bodies fill about half of that. A free man closing on
+    // the runner is drawn in to touching distance as he arrives, so the runner never starts to fall before he is hit (tools/shots/tackle-gap.mjs).
+    if (!official && sim?.players) {
+      const cl = ((this.closeIn ||= [])[i] ||= { x: 0, z: 0, a: 0, p: 0, d: null });
+      const c = p.engagement || p.wrapOn != null || p.state === 'stumble' || p.anim === 'down' || p.anim === 'getup' ? null : hitTarget(sim, p);
+      let tx = 0, tz = 0, ta = 0;
+      if (c) {
+        const dx = c.px + (c.x - c.px) * alpha - x, dz = c.pz + (c.z - c.pz) * alpha - z, d = Math.hypot(dx, dz) || 1, w = Math.max(0, Math.min(1, (CLOSE_FROM - d) / (CLOSE_FROM - 0.95)));
+        const e = w * w * (3 - 2 * w), dive = p.anim === 'tackle_dive';
+        // Just touching: the air last frame (for a diver, less what he has covered since). A diver's head is a yard ahead of his spot: he may be held back.
+        const air = (this.airTo(i, c.id) ?? d - 0.64) - (dive && cl.d != null ? cl.d - d : 0);
+        const pull = Math.max(dive ? -0.6 : 0, Math.min(d - CLOSE_TO, cl.p + air + 0.03)) * e;
+        cl.d = d; cl.p = pull;
+        tx = (dx / d) * pull; tz = (dz / d) * pull;
+        if (p.anim === 'tackle_dive' || p.anim === 'hitstick') ta = Math.max(-1.2, Math.min(1.2, angDiff(Math.atan2(dz, dx), f))) * e;
+      }
+      if (!c) { cl.d = null; cl.p = 0; }
+      if (cl.sim !== sim) { cl.sim = sim; cl.x = cl.z = cl.a = cl.p = 0; }
+      const k = c && p.anim === 'tackle_dive' ? 1 : Math.min(1, dt * (c ? 25 : 6));
+      cl.x += (tx - cl.x) * k; cl.z += (tz - cl.z) * k; cl.a += (ta - cl.a) * k;
+      x += cl.x; z += cl.z; f += cl.a;
+    }
     if (!official && p.anim === 'wrap' && p.wrapOn != null && sim?.players?.[p.wrapOn]) {
       // Hanging on: shoulder against the runner's hip with his head past the side of him, not through his stomach.
       const c = sim.players[p.wrapOn], dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
-      const k = Math.min(1, (p.animT || 0) / 0.15), sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1, back = WRAP_BACK * k, side = WRAP_SIDE * k * sd;
+      const k = Math.min(1, (p.animT || 0) / 0.15), sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1, back = Math.min(WRAP_BACK, 0.8 - d) * k /* the hold starts farther out than it settles: no air in between */, side = WRAP_SIDE * k * sd;
       x += (dx / d) * back - (dz / d) * side; z += (dz / d) * back + (dx / d) * side;
     }
     if (!official && sim?.players) {
@@ -955,7 +978,7 @@ export class PlayerRenderer {
             pileLift = (0.14 + (w.lift || 0)) * k; pileFall = { fwd: 1, side: 0 };
           } else {
             const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz) || 1;
-            const want = 0.38 * (p.height / 2.06); // close enough that the reaching arms land on him (0.5 left the hands ~0.2 yd short)
+            const want = 0.6 * (p.height / 2.06); // he is already on him (closeIn above); nearer put chest in chest
             if (d > want) { x += (dx / d) * (d - want) * k; z += (dz / d) * (d - want) * k; }
             f += angDiff(Math.atan2(dz, dx), f) * k;
           }
@@ -1014,7 +1037,7 @@ export class PlayerRenderer {
     ONFIELD = !!sim && i < sim.players.length; // officials, coaches and the bench keep a plain stand
     GAIT_PH = this.gait?.s?.[i]?.w > 0.3 ? this.gait.s[i].ph : -1; // TB10: the stride phase (last frame's) for the ball-arm switch
     const pose = this.blend(i, holdingKick(p, sim) ? 'hold' : p.anim, computePose(p, time, sim), dt);
-    if ((p.anim === 'catch' || p.anim === 'pick') && this.fromPose[i]) catchTuck(pose, this.fromPose[i], p.anim === 'pick' ? (p.animT || 0) - 0.14 : p.animT || 0);
+    if ((p.anim === 'catch' || p.anim === 'pick' || p.anim === 'drop') && this.fromPose[i]) catchTuck(pose, this.fromPose[i], p.anim === 'pick' ? (p.animT || 0) - 0.14 : p.animT || 0);
     const gs = !official && this.gestures?.get(p.id);
     if (gs) {
       gs.t += dt;
@@ -1176,7 +1199,8 @@ export class PlayerRenderer {
     const pel = cl(low).multiply(trans(0, B.spine2Y, 0)).multiply(rotX(pose.lean * 0.6)).multiply(rotY(pose.twist * 0.6)).multiply(trans(0, -B.spine2Y, 0));
     const hYaw = -(pose.headYaw || 0) / 2, nod = pose.head / 2;
     const neck = cl(pel).multiply(trans(0, B.neckY, B.neckZ)).multiply(rotY(hYaw)).multiply(rotX(nod)).multiply(trans(0, -B.neckY, -B.neckZ));
-    const head = cl(neck).multiply(trans(0, B.headY, B.headZ)).multiply(rotY(hYaw)).multiply(rotX(nod));
+    const longer = !official && this.human; // padded shoulders come up to the jaw: without a longer neck, held back over them, the helmet sits right on the collar
+    const head = cl(neck).multiply(trans(0, B.headY + (longer ? NECK_UP : 0), B.headZ - (longer ? NECK_BACK : 0))).multiply(rotY(hYaw)).multiply(rotX(nod));
     this._low = Infinity; // floor check (see floorLift): the lowest body surface point this frame
     this.bone(i, BONE.hips, hips, w);
     this.bone(i, BONE.chest, pel, w);
@@ -1197,11 +1221,19 @@ export class PlayerRenderer {
       P.capB.setMatrixAt(i, cl(hg).multiply(trans(0, cy + 0.004, cz + CAP.bz)).multiply(rotX(CAP.tilt)).multiply(scaleM(CAP.bw, 0.008, CAP.bl)));
       P.headset.setMatrixAt(i, p.coach ? cl(hg).multiply(trans(0, cy - 0.012, cz - 0.01)) : ZERO);
       if (this.human) { const o = bindOrigin(BONE.chest, w, this._nv ||= new THREE.Vector3()); P.neck.setMatrixAt(i, cl(pel).multiply(trans(-o.x, 1.8 - o.y, 0.02 - o.z)).multiply(scaleM(0.062, 0.12, 0.058))); } else P.neck.setMatrixAt(i, ZERO);
+      P.traps.setMatrixAt(i, ZERO);
       P.mask.setMatrixAt(i, ZERO); P.chin.setMatrixAt(i, ZERO); P.face.setMatrixAt(i, ZERO);
       P.decal.setMatrixAt(i * 2, ZERO); P.decal.setMatrixAt(i * 2 + 1, ZERO);
       P.visor.setMatrixAt(i, ZERO);
     } else {
-      P.capC.setMatrixAt(i, ZERO); P.capB.setMatrixAt(i, ZERO); P.headset.setMatrixAt(i, ZERO); P.neck.setMatrixAt(i, ZERO);
+      P.capC.setMatrixAt(i, ZERO); P.capB.setMatrixAt(i, ZERO); P.headset.setMatrixAt(i, ZERO);
+      if (this.human) { const o = bindOrigin(BONE.chest, w, this._nv ||= new THREE.Vector3()); P.traps.setMatrixAt(i, cl(pel).multiply(trans(-o.x, -o.y, -o.z)));
+        // The neck: one smooth column from the shoulders up into the helmet, wherever the head is turned.
+        const lo = this._nLo ||= new THREE.Vector3(), up = this._nUp ||= new THREE.Vector3(), sx = this._nX ||= new THREE.Vector3(), sz = this._nZ ||= new THREE.Vector3();
+        lo.set(0, 1.79 - o.y, 0.035 - o.z).applyMatrix4(pel); up.set(0, 0.05, 0.005).applyMatrix4(head).sub(lo);
+        sx.setFromMatrixColumn(pel, 0).normalize(); sz.crossVectors(sx, up).normalize(); sx.crossVectors(up, sz).normalize();
+        const nk = 0.07 + 0.012 * Math.min(1, p.bulk || 0);
+        P.neck.setMatrixAt(i, cl(ZERO).makeBasis(sx.multiplyScalar(nk), lo.clone().set(up.x, up.y, up.z), sz.multiplyScalar(nk * 1.05)).setPosition(lo.x + up.x / 2, lo.y + up.y / 2, lo.z + up.z / 2)); } else { P.traps.setMatrixAt(i, ZERO); P.neck.setMatrixAt(i, ZERO); }
       // The whole helmet assembly (shell, mask, chin strap, decals, visor) a touch smaller and sitting a little lower and
       // further forward on the skull: a real helmet is ~10 in wide on ~23 in of shoulder pads, not a bobblehead.
       hgS.copy(hg).multiply(trans(0, -0.01, 0.0)).multiply(scaleM(HELM_K, HELM_K, HELM_K));
@@ -1340,6 +1372,14 @@ export class PlayerRenderer {
     this.floorLift(i, this.rag.get(i) || this._rise?.[i] ? 0 : this.stackLift(sim, p, i, dt));
   }
 
+  /** Air between men i and j as last drawn (yd, under 0 = overlap); null before both have been drawn. */
+  airTo(i, j) {
+    if (!this._bw?.[i] || !this._bw[j] || !BIND.shY) return null;
+    const S = (this._air ||= [0, 1].map(() => Array.from({ length: BONES }, () => new THREE.Matrix4()))), L = (this._limbs ||= limbsOf(BIND, BONE));
+    const g = airGap(capsules(this.boneFrames(i, undefined, S[0]), L), capsules(this.boneFrames(j, undefined, S[1]), L));
+    return Number.isFinite(g) && g < 2 ? g : null;
+  }
+
   /** Player i's bone world matrices back out of the bone rows (bone() wrote m x T(-o)); w = his width, kept from the draw. */
   boneFrames(i, w = this._bw?.[i] ?? 1, A = Array.from({ length: BONES }, () => new THREE.Matrix4())) {
     const d = this.boneData, o = this._v;
@@ -1371,7 +1411,8 @@ export class PlayerRenderer {
       }
       prev.f = this.frameNo; prev.x = p.x; prev.z = p.z;
     };
-    const want = LIMP_ANIMS.has(p.anim);
+    // A diver in the air is still doing it himself: as a doll from the take-off he trailed a yard behind his spot and never got to the runner.
+    const want = LIMP_ANIMS.has(p.anim) && !(p.anim === 'tackle_dive' && p.state === 'active');
     let doll = rag.get(i);
     const e0 = A[0].elements, jump = Math.hypot(p.x - prev.x, p.z - prev.z); // his spot, not his hips: a lying man turned round swings them 2 yd
     if (doll && (!fresh || jump > 1.5)) { rag.remove(i); doll = null; } // a replay seek / a gap in frames: start over from the pose
@@ -1676,7 +1717,7 @@ export class PlayerRenderer {
     const closing = ((x - (p.px ?? x)) * (c.x - x) + (z - (p.pz ?? z)) * (c.z - z)) / (d || 1) / STEP_R;
     if (closing < 1.5) return;
     const k0 = Math.min(1, (2.6 - d) / 1.6), k = k0 * k0 * (3 - 2 * k0);
-    pose.crouch -= 0.11 * k; pose.lean += 0.38 * k; pose.head -= 0.35 * k;
+    pose.crouch -= 0.2 * k; pose.lean += 0.58 * k; pose.head -= 0.5 * k; // pads under the runner's, eyes up
     for (const a of pose.arms) { a.pitch += (1.15 - a.pitch) * k * 0.85; a.elbow += (0.75 - a.elbow) * k * 0.85; a.out += (0.38 - a.out) * k; }
   }
 
@@ -1889,8 +1930,8 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   const swat = mode ? mode === 'swat' : p.anim === 'swat';
   const bx = b.px + (b.x - b.px) * alpha, by = b.py + (b.y - b.py) * alpha, bz = b.pz + (b.z - b.pz) * alpha;
   const dist = Math.hypot(bx - x, bz - z);
-  // EF3: the intended receiver gets his hands out ~0.45 s before the ball arrives, not in the last few frames.
-  const tl0 = b.state === 'air' && b.intended === p.id ? (b.T ?? 0) - (b.t ?? 0) : 9, early = tl0 < 0.45 ? 1 - tl0 / 0.45 : 0;
+  // EF3: the intended receiver gets his hands out ~0.65 s before the ball arrives (full stretch from 0.25 s), not in the last few frames.
+  const tl0 = b.state === 'air' && b.intended === p.id ? (b.T ?? 0) - (b.t ?? 0) : 9, early = tl0 < 0.65 ? Math.min(1, (0.65 - tl0) / 0.4) : 0;
   if (dist > 4.5 && !early) return;
   const k = Math.max(Math.min(1, Math.max(0, 4.5 - dist) / 3), early) * (p.anim === 'catch' ? Math.max(0, 1 - p.animT / 0.18) : 1);
   const sin = Math.sin(f), cos = Math.cos(f);
@@ -2178,7 +2219,7 @@ function defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time) {
   // AD7: a coverage man breaks on the ball the moment it leaves the QB's hand (within ~8 yd of the target): pitched forward, arms pumping
   if (defending && b?.state === 'air' && b.target && b.t < 0.7 && !sim.isKick && !p.engagement && p.anim !== 'swat'
       && ['zone', 'man'].includes(p.task?.type) && Math.hypot(p.x - b.target.x, p.z - b.target.z) < 8) {
-    const k = Math.min(1, b.t / 0.12), q = time * 13 + p.id;
+    const k = Math.min(1, b.t / 0.12) * Math.max(0, Math.min(1, (b.T - b.t - 0.3) / 0.2)), q = time * 13 + p.id; // ...until he reaches for it
     pose.lean += (0.3 - pose.lean) * k; pose.crouch -= 0.04 * k; pose.head += (-0.12 - pose.head) * k;
     for (let s = 0; s < 2; s++) { const a = pose.arms[s], sw = Math.sin(q + s * Math.PI); a.pitch += (0.9 + 0.7 * sw - a.pitch) * k * 0.8; a.elbow += (1.5 - a.elbow) * k * 0.8; a.out += (-0.1 - a.out) * k * 0.8; }
   }
@@ -2629,6 +2670,32 @@ function groundFeet(pose, p, sole) {
   else if (GROUND_PULL.has(p.anim) && ground < 0.08) pose.rootY -= ground;
 }
 
+const CLOSE_FROM = 1.7, CLOSE_TO = 0.35; // yd between the spots: where he starts to close, the nearest he is ever drawn
+/** The runner a free defender is about to hit (or is bringing down); with the ball almost there, the receiver whose catch he can get a hand on. */
+function hitTarget(sim, p) {
+  const b = sim.ball;
+  if (b?.state === 'air' && b.target && !b.resolved && b.T - b.t < 0.3 && !sim.isKick) {
+    const r = sim.players[b.intended], d = r && r.team !== p.team ? Math.hypot(r.x - p.x, r.z - p.z) : 9;
+    return d < CLOSE_FROM && !sim.players.some((q) => q.team === p.team && q !== p && q.state === 'active' && Math.hypot(r.x - q.x, r.z - q.z) < d) ? r : null;
+  }
+  const c = sim.ball?.state === 'held' ? sim.players[sim.ball.carrier] : null;
+  return c && c.team !== p.team && !(sim.kick && !sim.kick.launched) && (sim.state === 'live' || c.anim === 'falling') && c.anim !== 'getup' && c.state !== 'down' && Math.hypot(c.x - p.x, c.z - p.z) < CLOSE_FROM ? c : null;
+}
+/** Bind space: from a ring just inside the jersey's collar up to a ring inside the neck (both measured on human_b.json). */
+function trapsGeometry() {
+  const N = 28, ROWS = 5, pos = [], idx = [];
+  for (let r = 0; r <= ROWS; r++) for (let k = 0; k <= N; k++) {
+    const t = r / ROWS, a = -(k / N) * Math.PI * 2, cx = Math.cos(a), s = Math.sin(a), f = Math.max(0, s);
+    const out = [0.155 * cx, 1.803 - 0.072 * f, 0.008 + 0.13 * s], inn = [0.052 * cx, 1.865 - 0.065 * f, 0.045 + 0.05 * s];
+    const e = 1 - (1 - t) ** 1.5; // hollow like a trapezius: flat over the shoulder, steep at the neck
+    pos.push(out[0] + (inn[0] - out[0]) * e, out[1] + (inn[1] - out[1]) * t, out[2] + (inn[2] - out[2]) * e);
+    if (r < ROWS && k < N) { const q = r * (N + 1) + k; idx.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const NECK_UP = 0.06, NECK_BACK = 0.035;
 const WRAP_BACK = 0.24, WRAP_SIDE = 0.4; // yd a hanging-on tackler is drawn back from / to the side of the runner
 export let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 export let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
@@ -3051,12 +3118,13 @@ function computePose(p, time, sim) {
       if (sp > 1) runLegs(Math.min(0.7, run));
       const pop = Math.min(1, t / 0.1), lunge = Math.sin(Math.min(1, Math.max(0, (t - 0.1) / 0.3)) * Math.PI), down = Math.min(1, Math.max(0, (t - 0.42) / 0.25));
       const de = down * down * (3 - 2 * down);
-      // DF7: three kinds by player: through the hands (high), off the chest (arms low, eyes down), bobbled (hands juggle it).
-      const kind = p.id % 3, base = kind === 1 ? 1.25 : 2.1, jug = kind === 2 ? Math.sin(t * 26) * 0.35 * (1 - de) * Math.min(1, t / 0.15) : 0;
-      pose.arms[0].pitch = (base + 0.5 * pop + 0.25 * lunge + jug) * (1 - de) + 0.7 * de; pose.arms[1].pitch = (base + 0.6 * pop - jug) * (1 - de) + 0.7 * de; // IG4: then the hands come up in front of him
-      pose.arms[0].out = (0.25 + 0.35 * pop) * (1 - de) + 0.12 * de; pose.arms[1].out = (0.3 + 0.4 * pop) * (1 - de) + 0.12 * de;
-      pose.arms[0].elbow = pose.arms[1].elbow = (0.2 + 0.35 * pop) * (1 - de) + 1.5 * de;
-      pose.head = ((kind === 1 ? 0.45 : -0.55) * pop - 0.2 * lunge) * (1 - de) + 0.65 * de; pose.lean = 0.1 + 0.25 * lunge + 0.15 * de;
+      // The hands start where they met the ball (catchTuck), spring apart as it goes off them, snatch at it once, then drop. DF7: a third juggle it.
+      const kind = p.id % 3, jug = kind === 2 ? Math.sin(t * 26) * 0.3 * (1 - de) * Math.min(1, t / 0.15) : 0;
+      for (const [s, a] of pose.arms.entries()) {
+        a.pitch = (1.35 + 0.2 * lunge + (s ? jug : -jug)) * (1 - de) + 0.55 * de;
+        a.out = (0.1 + 0.45 * pop - 0.35 * lunge) * (1 - de) + 0.12 * de; a.elbow = (0.55 + 0.4 * pop - 0.5 * lunge) * (1 - de) + 1.1 * de;
+      }
+      pose.head = (0.35 * pop - 0.2 * lunge) * (1 - de) + 0.65 * de; pose.lean = 0.1 + 0.25 * lunge + 0.15 * de;
       pose.crouch = -0.06 * lunge;
       break;
     }
@@ -3420,8 +3488,9 @@ function computePose(p, time, sim) {
     // falls through
     case 'tackle_dive':
     case 'hitstick': {
-      const k = Math.min(1, t / 0.35);
-      pose.rootPitch = (p.anim === 'hitstick' ? 0.6 : 1.4) * k; pose.rootY = (p.anim === 'hitstick' ? 0 : Math.sin(k * Math.PI) * 0.25) - k * 0.2;
+      const stick = p.anim === 'hitstick', low = stick && p.move?.low, k = Math.min(1, t / (stick ? 0.18 : 0.35)); // a hit stick lands ~0.1 s after the press: he has to be down in it by then
+      pose.rootPitch = (stick ? (low ? 0.95 : 0.7) : 1.4) * k; pose.rootY = (stick ? 0 : Math.sin(k * Math.PI) * 0.25) - k * (low ? 0.42 : 0.2);
+      if (stick) pose.head = -0.5 * k;
       // Arms out at the target, then they close (wrap) as he lands; knees bent, not a stiff board.
       pose.arms[0].pitch = pose.arms[1].pitch = 2.0 - 0.5 * k; pose.arms[0].elbow = pose.arms[1].elbow = 0.3 + 0.9 * k;
       pose.arms[0].out = pose.arms[1].out = 0.2 - 0.45 * k;
@@ -4325,7 +4394,7 @@ const RIDERS = [[BONE.spine, BONE.hips, BONE.chest], [BONE.neck, BONE.chest, BON
   [BONE.handL, BONE.elL], [BONE.handR, BONE.elR], [BONE.toeL, BONE.footL], [BONE.toeR, BONE.footR]];
 // Wrists by animation: [cock toward the forearm's front, palm turn] in radians (stiff arm / block: fingers up, palm out).
 const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.2, -0.4, 0.2], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15, 0.35] };
-const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck'];
+const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck', 'traps'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a
 // forearm that goes through the ground bends out of it instead of lifting the whole body off the turf.

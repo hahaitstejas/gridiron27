@@ -1233,9 +1233,6 @@ function onSessionEvent(e) {
     if (LESSONS[session?.drill?.id]) hud.banner(e.pts ? 'NICE!' : 'TRY AGAIN', e.text, e.pts ? 1.6 : 2.6, e.pts ? 'score' : 'miss');
     else hud.banner(`${e.pts > 0 ? '+' : ''}${e.pts}`, e.text, 1.6, e.pts > 0 ? 'score' : 'miss');
   }
-  else if (e.type === 'batted' && session?.humanTeam !== null) hud.banner('BATTED DOWN', 'Got a hand on it at the line', 1.4, 'miss');
-  else if (e.type === 'toeTap' && session?.humanTeam !== null) hud.ticker('Toe tap! Both feet in');
-  else if (e.type === 'divingCatch' && session?.humanTeam !== null) hud.ticker('Diving catch!');
   else if (e.type === 'slip' && session?.sim?.players[e.player] && session.isHuman(session.sim.players[e.player].team)) hud.ticker('Lost his footing');
   else if (e.type === 'switchArm') hud.ticker(`Ball in the ${e.arm < 0 ? 'left' : 'right'} arm`);
   else if (e.type === 'pileSurge' && Math.abs(e.yards) > 0.8 && session?.humanTeam !== null) hud.ticker(e.yards > 0 ? 'The pile moves forward!' : 'Driven back');

@@ -2,6 +2,7 @@
 //   node tools/shots/celebrate-film.mjs [dir] [--only <regex>] [--n 7] [--w 300]     (dev server; URL env to change)
 // Writes sheet_<k>.png (6 rows a sheet, names printed in order) and prints for each: when the ball left, how long from the whistle until he's done.
 import { createRequire } from 'module';
+import { toLineup } from './ready.mjs';
 import { execFileSync } from 'child_process';
 import { mkdirSync, rmSync } from 'fs';
 const require = createRequire(process.cwd() + '/package.json');
@@ -15,10 +16,7 @@ const pg = await b.newPage({ viewport: { width: W, height: H } });
 const errors = [];
 pg.on('pageerror', (e) => errors.push(e.message));
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ controls: 'pad', graphics: 'high', intro: false, stats: false, autoReplay: false })));
-await pg.goto(process.env.URL || 'http://localhost:5173/'); await pg.waitForTimeout(4000);
-await pg.keyboard.press('Enter'); await pg.waitForTimeout(800);
-await pg.evaluate(() => __g27.startGame({ ...__g27.prefs, side: 'cpu', quarterMinutes: 5, time: 'day', weather: 'clear' }, { seed: 7, speed: 4 }));
-await pg.waitForFunction(() => { const s = __g27.session; return s?.match.phase === 'scrimmage' && s.sim?.state === 'presnap' && s.state === 'presnap'; }, null, { timeout: 300000 });
+await toLineup(pg);
 const names = await pg.evaluate(async () => {
   const C = await import('/src/render/celebrations.js'), s = __g27.session, r = __g27.renderer, L = (window.__lab = { C });
   s.tick = () => {};

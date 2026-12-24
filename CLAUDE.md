@@ -20,7 +20,7 @@ early. Items are done only when their acceptance criteria (in the plan) hold. Pr
 readable plays (catching / incompletions / picks / fumbles, the plan's readability table), then play art like the reference shots.
 
 Owner rules that apply everywhere: talk simply (short, plain words; each terminal command in its own `bash` block); send screenshots of
-visual changes and say what was and wasn't checked; never touch the helmet; confirm dialogs start on No; no floating mid-screen
+visual changes and say what was and wasn't checked; never touch the helmet; build / send the itch zip only when he asks; confirm dialogs start on No; no floating mid-screen
 callouts, music, commentary, quarter-end banners or field-green changes; the camera zooms but never swings.
 Dec 22 2026 cleanup: old plans, handoffs, progress pictures (`docs/renders`), `tools/buildhuman.mjs`, `tools/bakefolds.mjs`, UPDATE_PLAN.md and
 the commentary code were deleted. Notes below may still name them; they are in git history (commit 096010d).
@@ -370,7 +370,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   puts it at the normal / coffin / pooch place), kickAim.js draws a ring and a pin, the hint names the yard line. Full power + accuracy on the
   line lands it there (he plays the wind); less power is short, a miss is wide. `launchKick(..., { to })`; the CPU has no `to`. tests/kickSpot.test.js.
   `METER` riseTime 0.9 s up, 0.9 s back (less when power is set early). Field goals scale that by distance (Dec 24, the owner's idea; `fgMeterSpeed`, `meter.speed`, fakes too): 1.3 s up on a
-  chip shot, 0.9 at 40 yds, 0.6 from 58. An 85 / 85 kicker with a person's 50 ms timing error: 45 yds 97%, 50 89%, 54 64%, 58 39% (was 98 / 94 / 77 / 62). tests/fgMeter.test.js. A fixed white line with "100" (`.km-100`, `.km-ptr`) sits ~9% of the bar below the tip like the reference: where to set full power; past it the bar runs on to `METER.top` 1.116 (still full power, launchKick clamps to 1).
+  chip shot, 0.92 at 45 yds, 0.79 from 60, his limit for how fast it may get. An 85 / 85 kicker with a person's 50 ms timing error: 45 yds 97%, 50 92%, 54 72%, 58 62%. tests/fgMeter.test.js. A fixed white line with "100" (`.km-100`, `.km-ptr`) sits ~9% of the bar below the tip like the reference: where to set full power; past it the bar runs on to `METER.top` 1.116 (still full power, launchKick clamps to 1).
   Red cap = overkick (Dec 16, the owner): power set at `METER.red` 1.084+ (or left to run out) sets `meter.over`; launchKick then shanks it:
   a kickoff flies out of bounds (ball at the 40), a punt goes 45-60% power and 17-31 deg off line, a field goal is aimed 2-5 yds outside an upright. tests/overkick.test.js.
   `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real
@@ -638,7 +638,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   (`settings.drillAuto`, tests) lands around silver. Play calling (UPDATE 5.4): X on the drills screen toggles "you pick"
   (localStorage `g27.drillPick`) for the passing / rushing drills (`pickable`): `settings.drill.pick` → the session leaves
   `choice.off` empty and the play-call screen offers only that kind of play (`session.playFilter`); audibles / hot routes are
-  off in every drill (`openAudible` returns).
+  off in every drill (`openAudible` returns). LB / RB on the drills screen pick your team, LT / RT the opponent (`prefs.drillHome` / `drillAway`).
 - How to Play (UPDATE 6.1, `LESSONS` in drills.js, home → Quick Play → How to Play, `Screens.lessons` / `lessonResult`): four lessons
   (Run the Ball, Throw a Pass, Make a Tackle as the MLB, Kick a Field Goal) on the drill machinery (`drillDef(id)` = a drill or a
   lesson); each repeats up to 5 tries until its `goal(r, drill)` is met once (`drill.passed`), the drill bar becomes a tips card

@@ -344,3 +344,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24 (field goals, reported again): older copies gave a lifted kick up to 6 yds more range (59 -> 65, 70 with the wind); the fix from this morning holds (lift now costs up to 4 yds, measured with real kicks) and tests/fgLoft.test.js guards it.
 - Dec 24, 17:10 UTC: early curl / hitch throws need room for the flight time (curl plays 2.5 -> 4.2 yds, picks 4% -> 2%); 28 games: 27.2 points, 357 yds, 3rd down 42%.
 - Dec 24, 17:35 UTC: the field goal meter's speed goes by distance (the owner's idea): slow on short kicks, fast on long ones.
+- Dec 24, 18:00 UTC: field goal meter tops out at the old 45-yard speed, at 60 yards; Skills Drills let you pick both teams.

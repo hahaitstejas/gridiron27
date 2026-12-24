@@ -664,8 +664,8 @@ export class Screens {
     this.nav.set([...rows, start, drills, scen], { columns: 1, onBack, index: rows.length });
   }
 
-  /** Skills drills: one tile per drill with your best score and medal. bests = { id: score }. */
-  drills(bests, teamName, { onStart, onBack }) {
+  /** Skills drills: one tile per drill with your best score and medal. bests = { id: score }. LB / RB pick your team, LT / RT the opponent (`p.home` / `p.away`, onTeams saves them). */
+  drills(bests, teams, p, { onStart, onBack, onTeams }) {
     const icons = { passing: 'ball', rushing: 'cone', kicking: 'trophy', passRush: 'shield', coverage: 'people', tackling: 'shield' };
     const tiles = DRILL_IDS.map((id, i) => {
       const d = DRILLS[id], best = bests[id];
@@ -683,10 +683,24 @@ export class Screens {
     let pickOwn = false; try { pickOwn = localStorage.getItem('g27.drillPick') === '1'; } catch { /* private mode */ }
     const foot = () => `<b class="btn A">A</b> Start drill &nbsp;&nbsp; <b class="btn X">X</b> Play calling: ${pickOwn ? 'You pick' : 'Picked for you'} &nbsp;&nbsp; <b class="btn B">B</b> Back`;
     const footEl = el('div.hub-foot', { html: foot() });
-    this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'SKILLS DRILLS' }), el('div.ps-brand', { text: teamName })),
+    const order = alphaOrder(teams);
+    const step = (key, d) => { // never the same team twice
+      let i = order.indexOf(p[key]);
+      do { i = (i + d + order.length) % order.length; } while (order[i] === p[key === 'home' ? 'away' : 'home']);
+      p[key] = order[i]; onTeams(p); draw();
+    };
+    const picks = el('div.dr-teams', {});
+    const pick = (key, label, l, r2) => {
+      const t = teams[p[key]], arrow = (b, d) => Object.assign(el('div.dr-arrow', { html: `<b class="btn ${b}">${b}</b>` }), { onclick: () => step(key, d) });
+      return el('div.dr-team', { style: { '--tc': t.colors?.primary || '#1a2230' } }, arrow(l, -1), logoCanvas(t.logo, 44, false), el('div.dr-tn', {}, el('small', { text: label }), el('b', { text: `${t.city} ${t.name}` })), arrow(r2, 1));
+    };
+    const draw = () => picks.replaceChildren(pick('home', 'Your team', 'LB', 'RB'), pick('away', 'Opponent', 'LT', 'RT'));
+    draw();
+    this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'SKILLS DRILLS' }), picks),
       el('div.hub-grid.drill-grid', {}, tiles), help, footEl);
-    this.nav.set(tiles, { spatial: true, onBack: () => { this.extraButtons = null; onBack(); } });
+    this.nav.set(tiles, { spatial: true, onTab: (d) => step('home', d), onBack: () => { this.extraButtons = null; onBack(); } });
     this.extraButtons = (f) => {
+      if (f.pressed?.LT || f.pressed?.RT) { step('away', f.pressed.RT ? 1 : -1); return; }
       if (!f.pressed?.X) return;
       pickOwn = !pickOwn;
       try { localStorage.setItem('g27.drillPick', pickOwn ? '1' : '0'); } catch { /* private mode */ }

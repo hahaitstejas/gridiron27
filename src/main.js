@@ -690,10 +690,9 @@ const drillBests = () => { try { return JSON.parse(localStorage.getItem('g27.dri
 // The home-menu cards call these without settings (the Practice screen passes its own): fall back to the saved prefs.
 const practicePrefs = (p) => { const q = p || { ...prefs }; if (q.home === q.away) q.away = (q.home + 1) % teams.length; return q; };
 function showDrills(p) {
-  p = practicePrefs(p);
+  p = practicePrefs(p || { ...prefs, home: teams[prefs.drillHome] ? prefs.drillHome : prefs.home, away: teams[prefs.drillAway] ? prefs.drillAway : prefs.away });
   app = 'menu';
-  const t = teams[p.home];
-  screens.drills(drillBests(), `${t.city} ${t.name}`, { onStart: (id, o = {}) => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id, pick: !!o.pick }, drillPrefs: p }), onBack: showPractice });
+  screens.drills(drillBests(), teams, p, { onTeams: (q) => { prefs.drillHome = q.home; prefs.drillAway = q.away; savePrefs(prefs); }, onStart: (id, o = {}) => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id, pick: !!o.pick }, drillPrefs: p }), onBack: showPractice });
 }
 // How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
 const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };

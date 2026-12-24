@@ -20,9 +20,9 @@ function times(m) {
 // The owner (Dec 24): a short field goal gives you more time on the meter, a long one less.
 describe('field goal meter speed', () => {
   it('runs faster the longer the kick, both ways', () => {
-    const t = [20, 33, 45, 52, 58].map((y) => times(meterAt(y)));
-    for (let i = 1; i < t.length; i++) for (const k of [0, 1]) expect(t[i][k]).toBeLessThan(t[i - 1][k]);
-    expect(t[0][0]).toBeGreaterThan(1.1); expect(t[4][0]).toBeLessThan(0.65); expect(t[4][0]).toBeGreaterThan(0.5);
+    const t = [20, 33, 45, 52, 60, 66].map((y) => times(meterAt(y)));
+    for (let i = 1; i < 5; i++) for (const k of [0, 1]) expect(t[i][k]).toBeLessThan(t[i - 1][k]);
+    expect(t[0][0]).toBeGreaterThan(1.1); expect(t[4][0]).toBeCloseTo(0.79, 1); expect(t[5]).toEqual(t[4]); // 60 yards is the fastest it gets
   });
   it('is the same going either way, on a fake, and unchanged for punts and kickoffs', () => {
     expect(meterAt(50, -1).speed).toBeCloseTo(meterAt(50).speed);

@@ -32,7 +32,9 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
     if (d.team === qb.team || d.state === 'down') continue;
     // Matches the defense: ~0.2s read, full-speed break, ~1.2 yd reach at the catch.
     const close = d.maxSpeed * Math.max(0, T - 0.2) * (d.engagement ? 0.2 : 1) * (d.disguised ? 1 - fool : 1) + 1.2;
-    const s = Math.hypot(d.x - pred.x, d.z - pred.z) - close;
+    let s = Math.hypot(d.x - pred.x, d.z - pred.z) - close;
+    // Behind a man who sits down: he shields the ball from him (passing.js boxedOut).
+    if (r.task?.settled) s += 1.2 * Math.max(0, ((d.x - pred.x) * lx + (d.z - pred.z) * lz) / ll / (Math.hypot(d.x - pred.x, d.z - pred.z) || 1));
     if (s < sep) { sep2 = sep; sep = s; } else if (s < sep2) sep2 = s;
     // Defenders sitting in the throwing lane.
     const proj = ((d.x - qb.x) * lx + (d.z - qb.z) * lz) / ll;

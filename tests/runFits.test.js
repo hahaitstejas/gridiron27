@@ -24,5 +24,6 @@ function average(re, type, n = 240) {
 describe('whole groups of plays gain what football plays gain (Dec 24 audit)', () => {
   it('the defense has a man for the pitch on a speed option (was 10 yds a play)', () => expect(average(/^SPEED OPTION/, 'run')).toBeLessThan(8.5));
   it('the play-side tackle takes the end on a wide zone to the weak side (was 0.6)', () => expect(average(/^WIDE ZONE WK$/, 'run')).toBeGreaterThan(2));
+  it('men over the blockers come up on a bubble screen (was 10)', () => expect(average(/^BUBBLE SCREEN$/, 'pass')).toBeLessThan(9.5));
   it('a screen to a receiver is out at once with the others blocking for him (was 0.9)', () => expect(average(/^WR SCREEN$/, 'pass')).toBeGreaterThan(2));
 });

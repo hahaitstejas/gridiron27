@@ -594,6 +594,15 @@ function man(sim, p, dt) {
     p.task = { type: 'zone', zone: 'mid_robber' };
     return;
   }
+  // His man only blocks and it's a pass: a screen. The widest of them sets the edge outside his blocker, the others go and get the catcher.
+  const scr = r.task?.type === 'stalk' && sim.offPlay.screen && sim.t > 0.95 - sim.R(p, 'awareness') * 0.005 && sim.bySlot(sim.offIdx, sim.offPlay.screen.target);
+  if (scr) {
+    const rl = sim.toLocal(r.x, r.z), side = Math.sign(rl.lat) || 1;
+    p.force = !sim.players.some((q) => q.team === r.team && q.task?.type === 'stalk' && sim.toLocal(q.x, q.z).lat * side > rl.lat * side + 0.5);
+    const at = p.force ? sim.toWorld(Math.max(1, rl.down + 1), rl.lat + side * 1.6) : { x: scr.x + sim.dir, z: scr.z + scr.vz * 0.4 };
+    seek(p, at.x, at.z, 1, 0.5);
+    return;
+  }
   // Perceived velocity lags reality: better coverage/awareness = less lag.
   const cov = sim.R(p, 'coverage');
   let tau = 0.34 - cov * 0.0024 + (sim.R(r, 'routeRunning') - 70) * 0.0018;
@@ -794,7 +803,7 @@ function pursue(sim, p, dt) {
   // CC9 contain: an edge man outside the runner stays outside him until the runner is past the line.
   const off = p.z - c.z;
   const edge = p.slot === 'LE' || p.slot === 'RE' || p.slot === 'LOLB' || p.slot === 'ROLB';
-  if (edge && sim.ballLiveRun && Math.abs(off) > 0.5 && sim.toLocal(c.x, c.z).down < 0.5) {
+  if ((edge ? sim.ballLiveRun && sim.toLocal(c.x, c.z).down < 0.5 : p.force && sim.toLocal(c.x, c.z).down < 6) && Math.abs(off) > 0.5) {
     tz = c.z + Math.sign(off) * Math.max(Math.abs(tz - c.z), 1.2);
   }
   // DB8: on a reverse / bootleg an aware backside edge man stays home for a beat instead of chasing the flow away from him.

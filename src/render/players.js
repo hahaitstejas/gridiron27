@@ -207,11 +207,12 @@ export class PlayerRenderer {
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
       traps: part(trapsGeometry(), mat(0.6), MAX, false), // players: the slope of the shoulders from the neck out under the pads (the collar was hollow: the field showed through it)
       upper: part(new THREE.CapsuleGeometry(0.055, 0.17, 3, 10), mat(0.7), MAX * 2, false), // players: the arm inside the sleeve (hollow: the sky showed through under a raised arm)
+      cap: part(new THREE.CylinderGeometry(0.104, 0.086, 0.2, 14, 1, true).translate(0, -0.08, 0), Object.assign(mat(0.9), { side: THREE.DoubleSide }), MAX * 2, false), // the short sleeve on a raised arm (the jersey stays on the pads, so a throw showed bare arm from the chest)
       neck: part(new THREE.CylinderGeometry(1, 1, 1, 16, 1, false), mat(0.7), MAX, false), // officials / coaches: a skin plug filling the gap between a loose collar and the neck (the field showed through it)
       headset: part(headsetGeometry(), mat(0.45, 0.2), MAX, false), // PG6: head coach / coordinators, over the cap (skull frame, yards)
     };
     this.parts.face.geometry.setAttribute('aFace', this.faceAttr);
-    this.pairs = new Set([this.parts.decal, this.parts.upper]);
+    this.pairs = new Set([this.parts.decal, this.parts.upper, this.parts.cap]);
     for (const p of Object.values(this.parts)) scene.add(p);
 
     // Contact shadows: a soft dark patch under every figure (grounds the feet; the sun shadow alone reads as floating).
@@ -506,6 +507,7 @@ export class PlayerRenderer {
       const mud = (col, k = 1) => c.set(col).lerp(MUD, dirt * k);
       this.regionC(i, REGION.jersey, mud(jersey));
       this.regionC(i, REGION.sleeve, mud(uni.sleeves || uni.shoulders || jersey));
+      this.parts.cap.setColorAt(i * 2, c); this.parts.cap.setColorAt(i * 2 + 1, c); // c = the muddied sleeve color just above
       this.regionC(i, REGION.pants, mud(pants, 1.4));
       const stripe = uni.stripe === 'none' ? pants : (uni.stripe || (isDark(pants) ? team.colors.secondary : team.colors.primary));
       this.regionC(i, REGION.stripe, mud(stripe, 1.2));
@@ -782,7 +784,7 @@ export class PlayerRenderer {
     P.body.count = nMain; P.bodyLod.count = n - nMain; this.rowOff.value = nMain;
     if (P.printed) P.printed.count = nMain;
     this._nMain = nMain;
-    P.upper.count = nMain * 2; // the sideline's sleeves are too far off to look into
+    P.upper.count = P.cap.count = nMain * 2; // the sideline's sleeves are too far off to look into
     P.chin.count = this.benchNear === false ? nMain : n; // the straps (2,400 triangles each) only when the camera is near a sideline
     P.shell.count = nMain;
     P.shadowBody.count = nMain;
@@ -1308,6 +1310,9 @@ export class PlayerRenderer {
       this.bone(i, s ? BONE.handR : BONE.handL, cl(el).multiply(trans(0, -B.fore, 0)).multiply(rotX(-(a.wrist || 0))).multiply(rotY(side * (a.palm || 0))), w);
       this.bone(i, s ? BONE.shR : BONE.shL, sh, w);
       P.upper.setMatrixAt(i * 2 + s, longer ? cl(sh).multiply(trans(0, -0.085, 0)) : ZERO);
+      // It slides out from the shoulder as the arm comes up past level, so it never pops in.
+      const high = longer ? Math.max(0, Math.min(1, (0.35 - Math.cos(a.pitch) * Math.cos(a.out)) / 0.5)) : 0;
+      P.cap.setMatrixAt(i * 2 + s, high > 0 ? cl(sh).multiply(_sc.makeScale(w, high, w)) : ZERO);
       this.bone(i, s ? BONE.elR : BONE.elL, el, w);
       // Both hands, and where a ball sits when this arm cradles it (along the forearm, tucked toward the chest), with the
       // forearm's rotation so the carried ball lies along it.
@@ -1489,7 +1494,7 @@ export class PlayerRenderer {
     for (const k of ['helmet', 'face', 'visor', 'mask', 'chin']) fix(P[k], i, BONE.head);
     fix(P.traps, i, BONE.chest); // the neck: from where the shoulders are now to where the head is now
     if (this._nLo?.[i]) this.neckColumn(i, this._nLo[i].applyMatrix4(D[BONE.chest]), this._nHi[i].applyMatrix4(D[BONE.head]), M[BONE.chest], p.bulk);
-    fix(P.decal, i * 2, BONE.head); fix(P.decal, i * 2 + 1, BONE.head); fix(P.upper, i * 2, BONE.shL); fix(P.upper, i * 2 + 1, BONE.shR);
+    fix(P.decal, i * 2, BONE.head); fix(P.decal, i * 2 + 1, BONE.head); fix(P.upper, i * 2, BONE.shL); fix(P.upper, i * 2 + 1, BONE.shR); fix(P.cap, i * 2, BONE.shL); fix(P.cap, i * 2 + 1, BONE.shR);
     fix(P.towel, i, BONE.hips); fix(P.shoe, i, BONE.footR); fix(P.shoeL, i, BONE.footL);
     for (let s = 0; s < 2; s++) {
       const Db = D[s ? BONE.elR : BONE.elL];
@@ -4435,6 +4440,7 @@ function helmetPart(d, { color = false, uv = false } = {}) {
 
 const HELM_K = 1.0; // helmet assembly scale (see the gear block in posePlayer)
 const hgS = new THREE.Matrix4();
+const _sc = new THREE.Matrix4();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 // floorLift: how thick the body is around each joint (yards), so the surface, not the joint, stays on the turf. Feet use the sole.
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };

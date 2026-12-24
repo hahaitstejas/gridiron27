@@ -2669,3 +2669,6 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 .hi-con { --dim: rgba(255, 255, 255, 0.95); }
 .hi-con .screen { background: #000 !important; }
 .hi-con .focused { outline: 3px solid #ffe14d; outline-offset: -3px; }
+
+/* The announcement sits to the left, so the referee's signal beside it is in full view. */
+#hud #flagbox { left: 3vw; right: auto; transform: none; min-width: 0; max-width: min(520px, 38vw); }

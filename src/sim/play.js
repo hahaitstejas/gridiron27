@@ -189,9 +189,10 @@ export class PlaySim {
 
   /** The human's starting player: kicker/returner on kicks, QB on offense, a defender on defense. */
   pickControlled() {
+    const fgYards = this.offPlay.type === 'fg' || this.offPlay.fake === 'fg' ? 67 - this.losX * this.dir : null; // spot 7 behind the line to the posts
     if (this.isKick) {
       if (this.humanTeam === this.offIdx) {
-        this.meter = newMeter();
+        this.meter = newMeter(fgYards);
         if (this.cfg.iced) this.meter.fall = 1.12;
         this.meter.wob = Math.min(0.014, Math.hypot(this.wind.x, this.wind.z) * 0.0015); // JG8: the needle wobbles in a strong wind
         this.kickAim = 0; this.kickLoft = 0;
@@ -204,7 +205,7 @@ export class PlaySim {
       this.controlledId = this.bySlot(this.offIdx, 'QB')?.id ?? -1;
       // A fake punt / field goal (the owner, Dec 16): the same kick meter at the line and the ring on the kicker, so nothing gives it
       // away; the meter only times the snap (session.snap hands the human the QB).
-      if (this.offPlay.fake) { this.meter = newMeter(); this.kickAim = 0; this.kickLoft = 0; this.controlledId = this.bySlot(this.offIdx, this.offPlay.fake === 'punt' ? 'P' : 'K')?.id ?? this.controlledId; }
+      if (this.offPlay.fake) { this.meter = newMeter(fgYards); this.kickAim = 0; this.kickLoft = 0; this.controlledId = this.bySlot(this.offIdx, this.offPlay.fake === 'punt' ? 'P' : 'K')?.id ?? this.controlledId; }
     } else if (this.humanTeam === this.defIdx && this.offPlay.fake) {
       this.controlledId = (this.bySlot(this.defIdx, 'PR') || this.bySlot(this.defIdx, 'B8') || this.bySlot(this.defIdx, 'B9') || this.defense()[0]).id;
     } else if (this.humanTeam === this.defIdx) this.controlledId = this.defaultDefender();

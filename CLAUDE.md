@@ -369,7 +369,8 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
   Landing spot (Dec 23, `kickSpot` in kicking.js): on punts and kickoffs the stick moves a spot anywhere the kicker's leg reaches (D-pad on punts
   puts it at the normal / coffin / pooch place), kickAim.js draws a ring and a pin, the hint names the yard line. Full power + accuracy on the
   line lands it there (he plays the wind); less power is short, a miss is wide. `launchKick(..., { to })`; the CPU has no `to`. tests/kickSpot.test.js.
-  `METER` riseTime 0.6 s up, fallSpeed 2.03 = 0.6 s from the top back to the end (the owner's full-screen clip; less when power is set early). A fixed white line with "100" (`.km-100`, `.km-ptr`) sits ~9% of the bar below the tip like the reference: where to set full power; past it the bar runs on to `METER.top` 1.116 (still full power, launchKick clamps to 1).
+  `METER` riseTime 0.9 s up, 0.9 s back (less when power is set early). Field goals scale that by distance (Dec 24, the owner's idea; `fgMeterSpeed`, `meter.speed`, fakes too): 1.3 s up on a
+  chip shot, 0.9 at 40 yds, 0.6 from 58. An 85 / 85 kicker with a person's 50 ms timing error: 45 yds 97%, 50 89%, 54 64%, 58 39% (was 98 / 94 / 77 / 62). tests/fgMeter.test.js. A fixed white line with "100" (`.km-100`, `.km-ptr`) sits ~9% of the bar below the tip like the reference: where to set full power; past it the bar runs on to `METER.top` 1.116 (still full power, launchKick clamps to 1).
   Red cap = overkick (Dec 16, the owner): power set at `METER.red` 1.084+ (or left to run out) sets `meter.over`; launchKick then shanks it:
   a kickoff flies out of bounds (ball at the 40), a punt goes 45-60% power and 17-31 deg off line, a field goal is aimed 2-5 yds outside an upright. tests/overkick.test.js.
   `render/kickAim.js` `KickAim` (via `renderer.setAim`) replaces the old arrow: field goals get a dashed neon arc (tube): the real

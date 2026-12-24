@@ -21,8 +21,12 @@ export const METER = { riseTime: 0.9, fallSpeed: 1.35, // the owner (Dec 24: 0.6
 // The owner's clip: the fixed 100 line (value 1) sits ~9% of the bar below the tip; past it the bar keeps going (still full power,
 // launchKick clamps to 1) to `top`; red = where the bar's red cap starts (hud.js / style.css .km-cap, the last 2.4%) = an overkick.
 
-export function newMeter() {
-  return { phase: 'idle', t: 0, value: 0, power: 0, accuracy: 0, needle: 0 };
+/** The owner (Dec 24): the farther the field goal, the faster the needle both ways: 1.3 s up on a chip shot, 0.9 s at 40 yards, 0.6 s from 58. */
+export const fgMeterSpeed = (yards) => clamp(1 + (yards - 40) * 0.028, 0.7, 1.5);
+
+/** `fgYards` = how far a field goal (or a fake one: no tell) is; punts and kickoffs run at the normal speed. */
+export function newMeter(fgYards = null) {
+  return { phase: 'idle', t: 0, value: 0, power: 0, accuracy: 0, needle: 0, speed: fgYards === null ? 1 : fgMeterSpeed(fgYards) };
 }
 
 export function meterPress(m) {
@@ -34,11 +38,11 @@ export function meterPress(m) {
 export function updateMeter(m, dt) {
   if (m.phase === 'power') {
     m.t += dt;
-    m.value = Math.min(METER.top, m.t / METER.riseTime);
+    m.value = Math.min(METER.top, m.t * (m.speed || 1) / METER.riseTime);
     if (m.value >= METER.top) { m.power = METER.top; m.over = true; m.phase = 'accuracy'; m.t = 0; m.needle = METER.top; }
   } else if (m.phase === 'accuracy') {
     m.t += dt;
-    m.needle = m.power - m.t * METER.fallSpeed * (m.fall || 1); // an iced kicker's needle runs a little faster
+    m.needle = m.power - m.t * METER.fallSpeed * (m.speed || 1) * (m.fall || 1); // an iced kicker's needle runs a little faster
     if (m.wob) m.needle += Math.sin(m.t * 19) * m.wob;
     if (m.needle <= METER.floor) { m.accuracy = METER.floor - METER.accLine; m.phase = 'done'; }
   }

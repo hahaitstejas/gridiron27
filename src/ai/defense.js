@@ -489,7 +489,7 @@ export function runDefenseAI(sim, dt) {
       if (sim.t < bite || (runKey && !safety)) {
         const l = sim.toLocal(p.x, p.z);
         const wide = runKey && sim.t > 0.25 && Math.abs(sim.offPlay.run?.aim?.[1] ?? 0) >= 6; // the line goes sideways: he goes with it
-        const w = wide ? sim.toWorld(Math.max(2, l.down - 1.5), l.lat + Math.sign(sim.offPlay.run.aim[1]) * 4) : sim.toWorld(Math.max(1.5, l.down - 3), l.lat * 0.9);
+        const w = wide ? sim.toWorld(Math.max(2, l.down - 1.5), l.lat + Math.sign(sim.offPlay.run.aim[1]) * (sim.nakedBoot() ? -4 : 4)) : sim.toWorld(Math.max(1.5, l.down - 3), l.lat * 0.9);
         seek(p, w.x, w.z, wide ? 0.85 : 0.6, 0.3);
         continue;
       }

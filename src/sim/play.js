@@ -968,6 +968,9 @@ export class PlaySim {
     } else if (this.t - this.push.t0 > 1.4) { this.push.quality = 0; this.emit('push', { quality: 0 }); }
   }
 
+  /** A run where the QB fakes to the back and keeps it wide the other way: the defense chases the fake. */
+  nakedBoot() { const p = this.offPlay; return p.type === 'run' && p.run?.carrier === 'QB' && !p.run.style && Math.abs(p.run.aim[1]) >= 5 && /boot|naked|fake/i.test(p.name); }
+
   updateQBSpecial() {
     const qb = this.bySlot(this.offIdx, 'QB');
     if (!qb || this.ball.carrier !== qb.id || this.ball.state !== 'held') return;
@@ -975,7 +978,7 @@ export class PlaySim {
     if (t === 'kneel' && this.t > 0.35 && qb.state === 'active') { qb.kneeling = true; qb.anim = 'kneel'; this.tackleCarrier(qb, null, 0); qb.fallT = 0.15; qb.vx = qb.vz = 0; }
     else if (t === 'spike' && this.t > 0.3 && qb.state === 'active') { this.ball.vx = this.ball.vz = 0; this.ball.vy = -6; this.ball.y = 1.6; qb.anim = 'throw'; qb.animT = 0.2; this.stats.spike = true; this.stats.spikeT = this.t; incomplete(this, 'spike'); }
     // Designed QB runs ride the mesh with the back for a beat so the blocks set up (draws sell the pass longer).
-    else if (t === 'qb_keep' && this.t > (this.offPlay.run.style === 'draw' ? 0.6 : qb.task.option || this.toLocal(qb.x, qb.z).down > -2 ? 0.15 : 0.6)) {
+    else if (t === 'qb_keep' && this.t > (this.offPlay.run.style === 'draw' ? 0.6 : qb.task.option || this.toLocal(qb.x, qb.z).down > -2 && !this.nakedBoot() ? 0.15 : 0.4)) {
       const run = this.offPlay.run;
       const option = qb.task.option;
       // A sneak is a straight-ahead QB run from under center; everything else is a designed run (or the option keep).
@@ -1096,7 +1099,7 @@ export class PlaySim {
         const qbRun = how === 'scramble' ? (q.task?.type !== 'man' ? 0.3 : 0.75) : 1;
         // HA9 / IA2: a zone defender already playing the ball (breaking on the throw, rallying to it) is moving at the catch: quicker read.
         const onBall = how === 'catch' && q.task?.type === 'ball' && q.task.prev?.type === 'zone' ? (q.task.rally ? 0.9 : 0.75) : 1;
-        q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (how === 'handoff' ? 1.3 : 1) };
+        q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (how === 'handoff' ? 1.3 : how === 'keep' ? (this.nakedBoot() ? 2 : 1.4) : 1) };
         // Kick coverage keeps its lanes while closing so the returner can't find a seam.
         if (this.kick && q.team === this.offIdx) q.task.lane = (q.alignZ - this.ballZ) * 0.35;
       }

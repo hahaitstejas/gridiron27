@@ -69,8 +69,7 @@ const dying = (m, lead) => m.clock <= 25 && m.timeouts[m.possession] === 0 && (m
 
 // Plays that lost yards on 70%+ of 40 tries (tools/playaudit.mjs, Dec 23): never called or suggested.
 // shortcut: a hand-kept list, audit again when those plays or the QB sneak (sim/play.js) are fixed and empty it.
-const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_bunch_te__mtn_power_read_toss', 'gun_bunch_te__mtn_read_option', 'i_form_pro__fk_22_z_around',
-  'gun_wing_stack_wk__rpo_read_cntr', 'singleback_ace_dbl_wing__fake_hb_zone_qb_boot_lt', 'singleback_wing__mtn_pa_boot', 'gun_doubles_clamp_stack__mtn_rub_smash']);
+const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_wing_stack_wk__rpo_read_cntr', ]);
 
 /**
  * Calls no coach makes here, whoever is choosing (CPU or the suggestions): an empty backfield on its own goal line, the

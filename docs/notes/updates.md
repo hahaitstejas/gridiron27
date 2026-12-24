@@ -17,6 +17,8 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   `team.scheme` / coaches.csv DC column `scheme` (3-4 / 4-3), else 3-4 when both starting OLBs are rushers (`isEdgeOLB`: pass rush
   12+ over coverage); in a front with two ends and two tackles `frontLists` (used by `PlaySim.place` for the defense) plays those edges
   at end, the 3-4 ends at tackle and the coverage / inside backers at linebacker; 3-4 looks use the chart as it is. tests/scheme34.test.js.
+  Dec 24: an edge OLB rushes from any spot (`assignDefense`: it only looked at the LOLB / ROLB spots, and the 3-4 pictures put him at LE / RE): he
+  rushes on 95% of passes over all defenses, was 79% (in 3_4_under 11% on one side).
   Empty depth slots fall back by archetype (`fallbackOrder` in depthChart.js: a back → WR/TE, never a QB; no QB returners).
   A human returner gets a landing marker (`players.landMark`) and the camera on him while the kick is up. Receivers run a scramble
   drill after their route while the QB extends the play (`scrambleDrill` in offense.js). Depth chart X = backups (A B C → B C A,

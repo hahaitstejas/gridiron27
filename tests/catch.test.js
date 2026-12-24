@@ -11,6 +11,11 @@ describe('catches in traffic', () => {
     expect(share({ def: at }, 400, 'int')).toBeGreaterThan(0.04);
     expect(share({ def: { at: 90, blind: true } })).toBeGreaterThan(share({ def: { at: 90 } }) + 0.08);
   });
+  it('tapping Y in front of the receiver is a pick more often than not (Dec 24)', () => {
+    const at = { def: { at: 180 } };
+    expect(share({ ...at, mash: true }, 400, 'int')).toBeGreaterThan(0.5);
+    expect(share({ ...at, mash: true }, 400, 'int')).toBeGreaterThan(share(at, 400, 'int') + 0.25);
+  });
   it('a harder hit knocks more balls loose, and one long after the catch none', () => {
     const soft = share(hit(3, 0), 400, 'jarred'), hard = share(hit(9, 0), 400, 'jarred');
     expect(hard).toBeGreaterThan(soft + 0.1);

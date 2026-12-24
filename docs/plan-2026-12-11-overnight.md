@@ -349,3 +349,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 18:30 UTC: throws on the move go to the man, huddle before the play screen, replay bodies when scrubbed, depth chart top spot.
 - Dec 24, 19:00 UTC: CLAUDE.md cut from ~48,000 words to ~1,100 (rules, commands, map); all its details moved word for word to docs/notes/ (15 topic files). No game code changed.
 - Dec 24, 18:55 UTC: after a throw the left stick no longer moves the receiver until the catch, or A / X with the ball in the air (tests/stickLock.test.js).
+- Dec 24, 20:00 UTC: a hit on the passer is a sack (hit sticks and dives went through him), tapping Y in position picks it off, 3-4 edge rushers rush from any spot (tests/sack, catch, scheme34).

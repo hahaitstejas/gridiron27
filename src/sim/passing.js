@@ -290,7 +290,7 @@ function laneTip(sim, b) {
     const near = (1 - off / 1.25) * (1 - 0.6 * Math.max(0, up)), chance = (b.kind === 'lob' ? 0.15 : 0.55) * near + sim.R(d, 'coverage') * 0.001;
     if (sim.rng.next() < chance) {
       // Thrown right at him, between his knees and his helmet: he takes it.
-      if (up < 0.3 && sim.rng.next() < near * (0.1 + sim.R(d, 'catching') * 0.006)) { interception(sim, d); return; }
+      if (up < 0.3 && sim.rng.next() < near * (0.1 + sim.R(d, 'catching') * 0.006) * (picking(sim, d) ? 1.6 : 1)) { interception(sim, d); return; }
       deflect(sim, d);
       d.anim = 'swat'; d.animT = 0;
       return;
@@ -361,9 +361,9 @@ function resolveCatch(sim, reach, late = false) {
     if (p.state === 'down' || p.state === 'tackled' || p.engagement) continue;
     if (late && b.tried.has(p.id)) continue;
     const d = Math.hypot(p.x - b.x, p.z - b.z);
-    // Receivers can extend for the ball (intended receiver most of all); defenders reach less unless swatting.
+    // Receivers can extend for the ball (intended receiver most of all); defenders reach less unless a user swats (X) or goes for it (Y).
     const isRec = p.team === sim.possTeam;
-    const r = reach + (isRec ? (p.id === b.intended ? 0.45 : 0.2) : 0) + (!isRec && swatting(sim, p) ? 0.6 : 0) + (p.move?.type === 'dive' ? 0.6 : 0);
+    const r = reach + (isRec ? (p.id === b.intended ? 0.45 : 0.2) : 0) + (isRec ? 0 : swatting(sim, p) ? 0.6 : picking(sim, p) ? 0.35 : 0) + (p.move?.type === 'dive' ? 0.6 : 0);
     if (d <= r) cands.push({ p, d });
     // Just out of reach: the intended receiver lays out for it (a diving catch, harder to hold on to).
     else if (!late && p.id === b.intended && isRec && p.state === 'active' && !p.move && d <= r + 0.95) {
@@ -376,6 +376,7 @@ function resolveCatch(sim, reach, late = false) {
   for (const c of cands) b.tried.add(c.p.id);
   const offC = cands.filter((c) => c.p.team === sim.possTeam && (c.p.slot !== 'QB' || c.p.task?.type === 'route' || c.p.id === b.intended) && !c.p.trickPasser && !['LT', 'LG', 'C', 'RG', 'RT'].includes(c.p.slot));
   const defC = cands.filter((c) => c.p.team !== sim.possTeam);
+  defC.sort((a, c) => picking(sim, c.p) - picking(sim, a.p)); // the user going for the pick gets his try before a CPU teammate knocks it down
   const recDist = offC.length ? offC[0].d : 9;
 
   for (const dc of defC) {
@@ -384,7 +385,7 @@ function resolveCatch(sim, reach, late = false) {
     const userPick = picking(sim, d), userSwat = swatting(sim, d) || userPick;
     // Who has the spot: nearer to the ball, in front of the man (between him and where it comes from), taller on a high ball, stronger chest to chest.
     const o = offC[0]?.p, qbT = sim.players[b.thrower];
-    let pPlay = sim.R(d, 'coverage') * 0.0035 + 0.1 + clamp(recDist - dc.d, -1, 1.5) * 0.28 + (userSwat ? 0.32 * (1 - Math.abs(sim.t - (userPick ? b.pickT : b.swatT).get(d.id) - 0.25) / 0.6) : 0); // a user's jump is worth most a quarter second before the ball
+    let pPlay = sim.R(d, 'coverage') * 0.0035 + 0.1 + clamp(recDist - dc.d, -1, 1.5) * 0.28 + (userPick ? 0.32 : userSwat ? 0.32 * (1 - Math.abs(sim.t - b.swatT.get(d.id) - 0.25) / 0.6) : 0); // a user's swat is worth most a quarter second before the ball; Y is not timed (tapping it over and over used to spoil it)
     if (o) pPlay += 0.2 * inFront(b, d, o) + 0.02 * taller(b, d, o) + (Math.hypot(d.x - o.x, d.z - o.z) < CONTACT ? (sim.R(d, 'strength') - sim.R(o, 'strength')) * 0.002 : 0);
     if (o) pPlay -= boxedOut(b, d, o) * 0.3;
     // Touch passes drop in over underneath defenders; a defender over the top can still play it.
@@ -402,7 +403,6 @@ function resolveCatch(sim, reach, late = false) {
     // An aggressive catch fights through the defender (he plays it less); a run-after-catch try lets him in.
     if (b.catchType === 'aggressive') pPlay -= 0.08;
     else if (b.catchType === 'rac') pPlay += 0.05;
-    if (userPick) pPlay -= 0.06; // going for the pick, not the swat: miss it and the receiver has it
     // Traits: a Lockdown defender plays more balls; a Route Technician's breaks leave him a step behind.
     const intendedR = sim.players[b.intended];
     const lock = has(d, 'lockdown') ? 0.07 : 0, tech = has(intendedR, 'routeTech') ? 0.06 : 0;
@@ -426,7 +426,7 @@ function resolveCatch(sim, reach, late = false) {
       if (b.tipped) pInt *= b.offHands ? 0.15 : 0.4;
       if (b.place) pInt *= 0.6;
       if (recDist < 0.8) pInt *= 0.7;
-      if (userPick) pInt = Math.min(0.92, pInt + 0.22 + sim.R(d, 'catching') * 0.002);
+      if (userPick) pInt = Math.min(0.92, pInt + 0.22 + sim.R(d, 'catching') * 0.002 + (dc.d <= away + 0.1 ? 0.25 : 0)); // he beat the man to the spot and asked for the ball: more often than not it is his
       const hawk = has(d, 'ballhawk') ? 0.12 : 0;
       const intRoll = rng.next();
       if (intRoll < pInt + hawk && Math.abs(b.z) < HALF_WIDTH - 0.2) {

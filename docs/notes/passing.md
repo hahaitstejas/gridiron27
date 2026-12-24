@@ -102,7 +102,8 @@ Contested: nearer the ball, `inFront`, `taller`, strength. One catch roll; a mis
   -0.3 at 0). tests/rushStamina.test.js.
 - Catch types (ball in the air to the user's receiver, `b.catchType`): Y aggressive (traffic ×0.55, no run after), X run after
   catch (traffic ×1.35, full speed after), B possession (+6% clean, feet in at the sideline). Defense: Y = go for the pick
-  (`b.pickT`: big INT bonus, fewer swats). `npm run bot` smartTapAggressive / RAC / Possession.
+  (`b.pickT`: big INT bonus, more when he is nearer the ball than the receiver, 0.35 yd more reach, his try comes before a CPU teammate's; not timed,
+  so tapping it is fine. Dec 24: a user in position who taps Y picks off 54%, it was 36%). `npm run bot` smartTapAggressive / RAC / Possession.
 - Defensive hot routes (Y at the line, on the controlled defender; `DEF_HOT` / `defHotRoute` in audibles.js): A blitz, X QB
   spy, Y hook zone (side by alignment), B deep middle, RB flat zone; the session rebuilds the play and keeps him controlled.
 - Hard count (`session.hardCount()`, LT at the line, once per play, not vs a human defense): ~5% a CPU lineman jumps = a dead-ball

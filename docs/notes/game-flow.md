@@ -5,7 +5,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 ### The owner's bugs, Dec 24 evening (tests/passButtons.test.js, tests/navExact.test.js)
 - Throws on the move: passing.js `predictPos` follows a receiver in the scramble drill (`task.drill`, `task.spot`), not his dead drawn route. Rolling out, the ball came down 4.6 yds from him (median), now 0.1. A person's
   left stick still leads the throw up to 3 yds.
-- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, at most `HUDDLE_MAX` 5.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
+- The huddle comes first: presentation.js `gathering(team)` holds the play-call screen (main.js) until that side is in (`HUDDLE_IN`, waiting at most `HUDDLE_WAIT` 1.5 s); A opens it at once, Y / B / View work meanwhile. Then pick,
   clap, break. Not in online games.
 - A replay's bodies follow its own clock, scrubbed too; wound back they start clean (`PlayerRenderer.freshPoses`).
 - `Nav.set(..., { exact: true })`: row 0 really means row 0 (else the remembered row wins). Use it for lists that redraw themselves.

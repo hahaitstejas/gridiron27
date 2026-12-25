@@ -9,7 +9,7 @@ describe('pressureOf', () => {
     const r = pressureOf(get('4-3-over__cover-3-sky-right'));
     expect(r.rushers).toBe(4);
     expect(r.blitzers).toEqual([]);
-    expect(r.label).toBe('4-MAN RUSH · COVER 3 SKY');
+    expect(r.label).toBe('4-MAN RUSH · COVER 3 SKY RIGHT');
   });
   it('Cover 0 Blitz sends more, and names the blitzers', () => {
     const r = pressureOf(get('nickel-4-2-wide__mlb-nickel-blitz-cover-0'));

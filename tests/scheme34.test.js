@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { buildDepthChart, defScheme, frontLists, isEdgeOLB } from '../src/data/depthChart.js';
-import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
+import { listOffPlays, listDefPlays, getDefFormation } from '../src/data/playbook.js';
 import { PlaySim } from '../src/sim/play.js';
 import { RNG } from '../src/core/rng.js';
 import formations from '../src/data/playbooks/formations.json';
@@ -54,7 +54,7 @@ it('an edge OLB rushes from whatever spot he lines up at', () => {
   t.depth = buildDepthChart(t.roster);
   const off = listOffPlays().find((p) => p.type === 'pass' && !p.screen);
   let n = 0, rush = 0;
-  for (const defPlay of listDefPlays().filter((d) => /^3_4_(under|tite|odd|even)/.test(d.formation))) {
+  for (const defPlay of listDefPlays().filter((d) => getDefFormation(d.formation).family === '3-4')) {
     const sim = new PlaySim({ rng: new RNG(++n), teams: [teams[0], t], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: off, defPlay, humanTeam: null });
     sim.snap();
     const edges = sim.defense().filter((d) => d.pos === 'OLB' && d.r.passRush >= d.r.coverage + 12);

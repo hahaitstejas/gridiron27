@@ -585,6 +585,9 @@ export class GameRenderer {
   /** Draw the scene through the post chain (or straight to the screen on low). */
   draw(cam, dt = 0) {
     this.rig.glide(dt); // the camera travels to a new view, it never jumps
+    // A man only a few dozen pixels wide needs no 25,000 triangles: the full body mesh is for close-ups. Measured on the
+    // owner's MacBook, it was the biggest cost a picture could lose without showing it (about 4 ms a frame).
+    this.players.setLite(this.lite || !this.closeUp(cam));
     if (this.stadium.flare) { cam.userData.drawH = this.renderer.domElement.height; this.stadium.flare(cam); }
     const direct = this.quality === 'low' || this.noPost || !this.composer;
     // No post chain: the turf grades itself, so its green is the same as on High (the owner's rule).
@@ -605,6 +608,12 @@ export class GameRenderer {
       this.lens.uniforms.uAspect.value = this.container.clientWidth / Math.max(1, this.container.clientHeight);
     }
     this.composer.render();
+  }
+
+  /** Is any drawn man taller than a quarter of the screen? */
+  closeUp(cam) {
+    const p = this.players, near = 4 / Math.tan((cam.fov * Math.PI) / 360), c = cam.position; // 2 yd of man over a quarter of the view
+    return !!p.drawnAt?.some((a, i) => a && i < p._nMain && a.frame === p.frameNo && Math.hypot(a.x - c.x, 1 - c.y, a.z - c.z) < near);
   }
 
   setTeams(home, away, opts) { this.stadium.setTeams(home, away, opts); }

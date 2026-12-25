@@ -54,7 +54,7 @@ import { getOffPlay, getDefPlay } from './data/playbook.js';
 import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
 import { GameRenderer } from './render/renderer.js';
-import { FIRST_T, momentScene } from './render/presentation.js';
+import { momentScene } from './render/presentation.js';
 import { CLIPS } from './render/celebrations.js';
 import { GameSession } from './game/session.js';
 import { Hud } from './ui/hud.js';
@@ -838,8 +838,8 @@ let boardFlash = null;
 let tdCut = null;
 // Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
 let breakCut = null, breakN = 0;
-// Sideline scenes (`sceneCut`: presentation.js momentScene) when the play that just ended calls for one; N3-N10 cut-aways: the aerials are shown once per half (`aerialKey`), the 3rd-down face shot is the MLB's (he faces the game camera).
-let sceneCut = null, sceneN = 0, aerialKey = null, faceFor = null, thirdFor = null, bigPlays = null;
+// Sideline scenes (`sceneCut`: presentation.js momentScene) when the play that just ended calls for one; the aerials are shown once per half (`aerialKey`).
+let sceneCut = null, sceneN = 0, aerialKey = null, thirdFor = null, bigPlays = null;
 /** Scorebug-strip graphics (drive summary, third-down record, second big play, two-minute warning): never in fast / watched / practice / sped-up games. */
 const gfxOk = () => !!session && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game';
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
@@ -853,9 +853,10 @@ function cutsOk() {
     && (session.humanTeams?.length || session.humanTeam !== null);
 }
 let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
-let coordN = 0, coordLast = null; // coordinator in the huddle (renderer.coachShot, hud.coordCard)
+let coordN = 0, timeoutAt = -9; // coordinator in the huddle (renderer.coachShot, hud.coordCard); the play of the last timeout shot
 let sideCatch = null; // the play whose pass went to the sideline (camera.js `tight`)
 let walkCut = null; // AP8 cut-away
+let closeAt = -9; // the play of the last close-up
 let sceneFor = null, fumbled = null, lastDrive = null; // momentScene's inputs
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
@@ -1153,7 +1154,7 @@ function onSessionEvent(e) {
     else if (e.kind === 'timeout') {
       flashBoard('TIMEOUT', e.team ?? 0);
       // The head coach who called it (not in sped-up / headless-like games).
-      if (session && !session.fast && speed <= 1.5 && !session.practice && e.team != null) renderer.coachShot(e.team, 2, 'hc');
+      if (session && !session.fast && speed <= 1.5 && !session.practice && e.team != null && !(Math.abs(session.plays - timeoutAt) < 3)) { timeoutAt = session.plays; renderer.coachShot(e.team, 2, 'hc', true); }
     }
     else if (e.kind === 'turnover') {
       flashBoard(/Intercept/.test(e.text) ? 'INTERCEPTION!' : /downs/.test(e.text) ? 'STOPPED!' : 'TAKEAWAY!', session.match.possession); }
@@ -1182,7 +1183,8 @@ function onSessionEvent(e) {
       const p = idx != null ? sim.players[idx] : null;
       // ... and so do first downs, stops and big hits when nobody is in a hurry: whoever has a celebration coming (presentation.js `moment`).
       const pr = renderer.presentation, mo = pr.moment, who = idx ?? (pr.rushed(session) ? null : mo?.idx);
-      if (who != null && sim.players[who]) pr.spotlight(who, mo?.idx !== who || mo.dir ? FIRST_T : CLIPS[mo.style]?.team ? 5.4 : 4.3, renderer.rig.camera.position.clone(), !!mo?.dir);
+      const plain = idx == null; // no big play: only if there was no close-up in the last two plays
+      if (who != null && sim.players[who] && !(plain && Math.abs(session.plays - closeAt) < 3)) { closeAt = session.plays; pr.spotlight(who, !mo?.dir && CLIPS[mo?.style]?.team ? 4 : 2.6, renderer.rig.camera.position.clone(), !!mo?.dir); }
       // X4: a player's second big play of the game: his game line in the scorebug strip.
       if (p && gfxOk()) {
         if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };
@@ -1626,6 +1628,7 @@ function frameBody(now) {
       if (playcall.open && !session.needsHumanCall) playcall.hide();
       if (playcall.open) playcall.update(f, dt);
     }
+    if (sideShot && renderer.boardHold && !two && playcall.open) playcall.hide(); // a timeout taken from the screen: the coach, then the screen again
     const pcOpen = playcall.open || playcall2.open;
     // 2 players: hold D-pad ▲ to see a pre-snap menu (only the pad of the player whose menu it is).
     hud.peek = !!(two && session.audible && (session.audible.team === p1 ? f : input2.frame).down?.Up);
@@ -1769,7 +1772,7 @@ function frameBody(now) {
       const w = tossInfo?.winner, nm = w === undefined ? '' : `${session.teams[w].city} ${session.teams[w].name}`;
       hud.introCaption(nm && tossInfo.what ? `${nm} win the toss and ${tossInfo.what}` : nm ? `${nm} win the toss` : null);
     }
-    const sh = tossShot(toss.t, toss.ot);
+    const sh = tossShot(toss.t);
     renderer.renderShot(dt, sh.pos, sh.look, 0.4);
   } else if (app === 'replay' && replay) {
     renderer.drawSim(replay.player.ghost, replay.alpha ?? 0, animTime);
@@ -1975,17 +1978,6 @@ function frameBody(now) {
         else renderer.craneShot(breakN % 2 ? -1 : 1, breakN++ % 3 === 1 ? -1 : 1, 2.5);
       }
     }
-    // The huddle (the owner, Dec 25): your coordinator, the OC on offense and the DC on defense, with a name card. On 3rd and 5+,
-    // else every sixth play call, never twice within four. The play-call screen does not wait for him.
-    if (session.state === 'playcall' && coordLast !== 'playcall' && session.humanTeam !== null && cutsOk() && !session.twoPlayer && m.phase === 'scrimmage'
-      && !renderer.presentation.rushed(session) && !(renderer.boardT > 0) && !sceneCut && !renderer.presentation.closeUp && !hud.artOn) {
-      coordN++;
-      if (coordN >= 6 || (coordN >= 4 && m.down === 3 && m.toGo >= 5)) {
-        const off = m.possession === session.humanTeam, t = session.teams[session.humanTeam], c = t.coaches?.[off ? 'oc' : 'dc'];
-        const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
-        if (name) { coordN = 0; renderer.coachShot(session.humanTeam, 2, off ? 'oc' : 'dc'); hud.coordCard(t, name, off ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 2); }
-      }
-    }
     // A sideline scene, once the celebration's close-up is over (never over another cut-away).
     if (sceneCut && (!cutsOk() || session.state === 'live' || session.state === 'presnap')) sceneCut = null;
     else if (sceneCut && (sceneCut.t -= dt) <= 0 && !renderer.presentation.closeUp) {
@@ -1993,6 +1985,11 @@ function frameBody(now) {
       sceneCut = null;
       if (!(renderer.boardT > 0) && !tdCut && !breakCut) {
         if (s.kind === 'hc') { pr.penReact = { team: s.team, t: 0 }; renderer.coachShot(s.team, 2.2, 'hc', true); } // hands up
+        else if (s.kind === 'coord') {
+          const role = m.possession === s.team ? 'oc' : 'dc', t = session.teams[s.team], c = t.coaches?.[role];
+          const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
+          if (name && !pr.closeUp) { coordN = 0; renderer.coachShot(s.team, 1.6, role, true); hud.coordCard(t, name, role === 'oc' ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 1.6); }
+        }
         else { if (s.blame != null) (pr.blame ||= {})[s.team] = s.blame; renderer.sceneShot(s.team, s.kind, sceneN++); }
       }
     }
@@ -2006,26 +2003,13 @@ function frameBody(now) {
         else if (w.time === 'night') renderer.aerialShot(m.quarter === 1 ? 1 : -1, false, 2.2);
       }
     }
-    // N3 / N4: 3rd down in a big moment (Q4 within a score, or the red zone): once the line is set, ~1.4 s on the QB's face, then
-    // (alternating) the defense's signal caller. Camera only: the play clock, the line-up window and the snap carry on.
-    if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && faceFor !== session.plays && session.presnapT > 0.5
-      && cutsOk() && !session.twoPlayer && !(renderer.boardT > 0) && !session.practice && !artView) {
-      faceFor = session.plays;
-      const big = (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) || m.yardLine >= 80;
-      if (big) {
-        // the MLB faces the game camera: a push-in. (The QB's face meant flying round the whole line and back with the snap waiting.)
-        const mlb = sim.players.find((p) => p.slot === 'MLB' && p.team === sim.defIdx);
-        if (mlb) renderer.faceShot(mlb, -sim.dir, 1.4);
-      }
-    }
     // X3: third down, a beat after the line sets: that offense's third-down record today (and RED ZONE inside the 20) over its end of the bug.
     if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== session.plays && session.presnapT > 0.5 && gfxOk()) {
       thirdFor = session.plays;
       const T = m.stats?.team?.[m.possession];
       if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoShown}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }
-    if (renderer.boardKind === 'face' && renderer.boardT > 0 && !(sim && sim.state === 'presnap' && session.state === 'presnap')) renderer.boardT = 0; // the snap, or the play call, comes first
-    if (renderer.boardKind === 'coach' && !renderer.coachHead && renderer.boardT > 0 && session.state !== 'playcall') { renderer.boardT = 0; hud.coordCard(null); }
+    if (!(renderer.boardT > 0 && renderer.boardKind === 'coach' && !renderer.coachHead)) hud.coordCard(null); // the card goes with its shot
     // The play just ended: does it call for a sideline scene? Right after the whistle (or the close-up), never in a hurry.
     if (sim && session.state === 'post' && sceneFor !== sim) {
       sceneFor = sim;
@@ -2033,8 +2017,13 @@ function frameBody(now) {
       const s = cutsOk() && !session.twoPlayer && !m.over && !pr.rushed(session) && !pr.measure
         ? momentScene(sim, m.possession, fumbled?.sim === sim ? fumbled.p : null, lastDrive) : null;
       sceneCut = s && { t: 0.15, ...s };
+      // Nothing else to show: now and then, in the huddle, your coordinator (the OC on offense, the DC on defense): before 3rd and 5+,
+      // else every sixth play, never twice within four.
+      if (!s && session.humanTeam !== null && cutsOk() && !session.twoPlayer && m.phase === 'scrimmage' && !m.over && !pr.rushed(session) && !pr.measure && !pr.closeUp && !sim.fouls?.length && !sim.injuries?.length) {
+        coordN++;
+        if (coordN >= 6 || (coordN >= 4 && m.down === 3 && m.toGo >= 5)) sceneCut = { t: 0.15, kind: 'coord', team: session.humanTeam };
+      }
     }
-    coordLast = session.state;
     boardFrame(m, dt);
     renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);
     // Wide view for a human on either side, kicks included (the kicker and the rush / coverage in frame).
@@ -2078,7 +2067,7 @@ function frameBody(now) {
         const { p } = pg, k = Math.min(1, (finalCut.t - FINAL_CUT) / POTG_CUT), d = 3.4 - 1.2 * k;
         renderer.drawSim(pg.sim, 1, animTime, session);
         renderer.renderShot(dt, [p.x + Math.cos(p.facing) * d, 2.35 - 0.4 * k, p.z + Math.sin(p.facing) * d], [p.x, 1.55, p.z], finalCut.excite);
-      } else renderer.renderFinal(dt, Math.min(1, finalCut.t / FINAL_CUT), finalCut.excite);
+      } else renderer.renderFinal(dt, finalCut.excite);
       crowdLevel = finalCut.excite;
     } else renderer.renderOrbit(dt, attract);
   }

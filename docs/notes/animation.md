@@ -21,11 +21,15 @@ ones, so older notes naming other `cel_*` are out of date. `node tools/shots/cel
 The wide ground plane under the field is drawn first and without depth: it used to win over the painted turf in some frames (end zones and lines flickered).
 
 ### Close-ups and sideline scenes (Dec 24, the owner: "zoom in on celebrations... cutscenes should be more plentiful")
-The play camera is unchanged. Sacks, picks, first downs, stops, big hits and TDs get a zoomed close-up that drifts (`Presentation.celebration`, lens in camera.js);
-not in a hurry-up or inside 2:00. Scenes: `SCENES` in presentation.js (tablet, talk, coach, water, board, hype; the men are always there), `renderer.sceneShot`,
-chosen in main.js (`sceneCut`): after a change of possession or kick, every fourth ordinary play, some timeouts. The play-call screen waits for a close-up or scene; A skips.
-Film: `node tools/shots/scenes.mjs out.png`, `celebrate-film.mjs`. Touchdowns keep one beaten defender in the shot (presentation.js `beaten` / `watch`); a pass to the
-sideline (|z| > 21) gets a longer lens in flight and keeps it after the catch (camera.js `focus.air.side` / `focus.tight`). No extra motion blur: only the old whip blur on High. Old `benchShot` / `BENCH_CUT` are gone.
+Dec 25 (the owner: scenes must relate to the game, "direct cut", no pan or zoom): every cutaway and close-up is one steady framing,
+cut in and out (`rig.cuts`, camera.js `glide`). What shows when (main.js; `momentScene` in presentation.js, tests/momentScene.test.js):
+pick / lost fumble = the man who did it on the bench with the tablet; safety, stop on 4th, missed kick = head coach; punt after a short
+drive = the punt team talking; timeout (once in 3 plays) and two-minute warning = head coach; a quiet huddle now and then = your OC / DC
+with a name card; big plays = close-up (a plain first down at most one in 3 plays); TD = celebration, crowd, walk back. No moment = no
+scene. The play-call screen waits for a scene or close-up; A skips. `renderer.shotScene` is the scene's framing: never call it `scene`
+(that is the THREE.Scene; doing so crashed Low graphics). Film: `node tools/shots/scenes.mjs out.png`, `celebrate-film.mjs`.
+Touchdowns keep one beaten defender in the shot (`beaten` / `watch`); a pass to the sideline (|z| > 21) gets a longer lens (camera.js
+`focus.air.side` / `focus.tight`).
 
 ### Falls: limits and checks (Dec 22, the owner: "the player gets flung back")
 ragdoll.js `tame`: no body part of a falling man goes up faster than `UP_MAX`, sideways `FLAT_MAX`, or spins past `SPIN_MAX` (a pose that

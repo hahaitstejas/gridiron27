@@ -48,7 +48,6 @@ export const SCENES = {
   board: [{ x: 12.7, z: 7.3, act: 'sc_board', staff: true, at: 2 }, { x: 11.6, z: 8.75, act: 'sc_rest' }, { x: 12.65, z: 8.75, act: 'sc_rest', cap: true }, { x: 13.7, z: 8.75, act: 'sc_rest' }],
   hype: [{ x: -21.6, z: 3, act: 'sc_hype' }, { x: -20.5, z: 3.4, act: 'sc_hype' }, { x: -19.4, z: 3, act: 'sc_hype' }],
 };
-export const FIRST_T = 2.9; // seconds after the whistle a first down's close-up lasts
 
 /** The sideline scene that fits how the play ended, or null: the man who threw the pick or lost the fumble on the bench with the
  *  tablet, the head coach after a safety, a stop on fourth down or a missed kick, the punt team talking after a short drive. */

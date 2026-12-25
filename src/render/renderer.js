@@ -358,17 +358,15 @@ export class GameRenderer {
   }
   /** Break cut (E6, Dec 2026): a slow crane from a high corner of the bowl down over the field; `side` ±1 picks the end, `corner` ±1 the sideline. */
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
-  /** N3 / N4: a close-up of a player at the line (`p` = the sim player, `dir` = the way his face points: +1 / -1 along x). */
-  faceShot(p, dir, secs = 1.4) { this.shotP = p; this.shotDir = dir >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'face'; }
   /** A sideline scene (presentation.js SCENES), one steady shot; `n` picks the side of the angle. */
   sceneShot(team, kind, n = 0, secs = 2.2) {
     const men = (this.presentation.bench || []).filter((b) => b.team === team && b.scene === kind);
     if (!men.length) return false;
     const mid = (k) => men.reduce((a, b) => a + b[k], 0) / men.length, z = mid('z'), s = Math.sign(z), low = men.every((b) => b.seat);
-    const at = { x: mid('x'), y: low ? 0.98 : kind === 'board' ? 0.95 : 1.4, z }, far = 2.6 + men.length * 0.45;
+    const at = { x: mid('x'), y: low ? 0.7 : kind === 'board' ? 0.95 : 1.4, z }, far = 2.6 + men.length * 0.45;
     const yaw = (n % 2 ? -1 : 1) * (kind === 'board' ? 0.8 : 0.45);
-    const cam = { x: at.x + Math.sin(yaw) * far, y: at.y + (low ? 0.45 : 0.25), z: at.z - s * Math.cos(yaw) * far };
-    this.scene = { at, cam }; this.presentation.scene = { team, kind, at, cam };
+    const cam = { x: at.x + Math.sin(yaw) * far, y: at.y + (low ? 0.75 : 0.25), z: at.z - s * Math.cos(yaw) * far };
+    this.shotScene = { at, cam }; this.presentation.scene = { team, kind, at, cam };
     this.boardT = this.boardDur = secs; this.boardKind = 'scene'; this.boardHold = true;
     return true;
   }
@@ -988,6 +986,8 @@ export class GameRenderer {
     this._rLift = snap ? lift : (this._rLift || 0) + (lift - (this._rLift || 0)) * (1 - Math.exp(-dt * (lift > (this._rLift || 0) ? 10 : 2)));
     cam.position.y += this._rLift;
     this.rig.aim(f.x, f.y, f.z);
+    if (snap) this.rig.shown = null; // a new replay angle is a cut
+    this.rig.cuts = true; // and so is the way back to the game
     this._ca = true; // S9
     this.draw(cam, dt);
   }
@@ -1003,6 +1003,8 @@ export class GameRenderer {
     const d = Math.hypot(f.x - at.x, f.z - at.z);
     this.rig.setFov(Math.min(62, Math.max(16, (2 * Math.atan(7 / Math.max(1, d)) * 180) / Math.PI)));
     cam.position.set(at.x, at.y, at.z);
+    if (snap) this.rig.shown = null;
+    this.rig.cuts = true;
     this.rig.aim(f.x, Math.min(Math.max(0.6, f.y * 0.8), 3), f.z); // stays on the field under a kick / pass in the air (zoomed in on a high ball it was a shot of the sky and a light tower)
     this.draw(cam, dt);
   }
@@ -1032,13 +1034,14 @@ export class GameRenderer {
     this.draw(cam, dt);
   }
 
-  /** End of the game (E11): a high, slow orbit round the lit bowl for `secs`; k = 0..1 through the shot, `excitement` for the crowd. */
-  renderFinal(dt, k, excitement = 0.6) {
+  /** End of the game (E11): a high still of the lit bowl; `excitement` for the crowd. */
+  renderFinal(dt, excitement = 0.6) {
     this.precip.update(dt, this.rig.camera.position);
     this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
-    const cam = this.rig.camera, a = 0.5 + k * 1.1, e = k * k * (3 - 2 * k);
+    const cam = this.rig.camera;
+    this.rig.cuts = true;
     this.rig.setFov(46);
-    cam.position.set(Math.cos(a) * 112, 46 - e * 8, Math.sin(a) * 70);
+    cam.position.set(Math.cos(1.05) * 112, 42, Math.sin(1.05) * 70);
     this.rig.aim(0, 2, 0);
     this.rig.pos.copy(cam.position);
     this.draw(cam, dt);
@@ -1064,21 +1067,15 @@ export class GameRenderer {
         if (!r) this.boardT = 0;
         else {
           const fx = Math.cos(r.facing), fz = Math.sin(r.facing);
-          this.rig.setFov(28);
-          cam.position.set(r.x + fx * 4.7 + fz * 1, 1.8, r.z + fz * 4.7 - fx * 1);
+          this.rig.setFov(42); // close in: from further off a man walking past filled the frame
+          cam.position.set(r.x + fx * 2.6 + fz * 0.5, 1.9, r.z + fz * 2.6 - fx * 0.5);
           this.rig.aim(r.x, 1.35, r.z);
         }
       } else if (this.boardKind === 'scene') {
-        const { at, cam: p } = this.scene;
+        const { at, cam: p } = this.shotScene;
         this.rig.setFov(34);
         cam.position.set(p.x, p.y, p.z);
         this.rig.aim(at.x, at.y, at.z);
-      } else if (this.boardKind === 'face') {
-        // In front of him, a little to the side and low, on the face under the helmet.
-        const { x, z } = this.shotP;
-        this.rig.setFov(24);
-        cam.position.set(x + this.shotDir * 3.8, 1.9, z + 1.7);
-        this.rig.aim(x, 1.75, z);
       } else if (this.boardKind === 'walk') {
         const g = this.presentation.disp.filter((d) => d.team === this.coachTeam);
         if (!g.length) this.boardT = 0;
@@ -1109,7 +1106,7 @@ export class GameRenderer {
       } else if (this.boardKind === 'crowd') {
         // Low on the end line, tilted up at the fans in the end-zone stands, the board above them.
         this.rig.setFov(32);
-        cam.position.set(sx * (st.endLineX - 8), 1.85, 13.5);
+        cam.position.set(sx * (st.endLineX - 8), 3.4, 13.5); // over the helmets of anyone standing there
         this.rig.aim(sx * (st.endLineX + 22), st.boardY * 0.3, 5);
       }
       this._cutBack = true; // the game camera's own view at once: rig.glide flies there

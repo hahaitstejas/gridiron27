@@ -54,8 +54,9 @@ export function buildDepthChart(roster) {
   pair('LE', 'RE', 'DE');
   pair('LOLB', 'ROLB', 'OLB');
   if (!roster.some((p) => p.pos === 'FB')) depth.FB = fbFallback({ roster, depth });
-  // KR/PR: fastest players
-  const fast = [...roster].filter((p) => ['WR', 'HB', 'CB'].includes(p.pos)).sort((a, b) => b.ratings.speed - a.ratings.speed);
+  // KR/PR: the fastest backups, like real depth charts (the owner, Dec 25: no starting back or star receiver returning kicks).
+  const starters = new Set([depth.HB[0], depth.WR[0], depth.WR[1], depth.CB[0], depth.CB[1]]);
+  const fast = [...roster].filter((p) => ['WR', 'HB', 'CB'].includes(p.pos)).sort((a, b) => starters.has(a.id) - starters.has(b.id) || b.ratings.speed - a.ratings.speed);
   depth.KR = fast.slice(0, 3).map((p) => p.id);
   depth.PR = fast.slice(0, 3).map((p) => p.id);
   // Situational spots: best at that job; the slot receiver / nickel back skip the two outside starters (they already play).

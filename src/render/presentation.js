@@ -132,6 +132,12 @@ export class Presentation {
     this.bench = null; // sideline players and a head coach per team (built on the first frame)
   }
 
+  /** The sim's men plus the little steps apart taken so far (`this.off`), for `separate` to add to. */
+  unstack(sim) {
+    this.off ||= [];
+    return sim.players.map((p, i) => { const o = this.off[i] || { x: 0, z: 0 }; return { ...p, x: p.x + o.x, z: p.z + o.z, px: p.px + o.x, pz: p.pz + o.z }; });
+  }
+
   /** Ten reserves and a coach on each team's sideline (home on one side, visitors across), facing the field. */
   makeBench(session) {
     const out = [];
@@ -473,7 +479,11 @@ export class Presentation {
     }
     if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
+    // Kicks have no huddle walk: the men were left where the whistle found them, several inside one another.
+    if (!display && sim.state !== 'presnap' && sim.state !== 'live' && sim.isKick) display = this.unstack(sim);
+    else this.off = null;
     if (display) separate(display, this.helpers, this.drawn);
+    if (this.off) display.forEach((d, i) => { const p = sim.players[i]; this.off[i] = { x: d.x - p.x, z: d.z - p.z }; });
     { // TE7: officials step round players (they never move a player: the official gives way)
       const ps = display || sim.players;
       for (const r of this.refs) for (const q of ps) {

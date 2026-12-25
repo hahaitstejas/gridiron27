@@ -220,6 +220,9 @@ export class PlaySim {
     // Depth-chart slot if there is one, else players of that position by overall (special teams
     // use position groups like DE/OLB). Never pull the starting QB onto special teams.
     const qb1 = team.depth.QB?.[0];
+    // Nor the starting back on a kicking or return unit, unless the owner's chart has him first at that very return spot.
+    const rb1 = KICK_PLAYS.has(this.offPlay.type) ? team.depth.HB?.[0] : undefined;
+    const rbOK = (id, fp) => id !== rb1 || ((fp.p === 'KR' || fp.p === 'PR') && team.depth[fp.p]?.[0] === id);
     const byPos = (pos) => team.roster.filter((p) => p.pos === pos).sort((a, b) => b.ovr - a.ovr).map((p) => p.id);
     // No (healthy) fullback AND nobody healthy on the FB depth chart: the 3rd/4th tight end lines up there before a
     // halfback does (depthChart.js fbFallback). The owner's chart always wins (Dec 2026: a TE / HB he put at FB used to
@@ -239,7 +242,7 @@ export class PlaySim {
     for (const fp of formation.players) {
       const src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
       // Never the starting QB on another spot, and no quarterback returning kicks.
-      const list = src.filter((id) => byId.has(id)).filter((id) => fp.p === 'QB' || (id !== qb1 && !((fp.p === 'KR' || fp.p === 'PR') && byId.get(id)?.pos === 'QB')));
+      const list = src.filter((id) => byId.has(id) && rbOK(id, fp)).filter((id) => fp.p === 'QB' || (id !== qb1 && !((fp.p === 'KR' || fp.p === 'PR') && byId.get(id)?.pos === 'QB')));
       let rp = null;
       // No-huddle: the same eleven stay on the field (nobody had time to sub).
       const keep = this.cfg.keep?.[teamIdx]?.[fp.s];
@@ -255,7 +258,7 @@ export class PlaySim {
       }
       for (let i = 0; i < list.length && !rp; i++) if (!used.has(list[i])) rp = byId.get(list[i]);
       // The depth chart ran dry (injuries): the closest fit by archetype (a back → WR / TE, never a QB).
-      if (!rp) { const id = fallbackOrder(team, fp.p, used)[0]; if (id !== undefined && (fp.p === 'QB' || id !== qb1)) rp = byId.get(id); }
+      if (!rp) { const id = fallbackOrder(team, fp.p, used).find((x) => rbOK(x, fp)); if (id !== undefined && (fp.p === 'QB' || id !== qb1)) rp = byId.get(id); }
       if (!rp) rp = team.roster.find((p) => !used.has(p.id) && !['QB', 'K', 'P'].includes(p.pos));
       if (!rp) rp = team.roster.find((p) => !used.has(p.id) && p.id !== qb1 && !['K', 'P', 'LS'].includes(p.pos));
       if (!rp) rp = team.roster.find((p) => !used.has(p.id));

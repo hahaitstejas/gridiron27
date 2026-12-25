@@ -425,3 +425,5 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the last play (`drainForFG`, any down within a play clock). Before the half timeouts wait for `clock <= 30 + 15*TO`; the half-ending kneel weighs time, timeouts and field position; tied 4th-and-3+ in its own half inside 1:00 punts; onside only when a deep kick can't get the ball back; plays that aren't gaining come up less (session.callStats). No chain measurement in the last 2 minutes or OT. tests/cpuClock.test.js.
 
 Dec 25 (owner: CPU still stepped out too early): carriers head out only within 10 yds of the sideline with a free man within 4.5 yds in front, never a step short of the sticks. Tied with the kick in range (`bleedForFG`) they stay in bounds. tests/outOfBounds.test.js.
+
+Special teams (Dec 25, owner): the starting back never plays a kick or return unit, and built depth charts give KR / PR to the fastest backups (hand-set charts stay). tests/specialTeams.test.js. After a kick's whistle the men are pushed apart too (presentation.js `unstack`).

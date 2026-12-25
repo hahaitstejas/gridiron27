@@ -390,6 +390,19 @@ export class PlayerRenderer {
     } catch (e) { console.warn('[Gridiron 27] human body not loaded, using the procedural one', e); }
   }
 
+  /**
+   * Run `draw` without the gear instances the pose code scaled to nothing (a man with no headset, no towel...): they are
+   * invisible but the graphics chip still works through their triangles (about a seventh of the whole picture's).
+   * The others are copied to the front of spare buffers, so the pose code's own buffers and instance numbers are untouched.
+   * The bodies and the face are left alone: their shaders go by instance number.
+   */
+  packed(draw) {
+    const keep = [this.body, this.bodyLod, this.parts.shell, this.parts.shadowBody, this.parts.printed, this.parts.face];
+    const undo = [];
+    for (const m of Object.values(this.parts)) if (m?.isInstancedMesh && m.visible && !keep.includes(m)) undo.push(packInstances(m));
+    try { draw(); } finally { for (const u of undo) u(); }
+  }
+
   /** Low graphics: everyone wears the sideline's lighter body (same vertices, a third of the triangles). */
   setLite(on) {
     if (!this.lodReady) return;
@@ -4447,6 +4460,30 @@ const HELM_K = 1.0; // helmet assembly scale (see the gear block in posePlayer)
 const hgS = new THREE.Matrix4();
 const _sc = new THREE.Matrix4();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/** Swap in copies of `m`'s per-instance buffers that hold only the instances with a size; returns the undo. */
+export function packInstances(m) {
+  const geo = m.geometry, count = m.count;
+  const own = [['instanceMatrix', m], ['instanceColor', m], ...Object.keys(geo.attributes).filter((k) => geo.attributes[k].isInstancedBufferAttribute).map((k) => [k, geo.attributes])]
+    .filter(([k, o]) => o[k]).map(([k, o]) => [k, o, o[k]]);
+  const spare = m.userData.spare ||= new Map();
+  const to = own.map(([, , a]) => {
+    let b = spare.get(a);
+    if (!b) spare.set(a, b = new a.constructor(a.array.slice(), a.itemSize, a.normalized));
+    b.needsUpdate = true;
+    return b;
+  });
+  const e = m.instanceMatrix.array;
+  let n = 0;
+  for (let i = 0; i < count; i++) {
+    if (!e[i * 16] && !e[i * 16 + 1] && !e[i * 16 + 2]) continue;
+    own.forEach(([, , a], j) => { for (let c = 0; c < a.itemSize; c++) to[j].array[n * a.itemSize + c] = a.array[i * a.itemSize + c]; });
+    n++;
+  }
+  own.forEach(([k, o], j) => { o[k] = to[j]; });
+  m.count = n;
+  return () => { own.forEach(([k, o, a]) => { o[k] = a; }); m.count = count; };
+}
 // floorLift: how thick the body is around each joint (yards), so the surface, not the joint, stays on the turf. Feet use the sole.
 const FLOOR_R = { [BONE.hips]: 0.1, [BONE.chest]: 0.11, [BONE.head]: 0.12, [BONE.shL]: 0.08, [BONE.shR]: 0.08, [BONE.elL]: 0.045, [BONE.elR]: 0.045, [BONE.kneeL]: 0.05, [BONE.kneeR]: 0.05 };
 const STACK_ANIMS = new Set(['tackle', 'tackle_dive', 'falling', 'down', 'smother', 'trip']);

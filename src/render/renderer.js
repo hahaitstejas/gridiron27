@@ -9,7 +9,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import envDayUrl from '../assets/env/orlando_stadium_1k.hdr?url'; // CC0, Poly Haven: midday inside a stadium (stands in the reflections)
 import envDuskUrl from '../assets/env/stadium_01_1k.hdr?url'; // CC0, Poly Haven: a stadium at sunset
-import { buildStadium } from './stadium.js';
+import envDayLite from '../assets/env/orlando_stadium_512.hdr?url'; // half size for Low: ~1 MB less to download
+import envDuskLite from '../assets/env/stadium_01_512.hdr?url';
+import { buildStadium, GRADE_GLSL } from './stadium.js';
 import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
 import { FieldLines, AimMark } from './lines.js';
@@ -55,7 +57,7 @@ const _X = new THREE.Vector3(1, 0, 0);
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis along the forearm
 
 export class GameRenderer {
-  constructor(container, home, away) {
+  constructor(container, home, away, lite = false) {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // 1.5 at most: on a Retina screen 2x is 78% more pixels (and the post chain runs on all of them) for a barely visible gain
     // with MSAA on; it was what made laptops run hot.
@@ -113,7 +115,8 @@ export class GameRenderer {
     // midday = a real stadium HDRI, dusk = a stadium at sunset, night = our own lit stadium captured into a cube map.
     this.envs = {};
     this.envKey = null;
-    this.loadEnv('day', envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
+    this.lite = lite;
+    this.loadEnv('day', lite ? envDayLite : envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
     this.precip = new Precipitation(scene);
@@ -227,7 +230,7 @@ export class GameRenderer {
     if (key === 'night') { requestAnimationFrame(() => requestAnimationFrame(() => { if (this.envKey === 'night') this.captureNightEnv(); })); return; }
     const env = this.envs[key];
     if (env && env !== 'loading') this.players.setEnvMap(env);
-    else this.loadEnv(key, key === 'day' ? envDayUrl : envDuskUrl);
+    else this.loadEnv(key, key === 'day' ? (this.lite ? envDayLite : envDayUrl) : (this.lite ? envDuskLite : envDuskUrl));
   }
 
   /** Snow games: feet clear the snow as players run (a print every ~0.6 yd, left / right of the path), a body on the ground a patch. */
@@ -529,6 +532,7 @@ export class GameRenderer {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon, uTime, uGrain, uCA, uAsp; uniform vec3 uTint, uSun; uniform vec2 uBlur; varying vec2 vUv;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        ${GRADE_GLSL}
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           vec2 rd = vUv - 0.5;
@@ -537,19 +541,8 @@ export class GameRenderer {
           if (dot(uBlur, uBlur) > 0.0) { for (int i = 1; i <= 4; i++) c += texture2D(tDiffuse, vUv + uBlur * float(i) * 0.25).rgb + texture2D(tDiffuse, vUv - uBlur * float(i) * 0.25).rgb; c /= 9.0; }
           // S5: low sun glare (dusk, camera facing it): a warm halo with a faint horizontal streak at the sun's screen spot.
           if (uSun.z > 0.0) { vec2 sd = (vUv - uSun.xy) * vec2(uAsp, 1.0); float sr = length(sd); c += vec3(1.0, 0.62, 0.3) * uSun.z * (0.5 * exp(-sr * 5.0) + 0.9 * exp(-sr * sr * 120.0) + 0.25 * exp(-abs(sd.y) * 45.0) * exp(-abs(sd.x) * 2.5)); }
-          c *= uTint; // S8: per broadcast package
-          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          c = mix(vec3(l), c, uSat);
-          // Contrast and the S-curve leave the darks alone (they clipped navy jerseys and the stands to black); lit grass and up get all of it.
-          float dk = smoothstep(0.02, 0.24, l);
-          c = mix(c, (c - 0.5) * uCon + 0.5, dk);
-          // Filmic split tone: shadows lean cool teal, highlights warm, a soft S-curve so the picture has depth instead of one flat exposure.
+          c = grade(c, vUv, uSat, uCon, uVig, uTint); // shared with the turf's own copy for Low (stadium.js)
           float lm = dot(c, vec3(0.2126, 0.7152, 0.0722));
-          c += vec3(-0.012, 0.004, 0.02) * (1.0 - smoothstep(0.0, 0.45, lm));
-          c += vec3(0.02, 0.008, -0.016) * smoothstep(0.55, 1.0, lm);
-          c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 * dk);
-          vec2 d = vUv - 0.5;
-          c *= 1.0 - uVig * smoothstep(0.35, 0.85, length(d * vec2(1.25, 1.0)));
           c += (hash(vUv * vec2(1731.0, 977.0) + fract(uTime) * 61.0) - 0.5) * uGrain * (1.0 - lm * 0.6); // film grain, stronger in the shadows
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`,
@@ -579,6 +572,7 @@ export class GameRenderer {
   /** Graphics quality: 'high' (post + bloom), 'medium' (post, no bloom), 'low' (no post, lower pixel ratio cap). */
   setQuality(q) {
     this.quality = q;
+    this.setLite(q === 'low');
     // Sharper shadows on high: a 4096 map over the same area (the PCF blur radius is in texels, so it halves in yards too).
     const ms = q === 'high' ? 4096 : 2048;
     if (this.key.shadow.mapSize.x !== ms) { this.key.shadow.mapSize.set(ms, ms); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
@@ -590,6 +584,15 @@ export class GameRenderer {
     this.shed = 0; this.noPost = false; // quality ladder (adapt) starts over
     for (const fx of [this.spray, this.breath, this.pyro]) fx.points.visible = q !== 'low'; // AJ3: particle effects off on low
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
+  }
+
+  /** Weak graphics (Chromebooks): no shadow pass (the contact blobs stay), lighter bodies, half the crowd. */
+  setLite(on) {
+    this.lite = on;
+    this.key.castShadow = !on;
+    this.players.setLite(on);
+    this.presentation.lite = on; // fewer reserves, from the next game
+    this.stadium.setLite(on);
   }
 
   /** Per-frame camera-driven looks in the grade pass: S3 eye adaptation, S5 dusk sun glare, S9 replay fringing, S10 whip blur. */
@@ -631,7 +634,11 @@ export class GameRenderer {
   draw(cam, dt = 0) {
     this.rig.glide(dt); // the camera travels to a new view, it never jumps
     if (this.stadium.flare) { cam.userData.drawH = this.renderer.domElement.height; this.stadium.flare(cam); }
-    if (this.quality === 'low' || this.noPost || !this.composer) { this.renderer.render(this.scene, cam); return; }
+    const direct = this.quality === 'low' || this.noPost || !this.composer;
+    // No post chain: the turf grades itself, so its green is the same as on High (the owner's rule).
+    const tg = this.stadium.turfGrade;
+    tg.uGradeOn.value = direct ? 1 : 0;
+    if (direct) { this.renderer.getDrawingBufferSize(tg.uGradeRes.value); tg.uGradeCon.value = this.grade.uniforms.uCon.value; tg.uGradeTint.value.copy(this.grade.uniforms.uTint.value); this.renderer.render(this.scene, cam); return; }
     this.renderPass.camera = cam;
     if (this.dof?.enabled) {
       const u = this.dof.uniforms;
@@ -697,6 +704,7 @@ export class GameRenderer {
     const k = this.key.shadow;
     if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; this._adaptAt = now; return true; }
     if (this.pixelRatio > 1) return false; // the pixel ratio goes next (adapt)
+    if (this.quality === 'low') return this.pixelRatio > 0.75 && this.dropPixels(now); // no post chain to shed on low
     if (this.bloom?.enabled) { this.bloom.enabled = false; this._adaptAt = now; return true; }
     const rt = this.composer?.renderTarget1;
     if (rt && rt.samples > 2) {
@@ -706,8 +714,17 @@ export class GameRenderer {
     // Still slow (Dec 14 2026, the owner at ~30 fps): no MSAA, then no post chain at all (the 'low' path), then under 1x pixels.
     if (rt && rt.samples > 0) { for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 0; t.dispose(); } this._adaptAt = now; return true; }
     if (!this.noPost && this.composer) { this.noPost = true; this._adaptAt = now; return true; }
-    if (this.pixelRatio > 0.75) { this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio); this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.125); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); this._adaptAt = now; return true; }
-    return false;
+    if (!this.lite) { this.setLite(true); this._adaptAt = now; return true; }
+    return this.pixelRatio > 0.75 && this.dropPixels(now);
+  }
+
+  dropPixels(now) {
+    this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
+    this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.125);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.resize();
+    this._adaptAt = now;
+    return true;
   }
 
   /** Draw a frame of a play simulation. */

@@ -124,7 +124,7 @@ export class Presentation {
     const out = [];
     session.teams.forEach((t, team) => {
       const side = team === 0 ? -1 : 1;
-      const reserves = [...t.roster].sort((a, b) => a.ovr - b.ovr).slice(0, 30);
+      const reserves = [...t.roster].sort((a, b) => a.ovr - b.ovr).slice(0, this.lite ? 20 : 30);
       reserves.forEach((rp, k) => {
         // About four in ten sit on the benches (sideline.js: three 11-yd benches at x -14 / 0 / 14, z 8.8 off the sideline); the rest stand.
         // UB12: the 20 after the first 10 stand in a crowd along the front of the team area (x -24..24), never on the coach's spot.

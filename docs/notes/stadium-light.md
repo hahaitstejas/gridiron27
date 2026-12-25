@@ -106,3 +106,9 @@ orbit never showed): ~3 s orbit, then `POTG_CUT` 2.4 s pushing in on the player 
 Stadium (Dec 12): drum line (+x low stands, `drumTick`), sideline LED boards (`ledTex` = a clone of the ribbon canvas), rain sheets under the
 light banks at night (`setAtmos({ rain })`, faded when seen edge-on). Contact poses in players.js `accents`: pancake (run-block `eg.bal` 5+),
 backside cut block, stiff-armed defender falling back, a wider spin.
+
+### Low graphics / school Chromebooks (Dec 24)
+`setQuality('low')` calls `setLite`: no shadow pass (contact blobs stay), field players draw the LOD index over the same vertices, every other
+fan, 20 reserves a team (from the next game), 512 HDRIs when the page starts on Low. ChromeOS defaults to Low (`DEFAULT_PREFS`). The `adapt`
+ladder also goes lite on a slow machine before dropping under 1x pixels. With no post chain the turf grades itself (`GRADE_GLSL`), so its green matches High. Measured in the cloud (software GL, 1366x768, at the kickoff):
+3.40M -> 1.92M triangles, 120 -> 85 draw calls, ~2.3 MB less download. Never tried on a real Chromebook.

@@ -28,6 +28,20 @@ const halfEnvMaps = () => ({
   },
 });
 
+// Hosted builds: a browser-enforced rule that only the game's own scripts run, so text from another player's file can never
+// become code, and the page can only talk to itself and Supabase. The offline file is all inline script, so it goes without.
+const csp = () => ({
+  name: 'g27-csp',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler(html) {
+    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1].replace(/\r\n/g, '\n')).digest('base64')}'`);
+    const rule = [`default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com ${inline.join(' ')}`, `style-src 'self' 'unsafe-inline'`,
+      `img-src 'self' data: blob: https:`, `media-src 'self' data: blob:`, `font-src 'self' data:`, `worker-src 'self' blob:`,
+      `connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://cloudflareinsights.com`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'`].join('; ');
+    return html.replace('<meta charset="UTF-8" />', `$&\n    <meta http-equiv="Content-Security-Policy" content="${rule}">`);
+  } },
+});
+
 // A fingerprint of everything that decides a play. Online games run on both computers, so both must have the same one.
 const simId = () => {
   const h = createHash('sha1');
@@ -51,6 +65,6 @@ export default defineConfig(({ mode }) => ({
     ? { target: 'es2022', chunkSizeWarningLimit: 4000, outDir: 'dist-offline', assetsInlineLimit: 1e8, emptyOutDir: true }
     : mode === 'web' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-web', emptyOutDir: true }
     : { target: 'es2022', chunkSizeWarningLimit: 2000 },
-  plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay()],
+  plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay(), csp()],
   test: { testTimeout: 180000, include: ['tests/**/*.test.js'], environment: 'node' },
 }));

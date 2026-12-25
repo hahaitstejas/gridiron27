@@ -1295,7 +1295,7 @@ export class Screens {
       item('Player Stats', onStats),
       halftime ? null : item(restartLabel, onRestart),
       // Web build only, until clicked (itch players rarely think to rate).
-      halftime || import.meta.env.MODE === 'offline' || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
+      halftime || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
     ].filter(Boolean);
     const teamHead = (t, right) => el(`div.pg-team${right ? '.right' : ''}`, {}, el('div.pg-logo', {}, logoCanvas(t.logo, 96)),
       el('div.pg-tname', {}, el('small', { text: t.city.toUpperCase() }), el('b', { text: t.name.toUpperCase() })));

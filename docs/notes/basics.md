@@ -210,3 +210,11 @@ tests/                 Vitest unit tests
 - Help (UPDATE 5.7): H in a game = pause + the controls screen (`helpFromKey` in main.js; H again goes back to the game).
 - Player speed: `maxSpeed = 3.5 + SPD * 0.0718` yd/s (SPD 56 lineman ~7.5, 90 CB ~10.0); `accel = 3 + ACC * 0.11`.
   Ball carriers run at 95% of top speed. Ratings must create visible differences.
+
+## The game's own website (Dec 25)
+`npm run build:site` (tools/site.mjs) builds `dist-site/`: the page in `site/` with the game under `play/`. Cloudflare Pages
+builds it on every push to main, live at https://gridiron27.pages.dev (build command `npm run build:site`, output `dist-site`). The owner wants his name on it, with itch and GitHub links
+(Dec 24).
+Visits are counted by Cloudflare Web Analytics (no cookies; tools/site.mjs adds the snippet): `/tt`, `/ig`, `/yt` are the bio
+links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
+script or server must be listed there. Text from other players goes through `online/clean.js`.

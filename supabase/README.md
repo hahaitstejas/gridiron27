@@ -64,3 +64,8 @@ says it needs this step; downloading works for any that are already there.
 Run `supabase/security.sql` once the same way (after `leagues.sql`). League scores then count only from the two players in the game, a second,
 different score marks the game disputed (play it again or let the owner sim it), and players get a recovery code that resets a lost password.
 Until then results work as before and the game says recovery codes aren't switched on.
+
+## Safety fixes (Dec 24 2026)
+
+Run `supabase/security2.sql` once the same way, after the files above. Players can then change only the fields the game changes, names
+shown on leagues and feedback are the real account names, signed-out visitors can't see when someone was last online, and uploads have limits.

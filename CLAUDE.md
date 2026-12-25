@@ -76,7 +76,7 @@ Healthy numbers: 60-65% completions, 2-3% interceptions, 6-8% sacks, about 4.4 y
 | Player model, uniforms, gear, faces | `render/body.js`, `data/design.js`, `tools/blender/` | player-look, visual-batches |
 | Stadium, field, weather, light, speed | `render/stadium.js`, `renderer.js`, `weather.js`, `fieldTexture.js` | stadium-light, updates |
 | Camera, HUD, scorebug, replay, sound | `render/camera.js`, `ui/hud.js`, `replay/replay.js`, `audio/audio.js` | broadcast, passing ("Camera flights") |
-| Menus and settings | `ui/screens.js`, `nav.js`, `dialog.js`, `readable.js` | menus |
+| Menus and settings | `ui/screens.js`, `nav.js`, `dialog.js`, `tour.js`, `readable.js` | menus |
 | Franchise, career, league editing | `src/franchise/`, `ui/franchise*.js`, `ui/league.js`, `data/league.js` | franchise |
 | Online | `src/online/`, `ui/online*.js`, `supabase/` | online, docs/online-franchise.md |
 | Spreadsheets, rosters, ratings, play JSON | `data/csv.js`, `leagueBook.js`, `positions.js` | data-formats |

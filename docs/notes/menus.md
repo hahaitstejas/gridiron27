@@ -94,6 +94,10 @@ sets (`slidersFor(team)`: user set for human teams); `sim.sl(team, key)` maps a 
 coverage (reaction delay), tackling, fumbles, FG/punt/kickoff power and accuracy; penalties scale the foul rate,
 fatigue scales energy costs.
 
+### Guided tour (Dec 25, `ui/tour.js`)
+After "How are you playing?" the home menu offers a tour once (`prefs.toured`), skippable; Settings → Take the tour replays it. It is a dialog (menu gets no input), one stop
+per rail entry (`STOPS`), spotlight on `.mm2-body` (gold line, his pick), last stop on the How to Play screen. A new home-menu mode needs a stop. The music choice step goes before the tour.
+
 ### Website (GitHub Pages)
 `npm run build:web` (vite mode `web`: relative base, no `public/` copied, `dist-web/`) builds the public site;
 `.github/workflows/pages.yml` runs it on every push to main and deploys to `https://<owner>.github.io/gridiron27/` (one-time:

@@ -17,7 +17,7 @@ export function modalUpdate(f, dt) {
 }
 export const modalOpen = () => stack.length > 0;
 
-function open(build) {
+export function open(build) {
   return new Promise((resolve) => {
     const nav = new Nav();
     const root = el('div.dlg-back', {}, el('div.dlg'));
@@ -36,7 +36,7 @@ function open(build) {
   });
 }
 
-const buttons = (opts) => el('div.dlg-btns', {}, opts.map(([label, fn, cls]) => {
+export const buttons = (opts) => el('div.dlg-btns', {}, opts.map(([label, fn, cls]) => {
   const b = el(`div.dlg-btn${cls ? '.' + cls : ''}`, { text: label });
   b.activate = fn;
   return b;

@@ -923,7 +923,9 @@ export class PlaySim {
     if (qb && this.releaseT !== undefined && this.t - this.releaseT > 0.25 && this.t - this.releaseT < 0.6) {
       for (const d of this.players) {
         if (d.team === qb.team || d.engagement || d.state !== 'active') continue;
-        if (Math.hypot(d.x - qb.x, d.z - qb.z) < 0.9 && this.rng.next() < 0.03 * foulRate(this) * dt * 60 / 10) {
+        const dist = Math.hypot(d.x - qb.x, d.z - qb.z);
+        // Only a man still running into him: standing beside him is no hit.
+        if (dist < 0.9 && ((qb.x - d.x) * d.vx + (qb.z - d.z) * d.vz) / (dist || 1) > 3 && this.rng.next() < 0.03 * foulRate(this) * dt * 60 / 10) {
           addFoul(this, 'roughing', d.team, d, { spotX: qb.x });
           break;
         }

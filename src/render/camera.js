@@ -132,6 +132,14 @@ export class CameraRig {
           fov = 50;
           break;
         }
+        if (phase === 'onside') {
+          // Onside kick, snap to whistle: close behind one side, high enough to see the ball and the men round it. Never turns round.
+          const d = focus.dir;
+          p.set(focus.x - d * 15 * this.zoom, 9 * this.zoom, focus.z * 0.8);
+          l.set(focus.x + d * 3, 0.5, focus.z * 0.9);
+          fov = 50;
+          break;
+        }
         if (phase === 'kickcam' && focus.kc) {
           // Kickoffs / punts (Dec 2026, E4 / E5): high behind the kicking team, rising as the ball goes up and following its flight;
           // when a returner has it live it cuts low behind him, facing upfield like the carry shot.
@@ -142,7 +150,9 @@ export class CameraRig {
           // A: behind the kicker
           const ay = Math.min(1, (focus.y || 0) / 25);
           const aBack = (kc.punt && !kc.launched ? 16 : 22 + 12 * ay) * z0, aUp = (kc.punt && !kc.launched ? (kc.px != null ? 7 : 9) : 12 + 12 * ay) * z0;
-          const ax = kc.px != null && kc.punt && !kc.launched ? kc.px - kd * 12 * z0 : focus.x - kd * aBack, az = focus.z * 0.5;
+          // Your coverage chasing a return: far enough back that your man is in it with the returner.
+          const back = kc.me == null ? aBack : Math.max(20, Math.min(40, (focus.x - kc.me) * kd + 11)) * z0, up = kc.me == null ? aUp : back * 0.5;
+          const ax = kc.px != null && kc.punt && !kc.launched ? kc.px - kd * 12 * z0 : focus.x - kd * back, az = focus.z * 0.5;
           // B: behind the returner, facing upfield (-kd)
           const sp = Math.hypot(kc.vx || 0, kc.vz || 0), w = Math.min(1, Math.max(0, (sp - 1.5) / 4));
           let want = sp > 0.5 ? Math.atan2(kc.vz, kc.vx * -kd) : this.yaw;
@@ -152,7 +162,7 @@ export class CameraRig {
           const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 7.4 : 7.8) * z0, ru = (kc.settle ? 4.4 : 3.7) * z0;
           const rx = (kc.rx ?? focus.x), rz = (kc.rz ?? focus.z);
           const bx = rx - fx * rb, by = ru, bz = Math.max(-34, Math.min(34, rz - fzz * rb));
-          p.set(ax + (bx - ax) * e, aUp + (by - aUp) * e, az + (bz - az) * e);
+          p.set(ax + (bx - ax) * e, up + (by - up) * e, az + (bz - az) * e);
           l.set((focus.x + kd * 6) + ((rx + fx * 4.5) - (focus.x + kd * 6)) * e, 1 * e + 0.8 * (1 - e), (focus.z * 0.9) + ((rz + fzz * 4.5) - focus.z * 0.9) * e);
           fov = 54 - 6 * e;
           break;

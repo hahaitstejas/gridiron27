@@ -50,6 +50,20 @@ export const SCENES = {
 };
 export const FIRST_T = 2.9; // seconds after the whistle a first down's close-up lasts
 
+/** The sideline scene that fits how the play ended, or null: the man who threw the pick or lost the fumble on the bench with the
+ *  tablet, the head coach after a safety, a stop on fourth down or a missed kick, the punt team talking after a short drive. */
+export function momentScene(sim, possession, fumbler = null, drive = null) {
+  const r = sim.result || {}, off = sim.offIdx, lost = possession !== off;
+  if (r.touchdown != null || sim.fouls?.length || sim.injuries?.length) return null;
+  if (r.interception && lost) return { kind: 'tablet', team: off, blame: sim.players[sim.ball.thrower]?.rid };
+  if (fumbler && possession !== fumbler.team) return { kind: 'tablet', team: fumbler.team, blame: fumbler.rid };
+  if (r.safety) return { kind: 'hc', team: off };
+  if (!lost) return null;
+  if (!sim.isKick) return sim.down === 4 ? { kind: 'hc', team: off } : null;
+  if (sim.kick?.type === 'fg') return { kind: 'hc', team: off };
+  return sim.kick?.type === 'punt' && drive?.plays <= 4 ? { kind: 'talk', team: off } : null;
+}
+
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
 const CREW = [
   ['R', -13, 7], // referee (white cap) behind the backfield, to the QB's arm side
@@ -205,7 +219,6 @@ export class Presentation {
         continue;
       }
       const react = this.sideReact(p);
-      if (this.scene && !p.coach && !p.sit && this.stepAside(p, dt)) continue;
       if (p.sit) {
         // On the bench facing the field; up on his feet (and cheering) for his team's touchdown.
         const party = (this.cel && this.cel.team === p.team) || react === 'celebrate';
@@ -217,8 +230,8 @@ export class Presentation {
       // The coach paces along his sideline with the ball; reserves shuffle within a couple of yards.
       const tx = react && p.coach ? p.x : p.coach ? Math.max(-18, Math.min(18, b.x * 0.5)) + (p.coord ? 2.2 : 0) : p.hx + Math.sin(p.animT * 0.23 + p.id) * 1.2;
       const dx = tx - p.x, dist = Math.abs(dx);
-      const cut = p.coord && this.coordCut?.team === p.team; // the coordinator cut: he walks the sideline (away from the head coach) toward the camera, reading his sheet
-      const v = cut ? 0.6 : dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
+      const cut = p.coord && this.coordCut?.team === p.team; // the coordinator cut: he stands and reads his sheet, turned to the camera
+      const v = cut ? 0 : dist > 0.3 ? Math.min(1.6, dist) * Math.sign(dx) : 0;
       p.vx = v; p.x += v * dt;
       // EH9: a play coming out of bounds at them: the reserves near it back off the sideline, then drift back.
       if (!p.coach) {
@@ -236,6 +249,7 @@ export class Presentation {
       const anim = p.redT > 0 ? 'sig_flag' : cut ? 'readsheet' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? (p.coach ? 'readsheet' : 'run') : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : sip ? 'drink' : 'idle';
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
+      if (this.scene && !p.coach) this.stepAside(p);
     }
   }
 
@@ -248,14 +262,13 @@ export class Presentation {
     if (anim === 'drink' && p.animT > 4) p.animT = 0;
   }
 
-  /** Nobody stands between the camera and the men in the scene. */
-  stepAside(p, dt) {
+  /** Nobody stands between the camera and the men in the shot: he is simply out of the way (the camera cut hides it). */
+  stepAside(p) {
     const { cam, at } = this.scene, vx = at.x - cam.x, vz = at.z - cam.z, L = Math.hypot(vx, vz) || 1;
     const along = ((p.x - cam.x) * vx + (p.z - cam.z) * vz) / L, off = ((p.x - cam.x) * vz - (p.z - cam.z) * vx) / L;
-    if (along < -2 || along > L + 1.5 || Math.abs(off) > 2.4) return false;
-    p.vx = (Math.sign(off * vz) || 1) * 3.4; p.x += p.vx * dt; p.facing = turn(p.facing, p.vx > 0 ? 0 : Math.PI, dt * 8); p.cycle += dt * 5;
-    if (p.anim !== 'run') { p.anim = 'run'; p.animT = 0; }
-    return true;
+    if (along < -2 || along > L + 1.5 || Math.abs(off) > 2.4) return;
+    const o = (Math.sign(off) || 1) * 2.4 - off;
+    p.x = p.px = p.x + (vz / L) * o; p.z = p.pz = p.z - (vx / L) * o;
   }
 
   /**
@@ -412,8 +425,7 @@ export class Presentation {
   measureView() {
     const ms = this.measure;
     if (!ms || ms.t < M_CUT || ms.t > MEASURE_T - 0.45) return null;
-    const mt = ms.t - M_CUT;
-    return { x: ms.x, z: ms.z, k: mt / (MEASURE_T - 0.45 - M_CUT), up: Math.min(1, Math.max(0, (mt - 2.3) / 0.6)) };
+    return { x: ms.x, z: ms.z, up: ms.t - M_CUT > 2.3 ? 1 : 0 }; // the second framing is for the referee's signal
   }
 
   signal(r, sig, secs, faceAng = null) { if (r) { r.sig = sig; r.sigT = secs; r.animT = 0; r.sigFace = faceAng; } }
@@ -500,7 +512,9 @@ export class Presentation {
     if (this.tossT !== null && this.tossT !== undefined) this.tossRef(sim, this.tossT, dt);
     if (!this.bench) this.bench = this.makeBench(session);
     for (const p of this.bench) if (p.qbs) { // the starter sits there only while his offense is off the field
-      const q = p.qbs[m.possession === p.team && p.qbs[1] ? 1 : 0];
+      const off = m.possession === p.team; // the man who just gave the ball away (`blame`), else the quarterback
+      if (off && this.blame) delete this.blame[p.team];
+      const q = (this.blame?.[p.team] && session.teams[p.team].roster.find((x) => x.id === this.blame[p.team])) || p.qbs[off && p.qbs[1] ? 1 : 0];
       if (p.who !== q) { p.who = q; p.number = q.number; p.skin = q.skin ?? p.skin; p.photo = q.face || null; this.benchRev = (this.benchRev || 0) + 1; }
     }
     this.sidelines(sim, dt);
@@ -555,11 +569,10 @@ export class Presentation {
         // In front of him (the way he's facing / walking), so it's his face and number, not his back.
         sp.camAt ||= { x: d.x, z: d.z, facing: d.facing };
         sp.camAt.x += (d.x - sp.camAt.x) * 0.08; sp.camAt.z += (d.z - sp.camAt.z) * 0.08; // drift with him as he walks
-        if (Math.cos(d.facing - sp.camAt.facing) < 0.17) sp.camAt.facing = d.facing; // he turned his side to us: go to his front
-        // A slow push in while the camera drifts round him, to the left or the right by turns; a team one is seen from further off.
-        const k = sp.t / sp.dur, side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
+        // One fixed angle, from the left or the right by turns; a team one is seen from further off.
+        const side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
         const wide = clipOf(this.moment?.style).team ? 0.4 : 0;
-        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.25 - 0.3 * k : 0.35 - 0.5 * k), t: sp.t, close: 0.55 + 0.35 * k - wide };
+        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.2), t: sp.t, close: 0.7 - wide };
       }
     }
     const c = this.cel;
@@ -573,8 +586,7 @@ export class Presentation {
     const w = clipOf(c.style).wide || 0; // a team celebration: the middle of the group
     c.camAt.x += (d.x + Math.cos(c.face ?? 0) * w - c.camAt.x) * 0.12; c.camAt.z += (d.z + Math.sin(c.face ?? 0) * w - c.camAt.z) * 0.12;
     const k = clipOf(c.style);
-    const on = c.act == null ? 0 : Math.min(1, (c.t - c.act) / (k.dur || 3)); // while he's at it the camera drifts round a little and closes in
-    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing + (c.idx % 2 ? 1 : -1) * 0.3 * on, t: c.t, close: 0.1 * on + (k.team ? (k.far ? 0 : 0.25) : c.outT != null ? 0.85 : 0.15) };
+    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing, t: c.t, close: k.team ? (k.far ? 0 : 0.25) : 0.2 };
   }
 
   /** Touchdown: the scorer celebrates facing the field; teammates run over and celebrate around him. */

@@ -339,18 +339,20 @@ export class GameRenderer {
     this.cond = c;
   }
 
-  /** Timeout cutaway: frame the video board on the side `side` (±1) for `secs`. */
   /** The toss coin (E9): world position and the turns about x (null hides it). */
   setCoin(pos, turns = 0) {
     this.coin.visible = !!pos;
     if (pos) { this.coin.position.set(pos.x, pos.y, pos.z); this.coin.rotation.set(turns * Math.PI * 2, 0.4, 0); }
   }
 
-  boardShot(side = 1, secs = 2.4) { this.boardSide = side >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'board'; }
   /** Touchdown cut-away: fans going wild in the end-zone stands with the video board (flashing TOUCHDOWN) above them. */
-  /** Coordinator cut-away (Dec 2026): a tight sideline shot of a team's coordinator with his play sheet up, from the field side. */
-  coachShot(team, secs = 2.8, role = null) {
-    this.boardSide = 1; this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'coach'; this.presentation.coordCut = { team, t: secs };
+  /** A steady shot of a team's head coach (`role` 'hc') or of its coordinator with his play sheet (the OC's or DC's face).
+   *  `hold`: the play-call screen waits for it. */
+  coachShot(team, secs = 2.2, role = null, hold = false) {
+    this.coachTeam = team; this.coachHead = role === 'hc'; this.boardHold = hold; this.coachCam = null;
+    this.boardT = this.boardDur = secs; this.boardKind = 'coach';
+    if (this.coachHead) return;
+    this.presentation.coordCut = { team, t: secs };
     const co = role && this.presentation.bench?.find((b) => b.coord && b.team === team);
     if (co && co.photo !== co.faces[role]) { co.photo = co.faces[role]; this.presentation.benchRev = (this.presentation.benchRev || 0) + 1; } // the one coordinator figure wears the OC's or the DC's photo (players.setColors repaints on the change)
   }
@@ -358,39 +360,19 @@ export class GameRenderer {
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
   /** N3 / N4: a close-up of a player at the line (`p` = the sim player, `dir` = the way his face points: +1 / -1 along x). */
   faceShot(p, dir, secs = 1.4) { this.shotP = p; this.shotDir = dir >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'face'; }
-  /** A sideline scene (presentation.js SCENES): `n` picks the angle and the move (push in, drift past, pull back). */
-  sceneShot(team, kind, n = 0, secs = 3.2) {
+  /** A sideline scene (presentation.js SCENES), one steady shot; `n` picks the side of the angle. */
+  sceneShot(team, kind, n = 0, secs = 2.2) {
     const men = (this.presentation.bench || []).filter((b) => b.team === team && b.scene === kind);
     if (!men.length) return false;
     const mid = (k) => men.reduce((a, b) => a + b[k], 0) / men.length, z = mid('z'), s = Math.sign(z), low = men.every((b) => b.seat);
-    const at = { x: mid('x'), y: low ? 0.98 : kind === 'board' ? 0.95 : 1.4, z }, far = 2.6 + men.length * 0.45 + (kind === 'hype' ? 1.2 : 0);
-    const yaw = (n % 2 ? -1 : 1) * ((kind === 'board' ? 0.8 : 0.35) + (n % 3) * 0.12), move = n % 3;
-    const spot = (k) => { const e = k * k * (3 - 2 * k), a = yaw * (move === 1 ? 1 - 1.6 * e : 1), d = far * (move === 0 ? 1.12 - 0.27 * e : move === 2 ? 0.85 + 0.27 * e : 1); return { x: at.x + Math.sin(a) * d, y: at.y + (low ? 0.45 : 0.25), z: at.z - s * Math.cos(a) * d }; };
-    this.scene = { at, spot }; this.presentation.scene = { team, kind, at, cam: spot(0) };
-    this.boardT = this.boardDur = secs; this.boardKind = 'scene';
+    const at = { x: mid('x'), y: low ? 0.98 : kind === 'board' ? 0.95 : 1.4, z }, far = 2.6 + men.length * 0.45;
+    const yaw = (n % 2 ? -1 : 1) * (kind === 'board' ? 0.8 : 0.45);
+    const cam = { x: at.x + Math.sin(yaw) * far, y: at.y + (low ? 0.45 : 0.25), z: at.z - s * Math.cos(yaw) * far };
+    this.scene = { at, cam }; this.presentation.scene = { team, kind, at, cam };
+    this.boardT = this.boardDur = secs; this.boardKind = 'scene'; this.boardHold = true;
     return true;
   }
   /** N9 / N10: a high wide aerial over the bowl; `low` = the weather establishing shot (closer, over the near sideline), else the blimp. */
-  /** AP4: a slow push in on the offense's huddle at (x, z); `dir` = the offense's direction. */
-  huddleShot(x, z, dir, secs = 6) { this.shotAt = { x, z, dir }; this.boardT = this.boardDur = secs; this.boardKind = 'huddle'; }
-  /**
-   * UA2: a tight shot from behind / beside two players walking back after an ordinary play (linemen first), so the name and
-   * number on the back read. False when no pair is up and walking (the caller skips the cut).
-   */
-  pairShot(secs = 1.6) {
-    const ds = this.presentation.disp || [], LINE = /^(LT|LG|C|RG|RT|LE|RE|LDT|RDT|NT|DT\d?)$/;
-    const up = ds.map((d, i) => ({ d, i })).filter(({ d }) => d && !d.down && d.anim !== 'getup' && Math.hypot(d.vx, d.vz) > 0.6);
-    let best = null, bs = 1e9;
-    for (const a of up) for (const b of up) {
-      if (b.i <= a.i || a.d.team !== b.d.team) continue;
-      const gap = Math.hypot(a.d.x - b.d.x, a.d.z - b.d.z), sc = gap + (LINE.test(a.d.slot) && LINE.test(b.d.slot) ? 0 : 4);
-      if (gap > 0.7 && gap < 3.2 && sc < bs) { bs = sc; best = [a.i, b.i]; }
-    }
-    if (!best) return false;
-    this.pair = best; this.pairSide = (best[0] + best[1]) % 2 ? 1 : -1; this.pairU = null;
-    this.boardT = this.boardDur = secs; this.boardKind = 'pair';
-    return true;
-  }
   /** AP8: a sideline shot of `team`'s players walking back to their bench. */
   walkShot(team, secs = 1.5) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'walk'; }
   aerialShot(side = 1, low = false, secs = 2.2) { this.boardSide = side >= 0 ? 1 : -1; this.aerialLow = low; this.boardT = this.boardDur = secs; this.boardKind = 'aerial'; }
@@ -1030,6 +1012,7 @@ export class GameRenderer {
     this.precip.update(dt, this.rig.camera.position);
     this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
     const cam = this.rig.camera;
+    this.rig.cuts = true; // the intro, the toss, the player of the game: cut between shots
     this.rig.setFov();
     cam.position.set(...pos);
     this.rig.aim(...look);
@@ -1068,89 +1051,66 @@ export class GameRenderer {
     if (this.flagRedT > 0 && (this.flagRedT -= dt) <= 0) { this.flagRed.visible = false; this.flagFlyR = null; }
     this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
     if (this.boardT > 0) {
-      // Timeout cutaway (the user's reference video): a high wide shot across the bowl to the big video board flashing TIMEOUT,
-      // with a slow push in; then back to the game camera.
-      if (!this.rig.flying) this.boardT -= dt; // the shot's time starts once the camera is there
-      const k = 1 - Math.max(0, this.boardT) / this.boardDur, sx = this.boardSide, st = this.stadium;
+      // A cutscene: one steady framing, cut straight in and out (the owner, Dec 25: the pan and zoom looked weird).
+      this.rig.cuts = true;
+      this.boardT -= dt;
+      const sx = this.boardSide, st = this.stadium;
       const cam = this.rig.camera;
-      const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coord && b.team === this.coachTeam);
+      const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coach && b.team === this.coachTeam && !!b.coord !== this.coachHead);
       if (this.boardKind === 'coach' && !co) this.boardT = 0;
       if (this.boardKind === 'ref') {
-        // In front of the referee at chest height, a little to his left, pushing in slowly while he signals and points.
+        // In front of the referee at chest height, a little to his left, while he signals and points.
         const r = this.presentation.refs?.[0];
         if (!r) this.boardT = 0;
         else {
           const fx = Math.cos(r.facing), fz = Math.sin(r.facing);
-          this.rig.setFov(30 - k * 4);
-          cam.position.set(r.x + fx * (5 - k * 0.6) + fz * 1, 1.8, r.z + fz * (5 - k * 0.6) - fx * 1);
+          this.rig.setFov(28);
+          cam.position.set(r.x + fx * 4.7 + fz * 1, 1.8, r.z + fz * 4.7 - fx * 1);
           this.rig.aim(r.x, 1.35, r.z);
         }
       } else if (this.boardKind === 'scene') {
-        const { at, spot } = this.scene, p = spot(k);
+        const { at, cam: p } = this.scene;
         this.rig.setFov(34);
         cam.position.set(p.x, p.y, p.z);
         this.rig.aim(at.x, at.y, at.z);
       } else if (this.boardKind === 'face') {
-        // In front of him, a little to the side and low, a slow push in on the face under the helmet.
+        // In front of him, a little to the side and low, on the face under the helmet.
         const { x, z } = this.shotP;
         this.rig.setFov(24);
-        cam.position.set(x + this.shotDir * (4.2 - k * 0.7), 1.9, z + 1.7);
+        cam.position.set(x + this.shotDir * 3.8, 1.9, z + 1.7);
         this.rig.aim(x, 1.75, z);
-      } else if (this.boardKind === 'huddle') {
-        const h = this.shotAt, sz = Math.sign(h.z) || 1; // from the field side, behind the huddle, pushing in
-        this.rig.setFov(34);
-        cam.position.set(h.x - h.dir * (7 - k * 2), 2.3, h.z - sz * (9 - k * 2.5));
-        this.rig.aim(h.x, 1.3, h.z);
-      } else if (this.boardKind === 'pair') {
-        // UA2: behind the two (opposite the way they walk) and a step to one side, chest high, a slow push in on their backs.
-        const a = this.presentation.disp[this.pair[0]], b = this.presentation.disp[this.pair[1]];
-        if (!a || !b) this.boardT = 0;
-        else {
-          const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, vx = a.vx + b.vx, vz = a.vz + b.vz, v = Math.hypot(vx, vz);
-          const ux = v > 0.3 ? vx / v : Math.cos(a.facing), uz = v > 0.3 ? vz / v : Math.sin(a.facing);
-          if (!this.pairU) this.pairU = { x: ux, z: uz };
-          const u = this.pairU; u.x += (ux - u.x) * 0.05; u.z += (uz - u.z) * 0.05; // smoothed: their walking line wobbles
-          const back = 5.2 - k * 1.2, side = 1.6 * this.pairSide;
-          this.rig.setFov(30);
-          cam.position.set(x - u.x * back - u.z * side, 1.75, z - u.z * back + u.x * side);
-          this.rig.aim(x + u.x * 0.6, 1.35, z + u.z * 0.6);
-        }
       } else if (this.boardKind === 'walk') {
         const g = this.presentation.disp.filter((d) => d.team === this.coachTeam);
         if (!g.length) this.boardT = 0;
         const x = g.reduce((a, d) => a + d.x, 0) / (g.length || 1), z = g.reduce((a, d) => a + d.z, 0) / (g.length || 1), s = Math.sign(z) || 1;
         this.rig.setFov(34);
-        cam.position.set(x - 4 + k * 3, 2.4, z - s * 14);
+        cam.position.set(x - 2, 2.4, z - s * 14);
         this.rig.aim(x, 1.3, z);
       } else if (this.boardKind === 'aerial') {
         // The blimp: far above the end stands, drifting sideways while it looks down on the field; the weather shot is lower and nearer.
         const sx = this.boardSide, low = this.aerialLow;
         this.rig.setFov(low ? 50 : 38);
-        cam.position.set(sx * (low ? 70 : 118) - sx * k * 8, low ? 38 : 82, (low ? -52 : -70) + k * (low ? 16 : 40));
+        cam.position.set(sx * (low ? 66 : 114), low ? 38 : 82, low ? -44 : -50);
         this.rig.aim(0, 0, 0);
       } else if (co) {
-        // He walks toward the camera reading the sheet (presentation.js coordCut): from in front of him and a little to the field
-        // side, it backs off at his pace with a slow push in on his face and the sheet.
+        // Head coach: from the field side. Coordinator: in front of him as he reads his sheet. The camera stays put.
         const s = Math.sign(co.z) || 1;
-        this.rig.setFov(24 - k * 3);
-        cam.position.set(co.x + 3.2, 1.8, co.z - s * 1.6);
+        this.coachCam ||= this.coachHead ? [co.x + 1.6, 1.8, co.z - s * 4.2] : [co.x + 3.2, 1.8, co.z - s * 1.6];
+        this.rig.setFov(this.coachHead ? 28 : 23);
+        cam.position.set(...this.coachCam);
         this.rig.aim(co.x, 1.55, co.z);
+        this.presentation.scene = { team: this.coachTeam, at: { x: co.x, z: co.z }, cam: { x: this.coachCam[0], z: this.coachCam[2] } };
       } else if (this.boardKind === 'crane') {
-        // Sweeping in from above a corner of the rim, looking down the field at midfield.
-        const e = k * k * (3 - 2 * k), sz = this.craneZ || 1;
+        // From above a corner of the rim, looking down the field at midfield.
+        const sz = this.craneZ || 1;
         this.rig.setFov(40);
-        cam.position.set(sx * (96 - e * 30), 56 - e * 16, sz * (34 - e * 14)); // over the end stands, clear of the light towers on the long sides
-        this.rig.aim(-sx * (4 + e * 6), 0, 0);
+        cam.position.set(sx * 81, 48, sz * 27); // over the end stands, clear of the light towers on the long sides
+        this.rig.aim(-sx * 7, 0, 0);
       } else if (this.boardKind === 'crowd') {
-        // Low on the end line, tilted up at the fans in the end-zone stands, the board above them; a slow drift across.
-        // N6: tighter than before (a group of fans, not the whole end), still a slow drift across.
+        // Low on the end line, tilted up at the fans in the end-zone stands, the board above them.
         this.rig.setFov(32);
-        cam.position.set(sx * (st.endLineX - 7 - k * 1.5), 1.6 + k * 0.5, 17 - k * 7);
-        this.rig.aim(sx * (st.endLineX + 22), st.boardY * 0.3, 9 - k * 8);
-      } else {
-        this.rig.setFov(34);
-        cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);
-        this.rig.aim(sx * st.boardX, st.boardY - 2, 0);
+        cam.position.set(sx * (st.endLineX - 8), 1.85, 13.5);
+        this.rig.aim(sx * (st.endLineX + 22), st.boardY * 0.3, 5);
       }
       this._cutBack = true; // the game camera's own view at once: rig.glide flies there
       this.draw(cam, dt);
@@ -1163,7 +1123,8 @@ export class GameRenderer {
       // ball's nose; a slow push in, tilting up to the referee's signal.
       const cam = this.rig.camera;
       this.rig.setFov(36);
-      cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 5.2 - mv.k * 1.1);
+      this.rig.cuts = true;
+      cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 4.6);
       this.rig.aim(mv.x, 0.3 + mv.up * 0.75, mv.z - 0.7);
       this._cutBack = true;
       this.draw(cam, dt);

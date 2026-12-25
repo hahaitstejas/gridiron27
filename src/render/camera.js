@@ -46,7 +46,8 @@ export class CameraRig {
       this._shotAge += dt;
       if (this._shotAge < this._shotHold) shot = null;
     } else { this._shotAge = undefined; }
-    const shotEase = shot && this._shotAge < this._shotHold + 1.2;
+    // A close-up is a cutscene: it cuts in and out (the owner, Dec 25).
+    if (!!shot !== !!this._wasShot) { snap = true; this.cuts = true; }
     if (this.debug) { p.set(...this.debug.p); l.set(...this.debug.l); } // dev screenshots (window.__g27.renderer.rig.debug)
     else if (shot) {
       const fx = Math.cos(shot.facing), fz2 = Math.sin(shot.facing);
@@ -216,14 +217,14 @@ export class CameraRig {
     // A shot from another side (a close-up, a change of possession, a kick return) or more than 18 yards off isn't eased here (that flew over the
     // players looking straight down): the rig takes the new view at once and glide() flies the camera there.
     const ax = this.look.x - this.pos.x, az = this.look.z - this.pos.z, bx = l.x - p.x, bz = l.z - p.z;
-    const turned = ax * bx + az * bz < (!!shot !== !!this._wasShot ? 0.87 : 0.5) * Math.hypot(ax, az) * Math.hypot(bx, bz) || Math.hypot(l.x - this.look.x, l.z - this.look.z) > 18;
+    const turned = ax * bx + az * bz < 0.5 * Math.hypot(ax, az) * Math.hypot(bx, bz) || Math.hypot(l.x - this.look.x, l.z - this.look.z) > 18;
     this._wasShot = !!shot;
     if (snap || turned) {
       this.pos.copy(p);
       this.look.copy(l);
     } else {
       const k = 1 - Math.exp(-dt * (shot ? (shot.close >= 0.6 ? 4 : 2.2) : focus?.fast ? 8 : phase === 'presnap' ? 3 : 4.2)); // fast: a human returner's shot once the kick is away
-      const kl = 1 - Math.exp(-dt * (shotEase ? 2.5 : focus?.fast ? 10 : 6));
+      const kl = 1 - Math.exp(-dt * (focus?.fast ? 10 : 6));
       this.pos.lerp(p, k);
       this.look.lerp(l, kl);
     }
@@ -249,15 +250,18 @@ export class CameraRig {
   get flying() { return !!this.flight; }
 
   /**
-   * No jump cuts, ever (the owner, Dec 24). Called right before every draw with the camera set to the view the shot wants: when that view
+   * The play camera never jump cuts (the owner, Dec 24); cutscenes cut straight in and out (`cuts`, Dec 25). Called right before every draw with the camera set to the view the shot wants: when that view
    * jumps, the camera flies there from where it was last shown, circling the thing it looks at (never through it, never straight down).
    */
   glide(dt) {
     const cam = this.camera, to = viewOf(cam.position, this.at, this.fov), was = this.wanted;
     this.wanted = to;
+    const cut = this.cuts || this.wasCuts; // the frame a cutscene ends on is a cut too
+    this.wasCuts = this.cuts; this.cuts = false;
     if (!this.shown || this.debug) { this.shown = to; this.flight = null; return; }
     const cos = Math.sin(to.pitch) * Math.sin(was.pitch) + Math.cos(to.pitch) * Math.cos(was.pitch) * Math.cos(to.yaw - was.yaw);
     if (Math.hypot(to.px - was.px, to.py - was.py, to.pz - was.pz) > 0.6 + 40 * dt || Math.acos(Math.min(1, cos)) > 0.07 + 3 * dt) {
+      if (cut) { this.shown = to; this.flight = null; return; }
       const a = this.shown, far = Math.hypot(to.px - a.px, to.py - a.py, to.pz - a.pz), turn = Math.abs(wrapA(to.yaw - a.yaw));
       this.flight = { a, t: 0, dur: Math.min(this.brisk ? 1.2 : 2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
     }

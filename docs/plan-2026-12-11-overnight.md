@@ -397,3 +397,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: cap grows 7-14% a year with asking prices; auto cut weighs depth, age, last season, deal and money saved; your auto-cut players go to practice squad or free agency.
 - Dec 25: smaller post buffers, no depth resolve: about 2 ms a frame on the MacBook, pictures unchanged. vitest 427 and smoke pass.
 - Dec 25: CPU draft, re-signing, roster cuts and free agency judge more than rating / age / head count.
+- Dec 25: CPU defense learns from the game (shredded calls, run gashing).

@@ -433,10 +433,19 @@ export function chooseTry(m, team) {
 const lastSnaps = (m) => m.clock <= 25 && m.yardLine < 90 && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession]));
 
 /** Defensive call for the situation. `offPlay` = the offense's call: only its personnel (how many receivers) is read. */
-export function chooseDefense(m, team, rng, blitzRate = 0.2, offPlay = null) {
+export function chooseDefense(m, team, rng, blitzRate = 0.2, offPlay = null, stats = null) {
   if (m.phase === 'kickoff') return getDefPlay('st_kick_return');
   // the user's own defenses are only for the user
-  return pickDefense(m, rng, listDefPlays().filter((p) => !p.custom), blitzRate, offPlay);
+  return pickDefense(m, rng, listDefPlays().filter((p) => !p.custom), blitzRate, offPlay, adjust(m, stats));
+}
+
+/** Weights from today: calls being shredded come up less; a ground game that is running over them gets more big bodies. */
+function adjust(m, stats) {
+  const run = m.stats?.team?.[m.possession], gashed = run?.rushAtt >= 10 && run.rushYds / run.rushAtt >= 5.5;
+  return (p) => {
+    const c = stats?.[p.id];
+    return (c?.n >= 2 && c.yds / c.n >= 8 ? 0.3 : 1) * (gashed && m.toGo <= 8 && defTags(p).cb < 3 ? 2.5 : 1);
+  };
 }
 
 /** `blitzRate` null = the pool is already all pressures or none (suggestPlays). */

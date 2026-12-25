@@ -378,3 +378,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: removed the two art source zips (they carried real logos), credit fixed to blakeallen25, the end-of-season all-conference game is the All-Star Game (old saves load). Vitest 403 pass.
 - Dec 25: guided tour of the home menu for first-time players (skippable, replay from Settings). Screenshots, gates.
 - Dec 24: every built-in play and formation renamed from its own data; old ids resolve by hash (saves, packs, share codes, online). Gates run.
+- Dec 25: music. Rap in the menus, band hits in games, Menu music and Band music settings, first-time mute choice. Fuzz, bots, browser smoke pass; vitest 404 alone, one slow career test timed out under load and passes alone. TD and takeaway band cues not heard in a live game.

@@ -261,3 +261,6 @@ line, secs)` = a strip over that team's end of the scorebug (post-play strip loo
 sped up): drive summary after each drive (X2), 3rd-down record at the line (X3, RED ZONE · inside the 20), a player's game line on his
 second big play (X4), timeouts left at the two-minute warning (X10). Halftime in a human game plays up to 3 first-half highlights from
 `session.highlights` before the halftime board (B skips). Every other human-game timeout cuts to the calling team's head coach (`coachShot`).
+
+## Music (Dec 24)
+`audio/music.js`: rap (`assets/music/rap*.mp3`, HoliznaCC0) in the menus and title only, a new song each time; band clips (`band*.mp3`) in a game: home TD (instead of the synth horn), home FG / takeaway / sack, visitors' third down, sometimes between plays, the intro. It fades at the snap and a cue raised during a live ball waits for the whistle. Settings: Menu music, Band music (0 pauses, so the player's own music can play). First-time setup asks about menu music only (`Screens.musicChoice`). Owner turned down the two rap songs with words.

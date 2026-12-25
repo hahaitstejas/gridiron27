@@ -35,6 +35,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   Defensive offsides is a live foul (`offsides_live`): `rollPresnapFoul` → the session snaps anyway, puts the jumper across
   the line and flags it (`jumpOffsides`) = a free play for the offense. The scorebug shows FLAG while any foul is on the
   field (`sim.fouls`) and during the accept/decline choice. False start / delay of game still kill the play.
+  Fouls are seen (Dec 25): a false start or offsides runs `session.jumpEarly` first (the man moves 0.9 s, or 0.45 s before a free
+  play; flag out at once; headless skips it). Poses: main.js `flagGestures`. A flag raised inside `snap()` must go through
+  `flagAtSnap`, or the next tick clears its event.
 - `session.js` → `GameSession`: drives one game — states `playcall → presnap → live → post` (→ `over`).
   Gets play calls from the human (`humanChoose`) or `ai/playcaller.js`, builds each `PlaySim`, runs the
   play clock / runoff (accelerated clock option), enforces fouls via `penalties.js`, then `match.applyResult`.

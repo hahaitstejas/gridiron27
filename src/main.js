@@ -1040,8 +1040,8 @@ function bugNote(e) {
   return hud.note(team === off ? 'AUDIBLE' : 'DEFENSE AUDIBLE', team);
 }
 
-/** R1-R4: a live flag shows on the field: the pass interference tug, the holder's wrap, the late shove on the passer, the
- *  offsides jumper's lunge (render only; the other man gets yanked / shoved back). */
+/** R1-R4: a flag shows on the field: the pass interference tug, the holder's wrap, the late shove on the passer, the
+ *  illegal contact / push-off two-hand shove, the false start's flinch, the offsides jumper's lunge (render only; the other man gets yanked / shoved back). */
 function flagGestures(e) {
   const sim = session?.sim, p = e.live && sim?.players[e.player];
   if (!p || session.fast) return;
@@ -1049,7 +1049,9 @@ function flagGestures(e) {
   const near = (r) => { let b = null, bd = r; for (const q of sim.players) if (q.team !== p.team && q.state === 'active') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; b = q; } } return b; };
   const eg = p.engagement, t = e.foulType;
   let o = null;
-  if (t === 'offsides_live') return G(p.id, 'lunge');
+  if (t === 'false_start') return G(p.id, 'flinch');
+  if (t === 'offsides_live' || t === 'offsides') return G(p.id, 'lunge');
+  if (t === 'opi' || t === 'illegal_contact') { o = t === 'opi' ? near(2.2) : sim.players[p.task?.target]; if (o) { G(p.id, 'shove', o.id); G(o.id, 'jolt'); } return; }
   if (t === 'dpi') o = sim.players[sim.ball.intended]?.team !== p.team ? sim.players[sim.ball.intended] : near(3);
   else if (t === 'holding_off' || t === 'holding_def') o = eg ? (eg.b === p ? eg.d : eg.b) : near(2.5);
   else if (t === 'roughing') o = near(4);

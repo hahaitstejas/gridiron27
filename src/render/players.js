@@ -1106,7 +1106,7 @@ export class PlayerRenderer {
     if (gs) {
       gs.t += dt;
       if (gs.sim !== sim || gs.t > gs.delay + gs.dur) this.gestures.delete(p.id);
-      else if (gs.t > gs.delay && !LIMP_ANIMS.has(p.anim) && p.state === 'active') {
+      else if (gs.t > gs.delay && !LIMP_ANIMS.has(p.anim) && (p.state === 'active' || p.state === 'stance')) { // 'stance': a flinch before the snap
         applyGesture(pose, gs.kind, gs.t - gs.delay, gs.dur, gs.ang, p.facing);
         const q = gs.tgt >= 0 && sim.players[gs.tgt];
         if (q) {
@@ -2210,10 +2210,16 @@ function applyGesture(pose, kind, t, dur, ang = 0, facing = 0) {
     const k = Math.sin(Math.min(1, t / 0.35) * Math.PI) * w;
     pose.lean += -0.4 * k; pose.head += -0.3 * k; pose.rootY += 0.03 * k;
     for (const a of pose.arms) { mix(a, 'out', 0.7); a.pitch += 0.4 * k; }
+  } else if (kind === 'flinch') {
+    // False start: straight up out of the stance with the arms jerked out, taller than every man still set beside him.
+    mix(pose, 'lean', -0.05); mix(pose, 'crouch', 0); mix(pose, 'head', -0.1);
+    for (const l of pose.legs) { mix(l, 'hip', 0.1); mix(l, 'knee', 0.15); }
+    for (const a of pose.arms) { mix(a, 'pitch', 1.3); mix(a, 'elbow', 0.6); mix(a, 'out', 1.0); }
   } else if (kind === 'lunge') {
-    // R4: the offsides jumper, caught across the line: pitched forward onto the front foot, arms reaching.
-    pose.lean += 0.45 * w; pose.crouch -= 0.1 * w; pose.legs[0].hip += 0.5 * w; pose.legs[1].knee += 0.4 * w;
-    for (const a of pose.arms) mix(a, 'pitch', 1.9);
+    // R4: offsides: up out of his stance while everyone else is still set, pitched forward, arms reaching.
+    // Set values, not added ones, so it reads the same from a three-point stance as on the move.
+    mix(pose, 'lean', 0.45); mix(pose, 'crouch', -0.08); mix(pose, 'head', -0.3); mix(pose.legs[0], 'hip', 0.9); mix(pose.legs[0], 'knee', 0.7); mix(pose.legs[1], 'knee', 0.5);
+    for (const a of pose.arms) { mix(a, 'pitch', 1.9); mix(a, 'elbow', 0.5); mix(a, 'out', 0.35); }
   } else if (kind === 'dismay') {
     // R8: hands on the helmet, head down (a failed try for the offense, a made one for the defense).
     for (const a of pose.arms) { mix(a, 'pitch', 2.7); mix(a, 'elbow', 2.0); mix(a, 'out', 0.35); }

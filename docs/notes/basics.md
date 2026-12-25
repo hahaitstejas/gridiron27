@@ -25,7 +25,7 @@ readable plays (catching / incompletions / picks / fumbles, the plan's readabili
 
 Owner rules that apply everywhere: talk simply (short, plain words; each terminal command in its own `bash` block); send screenshots of
 visual changes and say what was and wasn't checked; never touch the helmet; build / send the itch zip only when he asks; confirm dialogs start on No; no floating mid-screen
-callouts, music, commentary, quarter-end banners or field-green changes; the camera zooms but never swings.
+callouts, commentary, quarter-end banners or field-green changes; the camera zooms but never swings.
 Dec 22 2026 cleanup: old plans, handoffs, progress pictures (`docs/renders`), `tools/buildhuman.mjs`, `tools/bakefolds.mjs`, UPDATE_PLAN.md and
 the commentary code were deleted. Notes below may still name them; they are in git history (commit 096010d).
 

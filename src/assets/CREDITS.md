@@ -11,3 +11,5 @@
 | `fabric_normal.jpg` (jersey / pants knit normal map, 512 px copy of the 1K NormalGL map) | "Fabric030" from ambientCG — https://ambientcg.com/a/Fabric030 | CC0 1.0 |
 | `face_landmarker.task` (face landmark model for fitting player photos onto the 3D head, render/faceFit.js) + the `@mediapipe/tasks-vision` runtime (npm) | Google MediaPipe Face Landmarker — https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker | Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0 |
 | `@dimforge/rapier3d-compat` (npm: the physics engine for the tackle ragdolls, render/ragdoll.js) | Dimforge Rapier — https://rapier.rs | Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0 |
+| `music/rap1-8.mp3` (menu songs, 60 s cuts) | HoliznaCC0, Free Music Archive (freemusicarchive.org/music/holiznacc0): Hooptie With The Windows Down, Fresh Fit, Endless Grind, Make Money, Make Funk, Unwind, Pantheon, Phonk-ish | CC0 1.0 |
+| `music/band1-8.mp3` (band and drum hits) | Freesound sounds 880297, 879951, 880295, 879953, 35224, 760376, 693428, 350428 (freesound.org/s/<number>/) | CC0 1.0 |

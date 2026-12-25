@@ -81,6 +81,7 @@ import { scenarioById, scenarioFinal } from './game/scenarios.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
 import { crowdNoise } from './game/penalties.js';
 import * as SFX from './audio/audio.js';
+import { bandCue, updateMusic } from './audio/music.js';
 import { setFitGate } from './ui/faces.js';
 const SPECIAL_ART = new Set(['kickoff', 'punt', 'fg', 'kneel', 'spike']);
 
@@ -316,7 +317,10 @@ function toMenu() {
   hud.hideAll();
   hideCalls();
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
-    screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => { screens.extraButtons = null; prefs.controls = v; savePrefs(prefs); useControls(); toMenu(); } });
+    screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => {
+      prefs.controls = v; savePrefs(prefs); useControls();
+      screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
+    } });
     return;
   }
   screens.mainMenu({
@@ -1061,16 +1065,16 @@ function soundFor(e) {
     case 'snap': SFX.hut(0.9 + ((sim?.offIdx ?? 0) ? 0.08 : 0)); break;
     case 'throw': SFX.whoosh(e.kind === 'bullet' ? 1.2 : 0.8); break;
     case 'catch': SFX.catchSound(); cheer(teamOf(e.player), 0.25); break;
-    case 'interception': SFX.catchSound(); cheer(teamOf(e.player), 0.9); break;
+    case 'interception': SFX.catchSound(); cheer(teamOf(e.player), 0.9); if (crowd && home(teamOf(e.player))) bandCue('stop'); break;
     case 'incomplete': if (crowd && sim && e.why !== 'spike') (home(sim.offIdx) ? SFX.crowdGroan(0.25) : SFX.crowdSwell(0.2)); break;
     // Pass outcomes you can hear (like a broadcast): a breakup is a sharp smack, a drop / tip a soft touch and the ball
     // bouncing on the turf, each with the crowd going the right way for the home team.
     case 'deflection': SFX.swat(1); if (sim) cheer(1 - sim.offIdx, 0.35); break;
     case 'drop': SFX.catchSound(); SFX.ballBounce(2, 0.9); if (sim) cheer(1 - sim.offIdx, 0.3); break;
     case 'fingertips': SFX.ballBounce(2, 0.8); if (sim) cheer(1 - sim.offIdx, 0.25); break;
-    case 'recovery': cheer(e.team, 0.7); break;
+    case 'recovery': cheer(e.team, 0.7); if (crowd && home(e.team) && sim && e.team !== sim.offIdx) bandCue('stop'); break;
     case 'contact': SFX.hit(0.15 + 0.95 * e.force); break; // as loud as the pads really met (contact.js)
-    case 'tackle': SFX.hit(0.3); if (sim?.result?.sack) cheer(1 - sim.offIdx, 0.6); break;
+    case 'tackle': SFX.hit(0.3); if (sim?.result?.sack) { cheer(1 - sim.offIdx, 0.6); if (crowd && !home(sim.offIdx)) bandCue('stop'); } break;
     case 'leadHit': SFX.hit(0.55 + 0.4 * (e.power || 0)); break;
     case 'bigHit': SFX.hit(1.3); cheer(teamOf(e.tackler), 0.45); if (!boardFlash) flashBoard('BIG HIT', teamOf(e.tackler)); break; // OI9
     case 'brokenTackle': cheer(teamOf(e.player), 0.35); break;
@@ -1080,12 +1084,15 @@ function soundFor(e) {
     case 'kick': SFX.kick(e.kind === 'fg' ? 0.9 : 1); break;
     case 'kickBlocked': SFX.hit(0.8); if (sim) cheer(1 - sim.offIdx, 0.8); break;
     case 'whistle': SFX.whistle(1); break;
-    case 'touchdown': if (crowd) { cheer(e.team, 1); if (home(e.team)) SFX.horn(); } break;
+    case 'touchdown': if (crowd) { cheer(e.team, 1); if (home(e.team) && !bandCue('touchdown')) SFX.horn(); } break; // the horn stands in with the band off
     case 'flag': if (e.presnap) SFX.whistle(2, 0.22); break;
     case 'message':
       if (e.kind === 'timeout') SFX.whistle(1, 0.4);
       else if (e.kind === 'turnover' && /on downs/i.test(e.text || '')) cheer(session.match.possession, 0.8); // KI2: the stop on fourth down
-      else if (e.kind === 'score' && crowd && /field goal/i.test(session.match.lastScore?.what || '')) cheer(session.match.lastScore?.team ?? 0, 0.8);
+      else if (e.kind === 'score' && crowd && /field goal/i.test(session.match.lastScore?.what || '')) {
+        cheer(session.match.lastScore?.team ?? 0, 0.8);
+        if (home(session.match.lastScore?.team ?? 0)) bandCue('score', false);
+      }
       break;
     default:
   }
@@ -1331,6 +1338,8 @@ function pickSix() {
 const TURN_FREEZE = 1.8;
 let attract = 0;
 const setCalled = new WeakSet(); // plays whose QB already called "Set!" (render-side bookkeeping, the sim stays untouched)
+const bandCued = new WeakSet(); // plays the band has had its say on
+let introTune = false;
 let crowdLevel = null; // the stadium crowd this frame (audio): null = no crowd (menus, practice)
 // ---------------------------------------------------------------------------------------------------------------
 // Online games (UPDATE 6.0, ui/onlineGame.js + online/netplay.js): the same GameSession on both computers in lockstep.
@@ -2044,6 +2053,15 @@ function frameBody(now) {
     // The QB's "Set!" once the line-up is done (then "hut" at the snap), once per play, scrimmage snaps only.
     if (sim && sim.state === 'presnap' && session.state === 'presnap' && !sim.kickLook && !setCalled.has(sim) && session.presnapT > 1.8
       && !session.fast && !session.watching && speed <= 2 && session.match.phase === 'scrimmage') { setCalled.add(sim); SFX.setCall(sim.offIdx ? 1.08 : 0.95); }
+    // The band between plays: drums on the visitors' third down, now and then a loop otherwise.
+    if (sim && session.state === 'presnap' && !bandCued.has(sim)) {
+      bandCued.add(sim);
+      const m2 = session.match;
+      if (!session.practice && !session.settings.neutral && !session.fast && !session.watching && speed <= 2) {
+        if (m2.phase === 'scrimmage' && m2.down === 3 && m2.possession === 1) bandCue('third', false);
+        else if (Math.random() < 0.3) bandCue('between', false);
+      }
+    }
     // The home crowd chants on the visitors' big downs at the line (crowdNoise: 3rd / 4th down, red zone, late and close).
     SFX.setChant(!live && session.state === 'presnap' && crowdLevel !== undefined && !session.practice && !session.fast && speed <= 2 ? Math.max(0, noise - 0.25) * 1.3 : 0);
     crowdLevel = session.practice || session.settings.neutral || session.watching || speed > 2 ? (session.settings.neutral && !session.practice ? excite * 0.6 : null) : excite;
@@ -2077,6 +2095,9 @@ function frameBody(now) {
   else if (app === 'replay') crowdLevel = 0.25;
   if (Object.values(f.pressed).some(Boolean)) SFX.unlockAudio(); // pad buttons (browsers that count them as a gesture)
   SFX.updateAudio(dt, crowdLevel, app === 'paused' || app === 'halftime' || app === 'over');
+  if (app === 'intro' && !introTune) bandCue('intro');
+  introTune = app === 'intro';
+  updateMusic(dt, { menus: app === 'menu' || app === 'title', live: app === 'game' && session?.sim?.state === 'live', paused: app === 'paused' });
   if (consumed) { input.consume(); input2.consume(); }
   requestAnimationFrame(frame);
 }

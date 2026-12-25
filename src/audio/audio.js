@@ -1,7 +1,9 @@
-// Game audio, all synthesized with Web Audio (no sound files): a stadium crowd bed that follows the game's excitement,
+// Game audio, all synthesized with Web Audio (music is apart, in music.js): a stadium crowd bed that follows the game's excitement,
 // roars / groans on big plays, referee whistles, pad hits, kicks, the snap, catches, a touchdown horn and menu clicks.
 // Read-only like the rest of the presentation: main.js feeds it session / sim events and the crowd level each frame.
 // Volumes come from prefs (`volume`, `crowdVolume`, `sfxVolume`, 0..1); nothing plays until the first user gesture.
+
+import { setMusicVolumes } from './music.js';
 
 let ctx = null;
 let master = null, crowdBus = null, sfxBus = null;
@@ -36,6 +38,7 @@ export function unlockAudio() {
 export function setVolumes(prefs = {}) {
   vols = { volume: prefs.volume ?? 0.8, crowdVolume: prefs.crowdVolume ?? 0.7, sfxVolume: prefs.sfxVolume ?? 0.8 };
   applyVolumes();
+  setMusicVolumes(prefs);
 }
 
 function applyVolumes() {

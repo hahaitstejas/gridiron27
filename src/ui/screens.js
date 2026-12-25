@@ -21,7 +21,7 @@ const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
   textSize: 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
-  volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8 };
+  volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
 const VOL_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const volLabel = (v) => (v ? `${Math.round(v * 100)}%` : 'Off');
@@ -50,6 +50,8 @@ export const OPTION_HELP = {
   'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (made from a CSV or saved from a franchise): those prospects go into your first draft, topped up with generated ones if the class is short.',
   'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
   'button mapping…': 'Swap the controller buttons used in games (menus keep A select / B back) and rebind any keyboard key. Reset puts the defaults back.',
+  'menu music': 'The rap that plays in the menus. Turn it off to play your own.',
+  'band music': 'The marching band and drums during a game. Crowd and hit sounds have their own settings.',
   'credits…': 'Who made the art and fonts this game is built on, and the licenses they come under.',
   'quarter length': 'Minutes in each quarter. Stats and the clock scale with it; 5-8 minutes with the accelerated clock plays like a full game.',
   'accelerated clock': 'Between plays the play clock runs down to this many seconds before the snap is allowed, so short quarters still have realistic play counts.',
@@ -346,6 +348,20 @@ export class Screens {
       el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
     this.nav.set(cards, { columns: 2, index: pad ? 1 : 0 });
     this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); }; // Enter
+  }
+
+  /** First time in: our menu music, or off so the player can play their own (Settings → Menu music). */
+  musicChoice({ onPick }) {
+    const card = (mute, name, line) => {
+      const c = el('div.cc-card', {}, el('div.cc-name', { text: name }), el('div.cc-row', {}, el('span', { text: line })));
+      c.activate = () => onPick(mute);
+      return c;
+    };
+    const cards = [card(false, 'Game music', 'Rap in the menus'), card(true, 'My own music', 'Menu music off. Play yours in another app.')];
+    this.frame('mono-screen cc-screen', el('h1', { text: 'Menu music?' }), el('div.cc-cards', {}, cards),
+      el('div.cc-foot', { text: 'You can change it in Settings.' }));
+    this.nav.set(cards, { columns: 2 });
+    this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); };
   }
 
   /**
@@ -1014,6 +1030,7 @@ export class Screens {
       ['Uniform reference', '"American Football Uniform" by ds89 (BlendSwap), CC0 1.0.'],
       ['Sky lighting', '"Orlando Stadium" and "Stadium 01" (Poly Haven), CC0 1.0.'],
       ['Fabric', '"Fabric030" from ambientCG, CC0 1.0.'],
+      ['Music', 'Menu songs by HoliznaCC0 (Free Music Archive), band and drum sounds from Freesound, all CC0 1.0.'],
       ['Fonts', 'Oswald, Saira Condensed and the uniform fonts via Fontsource, SIL Open Font License 1.1.'],
       ['Face fitting', 'Google MediaPipe Face Landmarker (model and @mediapipe/tasks-vision), Apache License 2.0.'],
       ['Tackle physics', 'Rapier physics engine by Dimforge (@dimforge/rapier3d-compat), Apache License 2.0.'],
@@ -1073,6 +1090,8 @@ export class Screens {
       option('Master volume', VOL_STEPS, 'volume', volLabel),
       option('Crowd volume', VOL_STEPS, 'crowdVolume', volLabel),
       option('Effects volume', VOL_STEPS, 'sfxVolume', volLabel),
+      option('Menu music', VOL_STEPS, 'menuMusic', volLabel),
+      option('Band music', VOL_STEPS, 'bandMusic', volLabel),
       option('Career camera', ['player', 'broadcast'], 'careerCam', (v) => (v === 'player' ? 'Behind your player' : 'Broadcast')),
       option('Franchise signings: jersey #', [false, true], 'autoNumbers', (v) => (v ? 'Automatic' : 'You pick')),
     ];

@@ -1059,7 +1059,7 @@ export class Screens {
     this.nav.set(items, { onBack });
   }
 
-  settings(prefs, { onSave, onBack, onTour }) {
+  settings(prefs, { onSave, onTour }) { // B saves too: a changed setting that came back undone read as broken
     const p = { ...prefs };
     const option = (label, values, key, fmt = (v) => v) => {
       const row = el('div.opt-row');
@@ -1096,17 +1096,17 @@ export class Screens {
       option('Franchise signings: jersey #', [false, true], 'autoNumbers', (v) => (v ? 'Automatic' : 'You pick')),
     ];
     const sliders = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Gameplay sliders…' }));
-    sliders.activate = () => this.sliders(p, { onSave: (sl) => { p.sliders = sl; this.settings(p, { onSave, onBack, onTour }); }, onBack: () => this.settings(p, { onSave, onBack, onTour }) });
+    sliders.activate = () => this.sliders(p, { onSave: (sl) => { p.sliders = sl; this.settings(p, { onSave, onTour }); }, onBack: () => this.settings(p, { onSave, onTour }) });
     const mapping = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Button Mapping…' }));
-    mapping.activate = () => this.buttonMap(p, () => this.settings(p, { onSave, onBack, onTour }));
+    mapping.activate = () => this.buttonMap(p, () => this.settings(p, { onSave, onTour }));
     const credits = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Credits…' }));
-    credits.activate = () => this.credits({ onBack: () => this.settings(p, { onSave, onBack, onTour }) });
+    credits.activate = () => this.credits({ onBack: () => this.settings(p, { onSave, onTour }) });
     const tour = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Take the tour…' }));
     tour.activate = () => onTour(p);
     const save = el('div.start-btn', { text: 'Save' });
     save.activate = () => onSave(p);
     this.frame('setup-screen', el('h1', { text: 'Settings' }), el('div.setup-opts', {}, ...rows, sliders, mapping, credits, tour, save));
-    this.nav.set([...rows, sliders, mapping, credits, tour, save], { onBack });
+    this.nav.set([...rows, sliders, mapping, credits, tour, save], { onBack: () => onSave(p) });
   }
 
   /**

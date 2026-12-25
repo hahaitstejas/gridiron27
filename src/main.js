@@ -137,7 +137,7 @@ function mergeFrames(a, b) {
   for (const k of Object.keys(a.flick)) m.flick[k] = a.flick[k] || b.flick[k];
   return m;
 }
-/** The picked controls changed (the first-time choice, Settings), or a menu's unsaved change is dropped. */
+/** The picked controls changed (the first-time choice, Settings). */
 const useControls = () => { applyControls(prefs); hud.buildHelp(); };
 const input = new InputManager({ other: () => input2?.padIndex ?? -1 });
 input2 = new InputManager({ keyboard: false, other: () => input.padIndex }); // player 2 (local 2-player)
@@ -352,7 +352,7 @@ function toMenu() {
     onCredits: () => screens.credits({ onBack: toMenu }),
     onSettings: () => {
       const save = (p) => { Object.assign(prefs, p); savePrefs(prefs); useControls(); applyCamera(); toMenu(); };
-      screens.settings(prefs, { onSave: save, onBack: () => { useControls(); toMenu(); }, onTour: (p) => { save(p); tour(); } }); // back drops unsaved key changes
+      screens.settings(prefs, { onSave: save, onTour: (p) => { save(p); tour(); } });
     },
     onPlaybook: () => playbookScreen({ screens, teams, onBack: toMenu }),
     onSaves: () => league.saves(0, toMenu),
@@ -836,7 +836,7 @@ function pause() {
     // A close call against you is waiting for your decision: challenge it from here too.
     onChallenge: session?.state === 'review' && session.review?.phase === 'call' && session.isHuman(session.review.hurt)
       ? () => { session.challenge(); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
-    onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); useControls(); applyCamera(); pause(); }, onBack: () => { useControls(); pause(); } }),
+    onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); useControls(); applyCamera(); pause(); } }),
     onFeedback: () => feedbackFlow(gameContext()),
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario

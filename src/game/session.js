@@ -24,7 +24,7 @@ import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS,
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, PENALTIES, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
-import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG } from '../ai/playcaller.js';
+import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG, bleedForFG } from '../ai/playcaller.js';
 import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation, mirrorDefPlay, isScrimmagePlay } from '../data/playbook.js';
 import { traitsOf, goalProgress } from '../data/traits.js';
@@ -496,14 +496,14 @@ export class GameSession {
       // The last play of a half (or a game you're losing by one score): laterals until somebody's down.
       // Clock management: a ball carrier whose team needs to stop the clock gets out of bounds (trailing or tied late in
       // the 4th, or driving before the half).
-      clockOut: m.phase === 'scrimmage' && ((m.quarter >= 4 && m.score[m.possession] <= m.score[1 - m.possession] && m.clock <= 150)
+      clockOut: m.phase === 'scrimmage' && !bleedForFG(m, m.possession) && ((m.quarter >= 4 && m.score[m.possession] <= m.score[1 - m.possession] && m.clock <= 150)
         || (m.quarter === 2 && m.clock <= 70 && m.yardLine >= 30)),
       // With the clock against it and no timeouts to stop it, the CPU QB looks to the sideline (qb.js evaluateTarget).
       sidelinePass: m.phase === 'scrimmage' && m.timeouts[m.possession] === 0 && ((m.quarter >= 4 && m.score[m.possession] <= m.score[1 - m.possession] && m.clock <= 150)
         || (m.quarter === 2 && m.clock <= 70 && m.yardLine >= 30)),
       // ...and the team protecting a lead late stays in bounds (keep the clock running).
-      clockIn: m.phase === 'scrimmage' && m.score[m.possession] > m.score[1 - m.possession] && ((m.quarter >= 4 && m.clock <= 300)
-        || (m.quarter === 2 && m.inTwoMinutes && m.yardLine < 20)),
+      clockIn: m.phase === 'scrimmage' && (bleedForFG(m, m.possession) || (m.score[m.possession] > m.score[1 - m.possession] && ((m.quarter >= 4 && m.clock <= 300)
+        || (m.quarter === 2 && m.inTwoMinutes && m.yardLine < 20)))),
       downShort: this.downShort(),
       lastGasp: m.phase === 'scrimmage' && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession] && m.score[1 - m.possession] - m.score[m.possession] <= 8)) && m.clock <= 6,
     });

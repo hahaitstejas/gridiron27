@@ -60,7 +60,7 @@ export const LESSONS = {
   t_run: {
     name: 'Run the Ball', lesson: 1, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Snap the ball, take the handoff and run behind your blockers.',
-    tips: ['A (K) at the line snaps the ball', 'Steer the runner with the left stick (arrows), hold RT (P) to sprint', 'Goal: gain 4 yards on a carry'],
+    tips: ['A (Space) at the line snaps the ball', 'Steer the runner with the left stick (WASD), hold RT (Shift) to sprint', 'Goal: gain 4 yards on a carry'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__duo-right', 'gun-doubles-back-right-te-right__inside-zone-left'], runPlays()), def: firstOf(['4-3-over__cover-2'], baseDefs()) }),
     goal: (r) => (r.yards || 0) >= 4 && !r.fumbleLost,
     miss: (r) => (r.fumbleLost ? 'Fumble: keep the ball tucked' : `${Math.round(r.yards || 0)} yds: follow your blockers, then cut up the field`),
@@ -68,8 +68,8 @@ export const LESSONS = {
   t_pass: {
     name: 'Throw a Pass', lesson: 2, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Drop back, find an open receiver and hit him.',
-    tips: ['Snap with A (K). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
-    mouseTips: ['Snap with A (K)', 'Point at the spot where your man will be and click: the ball goes there. Hold the click for a hard throw', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    tips: ['Snap with A (Space). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    mouseTips: ['Snap with A (Space)', 'Point at the spot where your man will be and click: the ball goes there. Hold the click for a hard throw', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__curls-z-curl', 'gun-doubles-back-right-te-right__mesh-z-out'], passPlays()), def: firstOf(['4-3-over__cover-3-sky-right'], zoneDefs()) }),
     goal: (r) => !!r.complete && !r.interception,
     miss: (r) => (r.interception ? 'Intercepted: throw to the man with space around him' : r.sack ? 'Sacked: throw sooner' : 'Incomplete: try the short receiver first'),
@@ -77,7 +77,7 @@ export const LESSONS = {
   t_tackle: {
     name: 'Make a Tackle', lesson: 3, side: 'defense', reps: 5, yardLine: 35, tutorial: true, control: ['MLB'], medals: [1, 1, 1],
     desc: 'Play middle linebacker: read the run and bring the ball carrier down.',
-    tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (P) to sprint at the ball carrier', 'Run through him to tackle; A (K) breaks down under control, X (J) dives. Goal: stop the run under 4 yards'],
+    tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (Shift) to sprint at the ball carrier', 'Run through him to tackle; A (Space) breaks down under control, X (C) dives. Goal: stop the run under 4 yards'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__duo-right', 'gun-doubles-back-right-te-right__inside-zone-left'], runPlays()), def: firstOf(['4-3-over__cover-2'], baseDefs()) }),
     goal: (r, drill) => r.tackler === drill.me || ((r.yards || 0) < 4 && (r.touchdown === null || r.touchdown === undefined)),
     miss: (r) => `${Math.round(r.yards || 0)} yds: sprint to where the runner is going, not where he is`,
@@ -85,7 +85,7 @@ export const LESSONS = {
   t_kick: {
     name: 'Kick a Field Goal', lesson: 4, side: 'offense', reps: 5, tutorial: true, distances: [30, 30, 30, 30, 30], medals: [1, 1, 1],
     desc: 'The three-press kick meter, from 30 yards.',
-    tips: ['A (K) starts the meter, the same again at the top sets the power', 'Once more as the needle comes back down to the line: that is accuracy', 'Left stick aims. Goal: make the kick'],
+    tips: ['A (Space) starts the meter, the same again at the top sets the power', 'Once more as the needle comes back down to the line: that is accuracy', 'Left stick aims. Goal: make the kick'],
     plays: () => ({ off: getOffPlay('st_fg'), def: getDefPlay('st_fg_block') }),
     goal: (r) => !!r.fgGood,
     miss: () => 'No good: stop the needle right on the line on the way back',

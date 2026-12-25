@@ -39,7 +39,7 @@ describe('kick bounces', () => {
         if (b?.state === 'loose' && !sim.kick && sim.stats.fumbleBy !== undefined) {
           if (!from || from.sim !== sim) { from = { sim, x: b.x, z: b.z }; n++; }
           worst = Math.max(worst, Math.hypot(b.x - from.x, b.z - from.z));
-        }
+        } else from = null; // picked up: a second fumble on the same play starts a new spot
       }
     }
     expect(n).toBeGreaterThan(0);

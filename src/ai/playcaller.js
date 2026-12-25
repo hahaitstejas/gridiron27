@@ -98,6 +98,7 @@ const clamp01 = (x) => Math.max(0.02, Math.min(0.95, x));
 
 /** Is this team in a two-minute drill (trailing late, or driving before the half)? */
 export function hurryUp(m, team) {
+  if (bleedForFG(m, team)) return false;
   const lead = m.score[team] - m.score[1 - team];
   // Trailing in the 4th: hurry once the clock is short of what the scores still needed take (~2:20 a drive).
   if (m.quarter >= 4 && lead < 0 && m.clock < Math.ceil(-lead / 8) * 140 + 20) return true;
@@ -114,11 +115,12 @@ function needsHail(m, team) {
 }
 
 /** Decide what to do on the current snap. Returns a play object (may be special teams). */
-export function chooseOffense(m, team, rng, smart = 0.85) {
+export function chooseOffense(m, team, rng, smart = 0.85, stats = null) {
   const s = m.situation();
   if (m.phase === 'kickoff') {
+    // Onside only when kicking deep can't get the ball back in time: two scores down, or one with the timeouts gone.
     const trailingLate = m.quarter >= 4 && m.clock < 150 && s.lead < 0 && s.lead >= -16;
-    if (trailingLate && rng.chance(0.8)) return getOffPlay('st_onside');
+    if (trailingLate && (s.lead < -8 || m.clock < 150 - 30 * m.timeouts[team]) && rng.chance(0.9)) return getOffPlay('st_onside');
     // IH3: keep it away from a dangerous returner: squib half the time vs a 90+ speed KR.
     const rt = m.teams?.[1 - team], kr = rt?.roster?.find((p) => p.id === rt.depth?.KR?.[0]);
     return getOffPlay((kr?.ratings?.speed ?? 0) >= 90 && rng.chance(0.5) ? 'st_squib' : 'st_kickoff');
@@ -146,8 +148,8 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   if (m.down === 4) {
     const d = fourthDown(m, team, rng);
     // Now and then a gamble: a fake on 4th and short.
-    if (d === 'punt') return m.toGo <= 2 && m.yardLine >= 30 && m.yardLine <= 60 && rng.next() < 0.04 ? getOffPlay(rng.next() < 0.5 ? 'st_fake_punt' : 'st_fake_punt_pass') : getOffPlay('st_punt');
-    if (d === 'fg') return m.toGo <= 3 && rng.next() < 0.025 ? getOffPlay('st_fake_fg') : getOffPlay('st_fg');
+    if (d === 'punt') return !m.inTwoMinutes && m.toGo <= 2 && m.yardLine >= 30 && m.yardLine <= 60 && rng.next() < 0.04 ? getOffPlay(rng.next() < 0.5 ? 'st_fake_punt' : 'st_fake_punt_pass') : getOffPlay('st_punt');
+    if (d === 'fg') return !m.inTwoMinutes && m.toGo <= 3 && rng.next() < 0.025 ? getOffPlay('st_fake_fg') : getOffPlay('st_fg');
   }
   const fgDist = fgDistance(m.yardLine);
   // Last seconds of a half: any kick inside the long-shot range (nothing to lose).
@@ -180,6 +182,7 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   const drill = hurryUp(m, team);
   if (drill) run = m.timeouts[team] === 0 ? 0.02 : 0.1;
   else if (m.quarter === 2 && m.inTwoMinutes) run = 0.7; // ahead and backed up before the half: run it, keep the clock going
+  if (bleedForFG(m, team)) run = 0.97;
   // Needing points with the clock nearly gone (no time to line up again after a tackle in bounds): throw, never run.
   if (q4 && lead > 0 && m.clock < 360) run = 0.75;
   if (q4 && lead < -8 && m.clock < 480) run *= 0.5;
@@ -205,7 +208,20 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
     shortYardage: toGo <= 1.5,
     pa: !wantRun && (m.runStreak?.[team] ?? 0) >= 2,
     screen: !wantRun && (m.defCalls?.[1 - team]?.[0] ?? 0) >= 8 && m.defCalls[1 - team][1] / m.defCalls[1 - team][0] > 0.35,
-  });
+  }, null, stats && notWorking(stats));
+}
+
+/** A weight per play from today's calls (session.callStats): a play or a concept that isn't gaining comes up far less. */
+function notWorking(stats) {
+  const concept = new Map();
+  for (const [id, c] of Object.entries(stats)) {
+    const k = getOffPlay(id)?.concept; if (!k) continue;
+    const e = concept.get(k) || { n: 0, yds: 0 }; e.n += c.n; e.yds += c.yds; concept.set(k, e);
+  }
+  return (p) => {
+    const c = stats[p.id], k = concept.get(p.concept);
+    return (c && c.yds / c.n < 2 ? 0.15 : 1) * (k?.n >= 2 && k.yds / k.n < 3 ? 0.35 : 1);
+  };
 }
 
 // Plays built around the QB running the ball (designed runs, options): only for a QB who can run.
@@ -317,8 +333,9 @@ export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep 
 export function shouldKneel(m, team) {
   const lead = m.score[team] - m.score[1 - team];
   if (m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
-  // End of the half deep in its own end (any score): nothing to gain, a turnover to lose.
-  if (m.quarter === 2 && m.clock <= 40 && m.yardLine < 25 && (m.down < 4 || m.clock <= 2)) return true;
+  // End of the half in its own end with no realistic way to kicking range (about their 38): nothing to gain, a turnover to lose.
+  if (m.quarter === 2 && m.clock <= 40 && (m.down < 4 || m.clock <= 2)
+    && (m.yardLine < 12 || (m.yardLine < 45 && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine))) return true;
   if (lead <= 0) return false;
   if (m.quarter >= 4 && m.clock <= kneelKill(m.down, m.timeouts[1 - team])) return true;
   if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2)) return true;
@@ -342,11 +359,19 @@ export function kneelKill(down, oppTO) {
 export function drainForFG(m, team, o = {}) {
   const { down = m.down, yl = m.yardLine, running = m.clockRunning, clock = m.clock } = o;
   if (m.quarter !== 4 || m.phase !== 'scrimmage' || m.score[team] !== m.score[1 - team]) return null;
+  const run = running ? 37 : 0; // play clock before the next snap
+  // A comfortable kick and less than a play clock left: it is the last play, on any down (stopped: kneel once to start it).
+  if (clock <= 42 && fgDistance(yl) + 2 <= kickerMaxFG(m.teams[team], m, team)) return running || clock <= 4 || down === 4 ? 'fg' : 'kneel';
   const k = 4 - down; // kneels before the kick (each loses ~2 yds)
   if (fgDistance(yl) + 2 * k > Math.min(38, kickerMaxFG(m.teams[team], m, team))) return null;
-  const run = running ? 37 : 0; // play clock before the next snap
   if (clock - 3 > run + k * 2 + Math.max(0, k - m.timeouts[1 - team]) * 37) return null;
   return k === 0 || clock <= run + 4 ? 'fg' : 'kneel';
+}
+
+/** Tied late with the kick already in range: nothing to gain by stopping the clock or throwing. Run it down, kick last. */
+export function bleedForFG(m, team) {
+  return m.quarter === 4 && m.phase === 'scrimmage' && m.score[team] === m.score[1 - team]
+    && fgDistance(m.yardLine) <= Math.min(48, kickerMaxFG(m.teams[team], m, team));
 }
 
 /**
@@ -392,6 +417,8 @@ export function fourthDecision(m, team, aggr = 0) {
     const back = m.clock - Math.max(0, 3 - m.timeouts[team]) * 40 - 8; // seconds left when we'd get it back
     if (back < 35 * need) return { choice: v.fg !== null && lead >= -3 ? 'fg' : 'go', values: v };
   }
+  // Tied with under a minute, stuck in its own half: punt and play overtime, don't hand them a short field.
+  if (m.quarter === 4 && lead === 0 && m.clock <= 60 && yl < 50 && toGo > 2) return { choice: 'punt', values: v };
   // (nobody punts from inside the 33 with the kick in range, whatever a coin-flip in the numbers says)
   const kick = v.fg !== null && (v.fg >= v.punt || yl >= 67) ? 'fg' : 'punt';
   const choice = v.go > v[kick] + margin ? 'go' : kick;
@@ -478,6 +505,7 @@ export function cpuTempo(m, team, rng) {
   const drain = m.phase === 'scrimmage' && m.possession === team ? drainForFG(m, team) : null;
   if (drain === 'kneel') return 39.5;
   if (drain === 'fg') return Math.min(39.5, Math.max(0, m.clock - 3)); // snap the walk-off kick with ~3 s left
+  if (m.phase === 'scrimmage' && m.possession === team && bleedForFG(m, team)) return 37 + rng.next() * 2;
   if (hurryUp(m, team) && (m.quarter !== 2 || lead <= 0)) return 10 + rng.next() * 5; // hurry-up: 10-15 s whistle to snap
   if (m.quarter === 2 && m.inTwoMinutes && !hurryUp(m, team)) return 37 + rng.next() * 2; // not driving before the half: no hurry
   if (m.quarter >= 4 && m.clock < 480 && lead < -8) return 14 + rng.next() * 6; // down two scores: quicker before the two-minute warning
@@ -514,9 +542,11 @@ export function cpuTimeout(m, team) {
   if (m.possession === team) {
     if (q4) {
       if (lead > 0) return false;
-      if (lead === 0 && m.yardLine < 30) return false;
+      if (lead === 0 && (m.yardLine < 30 || bleedForFG(m, team))) return false;
       return m.clock < 75;
     }
+    // Before the half: hurry to the line first, and spend timeouts only once the time gets short (more of them, sooner).
+    if (m.clock > 30 + 15 * m.timeouts[team]) return false;
     return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 25 && m.clock >= 30); // a leader only stops the clock once a field goal is in reach
   }
   if (q4) return lead <= 0;

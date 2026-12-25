@@ -384,3 +384,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: checked site updates against live players (no reload, version check already there); netplay.js now counts toward the version id.
 - Dec 25: 60 fps on the MacBook. MSAA on the scene only (26 -> 39 fps at full High, 1710x1073), the quality ladder sheds sharpness last, depth of field removed. No slowdown from the day's changes was found.
 - Dec 25: live online game test passed (full game, 40 s drop); league test paused, see docs/todo.md.
+- Dec 25 (bug hunt 2): CPU late-game calls (owner list), no smear on camera cuts, Scenarios and New Career layout, no chains late. Gates and 16 games pass.

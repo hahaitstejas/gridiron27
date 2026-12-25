@@ -268,10 +268,11 @@ export class CameraRig {
     this.wanted = to;
     const cut = this.cuts || this.wasCuts; // the frame a cutscene ends on is a cut too
     this.wasCuts = this.cuts; this.cuts = false;
+    this.jumped = !this.shown; // a hard cut this frame: the whip blur must not smear it
     if (!this.shown || this.debug) { this.shown = to; this.flight = null; return; }
     const cos = Math.sin(to.pitch) * Math.sin(was.pitch) + Math.cos(to.pitch) * Math.cos(was.pitch) * Math.cos(to.yaw - was.yaw);
     if (Math.hypot(to.px - was.px, to.py - was.py, to.pz - was.pz) > 0.6 + 40 * dt || Math.acos(Math.min(1, cos)) > 0.07 + 3 * dt) {
-      if (cut) { this.shown = to; this.flight = null; return; }
+      if (cut) { this.shown = to; this.flight = null; this.jumped = true; return; }
       const a = this.shown, far = Math.hypot(to.px - a.px, to.py - a.py, to.pz - a.pz), turn = Math.abs(wrapA(to.yaw - a.yaw));
       this.flight = { a, t: 0, dur: Math.min(this.brisk ? 1.2 : 2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
     }

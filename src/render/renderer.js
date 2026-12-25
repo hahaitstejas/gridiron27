@@ -554,6 +554,7 @@ export class GameRenderer {
     let rate = 0;
     if (prev) { let dy = yaw - prev.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); rate = Math.abs(dy) / dt; }
     this._fx = { t: now, yaw };
+    if (this.rig.jumped) { rate = 0; this._whip = 0; } // a cut is not a whip pan
     // S10: only a real whip (> 1.6 rad/s) blurs, smoothly; the blur runs along the screen's x axis.
     const wh = Math.min(1, Math.max(0, (rate - 1.6) / 2.2));
     this._whip = (this._whip || 0) + (wh - (this._whip || 0)) * Math.min(1, dt * 10);

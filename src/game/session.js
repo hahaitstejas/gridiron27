@@ -288,7 +288,7 @@ export class GameSession {
     this.oppPhase = this.practice?.pickOpp && !this.drill && m.phase === 'scrimmage' && this.humanTeam !== null ? 0 : 2;
     if (this.drill) { const d = drillPlays(this.drill); this.choice = { off: this.drill.pick ? null : d.off, def: d.def }; this.flushMessages(); this.emit('playcall', { human: this.humanSide }); return; }
     if (!this.calls(off)) {
-      this.choice.off = chooseOffense(m, off, this.rng, this.smart);
+      this.choice.off = chooseOffense(m, off, this.rng, this.smart, this.callStats?.[`${off}:offense`]);
       this.tempoTarget = this.choice.off?.id === 'st_spike' ? SPIKE_T - 1 + this.rng.next() * 2 : cpuTempo(m, off, this.rng);
       // A human on defense gets time to look at the formation, switch players and audible (hurry-up: a quick snap).
       const hurry = this.tempoTarget < 20;
@@ -1396,7 +1396,7 @@ export class GameSession {
     this.emit('result', { result: r, outcome, statLines, isTry });
     // A measurement (Dec 2026, render cut-scene): a spot within MEASURE_YDS of the line to gain on a play that kept the ball
     // brings the chains out (presentation.js measure); the play call waits for it. Never in fast / practice games.
-    const close = !this.fast && !this.practice && scrimmage && !sim.isKick && !(outcome && outcome.accepted) && r.touchdown == null && !r.turnover
+    const close = !this.fast && !this.practice && !m.inTwoMinutes && !m.ot && scrimmage && !sim.isKick && !(outcome && outcome.accepted) && r.touchdown == null && !r.turnover
       && r.offTeam === m.possession && m.phase === 'scrimmage' && !r.incomplete && sim.firstDownX !== null && Math.abs(r.spotX - sim.firstDownX) < MEASURE_YDS;
     // in the play's own world frame (sim.dir): after a quarter break the match's xOf already faces the other way
     if (close) this.emit('measure', { x: sim.firstDownX, spot: r.spotX, z: m.ballZ, made: m.down === 1, dir: sim.dir });

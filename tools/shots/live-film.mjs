@@ -30,7 +30,7 @@ for (const [k, a] of at.entries()) {
     while (__sim.t < until - 1e-6) { __step(); __clock += 1 / 60; r.drawSim = __ds; __ds.call(r, __sim, 1, __clock, null); }
     const p = __sim.players[who], o = r.players.drawnAt?.[who] || p, bx = r.ball.position, dir = __sim.dir, x = p.x, z = p.z;
     if (!wide) r.rig.debug = { p: [x + dir * dist * 0.35, 2.0, z - Math.sign(z || 1) * dist * 0.94], l: [x, 1.25, z] };
-    r.drawSim = () => {}; r.rig.shown = null; r.draw = __d; // the frame stands as drawn: drawing it again with no time passed drops the physics bodies
+    r.drawSim = () => {}; r.rig.shown = null; r.draw = __d; // the frame stands as drawn
     }, [hit.t + a / 60, hit.who, +arg('--dist', 6), wide]);
   await pg.waitForTimeout(700);
   await pg.screenshot({ path: `${dir}/${k}.png`, clip: wide ? { x: 0, y: 0, width: 640, height: 320 } : { x: 0, y: 0, width: 400, height: 270 } });

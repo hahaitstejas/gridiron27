@@ -39,3 +39,10 @@ describe('when it steps down', () => {
     expect(Math.round(f.refresh)).toBe(33);
   });
 });
+
+describe('body detail', () => {
+  it('is full only for a close-up', () => {
+    const near = (x) => proto.closeUp.call({ players: { _nMain: 1, frameNo: 3, drawnAt: [{ x, z: 0, frame: 3 }] } }, { fov: 40, position: { x: 0, y: 2, z: 0 } });
+    expect([near(5), near(25)]).toEqual([true, false]);
+  });
+});

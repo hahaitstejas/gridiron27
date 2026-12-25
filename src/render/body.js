@@ -333,7 +333,7 @@ vec3 buildPos(vec3 p, vec3 nrm) {
     // Untucked hem (plan J9): after hard falls the jersey tail rides out and down over the belt, a little uneven around the waist.
     float ut = texelFetch(boneTex, ivec2(${COL_STYLE2}, gl_InstanceID + uRowOff), 0).z;
     if (ut > 0.0 && aRegion < 0.5 && uShell >= 0.0) {
-      float hm = (1.0 - smoothstep(uRegY.x, uRegY.x + 0.14, p.y)) * (0.65 + 0.35 * sin(atan(p.x, p.z) * 5.0 + float(gl_InstanceID) * 1.7));
+      float hm = (1.0 - smoothstep(uRegY.x, uRegY.x + 0.14, p.y)) * (0.65 + 0.35 * sin(atan(p.x, p.z) * 5.0 + texelFetch(boneTex, ivec2(${COL_PARAMS}, gl_InstanceID + uRowOff), 0).x * 53.0));
       q += normalize(nrm) * 0.018 * ut * hm; q.y -= 0.02 * ut * hm;
     }
     // Hem flap (plan AH1): the loose jersey tail wobbles with speed (COL_STYLE6.x, skill players), on the cloth shell only.

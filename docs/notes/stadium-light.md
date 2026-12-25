@@ -126,3 +126,6 @@ ladder also goes lite on a slow machine before dropping under 1x pixels. With no
 ## Holidays (Dec 25)
 Owner: nothing on the field or stadium; only the scorebug. `hud.holiday` (from `conditions.holiday`) puts `hol-christmas` (hat on each logo) or
 `hol-thanksgiving` (leaves on the bar's corners) on `#scorebug` and keeps the plain bar, not a prime-time one. Art is inline SVG at the end of style.css.
+- Dec 25, more cuts with no visible change (MacBook, full High): men outside the picture are not drawn (`players.packed(draw, cam)`: gear by
+  its own position, bodies by moving the visible rows to the front of a copy of the bone texture, `cullBodies`; about 7 in 8 sideline men are
+  off screen in a normal view), and the bloom works at half size (0.8 ms; 0.1% of pixels differ slightly).

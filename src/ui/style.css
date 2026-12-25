@@ -626,7 +626,7 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 /* Skills drills */
 .drill-grid { grid-template-rows: repeat(2, minmax(130px, 24vh)); }
 .drill-grid .hub-tile.feature { grid-row: span 2; }
-.scen-grid { grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: repeat(3, minmax(100px, 18vh)); }
+.scen-grid { grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: repeat(3, minmax(100px, 15vh)); grid-auto-rows: minmax(80px, 11vh); } /* four rows that clear the title */
 .scen-grid .hub-tile.feature { grid-row: span 3; }
 .scen-grid .hub-tile:nth-child(n+2) .ht-label { font-size: 26px; }
 .dr-desc { margin-top: 8px; max-width: 30ch; opacity: 0.8; }
@@ -2532,6 +2532,12 @@ body:has(#playcall:not(.hidden)) #coordlt { bottom: auto; top: 13vh; }
 .pcar-keys i { font-style: normal; font-size: 11px; font-family: var(--fo); letter-spacing: 0.06em; text-transform: uppercase; background: #0c1220; color: #fff; padding: 2px 6px; border-radius: 3px; }
 .focused .pcar-arrow, .opt-row.pc-car.focus .pcar-arrow { opacity: 1; }
 .screen.setup-screen .opt-row.pc-car { height: auto; min-height: 196px; padding: 8px 14px; text-transform: none; }
+/* New Career on a short screen: everything fits, so focusing Start doesn't scroll the first row half away */
+@media (max-height: 800px) {
+  .screen.setup-screen .setup-opts:has(.pc-car) .opt-row:not(.pc-car) { height: 34px; }
+  .screen.setup-screen .setup-opts:has(.pc-car) .start-btn { height: 44px; margin-top: 4px; }
+  .screen.setup-screen .pc-car .pcar-card.k0 { min-height: 0; } .screen.setup-screen .pc-car .pcar-card.k0 b { font-size: 36px; line-height: 1; }
+}
 .pc-car .pcar-card p, .pc-car .pcar-name { text-transform: none; letter-spacing: 0; font-family: var(--fb, inherit); }
 .pcar-keys i { color: #fff !important; }
 .pc-car .pcar-card.k1, .pc-car .pcar-card.k2 { color: #cfd6e4 !important; }

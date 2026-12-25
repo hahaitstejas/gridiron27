@@ -13,8 +13,10 @@ import { standings, rank } from '../franchise/season.js';
 import { currentGames, unavailableFor, gameConditions } from '../franchise/franchise.js';
 import { inSeasonAsk } from '../franchise/freeAgents.js';
 import { payroll } from '../franchise/contracts.js';
+import { needs } from '../franchise/offseason.js';
+import { scoutView } from '../franchise/extras.js';
 import { canExtend } from '../franchise/negotiation.js';
-import { officeMove, extendTerms, weekStamp, MAX_OFFICE, createOnlineLeague, weekStatus, weekLabel, gameKey, advanceOnline, applyMoves, depthMove, isHuman } from '../franchise/onlineLeague.js';
+import { officeMove, inDraft, runDraft, extendTerms, weekStamp, MAX_OFFICE, createOnlineLeague, weekStatus, weekLabel, gameKey, advanceOnline, applyMoves, depthMove, isHuman } from '../franchise/onlineLeague.js';
 import { depthChartScreen } from './depthEditor.js';
 import { teamsToWire } from './onlineGame.js';
 import { attachLogos } from './league.js';
@@ -137,6 +139,7 @@ export class OnlineLeagueUI {
     const byTeam = new Map(joined.map((m) => [m.team, m]));
     this.cur = { L, d, members, results, moves, myTeam, owner, byTeam };
     const f = d.f;
+    const onClock = inDraft(f) ? this.drafted() : null;
     const st = weekStatus(f, results);
     const myGame = myTeam == null ? null : currentGames(f).find((g) => g.home === myTeam || g.away === myTeam) || null;
     const myFriend = myGame && byTeam.has(myGame.home) && byTeam.has(myGame.away) ? myGame : null;
@@ -151,6 +154,10 @@ export class OnlineLeagueUI {
         ? this.tile(`Play ${opp.username} Now`, `${opp.username} is waiting in the game room: ${teamName(d.teams[myFriend.away])} at ${teamName(d.teams[myFriend.home])}`, 'play', () => this.ctx.joinGame(incoming))
         : this.tile(`Play ${opp.username}`, `Your game this week: ${teamName(d.teams[myFriend.away])} at ${teamName(d.teams[myFriend.home])}. They get a challenge.`, 'play', () => this.play(myFriend, opp)));
     }
+    if (inDraft(f)) {
+      tiles.push(this.tile('The Draft', !onClock ? `Every pick is in: ${owner ? 'finish the draft' : 'waiting for the owner'}`
+        : onClock.team === myTeam ? 'YOU ARE ON THE CLOCK' : `${byTeam.get(onClock.team)?.username || d.teams[onClock.team].abbr} is on the clock`, 'clipboard', () => this.draft()));
+    }
     tiles.push(this.tile('This Week', `${st.label}: every game${st.friend.length ? `, ${st.friend.length - st.waiting.length}/${st.friend.length} friend games played` : ''}`, 'list', () => this.week(), ''));
     tiles.push(this.tile('Standings', 'Division by division', 'chart', () => this.standingsScreen()));
     if (myTeam != null) tiles.push(this.tile('My Depth Chart', `${teamName(d.teams[myTeam])}: your starters (used in every game)`, 'people', () => this.depth()));
@@ -158,10 +165,12 @@ export class OnlineLeagueUI {
     tiles.push(this.tile('Members', `${joined.length} running a team${members.length > joined.length ? `, ${members.length - joined.length} invited` : ''}`, 'people', () => this.membersScreen()));
     if (owner) {
       tiles.push(this.tile('Invite a Friend', 'They pick a team nobody runs', 'user', () => this.invite()));
-      tiles.push(this.tile('Advance the Week', st.waiting.length ? `${st.waiting.length} friend game${st.waiting.length > 1 ? 's' : ''} still to play` : 'Sim the rest and move on', 'clock', () => this.advance()));
+      tiles.push(inDraft(f) ? this.tile('Finish the Draft', onClock ? 'The CPU picks for anyone still to choose' : 'On to next season', 'clock', () => this.advance())
+        : this.tile('Advance the Week', st.waiting.length ? `${st.waiting.length} friend game${st.waiting.length > 1 ? 's' : ''} still to play` : 'Sim the rest and move on', 'clock', () => this.advance()));
       tiles.push(this.tile('Delete League', 'For everyone: it can\'t be undone', 'shield', () => this.remove()));
     } else tiles.push(this.tile('Leave League', 'Your team goes back to the CPU', 'shield', () => this.leave()));
     const banner = myTeam == null ? 'You are not running a team here.'
+      : inDraft(f) ? (onClock?.team === myTeam ? 'You are on the clock: open The Draft and make your pick.' : 'The draft is on. Make your picks in The Draft when your turn comes.')
       : !myGame ? `Your ${teamName(d.teams[myTeam])} have no game this ${f.phase === 'playoffs' ? 'round' : 'week'}.`
         : done ? `Your game is done: ${(myGame.score || results[myKey].score).join(' - ')}. ${owner ? (st.waiting.length ? `${st.waiting.length} friend game${st.waiting.length > 1 ? 's' : ''} still to play, then advance the week.` : 'Advance the week when you are ready.') : `Waiting for ${L.ownerName || 'the owner'} to advance the week.`}`
           : myFriend ? `This week you play ${opp.username} (${teamName(d.teams[opp.team])}).` : 'Your game this week is against a CPU team: it is simmed when the week advances.';
@@ -173,14 +182,14 @@ export class OnlineLeagueUI {
     S.nav.set(tiles, { spatial: true, index: Math.min(focus, tiles.length - 1), onBack: () => { this.unwatch(); this.list(); } });
     // Live: a new week or a posted result redraws this page (only while it's the screen up, never mid-dialog).
     this.unwatch();
-    const page = S.root.querySelector('.ol-screen');
+    const page = S.root.firstChild; // gone once another screen is drawn
     this.stopWatch = watchLeague(L, () => {
       clearTimeout(this.redraw);
       this.redraw = setTimeout(() => { if (page.isConnected && !document.querySelector('.dlg')) this.open(this.cur?.L || L, S.nav.index); }, 800);
     });
   }
 
-  unwatch() { this.stopWatch?.(); this.stopWatch = null; clearTimeout(this.redraw); }
+  unwatch() { this.stopWatch?.(); this.stopWatch = null; clearTimeout(this.redraw); clearInterval(this.poll); }
 
   back(focus = 0) { if (this.cur) this.open(this.cur.L, focus); else this.list(); }
 
@@ -203,6 +212,73 @@ export class OnlineLeagueUI {
       league: { id: L.id, key, name: L.name },
     };
     this.ctx.challengeWith({ id: opp.user_id, username: opp.username }, setup, () => this.back());
+  }
+
+  /** The owner's "pick for them" list (only the owner's counts). */
+  skips() {
+    const { L, moves, d } = this.cur;
+    const data = moves.find((m) => m.user_id === L.owner && m.kind === 'draft')?.data;
+    return data?.year === d.f.year ? data.skip || [] : [];
+  }
+
+  /** Run the draft up to the friend who is on the clock (null: every pick is in). */
+  drafted() {
+    const { d, moves, members } = this.cur;
+    d.f.online.humans = members.filter((m) => m.status === 'joined' && m.team != null).map((m) => m.team);
+    return runDraft(d.f, d.teams, movesByTeam(moves, members), this.skips());
+  }
+
+  /** The draft: who is on the clock, the best prospects left, and the last picks. Others' picks are polled in. */
+  draft(focus = 0) {
+    this.unwatch();
+    const { L, d, members, moves, myTeam, owner, byTeam } = this.cur;
+    const f = d.f, onClock = this.drafted(), dr = f.offseason.draft, me = currentUser();
+    const mine = onClock?.team === myTeam && myTeam != null;
+    const who = (ti) => (byTeam.has(ti) ? `${d.teams[ti].abbr} (${byTeam.get(ti).username})` : d.teams[ti].abbr);
+    const line = (left, right, fn) => { const r = el('div.ol-row', {}, el('span', { text: left }), el('b', { text: right })); if (fn) r.activate = fn; return r; };
+    // My row of moves for this year; the owner's also carries the picks handed to the CPU.
+    const save = async (change) => {
+      const was = moves.find((m) => m.user_id === me.id && m.kind === 'draft')?.data;
+      const data = was?.year === f.year ? structuredClone(was) : { year: f.year, picks: {}, skip: [] };
+      change(data);
+      try {
+        await saveLeagueMove(L, 'draft', data);
+        this.cur.moves = await leagueMoves(L);
+      } catch (e) { await notice(`Couldn't save the pick: ${e.message}`); }
+      this.draft();
+    };
+    const rows = [];
+    if (onClock) rows.push(line(`Round ${onClock.round}, pick ${onClock.pick}: ${mine ? 'you are on the clock' : `${who(onClock.team)} is on the clock`}`, ''));
+    else rows.push(line('Every pick is in.', owner ? 'Finish the Draft on the league page' : 'The owner finishes the draft'));
+    if (owner && onClock && !mine) rows.push(line('Away? Let the CPU make this pick', 'PICK FOR THEM', async () => {
+      if (await confirmBox(`Let the CPU pick for ${who(onClock.team)}?`, { yes: 'Pick for Them' })) save((m) => m.skip.push(dr.at)); else this.draft();
+    }));
+    const last = dr.picks.slice(Math.max(0, dr.at - 5), dr.at).reverse();
+    rows.push(...last.map((p) => line(`R${p.round} #${p.pick} ${who(p.team)}`, `${p.player.pos} ${p.player.name}`)));
+    if (myTeam != null) {
+      const short = Object.entries(needs(d.teams[myTeam])).filter(([, n]) => n > 0).map(([pos]) => pos);
+      const yours = dr.picks.filter((p) => p.team === myTeam && p.player).map((p) => `${p.player.pos} ${p.player.name}`);
+      rows.push(line(`Your picks: ${yours.join(', ') || 'none yet'}`, short.length ? `NEEDS ${short.join(' ')}` : ''));
+      // shortcut: scouting ranges only, no scouting points online; add a shared scout list if friends ask.
+      const board = dr.cls.map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.sort - a.v.sort).slice(0, 60);
+      rows.push(...board.map(({ p, v }) => line(`${p.pos}  ${p.first} ${p.last}  ·  age ${p.age}`, `OVR ${v.ovr}`, mine ? async () => {
+        if (await confirmBox(`Draft ${p.pos} ${p.first} ${p.last}?`, { yes: 'Draft Him' })) save((m) => { m.picks[dr.at] = p.id; }); else this.draft();
+      } : null)));
+    }
+    this.page('The Draft', rows, mine ? '<b class="btn A">A</b> DRAFT' : 'New picks show up by themselves');
+    this.S.nav.set(rows.filter((r) => r.activate), { columns: 1, index: focus, onBack: () => { this.unwatch(); this.back(); } });
+    if (!onClock) return;
+    // The database only pushes new league files and results, so picks are asked for.
+    const page = this.S.root.firstChild;
+    this.poll = setInterval(async () => {
+      if (!page.isConnected) { clearInterval(this.poll); return; }
+      try {
+        const [fresh, v] = await Promise.all([leagueMoves(L), listLeagues()]);
+        if (!page.isConnected || document.querySelector('.dlg')) return;
+        if (v.find((x) => x.id === L.id)?.version !== d.version) { this.unwatch(); this.back(); return; }
+        if (JSON.stringify(fresh) !== JSON.stringify(this.cur.moves)) { this.cur.moves = fresh; this.draft(this.S.nav.index); }
+      } catch { /* offline for a moment: ask again */ }
+    }, 6000);
   }
 
   /** Every game this week / round with scores, friend games marked. */
@@ -333,20 +409,28 @@ export class OnlineLeagueUI {
     // The friends who run teams right now (joins and leaves since last week).
     f.online.humans = members.filter((m) => m.status === 'joined' && m.team != null).map((m) => m.team);
     const st = weekStatus(f, results);
-    let sim = false;
-    if (st.waiting.length) {
+    let sim = false, autoDraft = false, skips = [];
+    const drafting = inDraft(f);
+    if (inDraft(f)) {
+      this.cur = { ...this.cur, d, members, moves };
+      skips = this.skips();
+      const look = unpack(JSON.parse(JSON.stringify(pack(d.teams, f, d.info, d.name || L.name)))); // a copy: just to see who is up
+      const onClock = runDraft(look.franchise, look.teams, movesByTeam(moves, members), skips);
+      autoDraft = !!onClock;
+      if (!await confirmBox(onClock ? `${d.teams[onClock.team].abbr} is still on the clock. Let the CPU make every pick left, for them and anyone else, and start next season?` : 'Finish the draft and start next season?', { yes: 'Finish the Draft' })) { this.back(); return; }
+    } else if (st.waiting.length) {
       const names = st.waiting.map((x) => `${d.teams[x.g.away].abbr} at ${d.teams[x.g.home].abbr}`).join(', ');
       sim = await confirmBox(`${st.waiting.length} friend game${st.waiting.length > 1 ? 's haven\'t' : ' hasn\'t'} been played yet (${names}). Sim ${st.waiting.length > 1 ? 'them' : 'it'} and advance anyway?`, { yes: 'Sim and Advance', no: 'Wait' });
       if (!sim) { this.back(); return; }
     } else if (!await confirmBox(`Advance ${L.name} past ${weekLabel(f)}? Every other game is simmed.`, { yes: 'Advance' })) { this.back(); return; }
-    this.busy('Simming the week…');
+    this.busy(drafting ? 'Finishing the draft…' : 'Simming the week…');
     const keys = Object.keys(results);
-    const out = advanceOnline(f, d.teams, results, { simFriendGames: sim, moves: movesByTeam(moves, members) });
+    const out = advanceOnline(f, d.teams, results, { simFriendGames: sim, moves: movesByTeam(moves, members), skips, autoDraft });
     if (!out.ok) { await notice("Some friend games still haven't been played."); this.back(); return; }
     try {
       const v = await uploadLeague(L, pack(d.teams, f, d.info, d.name || L.name), { status: weekLabel(f), expect: d.version });
       await clearLeagueResults(L, keys).catch(() => {});
-      await notice(`${L.name} is on to ${weekLabel(f)} (${out.played} friend game${out.played === 1 ? '' : 's'} from results, ${out.simmed} simmed).`, { title: 'Week advanced' });
+      await notice(`${L.name} is on to ${weekLabel(f)} ${inDraft(f) ? ': the draft is open. Everyone picks from the league page.' : drafting ? '.' : ` (${out.played} friend game${out.played === 1 ? '' : 's'} from results, ${out.simmed} simmed).`}`, { title: drafting ? 'Draft finished' : 'Week advanced' });
       this.open({ ...L, version: v, status: weekLabel(f) });
     } catch (e) { await this.fail(e, () => this.back()); }
   }
@@ -373,7 +457,7 @@ export function movesByTeam(moves, members) {
   for (const m of moves || []) {
     if (!teamOf.has(m.user_id)) continue;
     const o = (out[teamOf.get(m.user_id)] ||= {});
-    if (m.kind === 'depth') o.depth = m.data?.depth; else if (m.kind === 'office') o.office = m.data;
+    if (m.kind === 'depth') o.depth = m.data?.depth; else if (m.kind === 'office') o.office = m.data; else if (m.kind === 'draft') o.draft = m.data;
   }
   return out;
 }

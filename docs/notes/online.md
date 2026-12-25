@@ -76,11 +76,15 @@ mates may challenge each other. Friend games: Play <name> → `OnlineGameFlow.ch
 spelled out in `setup.p` plus `setup.opts` (unavailable, conditions, noTies, neutral, gameDay) and `setup.league` { id, key, name };
 main.js passes `opts` to `startGame` and `postOnlineLeagueResult` posts `resultFrom(matchToResult(match), injuries)` at game over
 (both sides post; the first counts). League files carry their own league info: `withInfo` keeps the player's own LEAGUE untouched.
-Dev hooks: `__g27.onlineLeagues`, `__g27.online` (the backend module). Not yet: members' own front office, playing CPU games yourself.
+Dev hooks: `__g27.onlineLeagues`, `__g27.online` (the backend module). Not yet: members' trades, playing CPU games yourself.
 
 Dec 24 additions: **Front Office** for every member (`office()` in ui/onlineLeague.js; a league move of kind 'office' = `{ stamp, year, list, keep }`): sign / release / extend moves are
 checked by `officeMove` (franchise/onlineLeague.js, the normal rules) on a copy when made and again when the owner advances, worst record first; `weekStamp` keeps last week's list from running
 again; `f.online.keep` = who to re-sign first. The CPU no longer trades or swaps men on friends' teams (`friendRuns`, manager.js); it still fills empty spots, free agency and the draft.
+Dec 25: **friends draft their own picks** (no database change). The owner's advance stops the offseason at the draft (`inDraft`); members save picks as a league move of kind
+'draft' = `{ year, picks: { [pick index]: id }, skip: [] }` (only the owner's `skip` counts = picks given to the CPU). Every computer replays the board from the same file and moves
+(`runDraft`, deterministic); `f.online.drafters` = who drafts, fixed at draft start. `league_moves` has no Realtime, so the draft page polls every 6 s. Finish the Draft = `autoDraft`.
+The mock backend reloads on `storage`, so two tabs are two players.
 **supabase/security.sql** (the user runs it once): `post_league_result` compares both computers' scores (posted / confirmed / disputed), recovery codes reset a lost password (`newRecoveryCode`,
 `resetPassword`); without it the game falls back to the old way. Community Files: Preview (`previewRows`) shows what's inside a file first.
 

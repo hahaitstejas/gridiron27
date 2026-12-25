@@ -391,6 +391,7 @@ function mockBackend() {
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
   const db = load() || { users: [], saves: {}, files: [], likes: [], reports: [], session: null, nextId: 1 };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* full: memory only */ } };
+  globalThis.addEventListener?.('storage', (e) => { if (e.key === KEY) Object.assign(db, load()); }); // two players in two tabs
   const pub = (u) => (u ? { id: u.id, username: u.username } : null);
   const fail = (m) => { throw new Error(m); };
   return {

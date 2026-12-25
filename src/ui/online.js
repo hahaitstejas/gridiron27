@@ -119,8 +119,9 @@ export class OnlineUI {
 
   get screens() { return this.ctx.screens; }
 
-  tile(label, sub, icon, fn) {
-    const t = el('div.rx-tile', {}, el('div.rx-title', { text: label }), el('div.rx-sub', { text: sub }), el('div.rx-ico', { html: ICONS[icon] || '' }));
+  tile(label, sub, icon, fn, testing = false) {
+    const t = el('div.rx-tile', {}, el('div.rx-title', { text: label }), el('div.rx-sub', { text: sub }), el('div.rx-ico', { html: ICONS[icon] || '' }),
+      testing && el('div.testing-tag', { text: 'Still in testing' }));
     t.activate = fn;
     return t;
   }
@@ -142,8 +143,8 @@ export class OnlineUI {
       COMMUNITY && this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
-      this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends()))),
-      this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.()))),
+      this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends())), true),
+      this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.())), true),
       this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
     ].filter(Boolean);
     S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),

@@ -388,7 +388,7 @@ export class Screens {
       { label: 'Online', icon: 'globe', crumbs: ['Leaderboards', 'Friends', 'Cloud Saves'],
         blurb: info.user ? `Signed in as ${info.user}. Play friends, run an online league, and keep your saves on any computer.`
           : 'Play friends and keep your saves and franchises on any computer. An account is optional.',
-        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends]] : []), ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
+        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends, true]] : []), ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },
@@ -406,8 +406,9 @@ export class Screens {
       cur = i;
       const m = MODES[i];
       rail.forEach((it, j) => it.classList.toggle('on', j === i));
-      cards = m.cards.filter((c) => c[2]).map(([label, icon, act]) => {
-        const c = el('div.mm2-card', {}, el('div.mm2-art', { html: ICONS[icon] || '' }), el('div.mm2-lbl', { text: label }));
+      cards = m.cards.filter((c) => c[2]).map(([label, icon, act, testing]) => {
+        const c = el('div.mm2-card', {}, el('div.mm2-art', { html: ICONS[icon] || '' }), el('div.mm2-lbl', { text: label }),
+          testing && el('div.testing-tag', { text: 'Still in testing' }));
         c.activate = act;
         return c;
       });

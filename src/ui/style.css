@@ -1247,7 +1247,7 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 .mm2-title { font: 700 76px/1.05 var(--fo); letter-spacing: 3px; text-transform: uppercase; margin: 8px 0 6px; }
 .mm2-blurb { font: 400 18px/1.35 var(--fb); color: rgba(255,255,255,0.85); max-width: 620px; margin-bottom: 26px; }
 .mm2-cards { display: flex; gap: 14px; }
-.mm2-card { position: relative; width: 290px; height: 170px; border-radius: 14px; overflow: hidden; cursor: pointer;
+.mm2-card { position: relative; flex: 0 1 290px; min-width: 0; height: 170px; border-radius: 14px; overflow: hidden; cursor: pointer;
   background: radial-gradient(ellipse at 70% 30%, rgba(255,255,255,0.14), rgba(255,255,255,0) 60%), linear-gradient(160deg, #2a2a2e, #0e0e10) !important;
   border: 3px solid transparent !important; transition: transform 0.15s; }
 .mm2-art { position: absolute; inset: 0 0 40px 0; display: flex; align-items: center; justify-content: center; }

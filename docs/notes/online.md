@@ -3,7 +3,7 @@
 Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
 
 ### Online (UPDATE 6.0, `src/online/`, `ui/online.js`; UI side only: the sim never sees it)
-"Still in testing" box (Dec 25, `.testing-tag`): untested modes carry it (main-menu Friends card, Online hub Friends and Leagues tiles). Remove when real players have tried them.
+"Still in testing" box (Dec 25, `.testing-tag`): untested modes carry it (main-menu Friends and Leagues cards, Online hub Friends and Leagues tiles). Remove when real players have tried them.
 Supabase (`supabase/schema.sql` + `supabase/README.md` = the one-time project setup, done Dec 2026: project `clnugyyjwlbkccgesnsx`; `src/online/config.js` holds the project URL
 and the public anon key, overridable by `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; empty = online off, the Online screens say
 so). `online/backend.js` is one interface with two implementations: Supabase (`@supabase/supabase-js`, imported lazily only when

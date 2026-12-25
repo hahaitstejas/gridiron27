@@ -361,6 +361,7 @@ function toMenu() {
     onAccount: () => onlineUI.account(),
     onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
     onFriends: () => onlineUI.friends(0, toMenu),
+    onLeagues: () => (currentUser() ? onlineLeagues.list() : onlineUI.account(() => onlineLeagues.list())),
     onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
     user: currentUser()?.username,

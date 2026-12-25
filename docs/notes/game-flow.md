@@ -175,8 +175,14 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   Speed: the book is sorted once per side (`bookTabs`), the list's DOM is built once per tab and stays in the page, `measure()` reads the layout once per
   call / tab, and playart.js keeps 120 diagrams. It sits on whichever scorebug is up (`--bug`) and under the quick-start card. RT flips, View = timeout.
   Pressure view (defense, H2): hold RT on the defensive call screen (RT is free there; LT + RT stays the timeout) and every card redraws via `defenseArt(play, w, h, true, true)` (own cache key) with rushers / blitzers bold red, zone drops and man shells faded, plus a text line from `data/pressure.js` `pressureOf(play)` -> `{ rushers, blitzers, gaps, label }` ("5-MAN PRESSURE · LB BLITZ A GAP", "4-MAN RUSH · COVER 3"; tests/pressure.test.js); release = the normal diagram.
+- Names (Dec 24, the owner: keep the plays, use our own names): every built-in formation and play is named from its own
+  data (formation = family + who stands where; offense = concept + where it goes; defense = pressure + coverage). Ids are
+  `formation-slug__play-slug` with '-', so none equals an old '_' id. Old ids live only as hashes in
+  `playbooks/aliases.json`; `playId` / `formationId` (data/playbook.js) resolve them for saves, packs and share codes.
+  Never pick plays by name in code or tests (only Sneak / Reverse / Boot and the defense's Blitz / Cover N words are read).
+  The `name__name` ids in the history below are the old ones.
 - Playbook (Dec 16 2026, the owner: "starting from scratch"): ~8,700 offense plays in 420 formations read from public play
-  pictures, with the pictures' own play / formation names (ids `slug(formation)__slug(play)`, e.g. `gun_doubles__mesh`). The reader /
+  pictures (ids `slug(formation)__slug(play)`). The reader /
   converter and the pictures stay OUT of the repo (scratchpad only); only the generated offense.json / formations.json / routes.json
   (15k drawn routes as `{ pts, end, kind }`, used as `name_r` / `name_l`, merged into ROUTES by routes.js) are committed. Art colors:
   red line on a run = the carrier (RPO: red = the pass read), light blue = pre-snap motion (`play.motion.to` = where he stops), white

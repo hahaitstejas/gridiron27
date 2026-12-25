@@ -377,3 +377,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: website redone from the owner's picks: one screen, night stadium from the goal line, name, Play button, nothing else. Ten screen sizes, build and game load checked.
 - Dec 24: removed the two art source zips (they carried real logos), credit fixed to blakeallen25, the end-of-season all-conference game is the All-Star Game (old saves load). Vitest 403 pass.
 - Dec 25: guided tour of the home menu for first-time players (skippable, replay from Settings). Screenshots, gates.
+- Dec 24: every built-in play and formation renamed from its own data; old ids resolve by hash (saves, packs, share codes, online). Gates run.

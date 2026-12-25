@@ -521,6 +521,9 @@ export class GameRenderer {
 
   /** Graphics quality: 'high' (post + bloom), 'medium' (post, no bloom), 'low' (no post, lower pixel ratio cap). */
   setQuality(q) {
+    const set = `${q} ${this.autoSpeed}`; // a camera change calls this too: keep what was already turned down
+    if (set === this._applied) return;
+    this._applied = set;
     this.quality = q;
     this.setLite(q === 'low');
     // Sharper shadows on high: a 4096 map over the same area (the PCF blur radius is in texels, so it halves in yards too).
@@ -530,7 +533,8 @@ export class GameRenderer {
     if (this.lens) this.lens.enabled = this._lensK > 0 && q !== 'low';
     this.shed = 0; this.noPost = false; this.setSamples(4); // quality ladder (adapt) starts over
     for (const fx of [this.spray, this.breath, this.pyro]) fx.points.visible = q !== 'low'; // AJ3: particle effects off on low
-    if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
+    const pr = q === 'low' ? Math.min(1, this.pixelRatio) : this.maxPixelRatio; // and every pixel back
+    if (pr !== this.pixelRatio) { this.pixelRatio = pr; this.renderer.setPixelRatio(pr); this.resize(); }
   }
 
   /** Weak graphics (Chromebooks): no shadow pass (the contact blobs stay), lighter bodies, half the crowd. */
@@ -604,54 +608,42 @@ export class GameRenderer {
 
   setTeams(home, away, opts) { this.stadium.setTeams(home, away, opts); }
 
-  /** Lower the pixel ratio if frames run long (keeps 60fps on integrated GPUs). */
-  adapt(frameMs) {
+  /** Every animation frame, drawn or not: the screen's own frame time, so a 30 Hz screen or a power limit isn't taken for slowness. */
+  tick(now) {
+    const gaps = this.gaps ||= [];
+    if (this._tick !== undefined) gaps.push(now - this._tick);
+    this._tick = now;
+    if (gaps.length < 60) return;
+    this.refresh = Math.min(this.refresh ?? Infinity, gaps.sort((x, y) => x - y)[6]); // the best it has managed
+    gaps.length = 0;
+  }
+
+  /** Turn one thing down while the game runs under 55 fps (Settings > Keep 60 FPS), until it holds. */
+  adapt(frameMs, live = false) {
+    if (this.autoSpeed === false) return;
     const ft = this.frameTimes;
     ft.push(frameMs);
-    if (ft.length < 90) return;
+    if (ft.length < 90 || live) return; // never change the picture in the middle of a play
     // The mean without the longest tenth: one long frame between plays (the play-call screen being built, a texture upload)
-    // used to cost a resolution step, but the median hid a game stuck at 40 fps (more than half its frames still take one
-    // screen refresh, 16.7 ms), so nothing was ever shed. Frames are capped at 60 fps, so "fast" = at the cap.
+    // mustn't cost a step, and a median hid a game stuck at 40 fps (most of its frames still take one refresh, 16.7 ms).
     const most = [...ft].sort((a, b) => a - b).slice(0, Math.ceil(ft.length * 0.9));
     const avg = most.reduce((a, b) => a + b, 0) / most.length;
     ft.length = 0;
-    // Every change reallocates the HDR / bloom targets (a visible hitch), so never step back up to a ratio that was
-    // already too slow this session (it used to bounce between two ratios every 1.5 s), and wait a while before trying.
-    const now = performance.now();
-    // Quality ladder (perf, Dec 2026): when frames still run long, shed what costs most for what it shows, one step per
-    // check, never back up in a session: the 4096 shadow map, then the pixel ratio steps (below), then bloom, then MSAA.
-    if (avg > 18.5) { // PI7: far too slow (~30 fps) = two steps a check, so a slow machine settles in seconds, not half a minute
-      for (let n = avg > 26 ? 2 : 1; n > 0; n--) {
-        if (this.shedStep(now)) continue;
-        if (this.pixelRatio <= 1) break;
-        this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
-        this.pixelRatio = Math.max(1, this.pixelRatio - 0.25);
-        this.renderer.setPixelRatio(this.pixelRatio);
-        this.resize();
-        this._adaptAt = now;
-      }
-    } else if (avg < 17.4 && this.pixelRatio < this.maxPixelRatio && this.quality !== 'low'
-      && this.pixelRatio + 0.25 < (this.tooSlow ?? Infinity) && now - (this._adaptAt || 0) > 20000) {
-      this._adaptAt = now;
-      this.pixelRatio = Math.min(this.maxPixelRatio, this.pixelRatio + 0.25);
-      this.renderer.setPixelRatio(this.pixelRatio);
-      this.resize();
-    }
+    // One step a check, and never back up: going to and fro is worse than either picture.
+    if (avg > Math.max(1000 / 55, (this.refresh ?? 0) * 1.1)) this.shedStep(performance.now());
   }
 
-  /** One quality-ladder step; true when it changed something. Sharpness goes last: names and numbers stay readable. */
+  /** One step down, least visible first and sharpness (names and numbers) last; false when there is nothing left. */
   shedStep(now) {
     const k = this.key.shadow, m = this.msaa;
-    const did = () => { this._adaptAt = now; return true; };
-    if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; return did(); }
-    if (this.quality === 'low') return this.pixelRatio > 0.75 && this.dropPixels(now); // no post chain to shed on low
-    if (this.bloom?.enabled) { this.bloom.enabled = false; return did(); }
-    if (m && m.samples > 2) { this.setSamples(2); return did(); }
-    // Still slow (Dec 14 2026, the owner at ~30 fps): no MSAA, then fewer pixels, no post chain at all, under 1x.
-    if (m && m.samples > 0) { this.setSamples(0); return did(); }
-    if (this.pixelRatio > 1) return false; // the pixel ratio goes next (adapt)
-    if (!this.noPost && this.composer) { this.noPost = true; return did(); }
-    if (!this.lite) { this.setLite(true); return did(); }
+    if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; return true; }
+    if (this.quality !== 'low') { // low has no post chain to shed
+      if (this.bloom?.enabled) { this.bloom.enabled = false; return true; }
+      if (m && m.samples > 2) { this.setSamples(2); return true; }
+      if (m && m.samples > 0) { this.setSamples(0); return true; }
+      if (!this.noPost && this.composer) { this.noPost = true; return true; }
+      if (!this.lite) { this.setLite(true); return true; }
+    }
     return this.pixelRatio > 0.75 && this.dropPixels(now);
   }
 
@@ -660,12 +652,10 @@ export class GameRenderer {
     this.msaa.samples = n; this.msaa.dispose(); // rebuilt at the next draw
   }
 
-  dropPixels(now) {
-    this.tooSlow = Math.min(this.tooSlow ?? Infinity, this.pixelRatio);
-    this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.125);
+  dropPixels() {
+    this.pixelRatio = Math.max(0.75, this.pixelRatio - (this.pixelRatio > 1 ? 0.25 : 0.125));
     this.renderer.setPixelRatio(this.pixelRatio);
     this.resize();
-    this._adaptAt = now;
     return true;
   }
 

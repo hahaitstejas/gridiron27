@@ -38,9 +38,11 @@ The snow tile is soft drifts + grain (no dots).
   buffers, an empty draw range except inside the shadow pass via `onBeforeShadow`; three.js tests layers against the MAIN camera in the
   shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.
 - Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.
-- Quality ladder (`GameRenderer.adapt` / `shedStep`): while the mean frame (longest tenth left out) is over 18.5 ms, one step per check, never back up in a
-  session: 4096 -> 2048 shadow map, bloom off, MSAA 4 -> 2 -> 0, and only then the pixel-ratio steps, no post chain, lighter bodies,
-  under 1x (Dec 25: sharpness goes last, so names and numbers stay readable).
+- Quality ladder (`GameRenderer.adapt` / `shedStep`, Settings > Keep 60 FPS = `prefs.autoSpeed`, default on): under 55 fps (mean frame,
+  longest tenth left out) it turns one thing down per 90 frames, between plays only and never back up: 4096 -> 2048 shadow map, bloom off,
+  MSAA 4 -> 2 -> 0, no post chain, lite (half crowd, no shadows, lighter bodies), then pixels (1.25, 1, down to 0.75), so names and numbers
+  go last. `tick()` learns the screen's own frame time from every animation frame, so a 30 Hz screen or power limit drops nothing.
+  `setQuality` (a changed setting) puts everything back.
   Measured on the owner's M3 Air (Chrome, 1710x1073 at 1.5, High, night, pinned camera at the line): 26 fps with MSAA on every
   composer buffer, 39 with it on the scene only; 42 at MSAA 2, 50 at 0, bloom ~4 fps, shadow map ~2, half crowd ~1.
   Sideline figures (refs past the 7 officials) standing still are re-posed every 3rd frame (players.js `_refAt`), arms skip the floor fix

@@ -1230,7 +1230,7 @@ export class Hud {
     const base = this.postLines && now < this.postLines.until ? this.postLines.lines : [];
     const post = base.length || this._strips.length ? [...base, ...this._strips] : null;
     const ps = bugStrips(m, session.state, post);
-    const key = [ps.key, stat?.label, m.score, m.quarter, Math.ceil(m.clock), Math.ceil(m.playClock), m.down, Math.round(m.toGo), Math.round(m.yardLine), m.timeouts, m.possession, m.phase, m.over, m.kicker, flag, recs, blink, take?.text, note?.text, this.pkg?.id].join('|');
+    const key = [ps.key, stat?.label, m.score, m.quarter, Math.ceil(m.clock), Math.ceil(m.playClock), m.down, Math.round(m.toGo), Math.round(m.yardLine), m.timeouts, m.possession, m.phase, m.over, m.kicker, flag, recs, blink, take?.text, note?.text, this.pkg?.id, this.holiday].join('|');
     if (key === this._bugKey) return;
     this._bugKey = key;
     // Full-width bar: brand | away logo | (rec) AWY • 0 × 0 HOM (rec) | home logo | quarter, clock, play clock | down & distance.
@@ -1247,10 +1247,13 @@ export class Hud {
     const ord = (q) => (q > 4 ? 'OT' : `${q}<sup>${['', 'st', 'nd', 'rd', 'th'][q]}</sup>`);
     const dd = m.over ? 'FINAL' : m.phase === 'scrimmage' ? downText(m).toUpperCase().replace(/(\d)(ST|ND|RD|TH)/, '$1<sup>$2</sup>') : downText(m).toUpperCase();
     const pc = m.over || m.phase !== 'scrimmage' ? '' : `<span class="sb3-pc${m.playClock <= 10 ? ' low' : ''}">:${String(Math.ceil(m.playClock)).padStart(2, '0')}</span>`;
-    const pk = this.pkg;
+    // Holidays keep the plain bar; the only dress-up is a hat on each logo or a few leaves (style.css).
+    bug.classList.toggle('hol-christmas', this.holiday === 'christmas');
+    bug.classList.toggle('hol-thanksgiving', this.holiday === 'thanksgiving');
+    const pk = this.holiday || this.pkg?.id === 'holiday' ? null : this.pkg;
     // Prime-time slots get their own layout (the user's reference pictures; our own badges): boxed (Sunday night and the
     // big games), a slim slanted bar (Monday night), a centered box with a shield (Thursday night, openers, international).
-    const lay = pk && !take ? ({ sun: 'box', night: 'box', title: 'box', holiday: 'box', mon: 'slim', thu: 'shield', open: 'shield', intl: 'shield' })[pk.id] : null;
+    const lay = pk && !take ? ({ sun: 'box', night: 'box', title: 'box', mon: 'slim', thu: 'shield', open: 'shield', intl: 'shield' })[pk.id] : null;
     if (lay) {
       bug.innerHTML = primeBug(lay, pk, { m, recs, flag, stat, note, blink, hasBall, logo: (i) => this.logoFor(m.teams[i]), strips: ps });
       bug.classList.add('pkg-bug');

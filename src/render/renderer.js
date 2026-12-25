@@ -209,7 +209,7 @@ export class GameRenderer {
     if (this.envs.night) { this.players.setEnvMap(this.envs.night); return; }
     try {
       const P = this.players;
-      const hide = [...Object.values(P.parts), P.contact, P.ring, P.ring2, P.pulse, P.landMark, this.precip?.rain, this.precip?.snow, this.precip?.leaves].filter((o) => o && 'visible' in o);
+      const hide = [...Object.values(P.parts), P.contact, P.ring, P.ring2, P.pulse, P.landMark, this.precip?.rain, this.precip?.snow].filter((o) => o && 'visible' in o);
       const was = hide.map((o) => o.visible);
       hide.forEach((o) => { o.visible = false; });
       const pm = new THREE.PMREMGenerator(this.renderer);
@@ -329,7 +329,7 @@ export class GameRenderer {
     const [el, rad, sInt] = look.shadow || [0.72, 2, 1];
     this.lightRig.el = el; this.key.shadow.radius = rad; this.key.shadow.intensity = sInt * (wet ? 0.7 : 1);
     this.renderer.toneMappingExposure = look.exposure * EXPOSURE_K;
-    this.precip.set(c.type, c.wind, c.holiday || null);
+    this.precip.set(c.type, c.wind);
     this.breath.set(c);
     this.pyro.clear(); this.pyro.setWind(c.wind);
     this.stadium.setWind?.(c.wind?.x || 0, c.wind?.z || 0);
@@ -575,9 +575,9 @@ export class GameRenderer {
     u.uAsp.value = this.container.clientWidth / Math.max(1, this.container.clientHeight);
   }
 
-  /** S8: the grade follows the broadcast package: prime time a touch cooler and contrastier, holidays warmer. */
+  /** S8: the grade follows the broadcast package: prime time a touch cooler and contrastier. */
   setPackage(id) {
-    const T = { night: [0.985, 1, 1.025, 1.05], thu: [0.98, 0.995, 1.03, 1.06], sun: [0.985, 1, 1.025, 1.05], mon: [1, 0.995, 1.015, 1.05], title: [1.02, 1.005, 0.98, 1.05], holiday: [1.02, 1, 0.97, 1.0], intl: [0.99, 1.005, 1.01, 1.03] }[id] || [1, 1, 1, 1];
+    const T = { night: [0.985, 1, 1.025, 1.05], thu: [0.98, 0.995, 1.03, 1.06], sun: [0.985, 1, 1.025, 1.05], mon: [1, 0.995, 1.015, 1.05], title: [1.02, 1.005, 0.98, 1.05], intl: [0.99, 1.005, 1.01, 1.03] }[id] || [1, 1, 1, 1];
     this.grade.uniforms.uTint.value.set(T[0], T[1], T[2]);
     this.grade.uniforms.uCon.value = 1.1 * T[3];
   }

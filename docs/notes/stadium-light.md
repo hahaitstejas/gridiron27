@@ -53,7 +53,7 @@ The snow tile is soft drifts + grain (no dots).
 Conditions `{ type: 'clear'|'rain'|'snow', wind: {x, z} yd/s (world frame), time: 'day'|'dusk'|'night' }` from
 `makeConditions(rng, weather, time, late)` (Play Now: Weather / Time of day / Game day options; Game day (UPDATE 5.3, `GAME_DAYS` in
 screens.js: Sunday, Sunday / Monday / Thursday Night, Saturday, Season Opener, Thanksgiving, Christmas, International) sets the
-broadcast package via `opts.gameDay.slot`, the holiday effects and, with Time of day on Random, that day's usual kickoff time; franchise: `gameConditions(f, g)`,
+broadcast package via `opts.gameDay.slot`, the holiday scorebug (below) and, with Time of day on Random, that day's usual kickoff time; franchise: `gameConditions(f, g)`,
 snow only late in the season). The session passes them to each `PlaySim` (`cfg.weather`): `WEATHER_MODS` take points off
 ratings in `R()` (rain: catching, carrying, accuracy; snow: footing, kick power), wind accelerates kicked balls in
 flight (`WIND_PUSH`, landing prediction included) and adds drift + scatter to deep passes. `GameRenderer.setConditions()`
@@ -116,3 +116,7 @@ backside cut block, stiff-armed defender falling back, a wider spin.
 fan, 20 reserves a team (from the next game), 512 HDRIs when the page starts on Low. ChromeOS defaults to Low (`DEFAULT_PREFS`). The `adapt`
 ladder also goes lite on a slow machine before dropping under 1x pixels. With no post chain the turf grades itself (`GRADE_GLSL`), so its green matches High. Measured in the cloud (software GL, 1366x768, at the kickoff):
 3.40M -> 1.92M triangles, 120 -> 85 draw calls, ~2.3 MB less download. Never tried on a real Chromebook.
+
+## Holidays (Dec 25)
+Owner: nothing on the field or stadium; only the scorebug. `hud.holiday` (from `conditions.holiday`) puts `hol-christmas` (hat on each logo) or
+`hol-thanksgiving` (leaves on the bar's corners) on `#scorebug` and keeps the plain bar, not a prime-time one. Art is inline SVG at the end of style.css.

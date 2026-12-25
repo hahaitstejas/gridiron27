@@ -457,6 +457,7 @@ function startGame(p, opts = {}) {
   for (const e of session.events.splice(0)) onSessionEvent(e);
   // Broadcast package (scorebug accent + intro badge) by time slot: franchise prime-time windows, holidays, night games.
   hud.pkg = broadcastPackage(opts.gameDay, conditions, !!opts.practice, championship);
+  hud.holiday = opts.practice ? null : conditions?.holiday || null;
   renderer.setPackage?.(hud.pkg?.id);
   // Pregame intro (not in practice, fast CPU games or when turned off in Settings).
   if (prefs.intro !== false && !opts.practice && speed <= 1 && !opts.noIntro) {

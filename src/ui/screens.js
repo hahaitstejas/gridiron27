@@ -89,7 +89,7 @@ export const OPTION_HELP = {
   'weather': 'Rain makes the ball slick, snow slows footing and kicks, wind moves kicks and deep passes.',
   'play result text': 'CAUGHT / BROKEN UP / DROPPED / INTERCEPTED / FUMBLE text over the field. Off (default) = read the play from the players, the officials, the camera and the crowd, like a TV broadcast.',
   'time of day': 'Day, dusk or a night game under the lights.',
-  'game day': 'The day of the game: Sunday, a prime-time night (its own broadcast scorebug), Thanksgiving leaves, Christmas flurries, an international game. With Time of day on Random, the usual kickoff time for that day.',
+  'game day': 'The day of the game: Sunday, a prime-time night (its own broadcast scorebug), Thanksgiving, Christmas, an international game. With Time of day on Random, the usual kickoff time for that day.',
   'gameplay sliders': 'Fine-tune passing, blocking, catching, tackling and more, separately for you and the CPU.',
   'season length': 'Games in each regular season.',
   'teams': 'How many teams enter the bracket.',

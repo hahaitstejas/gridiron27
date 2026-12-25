@@ -380,5 +380,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: every built-in play and formation renamed from its own data; old ids resolve by hash (saves, packs, share codes, online). Gates run.
 - Dec 25: music. Rap in the menus, band hits in games, Menu music and Band music settings, first-time mute choice. Fuzz, bots, browser smoke pass; vitest 404 alone, one slow career test timed out under load and passes alone. TD and takeaway band cues not heard in a live game.
 - Dec 24: built-in New York and Minneapolis teams are now the Spires and Snowcaps (the old names are real teams); abbreviations kept, saved leagues keep their stored names.
+- Dec 25 (bug hunt): a pad press switches to Controller, pause menu switch row, pause on unplug, B keeps Settings changes. Vitest, fuzz, bots, smoke pass. Real pad and Mac not tried.
 - Dec 25: checked site updates against live players (no reload, version check already there); netplay.js now counts toward the version id.
 - Dec 25: 60 fps on the MacBook. MSAA on the scene only (26 -> 39 fps at full High, 1710x1073), the quality ladder sheds sharpness last, depth of field removed. No slowdown from the day's changes was found.
+- Dec 25: live online game test passed (full game, 40 s drop); league test paused, see docs/todo.md.

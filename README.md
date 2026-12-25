@@ -3,7 +3,7 @@
 Gridiron 27 is a free Madden alternative you play in your browser. It's full 3D American football with nothing to
 download or sign up for, and no ads. Play with a controller or a keyboard. All teams, players and leagues are fictional.
 
-## [▶ Play now, free](https://hahaitstejas.itch.io/gridiron-27)
+## [▶ Play now, free](https://gridiron27.pages.dev)
 
 Desktop Chrome, Edge or Safari.
 

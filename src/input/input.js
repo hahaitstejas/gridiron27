@@ -1,5 +1,5 @@
 import { ControllerState } from './actions.js';
-import { readGamepad, findPadPressingA, rumble } from './gamepad.js';
+import { readGamepad, findPadPressingA, padInUse, rumble } from './gamepad.js';
 import { Keyboard } from './keyboard.js';
 
 /**
@@ -16,6 +16,8 @@ export class InputManager {
     this.padId = '';
     this.state = new ControllerState();
     this.onConnect = null;
+    this.onPad = null; // the player just touched the pad (main.js switches hints and keys to it)
+    this.padWas = false;
     window.addEventListener('gamepaddisconnected', (e) => {
       if (e.gamepad.index === this.padIndex) { this.padIndex = -1; this.onDisconnect?.(); }
     });
@@ -23,13 +25,19 @@ export class InputManager {
   get connected() { return this.padIndex >= 0; }
   poll(dt) {
     if (this.padIndex < 0 && this.claiming) {
-      const i = findPadPressingA(this.other());
+      const i = findPadPressingA(this.other(), !!this.keyboard); // player 1: any button; player 2 joins with A
       if (i >= 0) {
         this.padIndex = i;
         this.padId = navigator.getGamepads()[i].id;
         this.swallowA = true; // the connecting press shouldn't also act in-game
         this.onConnect?.(this.padId);
       }
+    }
+    if (this.keyboard) {
+      const pad = this.padIndex >= 0 && navigator.getGamepads()[this.padIndex];
+      const on = !!pad && padInUse(pad);
+      if (on && !this.padWas) this.onPad?.();
+      this.padWas = on;
     }
     const kb = this.keyboard ? this.keyboard.read() : { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, buttons: {} };
     const gp = this.padIndex >= 0 ? readGamepad(this.padIndex) : null;

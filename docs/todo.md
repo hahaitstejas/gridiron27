@@ -33,3 +33,9 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 ## Done recently
 - Nickel / safety blitzers line up near the line (3.5 yds off the ball).
 - Light-blue lines in the play pictures read as pre-snap motion.
+
+## Online test, paused Dec 25 (FPS job came first)
+Passed on the live site with two throwaway accounts (deleted after): a full game with overtime in sync (0-0, random buttons), a 40 s dropped connection that
+reconnected, and the different-versions block. Left: online league (create, join, games, draft, next season), pause / rematch, rejoin after a reload.
+Small finds, not fixed: the challenger keeps "Waiting..." when the other side is on another version (`OnlineGameFlow.join` never tells them); Team Select
+for a challenge still says "Watch: CPU vs CPU" when the controller is in the middle.

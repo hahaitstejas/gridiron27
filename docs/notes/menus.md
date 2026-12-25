@@ -115,3 +115,7 @@ CSS, fonts and assets into `dist-offline/Gridiron27.html` (git-ignored, ~6.3 MB:
 and drops @fontsource's .woff fallbacks, so each font is inlined once as woff2). It never copies `public/` and skips the
 `public/local/` spreadsheet fetches on `file:` (`localLeague.js`): a file opened from disk is its own browser origin, so
 bring a league over with League → Saves & Files → export / import `.g27.json`.
+
+## Controller or keyboard (Dec 25, owner's rule)
+Any pad button or a real stick push connects the pad and switches `prefs.controls` to 'pad' (`input.onPad`). A key never switches back: that is the pause menu's "Switch to Keyboard" row or Settings -> How you play. A pad that disconnects mid-game pauses.
+Leaving Settings with B saves too (Dec 25: B used to drop the change and the owner read it as broken).

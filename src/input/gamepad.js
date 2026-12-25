@@ -35,12 +35,14 @@ export function readGamepad(index) {
   };
 }
 
-/** Index of any connected pad whose A button is down (used for "Press A to connect"); skips `exclude`. */
-export function findPadPressingA(exclude = -1) {
+/** Index of any connected pad whose A button is down (used for "Press A to connect"); skips `exclude`. `any`: any button or a stick push. */
+export function findPadPressingA(exclude = -1, any = false) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  for (const gp of pads) if (gp && gp.connected && gp.index !== exclude && gp.buttons[0] && gp.buttons[0].pressed) return gp.index;
+  for (const gp of pads) if (gp && gp.connected && gp.index !== exclude && (any ? padInUse(gp) : gp.buttons[0]?.pressed)) return gp.index;
   return -1;
 }
+/** Is the player touching this pad? (0.5: a worn stick's drift doesn't count) */
+export const padInUse = (gp) => gp.buttons.some((b) => b.pressed) || [0, 2].some((i) => Math.hypot(gp.axes[i] || 0, gp.axes[i + 1] || 0) > 0.5);
 
 export function rumble(index, strength = 0.5, ms = 120) {
   const gp = navigator.getGamepads?.()[index];

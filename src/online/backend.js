@@ -380,7 +380,8 @@ async function supabaseBackend() {
     async downloadLeague(u, league) {
       const meta = ok(await sb.from('online_leagues').select('version, status').eq('id', league.id).maybeSingle());
       if (!meta) throw new Error('That league was deleted, or you are no longer in it.');
-      const blob = ok(await sb.storage.from('leagues').download(`${league.id}/league.json`));
+      // The version in the address: the storage CDN can't hand back the file from before the last advance.
+      const blob = ok(await sb.storage.from('leagues').download(`${league.id}/league.json`, { cacheNonce: String(meta.version) }));
       return { data: JSON.parse(await blob.text()), version: meta.version, status: meta.status };
     },
     async uploadLeague(u, league, data, { status, expect }) {

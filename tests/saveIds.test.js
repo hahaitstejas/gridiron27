@@ -1,7 +1,7 @@
 // A reloaded franchise must never hand out an id that a free agent or a draft prospect already has.
 import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
-import { generateLeagueRosters, takePlayerId } from '../src/data/generator.js';
+import { generateLeagueRosters, takePlayerId, setNextPlayerId } from '../src/data/generator.js';
 import { serializeLeague, deserializeLeague } from '../src/data/league.js';
 
 describe('player ids after loading a save', () => {
@@ -13,5 +13,22 @@ describe('player ids after loading a save', () => {
     expect(takePlayerId()).toBeGreaterThan(900000);
     expect(L.franchise.freeAgents[1].id).not.toBe(first.id);
     expect(L.teams[0].roster[0].id).toBe(first.id);
+  });
+
+  it('two computers give a shared id the same new one, whatever each made before (online leagues)', () => {
+    const data = JSON.parse(JSON.stringify(serializeLeague(generateLeagueRosters(defaultTeams(), 3))));
+    const a = data.teams[0].roster[0], b = data.teams[1].roster[0];
+    data.franchise = { freeAgents: [{ ...a, first: 'Other', last: 'Man' }], picks: [{ player: { ...a } }] };
+    b.id = a.id;
+    data.teams[1].depth = { QB: [a.id] };
+    const load = () => deserializeLeague(structuredClone(data));
+    const ids = (L) => [L.teams.map((t) => t.roster.map((p) => p.id)), L.franchise.freeAgents[0].id];
+    const one = load();
+    setNextPlayerId(5e6); // this computer also has a bigger league of its own
+    const two = load();
+    expect(ids(two)).toEqual(ids(one));
+    expect(two.teams[1].roster[0].id).not.toBe(a.id);
+    expect(two.teams[1].depth.QB).toEqual([two.teams[1].roster[0].id]); // his chart follows him
+    expect(two.franchise.picks[0].player.id).toBe(a.id); // a copy of the same man keeps his id
   });
 });

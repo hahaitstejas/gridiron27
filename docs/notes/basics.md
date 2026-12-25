@@ -215,6 +215,8 @@ tests/                 Vitest unit tests
 `npm run build:site` (tools/site.mjs) builds `dist-site/`: the page in `site/` with the game under `play/`. Cloudflare Pages
 builds it on every push to main, live at https://gridiron27.pages.dev (build command `npm run build:site`, output `dist-site`). The owner wants his name on it, with itch and GitHub links
 (Dec 24).
+The page is a real game frame (`site/hero.webp`, HUD off, low side camera) behind the name, Play and trailer, a yellow first-down line, then the
+features, all on one laptop screen; he found the plain dark page weaker than the one with game pictures (Dec 24).
 Visits are counted by Cloudflare Web Analytics (no cookies; tools/site.mjs adds the snippet): `/tt`, `/ig`, `/yt` are the bio
 links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
 script or server must be listed there. Text from other players goes through `online/clean.js`.

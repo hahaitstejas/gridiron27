@@ -10,44 +10,59 @@
 @font-face { font-family: Oswald; font-weight: 700; src: url(oswald.woff2) format('woff2'); font-display: swap; }
 :root { color-scheme: dark; --bg: #0c0d12; --label: #fff; --label-2: #b4b8c6; --accent: #ffd24d; --line: #2a2e3c; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; background: var(--bg); color: var(--label-2);
-  font: 1rem/1.4 system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--label-2);
+  font: 1rem/1.4 system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
 h1, h2, .play, .tag { font-family: Oswald, 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.1; }
 a { color: var(--label); }
 a:focus-visible, video:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-header { text-align: center; padding: 8px 20px 0; }
-h1 { margin: 0; color: var(--label); font-size: clamp(3rem, min(9vw, 11vh), 6.5rem); }
+/* the game is the picture: a real frame behind the name, darkened where the words sit; the yellow line under it is the first down marker */
+header { position: relative; isolation: isolate; flex: 1 0 auto; min-height: 390px; max-height: 560px; border-bottom: 5px solid var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 32px;
+  padding: 16px max(env(safe-area-inset-right), calc(50% - 590px)) 16px max(env(safe-area-inset-left), calc(50% - 590px)); }
+header > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; z-index: -2; }
+header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(12 13 18 / .94) 0, rgb(12 13 18 / .84) 44%, rgb(12 13 18 / .15) 62%, rgb(12 13 18 / 0) 100%); }
+.intro { max-width: 34rem; margin-left: 24px; }
+h1 { margin: 0; color: var(--label); font-size: clamp(3rem, min(6.6vw, 14vh), 6.25rem); line-height: 1.1; white-space: nowrap; }
 h1 span { color: var(--accent); }
-.tag { margin: 0 0 12px; font-size: 1.25rem; color: var(--label); }
-.play { display: inline-flex; align-items: center; min-height: 52px; padding: 0 56px; border-radius: 14px; background: var(--accent); color: var(--bg); font-size: 1.6rem; text-decoration: none; }
+.tag { margin: 6px 0 16px; font-size: 1.4rem; color: var(--label); }
+.play { display: inline-flex; align-items: center; min-height: 56px; padding: 0 64px; border-radius: 14px; background: var(--accent); color: var(--bg); font-size: 1.75rem; text-decoration: none; }
 .play:hover { background: var(--label); }
 .play:active { transform: scale(.97); }
 .small { font-size: .875rem; }
-header .small { margin: 10px 0 0; }
-main { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px 48px; max-width: 980px; margin: 10px auto 0; padding: 0 20px; }
-video { display: block; width: auto; height: min(440px, 52vh); min-height: 320px; aspect-ratio: 9 / 16; background: #000; border-radius: 14px; }
-ul { flex: 1 1 420px; max-width: 620px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 28px; }
-li { border-top: 1px solid var(--line); padding: 9px 0; }
+.intro .small { margin: 12px 0 0; color: var(--label); }
+.phone { display: none; }
+@media (hover: none) and (pointer: coarse) { .phone { display: block; margin: 0 0 12px; color: var(--accent); font-weight: 700; } }
+video { display: block; margin-right: 24px; height: min(100%, 480px); max-height: calc(min(560px, 100vh - 270px) - 32px); min-height: 340px; aspect-ratio: 9 / 16; background: #000; border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .6); }
+ul { width: min(1180px, 100%); margin: 0 auto; padding: 14px 24px 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 32px; }
+li { border-top: 1px solid var(--line); padding-top: 8px; }
 h2 { margin: 0 0 2px; color: var(--label); font-size: 1.2rem; }
 h2 small { margin-left: 8px; font: 600 .75rem system-ui, sans-serif; color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 1px 6px; vertical-align: 2px; white-space: nowrap; }
-li p { margin: 0; }
-footer { text-align: center; padding: 8px 20px; max-width: 760px; margin: 0 auto; }
+li p { margin: 0; font-size: .9375rem; }
+footer { text-align: center; padding: 12px 24px max(12px, env(safe-area-inset-bottom)); }
 footer a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+@media (max-width: 760px) {
+  header { flex-direction: column; max-height: none; padding-top: 24px; text-align: center; }
+  header::before { background: rgb(12 13 18 / .84); }
+  .intro { margin: 0; } h1 { white-space: normal; } video { margin: 0; height: 420px; max-height: none; }
+}
 @media (prefers-reduced-motion: reduce) { .play:active { transform: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>GRIDIRON <span>27</span></h1>
-  <p class="tag">Free football game in your browser</p>
-  <a class="play" href="play/">Play Now</a>
-  <p class="small">Nothing to download. Needs a computer with Chrome, Edge or Safari, and a controller or keyboard.</p>
+  <img src="hero.webp" alt="A ball carrier follows two blockers upfield while defenders close in">
+  <div class="intro">
+    <h1>GRIDIRON <span>27</span></h1>
+    <p class="tag">Free football game in your browser</p>
+    <p class="phone">On a phone? Open gridiron27.pages.dev on a computer to play.</p>
+    <a class="play" href="play/">Play Now</a>
+    <p class="small">Nothing to download. Needs a computer with Chrome, Edge or Safari, and a controller or keyboard.</p>
+  </div>
+  <video controls playsinline preload="none" poster="poster.jpg" src="trailer.mp4" aria-label="Trailer"></video>
 </header>
 <main>
-  <video controls playsinline preload="none" poster="poster.jpg" src="trailer.mp4" aria-label="Trailer"></video>
   <ul>
     <li><h2>Franchise</h2><p>Draft, trades, free agents and the salary cap, season after season.</p></li>
-    <li><h2>Your own rosters</h2><p>Edit the league in one spreadsheet, or load files other players share.</p></li>
+    <li><h2>Roster editing</h2><p>Edit the league in one spreadsheet, or load files other players share.</p></li>
     <li><h2>Career</h2><p>Create one player and earn your way up.</p></li>
     <li><h2>Online <small>Still in testing</small></h2><p>Quick Play against a friend, and online franchise. Free account.</p></li>
     <li><h2>Two players</h2><p>Share one computer.</p></li>

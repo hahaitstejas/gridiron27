@@ -128,6 +128,9 @@ export const touchSeen = () => (state.user && state.backend ? state.backend.touc
 export const listChallenges = async () => clean(await needUser().listChallenges(state.user));
 export const sendChallenge = (toId, settings = {}) => needUser().sendChallenge(state.user, toId, settings);
 export const answerChallenge = (c, status) => needUser().answerChallenge(state.user, c, status);
+// Quick match (supabase/quickmatch.sql): a game against whoever else is looking. Null while nobody is; else the game room.
+export const quickMatch = async (v) => clean(await needUser().quickMatch(state.user, v));
+export const quickCancel = () => (state.user && state.backend ? state.backend.quickCancel(state.user).catch(() => {}) : Promise.resolve());
 /** Live: who is online now (Set of user ids) and changes to friendships / challenges. Returns a stop function. */
 export function watchSocial({ onOnline = null, onChange = null } = {}) {
   if (!state.backend || !state.user) return () => {};
@@ -316,6 +319,12 @@ async function supabaseBackend() {
       return r.data;
     },
     async answerChallenge(u, c, status) { ok(await sb.from('challenges').update({ status }).eq('id', c.id)); },
+    async quickMatch(u, v) {
+      const r = await sb.rpc('quick_match', { v });
+      if (missing(r)) throw new Error("Quick match isn't switched on yet. Try again soon.");
+      return ok(r);
+    },
+    async quickCancel() { await sb.rpc('quick_cancel'); },
     watchSocial(u, { onOnline, onChange }) {
       const ch = sb.channel('g27-online', { config: { private: part6, presence: { key: u.id } } });
       // Presence carries what each player is doing: `playing` = { room, vs } while in an online game (spectators join that room).
@@ -541,6 +550,28 @@ function mockBackend() {
       return c;
     },
     async answerChallenge(u, c, status) { const x = (db.challenges || []).find((y) => y.id === c.id); if (x) x.status = status; save(); },
+    async quickMatch(u, v) { // the same rules as supabase/quickmatch.sql
+      const now = Date.now();
+      db.quick = (db.quick || []).filter((q) => now - q.seen < 10000);
+      const mine = db.quick.find((q) => q.id === u.id);
+      if (mine?.match) { db.quick = db.quick.filter((q) => q !== mine); save(); return mine.match; }
+      const them = db.quick.find((q) => q.id !== u.id && !q.match && q.v === v && now - q.seen < 6000);
+      db.quick = db.quick.filter((q) => q.id !== u.id);
+      if (!them) { db.quick.push({ id: u.id, v, seen: now }); save(); return null; }
+      const c = { id: db.nextId++, from_user: u.id, to_user: them.id, status: 'accepted', settings: {}, room: `q${now.toString(36)}`, created_at: new Date().toISOString() };
+      (db.challenges ||= []).push(c);
+      const m = { id: c.id, room: c.room, seed: now % 1e9 };
+      them.match = { ...m, host: false, other: u.username };
+      save();
+      return { ...m, host: true, other: db.users.find((x) => x.id === them.id).username };
+    },
+    async quickCancel(u) {
+      const mine = (db.quick || []).find((q) => q.id === u.id);
+      const c = mine?.match && (db.challenges || []).find((x) => x.id === mine.match.id);
+      if (c) c.status = 'cancelled';
+      db.quick = (db.quick || []).filter((q) => q.id !== u.id);
+      save();
+    },
     watchSocial(u, { onOnline }) { onOnline?.(new Set([u.id])); return () => {}; },
     openRoom(u, room) {
       // Two tabs of the same browser talk through a BroadcastChannel (enough to try an online game locally).

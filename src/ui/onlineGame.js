@@ -6,7 +6,10 @@ import { el } from './nav.js';
 import { notice } from './dialog.js';
 import { serializeLeague } from '../data/league.js';
 import { overall } from '../data/positions.js';
-import { sendChallenge, answerChallenge, openRoom, currentUser, listChallenges, setPlaying } from '../online/backend.js';
+import { generateLeagueRosters } from '../data/generator.js';
+import { defaultTeams } from '../data/teams.js';
+import { RNG } from '../core/rng.js';
+import { sendChallenge, quickMatch, quickCancel, answerChallenge, openRoom, currentUser, listChallenges, setPlaying } from '../online/backend.js';
 import { clean } from '../online/clean.js';
 import { Lockstep, connect } from '../online/netplay.js';
 
@@ -38,6 +41,33 @@ export function teamsFromWire(list) {
 const SIM_ID = typeof __SIM_ID__ === 'undefined' ? 'dev' : __SIM_ID__;
 const OTHER_VERSION = 'The two of you have different versions of the game. Both reload the page (or get the newest download), then try again.';
 
+/**
+ * Quick match: the whole game from the server's seed. Both computers build it themselves from the built-in teams, so
+ * nothing a stranger typed (team or player names, pictures) ever arrives, and both get the same settings.
+ */
+export function quickSetup(seed) {
+  const rng = new RNG(seed);
+  const league = generateLeagueRosters(defaultTeams(), 2027);
+  // Player ids come from a counter that differs between computers: number them the same way on both.
+  let id = 900000;
+  for (const t of league) {
+    const ids = new Map(t.roster.map((p) => [p.id, id++]));
+    for (const p of t.roster) p.id = ids.get(p.id);
+    for (const k of Object.keys(t.depth)) t.depth[k] = t.depth[k].map((x) => ids.get(x));
+  }
+  const h = rng.int(0, league.length - 1), a = (h + rng.int(1, league.length - 1)) % league.length;
+  const home = league[h], away = league[a];
+  return {
+    quick: true, seed, hostTeam: rng.int(0, 1), simId: SIM_ID, teams: [home, away],
+    // Every setting that shapes the game, spelled out: a missing one would come from each player's own preferences.
+    p: { home: 0, away: 1, quarterMinutes: 3, accelClock: 20, difficulty: 'pro', penalties: true, weather: 'random', time: 'random',
+      gameDay: 'auto', stadium: 'home', styles: ['balanced', 'balanced'], coin: 'receive', uniforms: ['home', 'away'], sliders: null },
+  };
+}
+
+export const SEARCH_S = 30;
+const POLL_MS = 2000;
+
 const screen = (screens, title, text, onBack, sub = '') => {
   screens.extraButtons = null;
   screens.frame('mono-screen rx-screen', el('h1', { text: title }), el('div.rx-status', { text }), sub ? el('div.rx-status.og-sub', { text: sub }) : null,
@@ -50,11 +80,32 @@ const screen = (screens, title, text, onBack, sub = '') => {
  * `start` begins the game in main.js with the lockstep link { ls, conn, me, other, challenge }.
  */
 export class OnlineGameFlow {
-  constructor(ctx) { this.ctx = ctx; this.link = null; }
+  constructor(ctx) { this.ctx = ctx; this.link = null; this.quick = false; }
+
+  /** Quick match: look for another player for SEARCH_S seconds, then play them. */
+  async quickMatch() {
+    const S = this.ctx.screens;
+    this.quick = true;
+    let stop = false;
+    const leave = () => { stop = true; quickCancel(); this.ctx.back(); };
+    screen(S, 'Quick Match', 'Looking for another player…', leave, `Up to ${SEARCH_S} seconds. They see only your username.`);
+    const until = Date.now() + SEARCH_S * 1000;
+    let m = null;
+    try {
+      while (!stop && !(m = await quickMatch(SIM_ID)) && Date.now() < until) await new Promise((r) => setTimeout(r, POLL_MS));
+    } catch (e) {
+      if (!stop) { await notice(e.message, { title: 'Quick match' }); this.ctx.back(); }
+      return;
+    }
+    if (stop) { if (m) answerChallenge(m, 'cancelled').catch(() => {}); return; }
+    if (!m) { quickCancel(); await notice('No one found right now, try again later.', { title: 'Quick match' }); this.ctx.back(); return; }
+    this.room(m, quickSetup(m.seed), m.host, m.other);
+  }
 
   /** Friends → Challenge: Team Select, then the invite. Your side on Team Select is your team (default home). */
   challenge(user) {
     const { teams } = this.ctx;
+    this.quick = false;
     this.ctx.playNow(async (p) => {
       const me = p.side === 'away' ? 1 : 0;
       const home = teams[p.home], away = p.home === p.away ? this.ctx.mirrorTeam(teams[p.away]) : teams[p.away];
@@ -69,6 +120,7 @@ export class OnlineGameFlow {
 
   /** Send a ready-made game (an online league's game: ui/onlineLeague.js) to `user` and wait for them in the room. */
   async challengeWith(user, setup, back = () => this.ctx.back()) {
+    this.quick = false;
     setup.simId = SIM_ID;
     screen(this.ctx.screens, 'Online Game', `Sending your challenge to ${user.username}…`, back);
     let c;
@@ -78,6 +130,7 @@ export class OnlineGameFlow {
 
   /** Friends → a challenge for you → Accept and Play. */
   async join(c) {
+    this.quick = false;
     let full = c;
     if (!c.settings?.teams) {
       try { full = (await listChallenges()).find((x) => x.id === c.id) || c; } catch { /* use what we have */ }
@@ -118,6 +171,7 @@ export class OnlineGameFlow {
     };
     const conn = connect(room, {
       host,
+      relay: !!setup.quick,
       onPeer: (count) => { if (!host && count > 0) conn.send({ t: 'ready', v: SIM_ID, n }); },
       onMessage: (m) => {
         if (m.t === 'f' || m.t === 'h' || m.t === 'need') {
@@ -149,6 +203,8 @@ export class OnlineGameFlow {
     link.ls = this.lockstep(link, me);
     // The joiner keeps saying ready until the challenger starts (the first message can beat the challenger into the room).
     if (!host) { conn.send({ t: 'ready', v: SIM_ID, n }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready', v: SIM_ID, n }); }, 1000); }
+    // A stranger who closed the game right after being matched never shows up.
+    if (setup.quick) setTimeout(() => { if (!started && !cancelled) { cancel(); notice('No one found right now, try again later.', { title: 'Quick match' }); } }, 15000);
   }
 
   lockstep(link, me) { return new Lockstep({ me, send: (m) => link.conn.send({ ...m, r: link.round }) }); }
@@ -171,6 +227,7 @@ export class OnlineGameFlow {
 
   /** Watch a friend's online game: join its room, ask the host for the game, then main.js runs it (`ctx.startWatch`). */
   async watch(game, name, back = () => this.ctx.back()) {
+    this.quick = false;
     const S = this.ctx.screens;
     const me = currentUser();
     let room = null, done = false, timer = null;

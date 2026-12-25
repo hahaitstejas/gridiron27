@@ -97,3 +97,8 @@ Dec 25, updating the site while someone plays: nothing reloads them. A match loa
 page) only skips a nicety (face fit, dusk light). Two versions can't start a game: `__SIM_ID__` (vite.config.js `simId`: sim folders + `netplay.js`) is checked on join, ready and watch.
 Dec 25, live two-account run (real server): full games, pause, leave, rematch, 40 s drop, version refusal; a league made, joined, played, simmed a season, drafted by both and into 2028. A reload mid-game
 can't rejoin: the host answers the new page's `ready` (new nonce `n`) with `late` and treats the old one as gone. The browser test drove two Chromium processes against `vite preview` + the real Supabase.
+
+Dec 25: **Quick Match** (Online → Quick Match, `OnlineGameFlow.quickMatch`): polls `quick_match(simId)` every 2 s for 30 s, then "No one found right now, try again later." (the owner: no CPU offer).
+A match is an 'accepted' challenge row made by `supabase/quickmatch.sql` (the owner runs it once; until then the game says it isn't switched on), so part 6's private rooms let both in. Strangers: both computers build the game from the
+server's seed (`quickSetup`: built-in teams, fixed settings, 3 min quarters), so no custom names or pictures cross; `connect({ relay: true })` = never a direct channel; no chat.
+Part 6 is now in `supabase/part6.sql` (run on the server). The mock backend has the same matching for two tabs.

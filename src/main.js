@@ -57,6 +57,7 @@ import { GameRenderer } from './render/renderer.js';
 import { momentScene } from './render/presentation.js';
 import { CLIPS } from './render/celebrations.js';
 import { GameSession } from './game/session.js';
+import { DIFFICULTY, suggestedDifficulty } from './ai/difficulty.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
@@ -196,7 +197,7 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
-  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name) });
+  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name), onQuickMatch: () => onlineFlow.quickMatch() });
 // Online franchise with friends (UPDATE 7.0): Online → Leagues.
 const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
   challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
@@ -360,7 +361,7 @@ function toMenu() {
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
     onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
-    onFriends: () => onlineUI.friends(0, toMenu),
+    onFriends: () => onlineUI.friends(0, toMenu), onQuickMatch: () => onlineUI.quickMatch(),
     onLeagues: () => (currentUser() ? onlineLeagues.list() : onlineUI.account(() => onlineLeagues.list())),
     onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
@@ -417,7 +418,9 @@ function startGame(p, opts = {}) {
   if (roof === 'dome' || (roof === 'retractable' && conditions.type !== 'clear')) conditions = { ...conditions, type: 'clear', wind: { x: 0, z: 0 } };
   session = new GameSession({
     teams: [home, away],
-    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock, difficulty: cfg.difficulty, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
+      // Online games and leaderboard modes stay fixed, so they're the same for everyone.
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -786,6 +789,22 @@ function showFinal() {
         el('div.mm2-bar', { html: '<span><b class="btn B">B</b> BACK</span>' }));
       screens.nav.set([], { onBack: showFinal });
     } : !g && !tg && lastStart && !session.drill ? () => { const [p, o] = lastStart; leaveGame(); startGame(p, o); } : null,
+  });
+  suggestDifficulty();
+}
+
+/** Once, after the first finished Dynamic game: offer the fixed level it settled near. */
+function suggestDifficulty() {
+  if (prefs.dynAsked || session.settings.difficulty !== 'dynamic' || session.humanTeam === null) return;
+  prefs.dynAsked = true; savePrefs(prefs);
+  const key = suggestedDifficulty(prefs.dynLevel), name = DIFFICULTY[key].label;
+  const fr = session.franchiseGame && league.franchise, tn = session.tournamentGame && tournamentUI.t;
+  confirmBox(`We think ${name} fits you. Dynamic keeps adjusting as you play. You can change this any time in Settings.`,
+    { title: 'Your level', yes: `Play ${name}`, no: 'Stay on Dynamic' }).then((yes) => {
+    if (!yes) return;
+    prefs.difficulty = key; savePrefs(prefs);
+    if (fr) fr.settings.difficulty = key;
+    if (tn) tn.difficulty = key;
   });
 }
 
@@ -1284,6 +1303,7 @@ function onSessionEvent(e) {
     if (session?.online && !session.online.watch) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     finalCut = null;
+    if (session.settings.difficulty === 'dynamic' && session.humanTeam !== null && !session.practice) { prefs.dynLevel = session.level; savePrefs(prefs); }
     if (cutsOk() && !session.drill && !session.scenario) {
       const w = session.match.winner;
       finalCut = { t: 0, excite: w === null || w === undefined ? 0.6 : session.humanTeams.includes(w) ? 1 : 0.4 };
@@ -1364,13 +1384,13 @@ let crowdLevel = null; // the stadium crowd this frame (audio): null = no crowd 
 const onlineFlow = new OnlineGameFlow({
   screens, teams, prefs, mirrorTeam,
   playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false, online: true }); },
-  back: () => onlineUI.friends(0, toMenu),
+  back: () => afterOnline(),
   startWatch: (setup, w, name) => startWatch(setup, w, name),
   start: (setup, me, link, rematch = false) => {
     if (rematch && session?.online) { keepLink = true; leaveGame(); keepLink = false; }
     link.onBye = () => {
       if (!session?.online || app === 'over') return;
-      notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
+      notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); afterOnline(); } });
     };
     // An online league game (ui/onlineLeague.js) brings its own game options: injuries, weather, playoff rules.
     const lg = setup.league ? { ...(setup.opts || {}) } : {};
@@ -1388,6 +1408,8 @@ const onlineFlow = new OnlineGameFlow({
     };
   },
 });
+// Where an online game (or a failed try at one) drops you: the Online hub after Quick Match, else Friends.
+const afterOnline = () => (onlineFlow.quick ? onlineUI.hub() : onlineUI.friends(0, toMenu));
 // A play call on the wire: its id (flipped or not), or the whole play for a custom one the other computer doesn't have.
 const wirePlay = (play, side) => {
   const flip = !!play.flipped, id = play.id.replace(/__flip$/, '');
@@ -1448,7 +1470,7 @@ function startWatch(setup, w, name) {
 }
 function watchGame(f, dt) {
   const w = session.watchLink;
-  const leave = () => { w.room.close(); leaveGame(); onlineUI.friends(0, toMenu); };
+  const leave = () => { w.room.close(); leaveGame(); afterOnline(); };
   if (modalOpen()) { modalUpdate(f, dt); return; }
   if (f.pressed.Menu || f.pressed.B) {
     input.consume();
@@ -1490,7 +1512,7 @@ function netGame(f, dt) {
     choose(`Paused. The game is stopped for ${link.other} too.`, [['Resume', 'resume'], ['Leave Game', 'leave']], { title: 'Online game' })
       .then(async (v) => {
         if (v === 'leave' && await confirmBox(`Leave the online game against ${link.other}? It ends for both of you.`, { yes: 'Leave Game', no: 'Keep Playing', danger: true })) {
-          if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); }
+          if (session?.online) { leaveGame(); afterOnline(); }
         }
       });
     return;

@@ -25,7 +25,7 @@ import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
 import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG, bleedForFG } from '../ai/playcaller.js';
-import { difficultyConfig, DIFFICULTY } from '../ai/difficulty.js';
+import { difficultyConfig, tierFor, dynamicLevel } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation, mirrorDefPlay, isScrimmagePlay } from '../data/playbook.js';
 import { traitsOf, goalProgress } from '../data/traits.js';
 
@@ -59,7 +59,9 @@ export class GameSession {
     this.match = new Match({ teams, settings, rng: this.rng, humanTeam });
     this.settings = this.match.settings;
     // Difficulty only applies against the CPU (none in 2-player).
-    this.diff = difficultyConfig(this.settings.difficulty, humanTeam);
+    this.level = this.settings.dynLevel ?? 1; // Dynamic difficulty: 0 Rookie ... 3 Legend
+    this.drivesSeen = 0; this.lastMargin = 0;
+    this.diff = difficultyConfig(this.settings.difficulty, humanTeam, this.level);
     this.energy = newEnergy(); // player fatigue for substitutions (game/fatigue.js)
     // Franchise game day (settings.gameDay = { short: [team], prime }): a team on a short week (Thursday after
     // Sunday) starts a step down and tires faster; prime time makes the home crowd louder (penalties.js crowdNoise).
@@ -67,7 +69,7 @@ export class GameSession {
     for (const t of this.settings.gameDay?.short || []) for (const p of this.teams[t]?.roster || []) this.energy[t].set(p.id, 0.92);
     this.recorder = new ReplayRecorder(); // last play, for instant replay (not in fast/headless mode)
     this.lastReplay = null;
-    this.smart = humanTeam === null ? 0.9 : (DIFFICULTY[this.settings.difficulty] || DIFFICULTY.pro).smart;
+    this.smart = humanTeam === null ? 0.9 : this.tier.smart;
     this.pendingPenalty = null;
     // Injuries this game ({ team, rid, name, pos, type, weeks }); those players sit out the rest of the game.
     // settings.unavailable = [[ids], [ids]] lists players already hurt (franchise).
@@ -177,12 +179,26 @@ export class GameSession {
     this.humanTeams = [...list];
     this.baseHumans = [...list];
     const h = list.length === 1 ? list[0] : null;
-    this.diff = difficultyConfig(this.settings.difficulty, h);
-    this.smart = h === null ? 0.9 : (DIFFICULTY[this.settings.difficulty] || DIFFICULTY.pro).smart;
+    this.diff = difficultyConfig(this.settings.difficulty, h, this.level);
+    this.smart = h === null ? 0.9 : this.tier.smart;
     this.match.humanTeam = h;
     if (this.state === 'presnap' && this.sim?.state === 'presnap') this.rebuildPresnap();
     else if (this.state === 'playcall') this.enterPlaycall();
   }
+  get tier() { return tierFor(this.settings.difficulty, this.level); }
+
+  /** Dynamic difficulty: after each finished drive, ease off or push a little. */
+  adaptDifficulty() {
+    const n = this.match.drives?.length || 0, me = this.humanTeam;
+    if (this.settings.difficulty !== 'dynamic' || me === null || this.practice || n <= this.drivesSeen) return;
+    this.drivesSeen = n;
+    const margin = this.match.score[me] - this.match.score[1 - me];
+    this.level = dynamicLevel(this.level, margin, margin - this.lastMargin);
+    this.lastMargin = margin;
+    this.diff = difficultyConfig('dynamic', me, this.level);
+    this.smart = this.tier.smart;
+  }
+
   /** Gameplay sliders for a team: the user set for human teams, the CPU set otherwise. */
   slidersFor(team) {
     const s = this.settings.sliders;
@@ -265,6 +281,7 @@ export class GameSession {
   }
 
   enterPlaycall() {
+    this.adaptDifficulty();
     this.subs = null; // substitutions at the line last one snap
     this.audibled = false;
     const m = this.match;
@@ -353,7 +370,7 @@ export class GameSession {
     const m = this.match;
     if (m.phase === 'kickoff') return offPlay ? defenseForSpecial(offPlay) || getDefPlay('st_kick_return') : getDefPlay('st_kick_return');
     if (offPlay) { const st = defenseForSpecial(offPlay); if (st) return st; }
-    let blitz = Math.max(0.03, (DIFFICULTY[this.settings.difficulty] || DIFFICULTY.pro).blitz + (this.teams[this.defTeam].coach?.blitz || 0) * 0.08);
+    let blitz = Math.max(0.03, this.tier.blitz + (this.teams[this.defTeam].coach?.blitz || 0) * 0.08);
     // JH3: 3rd & long vs a young quarterback (24 or under): bring more pressure
     const ot = this.teams[this.offTeam], qbId = ot.depth?.QB?.[0];
     if (m.down === 3 && m.toGo >= 7 && (ot.roster.find((p) => p.id === qbId)?.age ?? 30) <= 24) blitz *= 1.4;

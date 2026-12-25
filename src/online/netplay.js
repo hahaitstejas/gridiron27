@@ -161,8 +161,9 @@ export function stateHash(session) {
 /**
  * The connection for one game: the room (relay), upgraded to a WebRTC data channel when one opens. The challenger
  * (`host`) makes the offer. `onMessage(msg)` gets everything from the other side; `send` picks the best path.
+ * `relay` (games against strangers) never opens the direct channel, so neither side sees the other's IP address.
  */
-export function connect(room, { host, onMessage, onPeer }) {
+export function connect(room, { host, onMessage, onPeer, relay = false }) {
   let dc = null, pc = null;
   const viaRoom = (m) => room.send(m);
   const conn = {
@@ -176,7 +177,7 @@ export function connect(room, { host, onMessage, onPeer }) {
     dc.onclose = () => { conn.direct = false; };
     dc.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch { /* bad packet */ } };
   };
-  const rtcOk = typeof RTCPeerConnection !== 'undefined' && !room.local;
+  const rtcOk = !relay && typeof RTCPeerConnection !== 'undefined' && !room.local;
   const startRtc = async () => {
     if (!rtcOk || pc) return;
     try {

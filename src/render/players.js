@@ -1484,7 +1484,7 @@ export class PlayerRenderer {
     const A = this.boneFrames(i, w, (this._ragA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
     (this._bw ||= [])[i] = w;
     const prev = ((this._ragPrev ||= [])[i] ||= { f: -9, x: 0, z: 0, m: Array.from({ length: RAG_BONES }, () => new THREE.Matrix4()), v: Array.from({ length: RAG_BONES }, () => new THREE.Vector3()) }); // the bones as last shown, and how fast they went
-    const fresh = prev.f === this.frameNo - 1 && dt > 0;
+    const fresh = prev.f === this.frameNo - 1; // a held frame (pause, freeze: dt 0) keeps the dolls, or every man down snaps back to his pose
     const save = (S = A) => {
       for (let b = 0; b < RAG_BONES; b++) {
         const e = S[b].elements, o = prev.m[b].elements;

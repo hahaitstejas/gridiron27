@@ -403,5 +403,6 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: flags need a real hit (roughing, late hit), no face mask on trips / dives / shoulder hits, no holding on returners after a takeaway. Gates pass (two parts rerun alone), 16 games.
 - Dec 25: refs on one sideline, chain crew and the bench crowd no longer stand inside each other; blockers lean less so helmets don't merge (0.3 yd: 40% of block frames to 2%).
 - Dec 25: Quick Match added (30 s search, built-in teams, server relay only). Two-tab mock game stayed in sync; SQL run on a local Postgres, not yet on the real server.
+- Dec 25: downed men no longer snap (up to 3 yd) at a pause or freeze frame; walkers to the line bump round each other harder (overlap frames halved). Screen-edge culling checked: nothing missing.
 - Dec 25: menus fit phones and 650 px screens (Game Settings no longer under the hint bar), title and Back work by tap, testing tags off the icons. vitest + smoke.
 - Dec 25: career backup plays every third drive and can win the job with three B games.

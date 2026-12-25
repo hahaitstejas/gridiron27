@@ -112,7 +112,7 @@ export function separate(ds, help, drawn) {
         const o = Math.min(ua && uc ? 0.01 : 0.022, min - d);
         if (ua) { a.x -= nx * o; a.z -= nz * o; } if (uc) { c.x += nx * o; c.z += nz * o; } continue;
       }
-      const o = Math.min(0.025, min - d), ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
+      const o = Math.min(0.07, min - d), ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
       a.x -= nx * o * ka; a.z -= nz * o * ka; c.x += nx * o * kc; c.z += nz * o * kc;
     }
   }

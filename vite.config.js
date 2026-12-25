@@ -49,6 +49,7 @@ const simId = () => {
     const p = path.join('src', d, f);
     if (fs.statSync(p).isFile()) h.update(fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'));
   }
+  h.update(fs.readFileSync('src/online/netplay.js', 'utf8').replace(/\r\n/g, '\n')); // the wire format: two versions of it can't play each other
   return h.digest('hex').slice(0, 10);
 };
 

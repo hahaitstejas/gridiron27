@@ -92,3 +92,5 @@ Two-player desync check in two tabs (mock backend): `node tools/shots/online-tab
 Dec 25: **database part 6** (the owner runs it; add it to `supabase/` once they have). The game asks for `private_rooms()` after sign-in: if it's there, channels are private and
 Delete Account works (`deleteAccount` removes files, then `delete_account()`). **Public file sharing is off** (`COMMUNITY = false` in backend.js; part 6 closes the server side; to reopen: flip it, undo part 6's last block, update the privacy page). `uploadCommunity` drops face pictures (`dropFaces`). Privacy page: `site/privacy.html`;
 change it when what's stored changes.
+Dec 25, updating the site while someone plays: nothing reloads them. A match loads what it needs at boot; a later load of a changed hashed file (Pages answers it with the
+page) only skips a nicety (face fit, dusk light). Two versions can't start a game: `__SIM_ID__` (vite.config.js `simId`: sim folders + `netplay.js`) is checked on join, ready and watch.

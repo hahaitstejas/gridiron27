@@ -15,7 +15,7 @@ const league = generateLeagueRosters(defaultTeams(), 2027);
 /** A verticals play with the ball in the QB's hands at `t`. */
 function pocket(seed, t = 1.5) {
   const sim = new PlaySim({ rng: new RNG(seed), teams: [league[0], league[1]], offIdx: 0, dir: 1, losX: -25, ballZ: 0,
-    offPlay: getOffPlay('gun_doubles__four_verticals'), defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam: 0 });
+    offPlay: getOffPlay('gun-doubles-back-right-te-right__verticals-h-go'), defPlay: getDefPlay('4-3-over__cover-3-sky-right'), humanTeam: 0 });
   sim.snap();
   while (sim.t < t && !sim.finished) sim.tick(STEP, emptyFrame());
   return sim;

@@ -93,7 +93,7 @@ describe('CPU offense calls (G9, G13)', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeam: null, seed, fast: true });
       s.match.newPossession(0, 40, 0);
-      s.choice = { off: slow, def: getDefPlay('4_3_over__cover_3_sky') };
+      s.choice = { off: slow, def: getDefPlay('4-3-over__cover-3-sky-right') };
       s.defAdj = { show: 'blitz' };
       s.state = 'playcall';
       s.tick(STEP, null);

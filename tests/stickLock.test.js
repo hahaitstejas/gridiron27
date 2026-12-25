@@ -12,7 +12,7 @@ const league = generateLeagueRosters(defaultTeams(), 2027);
 /** Throw at 1.2 s; `stick(sim, i)` gives the input i ticks after the button is let go. Returns the receiver's path until the ball is down. */
 function thrown(stick) {
   const sim = new PlaySim({ rng: new RNG(5), teams: [league[0], league[1]], offIdx: 0, dir: 1, losX: -25, ballZ: 0,
-    offPlay: getOffPlay('gun_doubles__four_verticals'), defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam: 0 });
+    offPlay: getOffPlay('gun-doubles-back-right-te-right__verticals-h-go'), defPlay: getDefPlay('4-3-over__cover-3-sky-right'), humanTeam: 0 });
   sim.snap();
   while (sim.t < 1.2) sim.tick(STEP, emptyFrame());
   const btn = Object.keys(sim.icons).find((b) => sim.players[sim.icons[b]].slot === 'X'), rec = sim.players[sim.icons[btn]], f = emptyFrame();

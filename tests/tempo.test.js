@@ -12,12 +12,12 @@ function burned(mode, { accel = 20, running = true } = {}) {
   const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false, accelClock: accel }, humanTeam: 0, seed: 5 });
   const m = s.match;
   m.newPossession(0, 30, 0); m.quarter = 1; m.clock = 600;
-  s.lastOffPlay = getOffPlay('gun_doubles__mesh');
+  s.lastOffPlay = getOffPlay('gun-doubles-back-right-te-right__mesh-z-out');
   m.clockRunning = running;
   s.enterPlaycall();
   const c0 = m.clock;
   if (mode === 'huddle') { for (let i = 0; i < 120; i++) s.tick(STEP, null); s.humanChoose(s.lastOffPlay); } else s.noHuddle();
-  s.choice.def = getDefPlay('4_3_over__cover_3_sky');
+  s.choice.def = getDefPlay('4-3-over__cover-3-sky-right');
   while (s.state === 'playcall') s.tick(STEP, null);
   if (mode === 'spike') { s.spike(); while (s.state === 'presnap') s.tick(STEP, null); }
   else { while (s.presnapT < Math.max(s.lineupT, LINEUP_T)) s.tick(STEP, null); s.snap(); }

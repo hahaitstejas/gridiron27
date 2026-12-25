@@ -289,14 +289,14 @@ describe('gameplay extras', () => {
     const dp = listDefPlays().find((d) => d.coverage === 'zone');
     let pitched = 0;
     for (let s = 1; s <= 6; s++) {
-      const sim = run(getOffPlay('gun_spread_flex__speed_option'), dp, s);
+      const sim = run(getOffPlay('gun-doubles-back-right-slot-off__speed-option-right'), dp, s);
       sim.snap();
       let n = 0;
       while (!sim.finished && n < 4000) { sim.tick(STEP, null); if (sim.events.some((e) => e.type === 'pitch')) pitched++; n++; }
     }
     expect(pitched).toBeGreaterThan(2);
     // Human QB: pump fake (a double tap of A) then a high pass (LB held) to the A receiver.
-    const op = listOffPlays().find((p) => p.type === 'pass' && p.formation === 'gun_doubles');
+    const op = listOffPlays().find((p) => p.type === 'pass' && p.formation === 'gun-doubles-back-right-te-right');
     const sim = run(op, dp, 3, { humanTeam: 0 });
     sim.snap();
     const frame = (o = {}) => ({ lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, down: {}, pressed: {}, released: {}, held: {}, flick: {}, ...o });

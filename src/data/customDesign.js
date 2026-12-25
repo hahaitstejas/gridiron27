@@ -4,7 +4,7 @@
 //    screen's "My Plays" tab on defense (the CPU never calls them);
 //  - share codes: one line of text that carries a play (and the custom routes it uses) between browsers.
 import { ROUTES } from './routes.js';
-import { listDefPlays, getDefFormation, setCustomDefPlays } from './playbook.js';
+import { listDefPlays, getDefFormation, setCustomDefPlays, formationId } from './playbook.js';
 import { ZONES } from '../ai/zones.js';
 
 // ---------- custom routes ----------
@@ -48,12 +48,12 @@ export function buildDefPlay(spec) {
   for (const [s, a] of Object.entries(spec.assign)) assign[s] = valid.has(a) ? a : 'zone:hook_middle';
   const cover = Object.values(assign).filter((a) => a.startsWith('man:') || a.startsWith('zone:'));
   const man = cover.filter((a) => a.startsWith('man:')).length;
-  return { id: spec.id, name: spec.name || 'My Defense', formation: spec.formation, coverage: man * 2 > cover.length ? 'man' : 'zone', assign, custom: true, rev: spec.rev || 0 };
+  return { id: spec.id, name: spec.name || 'My Defense', formation: formationId(spec.formation), coverage: man * 2 > cover.length ? 'man' : 'zone', assign, custom: true, rev: spec.rev || 0 };
 }
 
 export function registerCustomDefPlays(specs) { setCustomDefPlays((specs || []).map(buildDefPlay)); }
 const DKEY = 'g27.defbook';
-export function loadDefSpecs() { try { return JSON.parse(localStorage.getItem(DKEY) || '[]'); } catch { return []; } }
+export function loadDefSpecs() { try { return JSON.parse(localStorage.getItem(DKEY) || '[]').map((s) => ({ ...s, formation: formationId(s.formation) })); } catch { return []; } }
 export function saveDefSpecs(specs) { try { localStorage.setItem(DKEY, JSON.stringify(specs)); } catch { /* storage blocked */ } }
 
 // ---------- share codes ----------
@@ -72,5 +72,6 @@ export function readShareCode(code) {
   if (!m) throw new Error('Not a Gridiron 27 share code');
   const o = JSON.parse(unb64(m[1]));
   if (!o || !['off', 'def', 'route'].includes(o.kind) || !o.spec) throw new Error('Unknown share code');
+  if (o.spec.formation) o.spec.formation = formationId(o.spec.formation);
   return o;
 }

@@ -8,7 +8,7 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 // all five receivers sit down at 5-6 yards: the QB used to wait for "open" until he was sacked (about 45% of tries)
 describe('hitches are thrown on time', () => {
   it('an all-hitch play gets the ball out', () => {
-    const teams = generateLeagueRosters(defaultTeams(), 2027), defs = listDefPlays(), offPlay = listOffPlays().find((p) => p.id === 'gun_empty_base_flex__all_hitch');
+    const teams = generateLeagueRosters(defaultTeams(), 2027), defs = listDefPlays(), offPlay = listOffPlays().find((p) => p.id === 'gun-empty-trips-te-right__hitch-h-quick-out');
     let sacks = 0; const N = 80;
     for (let i = 0; i < N; i++) {
       const s = new PlaySim({ rng: new RNG(i * 31 + 7), teams: [teams[(i * 5) % 32], teams[(i * 11 + 3) % 32]], offIdx: 0, dir: 1, losX: -10, ballZ: 0, offPlay, defPlay: defs[(i * 37) % defs.length], humanTeam: null });

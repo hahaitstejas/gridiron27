@@ -235,7 +235,7 @@ describe('audibles and hot routes', () => {
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
     const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeam: 0, seed: 2, fast: false });
     s.match.newPossession(0, 30, 0);
-    s.choice = { off: getOffPlay('gun_doubles__mesh'), def: getDefPlay('4_3_over__cover_3_sky') };
+    s.choice = { off: getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'), def: getDefPlay('4-3-over__cover-3-sky-right') };
     s.state = 'playcall';
     s.tick(STEP, null);
     return { s, STEP };
@@ -257,7 +257,7 @@ describe('audibles and hot routes', () => {
     expect(s.audible).toBeNull();
     expect(s.sim.offPlay.id).toBe(opt.play.id);
     expect(s.sim.offPlay.type).toBe('run');
-    expect(s.sim.offPlay.formation.replace('__flip', '')).toBe('gun_doubles');
+    expect(s.sim.offPlay.formation.replace('__flip', '')).toBe('gun-doubles-back-right-te-right');
   }, 180000);
 
   it('hot routes a receiver and makes him the first read', async () => {
@@ -330,16 +330,16 @@ describe('no-huddle and spike', () => {
     const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false }, humanTeam: 0, seed: 12, fast: true });
     s.match.newPossession(0, 30, 0);
     s.enterPlaycall();
-    s.humanChoose(getOffPlay('gun_doubles__mesh'));
-    s.choice.def = getDefPlay('4_3_over__cover_3_sky');
+    s.humanChoose(getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'));
+    s.choice.def = getDefPlay('4-3-over__cover-3-sky-right');
     s.tick(STEP, null);
     expect(s.state).toBe('presnap');
     s.snap();
     for (let i = 0; i < 4000 && s.state !== 'playcall'; i++) s.tick(STEP, null);
     expect(s.state).toBe('playcall');
     expect(s.noHuddle()).toBe(true);
-    expect(s.choice.off.id).toBe('gun_doubles__mesh');
-    s.choice.def = getDefPlay('4_3_over__cover_3_sky');
+    expect(s.choice.off.id).toBe('gun-doubles-back-right-te-right__mesh-z-out');
+    s.choice.def = getDefPlay('4-3-over__cover-3-sky-right');
     s.tick(STEP, null);
     expect(s.state).toBe('presnap');
     const down = s.match.down;
@@ -361,8 +361,8 @@ describe('penalty choice', () => {
     const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false }, humanTeam: 0, seed: 21 }); // only the planted foul
     s.match.newPossession(0, 30, 0);
     s.enterPlaycall();
-    s.humanChoose(getOffPlay('gun_doubles__inside_zone'));
-    s.choice.def = getDefPlay('4_3_over__cover_3_sky');
+    s.humanChoose(getOffPlay('gun-doubles-back-right-te-right__inside-zone-left'));
+    s.choice.def = getDefPlay('4-3-over__cover-3-sky-right');
     s.tick(STEP, null);
     s.snap();
     s.sim.fouls = [{ type: 'holding_def', team: foulTeam }];
@@ -401,10 +401,10 @@ describe('local 2-player', () => {
     s.enterPlaycall();
     expect(s.needsHumanCall).toBe(true);
     expect(s.humanSide).toBe('offense');       // offense (team 0) calls first
-    s.humanChoose(getOffPlay('gun_doubles__mesh'));
+    s.humanChoose(getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'));
     expect(s.humanTeam).toBe(1);               // then the defense (team 1)
     expect(s.humanSide).toBe('defense');
-    s.humanChoose(getDefPlay('4_3_over__cover_3_sky'));
+    s.humanChoose(getDefPlay('4-3-over__cover-3-sky-right'));
     s.tick(STEP, null);
     expect(s.state).toBe('presnap');
     const sim = s.sim;
@@ -439,7 +439,7 @@ describe('2-player play calling (UPDATE 5.8)', () => {
     expect(s.waitingForOffense(1)).toBe(true);   // the defense waits...
     expect(s.needsCallFrom(1)).toBe(false);
     expect(s.needsCallFrom(0)).toBe(true);
-    const off = getOffPlay('gun_doubles__mesh');
+    const off = getOffPlay('gun-doubles-back-right-te-right__mesh-z-out');
     s.humanChooseFor(0, off);
     expect(s.needsCallFrom(1)).toBe(true);       // ...then calls, on a clock
     expect(s.defClock).toBe(DEF_CALL_T);
@@ -448,7 +448,7 @@ describe('2-player play calling (UPDATE 5.8)', () => {
     expect(s.choice.def).toBeTruthy();           // out of time: the staff's call
     expect(s.state).toBe('presnap');
     // Next play: a no-huddle keeps the defense's personnel; it may change its play at the line.
-    const def = getDefPlay('4_3_over__cover_3_sky');
+    const def = getDefPlay('4-3-over__cover-3-sky-right');
     s.lastDef = { 1: def };
     s.enterPlaycall();
     s.lastOffPlay = off;

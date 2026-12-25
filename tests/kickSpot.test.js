@@ -10,7 +10,7 @@ function lineUp(id, seed) {
   const s = new GameSession({ teams, settings: { quarterMinutes: 5, penalties: false }, humanTeam: 0, seed });
   if (id === 'st_punt') { s.match.newPossession(0, 35, 0); s.match.down = 4; } else s.match.setupKickoff(0, 35);
   s.enterPlaycall(); s.humanChoose(getOffPlay(id));
-  s.choice.def ||= getDefPlay('4_3_over__cover_3_sky');
+  s.choice.def ||= getDefPlay('4-3-over__cover-3-sky-right');
   for (let i = 0; i < 900 && s.state !== 'presnap'; i++) s.tick(1 / 60, null);
   return s.sim;
 }

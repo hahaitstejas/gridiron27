@@ -1,6 +1,6 @@
 // Pre-snap audibles and hot routes. Pure logic: the session asks for the options and swaps plays;
 // the HUD only draws them.
-import { listOffPlays, listDefPlays, mirrorOffPlay, getOffFormation, defPlayId } from '../data/playbook.js';
+import { listOffPlays, listDefPlays, mirrorOffPlay, getOffFormation, playId, formationId } from '../data/playbook.js';
 import { playTags } from '../ai/playcaller.js';
 
 const baseId = (id) => id.replace(/__flip$/, '');
@@ -10,8 +10,8 @@ const baseFormation = (f) => f.replace(/__flip$/, '');
 // The UI loads them from localStorage and registers them here, so this module stays pure.
 let PACKAGES = { off: {}, def: {} };
 export function setAudiblePackages(p) {
-  const def = Object.entries(p?.def || {}).map(([f, pk]) => [f, Object.fromEntries(Object.entries(pk || {}).map(([b, id]) => [b, defPlayId(id)]))]);
-  PACKAGES = { off: { ...(p?.off || {}) }, def: Object.fromEntries(def) };
+  const side = (s) => Object.fromEntries(Object.entries(s || {}).map(([f, pk]) => [formationId(f), Object.fromEntries(Object.entries(pk || {}).map(([b, id]) => [b, playId(id)]))]));
+  PACKAGES = { off: side(p?.off), def: side(p?.def) };
 }
 export const audiblePackages = () => PACKAGES;
 const AUD_BTNS = ['A', 'B', 'X', 'Y'];

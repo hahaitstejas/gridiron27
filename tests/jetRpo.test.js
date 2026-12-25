@@ -29,7 +29,7 @@ describe('RPO for a human', () => {
 
 describe('jet sweep', () => {
   it('the jet man takes the ball at speed, snapped as he reaches the QB', () => {
-    for (const id of ['singleback_ace_close__jet_sweep', 'gun_doubles__jet_touch_pass']) {
+    for (const id of ['singleback-doubles-tight-2-te__motion-jet-sweep-right', 'gun-doubles-back-right-te-right__motion-jet-sweep-right-h-keep']) {
       const play = listOffPlays().find((p) => p.id === id);
       const sim = make(play);
       const man = sim.offense().find((q) => q.slot === play.motion.slot);

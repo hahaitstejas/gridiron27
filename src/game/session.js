@@ -291,6 +291,7 @@ export class GameSession {
   }
 
   enterPlaycall() {
+    this.jump = null;
     this.adaptDifficulty();
     this.subs = null; // substitutions at the line last one snap
     this.audibled = false;
@@ -464,6 +465,7 @@ export class GameSession {
   }
 
   callTimeout(team = this.humanTeam) {
+    if (this.jump) return false;
     if (this.state !== 'playcall' && !(this.state === 'presnap' && this.sim?.state === 'presnap')) return false;
     const ok = this.match.callTimeout(team);
     if (ok) restAll(this.energy, 0.06);
@@ -586,6 +588,7 @@ export class GameSession {
   snap() {
     const m = this.match;
     const sim = this.sim;
+    if (this.jump) return;
     // Offense: a man picked with B before the snap hands control back to the QB (unless he's player-locked).
     if (!sim.isKick && sim.lockId < 0) for (const t of this.humanTeams) if (t === this.offTeam) sim.withHuman(t, () => { const qb = sim.offense().find((p) => p.slot === 'QB'); if (qb) sim.controlledId = qb.id; });
     this.ndDef = false; // the no-huddle defense's last chance to change has passed
@@ -623,17 +626,7 @@ export class GameSession {
     // offense has a free play (enforced after it, take the better of the play or the 5 yards).
     const forced = this.forceFoul; this.forceFoul = null;
     const foul = forced || rollPresnapFoul(m, sim, this.rng, this.penaltyRate());
-    if (foul?.type === 'offsides') {
-      this.audible = null;
-      sim.snap();
-      this.emit('snap'); // the sim's own 'snap' event is cleared by its next tick before 'live' copies events
-      jumpOffsides(sim, foul.player);
-      if (!this.fast) { this.recorder.reset(); this.recorder.capture(sim); }
-      this.state = 'live';
-      this.plays++;
-      return;
-    }
-    if (foul) { this.presnapFlag(foul); return; }
+    if (foul) { this.jumpEarly(foul, foul.type === 'offsides'); return; }
     this.audible = null;
     const motion = !!sim.motion;
     sim.snap();
@@ -642,11 +635,58 @@ export class GameSession {
     if (m.phase === 'scrimmage' && !sim.isKick && this.rng.next() < 0.002 * this.penaltyRate()) {
       const skill = sim.offense().filter((p) => ['WR', 'TE', 'HB', 'FB'].includes(p.pos));
       const who = motion && sim.motion ? sim.players[sim.motion.id] : this.rng.pick(skill.length ? skill : sim.offense());
-      addFoul(sim, motion ? 'illegal_motion' : 'illegal_formation', sim.offIdx, who, { spotX: sim.losX });
+      this.flagAtSnap(motion ? 'illegal_motion' : 'illegal_formation', sim.offIdx, who);
     }
     if (!this.fast) { this.recorder.reset(); this.recorder.capture(sim); }
     this.state = 'live';
     this.plays++;
+  }
+
+  /**
+   * A lineman who flinches or a defender who jumps is seen doing it: he moves for a moment with the flag already out, then
+   * the play is killed (or, `free`, snapped with him across the line). Headless games and delay of game skip the wait.
+   */
+  jumpEarly(foul, free = false) {
+    this.audible = null;
+    this.jump = { foul, free, t: 0, moved: 0 };
+    if (this.fast || !foul.player) { this.endJump(); return; }
+    this.emit('flag', { live: true, foulType: foul.type, team: foul.team, player: foul.player.id });
+  }
+
+  tickJump(dt) {
+    const j = this.jump, sim = this.sim;
+    sim.tick(dt, null);
+    j.t += dt;
+    const p = j.foul.player, l = sim.toLocal(p.x, p.z);
+    // A false start is a flinch out of the stance; a jumper runs across the line.
+    const jumper = p.team !== sim.offIdx, speed = jumper ? 5 : 3;
+    const go = Math.max(0, Math.min(speed * dt, (jumper ? l.down + 0.6 : 0.7 - j.moved)));
+    const w = sim.toWorld(l.down + (jumper ? -go : go), l.lat);
+    p.vx = (w.x - p.x) / dt; p.vz = (w.z - p.z) / dt; p.px = p.x; p.pz = p.z; p.x = w.x; p.z = w.z;
+    j.moved += go;
+    if (j.t >= (j.free ? 0.45 : 0.9)) this.endJump();
+  }
+
+  endJump() {
+    const { foul, free } = this.jump, sim = this.sim;
+    this.jump = null;
+    if (!free) { this.presnapFlag(foul); return; }
+    sim.snap();
+    this.emit('snap'); // the sim's own 'snap' event is cleared by its next tick before 'live' copies events
+    if (foul.player) {
+      jumpOffsides(sim, foul.player);
+      if (this.fast) this.flagAtSnap('offsides_live', foul.team, foul.player); // otherwise the flag is already out
+      else addFoul(sim, 'offsides_live', foul.team, foul.player, { spotX: sim.losX });
+    }
+    if (!this.fast) { this.recorder.reset(); this.recorder.capture(sim); }
+    this.state = 'live';
+    this.plays++;
+  }
+
+  /** A live foul called at the snap: the sim's 'flag' event would be cleared before anyone saw it, so say it again. */
+  flagAtSnap(type, team, player) {
+    addFoul(this.sim, type, team, player, { spotX: this.sim.losX });
+    this.emit('flag', { live: true, foulType: type, team, player: player ? player.id : -1 });
   }
 
   /** A dead-ball foul before the snap: enforce it and go back to the play call (no play). */
@@ -682,7 +722,7 @@ export class GameSession {
     if (r < pJump) {
       const foul = { type: 'offsides', team: this.defTeam, player: this.rng.pick(dl.length ? dl : sim.defense()) };
       this.emit('hardCount', { result: 'jump' });
-      this.presnapFlag(foul);
+      this.jumpEarly(foul);
     } else this.emit('hardCount', { result: 'none' });
     return true;
   }
@@ -988,6 +1028,7 @@ export class GameSession {
 
     if (this.state === 'presnap') {
       const sim = this.sim;
+      if (this.jump) { this.tickJump(dt); if (this.state === 'live') this.sim.tick(dt, null); return; }
       if (humanInvolved && !this.fast) this.realtimePresnap(dt);
       if (this.state !== 'presnap') return;
       this.presnapT += dt;
@@ -1472,5 +1513,4 @@ function jumpOffsides(sim, p) {
   const l = sim.toLocal(p.x, p.z);
   const w = sim.toWorld(Math.min(l.down, -0.6), l.lat);
   p.x = p.px = w.x; p.z = p.pz = w.z;
-  addFoul(sim, 'offsides_live', p.team, p, { spotX: sim.losX });
 }

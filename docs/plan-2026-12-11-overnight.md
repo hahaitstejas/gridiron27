@@ -407,3 +407,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: menus fit phones and 650 px screens (Game Settings no longer under the hint bar), title and Back work by tap, testing tags off the icons. vitest + smoke.
 - Dec 25: career backup plays every third drive and can win the job with three B games.
 - Dec 25, evening: full gates pass on main; itch zip built and played from the zip (CPU game to the end, keyboard + mouse stretch); removed the old contact baseline doc; README controls table matches the one keyboard layout. Phone menu scaling does not work inside a frame (itch), only on a direct page.
+- Dec 25: fouls can be seen: false start flinch and offsides jumper before the whistle, shoves on illegal contact / push-off; formation, motion and free-play offsides now actually throw the flag. vitest, fuzz, bots, games, sim, smoke.

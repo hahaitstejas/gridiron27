@@ -69,6 +69,8 @@ export async function resetPassword(username, code, password) {
   if (!await need().resetPassword(username, code, password)) throw new Error('That username and recovery code don\'t match.');
   return signIn(username, password);
 }
+/** Removes the account and everything stored under it online. Saves on this computer stay. */
+export async function deleteAccount() { await needUser().deleteAccount(state.user); setUser(null); }
 export async function signOut() { await state.backend?.signOut(); setUser(null); }
 
 // ---- cloud saves (league / franchise save slots) ----
@@ -78,10 +80,17 @@ export const pullCloudSave = (slot) => needUser().pullSave(state.user, slot);
 export const deleteCloudSave = (slot) => needUser().deleteSave(state.user, slot);
 
 // ---- community files ----
+/** Public files never carry players' or coaches' face pictures (a `face` elsewhere is not a string). Changes nothing you own: pass a copy. */
+export const dropFaces = (data) => {
+  if (data && typeof data === 'object') for (const [k, v] of Object.entries(data)) {
+    if ((k === 'face' || k === 'photo') && typeof v === 'string') delete data[k]; else dropFaces(v);
+  }
+  return data;
+};
 /** sort: 'new' | 'downloads' | 'likes' | 'mine'; q: words in the title / username. */
 export const listCommunity = (opts = {}) => need().listFiles(state.user, opts);
 export async function uploadCommunity({ title, description = '', kind = 'league', data, tag = null }) {
-  const text = typeof data === 'string' ? data : JSON.stringify(data);
+  const text = JSON.stringify(dropFaces(JSON.parse(typeof data === 'string' ? data : JSON.stringify(data))));
   if (!title?.trim()) throw new Error('Give the file a name.');
   const blob = await packFile(text);
   if (blob.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`Files are limited to ${MAX_FILE_MB} MB.`);
@@ -166,7 +175,13 @@ async function supabaseBackend() {
   const ok = (r) => { if (r.error) throw new Error(r.error.message); return r.data; };
   const missing = (r) => r.error?.code === 'PGRST202' || /could not find the function/i.test(r.error?.message || ''); // that .sql file hasn't been run yet
   const rpc = (r) => { if (missing(r)) throw new Error('Recovery codes are not switched on for this server yet.'); return ok(r); };
-  const profile = async (uid) => ok(await sb.from('profiles').select('id, username').eq('id', uid).single());
+  // True once part 6 of the database setup has run: rooms are then private channels and accounts can be deleted.
+  let part6 = false;
+  const profile = async (uid) => {
+    if (!part6) part6 = !(await sb.rpc('private_rooms')).error;
+    if (part6) await sb.realtime.setAuth();
+    return ok(await sb.from('profiles').select('id, username').eq('id', uid).single());
+  };
   let retrack = null; // re-send this player's presence (setPlaying)
   return {
     retrack: () => retrack?.(),
@@ -187,6 +202,21 @@ async function supabaseBackend() {
       return profile(r.data.user.id);
     },
     async signOut() { await sb.auth.signOut(); },
+    async deleteAccount(u) {
+      if (!part6) throw new Error("Deleting accounts isn't switched on yet. Try again soon.");
+      const wipe = async (bucket, folder) => {
+        for (;;) {
+          const files = ok(await sb.storage.from(bucket).list(folder, { limit: 100 }));
+          if (!files.length) return;
+          if (!ok(await sb.storage.from(bucket).remove(files.map((f) => `${folder}/${f.name}`))).length) throw new Error("Couldn't remove your files. Nothing else was deleted.");
+        }
+      };
+      for (const l of ok(await sb.from('online_leagues').select('id').eq('owner', u.id))) await wipe('leagues', l.id);
+      await wipe('saves', u.id);
+      await wipe('community', u.id);
+      ok(await sb.rpc('delete_account'));
+      await sb.auth.signOut({ scope: 'local' });
+    },
     // supabase/security.sql
     async newRecoveryCode() { return rpc(await sb.rpc('new_recovery_code')); },
     async resetPassword(username, code, password) { return rpc(await sb.rpc('reset_password', { name: username, code, new_password: password })); },
@@ -285,7 +315,7 @@ async function supabaseBackend() {
     },
     async answerChallenge(u, c, status) { ok(await sb.from('challenges').update({ status }).eq('id', c.id)); },
     watchSocial(u, { onOnline, onChange }) {
-      const ch = sb.channel('g27-online', { config: { presence: { key: u.id } } });
+      const ch = sb.channel('g27-online', { config: { private: part6, presence: { key: u.id } } });
       // Presence carries what each player is doing: `playing` = { room, vs } while in an online game (spectators join that room).
       ch.on('presence', { event: 'sync' }, () => {
         const ps = ch.presenceState();
@@ -301,7 +331,7 @@ async function supabaseBackend() {
       return () => { retrack = null; sb.removeChannel(ch); };
     },
     openRoom(u, room) {
-      const ch = sb.channel(`g27-room-${room}`, { config: { broadcast: { self: false, ack: false }, presence: { key: u.id } } });
+      const ch = sb.channel(`g27-room-${room}`, { config: { private: part6, broadcast: { self: false, ack: false }, presence: { key: u.id } } });
       const fns = new Set(), peers = new Set();
       ch.on('broadcast', { event: 'm' }, ({ payload }) => { for (const fn of fns) fn(payload); });
       ch.on('presence', { event: 'sync' }, () => { peers.clear(); for (const k of Object.keys(ch.presenceState())) if (k !== u.id) peers.add(k); for (const fn of fns) fn({ t: 'peers', n: peers.size }); });
@@ -374,7 +404,7 @@ async function supabaseBackend() {
     },
     async leagueMoves(u, league) { return ok(await sb.from('league_moves').select('user_id, kind, data').eq('league_id', league.id)); },
     watchLeague(u, league, onChange) {
-      const ch = sb.channel(`g27-league-${league.id}`);
+      const ch = sb.channel(`g27-league-${league.id}`, { config: { private: part6 } });
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'online_leagues', filter: `id=eq.${league.id}` }, () => onChange('league'));
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'league_results', filter: `league_id=eq.${league.id}` }, () => onChange('result'));
       ch.subscribe();
@@ -413,6 +443,13 @@ function mockBackend() {
       return pub(u);
     },
     async signOut() { db.session = null; save(); },
+    async deleteAccount(u) {
+      const not = (k) => (x) => x[k] !== u.id;
+      db.users = db.users.filter(not('id'));
+      delete db.saves[u.id];
+      for (const [list, key] of [['files', 'user_id'], ['likes', 'user_id'], ['reports', 'user_id'], ['scores', 'user_id'], ['leagueMembers', 'user_id'], ['leagueMoves', 'user_id'], ['leagueResults', 'reported_by'], ['leagues', 'owner'], ['friends', 'requester'], ['friends', 'addressee'], ['challenges', 'from_user'], ['challenges', 'to_user']]) if (db[list]) db[list] = db[list].filter(not(key));
+      db.session = null; save();
+    },
     async newRecoveryCode(u) { const x = db.users.find((y) => y.id === u.id); x.code = `CODE-${db.nextId++}`; save(); return x.code; },
     async resetPassword(username, code, password) {
       const x = db.users.find((y) => y.username.toLowerCase() === username.toLowerCase());

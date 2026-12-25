@@ -369,6 +369,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25, 00:37 UTC: online leagues stop at the draft and friends make their own picks (docs/online-franchise.md); no database change. Also fixed: the league page's live redraw threw on every update. Tried with two tabs on the mock server, not on Supabase.
 - Dec 25, cutscenes: straight cuts to steady shots, a scene only when it fits the moment, fixed a Low-graphics crash on sideline scenes.
 - Dec 25: the game's own website (`npm run build:site`, note in docs/notes/basics.md). Vitest and smoke pass.
+- Dec 25: privacy page, Delete Account, 13+ line, no face pictures in shared files, database part 6 (waiting for the owner). Vitest, build, account screens (mock) checked.
 - Dec 25: website on one screen; safety pass (CSP on hosted builds, other players' text cleaned everywhere it arrives, headers, vite 8.4.6). Vitest and smoke pass.
 - Dec 24: website design review (apple-design skill): game frame behind the name and trailer, line for phone visitors, still one laptop screen. Page screenshots, build and game load checked.
 - Dec 24: website now white with black words, new fonts (Archivo; DM Serif Display italic on the features), closer game frame; yellow gone. Screenshots, build and game load checked.

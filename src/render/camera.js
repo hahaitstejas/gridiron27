@@ -46,7 +46,7 @@ export class CameraRig {
       this._shotAge += dt;
       if (this._shotAge < this._shotHold) shot = null;
     } else { this._shotAge = undefined; }
-    const shotEase = shot && this._shotAge < this._shotHold + 1.2;
+    this.cine = !!shot; // renderer.js cuts into and out of these
     if (this.debug) { p.set(...this.debug.p); l.set(...this.debug.l); } // dev screenshots (window.__g27.renderer.rig.debug)
     else if (shot) {
       const fx = Math.cos(shot.facing), fz2 = Math.sin(shot.facing);
@@ -228,16 +228,16 @@ export class CameraRig {
     const ax = this.look.x - this.pos.x, az = this.look.z - this.pos.z, bx = l.x - p.x, bz = l.z - p.z;
     const turned = ax * bx + az * bz < (!!shot !== !!this._wasShot ? 0.87 : 0.5) * Math.hypot(ax, az) * Math.hypot(bx, bz) || Math.hypot(l.x - this.look.x, l.z - this.look.z) > 18;
     this._wasShot = !!shot;
-    if (snap || turned) {
+    if (snap || turned || shot) {
       this.pos.copy(p);
       this.look.copy(l);
     } else {
-      const k = 1 - Math.exp(-dt * (shot ? (shot.close >= 0.6 ? 4 : 2.2) : focus?.fast ? 8 : phase === 'presnap' ? 3 : 4.2)); // fast: a human returner's shot once the kick is away
-      const kl = 1 - Math.exp(-dt * (shotEase ? 2.5 : focus?.fast ? 10 : 6));
+      const k = 1 - Math.exp(-dt * (focus?.fast ? 8 : phase === 'presnap' ? 3 : 4.2)); // fast: a human returner's shot once the kick is away
+      const kl = 1 - Math.exp(-dt * (focus?.fast ? 10 : 6));
       this.pos.lerp(p, k);
       this.look.lerp(l, kl);
     }
-    if (!this.debug) this.setFov(snap || turned || Math.abs(this.fov - fov) < 0.01 ? fov : this.fov + (fov - this.fov) * (1 - Math.exp(-dt * 3)));
+    if (!this.debug) this.setFov(snap || turned || shot || Math.abs(this.fov - fov) < 0.01 ? fov : this.fov + (fov - this.fov) * (1 - Math.exp(-dt * 3)));
     this.camera.position.copy(this.pos);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 2.5);
@@ -259,7 +259,7 @@ export class CameraRig {
   get flying() { return !!this.flight; }
 
   /**
-   * No jump cuts, ever (the owner, Dec 24). Called right before every draw with the camera set to the view the shot wants: when that view
+   * No jump cuts in play (the owner, Dec 24; cutscenes cut since Dec 25: renderer.js clears `shown`). Called right before every draw with the camera set to the view the shot wants: when that view
    * jumps, the camera flies there from where it was last shown, circling the thing it looks at (never through it, never straight down).
    */
   glide(dt) {

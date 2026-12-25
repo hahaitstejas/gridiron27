@@ -1775,7 +1775,7 @@ function frameBody(now) {
       const w = tossInfo?.winner, nm = w === undefined ? '' : `${session.teams[w].city} ${session.teams[w].name}`;
       hud.introCaption(nm && tossInfo.what ? `${nm} win the toss and ${tossInfo.what}` : nm ? `${nm} win the toss` : null);
     }
-    const sh = tossShot(toss.t, toss.ot);
+    const sh = tossShot(toss.t);
     renderer.renderShot(dt, sh.pos, sh.look, 0.4);
   } else if (app === 'replay' && replay) {
     renderer.drawSim(replay.player.ghost, replay.alpha ?? 0, animTime);
@@ -2101,7 +2101,7 @@ function frameBody(now) {
         const { p } = pg, k = Math.min(1, (finalCut.t - FINAL_CUT) / POTG_CUT), d = 3.4 - 1.2 * k;
         renderer.drawSim(pg.sim, 1, animTime, session);
         renderer.renderShot(dt, [p.x + Math.cos(p.facing) * d, 2.35 - 0.4 * k, p.z + Math.sin(p.facing) * d], [p.x, 1.55, p.z], finalCut.excite);
-      } else renderer.renderFinal(dt, Math.min(1, finalCut.t / FINAL_CUT), finalCut.excite);
+      } else renderer.renderFinal(dt, finalCut.excite);
       crowdLevel = finalCut.excite;
     } else renderer.renderOrbit(dt, attract);
   }

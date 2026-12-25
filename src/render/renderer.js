@@ -364,9 +364,9 @@ export class GameRenderer {
     if (!men.length) return false;
     const mid = (k) => men.reduce((a, b) => a + b[k], 0) / men.length, z = mid('z'), s = Math.sign(z), low = men.every((b) => b.seat);
     const at = { x: mid('x'), y: low ? 0.98 : kind === 'board' ? 0.95 : 1.4, z }, far = 2.6 + men.length * 0.45 + (kind === 'hype' ? 1.2 : 0);
-    const yaw = (n % 2 ? -1 : 1) * ((kind === 'board' ? 0.8 : 0.35) + (n % 3) * 0.12), move = n % 3;
-    const spot = (k) => { const e = k * k * (3 - 2 * k), a = yaw * (move === 1 ? 1 - 1.6 * e : 1), d = far * (move === 0 ? 1.12 - 0.27 * e : move === 2 ? 0.85 + 0.27 * e : 1); return { x: at.x + Math.sin(a) * d, y: at.y + (low ? 0.45 : 0.25), z: at.z - s * Math.cos(a) * d }; };
-    this.scene = { at, spot }; this.presentation.scene = { team, kind, at, cam: spot(0) };
+    const yaw = (n % 2 ? -1 : 1) * ((kind === 'board' ? 0.8 : 0.35) + (n % 3) * 0.12);
+    const spot = { x: at.x + Math.sin(yaw) * far, y: at.y + (low ? 0.45 : 0.25), z: at.z - s * Math.cos(yaw) * far };
+    this.scene = { at, spot }; this.presentation.scene = { team, kind, at, cam: spot };
     this.boardT = this.boardDur = secs; this.boardKind = 'scene';
     return true;
   }
@@ -1006,6 +1006,8 @@ export class GameRenderer {
     this._rLift = snap ? lift : (this._rLift || 0) + (lift - (this._rLift || 0)) * (1 - Math.exp(-dt * (lift > (this._rLift || 0) ? 10 : 2)));
     cam.position.y += this._rLift;
     this.rig.aim(f.x, f.y, f.z);
+    if (snap) this.rig.shown = null; // a new angle is a cut
+    this._cine = true; // and so is the way back to the game
     this._ca = true; // S9
     this.draw(cam, dt);
   }
@@ -1022,6 +1024,8 @@ export class GameRenderer {
     this.rig.setFov(Math.min(62, Math.max(16, (2 * Math.atan(7 / Math.max(1, d)) * 180) / Math.PI)));
     cam.position.set(at.x, at.y, at.z);
     this.rig.aim(f.x, Math.min(Math.max(0.6, f.y * 0.8), 3), f.z); // stays on the field under a kick / pass in the air (zoomed in on a high ball it was a shot of the sky and a light tower)
+    if (snap) this.rig.shown = null;
+    this._cine = true;
     this.draw(cam, dt);
   }
 
@@ -1033,6 +1037,7 @@ export class GameRenderer {
     this.rig.setFov();
     cam.position.set(...pos);
     this.rig.aim(...look);
+    this.rig.shown = null; this._cine = true;
     this.rig.pos.copy(cam.position);
     this.rig.look.set(...look);
     this.draw(cam, dt);
@@ -1049,14 +1054,15 @@ export class GameRenderer {
     this.draw(cam, dt);
   }
 
-  /** End of the game (E11): a high, slow orbit round the lit bowl for `secs`; k = 0..1 through the shot, `excitement` for the crowd. */
-  renderFinal(dt, k, excitement = 0.6) {
+  /** End of the game (E11): a high still of the lit bowl; `excitement` for the crowd. */
+  renderFinal(dt, excitement = 0.6) {
     this.precip.update(dt, this.rig.camera.position);
     this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
-    const cam = this.rig.camera, a = 0.5 + k * 1.1, e = k * k * (3 - 2 * k);
+    const cam = this.rig.camera;
     this.rig.setFov(46);
-    cam.position.set(Math.cos(a) * 112, 46 - e * 8, Math.sin(a) * 70);
+    cam.position.set(Math.cos(1.05) * 112, 42, Math.sin(1.05) * 70);
     this.rig.aim(0, 2, 0);
+    this.rig.shown = null; this._cine = true;
     this.rig.pos.copy(cam.position);
     this.draw(cam, dt);
   }
@@ -1071,8 +1077,9 @@ export class GameRenderer {
       // Timeout cutaway (the user's reference video): a high wide shot across the bowl to the big video board flashing TIMEOUT,
       // with a slow push in; then back to the game camera.
       if (!this.rig.flying) this.boardT -= dt; // the shot's time starts once the camera is there
-      const k = 1 - Math.max(0, this.boardT) / this.boardDur, sx = this.boardSide, st = this.stadium;
+      const k = 0.5, sx = this.boardSide, st = this.stadium; // cutscenes hold still and cut (the owner, Dec 25)
       const cam = this.rig.camera;
+      this.rig.shown = null; this._cine = true;
       const co = this.boardKind === 'coach' && this.presentation.bench?.find((b) => b.coord && b.team === this.coachTeam);
       if (this.boardKind === 'coach' && !co) this.boardT = 0;
       if (this.boardKind === 'ref') {
@@ -1086,7 +1093,7 @@ export class GameRenderer {
           this.rig.aim(r.x, 1.35, r.z);
         }
       } else if (this.boardKind === 'scene') {
-        const { at, spot } = this.scene, p = spot(k);
+        const { at, spot: p } = this.scene;
         this.rig.setFov(34);
         cam.position.set(p.x, p.y, p.z);
         this.rig.aim(at.x, at.y, at.z);
@@ -1152,7 +1159,7 @@ export class GameRenderer {
         cam.position.set(sx * (st.boardX - 62 + k * 6), st.boardY - 9 + k * 1.5, 14 - k * 5);
         this.rig.aim(sx * st.boardX, st.boardY - 2, 0);
       }
-      this._cutBack = true; // the game camera's own view at once: rig.glide flies there
+      this._cutBack = true; // the game camera's own view at once
       this.draw(cam, dt);
       return;
     }
@@ -1163,14 +1170,17 @@ export class GameRenderer {
       // ball's nose; a slow push in, tilting up to the referee's signal.
       const cam = this.rig.camera;
       this.rig.setFov(36);
-      cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 5.2 - mv.k * 1.1);
+      cam.position.set(mv.x, 0.62 + mv.up * 0.35, mv.z + 4.6);
       this.rig.aim(mv.x, 0.3 + mv.up * 0.75, mv.z - 0.7);
+      this.rig.shown = null; this._cine = true;
       this._cutBack = true;
       this.draw(cam, dt);
       return;
     }
     const shot = this.presentation.celebration();
     this.rig.update(dt, focus, dir, phase, snap || this._cutBack || this.presentation.cut, { shot });
+    if (this.rig.cine || this._cine) this.rig.shown = null; // into, during and out of a cutscene: a straight cut
+    this._cine = this.rig.cine;
     this._cutBack = this.presentation.cut = false;
     // Live camera low behind a pile (after the whistle, carry / kick shots): a man walking past the lens filled the frame with
     // his helmet. Rise over anyone within 1.7 yd of it, like the replay orbit (not in the scorer close-up, which is meant to be tight).

@@ -413,7 +413,7 @@ export class Presentation {
     const ms = this.measure;
     if (!ms || ms.t < M_CUT || ms.t > MEASURE_T - 0.45) return null;
     const mt = ms.t - M_CUT;
-    return { x: ms.x, z: ms.z, k: mt / (MEASURE_T - 0.45 - M_CUT), up: Math.min(1, Math.max(0, (mt - 2.3) / 0.6)) };
+    return { x: ms.x, z: ms.z, up: mt > 2.6 ? 1 : 0 };
   }
 
   signal(r, sig, secs, faceAng = null) { if (r) { r.sig = sig; r.sigT = secs; r.animT = 0; r.sigFace = faceAng; } }
@@ -556,10 +556,10 @@ export class Presentation {
         sp.camAt ||= { x: d.x, z: d.z, facing: d.facing };
         sp.camAt.x += (d.x - sp.camAt.x) * 0.08; sp.camAt.z += (d.z - sp.camAt.z) * 0.08; // drift with him as he walks
         if (Math.cos(d.facing - sp.camAt.facing) < 0.17) sp.camAt.facing = d.facing; // he turned his side to us: go to his front
-        // A slow push in while the camera drifts round him, to the left or the right by turns; a team one is seen from further off.
-        const k = sp.t / sp.dur, side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
+        // To the left or the right of him by turns; a team one is seen from further off.
+        const side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
         const wide = clipOf(this.moment?.style).team ? 0.4 : 0;
-        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.25 - 0.3 * k : 0.35 - 0.5 * k), t: sp.t, close: 0.55 + 0.35 * k - wide };
+        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.1), t: sp.t, close: 0.7 - wide };
       }
     }
     const c = this.cel;
@@ -573,8 +573,7 @@ export class Presentation {
     const w = clipOf(c.style).wide || 0; // a team celebration: the middle of the group
     c.camAt.x += (d.x + Math.cos(c.face ?? 0) * w - c.camAt.x) * 0.12; c.camAt.z += (d.z + Math.sin(c.face ?? 0) * w - c.camAt.z) * 0.12;
     const k = clipOf(c.style);
-    const on = c.act == null ? 0 : Math.min(1, (c.t - c.act) / (k.dur || 3)); // while he's at it the camera drifts round a little and closes in
-    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing + (c.idx % 2 ? 1 : -1) * 0.3 * on, t: c.t, close: 0.1 * on + (k.team ? (k.far ? 0 : 0.25) : c.outT != null ? 0.85 : 0.15) };
+    return { x: c.camAt.x, z: c.camAt.z, facing: c.camAt.facing, t: c.t, close: k.team ? (k.far ? 0 : 0.25) : c.outT != null ? 0.85 : 0.15 };
   }
 
   /** Touchdown: the scorer celebrates facing the field; teammates run over and celebrate around him. */

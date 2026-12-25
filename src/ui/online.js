@@ -23,14 +23,7 @@ import { LEAGUE, leagueInfoJSON, setLeagueInfo } from '../data/leagueInfo.js';
 import { overall } from '../data/positions.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
 import { listSaves, writeSave, pickFile } from '../data/storage.js';
-
-// A file from a stranger: no markup in any text (some screens build HTML from names). Image data URLs stay as they are.
-function clean(v, key = '') {
-  if (typeof v === 'string') return key === 'dataUrl' || v.startsWith('data:image/') ? v : v.replace(/[<>]/g, '');
-  if (Array.isArray(v)) return v.map((x) => clean(x));
-  if (v && typeof v === 'object') { for (const k of Object.keys(v)) v[k] = clean(v[k], k); return v; }
-  return v;
-}
+import { clean } from '../online/clean.js';
 
 /** Community Files hold only complete leagues: every team with a real roster and a depth chart. Returns why not, or ''. */
 export function notFull(data) {

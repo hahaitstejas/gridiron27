@@ -7,6 +7,7 @@ import { notice } from './dialog.js';
 import { serializeLeague } from '../data/league.js';
 import { overall } from '../data/positions.js';
 import { sendChallenge, answerChallenge, openRoom, currentUser, listChallenges, setPlaying } from '../online/backend.js';
+import { clean } from '../online/clean.js';
 import { Lockstep, connect } from '../online/netplay.js';
 
 // Settings that shape the game itself (the same on both computers). Everything else stays each player's own.
@@ -172,7 +173,7 @@ export class OnlineGameFlow {
       if (m.t === 'specSetup' && m.to === me.id) {
         parts[m.i] = m.s;
         if (!w.setup && parts.filter((x) => x != null).length === m.n) {
-          w.setup = JSON.parse(parts.join('')); w.round = m.r || 0;
+          w.setup = clean(JSON.parse(parts.join(''))); w.round = m.r || 0;
           clearInterval(timer);
           if (w.setup.simId !== SIM_ID) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); return; }
           this.ctx.startWatch(w.setup, w, name);

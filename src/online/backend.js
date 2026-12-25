@@ -4,6 +4,7 @@
 //   - Supabase (src/online/config.js has the project URL + public anon key; the rows are guarded by row-level security)
 //   - a mock kept in localStorage (`?mockOnline`, tests and development before a project exists).
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { clean } from './clean.js';
 
 export const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 export const MAX_FILE_MB = 10;
@@ -113,7 +114,7 @@ export async function addFriend(username) {
 export const acceptFriend = (f) => needUser().acceptFriend(state.user, f);
 export const removeFriend = (f) => needUser().removeFriend(state.user, f);
 export const touchSeen = () => (state.user && state.backend ? state.backend.touchSeen(state.user).catch(() => {}) : Promise.resolve());
-export const listChallenges = () => needUser().listChallenges(state.user);
+export const listChallenges = async () => clean(await needUser().listChallenges(state.user));
 export const sendChallenge = (toId, settings = {}) => needUser().sendChallenge(state.user, toId, settings);
 export const answerChallenge = (c, status) => needUser().answerChallenge(state.user, c, status);
 /** Live: who is online now (Set of user ids) and changes to friendships / challenges. Returns a stop function. */
@@ -124,7 +125,10 @@ export function watchSocial({ onOnline = null, onChange = null } = {}) {
 /** In an online game (friends see IN A GAME and can watch: { room, vs }) or not (null). Rides on the social channel's presence. */
 export function setPlaying(info) { state.playing = info || null; state.backend?.retrack?.(state.playing); }
 /** A room for one online game: `send(msg)` to the other player, `on(fn)` to hear them. Realtime broadcast (WebRTC signaling + fallback). */
-export const openRoom = (room) => needUser().openRoom(state.user, room);
+export const openRoom = (room) => {
+  const r = needUser().openRoom(state.user, room);
+  return { ...r, on: (fn) => r.on((m) => fn(clean(m))) };
+};
 
 // Online leagues (UPDATE 7.0, supabase/leagues.sql): one shared franchise, each friend runs a team. The league file lives in
 // the cloud (only the owner writes it); members post friend-game results and their own depth charts.
@@ -134,20 +138,20 @@ export async function createLeague({ name, data, team, status = '' }) {
   if (!n) throw new Error('Give the league a name.');
   return needUser().createLeague(state.user, { name: n, data, team, status });
 }
-export const leagueMembers = (league) => needUser().leagueMembers(state.user, league);
+export const leagueMembers = async (league) => clean(await needUser().leagueMembers(state.user, league));
 export const inviteToLeague = (league, user) => needUser().inviteToLeague(state.user, league, user);
 export const joinLeague = (league, team) => needUser().joinLeague(state.user, league, team);
 export const leaveLeague = (league) => needUser().leaveLeague(state.user, league);
 export const removeFromLeague = (league, userId) => needUser().removeFromLeague(state.user, league, userId);
 export const deleteLeague = (league) => needUser().deleteLeague(state.user, league);
-export const downloadLeague = (league) => needUser().downloadLeague(state.user, league);
+export const downloadLeague = async (league) => clean(await needUser().downloadLeague(state.user, league));
 /** Owner only. `expect` = the version this upload was built on: if someone else moved the league since, it refuses. */
 export const uploadLeague = (league, data, { status, expect }) => needUser().uploadLeague(state.user, league, data, { status, expect });
 export const postLeagueResult = (league, key, result) => needUser().postLeagueResult(state.user, league, key, result);
-export const leagueResults = (league) => needUser().leagueResults(state.user, league);
+export const leagueResults = async (league) => clean(await needUser().leagueResults(state.user, league));
 export const clearLeagueResults = (league, keys) => needUser().clearLeagueResults(state.user, league, keys);
 export const saveLeagueMove = (league, kind, data) => needUser().saveLeagueMove(state.user, league, kind, data);
-export const leagueMoves = (league) => needUser().leagueMoves(state.user, league);
+export const leagueMoves = async (league) => clean(await needUser().leagueMoves(state.user, league));
 /** Live: the league moved on (a new week) or a result was posted. Returns a stop function. */
 export function watchLeague(league, onChange) {
   if (!state.backend || !state.user || !state.backend.watchLeague) return () => {};

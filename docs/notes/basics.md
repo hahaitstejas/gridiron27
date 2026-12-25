@@ -216,7 +216,9 @@ tests/                 Vitest unit tests
 builds it on every push to main, live at https://gridiron27.pages.dev (build command `npm run build:site`, output `dist-site`). The owner wants his name on it, with itch and GitHub links
 (Dec 24).
 The page is white with black words (fonts Archivo, and DM Serif Display italic for the feature names, copied from npm by tools/site.mjs) and no yellow: his pick (Dec 24), after a dark
-page with yellow. Name and Play, a real game frame (`site/hero.webp`, HUD off, low camera), the trailer, then the features, all on one laptop screen.
+page with yellow. A real game frame
+(`site/hero.webp`, HUD off, low camera) runs edge to edge and melts into a pale sky-to-grass gradient; the name with Play, and the trailer, float on it
+on white glass (backdrop blur; solid white when a visitor asks for less transparency). Only those two are glass. Features under it, all on one laptop screen.
 Visits are counted by Cloudflare Web Analytics (no cookies; tools/site.mjs adds the snippet): `/tt`, `/ig`, `/yt` are the bio
 links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
 script or server must be listed there. Text from other players goes through `online/clean.js`.

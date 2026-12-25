@@ -9,7 +9,7 @@
 //     "formations": { "offense": { "gun_wide": { "name": "Gun Wide", "family": "Shotgun", "players": [ ...11 ] } } },
 //     "offense": [ { "id": "wide_verts", "name": "Wide Verticals", "formation": "gun_wide", "type": "pass", ... } ],
 //     "defense": [ ... ] }
-import { registerPlaybook, getOffFormation, getDefFormation, listOffPlays, listDefPlays } from './playbook.js';
+import { registerPlaybook, getOffFormation, getDefFormation, formationId, listOffPlays, listDefPlays } from './playbook.js';
 import { ROUTES } from './routes.js';
 
 const NON_ROUTES = new Set(['block', 'stalk']);
@@ -41,7 +41,9 @@ export function validateMod(json) {
   const known = (r) => NON_ROUTES.has(r) || !!ROUTES[baseRoute(r)] || !!routes[baseRoute(r)];
   const offense = [], defense = [];
   const taken = new Set([...listOffPlays(true), ...listDefPlays(true)].map((p) => p.id));
-  for (const p of json.offense || []) {
+  const own = (side, fid) => (forms[side][fid] ? fid : formationId(fid)); // a pack written before the renaming
+  for (const q of json.offense || []) {
+    const p = { ...q, formation: own('offense', q.formation) };
     const f = offF(p.formation);
     if (!p.id || !f) { errors.push(`offense play ${p.id || '?'}: unknown formation "${p.formation}"`); continue; }
     if (!['pass', 'run'].includes(p.type)) { errors.push(`offense play ${p.id}: type must be pass or run`); continue; }
@@ -54,7 +56,8 @@ export function validateMod(json) {
     const pid = taken.has(p.id) ? `${id}_${p.id}` : p.id;
     offense.push({ ...JSON.parse(JSON.stringify(p)), id: pid, mod: id, read: (p.read || []).filter((s) => slots.has(s)) });
   }
-  for (const p of json.defense || []) {
+  for (const q of json.defense || []) {
+    const p = { ...q, formation: own('defense', q.formation) };
     const f = defF(p.formation);
     if (!p.id || !f) { errors.push(`defense play ${p.id || '?'}: unknown formation "${p.formation}"`); continue; }
     const pid = taken.has(p.id) ? `${id}_${p.id}` : p.id;

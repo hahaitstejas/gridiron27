@@ -2,6 +2,8 @@ import formationsJson from './playbooks/formations.json' with { type: 'json' };
 import offenseJson from './playbooks/offense.json' with { type: 'json' };
 import defenseJson from './playbooks/defense.json' with { type: 'json' };
 import specialJson from './playbooks/special.json' with { type: 'json' };
+import aliases from './playbooks/aliases.json' with { type: 'json' };
+import { nameHash } from './names.js';
 
 const offFormations = { ...formationsJson.offense, ...specialJson.formations.offense };
 const defFormations = { ...formationsJson.defense, ...specialJson.formations.defense };
@@ -11,7 +13,16 @@ const SPECIAL = new Set(['kickoff', 'punt', 'fg', 'kneel', 'spike', 'return', 'b
 /** Plays a team can pick from the normal play-call list (no special teams). */
 export const isScrimmagePlay = (p) => !SPECIAL.has(p.type) && !p.fake;
 
-export const getOffFormation = (id) => offFormations[id];
+/** Today's id for a built-in one saved before the Dec 2026 renaming (stars, audibles, My Plays, packs, older online peers). */
+function today(map, id) {
+  if (typeof id !== 'string') return id;
+  const flip = /(__flip)*$/.exec(id)[0], base = id.slice(0, id.length - flip.length), h = nameHash(base);
+  return Object.hasOwn(map, h) ? map[h] + flip : id;
+}
+export const playId = (id) => today(aliases.plays, id);
+export const formationId = (id) => today(aliases.formations, id);
+
+export const getOffFormation = (id) => offFormations[formationId(id)];
 const aligned = new Map();
 /** The formation a play lines up in: its formation with the play's own spots (`play.align` { slot: [down, lat] }) swapped in. */
 export function playFormation(play) {
@@ -21,13 +32,11 @@ export function playFormation(play) {
   if (!aligned.has(key)) aligned.set(key, { ...f, players: f.players.map((q) => (play.align[q.s] ? { ...q, at: play.align[q.s] } : q)) });
   return aligned.get(key);
 }
-export const getDefFormation = (id) => defFormations[id];
+export const getDefFormation = (id) => defFormations[formationId(id)];
 export const listOffPlays = (all = false) => (all ? offPlays : offPlays.filter(isScrimmagePlay));
 export const listDefPlays = (all = false) => (all ? defPlays : defPlays.filter(isScrimmagePlay));
-export const getOffPlay = (id) => offPlays.find((p) => p.id === id);
-/** The id a defense goes by today: removed copies (saved stars / audibles, older versions online) point to the play that stayed. */
-export const defPlayId = (id) => (Object.hasOwn(defenseJson.aliases, id) ? defenseJson.aliases[id] : id);
-export const getDefPlay = (id) => defPlays.find((p) => p.id === defPlayId(id));
+export const getOffPlay = (id) => { const now = playId(id); return offPlays.find((p) => p.id === now); };
+export const getDefPlay = (id) => { const now = playId(id); return defPlays.find((p) => p.id === now); };
 
 /** Register additional plays/formations at runtime (used by playbook packs). */
 export function registerPlaybook({ formations = {}, offense = [], defense = [] }) {

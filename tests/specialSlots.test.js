@@ -13,7 +13,7 @@ describe('situational depth chart spots', () => {
   const lg = generateLeagueRosters(defaultTeams(), 7);
   const [a, b] = lg;
   const offRun = listOffPlays().find((p) => p.type === 'run' && getOffFormation(p.formation).players.some((q) => q.p === 'WR' && q.d === 2));
-  const nickel = listDefPlays().find((p) => p.formation === 'nickel_over');
+  const nickel = listDefPlays().find((p) => p.formation === 'nickel-4-2-wide');
   const sim = (cfg) => new PlaySim({ rng: new RNG(1), teams: [a, b], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: offRun, defPlay: nickel, ...cfg });
   const at = (s, team, slot) => s.players.find((p) => p.team === team && p.slot === slot)?.rid;
   const slotOf = (s, team, p, d) => getOffFormation(s.offPlay.formation).players.find((q) => q.p === p && q.d === d).s;

@@ -69,7 +69,7 @@ const dying = (m, lead) => m.clock <= 25 && m.timeouts[m.possession] === 0 && (m
 
 // Plays that lost yards on 70%+ of 40 tries (tools/playaudit.mjs, Dec 23): never called or suggested.
 // shortcut: a hand-kept list, audit again when those plays or the QB sneak (sim/play.js) are fixed and empty it.
-const LOSERS = new Set(['gun_wing_slot_offset__jet_power_read', 'gun_wing_stack_wk__rpo_read_cntr', ]);
+const LOSERS = new Set(['gun-doubles-wing-2-te-back-right__motion-read-option-right', 'gun-doubles-tight-wing-2-te-back-left-te-right__rpo-read-option-right-lt-lg-pull', ]);
 
 /**
  * Calls no coach makes here, whoever is choosing (CPU or the suggestions): an empty backfield on its own goal line, the
@@ -162,7 +162,7 @@ export function chooseOffense(m, team, rng, smart = 0.85) {
   if (!m.clockRunning && comfy && m.down >= 2 && ((q4 && lead >= -3 && lead <= 0 && m.clock <= (early || 20)) || (m.quarter === 2 && m.clock <= (early || 12)))) return getOffPlay('st_fg');
 
   // Last play, too far for a kick, needing a touchdown: Hail Mary.
-  if (needsHail(m, team) && (m.clock <= 6 || (m.clock <= 12 && m.timeouts[team] === 0 && m.clockRunning))) return getOffPlay('hail_mary_hail_mary__hail_mary');
+  if (needsHail(m, team) && (m.clock <= 6 || (m.clock <= 12 && m.timeouts[team] === 0 && m.clockRunning))) return getOffPlay('hail-mary__hail-mary');
   // Now and then a trick play, early downs with room to work (never in the red zone or a two-minute drill).
   if (m.down <= 2 && m.yardLine >= 35 && m.yardLine <= 75 && !m.inTwoMinutes && rng.next() < 0.012) {
     const tricks = listOffPlays().filter((p) => !p.custom && playTags(p).trick && !badCall(m, p));
@@ -262,7 +262,7 @@ const SUGGESTIONS = 15; // five pages of three cards (the owner, Dec 24)
 export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep = null } = {}) {
   const offense = team === m.possession, get = offense ? getOffPlay : getDefPlay;
   if (m.phase === 'kickoff') return [];
-  const base = (p) => p.name.replace(/^MTN /, '');
+  const base = (p) => p.name.replace(/^Motion /, '');
   // Today's results by play and by concept (offense: yards made; defense: yards allowed).
   const mine = new Map(), byConcept = new Map();
   for (const [id, c] of Object.entries(stats || {})) {
@@ -304,7 +304,7 @@ export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep 
     if (out.length === n) add(pick({ run: false, quick: true }, (p) => kind(p) === 'pass' && (down < 3 || need > 15 || reaches(p))));
     add(pick({ run: false }, (p) => kind(p) === 'pass' && reaches(p)) || pick({ run: false, deep: true }, (p) => (kind(p) === 'pass' || kind(p) === 'deep') && reaches(p)));
     // The change-up: the end zone on the last play, else play action, a screen, a draw or a shot downfield.
-    if (needsHail(m, team) && clock <= 12) add(getOffPlay('hail_mary_hail_mary__hail_mary'));
+    if (needsHail(m, team) && clock <= 12) add(getOffPlay('hail-mary__hail-mary'));
     const ups = ['pa', 'screen', 'deep', ...(runOK || (down === 3 && !hurry) ? ['draw'] : [])];
     while (out.length < page && ups.length) { const k = ups.splice(Math.floor(rng.next() * ups.length), 1)[0]; add(pick({}, (p) => kind(p) === k && (down < 3 || k === 'screen' || k === 'draw' || reaches(p)))); }
     for (let i = 0; i < 6 && out.length < page; i++) add(pick({}, () => true)); // a drill's filter, or little left that fits

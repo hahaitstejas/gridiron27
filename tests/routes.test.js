@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { RNG } from '../src/core/rng.js';
 import { STEP } from '../src/core/constants.js';
 import { integrate } from '../src/sim/movement.js';
-import { listDefPlays, listOffPlays, playFormation } from '../src/data/playbook.js';
+import { listDefPlays, listOffPlays, playFormation, getOffPlay } from '../src/data/playbook.js';
 import { PlaySim } from '../src/sim/play.js';
 import { emptyFrame } from '../src/input/actions.js';
 import { ROUTES } from '../src/data/routes.js';
@@ -11,10 +11,24 @@ import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 2027);
+const CURL_COMBO = [
+  'gun-doubles-back-right-slot-off-3__curls-h-quick-out', 'gun-doubles-back-right-te-right__curls-h-quick-out',
+  'gun-doubles-back-left__curls-h-quick-out', 'gun-doubles-back-right-te-right-slot-off__curls-h-quick-out',
+  'gun-doubles-back-left-te-right__curls-y-drag', 'gun-doubles-wing-back-right-te-right__curls-y-quick-out',
+  'gun-doubles-back-right-slot-off-4__curls-h-quick-out', 'gun-empty-trips-slots-off__curls-w-quick-out',
+  'gun-empty-trips-te-right-slots-off-2__curls-y-quick-out', 'gun-doubles-wing-back-right__curls-h-quick-out',
+  'gun-doubles-wing-back-left-te-right-off-slot-off__curls-y-quick-out', 'gun-twins__curls-rb-quick-out',
+  'gun-doubles-back-left-slots-off-3__curls-h-stick', 'gun-doubles-stack-left-close__curls-x-quick-out',
+  'gun-trips-left-back-right-te-right-slots-off__curls-h-quick-out', 'gun-trips-tight__curls-y-quick-out',
+  'pistol-trips-wing-2-te__curls-u-stick', 'singleback-trips-left-wing__curls-h-quick-out',
+  'singleback-trips-left__curls-s-stick', 'singleback-trips-wing-te-right__curls-y-stick',
+  'singleback-trips-wing__curls-u-quick-out', 'singleback-trips-te-right-slot-off__curls-h-quick-out',
+  'weak-twins-te-right__curls-y-drag',
+];
 
 describe('routes and deep coverage', () => {
-  it('Curl Combo: the CPU looks at a quick route first (curls first made it 3.5 yards a play, Dec 24)', () => {
-    const late = listOffPlays().filter((p) => p.name === 'CURL COMBO' && !/^(quick|drag|swing|stick)/.test(p.routes[p.read[0]]));
+  it('Curls with a quick route: the CPU looks at a quick route first (curls first made it 3.5 yards a play, Dec 24)', () => {
+    const late = CURL_COMBO.map(getOffPlay).filter((p) => !/^(quick|drag|swing|stick)/.test(p.routes[p.read[0]]));
     expect(late.map((p) => p.id)).toEqual([]);
   });
   it('a receiver who sits down turns back to the QB, he never just stops at the top (a curl looked like a short go)', () => {

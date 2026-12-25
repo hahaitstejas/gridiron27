@@ -1,6 +1,6 @@
 // Custom offensive plays ("My Plays", built in the playbook editor). Pure logic: a small spec the editor edits,
 // turned into a normal play object (same shape as offense.json) and registered with the playbook.
-import { getOffFormation, listOffPlays, setCustomPlays } from './playbook.js';
+import { getOffFormation, formationId, listOffPlays, setCustomPlays } from './playbook.js';
 import { ROUTES } from './routes.js';
 
 const OL = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
@@ -43,7 +43,7 @@ export function changeFormation(spec, formation) {
 /** Turn a spec into a playable play (same shape as offense.json entries). */
 export function buildPlay(spec) {
   const f = getOffFormation(spec.formation);
-  const play = { id: spec.id, name: spec.name || 'My Play', formation: spec.formation, custom: true, rev: spec.rev || 0, concept: 'My Play' };
+  const play = { id: spec.id, name: spec.name || 'My Play', formation: formationId(spec.formation), custom: true, rev: spec.rev || 0, concept: 'My Play' };
   const elig = eligibleSlots(spec.formation);
   if (spec.type === 'run') {
     const side = spec.run.side >= 0 ? 1 : -1;
@@ -81,7 +81,7 @@ export function registerCustomPlays(specs) {
 // Stored per browser: "My Plays" carry across leagues and franchises.
 const KEY = 'g27.playbook';
 export function loadSpecs() {
-  try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  try { return JSON.parse(localStorage.getItem(KEY) || '[]').map((s) => ({ ...s, formation: formationId(s.formation) })); } catch { return []; }
 }
 export function saveSpecs(specs) {
   try { localStorage.setItem(KEY, JSON.stringify(specs)); } catch { /* storage full or blocked */ }

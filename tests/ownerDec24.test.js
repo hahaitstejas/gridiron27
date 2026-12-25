@@ -12,7 +12,7 @@ const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
 function atLine(until = 'presnap') {
   const s = new GameSession({ teams, settings: { quarterMinutes: 5, penalties: false }, humanTeam: 0, seed: 4 });
   s.match.newPossession(1, 40, 0); s.enterPlaycall();
-  s.choice.off = getOffPlay('gun_doubles__mesh'); s.choice.def = getDefPlay('4_3_over__cover_3_sky');
+  s.choice.off = getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'); s.choice.def = getDefPlay('4-3-over__cover-3-sky-right');
   for (let i = 0; i < 2000 && s.state !== until; i++) s.tick(1 / 60, null);
   return s;
 }

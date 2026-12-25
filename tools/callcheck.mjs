@@ -170,7 +170,7 @@ function runGames(G) {
       last = s.sim;
       const p = last.offPlay, q = last.defPlay;
       if (last.isKick || m.phase !== 'scrimmage' || p.fake || /^st_/.test(p.id)) continue;
-      snaps++; ids.add(p.id); inc(seen[m.possession], p.name.replace(/^MTN /, ''));
+      snaps++; ids.add(p.id); inc(seen[m.possession], p.name.replace(/^Motion /, ''));
       const kind = kindOf(p), run = p.type === 'run', c = (k, yes) => { const e = (o[k] ||= [0, 0]); e[1]++; if (yes) e[0]++; };
       const normal = !(m.inTwoMinutes || (m.quarter >= 4 && m.clock < 360));
       c('pass, all snaps [57]', !run);

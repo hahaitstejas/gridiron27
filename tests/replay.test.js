@@ -41,7 +41,7 @@ describe('instant replay', () => {
   it('finds the moment of a catch (auto replay freeze frame)', () => {
     let found = null;
     for (let seed = 1; seed < 30 && found === null; seed++) {
-      const sim = new PlaySim({ rng: new RNG(seed), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('gun_doubles__mesh'), defPlay: listDefPlays()[0], humanTeam: null });
+      const sim = new PlaySim({ rng: new RNG(seed), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'), defPlay: listDefPlays()[0], humanTeam: null });
       const rec = new ReplayRecorder();
       sim.snap(); rec.capture(sim);
       for (let n = 0; !sim.finished && n < 4000; n++) { sim.tick(STEP, null); rec.capture(sim); }

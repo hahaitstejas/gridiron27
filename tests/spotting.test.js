@@ -49,7 +49,7 @@ describe('ball spotting', () => {
 describe('no huddle and spike', () => {
   it('a hurry-up call only counts for its own play', () => {
     const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false }, humanTeam: 0, seed: 5 });
-    s.match.newPossession(0, 30, 0); s.lastOffPlay = getOffPlay('gun_doubles__mesh');
+    s.match.newPossession(0, 30, 0); s.lastOffPlay = getOffPlay('gun-doubles-back-right-te-right__mesh-z-out');
     s.quick = { kind: 'spike' }; s.enterPlaycall();
     expect([s.hurry, s.choice.off.id]).toEqual(['spike', 'st_spike']);
     s.enterPlaycall();
@@ -65,7 +65,7 @@ describe('no huddle and spike', () => {
   });
 });
 
-const sim = (play, i = 0, ballZ = 0) => new PlaySim({ rng: new RNG(i), teams, offIdx: 0, dir: i % 2 ? 1 : -1, losX: -15, ballZ, offPlay: play, defPlay: getDefPlay('4_3_over__cover_3_sky'), humanTeam: null });
+const sim = (play, i = 0, ballZ = 0) => new PlaySim({ rng: new RNG(i), teams, offIdx: 0, dir: i % 2 ? 1 : -1, losX: -15, ballZ, offPlay: play, defPlay: getDefPlay('4-3-over__cover-3-sky-right'), humanTeam: null });
 describe('receivers', () => {
   it('a man sent in motion ends set in his stance, facing the defense', () => {
     const plays = listOffPlays().filter((p) => p.motion && p.type === 'pass').filter((_, i) => i % 40 === 0);

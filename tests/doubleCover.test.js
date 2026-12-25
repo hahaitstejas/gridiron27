@@ -7,7 +7,6 @@ import { PlaySim } from '../src/sim/play.js';
 import { matchMan, overTop } from '../src/ai/defense.js';
 import { setAudiblePackages, audiblePackages } from '../src/game/audibles.js';
 import { playArt, ART_COLORS } from '../src/game/playArt.js';
-import defense from '../src/data/playbooks/defense.json' with { type: 'json' };
 
 const teams = generateLeagueRosters(defaultTeams(), 5);
 const passes = listOffPlays().filter((p) => p.type === 'pass' && !p.trick);
@@ -33,10 +32,10 @@ describe('double coverage', () => {
 
 describe('defense play data', () => {
   it('a removed copy still finds the play that stayed', () => {
-    for (const [old, id] of Object.entries(defense.aliases)) expect(getDefPlay(old)?.id).toBe(id);
-    const [old, id] = Object.entries(defense.aliases)[0];
+    const old = '3_3_5_over_flex__cover_i_lb_blitz', kept = getDefPlay('3_3_5_over_flex__cover_1_lb_blitz');
+    expect(getDefPlay(old)).toBe(kept);
     setAudiblePackages({ def: { x: { A: old } } });
-    expect(audiblePackages().def.x.A).toBe(id);
+    expect(audiblePackages().def.x.A).toBe(kept.id);
     setAudiblePackages({});
   });
   it('draws a contain rusher', () => {

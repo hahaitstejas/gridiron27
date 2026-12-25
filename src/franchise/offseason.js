@@ -21,8 +21,8 @@ const capOf = (f) => f.cap ?? SALARY_CAP;
 /** What a CPU team lets itself spend: the cap less a small deal for every roster spot still empty (else stars ate it all and rosters shrank to 40). */
 const spendCap = (f, team, k, kept = team.roster.length) => capOf(f) * k - Math.max(0, ROSTER_LIMIT - kept) * MIN_SALARY * 1.5;
 
-/** The league's strength: the mean of each team's best 22. Growth is trimmed by how far it has crept from the first season (tools/seasons.mjs). */
-const strength = (teams) => teams.reduce((s, t) => s + t.roster.map((p) => p.ovr ?? overall(p)).sort((a, b) => b - a).slice(0, 22).reduce((a, v) => a + v, 0) / 22, 0) / teams.length;
+/** The league's mean overall. Whatever it has crept above the franchise's start comes off again at progression (tools/seasons.mjs). */
+export const leagueMean = (teams) => { const a = teams.flatMap((t) => t.roster.map((p) => p.ovr ?? overall(p))); return a.reduce((x, y) => x + y, 0) / a.length; };
 
 export const ROSTER_LIMIT = 53;
 const PHYS = ['speed', 'acceleration', 'agility', 'strength'];
@@ -40,7 +40,8 @@ export function progressPlayers(f, teams) {
   const rng = rngOf(f);
   const report = [];
   const retired = [];
-  const now = strength(teams), creep = f.creep = Math.max(-1.5, Math.min(3, (now - (f.strength0 ??= now)) * 1.3));
+  const creep = f.creep = Math.max(0, Math.min(3, leagueMean(teams) - (f.mean0 ??= leagueMean(teams))));
+  delete f.strength0; // the old top-22 baseline (older saves)
   teams.forEach((t, ti) => {
     for (const p of [...t.roster]) {
       ensureContract(p, rng);
@@ -52,13 +53,15 @@ export function progressPlayers(f, teams) {
       // Skill growth by age; young players with high potential grow most. (About half of it now happens during the
       // season, two weeks at a time: development.js.)
       const skill = (age <= 23 ? rng.gauss(1.2 + p.pot * 1.5, 1.3) : age <= 26 ? rng.gauss(0.5 + p.pot * 0.8, 1.1) : age <= 29 ? rng.gauss(0.2, 1)
-        : age <= 32 ? -rng.gauss(0.5, 1) : -rng.gauss(2.4, 1.4)) - (p.career ? 0 : creep + Math.max(0, before - 85) * 0.22); // the best have the least left to learn
+        : age <= 32 ? -rng.gauss(0.5, 1) : -rng.gauss(2.4, 1.4)) - (p.career ? 0 : Math.max(0, before - 85) * 0.22); // the best have the least left to learn
       // The career player grows through the points he earns (franchise/career.js), not by chance: only age fades him.
       const mine = p.career;
       const phys = mine && age <= 29 ? 0 : age <= 25 ? rng.gauss(0.5, 0.8) : age <= 28 ? rng.gauss(-0.3, 0.6) : age <= 31 ? -rng.gauss(1, 0.8) : -rng.gauss(2.6, 1.2);
       const keys = new Set([...Object.keys(OVERALL_WEIGHTS[p.pos] || {}), 'awareness']);
       if (!mine || age > 30) for (const k of keys) if (!PHYS.includes(k)) p.ratings[k] = clampR(p.ratings[k] + (mine ? Math.min(0, skill) : skill + rng.gauss(0, 0.8)));
       for (const k of PHYS) p.ratings[k] = clampR(p.ratings[k] + phys + rng.gauss(0, 0.6));
+      // The creep comes off every rating that counts, legs included (whole points, rounded by chance so it averages out).
+      if (!mine) for (const k of keys) p.ratings[k] = clampR(p.ratings[k] - Math.floor(creep + rng.next()));
       if (p.pos !== 'K' && p.pos !== 'P' && age >= 30) p.ratings.awareness = clampR(p.ratings.awareness + 1); // veterans still learn
       p.ovr = overall(p);
       p.years--;
@@ -242,7 +245,7 @@ export function makeDraft(f, teams) {
 function draftValue(team, p) {
   const n = needs(team)[p.pos] || 0;
   // Specialists rate high but change few games: without this a kicker went first overall.
-  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) - (['K', 'P', 'LS'].includes(p.pos) ? 18 : 0);
+  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) - (['K', 'P', 'LS'].includes(p.pos) ? 12 : 0);
 }
 
 /** Make the current pick (the human passes an id; CPU picks best value). Returns the pick or null. */

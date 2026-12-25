@@ -61,6 +61,10 @@ export const OVERALL_WEIGHTS = {
   LS: { kickAccuracy: 3, kickPower: 1.2, passBlock: 1, awareness: 0.8, strength: 0.5 },
 };
 
+// A kicker's few ratings are all high ones, so specialists read above everyone else: take that off the top (his kicking is unchanged).
+// Not on a pinned number (ovrAdj): that is the source's own overall.
+const SPECIALIST_TRIM = { K: 8, P: 6 };
+
 export function overall(player) {
   const w = OVERALL_WEIGHTS[player.pos];
   if (!w) return 50;
@@ -69,7 +73,7 @@ export function overall(player) {
   // The weighted average of the position's key ratings (no stretching, so real-style ratings give
   // real-style overalls). ovrAdj (from an OVR column in roster.csv) pins the displayed number to a
   // source's overall while rating edits still move it.
-  return Math.max(25, Math.min(99, Math.round(s / t + (player.ovrAdj || 0))));
+  return Math.max(25, Math.min(99, Math.round(s / t + (player.ovrAdj ?? -(SPECIALIST_TRIM[player.pos] || 0)))));
 }
 
 /** Allowed jersey numbers by position (current NFL rules). */

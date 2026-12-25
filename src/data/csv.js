@@ -90,7 +90,7 @@ function playerFromRow(row, pos, rng) {
   const ovrKey = Object.keys(row).find((k) => /^(ovr|overall|overall[ _]?rating|ovr[ _]?rating)$/i.test(k.trim()));
   const ovr = parseInt(ovrKey ? row[ovrKey] : '', 10);
   delete p.ovrAdj;
-  if (Number.isFinite(ovr)) p.ovrAdj = Math.max(-70, Math.min(70, ovr - overall(p)));
+  if (Number.isFinite(ovr)) { p.ovrAdj = 0; p.ovrAdj = Math.max(-70, Math.min(70, ovr - overall(p))); }
   p.ovr = overall(p);
   return p;
 }

@@ -15,7 +15,7 @@ import { addNews, gameNews, checkGameRecords, checkSeasonRecords, giveAwards } f
 import { healWeek, weeklyHealth, cpuInjuredReserve, unavailableIds, injuryLine, offseasonHeal } from './health.js';
 import { updateMorale, developmentTick } from './development.js';
 import { revertElevations, cpuElevations, release as releaseToWaivers, processWaivers, waiverOrder, resetPSSeason, addToPS } from './practiceSquad.js';
-import { cutDown } from './offseason.js';
+import { cutDown, leagueMean } from './offseason.js';
 import { buildDepthChart } from '../data/depthChart.js';
 import { releasePlayer } from '../data/rosterOps.js';
 import { cpuSignFreeAgents, addFreeAgent, ensureSpecialists } from './freeAgents.js';
@@ -29,6 +29,7 @@ import { gmWeekly } from './gm.js';
 import { managed, protectedCareer } from './manager.js';
 
 export const FRANCHISE_VERSION = 1;
+const CAP_GROWTH = 0.015;
 
 export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced' }) {
   const f = {
@@ -63,6 +64,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
   trimRosters(f, teams);
   f.trimmed = true;
   resetDepthCharts(teams);
+  f.mean0 = leagueMean(teams); // ratings are held near where they start (offseason.js)
   return f;
 }
 
@@ -427,6 +429,9 @@ function advanceWeek(f, teams) {
     f.phase = 'offseason';
     teams.forEach(offseasonHeal); // healed before re-signing / cut-downs, so those count everybody
     f.offseason = { step: 'summary' };
+    // The cap rises every year, so a roster that grows up together can still be kept.
+    f.cap = Math.round(f.cap * (1 + CAP_GROWTH));
+    addNews(f, `The salary cap rises to $${f.cap}M for ${f.year + 1}`, 'signing');
     rollDeadMoney(teams); // the offseason plans next season's cap: its dead money is what counts now
     return true;
   }

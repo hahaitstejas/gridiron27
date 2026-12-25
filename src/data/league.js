@@ -71,7 +71,7 @@ export function deserializeLeague(data) {
   const held = [];
   const find = (o) => { if (!o || typeof o !== 'object') return; if (o.ratings && o.id) held.push(o); for (const v of Object.values(o)) find(v); };
   find(data.franchise);
-  for (const p of held) maxId = Math.max(maxId, p.id);
+  for (const p of held) { maxId = Math.max(maxId, p.id); p.ovr = overall(p); } // free agents and prospects rate like rostered men
   // Saves made before that fix can already share ids: the later man gets a new one. New ids count up from the file's own highest,
   // so everyone who loads an online league names him the same. A copy of the same man (a draft pick's record) keeps his id.
   const taken = new Map();

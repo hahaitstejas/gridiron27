@@ -266,3 +266,8 @@ applied by `deserializeLeague` → `setLeagueInfo`). Edited in League → Teams 
 (`leagueEditor` in teamEditor.js, shares `rowKit` with the team editor; logo builder or uploaded image; conference logo uploads `LEAGUE.confLogos[i] = { dataUrl }`, saved in `info`, shown in the end zones instead of the initials badge). The field
 (`makeFieldCanvas(home, away, { championship })`) paints the league logo at both 25-yard lines and, in the
 championship game (`renderer.setTeams(..., { championship })` from startGame), at midfield.
+
+## Dec 25: ratings level, cap growth, kickers
+- Ratings stay near where the franchise started: `f.mean0` (mean overall of every rostered player); what's above it comes off every weighted rating at progression (`progressPlayers`). Check drift with `tools/seasons.mjs`.
+- The cap rises 1.5% each offseason (`CAP_GROWTH`, franchise.js). Salary asks do not rise with it, so keep it small.
+- `overall()` takes 8 off a kicker and 6 off a punter, unless an overall is pinned (`ovrAdj`, from a roster file). Kicking itself reads the raw ratings.

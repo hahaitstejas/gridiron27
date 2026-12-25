@@ -32,3 +32,12 @@ describe('player ids after loading a save', () => {
     expect(two.franchise.picks[0].player.id).toBe(a.id); // a copy of the same man keeps his id
   });
 });
+
+describe('specialist overalls', () => {
+  it('trims kickers and punters, and leaves a pinned overall alone', async () => {
+    const { overall } = await import('../src/data/positions.js');
+    const k = { pos: 'K', ratings: { kickPower: 90, kickAccuracy: 90 } };
+    expect(overall(k)).toBe(82);
+    expect(overall({ ...k, ovrAdj: 0 })).toBe(90);
+  });
+});

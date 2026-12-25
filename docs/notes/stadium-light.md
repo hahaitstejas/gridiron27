@@ -38,7 +38,7 @@ The snow tile is soft drifts + grain (no dots).
   buffers, an empty draw range except inside the shadow pass via `onBeforeShadow`; three.js tests layers against the MAIN camera in the
   shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.
 - Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.
-- Quality ladder (`GameRenderer.adapt` / `shedStep`): while the median frame is over 18.5 ms, one step per check, never back up in a
+- Quality ladder (`GameRenderer.adapt` / `shedStep`): while the mean frame (longest tenth left out) is over 18.5 ms, one step per check, never back up in a
   session: 4096 -> 2048 shadow map, bloom off, MSAA 4 -> 2 -> 0, and only then the pixel-ratio steps, no post chain, lighter bodies,
   under 1x (Dec 25: sharpness goes last, so names and numbers stay readable).
   Measured on the owner's M3 Air (Chrome, 1710x1073 at 1.5, High, night, pinned camera at the line): 26 fps with MSAA on every

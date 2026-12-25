@@ -24,3 +24,16 @@ describe('a slow Mac', () => {
     expect([f.bloom.enabled, msaa.samples, f.pixelRatio]).toEqual([false, 0, 1.5]);
   });
 });
+
+describe('the ladder notices 40 fps', () => {
+  it('sheds when half the frames miss a refresh, not for one hitch', () => {
+    const run = (ms) => {
+      let shed = 0;
+      const f = { frameTimes: [], pixelRatio: 1, maxPixelRatio: 1, shedStep: () => ++shed > 0 };
+      for (let i = 0; i < 90; i++) GameRenderer.prototype.adapt.call(f, ms(i));
+      return shed;
+    };
+    expect(run((i) => (i % 20 < 11 ? 16.7 : 33.3))).toBeGreaterThan(0);
+    expect(run((i) => (i === 5 ? 400 : 16.7))).toBe(0);
+  });
+});

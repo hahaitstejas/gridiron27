@@ -609,9 +609,11 @@ export class GameRenderer {
     const ft = this.frameTimes;
     ft.push(frameMs);
     if (ft.length < 90) return;
-    // The median, not the mean: one long frame between plays (the play-call screen being built, a texture upload) used to
-    // pull the average over the line and cost a resolution step. Frames are capped at 60 fps (~16.7 ms), so "fast" = at the cap.
-    const avg = [...ft].sort((a, b) => a - b)[ft.length >> 1];
+    // The mean without the longest tenth: one long frame between plays (the play-call screen being built, a texture upload)
+    // used to cost a resolution step, but the median hid a game stuck at 40 fps (more than half its frames still take one
+    // screen refresh, 16.7 ms), so nothing was ever shed. Frames are capped at 60 fps, so "fast" = at the cap.
+    const most = [...ft].sort((a, b) => a - b).slice(0, Math.ceil(ft.length * 0.9));
+    const avg = most.reduce((a, b) => a + b, 0) / most.length;
     ft.length = 0;
     // Every change reallocates the HDR / bloom targets (a visible hitch), so never step back up to a ratio that was
     // already too slow this session (it used to bounce between two ratios every 1.5 s), and wait a while before trying.

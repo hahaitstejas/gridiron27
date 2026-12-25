@@ -10,7 +10,7 @@ import { faceImg } from './faces.js';
 import { logoCanvas } from '../render/logo.js';
 import { teamRatings } from '../data/positions.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
-import { keymap, setKeymap, keysFor, keyName, keysPref, applyControls, mouseMode, padText, KEY_ACTIONS } from '../input/keyboard.js';
+import { keymap, setKeymap, keysFor, keyName, applyControls, mouseMode, padText, KEY_ACTIONS } from '../input/keyboard.js';
 import { REMAPPABLE, BUTTONS } from '../input/actions.js';
 import { gameXP, lineText } from '../franchise/career.js';
 import { DRILLS, DRILL_IDS, MEDALS, medalFor, LESSONS, LESSON_IDS } from '../game/drills.js';
@@ -342,7 +342,7 @@ export class Screens {
       c.activate = () => onPick(padA() ? 'pad' : v); // A on a controller is the answer, whichever card is lit
       return c;
     };
-    const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'W A S D'], ['Throw', 'Point and click'], ['Snap', 'Space']]),
+    const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'WASD or arrows'], ['Sprint', 'Shift'], ['Snap', 'Space'], ['Throw', 'Point and click']]),
       card('pad', ICONS.pad, 'Controller', [['Move', 'Left stick'], ['Throw', "Receiver's button"], ['Snap', 'A']])];
     this.frame('mono-screen cc-screen', el('h1', { text: 'How are you playing?' }), el('div.cc-cards', {}, cards),
       el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
@@ -866,13 +866,13 @@ export class Screens {
    */
   controls({ onBack }, tab = 0) {
     const km = mouseMode();
-    const STICK = km ? { LS: 'W A S D', RSdir: 'Q E R F' } : { LS: 'Arrow keys', RSdir: 'W A S D' };
+    const STICK = { LS: 'W A S D', RSdir: 'Q E R F' };
     const RS = { '←': 'Q', '→': 'E', '↑': 'R', '↓': 'F' };
     const key = (inp) => inp.split(/\s*\+\s*|\s*\/\s*/).map((t) => {
       const b = t.replace(/^(tap|hold|click|double tap)\s+/i, '').replace(/\s+(click )?twice$/, '').trim();
       if (/click$/.test(b) && !/^[LR]S/.test(b)) return b; // the mouse
       if (/^(Left stick|LS dir)/i.test(b)) return STICK.LS;
-      if (km && /^(RS )?[←→↑↓]$/.test(b)) return RS[b.slice(-1)];
+      if (/^(RS )?[←→↑↓]$/.test(b)) return RS[b.slice(-1)];
       if (/^RS [←→↑↓]/.test(b) || /^(Right stick|Rotate RS|[←→↑↓/]+$)/i.test(b)) return STICK.RSdir;
       if (/^D-pad/.test(b)) return '1 2 3 4';
       if (b === 'LS click') return (keysFor('LS')[0] || 'F');
@@ -1000,7 +1000,7 @@ export class Screens {
           const km = { ...keymap() };
           for (const [c, x] of Object.entries(km)) if (x === b) delete km[c]; // one key per button (the new one)
           km[e.code] = b; // (and the key leaves whatever it did before)
-          p[keysPref(p)] = km; setKeymap(km);
+          p.mouseKeys = km; setKeymap(km);
           this.buttonMap(p, back, rows.indexOf(r));
         };
         window.addEventListener('keydown', onKey, true);
@@ -1008,7 +1008,7 @@ export class Screens {
       return r;
     });
     const reset = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Reset to defaults' }));
-    reset.activate = () => { p.remap = {}; p[keysPref(p)] = null; setKeymap(null); this.buttonMap(p, back); };
+    reset.activate = () => { p.remap = {}; p.mouseKeys = p.keys = null; setKeymap(null); this.buttonMap(p, back); };
     const done = el('div.start-btn', { text: 'Done' });
     done.activate = back;
     const pad = [head('Controller (in games · menus keep A select / B back)'), ...padRows];

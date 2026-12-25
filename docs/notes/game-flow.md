@@ -423,3 +423,5 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 
 ## CPU clock and late-game calls (Dec 25, owner's list)
 Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the last play (`drainForFG`, any down within a play clock). Before the half timeouts wait for `clock <= 30 + 15*TO`; the half-ending kneel weighs time, timeouts and field position; tied 4th-and-3+ in its own half inside 1:00 punts; onside only when a deep kick can't get the ball back; plays that aren't gaining come up less (session.callStats). No chain measurement in the last 2 minutes or OT. tests/cpuClock.test.js.
+
+Dec 25 (owner: CPU still stepped out too early): carriers head out only within 10 yds of the sideline with a free man within 4.5 yds in front, never a step short of the sticks. Tied with the kick in range (`bleedForFG`) they stay in bounds. tests/outOfBounds.test.js.

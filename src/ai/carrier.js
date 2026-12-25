@@ -50,20 +50,16 @@ export function carrierAI(sim, p, dt) {
   // Clock management: when his team needs the clock stopped he works to the sideline and steps out (CPU carriers; not on
   // kicks or returns after a turnover).
   // It's never worth stepping out short of the sticks on 3rd / 4th down (4th = turnover on downs), or with open field ahead
-  // (a free touchdown / big gain beats a stopped clock); he heads out only once a tackler is closing.
+  // (a free touchdown / big gain beats a stopped clock). He heads out only near the sideline, with a man in front of him.
   const ours = p.team === sim.offIdx && !sim.isKick;
-  let closest = 99, ahead = 99;
-  if (ours && (sim.cfg.clockOut || sim.cfg.clockIn)) {
-    for (const d of opp) {
-      const dd = Math.hypot(d.x - p.x, d.z - p.z);
-      closest = Math.min(closest, dd);
-      if ((d.x - p.x) * td > -1.5) ahead = Math.min(ahead, dd);
-    }
-  }
+  let ahead = 99; // nearest free defender between him and the yards
+  if (ours && sim.cfg.clockOut) for (const d of opp) if (!d.engagement && (d.x - p.x) * td > 0.5) ahead = Math.min(ahead, Math.hypot(d.x - p.x, d.z - p.z));
   const fx = sim.cfg.firstDownX;
   const pastSticks = fx === null || fx === undefined || (p.x - fx) * td >= 0.3;
   const needSticks = (sim.down || 0) >= 3 && !pastSticks;
-  const out = sim.cfg.clockOut && ours && !needSticks && ahead < 7;
+  // With yards still to be had he takes them: no stepping out in the open field, from mid-field, or a step short of the sticks.
+  const nearSticks = !pastSticks && (fx - p.x) * td < 3;
+  const out = sim.cfg.clockOut && ours && !needSticks && !nearSticks && ahead < 4.5 && HALF_WIDTH - Math.abs(p.z) < 10;
   // Ahead / tied at the end of the game with the win guaranteed by kneels (session downShort): no touchdown that hands the
   // ball back, he takes a knee short of the goal line.
   const ds = ours && sim.cfg.downShort;
@@ -78,7 +74,7 @@ export function carrierAI(sim, p, dt) {
     return;
   }
   const side = Math.sign(p.z) || 1;
-  const outK = out ? (closest < 4.5 ? 1.0 : Math.abs(p.z) > 18 ? 0.35 : 0) : 0;
+  const outK = out ? 1 : 0;
   // Protecting a lead late: stay in bounds so the clock keeps running.
   const stayIn = sim.cfg.clockIn && ours;
   // CB7 cutback: most close pursuers are on one side and running faster that way than he is: they are overrunning, so cut back.

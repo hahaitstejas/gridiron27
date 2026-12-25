@@ -155,7 +155,7 @@ export function chooseOffense(m, team, rng, smart = 0.85, stats = null) {
   // Last seconds of a half: any kick inside the long-shot range (nothing to lose).
   const lastShot = kickerMaxFG(m.teams[team], m, team, true) + (m.quarter === 2 ? 2 : 0);
   if ((m.quarter === 2 || q4) && m.clock < 8 && !m.clockRunning && fgDist <= lastShot && (m.quarter === 2 || (lead >= -3 && lead <= 0))) return getOffPlay('st_fg');
-  if ((m.quarter === 2 || q4) && m.clock < 4 && m.clockRunning && fgDist <= lastShot) return getOffPlay('st_fg');
+  if ((m.quarter === 2 || q4) && m.clock < 4 && m.clockRunning && fgDist <= lastShot && (m.quarter === 2 || (lead >= -3 && lead <= 0))) return getOffPlay('st_fg');
   // The clock stopped, a makeable kick that ties / wins (or ends the half with points), little time: kick it now rather
   // than risk one more play running the clock out.
   const comfy = fgDistance(m.yardLine) <= kickerMaxFG(m.teams[team], m, team, false);
@@ -335,7 +335,7 @@ export function shouldKneel(m, team) {
   if (m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
   // End of the half in its own end with no realistic way to kicking range (about their 38): nothing to gain, a turnover to lose.
   if (m.quarter === 2 && m.clock <= 40 && (m.down < 4 || m.clock <= 2)
-    && (m.yardLine < 12 || (m.yardLine < 45 && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine))) return true;
+    && (m.yardLine < 12 || (m.yardLine < 35 && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine))) return true;
   if (lead <= 0) return false;
   if (m.quarter >= 4 && m.clock <= kneelKill(m.down, m.timeouts[1 - team])) return true;
   if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2)) return true;
@@ -361,7 +361,7 @@ export function drainForFG(m, team, o = {}) {
   if (m.quarter !== 4 || m.phase !== 'scrimmage' || m.score[team] !== m.score[1 - team]) return null;
   const run = running ? 37 : 0; // play clock before the next snap
   // A comfortable kick and less than a play clock left: it is the last play, on any down (stopped: kneel once to start it).
-  if (clock <= 42 && fgDistance(yl) + 2 <= kickerMaxFG(m.teams[team], m, team)) return running || clock <= 4 || down === 4 ? 'fg' : 'kneel';
+  if (clock <= 42 && fgDistance(yl) + 2 <= Math.min(48, kickerMaxFG(m.teams[team], m, team))) return running || clock <= 4 || down === 4 ? 'fg' : 'kneel';
   const k = 4 - down; // kneels before the kick (each loses ~2 yds)
   if (fgDistance(yl) + 2 * k > Math.min(38, kickerMaxFG(m.teams[team], m, team))) return null;
   if (clock - 3 > run + k * 2 + Math.max(0, k - m.timeouts[1 - team]) * 37) return null;
@@ -539,6 +539,7 @@ export function cpuTimeout(m, team) {
   // The two-minute warning stops the clock for free: don't spend a timeout just before it.
   if ((q2 || m.quarter === 4) && m.clock > 120 && !m.twoMinWarned?.[m.quarter]) return false;
   const lead = m.score[team] - m.score[1 - team];
+  if (q4 && (lead < -16 || (lead < -8 && m.clock < 60))) return false; // out of reach: let it end
   if (m.possession === team) {
     if (q4) {
       if (lead > 0) return false;
@@ -546,7 +547,7 @@ export function cpuTimeout(m, team) {
       return m.clock < 75;
     }
     // Before the half: hurry to the line first, and spend timeouts only once the time gets short (more of them, sooner).
-    if (m.clock > 30 + 15 * m.timeouts[team]) return false;
+    if (m.clock > 20 + 12 * m.timeouts[team] || shouldKneel(m, team)) return false;
     return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 25 && m.clock >= 30); // a leader only stops the clock once a field goal is in reach
   }
   if (q4) return lead <= 0;

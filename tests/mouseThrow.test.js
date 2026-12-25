@@ -9,7 +9,7 @@ import { PlaySim } from '../src/sim/play.js';
 import { mouseTarget } from '../src/sim/human.js';
 import { predictPos, flightTime, WINDUP } from '../src/sim/passing.js';
 import { emptyFrame } from '../src/input/actions.js';
-import { setKeymap, applyControls, keysFor, keysPref, padText, keymap, DEFAULT_KEYMAP } from '../src/input/keyboard.js';
+import { setKeymap, applyControls, keysFor, padText, keymap, DEFAULT_KEYMAP } from '../src/input/keyboard.js';
 
 const league = generateLeagueRosters(defaultTeams(), 2027);
 /** A verticals play with the ball in the QB's hands at `t`. */
@@ -94,14 +94,13 @@ describe('mouse throw', () => {
 });
 
 describe('control layouts', () => {
-  it('each keeps its own bindings, and hints name the keys only with the mouse layout', () => {
-    const prefs = { controls: 'mouse', keys: { KeyQ: 'A' }, mouseKeys: null };
+  it('hints name the keys only with keyboard + mouse; old saved bindings still apply', () => {
+    const prefs = { controls: 'mouse', keys: null, mouseKeys: null };
     applyControls(prefs);
-    expect(keysPref(prefs)).toBe('mouseKeys');
     expect(keysFor('A')).toEqual(['Space']);
     expect(padText('RS ↑ Bull')).toBe('R Bull');
-    expect(padText('Snap with A (K)')).toBe('Snap with Space');
-    prefs.controls = 'pad'; applyControls(prefs);
+    expect(padText('Snap with A (Space)')).toBe('Snap with Space');
+    prefs.controls = 'pad'; prefs.keys = { KeyQ: 'A' }; applyControls(prefs);
     expect(keymap()).toEqual({ KeyQ: 'A' });
     expect(padText('RS ↑ Bull')).toBe('RS ↑ Bull');
     setKeymap(null);

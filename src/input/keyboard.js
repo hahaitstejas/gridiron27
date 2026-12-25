@@ -1,16 +1,8 @@
 import { BUTTONS } from './actions.js';
 
-// The two key layouts: keyboard + mouse (MOUSE_KEYMAP) and the one that stands in for a controller (DEFAULT_KEYMAP).
-// UPDATE 5.8 layout (the user's): arrows move (left stick), WASD = right stick, face buttons on I J K L (Y X A B), bumpers /
-// triggers on U O Y P, G = timeout (View), Shift = LS click, E = RS click, Enter / Esc = Menu, 1-4 = D-pad.
+// One key layout (the owner, Dec 25): WASD or arrows move, Shift sprints, Space is A, the mouse throws. The other moves sit
+// around the left hand; I J K L O stay as receiver keys.
 export const DEFAULT_KEYMAP = {
-  KeyK: 'A', KeyL: 'B', KeyJ: 'X', KeyI: 'Y', KeyO: 'RB', KeyU: 'LB', KeyP: 'RT', KeyY: 'LT',
-  KeyG: 'View', Enter: 'Menu', Escape: 'Menu', ShiftLeft: 'LS', ShiftRight: 'LS', KeyE: 'RS',
-  Digit1: 'Up', Digit2: 'Down', Digit3: 'Left', Digit4: 'Right',
-};
-// Keyboard + mouse (Settings → Controls): WASD or arrows move, the mouse throws, the moves sit around the left hand. The
-// right-hand letters of the old layout stay as second keys (they also throw to a receiver's button).
-export const MOUSE_KEYMAP = {
   Space: 'A', KeyV: 'B', KeyC: 'X', KeyX: 'Y', Tab: 'LB', KeyB: 'RB', KeyZ: 'LT', ShiftLeft: 'RT', ShiftRight: 'RT',
   KeyG: 'View', Escape: 'Menu', Enter: 'Menu', KeyT: 'RS', KeyN: 'LS', Digit1: 'Up', Digit2: 'Down', Digit3: 'Left', Digit4: 'Right',
   KeyK: 'A', KeyL: 'B', KeyJ: 'X', KeyI: 'Y', KeyU: 'LB', KeyO: 'RB', KeyY: 'LT', KeyP: 'RT',
@@ -23,14 +15,11 @@ const THROW = ['A', 'B', 'X', 'Y', 'RB'];
 let MOUSE = false;
 // The live key map: the layout's defaults, or the player's own bindings (Settings → Button Mapping, { code: button }).
 let KEYMAP = { ...DEFAULT_KEYMAP };
-const layout = () => (MOUSE ? MOUSE_KEYMAP : DEFAULT_KEYMAP);
-export function setKeymap(map) { KEYMAP = map && Object.keys(map).length ? { ...map } : { ...layout() }; showKeys(); }
+export function setKeymap(map) { KEYMAP = map && Object.keys(map).length ? { ...map } : { ...DEFAULT_KEYMAP }; showKeys(); }
 export const keymap = () => KEYMAP;
 export const mouseMode = () => MOUSE;
-/** Which prefs field holds the player's own bindings: one per layout, so switching never mixes the two. */
-export const keysPref = (prefs) => (prefs.controls === 'mouse' ? 'mouseKeys' : 'keys');
-/** Use the controls the player picked (prefs.controls: 'mouse' = keyboard + mouse, 'pad' = controller and the old key layout). */
-export function applyControls(prefs) { MOUSE = prefs.controls === 'mouse'; setKeymap(prefs[keysPref(prefs)]); }
+/** Use the controls the player picked (prefs.controls: 'mouse' = key names in hints and mouse throwing). `mouseKeys` = bindings saved before there was one layout. */
+export function applyControls(prefs) { MOUSE = prefs.controls === 'mouse'; setKeymap(prefs.mouseKeys || prefs.keys); }
 export const keyName = (code) => code.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'R-Shift').replace('Escape', 'Esc');
 /** The key(s) bound to a button, for help text ("J / Space"). With the mouse layout only the main one. */
 export function keysFor(button) { const k = Object.entries(KEYMAP).filter(([, b]) => b === button).map(([c]) => keyName(c)); return MOUSE ? k.slice(0, 1) : k; }
@@ -40,7 +29,7 @@ export function padText(t) {
   if (!MOUSE) return t;
   const key = (b) => keysFor(b)[0] || '—';
   if (/^[ABXY]$|^[LR][BT]$/.test(t)) return key(t);
-  return t.replace(/left stick( \(arrows\))?/gi, 'W A S D').replace(/right stick/gi, 'Q E R F').replace(/\b([ABXY]|[LR][BT]) \([A-Z]\)/g, (_, b) => key(b)).replace('LT/RT', () => `${key('LT')}/${key('RT')}`)
+  return t.replace(/left stick( \(WASD\))?/gi, 'W A S D').replace(/right stick/gi, 'Q E R F').replace(/\b([ABXY]|[LR][BT]) \([A-Za-z]+\)/g, (_, b) => key(b)).replace('LT/RT', () => `${key('LT')}/${key('RT')}`)
     .replace('Rotate RS', 'Q R E').replace('RS ←→', 'Q / E').replace('RS ↗', 'R + E').replace('RS ↘', 'F + E').replace('RS ↑', 'R').replace('RS ↓', 'F');
 }
 
@@ -55,15 +44,11 @@ function showKeys() {
 export const KEY_ACTIONS = { A: 'Snap / pick / stiff arm', B: 'Spin / switch player / back', X: 'Slide / dive', Y: 'Hurdle / go for the pick', RT: 'Sprint', LT: 'Strafe', RB: 'Protect ball / strip', LB: 'Pitch / assist / high pass',
   RS: 'Throw away', LS: 'No huddle', View: 'Timeout', Menu: 'Menu', Up: 'Zoom in', Down: 'Zoom out', Left: 'Coach vision', Right: 'Subs' };
 
-/** The help panel's key list for the live layout. */
-export const keyHelp = () => (MOUSE ? [
-  ['Move', 'W A S D or arrows'], ['Throw (click = lob, hold = bullet)', 'Left click'], ['Pump fake', 'Right click'], ['Juke', 'Q / E'], ['Truck', 'R'], ['Dead leg', 'F'],
-  ...Object.entries(KEY_ACTIONS).map(([b, t]) => [t, keysFor(b)[0] || '—']),
-] : [
-  ['Move (left stick)', 'Arrow keys'], ['Right stick (juke / truck / hit stick)', 'W A S D'],
-  ...[['A', 'A'], ['B', 'B'], ['X', 'X'], ['Y', 'Y'], ['RB', 'RB'], ['LB', 'LB'], ['RT (sprint)', 'RT'], ['LT', 'LT'], ['View (timeout)', 'View'], ['Menu', 'Menu'],
-    ['LS click', 'LS'], ['RS click (throw away)', 'RS']].map(([t, b]) => [t, keysFor(b).join(' / ') || '—']),
-]);
+/** The help panel's key list. */
+export const keyHelp = () => [
+  ['Move', 'W A S D or arrows'], ['Sprint', keysFor('RT')[0] || '—'], ['Throw (click = lob, hold = bullet)', 'Left click'], ['Pump fake', 'Right click'], ['Juke', 'Q / E'], ['Truck', 'R'], ['Dead leg', 'F'],
+  ...Object.entries(KEY_ACTIONS).filter(([b]) => b !== 'RT').map(([b, t]) => [t, keysFor(b)[0] || '—']),
+];
 
 export class Keyboard {
   constructor() {
@@ -78,7 +63,7 @@ export class Keyboard {
       if (typing(e)) return;
       // In menus Enter picks and Esc goes back (mouse layout). Decided as the key goes down: held into a game it must not turn into Menu.
       if (!e.repeat) press(MOUSE && this.menu && KEYMAP[e.code] === 'Menu' ? (e.code === 'Escape' ? 'menuBack' : 'menuPick') : e.code);
-      if (KEYMAP[e.code] || e.code.startsWith('Arrow') || Object.values(WASD).includes(e.code) || (MOUSE && Object.values(QERF).includes(e.code))) e.preventDefault();
+      if (KEYMAP[e.code] || e.code.startsWith('Arrow') || Object.values(WASD).includes(e.code) || Object.values(QERF).includes(e.code)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'Escape') this.keys.delete('menuBack'); if (e.code === 'Enter') this.keys.delete('menuPick'); });
     window.addEventListener('blur', () => this.keys.clear());
@@ -91,21 +76,20 @@ export class Keyboard {
     this.tapped.clear();
     const ax = (map, neg, pos) => (k.has(map[pos]) ? 1 : 0) - (k.has(map[neg]) ? 1 : 0);
     let lx = ax(ARROWS, 'left', 'right'), ly = ax(ARROWS, 'up', 'down');
-    if (MOUSE) { lx = lx || ax(WASD, 'left', 'right'); ly = ly || ax(WASD, 'up', 'down'); }
+    lx = lx || ax(WASD, 'left', 'right'); ly = ly || ax(WASD, 'up', 'down');
     const m = Math.hypot(lx, ly);
     if (m > 1) { lx /= m; ly /= m; }
-    const right = MOUSE ? QERF : WASD;
-    const buttons = { ML: k.has('Mouse0'), MR: k.has('Mouse2') };
+        const buttons = { ML: k.has('Mouse0'), MR: k.has('Mouse2') };
     if (k.has('menuPick')) buttons.A = true;
     if (k.has('menuBack')) buttons.B = true;
     for (const [code, b] of Object.entries(KEYMAP)) {
       // The action keys are receiver buttons to a QB: a nervous second tap of Space at the snap must not throw blind. The right-hand letters still do.
-      if (MOUSE && this.passing && THROW.includes(b) && !DEFAULT_KEYMAP[code]) continue;
+      if (MOUSE && this.passing && THROW.includes(b) && !/^Key[IJKLO]$/.test(code)) continue;
       if (k.has(code)) buttons[b] = true;
     }
     return {
       lx, ly,
-      rx: ax(right, 'left', 'right'), ry: ax(right, 'up', 'down'),
+      rx: ax(QERF, 'left', 'right'), ry: ax(QERF, 'up', 'down'),
       lt: buttons.LT ? 1 : 0, rt: buttons.RT ? 1 : 0,
       buttons,
     };

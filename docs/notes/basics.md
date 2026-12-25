@@ -74,9 +74,9 @@ LT + RT + A celebrate (the taunt). Blocking: RT effort, RS ↑ impact / ↓ cut 
 RS ↑ hit stick (before the throw, in coverage: any flick = switch stick), ↓ cut stick (`move.low` → tackle style low), other flicks blow up a blocker (`blowUpBlocker`); coverage A chucks. RS
 gestures: input/actions.js `FLICKS` (8 directions on release / after 0.09 s, a 120+ deg sweep = spinL / spinR; tests/gestures.test.js).
 Controls screen tabs follow the same list (screens.js `controls`); tests/presnapControls.test.js.
-Keyboard (UPDATE 5.8, the user's layout, input/keyboard.js `DEFAULT_KEYMAP` / `LEFT` / `RIGHT`): arrows = left stick (move), WASD =
-right stick, K = A, L = B, J = X, I = Y, U = LB, O = RB, Y = LT, P = RT, G = View (timeout), Enter / Esc = Menu, Shift = LS click,
-E = RS click, 1-4 = D-pad. Saved custom bindings (`prefs.keys`, Settings → Button Mapping) still override; tools/smoke.mjs uses K / L.
+Keyboard (Dec 25, the owner: one simple layout, input/keyboard.js `DEFAULT_KEYMAP`): WASD or arrows move, Shift sprints, Space is A, the mouse
+throws; Q E R F = right stick; other buttons sit around the left hand, I J K L O stay as receiver keys. `prefs.controls` only picks mouse
+throwing and which names hints show.
 
 The final screen has a Rate Gridiron 27 button (screens.js `openRating`: itch page; not in the offline build; hidden once opened).
 

@@ -1,26 +1,41 @@
 import { describe, it, expect } from 'vitest';
 import { GameRenderer } from '../src/render/renderer.js';
 
-// The quality ladder on a slow machine: Low has no post chain to shed, so it goes straight to fewer pixels.
+// Settings > Keep 60 FPS: what a slow machine loses, in order, and when.
+const proto = GameRenderer.prototype;
+const fake = (over = {}) => ({ quality: 'high', pixelRatio: 1.5, key: { shadow: { mapSize: { x: 2048 } } }, renderer: { setPixelRatio() {} }, resize() {},
+  dropPixels: proto.dropPixels, setSamples: proto.setSamples, setLite(on) { this.lite = on; }, ...over });
+
 describe('quality ladder', () => {
-  const fake = (quality) => ({ quality, lite: quality === 'low', pixelRatio: 1, key: { shadow: { mapSize: { x: 2048 } } }, renderer: { setPixelRatio() {} }, resize() {}, dropPixels: GameRenderer.prototype.dropPixels });
   it('Low drops pixels to 0.75 and stops', () => {
-    const f = fake('low'), step = () => GameRenderer.prototype.shedStep.call(f, 0);
-    expect([step(), step(), step()]).toEqual([true, true, false]);
+    const f = fake({ quality: 'low', lite: true, pixelRatio: 1 });
+    expect([proto.shedStep.call(f), proto.shedStep.call(f), proto.shedStep.call(f)]).toEqual([true, true, false]);
     expect(f.pixelRatio).toBe(0.75);
   });
-  it('High goes light before going under full resolution', () => {
-    const f = fake('high'); f.noPost = true; f.setLite = (on) => { f.lite = on; };
-    GameRenderer.prototype.shedStep.call(f, 0);
-    expect([f.lite, f.pixelRatio]).toEqual([true, 1]);
+  it('High keeps every pixel until everything else is gone', () => {
+    const msaa = { samples: 4, dispose() {} }, f = fake({ msaa, bloom: { enabled: true }, composer: {} });
+    while (f.pixelRatio === 1.5) proto.shedStep.call(f);
+    expect([f.bloom.enabled, msaa.samples, f.noPost, f.lite]).toEqual([false, 0, true, true]);
   });
 });
 
-describe('a slow Mac', () => {
-  it('keeps every pixel until the edge smoothing is gone', () => {
-    const msaa = { samples: 4, dispose() {} }, proto = GameRenderer.prototype;
-    const f = { quality: 'high', pixelRatio: 1.5, msaa, bloom: { enabled: true }, key: { shadow: { mapSize: { x: 2048 } } }, setSamples: proto.setSamples };
-    while (proto.shedStep.call(f, 0));
-    expect([f.bloom.enabled, msaa.samples, f.pixelRatio]).toEqual([false, 0, 1.5]);
+describe('when it steps down', () => {
+  const run = (ms, over = {}, live = false) => {
+    let shed = 0;
+    const f = { frameTimes: [], shedStep: () => ++shed > 0, ...over };
+    for (let i = 0; i < 90; i++) proto.adapt.call(f, ms(i), live);
+    return shed;
+  };
+  const at40 = (i) => (i % 20 < 11 ? 16.7 : 33.3), slow = () => 33.3;
+  it('notices 40 fps, not one hitch', () => {
+    expect([run(at40), run((i) => (i === 5 ? 400 : 16.7))]).toEqual([1, 0]);
+  });
+  it('waits for the whistle, can be switched off, and leaves a 30 Hz screen alone', () => {
+    expect([run(slow, {}, true), run(slow, { autoSpeed: false }), run(slow, { refresh: 33.3 })]).toEqual([0, 0, 0]);
+  });
+  it("learns the screen's own frame time from any frame", () => {
+    const f = {};
+    for (let i = 0; i <= 60; i++) proto.tick.call(f, i * 33.3);
+    expect(Math.round(f.refresh)).toBe(33);
   });
 });

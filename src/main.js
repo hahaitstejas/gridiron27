@@ -282,6 +282,7 @@ const applyCamera = () => {
   renderer.rig.mode = camMode();
   renderer.rig.zoom = ({ wide: 1.3, tight: 0.8 }[prefs.camera] || 1) * (prefs.camZoom || 1);
   renderer.rig.shakeK = prefs.shake ?? 1;
+  renderer.autoSpeed = prefs.autoSpeed !== false;
   renderer.setQuality(prefs.graphics || 'high');
   applyReadable(prefs);
 };
@@ -1555,7 +1556,7 @@ function frameBody(now) {
   time += dt;
   // Resolution changes go BEFORE this frame's render: changing the canvas size clears it, and doing it after the render
   // showed one blank (black) frame. Only frames of 3D play count (menus run at 30 fps on purpose: not "slow").
-  if (app === 'game' || app === 'intro' || app === 'toss' || app === 'replay') renderer.adapt(frameMs); else renderer.frameTimes.length = 0;
+  if (app === 'game' || app === 'intro' || app === 'toss' || app === 'replay') renderer.adapt(frameMs, session?.sim?.state === 'live'); else renderer.frameTimes.length = 0;
   // Button mapping applies in games only (menus keep the standard A select / B back).
   const remap = app === 'game' && prefs.remap && Object.keys(prefs.remap).length ? prefs.remap : null;
   input.state.remap = remap; input2.state.remap = remap;
@@ -2144,6 +2145,7 @@ window.addEventListener('unhandledrejection', (e) => reportCrash(e.reason));
 // Scheduled, not "skip if under N ms", so a 75 / 90 / 144 Hz screen still averages ~60 instead of halving.
 let nextRun = 0;
 function frame(now) {
+  renderer.tick(now);
   const menuish = app === 'menu' || app === 'paused' || (app === 'over' && !finalCut) || app === 'title' || app === 'halftime';
   const step = menuish ? 1000 / 30 : 1000 / 60;
   if (now < nextRun - 2) { requestAnimationFrame(frame); return; }

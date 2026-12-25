@@ -19,7 +19,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
-  textSize: 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
+  textSize: 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -61,6 +61,7 @@ export const OPTION_HELP = {
   'penalties': 'Flags on or off. With them on, holding, offsides, interference and the rest are called and enforced.',
   'camera distance': 'Moves the game camera closer (under 100%) or farther back and higher (over 100%), on top of the camera package.',
   'camera': 'The broadcast angle during plays. D-pad left / right cycles cameras in a game.',
+  'autoSpeed': 'When the game runs slow it turns extras off to keep 60 frames a second: softer shadows, then no glow and rougher edges. Off keeps the full look.',
   'graphics': 'High adds bloom and color grading; Low is for Chromebooks and older computers: no shadows, simpler players, a thinner crowd.',
   'text size': 'Large makes the small words in menus and on the scorebug about a fifth bigger.',
   'high contrast': 'On: black menu backgrounds, solid white text and a yellow ring around what is picked.',
@@ -1078,6 +1079,7 @@ export class Screens {
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
       option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: 'Low (Chromebooks)' })[v]),
+      option('Keep 60 FPS', [true, false], 'autoSpeed', (v) => (v ? 'On' : 'Off')),
       option('Text size', ['normal', 'large'], 'textSize', (v) => (v === 'large' ? 'Large' : 'Normal')),
       option('High contrast', [false, true], 'contrast', (v) => (v ? 'On' : 'Off')),
       option('Camera shake', [1, 0.4, 0], 'shake', (v) => (v === 1 ? 'Full' : v ? 'A little' : 'Off')),

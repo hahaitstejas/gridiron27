@@ -327,6 +327,3 @@ export function uiTick(kind = 'move') {
   env(g, t, 0.002, kind === 'move' ? 0.05 : 0.1, kind === 'move' ? 0.03 : 0.07);
   o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 0.12);
 }
-
-/** For tests / dev tools: is the context running, is the crowd bed up, and how loud is the crowd right now. */
-export const audioDebug = () => ({ state: ctx?.state ?? 'none', bed: !!bed, level: +(level + swell).toFixed(2) });

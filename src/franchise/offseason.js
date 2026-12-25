@@ -24,7 +24,6 @@ const spendCap = (f, team, k, kept = team.roster.length) => capOf(f) * k - Math.
 /** The league's strength: the mean of each team's best 22. Growth is trimmed by how far it has crept from the first season (tools/seasons.mjs). */
 const strength = (teams) => teams.reduce((s, t) => s + t.roster.map((p) => p.ovr ?? overall(p)).sort((a, b) => b - a).slice(0, 22).reduce((a, v) => a + v, 0) / 22, 0) / teams.length;
 
-export const OFFSEASON_STEPS = ['summary', 'progression', 'resign', 'freeagency', 'draft', 'cutdown'];
 export const ROSTER_LIMIT = 53;
 const PHYS = ['speed', 'acceleration', 'agility', 'strength'];
 const clampR = (v) => Math.max(20, Math.min(99, Math.round(v)));

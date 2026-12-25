@@ -12,7 +12,6 @@ import { teamRatings } from '../data/positions.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
 import { keymap, setKeymap, keysFor, keyName, applyControls, mouseMode, padText, KEY_ACTIONS } from '../input/keyboard.js';
 import { REMAPPABLE, BUTTONS } from '../input/actions.js';
-import { gameXP, lineText } from '../franchise/career.js';
 import { DRILLS, DRILL_IDS, MEDALS, medalFor, LESSONS, LESSON_IDS } from '../game/drills.js';
 import { SCENARIOS } from '../game/scenarios.js';
 

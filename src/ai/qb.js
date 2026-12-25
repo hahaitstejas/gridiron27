@@ -1,6 +1,5 @@
 import { clamp } from '../core/math.js';
 import { flightTime, predictPos, pressureOn, startThrow, maxThrowDist } from '../sim/passing.js';
-import { ROUTES } from '../data/routes.js';
 import { pumpFake } from '../sim/human.js';
 
 /** Rate how open a receiver will be when a throw arrives. Higher is better (yards of separation-ish). */

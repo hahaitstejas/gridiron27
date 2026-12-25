@@ -8,8 +8,6 @@ export const RATINGS = [
 export const RATING_KEYS = RATINGS.map((r) => r[0]);
 
 export const POSITIONS = ['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C', 'DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS', 'K', 'P', 'LS'];
-export const OFFENSE_POS = ['QB', 'HB', 'FB', 'WR', 'TE', 'T', 'G', 'C'];
-export const DEFENSE_POS = ['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS'];
 
 // Roster composition for a 53-man roster.
 export const ROSTER_COUNTS = {

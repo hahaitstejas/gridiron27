@@ -21,7 +21,6 @@ import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, b
 // players). Poses are computed procedurally from the sim's animation state every frame.
 
 const SKIN = SKIN_TONES;
-const WHITE = new THREE.Color('#ffffff');
 const MUD = new THREE.Color('#4a3a28'); // muddy / grass-stained uniforms (setColors, this.dirt)
 const MAX = 114; // 22 players + 7 officials + 64 on the sidelines (30 reserves, coach, coordinator a team) + the chain crew + 4 trainers + 10 staff (+ spare)
 
@@ -2553,7 +2552,6 @@ function holdingKick(p, sim) {
 // Keyed to the position and where he lined up, never to the play call (2 players share a screen: no tells).
 // Angles: lean bends the chest forward from the lower spine (the pelvis stays upright), so an arm points straight
 // down at pitch ≈ lean; leg `hip` swings the thigh forward from the upright pelvis; crouch lowers the hips.
-const OL_POS = new Set(['T', 'G', 'C']);
 const stanceLoc = (p, sim) => (sim && sim.toLocal ? sim.toLocal(p.x, p.z) : { down: 0, lat: 0 });
 const breathe = (time, p) => Math.sin(time * 1.6 + p.id * 0.7) * 0.012; // a little life while he waits
 
@@ -4523,95 +4521,6 @@ function angDiff(a, b) {
 function isDark(hex) {
   const c = new THREE.Color(hex);
   return c.r * 0.299 + c.g * 0.587 + c.b * 0.114 < 0.45;
-}
-
-// ---------- gear geometry ----------
-/**
- * Helmet shell in the old unit-sphere space (radius 0.5, scaled 0.33 per player so the decal still sits on it): a
- * rounded crown, jaw flaps that come down and forward at the sides, a lower back, and an open face below the brow.
- */
-function helmetGeometry() {
-  // A modern shell (helmet unit space: radius ~0.5, scaled 0.33 per player so the decals still sit on it): longer front to
-  // back, a raised center ridge, a front bumper over the brow, jaw guards that wrap forward along the cheeks, a lower
-  // back, and darker vent recesses (vertex color; the instance color is the shell color).
-  const NU = 44, NV = 24, VMAX = Math.PI * 0.9;
-  const pos = [], col = [], idx = [];
-  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  for (let j = 0; j <= NV; j++) {
-    const v = (j / NV) * VMAX;
-    for (let k = 0; k <= NU; k++) {
-      const u = (k / NU) * Math.PI * 2;
-      const f = Math.cos(u), sd = Math.sin(u);
-      let r = 0.5 * (1 + Math.max(0, v - Math.PI * 0.62) * 0.1);
-      const x0 = Math.sin(v) * sd, y0 = Math.cos(v), z0 = Math.sin(v) * f;
-      // Center ridge running front to back over the crown.
-      r += 0.022 * (1 - sm(0.03, 0.09, Math.abs(x0))) * (1 - sm(0.55, 0.7, v / Math.PI)) * (f > -0.85 ? 1 : 0.5);
-      // Front bumper above the face opening.
-      r += 0.03 * sm(0.45, 0.75, f) * sm(0.24, 0.32, v / Math.PI) * (1 - sm(0.38, 0.43, v / Math.PI));
-      let x = x0 * r * 0.95, y = y0 * r * 0.95, z = z0 * r * 1.1;
-      // Jaw guards: the lower sides sweep forward and in toward the chin.
-      if (v > Math.PI * 0.5 && Math.abs(sd) > 0.3 && f > -0.15) {
-        const k2 = (v - Math.PI * 0.5) * Math.abs(sd);
-        z += k2 * 0.42; x *= 1 - k2 * 0.12;
-      }
-      pos.push(x, y, z);
-      // Vents: two slots each side of the ridge toward the front, and a pair at the back.
-      const vent = (Math.abs(x0) > 0.1 && Math.abs(x0) < 0.2 && v > Math.PI * 0.14 && v < Math.PI * 0.3 && f > 0.3)
-        || (Math.abs(x0) > 0.12 && Math.abs(x0) < 0.26 && v > Math.PI * 0.3 && v < Math.PI * 0.42 && f < -0.5);
-      // Ear opening: a dark oval on each side behind the jaw guard, so the shell reads as a helmet with a head inside.
-      const em = Math.max(0, 1 - Math.hypot((f - 0.02) / 0.34, (v / Math.PI - 0.5) / 0.1)) * (Math.abs(sd) > 0.8 ? 1 : 0);
-      const c = vent ? 0.18 : 1 - 0.85 * Math.min(1, em * 2.2);
-      col.push(c, c, c);
-    }
-  }
-  const keep = (u, v) => {
-    const f = Math.cos(u), sd = Math.abs(Math.sin(u));
-    if (f > 0.5) return v < Math.PI * 0.43; // the face opening below the brow
-    if (f < -0.55) return v < Math.PI * 0.74; // the back sits above the neck
-    return v < Math.PI * (0.9 - Math.max(0, 0.35 - f) * 0.15 * (1 - sd * 0.3));
-  };
-  for (let j = 0; j < NV; j++) for (let k = 0; k < NU; k++) {
-    const u = ((k + 0.5) / NU) * Math.PI * 2, v = ((j + 0.5) / NV) * VMAX;
-    if (!keep(u, v)) continue;
-    const a = j * (NU + 1) + k, b = a + 1, c = a + NU + 1, d = c + 1;
-    idx.push(a, c, b, b, c, d);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-/** Facemask in head space (yards): thick bars across the face, a nose bar pair, side struts down the jaw guards. */
-function facemaskGeometry() {
-  const geos = [];
-  const bar = (pts, r = 0.0062) => geos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 20, r, 7, false));
-  const arc = (y, rad, a0, a1, fwd = 0) => {
-    const pts = [];
-    for (let k = 0; k <= 10; k++) { const a = a0 + (a1 - a0) * (k / 10); pts.push([Math.sin(a) * rad, y, Math.cos(a) * rad * 1.05 + fwd]); }
-    return pts;
-  };
-  bar(arc(-0.01, 0.168, -1.3, 1.3));
-  bar(arc(-0.064, 0.184, -1.1, 1.1));
-  bar(arc(-0.122, 0.174, -0.9, 0.9, -0.004));
-  for (const s of [-1, 1]) {
-    bar([[s * 0.036, -0.01, 0.176], [s * 0.04, -0.064, 0.193], [s * 0.034, -0.122, 0.182]], 0.0075); // nose bars
-    bar([[s * 0.158, -0.01, 0.065], [s * 0.168, -0.064, 0.085], [s * 0.14, -0.122, 0.115]]); // struts along the jaw guards
-  }
-  const g = mergeGeometries(geos);
-  geos.forEach((x) => x.dispose());
-  return g;
-}
-
-/** Chin cup and straps (head space), white. */
-function chinGeometry() {
-  const cup = new THREE.SphereGeometry(0.038, 12, 8).scale(1.25, 0.8, 0.75).translate(0, -0.172, 0.125);
-  const strap = (s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.04, -0.17, 0.12), new THREE.Vector3(s * 0.11, -0.15, 0.08), new THREE.Vector3(s * 0.155, -0.11, 0.035)]), 10, 0.007, 5, false);
-  const g = mergeGeometries([cup.toNonIndexed(), strap(-1).toNonIndexed(), strap(1).toNonIndexed()]);
-  g.computeVertexNormals();
-  return g;
 }
 
 /** A low-cut cleat: flat sole, rounded toe, higher heel counter (foot-bone space, toe toward +z). */

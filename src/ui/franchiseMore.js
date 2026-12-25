@@ -5,7 +5,7 @@ import { playerTable, actionsPanel, playerCard, playerHero } from './rosterEdito
 import { POSITIONS, ROSTER_COUNTS } from '../data/positions.js';
 import { logoCanvas } from '../render/logo.js';
 import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
-import { gameStatus, reinjuryRisk, injuryLine, placeOnIR, canActivate, activateFromIR, activeCount, IR_MIN, IR_RETURNS } from '../franchise/health.js';
+import { gameStatus, reinjuryRisk, injuryLine, placeOnIR, activateFromIR, activeCount, IR_MIN, IR_RETURNS } from '../franchise/health.js';
 import { PS_MAX, ELEVATE_MAX, ELEVATE_PER_GAME, addToPS, promoteFromPS, promoteAsk, elevate, psEligible, isVeteranPS, unelevate, releaseFromPS } from '../franchise/practiceSquad.js';
 import { posLevels } from '../franchise/freeAgents.js';
 import { payroll, money, chargeRelease } from '../franchise/contracts.js';

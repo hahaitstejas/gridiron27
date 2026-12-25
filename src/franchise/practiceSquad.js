@@ -189,27 +189,6 @@ function wantsClaim(team, p) {
   return !backup || p.ovr >= backup.ovr + 3 || (p.age ?? 30) <= 24 && p.ovr >= (same[same.length - 1]?.ovr ?? 0) + 4;
 }
 
-/** CPU teams poach a practice-squad player now and then (a starter-quality need elsewhere). */
-export function cpuPoach(f, teams, rng, { fits }) {
-  const out = [];
-  if (!rng.chance(0.25)) return out;
-  const ti = rng.int(0, teams.length - 1);
-  const t = teams[ti];
-  if (activeRoster(t) >= ROSTER_MAX) return out;
-  for (let k = 0; k < teams.length; k++) {
-    if (k === ti) continue;
-    const c = (teams[k].ps || []).find((p) => wantsClaim(t, p) && p.ovr >= 66);
-    if (c && fits(t, 1.0)) {
-      teams[k].ps.splice(teams[k].ps.indexOf(c), 1);
-      delete c.practiceSquad; c.salary = 1.0; c.years = 1;
-      addPlayer(t, c);
-      out.push({ p: c, from: k, to: ti });
-      break;
-    }
-  }
-  return out;
-}
-
 /** New season: elevation counts reset. */
 export function resetPSSeason(teams) {
   for (const t of teams) { for (const p of t.ps || []) p.elevations = 0; t.irReturns = 0; }

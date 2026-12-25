@@ -16,7 +16,6 @@ import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign, blitzAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
 import { setupSpecialSnap, updateSpecial, newMeter, kickSpot, fgCoast, fgWall, dynamicKickoff } from './kicking.js';
-import { startMove } from './tackling.js';
 import { feetAt } from './contact.js';
 import { incomplete } from './passing.js';
 import { addFoul, foulRate, applyReturnFoul } from './fouls.js';

@@ -1,11 +1,11 @@
 import { faceImg } from './faces.js';
 import { fgDistance } from '../sim/kicking.js';
-import { DRILLS, drillDef } from '../game/drills.js';
+import { drillDef } from '../game/drills.js';
 import { crowdNoise } from '../game/penalties.js';
 import { keyHelp, keysFor, mouseMode, padText } from '../input/keyboard.js';
 import { logoDataURL } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
-import { downText, yardLineText, clockText } from '../game/match.js';
+import { downText, clockText } from '../game/match.js';
 import { clamp } from '../core/math.js';
 const CM_SPAN = 0.45, CM_LATE = 0.07; // UB8: the catch bar shows from 0.45 s before the ball arrives (the 'good' grade) to a 0.07 s late tail
 import { METER } from '../sim/kicking.js';

@@ -65,14 +65,6 @@ export function selectHonors(f, teams) {
   return f.honors[year];
 }
 
-/** Asking-price bump from recent honors (All-Stars and All-Pro nods want more). */
-export function honorsPremium(p, year = null) {
-  const recent = (p.honors || []).filter((x) => year === null || x.year >= year - 2);
-  let k = 1;
-  for (const x of recent) k += x.h === 'All-Pro' ? 0.12 : x.h === 'All-Pro 2nd team' ? 0.07 : 0.04;
-  return Math.min(1.35, k);
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // The franchise tag: one a year, on a player whose contract is up. A one-year deal at the average of the top five
 // salaries at his position (or 120% of his current salary, if more).

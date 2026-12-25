@@ -34,7 +34,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
   const f = {
     version: FRANCHISE_VERSION,
     mode, // 'franchise' (seasons go on) | 'season' (one season: ends after the championship)
-    style: style === 'basic' ? 'basic' : 'advanced', // negotiation.js FRANCHISE_STYLES: basic = mostly games, advanced = in-season deals and morale
+    style: style === 'basic' ? 'basic' : 'advanced', // basic = mostly games, advanced = in-season deals and morale
     name: name || `${teams[userTeam].city} ${teams[userTeam].name} ${mode === 'season' ? 'season' : 'franchise'}`,
     userTeam, year, firstYear: year, weeks: 18, week: 0, phase: 'regular',
     settings: { difficulty, quarterMinutes },

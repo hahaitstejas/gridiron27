@@ -388,3 +388,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25 (bug hunt 3): one keyboard layout, CPU stays in bounds when yards are there, tighter CPU timeouts. Gates pass (one test fixed: second fumble on a play), 16 games. Not tried on a real keyboard or Mac.
 - Dec 25: no starting RB on special teams, kickoff pile-ups step apart, CPU cap fix, holiday look on the scorebug only.
 - Dec 25: no kneel near midfield with time and timeouts; menu crawl opens the cards again.
+- Dec 25: repo cleanup: dead CSS (old menus and score bugs), unused functions and imports, core/events.js; weekly cleanup scheduled Tue 6 PM Chicago. gates.sh passed.

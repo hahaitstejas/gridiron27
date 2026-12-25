@@ -47,11 +47,4 @@ export const ROUTES = {
 // The playbook's drawn routes (generated from the play art: one template per distinct route; kind = the classic route it plays like).
 Object.assign(ROUTES, drawn);
 
-// Non-route assignments for skill players.
-export const NON_ROUTES = new Set(['block', 'stalk', 'run', 'fake']);
-
-export function isRoute(name) {
-  return !!ROUTES[(name || '').replace(/_(l|r)$/, '')];
-}
-
 export const ROUTE_TAIL = 12; // yards a "keep running" route is drawn past its last break, on the card and on the field

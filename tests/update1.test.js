@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { createFranchise, simOthers, userGame, simGame, advance } from '../src/franchise/franchise.js';
-import { RNG } from '../src/core/rng.js';
 
 describe('Update 1.0 franchise systems', () => {
   it('injuries happen at NFL-like rates, with IR, and the CPU signs free agents', () => {

@@ -1,4 +1,4 @@
-import { GOAL_X, HASH_Z, HALF_WIDTH } from '../core/constants.js';
+import { HASH_Z } from '../core/constants.js';
 import { clamp } from '../core/math.js';
 import { winProb } from './winprob.js';
 

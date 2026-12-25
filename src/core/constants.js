@@ -12,6 +12,3 @@ export const GRAVITY = 10.72; // yd/s^2
 
 export const PLAYER_RADIUS = 0.42;
 export const BALL_CARRY_HEIGHT = 1.1;
-
-export const TEAM_HOME = 0;
-export const TEAM_AWAY = 1;

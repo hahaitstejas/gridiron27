@@ -2,9 +2,6 @@
 // yd/s (world frame, so teams trade the wind each quarter), time: 'day'|'dusk'|'night' }.
 // Rain makes the ball slick (catching, ball security); snow costs footing; wind pushes kicks and deep balls.
 
-export const WEATHER_TYPES = ['clear', 'rain', 'snow'];
-export const TIMES = ['day', 'dusk', 'night'];
-
 // Rating penalties by weather (points off the 0-99 rating, see PlaySim.R).
 export const WEATHER_MODS = {
   clear: {},

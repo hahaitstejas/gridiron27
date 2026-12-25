@@ -265,9 +265,6 @@ function pickPlay(m, rng, want, keep = null, boost = null) {
   return rng.weighted(pool, score);
 }
 
-/** What each suggested play is for, in order (the play-call screen can print it on the card). */
-export const SUGGEST_LABELS = { offense: ['Safe', 'Gets the yards', 'Change-up'], defense: ['Safe', 'Tight coverage', 'Pressure'] };
-
 const SUGGESTIONS = 15; // five pages of three cards (the owner, Dec 24)
 /**
  * Different ideas for a human's call, three at a time (each page of cards): offense = a safe one, one that gets the yards needed, a change-up; defense = zone,

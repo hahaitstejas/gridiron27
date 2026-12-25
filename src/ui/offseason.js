@@ -14,15 +14,11 @@ import { POSITIONS, OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
 import { POS_TABS } from './sortable.js';
 import { startNextSeason } from '../franchise/franchise.js';
 import { followCareer } from '../franchise/career.js';
-import {
-  progressPlayers, expiring, resign, contractYears, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS,
-  makePick, simToUserPick, finishDraft, cutDown, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs,
-} from '../franchise/offseason.js';
+import { progressPlayers, expiring, resign, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS, makePick, simToUserPick, finishDraft, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs } from '../franchise/offseason.js';
 import { payroll, money } from '../franchise/contracts.js';
 import { logTransaction } from '../franchise/franchise.js';
 import { capLine } from './franchiseMoney.js';
 import { scoutView, scoutProspect } from '../franchise/extras.js';
-import { releasePlayer } from '../data/rosterOps.js';
 import { notice, confirmBox } from './dialog.js';
 
 /**

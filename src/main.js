@@ -40,7 +40,6 @@ import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
 import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying, COMMUNITY } from './online/backend.js';
 import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
-import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
 import { unavailableFor, gameConditions, recordOf, simOthers, currentGames, matchToResult } from './franchise/franchise.js';

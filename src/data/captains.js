@@ -3,7 +3,6 @@
 // best other offensive player; the roster spreadsheet's `captain` column (Y / N) overrides it.
 const DEFENSE = new Set(['DE', 'DT', 'OLB', 'MLB', 'CB', 'FS', 'SS']);
 const SPECIAL = new Set(['K', 'P', 'LS']);
-export const MAX_CAPTAINS = 6;
 
 /** Pick the default captains of a team (clears any others). */
 export function assignCaptains(team) {

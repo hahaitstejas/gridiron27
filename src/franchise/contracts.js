@@ -91,10 +91,6 @@ export function chargeRelease(f, team, p) {
 /** The season is over: the cap being planned is next season's, so its dead money (`deadNext`) becomes the current one. */
 export function rollDeadMoney(teams) { for (const t of teams) { t.deadCap = t.deadNext || 0; t.deadNext = 0; } }
 
-export function capSpace(team, cap = SALARY_CAP) {
-  return cap - payroll(team);
-}
-
 export const money = (v) => `$${v >= 10 ? v.toFixed(1) : v.toFixed(2)}M`;
 
 /** Can `team` add `salary` (optionally after `freed` leaves) and stay under the cap? */

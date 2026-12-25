@@ -5,7 +5,7 @@ import { parseCSV } from '../src/data/csv.js';
 import { exportLeagueBook, importLeagueBook, splitLeagueBook } from '../src/data/leagueBook.js';
 import { importUniforms, exportUniforms, importStadiums, exportStadiums } from '../src/data/extraCSV.js';
 import { FONTS, fontOf, cssFont, parsePatch, patchCell, resolvePatches, resolveCaptainPatch, ENDZONE_STYLES, guideLines } from '../src/data/design.js';
-import { assignCaptains, captainsOf, hasCaptain } from '../src/data/captains.js';
+import { captainsOf, hasCaptain } from '../src/data/captains.js';
 import { exportRosterCSV } from '../src/data/csv.js';
 
 const league = (seed = 5) => generateLeagueRosters(defaultTeams(), seed);

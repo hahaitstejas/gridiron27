@@ -93,12 +93,6 @@ export function makeOffer(f, teams, team, p, offer, store = null) {
   return { result: 'counter', text: `${tone} He'd take ${t.years} yr${t.years > 1 ? 's' : ''} at $${t.salary.toFixed(2)}M.`, talks: t };
 }
 
-// ---------- Franchise style (Dec 2026, the owner's call) ----------
-// 'basic': contracts are handled at the end of the season (re-signing), no in-season extensions, morale stays level (no
-// demands); trades, trade offers, free agents and injuries work as usual (the owner: only the very complex stuff goes).
-// 'advanced': in-season extensions, the deal-room talks below (base salary, signing bonus, years; patience and interest),
-// player personas and morale that moves with them. Franchises made before the choice existed are advanced (they had it all).
-export const FRANCHISE_STYLES = ['basic', 'advanced'];
 export const franchiseStyle = (f) => (f?.style === 'basic' ? 'basic' : 'advanced');
 export const isAdvanced = (f) => franchiseStyle(f) === 'advanced';
 
@@ -169,8 +163,6 @@ export function applyTerms(p, deal) {
   if (deal?.incent) p.incentive = deal.incent; else delete p.incentive;
 }
 
-/** May he be traded? (career players and no-trade clauses can't). */
-export const tradeable = (p) => !p.career && !p.noTrade;
 const r05 = (v) => Math.round(v * 20) / 20;
 
 /** The deal-room state for a player's talks (created on first look): his ask, your opening offer, patience, interest. */

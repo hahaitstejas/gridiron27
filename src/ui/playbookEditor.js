@@ -11,7 +11,6 @@ import { testPlay } from '../game/playtest.js';
 import { validateMod, applyMod, removeMod, loadMods, saveMods, exampleMod } from '../data/mods.js';
 import { pickFile, downloadFile } from '../data/storage.js';
 import { defenseArt } from './playart.js';
-import { ROUTES } from '../data/routes.js';
 import {
   registerCustomRoutes, loadRoutes, saveRoutes, DEF_ASSIGN_CHOICES, defFormations, newDefSpec, changeDefFormation, buildDefPlay,
   registerCustomDefPlays, loadDefSpecs, saveDefSpecs, shareCode, readShareCode,

@@ -137,11 +137,3 @@ export function ask(label, value = '', { type = 'text', max = 60, title = '', se
     };
   });
 }
-
-/** Number entry: resolves a number, or null (cancel / not a number). */
-export async function askNumber(label, value, opts = {}) {
-  const v = await ask(label, value, { ...opts, type: 'number', max: opts.max || 8 });
-  if (v === null || v.trim() === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}

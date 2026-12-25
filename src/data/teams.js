@@ -58,5 +58,3 @@ export function defaultTeams() {
     logo: { shape, bg: primary, fg: secondary, border: accent, text: abbr, icon: 'none' },
   }));
 }
-
-export const teamFullName = (t) => `${t.city} ${t.name}`;

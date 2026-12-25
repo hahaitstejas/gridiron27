@@ -50,7 +50,6 @@ export function cssFont(name, px, fallback = DEFAULT_FONT) {
  * centre of the chest right under the V-neck, where every jersey carries the league shield (the default is the league logo).
  */
 export const PATCH_SLOTS = ['left_chest', 'right_chest', 'left_sleeve', 'right_sleeve', 'collar'];
-export const PATCH_NAMES = { left_chest: 'Left chest', right_chest: 'Right chest', left_sleeve: 'Left sleeve', right_sleeve: 'Right sleeve', collar: 'Under the V-neck' };
 /** Shapes a patch can have (the same shapes as team logos), plus the special logo choices. */
 export const PATCH_SHAPES = ['circle', 'square', 'rounded', 'diamond', 'shield', 'hex', 'star', 'triangle'];
 export const PATCH_LOGOS = ['team_logo', 'league_logo'];

@@ -114,7 +114,7 @@ catch, tackle, bigHit, brokenTackle, interception, touchdown…) for UI/audio.
 ```
 index.html, vite.config.js, package.json
 src/main.js            boot, app states (title/menu/game/paused/over), fixed-step session loop, render, HUD
-src/core/              constants (field dims), rng (seeded), math helpers, event emitter
+src/core/              constants (field dims), rng (seeded), math helpers
 src/input/             gamepad.js (Xbox standard mapping, dead zones, rumble), keyboard.js (fallback),
                        actions.js (ControllerState with latched edges + RS flicks), input.js (manager, "Press A")
 src/sim/               play.js (PlaySim), entities.js, movement.js (accel/agility steering, collisions),

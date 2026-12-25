@@ -215,10 +215,9 @@ tests/                 Vitest unit tests
 `npm run build:site` (tools/site.mjs) builds `dist-site/`: the page in `site/` with the game under `play/`. Cloudflare Pages
 builds it on every push to main, live at https://gridiron27.pages.dev (build command `npm run build:site`, output `dist-site`). The owner wants his name on it, with itch and GitHub links
 (Dec 24).
-The page is white with black words (fonts Archivo, and DM Serif Display italic for the feature names, copied from npm by tools/site.mjs) and no yellow: his pick (Dec 24), after a dark
-page with yellow. A real game frame
-(`site/hero.webp`, HUD off, low camera) runs edge to edge and melts into a pale sky-to-grass gradient; on the left it fades out under
-the name, which sits on the page itself (he did not like it in a glass panel). Glass only on the trailer frame. Features under it, all on one laptop screen.
+The page is white and black, one font (Rokkitt slab, copied from npm by tools/site.mjs), no video, no yellow, no gradient. Three players cut out of
+the game (`site/hero.webp`: the scene drawn once on black and once on white without the stadium, alpha from the difference) stand on the big name; Play and the
+features under it on one laptop screen, the legal note below the fold.
 Visits are counted by Cloudflare Web Analytics (no cookies; tools/site.mjs adds the snippet): `/tt`, `/ig`, `/yt` are the bio
 links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
 script or server must be listed there. Text from other players goes through `online/clean.js`.

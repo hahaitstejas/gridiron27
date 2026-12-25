@@ -9,8 +9,7 @@ execSync('npx vite build --mode web --outDir dist-site/play', { stdio: 'inherit'
 cpSync('site', 'dist-site', { recursive: true });
 // One address per app for the bio links, so the visit counter can tell them apart.
 for (const app of ['tt', 'ig', 'yt']) cpSync('site/index.html', `dist-site/${app}.html`);
-cpSync('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2', 'dist-site/archivo.woff2');
-cpSync('node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-italic.woff2', 'dist-site/dmserif.woff2'); // feature names
+cpSync('node_modules/@fontsource-variable/rokkitt/files/rokkitt-latin-wght-normal.woff2', 'dist-site/rokkitt.woff2');
 // Cloudflare Web Analytics, no cookies (the token is public). Only the website counts visits: not itch, not a local copy.
 const beacon = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "eda00b4d160942df91f29cabfe13ad58"}'></script>`;
 for (const f of ['index.html', 'tt.html', 'ig.html', 'yt.html', 'play/index.html']) writeFileSync(`dist-site/${f}`, readFileSync(`dist-site/${f}`, 'utf8').replace('</body>', `${beacon}\n</body>`));

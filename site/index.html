@@ -7,80 +7,70 @@
 <meta name="description" content="American football in your browser, with a franchise mode and rosters you can replace with your own.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230b0b0c'/><text x='16' y='23' font-family='Arial Narrow,Arial' font-weight='700' font-size='19' text-anchor='middle' fill='white'>27</text></svg>">
 <style>
-@font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; src: url(archivo.woff2) format('woff2'); font-display: swap; }
-@font-face { font-family: 'DM Serif Display'; font-style: italic; src: url(dmserif.woff2) format('woff2'); font-display: swap; }
-:root { color-scheme: light; --label: #0b0b0c; --label-2: #44474d;
-  --glass: rgb(255 255 255 / .62); --glass-edge: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 1.5px 1px rgb(255 255 255 / .95), inset 0 -8px 16px -10px rgb(255 255 255 / .8), 0 16px 40px rgb(10 20 30 / .28); }
+@font-face { font-family: Rokkitt; font-weight: 100 900; src: url(rokkitt.woff2) format('woff2'); font-display: swap; }
+:root { color-scheme: light; --ink: #000; --soft: #484b52; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--label-2); font: 1rem/1.4 Archivo, system-ui, Helvetica, Arial, sans-serif;
-  padding: 0 max(40px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); }
-/* a little of the game's sky and grass in the white */
-html { overflow-x: clip; background: radial-gradient(70% 90% at 0 0, #d6e4f7, transparent), radial-gradient(70% 80% at 100% 100%, #d9ecd3, transparent), #fbfcfd; min-height: 100%; }
-a { color: var(--label); }
-a:focus-visible, video:focus-visible { outline: 3px solid var(--label); outline-offset: 3px; }
-/* one wide game frame, edge to edge, melting into the page under the name; the trailer floats over it on glass */
-header { position: relative; isolation: isolate; flex: 1 0 auto; height: calc(100vh - 282px); min-height: 360px; max-height: 800px; display: flex; align-items: center; justify-content: space-between; padding: 24px 0 36px; }
-header > img { position: absolute; top: 0; left: 50%; translate: -50%; z-index: -1; width: 100vw; height: 100%; object-fit: cover; mask: linear-gradient(90deg, transparent 29%, rgb(0 0 0 / .35) 38%, #000 50%), linear-gradient(#000 80%, transparent); mask-composite: intersect; }
-.glass { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: var(--glass-edge); }
-h1 { margin: 0; color: var(--label); font-size: clamp(3rem, min(4.9vw, 14vh), 6.5rem); font-weight: 900; font-stretch: 112%; line-height: .88; letter-spacing: -.035em; }
-.tag { margin: 14px 0 16px; font-size: 1.3rem; font-weight: 600; line-height: 1.2; color: var(--label); }
-.play { display: inline-flex; align-items: center; min-height: 56px; padding: 0 52px; border-radius: 28px; background: linear-gradient(#3a3c42, #0b0b0c 55%); box-shadow: inset 0 1px 1px rgb(255 255 255 / .5), inset 0 -1px 1px rgb(255 255 255 / .15), 0 6px 16px rgb(0 0 0 / .3); color: #fff; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
-.play:hover { background: linear-gradient(#54575e, #232428 55%); }
-.play:active { transform: scale(.97); }
-.small { font-size: .875rem; }
-.intro .small { margin: 12px 0 0; max-width: 25rem; }
+body { margin: 0; background: #fff; color: var(--ink); font: 450 1.125rem/1.3 Rokkitt, Rockwell, Georgia, serif;
+  padding: 0 max(40px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* the first screen: three players from the game stand on the name, everything else under it */
+.screen { min-height: 100vh; display: flex; flex-direction: column; container-type: inline-size; }
+.players { flex: 1 1 0; min-height: 200px; position: relative; }
+.players img { position: absolute; bottom: -10px; left: 50%; translate: -50%; width: 100%; height: calc(100% - 14px); object-fit: contain; object-position: bottom; }
+h1 { margin: 0; font-weight: 900; font-size: 16.6cqi; line-height: .7; letter-spacing: -.017em; word-spacing: -.12em; text-indent: -.01em; white-space: nowrap; text-align: center; }
+.below { display: grid; grid-template-columns: minmax(320px, 27%) 1fr; gap: 48px; padding: 22px 0 30px; }
+p { margin: 0; }
+.tag { font-size: 1.42rem; line-height: 1.1; font-weight: 700; }
+.play { display: flex; justify-content: center; align-items: center; min-height: 64px; margin: 14px 0 12px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 1.9rem; font-weight: 800; text-decoration: none; }
+.play:hover { background: #33353b; }
+.play:active { transform: scale(.98); }
+.need, li p { color: var(--soft); }
 .phone { display: none; }
-@media (hover: none) and (pointer: coarse) { .phone { display: block; margin: 0 0 14px; color: var(--label); font-weight: 700; } }
-@media (hover: hover) { .play { transition: transform .15s; } }
-.trailer { height: 100%; padding: 8px; border-radius: 26px; }
-video { display: block; height: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 18px; }
-ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 32px; }
-h2 { margin: 0 0 3px; color: var(--label); font: italic 400 1.9rem/1.1 'DM Serif Display', Georgia, serif; }
-h2 small { margin-left: 6px; font: 600 .75rem Archivo, system-ui, sans-serif; border: 1px solid; border-radius: 6px; padding: 2px 6px; vertical-align: 5px; white-space: nowrap; }
-li p { margin: 0; font-size: .9375rem; }
-footer { margin-top: 18px; }
+@media (hover: none) and (pointer: coarse) { .phone { display: block; margin-top: 12px; font-weight: 700; } }
+ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 28px; align-content: start; }
+h2 { margin: 0 0 1px; font-size: 1.5rem; line-height: 1.1; font-weight: 800; }
+footer { padding-top: 20px; font-size: .875rem; color: var(--soft); max-width: 80ch; }
 footer a { display: inline-block; padding: 12px 0; margin: -12px 0; }
-@media (max-width: 900px) {
-  body { padding-left: 16px; padding-right: 16px; }
-  header { display: block; height: auto; max-height: none; padding: 256px 0 8px; }
-  header > img { height: 270px; object-position: 58% 50%; mask: linear-gradient(#000 70%, transparent); }
-  .intro { margin-bottom: 24px; } h1 { font-size: min(13vw, 7rem); }
-  .trailer { width: max-content; height: 470px; margin: auto; }
+@media (max-width: 1000px) {
+  .below { grid-template-columns: 1fr; gap: 32px; }
   ul { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .glass { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@media (prefers-reduced-motion: reduce) { .play { transition: none; } .play:active { transform: none; } }
+@media (max-width: 600px) {
+  body { padding-left: 20px; padding-right: 20px; }
+  .screen { min-height: 0; } .players { flex: none; min-height: 0; height: 40cqi; }
+  .below { padding-top: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .play:active { transform: none; } }
 </style>
 </head>
 <body>
-<header>
-  <img src="hero.webp" alt="A ball carrier follows two blockers upfield while defenders close in">
-  <div class="intro">
-    <h1>GRIDIRON<br>27</h1>
-    <p class="tag">Free football game in your browser</p>
-    <p class="phone">On a phone? Open gridiron27.pages.dev on a computer to play.</p>
-    <a class="play" href="play/">Play Now</a>
-    <p class="small">No download, no account, no ads. Needs a computer with Chrome, Edge or Safari, and a controller or keyboard.</p>
-  </div>
-  <div class="trailer glass"><video controls playsinline preload="none" poster="poster.jpg" src="trailer.mp4" aria-label="Trailer"></video></div>
-</header>
-<main>
-  <ul>
-    <li><h2>Franchise</h2><p>Draft, trades, free agents and the salary cap, season after season.</p></li>
-    <li><h2>Roster editing</h2><p>Edit the league in one spreadsheet, or load files other players share.</p></li>
-    <li><h2>Career</h2><p>Create one player and earn your way up.</p></li>
-    <li><h2>Online <small>Still in testing</small></h2><p>Quick Play against a friend, and online franchise. Needs a free account.</p></li>
-    <li><h2>Two players</h2><p>Share one computer.</p></li>
-    <li><h2>Big playbook</h2><p>About 8,700 offense plays and 1,400 on defense.</p></li>
-    <li><h2>Weather</h2><p>Rain, snow, wind and night games.</p></li>
-    <li><h2>Practice</h2><p>Lessons, skills drills and any play you like.</p></li>
-  </ul>
-</main>
-<footer class="small">
+<div class="screen">
+  <header class="players"><img src="hero.webp" alt="A ball carrier running straight at you with a defender closing in on each side"></header>
+  <h1>GRIDIRON 27</h1>
+  <main class="below">
+    <div>
+      <p class="tag">Free football game in your browser</p>
+      <p class="phone">On a phone? Open gridiron27.pages.dev on a computer to play.</p>
+      <a class="play" href="play/">Play now</a>
+      <p class="need">No download, account or ads. Use Chrome, Edge or Safari on a computer, with a controller or keyboard.</p>
+    </div>
+    <ul>
+      <li><h2>Franchise</h2><p>Draft, trade, sign free agents and work the salary cap.</p></li>
+      <li><h2>Career</h2><p>Create one player and earn your way up.</p></li>
+      <li><h2>Roster editing</h2><p>The whole league is one spreadsheet you can change.</p></li>
+      <li><h2>Online</h2><p>Play a friend or share a franchise. Still in testing. Needs a free account.</p></li>
+      <li><h2>Two players</h2><p>Share one computer.</p></li>
+      <li><h2>Big playbook</h2><p>About 8,700 plays on offense and 1,400 on defense.</p></li>
+      <li><h2>Weather</h2><p>Rain, snow, wind and night games.</p></li>
+      <li><h2>Practice</h2><p>Short lessons, skills drills and any play you like.</p></li>
+    </ul>
+  </main>
+</div>
+<footer>
   Made by hahaitstejas. Also on <a href="https://hahaitstejas.itch.io/gridiron-27">itch.io</a> and <a href="https://github.com/hahaitstejas/gridiron27">GitHub</a>.
   All teams and players are made up. Not affiliated with any pro league, players' association or game publisher.
-  Art credits are in the game under Settings, Credits.
-  This site counts visits without cookies.
+  Art credits are in the game under Settings, Credits. This site counts visits without cookies.
 </footer>
 </body>
 </html>

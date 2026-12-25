@@ -373,3 +373,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: website design review (apple-design skill): game frame behind the name and trailer, line for phone visitors, still one laptop screen. Page screenshots, build and game load checked.
 - Dec 24: website now white with black words, new fonts (Archivo; DM Serif Display italic on the features), closer game frame; yellow gone. Screenshots, build and game load checked.
 - Dec 24: website: edge-to-edge game frame fading out under the name (no panel round it, his ask), glass trailer frame, soft gradient (his ask), after a look at other game sites. Screenshots, contrast, build and game load checked.
+- Dec 24: website redone after his review: players cut out of the game standing on the name, one slab font everywhere, no video, legal note small below the fold.

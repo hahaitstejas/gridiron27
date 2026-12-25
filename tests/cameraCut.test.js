@@ -18,13 +18,12 @@ function film(rig, n, frame, man) {
   return out;
 }
 
-describe('the camera never jump cuts', () => {
-  it('flies round to a close-up from the other side and back, never over or through the scorer', () => {
+describe('cutscenes cut, the play camera never does', () => {
+  it('cuts straight to a close-up from the other side and straight back', () => {
     const man = { x: 54, z: 5 }, f = { x: 54, y: 1, z: 5 }, rig = new CameraRig(1.6);
-    const r = film(rig, 400, (g, i) => g.update(DT, f, -1, 'dead', i === 0, i > 10 && i < 200 ? { shot: { ...man, facing: Math.PI } } : {}), man);
-    expect(r.step).toBeLessThan(1.3); expect(r.turn).toBeLessThan(5);
-    expect(r.near).toBeGreaterThan(2); expect(r.pitch).toBeGreaterThan(-60);
-    expect(rig.flying).toBe(false);
+    let flew = false;
+    const r = film(rig, 400, (g, i) => { g.update(DT, f, -1, 'dead', i === 0, i > 10 && i < 200 ? { shot: { ...man, facing: Math.PI } } : {}); flew ||= g.flying; }, man);
+    expect(flew).toBe(false); expect(r.turn).toBeGreaterThan(90); // one frame to the other side
   });
   it('a snap to the far end of the field, a turned-round game camera and a changed mind mid-flight are all flights', () => {
     const rig = new CameraRig(1.6);

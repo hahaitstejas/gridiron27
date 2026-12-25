@@ -367,6 +367,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25, 00:04 UTC: men sink less into each other in piles (doll limb colliders fatter; worst 0.30 -> 0.27 yd, goal 0.15 not met). Gates: one career trait test failed under load, passed alone.
 - Dec 25, 01:00 UTC: your kick returned by the CPU keeps the camera behind your coverage (stick forward was backward); onside kicks have their own steady shot; a blocked FG run back turns camera and stick. Vitest and smoke pass; sim unchanged.
 - Dec 25, 00:37 UTC: online leagues stop at the draft and friends make their own picks (docs/online-franchise.md); no database change. Also fixed: the league page's live redraw threw on every update. Tried with two tabs on the mock server, not on Supabase.
+- Dec 25, cutscenes: straight cuts to steady shots, a scene only when it fits the moment, fixed a Low-graphics crash on sideline scenes.
 - Dec 25: the game's own website (`npm run build:site`, note in docs/notes/basics.md). Vitest and smoke pass.
 - Dec 25: website on one screen; safety pass (CSP on hosted builds, other players' text cleaned everywhere it arrives, headers, vite 8.4.6). Vitest and smoke pass.
 - Dec 24: website design review (apple-design skill): game frame behind the name and trailer, line for phone visitors, still one laptop screen. Page screenshots, build and game load checked.

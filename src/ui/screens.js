@@ -17,7 +17,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'pro', quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
   textSize: 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
@@ -54,8 +54,8 @@ export const OPTION_HELP = {
   'credits…': 'Who made the art and fonts this game is built on, and the licenses they come under.',
   'quarter length': 'Minutes in each quarter. Stats and the clock scale with it; 5-8 minutes with the accelerated clock plays like a full game.',
   'accelerated clock': 'Between plays the play clock runs down to this many seconds before the snap is allowed, so short quarters still have realistic play counts.',
-  'difficulty': 'Rookie gives the easiest challenge; Legend is the toughest. It changes CPU reactions, accuracy, tackling, blitzing and play calling.',
-  'default difficulty': 'The difficulty new games start with. Rookie is the easiest; Legend is the toughest test of your skills.',
+  'difficulty': 'Rookie gives the easiest challenge; Legend is the toughest. Dynamic gets harder when you lead big and easier when you fall behind, a little at a time between drives. Difficulty changes CPU reactions, accuracy, tackling, blitzing and play calling.',
+  'default difficulty': 'The difficulty new games start with. Rookie is the easiest; Legend is the toughest test of your skills. Dynamic adjusts to how you play.',
   'opponent difficulty': 'How good the CPU is in practice reps: reactions, accuracy, tackling and play calling.',
   'penalties': 'Flags on or off. With them on, holding, offsides, interference and the rest are called and enforced.',
   'camera distance': 'Moves the game camera closer (under 100%) or farther back and higher (over 100%), on top of the camera package.',

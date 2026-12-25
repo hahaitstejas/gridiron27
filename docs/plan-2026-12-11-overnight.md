@@ -399,3 +399,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: CPU draft, re-signing, roster cuts and free agency judge more than rating / age / head count.
 - Dec 25: CPU defense learns from the game (shredded calls, run gashing).
 - Dec 25: men outside the picture are not drawn and the bloom works at half size (MacBook, full look). vitest 432 and smoke pass.
+- Dec 25: Dynamic difficulty level, adjusts between drives and suggests a level after the first game.

@@ -409,6 +409,10 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   play for the CPU (Pro 6.9) and 3.0 human fumbles per 100 touches (Pro 1.2). Now Legend = CPU +4 / human -2 ratings, react 0.78,
   accuracy 0.8: 7.9 yds a play, 1.7 fumbles per 100 (the rating gap already raises fumbles, so `humanFumble` is 0.85). Measure with
   `node tools/diffcheck.mjs 1600 pro,legend`.
+  Dynamic (Dec 25, default for new players): a level 0 (Rookie) to 3 (Legend), starting at Pro, blends the four tiers
+  (`tierFor`). After each drive: up 0.25 if you lead by 10+, down 0.25 if behind by 7+, else 0.1 toward whoever just
+  scored. The level is saved (`prefs.dynLevel`); the first finished Dynamic game offers the nearest fixed tier. Online,
+  drills and scenarios play it as Pro.
 
 ## Dec 24: ball spot, routes, motion, coach picks
 - Spot: `ydLine(yl)` rounds a spot once; `r.yards` = yard line to yard line; `m.toGoShown` for "& N". Teams change ends after Q1 / Q3: `ballZ` flips. Missed FG keeps the hash.

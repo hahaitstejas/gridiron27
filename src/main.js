@@ -57,6 +57,7 @@ import { GameRenderer } from './render/renderer.js';
 import { momentScene } from './render/presentation.js';
 import { CLIPS } from './render/celebrations.js';
 import { GameSession } from './game/session.js';
+import { DIFFICULTY, suggestedDifficulty } from './ai/difficulty.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
@@ -417,7 +418,9 @@ function startGame(p, opts = {}) {
   if (roof === 'dome' || (roof === 'retractable' && conditions.type !== 'clear')) conditions = { ...conditions, type: 'clear', wind: { x: 0, z: 0 } };
   session = new GameSession({
     teams: [home, away],
-    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock, difficulty: cfg.difficulty, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+    settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
+      // Online games and leaderboard modes stay fixed, so they're the same for everyone.
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -786,6 +789,22 @@ function showFinal() {
         el('div.mm2-bar', { html: '<span><b class="btn B">B</b> BACK</span>' }));
       screens.nav.set([], { onBack: showFinal });
     } : !g && !tg && lastStart && !session.drill ? () => { const [p, o] = lastStart; leaveGame(); startGame(p, o); } : null,
+  });
+  suggestDifficulty();
+}
+
+/** Once, after the first finished Dynamic game: offer the fixed level it settled near. */
+function suggestDifficulty() {
+  if (prefs.dynAsked || session.settings.difficulty !== 'dynamic' || session.humanTeam === null) return;
+  prefs.dynAsked = true; savePrefs(prefs);
+  const key = suggestedDifficulty(prefs.dynLevel), name = DIFFICULTY[key].label;
+  const fr = session.franchiseGame && league.franchise, tn = session.tournamentGame && tournamentUI.t;
+  confirmBox(`We think ${name} fits you. Dynamic keeps adjusting as you play. You can change this any time in Settings.`,
+    { title: 'Your level', yes: `Play ${name}`, no: 'Stay on Dynamic' }).then((yes) => {
+    if (!yes) return;
+    prefs.difficulty = key; savePrefs(prefs);
+    if (fr) fr.settings.difficulty = key;
+    if (tn) tn.difficulty = key;
   });
 }
 
@@ -1284,6 +1303,7 @@ function onSessionEvent(e) {
     if (session?.online && !session.online.watch) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     finalCut = null;
+    if (session.settings.difficulty === 'dynamic' && session.humanTeam !== null && !session.practice) { prefs.dynLevel = session.level; savePrefs(prefs); }
     if (cutsOk() && !session.drill && !session.scenario) {
       const w = session.match.winner;
       finalCut = { t: 0, excite: w === null || w === undefined ? 0.6 : session.humanTeams.includes(w) ? 1 : 0.4 };

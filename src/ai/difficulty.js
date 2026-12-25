@@ -8,11 +8,33 @@ export const DIFFICULTY = {
   allpro: { label: 'All-Pro', cpuBoost: 3, humanBoost: -1, cpuReact: 0.88, cpuAccuracy: 0.88, cpuTackle: 0.03, humanTackle: 0.02, cpuFumble: 0.85, humanFumble: 0.95, blitz: 0.3, smart: 0.95, humanAccuracy: 0.95, cpuRead: 1.1 },
   legend: { label: 'Legend', cpuBoost: 4, humanBoost: -2, cpuReact: 0.78, cpuAccuracy: 0.8, cpuTackle: 0.05, humanTackle: 0.035, cpuFumble: 0.8, humanFumble: 0.85, blitz: 0.33, smart: 1, humanAccuracy: 1.05, cpuRead: 1 },
 };
+const TIERS = Object.values(DIFFICULTY);
+// Dynamic moves between those four during a game; these values only stand in where no level is known.
+DIFFICULTY.dynamic = { ...DIFFICULTY.pro, label: 'Dynamic' };
 export const DIFFICULTY_KEYS = Object.keys(DIFFICULTY);
 
+/** The numbers in force: a fixed tier, or for Dynamic a blend at `level` (0 = Rookie ... 3 = Legend). */
+export function tierFor(key, level = 1) {
+  if (key !== 'dynamic') return DIFFICULTY[key] || DIFFICULTY.pro;
+  const i = Math.min(2, Math.floor(level)), k = level - i, a = TIERS[i], b = TIERS[i + 1];
+  return Object.fromEntries(Object.keys(a).map((n) => [n, n === 'label' ? 'Dynamic' : a[n] + (b[n] - a[n]) * k]));
+}
+
+/**
+ * Dynamic's level after a drive. `margin` = your score minus the CPU's, `swing` = how that changed since the last
+ * drive. Small steps, so it never jumps.
+ */
+export function dynamicLevel(level, margin, swing) {
+  const step = margin >= 10 ? 0.25 : margin <= -7 ? -0.25 : swing >= 6 ? 0.1 : swing <= -6 ? -0.1 : 0;
+  return Math.max(0, Math.min(3, level + step));
+}
+
+/** The fixed tier closest to where Dynamic ended up. */
+export const suggestedDifficulty = (level) => DIFFICULTY_KEYS[Math.round(level)];
+
 /** PlaySim config fields for a difficulty, given which team (if any) is human. */
-export function difficultyConfig(key, humanTeam) {
-  const d = DIFFICULTY[key] || DIFFICULTY.pro;
+export function difficultyConfig(key, humanTeam, level) {
+  const d = tierFor(key, level);
   if (humanTeam === null || humanTeam === undefined) return { difficulty: null, boost: [0, 0] };
   const boost = [0, 0];
   boost[humanTeam] = d.humanBoost;

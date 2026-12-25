@@ -69,3 +69,8 @@ Until then results work as before and the game says recovery codes aren't switch
 
 Run `supabase/security2.sql` once the same way, after the files above. Players can then change only the fields the game changes, names
 shown on leagues and feedback are the real account names, signed-out visitors can't see when someone was last online, and uploads have limits.
+
+## Private game rooms, Delete Account, Quick Match (Dec 25 2026)
+
+Run `supabase/part6.sql` once the same way, after the files above, then `supabase/quickmatch.sql`. Until the second one has run,
+Quick Match says it isn't switched on yet.

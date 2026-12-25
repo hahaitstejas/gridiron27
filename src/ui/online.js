@@ -143,6 +143,7 @@ export class OnlineUI {
       COMMUNITY && this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
+      this.tile('Quick Match', u ? 'Play a random person' : 'Sign in to play a random person', 'ball', () => this.quickMatch(), true),
       this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends())), true),
       this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.())), true),
       this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
@@ -154,12 +155,18 @@ export class OnlineUI {
     S.nav.set(tiles, { spatial: true, index: COMMUNITY ? focus : Math.max(0, focus - 1), onBack: this.ctx.onExit }); // callers count the Community tile
   }
 
+  quickMatch() {
+    if (!onlineReady()) this.hub();
+    else if (currentUser()) this.ctx.onQuickMatch();
+    else this.account(() => this.quickMatch());
+  }
+
   /** Sign in / create an account (username + password), or the signed-in player's page. `then` runs after a sign-in. */
   account(then = null) {
     const S = this.screens;
     S.extraButtons = null;
     const u = currentUser();
-    const back = () => this.hub(5);
+    const back = () => this.hub(6);
     if (u) {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
@@ -167,12 +174,12 @@ export class OnlineUI {
         this.tile('Recovery Code', 'A new code that lets you back in if you forget your password', 'clock', async () => { await this.showRecovery(); this.account(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
-          await signOut(); this.hub(5);
+          await signOut(); this.hub(6);
         }),
         this.tile('Delete Account', 'Removes your account and everything you stored online', 'shield', async () => {
           if (!await confirmBox(`Delete the account ${u.username}? Your cloud saves, uploads, friends, scores and the leagues you own are removed for good. Saves on this computer stay.`, { yes: 'Delete', danger: true })) return;
           busy(S, 'Deleting your account…');
-          try { await deleteAccount(); await notice('Your account is gone.', { title: 'Deleted' }); this.hub(5); }
+          try { await deleteAccount(); await notice('Your account is gone.', { title: 'Deleted' }); this.hub(6); }
           catch (e) { await notice(e.message, { title: "Couldn't delete the account" }); this.account(); }
         }),
       ].filter(Boolean);
@@ -197,7 +204,7 @@ export class OnlineUI {
       try {
         await (create ? signUp : signIn)(form.username, form.password);
         if (create) { await notice(`Welcome, ${form.username}! Your account works on any computer: sign in there with the same username and password.`, { title: 'Account created' }); await this.showRecovery(true); }
-        if (then) then(); else this.hub(5);
+        if (then) then(); else this.hub(6);
       } catch (e) { await notice(e.message, { title: create ? "Couldn't create the account" : "Couldn't sign in" }); this.account(then); }
     };
     const rows = [
@@ -211,7 +218,7 @@ export class OnlineUI {
       const code = await ask('Your recovery code (from when you made the account)', '', { max: 40 }); if (!code?.trim()) return;
       const pw = await ask('New password (6+ characters)', '', { secret: true, max: 64 }); if (!pw) return;
       busy(S, 'Setting your new password…');
-      try { await resetPassword(name.trim(), code, pw); await notice('Your new password works now. That code is used up, so here comes a new one.', { title: 'Welcome back' }); await this.showRecovery(true); if (then) then(); else this.hub(5); }
+      try { await resetPassword(name.trim(), code, pw); await notice('Your new password works now. That code is used up, so here comes a new one.', { title: 'Welcome back' }); await this.showRecovery(true); if (then) then(); else this.hub(6); }
       catch (e) { await notice(e.message, { title: "Couldn't reset the password" }); this.account(then); }
     } });
     S.frame('setup-screen', el('h1', { text: 'Account' }),
@@ -361,7 +368,7 @@ export class OnlineUI {
     const S = this.screens;
     S.extraButtons = null;
     if (back) this.friendsBack = back;
-    const out = () => { this.stopSocial?.(); this.stopSocial = null; const f = this.friendsBack || (() => this.hub(3)); this.friendsBack = null; f(); };
+    const out = () => { this.stopSocial?.(); this.stopSocial = null; const f = this.friendsBack || (() => this.hub(4)); this.friendsBack = null; f(); };
     if (!currentUser()) { this.account(() => this.friends()); return; }
     busy(S, 'Loading your friends…');
     let fr, ch;

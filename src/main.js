@@ -197,7 +197,7 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
-  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name) });
+  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name), onQuickMatch: () => onlineFlow.quickMatch() });
 // Online franchise with friends (UPDATE 7.0): Online → Leagues.
 const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
   challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
@@ -361,7 +361,7 @@ function toMenu() {
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
     onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
-    onFriends: () => onlineUI.friends(0, toMenu),
+    onFriends: () => onlineUI.friends(0, toMenu), onQuickMatch: () => onlineUI.quickMatch(),
     onLeagues: () => (currentUser() ? onlineLeagues.list() : onlineUI.account(() => onlineLeagues.list())),
     onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
@@ -1384,13 +1384,13 @@ let crowdLevel = null; // the stadium crowd this frame (audio): null = no crowd 
 const onlineFlow = new OnlineGameFlow({
   screens, teams, prefs, mirrorTeam,
   playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false, online: true }); },
-  back: () => onlineUI.friends(0, toMenu),
+  back: () => afterOnline(),
   startWatch: (setup, w, name) => startWatch(setup, w, name),
   start: (setup, me, link, rematch = false) => {
     if (rematch && session?.online) { keepLink = true; leaveGame(); keepLink = false; }
     link.onBye = () => {
       if (!session?.online || app === 'over') return;
-      notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); } });
+      notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); afterOnline(); } });
     };
     // An online league game (ui/onlineLeague.js) brings its own game options: injuries, weather, playoff rules.
     const lg = setup.league ? { ...(setup.opts || {}) } : {};
@@ -1408,6 +1408,8 @@ const onlineFlow = new OnlineGameFlow({
     };
   },
 });
+// Where an online game (or a failed try at one) drops you: the Online hub after Quick Match, else Friends.
+const afterOnline = () => (onlineFlow.quick ? onlineUI.hub() : onlineUI.friends(0, toMenu));
 // A play call on the wire: its id (flipped or not), or the whole play for a custom one the other computer doesn't have.
 const wirePlay = (play, side) => {
   const flip = !!play.flipped, id = play.id.replace(/__flip$/, '');
@@ -1468,7 +1470,7 @@ function startWatch(setup, w, name) {
 }
 function watchGame(f, dt) {
   const w = session.watchLink;
-  const leave = () => { w.room.close(); leaveGame(); onlineUI.friends(0, toMenu); };
+  const leave = () => { w.room.close(); leaveGame(); afterOnline(); };
   if (modalOpen()) { modalUpdate(f, dt); return; }
   if (f.pressed.Menu || f.pressed.B) {
     input.consume();
@@ -1510,7 +1512,7 @@ function netGame(f, dt) {
     choose(`Paused. The game is stopped for ${link.other} too.`, [['Resume', 'resume'], ['Leave Game', 'leave']], { title: 'Online game' })
       .then(async (v) => {
         if (v === 'leave' && await confirmBox(`Leave the online game against ${link.other}? It ends for both of you.`, { yes: 'Leave Game', no: 'Keep Playing', danger: true })) {
-          if (session?.online) { leaveGame(); onlineUI.friends(0, toMenu); }
+          if (session?.online) { leaveGame(); afterOnline(); }
         }
       });
     return;

@@ -69,8 +69,7 @@ Settings → Controls (every control, by situation).
 - Edit League: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,
   your own plays and draft classes.
 - **Online** (an account is optional: only these need one): play a friend online (with rematches and spectators),
-  online franchise leagues with friends, leaderboards for drills and scenarios, Community Files (leagues, playbooks,
-  team looks and draft classes other players made) and Cloud Saves.
+  online franchise leagues with friends, leaderboards for drills and scenarios, and Cloud Saves.
 
 ## In a game
 

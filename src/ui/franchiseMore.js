@@ -411,7 +411,7 @@ export function scoutingScreen(ui, filter = 0, focus = 0) {
         [['Use a Saved Class', 'saved'], ['Import a CSV', 'csv'], ['Save This Class', 'save']], { title: 'Draft Class' });
       if (how === 'saved') {
         draftClassesScreen(screens, {
-          title: 'USE A DRAFT CLASS', note: `Pick a class for the ${dc.year} draft (A). Get more in Online → Community Files.`,
+          title: 'USE A DRAFT CLASS', note: `Pick a class for the ${dc.year} draft (A).`,
           onBack: () => scoutingScreen(ui, filter),
           onPick: async (c) => {
             if (await confirmBox(`Use "${c.pack.name}" (${c.pack.players.length} prospects) as the ${dc.year} draft class? The current class and its scouting are replaced.`, { yes: 'Use It' })) {
@@ -425,7 +425,7 @@ export function scoutingScreen(ui, filter = 0, focus = 0) {
       if (how === 'save') {
         const name = await ask('Name this draft class', `${f.name || 'Franchise'} ${dc.year} class`, { max: 60 });
         if (name && name.trim()) {
-          try { saveDraftClass(draftPack(dc.players, name.trim())); await notice(`Saved "${name.trim()}" to My Draft Classes: share it from Online → Community Files.`); } catch (e) { await notice(e.message); }
+          try { saveDraftClass(draftPack(dc.players, name.trim())); await notice(`Saved "${name.trim()}" to My Draft Classes.`); } catch (e) { await notice(e.message); }
         }
       }
       if (how === 'csv') {

@@ -90,5 +90,5 @@ The mock backend reloads on `storage`, so two tabs are two players.
 
 Two-player desync check in two tabs (mock backend): `node tools/shots/online-tabs.mjs [seconds] [url]`.
 Dec 25: **database part 6** (the owner runs it; add it to `supabase/` once they have). The game asks for `private_rooms()` after sign-in: if it's there, channels are private and
-Delete Account works (`deleteAccount` removes files, then `delete_account()`). `uploadCommunity` drops every face picture (`dropFaces`). Privacy page: `site/privacy.html`;
+Delete Account works (`deleteAccount` removes files, then `delete_account()`). **Public file sharing is off** (`COMMUNITY = false` in backend.js; part 6 closes the server side; to reopen: flip it, undo part 6's last block, update the privacy page). `uploadCommunity` drops face pictures (`dropFaces`). Privacy page: `site/privacy.html`;
 change it when what's stored changes.

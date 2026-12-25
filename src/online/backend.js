@@ -80,6 +80,8 @@ export const pullCloudSave = (slot) => needUser().pullSave(state.user, slot);
 export const deleteCloudSave = (slot) => needUser().deleteSave(state.user, slot);
 
 // ---- community files ----
+/** Public file sharing is off for now (the owner, Dec 25): no way in from the menus, and database part 6 closes the server side. */
+export const COMMUNITY = false;
 /** Public files never carry players' or coaches' face pictures (a `face` elsewhere is not a string). Changes nothing you own: pass a copy. */
 export const dropFaces = (data) => {
   if (data && typeof data === 'object') for (const [k, v] of Object.entries(data)) {

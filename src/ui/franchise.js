@@ -115,7 +115,7 @@ export class FranchiseUI {
     tiles.push(tile('new', 'New Season', 'One season to a championship, no offseason', () => this.newFranchise('season'), el('div.ht-icon', { html: ICONS.calendar })));
     tiles.push(tile('new', 'Tournament', '4, 8 or 16 teams, single elimination', () => this.ctx.tournament(), el('div.ht-icon', { html: ICONS.bracket })));
     tiles.push(tile('new', 'New Career', 'Create a player and play as him', () => newCareer(this), el('div.ht-icon', { html: ICONS.user })));
-    tiles.push(tile('new', 'My Draft Classes', `${loadDraftLibrary().length} saved · from Community Files or a CSV`, () => draftClassesScreen(screens, { onBack: () => this.open() }), el('div.ht-icon', { html: ICONS.clipboard })));
+    tiles.push(tile('new', 'My Draft Classes', `${loadDraftLibrary().length} saved · from a franchise or a CSV`, () => draftClassesScreen(screens, { onBack: () => this.open() }), el('div.ht-icon', { html: ICONS.clipboard })));
     screens.frame('hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'SEASONS <span>&amp; MORE</span>' })),
       el('div.fr-saves', {}, tiles),
       el('div.hub-foot', { html: '<b class="btn A">A</b> Select &nbsp;&nbsp; <b class="btn B">B</b> Back' }));

@@ -338,7 +338,7 @@ export function shouldKneel(m, team) {
     && (m.yardLine < 12 || (m.yardLine < 35 && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine))) return true;
   if (lead <= 0) return false;
   if (m.quarter >= 4 && m.clock <= kneelKill(m.down, m.timeouts[1 - team])) return true;
-  if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2)) return true;
+  if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2) && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine) return true; // near midfield with time and timeouts: keep playing
   return false;
 }
 

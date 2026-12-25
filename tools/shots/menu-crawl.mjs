@@ -36,6 +36,7 @@ const home = async () => {
   }
   throw new Error('could not get back to the home menu');
 };
+await home();
 const modes = await page.evaluate(() => [...document.querySelectorAll('.mm2-ico')].length);
 let n = 0;
 for (let r = 0; r < modes; r++) {

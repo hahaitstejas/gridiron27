@@ -14,6 +14,7 @@ describe('CPU clock', () => {
   it('does not kneel at its own 30 with 40 s and three timeouts before the half', () => {
     expect(shouldKneel(at({ quarter: 2, yardLine: 30 }), 0)).toBe(false);
     expect(shouldKneel(at({ quarter: 2, yardLine: 15, timeouts: [0, 3] }), 0)).toBe(true);
+    expect(shouldKneel(at({ quarter: 2, clock: 20, yardLine: 48, score: [4, 0] }), 0)).toBe(false);
   });
   it('keeps its timeouts at 1:55 before the half', () => {
     expect(cpuTimeout(at({ quarter: 2, clock: 115, yardLine: 60 }), 0)).toBe(false);

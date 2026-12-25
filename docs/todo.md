@@ -33,4 +33,4 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 ## Done recently
 - Nickel / safety blitzers line up near the line (3.5 yds off the ball).
 - Light-blue lines in the play pictures read as pre-snap motion.
-- Dec 25: Quick Match: a game against a random player, 30 second search, username only, through the server. Needs supabase/quickmatch.sql run once.
+- Dec 25: Quick Match: a game against a random player, 30 second search, username only, through the server. quickmatch.sql run; tested on the real server.

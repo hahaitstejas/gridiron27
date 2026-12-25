@@ -410,3 +410,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: fouls can be seen: false start flinch and offsides jumper before the whistle, shoves on illegal contact / push-off; formation, motion and free-play offsides now actually throw the flag. vitest, fuzz, bots, games, sim, smoke.
 - Dec 25: K switches from controller to keyboard + mouse. Checked in the browser.
 - Dec 25: touch controls for phones / tablets (stick, buttons, tap to throw, swipe = right stick), 3 min quarters for new players, phones start on Low. Fake-phone browser run; vitest + smoke. Not tried on a real phone.
+- Dec 25: Quick Match tested on the real server with two throwaway accounts (deleted): no-one-found, a match, one full game into overtime with flags, in sync.

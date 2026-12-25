@@ -359,7 +359,7 @@ export class GameSession {
     if (m.down === 3 && m.toGo >= 7 && (ot.roster.find((p) => p.id === qbId)?.age ?? 30) <= 24) blitz *= 1.4;
     if (m.lastSack && m.down === 2 && m.toGo >= 8) blitz *= 1.3; // LH9: after a sack, smell blood on 2nd & long
     if ((m.blitzBurn?.[this.defTeam] ?? 0) >= 2) blitz *= 0.6; // KH7: burned twice by its blitzes, it sits back more
-    return chooseDefense(m, this.defTeam, this.rng, blitz, offPlay);
+    return chooseDefense(m, this.defTeam, this.rng, blitz, offPlay, this.callStats?.[`${this.defTeam}:defense`]);
   }
 
   /** The human picked a play on the play-call screen. */

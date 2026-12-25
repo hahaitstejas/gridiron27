@@ -427,3 +427,4 @@ Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the l
 Dec 25 (owner: CPU still stepped out too early): carriers head out only within 10 yds of the sideline with a free man within 4.5 yds in front, never a step short of the sticks. Tied with the kick in range (`bleedForFG`) they stay in bounds. tests/outOfBounds.test.js.
 
 Special teams (Dec 25, owner): the starting back never plays a kick or return unit, and built depth charts give KR / PR to the fastest backups (hand-set charts stay). tests/specialTeams.test.js. After a kick's whistle the men are pushed apart too (presentation.js `unstack`).
+- Dec 25: CPU defense drops calls that keep giving up yards today and brings more big bodies when the run is gashing it (`adjust`, playcaller.js).

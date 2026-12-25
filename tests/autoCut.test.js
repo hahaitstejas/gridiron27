@@ -1,6 +1,6 @@
 // The auto cut weighs more than the rating: spot on the depth chart, age, last season, the deal and what a cut saves.
 import { describe, it, expect } from 'vitest';
-import { keepScore } from '../src/franchise/offseason.js';
+import { keepScore, upgrades } from '../src/franchise/offseason.js';
 
 const man = (id, o) => ({ id, pos: 'WR', ovr: 72, age: 27, years: 1, salary: 1, ratings: {}, ...o });
 
@@ -17,5 +17,13 @@ describe('keep score at cut-down', () => {
     expect(score(man(8, {}), f)).toBeGreaterThan(score(man(9, {}), f));
     expect(score(man(8, { years: 3 }))).toBeGreaterThan(score(man(9, {})));
     expect(score(man(8, { salary: 12 }))).toBeLessThan(score(man(9, {})));
+  });
+});
+
+describe('free agency upgrades', () => {
+  it('wants a far better man even with the spot filled, but not a slightly better one or a kicker', () => {
+    const team = { roster: [man(1, { pos: 'QB', ovr: 62 }), man(2, { pos: 'WR', ovr: 80 }), man(3, { pos: 'K', ovr: 50 })] };
+    expect(upgrades(team, [man(4, { pos: 'K', ovr: 80 }), man(5, { pos: 'QB', ovr: 85 }), man(6, { pos: 'WR', ovr: 83 })])).toContain('QB');
+    expect(upgrades(team, [man(6, { pos: 'WR', ovr: 83 }), man(4, { pos: 'K', ovr: 80 })])).toEqual([]);
   });
 });

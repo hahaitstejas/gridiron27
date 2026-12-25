@@ -15,7 +15,7 @@ import { addNews, gameNews, checkGameRecords, checkSeasonRecords, giveAwards } f
 import { healWeek, weeklyHealth, cpuInjuredReserve, unavailableIds, injuryLine, offseasonHeal } from './health.js';
 import { updateMorale, developmentTick } from './development.js';
 import { revertElevations, cpuElevations, release as releaseToWaivers, processWaivers, waiverOrder, resetPSSeason, addToPS } from './practiceSquad.js';
-import { cutDown, leagueMean } from './offseason.js';
+import { cutDown, leagueMean, keepScore } from './offseason.js';
 import { buildDepthChart } from '../data/depthChart.js';
 import { releasePlayer } from '../data/rosterOps.js';
 import { cpuSignFreeAgents, addFreeAgent, ensureSpecialists } from './freeAgents.js';
@@ -311,7 +311,7 @@ export function weekInBetween(f, teams) {
     while (active().length > 53) {
       const have = {};
       for (const p of active()) have[p.pos] = (have[p.pos] || 0) + 1;
-      const cut = active().filter((p) => !protectedCareer(f, p) && have[p.pos] > 1 && !['QB', 'K', 'P', 'LS'].includes(p.pos)).sort((a, b) => a.ovr - b.ovr)[0];
+      const cut = active().filter((p) => !protectedCareer(f, p) && have[p.pos] > 1 && !['QB', 'K', 'P', 'LS'].includes(p.pos)).sort((a, b) => keepScore(f, t, a) - keepScore(f, t, b))[0];
       if (!cut) break;
       releasePlayer(t, cut.id); addFreeAgent(f, cut);
     }

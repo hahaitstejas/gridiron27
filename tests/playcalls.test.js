@@ -54,3 +54,15 @@ function suggests(m, p, avg) {
   for (let i = 0; i < 30; i++) if (suggestPlays(m, 0, rng, { stats: { [p.id]: { n: 1, yds: avg } } }).includes(p)) n++;
   return n;
 }
+
+describe('CPU defense learns from today', () => {
+  it('a shredded call comes up less', () => {
+    const count = (stats) => {
+      const rng = new RNG(7), n = {};
+      for (let i = 0; i < 2000; i++) { const id = chooseDefense(matchAt({ quarter: 1, clock: 850, lead: 0, to: 3, down: 1, toGo: 10, yl: 50 }), 1, rng, 0.2, null, stats).id; n[id] = (n[id] || 0) + 1; }
+      return n;
+    };
+    const base = count(null), top = Object.keys(base).sort((a, b) => base[b] - base[a])[0];
+    expect(count({ [top]: { n: 3, yds: 45 } })[top] ?? 0).toBeLessThan(base[top] * 0.6);
+  });
+});

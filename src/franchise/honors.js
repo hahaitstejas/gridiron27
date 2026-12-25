@@ -1,12 +1,12 @@
-// All-Pro teams and Pro Bowl rosters at the end of the regular season, and the franchise tag (pure logic).
+// All-Pro teams and All-Star rosters at the end of the regular season, and the franchise tag (pure logic).
 // Selection blends the season's production with the player's rating (linemen and kickers have few stats).
 // Honors stick to the player (`p.honors`) and raise his asking price for a few years (contracts.js marketValue).
 import { addNews } from './extras.js';
 import { marketValue } from './contracts.js';
 
-// Spots per team: All-Pro (one league-wide) and Pro Bowl (one per conference, two deep where the NFL is).
+// Spots per team: All-Pro (one league-wide) and All-Star (one per conference, two deep where the NFL is).
 const ALL_PRO = { QB: 1, HB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, OLB: 2, MLB: 1, CB: 2, FS: 1, SS: 1, K: 1, P: 1 };
-const PRO_BOWL = { QB: 3, HB: 3, WR: 4, TE: 2, T: 3, G: 3, C: 2, DE: 3, DT: 3, OLB: 3, MLB: 2, CB: 4, FS: 2, SS: 2, K: 1, P: 1 };
+const ALL_STAR = { QB: 3, HB: 3, WR: 4, TE: 2, T: 3, G: 3, C: 2, DE: 3, DT: 3, OLB: 3, MLB: 2, CB: 4, FS: 2, SS: 2, K: 1, P: 1 };
 
 function production(s) {
   if (!s) return 0;
@@ -37,23 +37,23 @@ function pickTeam(pool, slots, taken = new Set()) {
   return team;
 }
 
-/** Pick the All-Pro first and second teams and both conferences' Pro Bowl rosters; record them. */
+/** Pick the All-Pro first and second teams and both conferences' All-Star rosters; record them. */
 export function selectHonors(f, teams) {
   const year = f.year;
   const pool = rated(teams, f);
   const first = pickTeam(pool, ALL_PRO);
   const second = pickTeam(pool, ALL_PRO, new Set(first.map((x) => x.p.id)));
   const confs = [...new Set(teams.map((t) => t.conference))];
-  const pro = confs.map((c) => ({ conf: c, players: pickTeam(rated(teams, f, (t) => t.conference === c), PRO_BOWL) }));
+  const stars = confs.map((c) => ({ conf: c, players: pickTeam(rated(teams, f, (t) => t.conference === c), ALL_STAR) }));
   const tag = (x, h) => { (x.p.honors ||= []).push({ year, h }); };
   first.forEach((x) => tag(x, 'All-Pro'));
   second.forEach((x) => tag(x, 'All-Pro 2nd team'));
-  for (const c of pro) c.players.forEach((x) => tag(x, 'Pro Bowl'));
+  for (const c of stars) c.players.forEach((x) => tag(x, 'All-Star'));
   const line = (x) => ({ rid: x.p.id, name: `${x.p.first} ${x.p.last}`, pos: x.p.pos, team: teams[x.ti].abbr, ti: x.ti, ovr: x.p.ovr });
-  (f.honors ||= {})[year] = { allPro: first.map(line), allPro2: second.map(line), proBowl: pro.map((c) => ({ conf: c.conf, players: c.players.map(line) })) };
-  // Earned incentives (deal-room extras): a Pro Bowl / All-Pro nod pays p.incentive, booked on next season's cap.
+  (f.honors ||= {})[year] = { allPro: first.map(line), allPro2: second.map(line), allStar: stars.map((c) => ({ conf: c.conf, players: c.players.map(line) })) };
+  // Earned incentives (deal-room extras): an All-Star / All-Pro nod pays p.incentive, booked on next season's cap.
   const paid = new Set();
-  for (const x of [...first, ...second, ...pro.flatMap((c) => c.players)]) {
+  for (const x of [...first, ...second, ...stars.flatMap((c) => c.players)]) {
     if (!x.p.incentive || paid.has(x.p.id)) continue;
     paid.add(x.p.id);
     const t = teams[x.ti];
@@ -65,7 +65,7 @@ export function selectHonors(f, teams) {
   return f.honors[year];
 }
 
-/** Asking-price bump from recent honors (players with Pro Bowls and All-Pro nods want more). */
+/** Asking-price bump from recent honors (All-Stars and All-Pro nods want more). */
 export function honorsPremium(p, year = null) {
   const recent = (p.honors || []).filter((x) => year === null || x.year >= year - 2);
   let k = 1;

@@ -1,4 +1,4 @@
-// Builds src/assets/cleat.json: one cleat from the Sketchfab "American Football Player" (CC BY 4.0, Stuffed Dog Digital)
+// Builds src/assets/cleat.json: one cleat from the Sketchfab "American Football Player" (CC BY 4.0, blakeallen25 / Stuffed Dog Digital)
 // glTF, in our foot-bone space (yards; toe +z, sole at y = -SOLE, origin at the ankle bone). SHAPE only: no textures.
 // Usage: node tools/buildcleat.mjs <dir with scene.gltf + scene.bin>
 import fs from 'fs';
@@ -56,6 +56,6 @@ for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { bmn[a] = Mat
 console.log('verts', P.length / 3, 'tris', I.length / 3, 'err', err.toFixed(4), 'min', bmn.map((x) => +x.toFixed(3)), 'max', bmx.map((x) => +x.toFixed(3)));
 const b64 = (arr) => Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength).toString('base64');
 fs.writeFileSync('src/assets/cleat.json', JSON.stringify({
-  source: 'Shape of one cleat from "American Football Player" by Stuffed Dog Digital (CC BY 4.0, sketchfab.com); geometry only, no textures',
+  source: 'Shape of one cleat from "American Football Player" by blakeallen25 / Stuffed Dog Digital (CC BY 4.0, sketchfab.com); geometry only, no textures',
   count: P.length / 3, position: b64(new Float32Array(P)), normal: b64(N), index: b64(new Uint16Array(I)),
 }));

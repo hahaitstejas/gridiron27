@@ -69,7 +69,7 @@ describe('Update 1.0 franchise systems', () => {
     for (const t of teams) for (const q of t.roster) f.stats[q.id] = { gp: 17 }; // a full season played
     const h = selectHonors(f, teams);
     expect(h.allPro.length).toBeGreaterThan(20);
-    expect(h.proBowl).toHaveLength(2);
+    expect(h.allStar).toHaveLength(2);
     const p = teams[0].roster[0]; p.years = 0;
     const price = tagSalary(teams, p);
     expect(applyTag(f, teams, teams[0], p).ok).toBe(true);

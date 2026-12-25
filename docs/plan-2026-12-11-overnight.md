@@ -374,3 +374,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: website now white with black words, new fonts (Archivo; DM Serif Display italic on the features), closer game frame; yellow gone. Screenshots, build and game load checked.
 - Dec 24: website: edge-to-edge game frame fading out under the name (no panel round it, his ask), glass trailer frame, soft gradient (his ask), after a look at other game sites. Screenshots, contrast, build and game load checked.
 - Dec 24: website redone from the owner's picks: one screen, night stadium from the goal line, name, Play button, nothing else. Ten screen sizes, build and game load checked.
+- Dec 24: removed the two art source zips (they carried real logos), credit fixed to blakeallen25, the end-of-season all-conference game is the All-Star Game (old saves load). Vitest 403 pass.

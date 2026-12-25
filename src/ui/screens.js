@@ -1008,7 +1008,7 @@ export class Screens {
   credits({ onBack }) {
     const rows = [
       ['Game', 'Gridiron 27: an original game. All teams, players, logos and leagues are fictional. Not affiliated with or endorsed by any professional league, players\' association or game publisher.'],
-      ['Cleat model', '"American Football Player" by Stuffed Dog Digital (Sketchfab), CC BY 4.0, creativecommons.org/licenses/by/4.0. Geometry adapted; original textures not used.'],
+      ['Cleat model', '"American Football Player" by blakeallen25 / Stuffed Dog Digital (Sketchfab, sketchfab.com/3d-models/american-football-player-10bf41a1c05a4c9cb74676b7dd8cb18e), CC BY 4.0, creativecommons.org/licenses/by/4.0. Geometry adapted; original textures not used.'],
       ['Player body', 'MakeHuman base mesh and skeleton (makehumancommunity), CC0 1.0.'],
       ['Helmet', '"American Football Helmet" by Noseferrit (BlendSwap), CC0 1.0.'],
       ['Uniform reference', '"American Football Uniform" by ds89 (BlendSwap), CC0 1.0.'],

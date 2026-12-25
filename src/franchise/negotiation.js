@@ -140,12 +140,12 @@ export const MOVES = {
   cut5: { label: 'Trim the Base 5%', text: 'He is close to yes: try to save a little.', say: 'We think this is a little rich. Can we trim the base?', cost: 14 },
   hold: { label: 'Hold Firm', text: 'Keep the terms as they are and see if he moves.', say: 'This is a fair offer. We are comfortable where it is.', cost: 15 },
   ntc: { label: 'Add a No-Trade Clause', text: 'He can\'t be traded while this deal runs. Worth a lot to some players.', say: 'You will not be moved. This is your team for as long as the deal runs.', cost: 8 },
-  incent: { label: 'Add Incentives', text: '+15% a year if he makes the Pro Bowl or an All-Pro team; it counts against next year\'s cap only when earned.', say: 'Play to your level and you will earn more on top.', cost: 7 },
+  incent: { label: 'Add Incentives', text: '+15% a year if he makes the All-Star Game or an All-Pro team; it counts against next year\'s cap only when earned.', say: 'Play to your level and you will earn more on top.', cost: 7 },
 };
 
 // ---------- Contract extras (Dec 2026, the owner's list; advanced deal room) ----------
 // A no-trade clause (p.noTrade while the deal runs: no trades by you or the CPU), incentives (p.incentive $M a year, paid
-// when he makes the Pro Bowl / an All-Pro team: honors.js books it on next season's cap) and dealbreakers: some players won't
+// when he makes the All-Star Game / an All-Pro team: honors.js books it on next season's cap) and dealbreakers: some players won't
 // sign at all without one thing (`dealbreakerOf`), shown in the Mindset panel.
 export const DEALBREAKERS = {
   years: { label: 'The years he asked for', met: (o, t) => o.years >= t.years },
@@ -213,7 +213,7 @@ export function roomValue(f, teams, team, p, t) {
   v += (mode === 'contend' ? 0.03 : mode === 'rebuild' ? -0.03 : 0) * win + (moraleOf(p) - 70) * (per.focus === 'loyalty' ? 0.003 : 0.0015);
   // Extras: a no-trade clause is worth most to the security / loyalty minded; incentives count about half (not guaranteed).
   if (o.ntc) v += { security: 0.05, loyalty: 0.05, winning: 0.035, money: 0.02 }[per.focus];
-  // He weighs incentives by his chance of earning them (a Pro Bowl level player counts them most).
+  // He weighs incentives by his chance of earning them (an All-Star level player counts them most).
   if (o.incent) v += (o.incent * o.years) / want * Math.max(0.1, Math.min(0.6, ((p.ovr ?? 70) - 72) / 25)) * (per.focus === 'money' ? 0.8 : 1);
   // A dealbreaker that isn't met: he won't sign whatever the money.
   const db = dealbreakerOf(p), broken = !!db && !DEALBREAKERS[db.id].met(o, t);

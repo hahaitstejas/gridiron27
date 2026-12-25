@@ -181,7 +181,7 @@ export function releasedPlayer(f, teams, team, p) {
 export function logTransaction(f, text) {
   f.transactions.unshift({ year: f.year, week: f.phase === 'regular' ? f.week + 1 : null, text });
   if (f.transactions.length > 150) f.transactions.length = 150;
-  addNews(f, text, 'trade');
+  addNews(f, text, /trade|acquire/.test(text) ? 'trade' : 'signing'); // signings used to carry the TRADE badge
 }
 
 /** The regular season's trade deadline: no trades after 60% of the weeks. */

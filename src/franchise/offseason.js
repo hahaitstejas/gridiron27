@@ -241,7 +241,8 @@ export function makeDraft(f, teams) {
 /** Value of a prospect to a team: overall plus a bump at positions it needs. */
 function draftValue(team, p) {
   const n = needs(team)[p.pos] || 0;
-  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4));
+  // Specialists rate high but change few games: without this a kicker went first overall.
+  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) - (['K', 'P', 'LS'].includes(p.pos) ? 18 : 0);
 }
 
 /** Make the current pick (the human passes an id; CPU picks best value). Returns the pick or null. */

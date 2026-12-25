@@ -3096,7 +3096,7 @@ function computePose(p, time, sim) {
       pose.legs[0].hip *= 0.6; pose.legs[1].hip *= 0.6;
       const chop = Math.sin(time * 11 + p.id) * 0.06; // short choppy steps in place
       pose.crouch = -0.24 - 0.06 * Math.max(0, win) + 0.08 * Math.max(0, -win);
-      pose.lean = 0.62 + 0.25 * win;
+      pose.lean = 0.48 + 0.2 * win; // more and the two helmets go into each other (they stand about 0.85 yd apart)
       pose.head = -0.35 - 0.15 * win; // eyes up through the man in front
       pose.legs[0].out = pose.legs[1].out = 0.27;
       pose.legs[0].knee += 0.55 + chop; pose.legs[1].knee += 0.55 - chop;

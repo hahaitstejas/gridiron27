@@ -191,6 +191,11 @@ export class Presentation {
       out.push({ id: 200 + out.length, team: 0, crew: role, number: 0, skin: 2 + k * 3, height: 1.92, bulk: 0.2, state: 'active', move: null,
         x, z, px: x, pz: z, hx: x, hz: z, facing: Math.PI / 2, pfacing: Math.PI / 2, vx: 0, vz: 0, anim: 'idle', animT: k * 0.5, cycle: 0 });
     });
+    // Nobody else in the standing crowd stands where a scene's man does (the pep talk is in the middle of them).
+    for (const p of out) if (!p.scene && !p.sit && !p.coach && !p.trainer && !p.crew) {
+      const side = Math.sign(p.z);
+      while (out.some((q) => q !== p && !q.crew && Math.abs(q.z - p.z) < 0.6 && Math.abs(q.x - p.x) < (q.scene ? 2 : 0.9))) p.z = p.pz = p.hz = p.z + side * 0.6;
+    }
     return out.sort((a, b) => !!b.coach - !!a.coach || !!b.qbs - !!a.qbs); // coaches first: players.js draws them with the full body (close-up cuts)
   }
 
@@ -304,6 +309,10 @@ export class Presentation {
     // At a measurement the pole men walk out with their poles (chainAt.z: the poles' z) and hold them; back after the cut.
     const pz = p.crew !== 'box' ? this.chainAt?.z : null;
     p.hz = pz !== null && pz !== undefined && pz > -(HALF_WIDTH + 1) ? pz - 0.4 : -(HALF_WIDTH + 2.75);
+    // The down box often sits where a pole is (and hidden chains leave men where they were): one stands beside the other.
+    for (const q of this.bench) { if (q === p) break; if (q.crew && Math.abs(q.hx - p.hx) < 0.7) p.hx = q.hx + 0.7; }
+    // On the move each man has his own lane, so they pass each other instead of through.
+    if (Math.abs(p.hx - p.x) > 0.6 && p.hz === -(HALF_WIDTH + 2.75)) p.hz -= { back: 0, front: -0.5, box: -1 }[p.crew];
     if (Math.abs(p.hz - p.z) > 7) { p.z = p.pz = p.hz; p.x = p.px = p.hx; } // the camera cut hides the jump
     const dx = p.hx - p.x, dzz = p.hz - p.z, dist = Math.hypot(dx, dzz);
     // N15: keep up with a pole that is jogging to a far new spot (lines.js): follow its own speed, up to a run
@@ -1496,7 +1505,8 @@ export class Presentation {
         // everyone keeps a few yards from the ball carrier.
         const ballDown = (bx - losX) * dir;
         const base = place(spec);
-        if (typeof spec[2] === 'string') { tx = bx - dir * 1; tz = base.z; }
+        // Two to a sideline: the one at the line stays level with the ball, the deep one stays deeper (both used to run to one spot).
+        if (typeof spec[2] === 'string') { tx = spec[1] > 0 ? losX + dir * Math.max(spec[1], ballDown + 10) : bx - dir * 1; tz = base.z; }
         else if (spec[1] > 0) { tx = losX + dir * Math.max(spec[1], ballDown + 10); tz = bz * 0.5 + base.z * 0.5; }
         else { tx = base.x; tz = base.z; }
         const away = Math.hypot(r.x - bx, r.z - bz);

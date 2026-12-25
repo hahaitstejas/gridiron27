@@ -217,14 +217,15 @@ function updateEngagement(sim, e, dt) {
     if (rng.next() < clamp(((sim.R(d, 'strength') + sim.R(d, 'blockShed')) / 2 - pair) * 0.02, 0, 0.3)) { shed(sim, e, gx, gz, 'split'); d.moveVis.kind = 'rip'; sim.emit('split', { player: d.id }); return; }
   }
   // Holding: a beaten blocker grabs, mostly when the defender is about to make a play.
-  if (e.bal > 6 && !sim.kick) {
+  const legal = b.team === sim.offIdx && !sim.kick; // never on returners after a takeaway: the flag would hand the ball back
+  if (e.bal > 6 && legal) {
     const target = pass ? qb : carrier;
     if (target && Math.hypot(target.x - d.x, target.z - d.z) < 4 && rng.next() < 0.05 * foulRate(sim) * dt * (e.bal / 8)) {
       addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: !pass });
     }
   }
   // AI9: on a long run the officials see the block the runner went by (a blocker still tied up with a man near the runner's path).
-  if (!pass && carrier && !sim.kick && e.bal > 2 && (carrier.x - sim.losX) * sim.dir > 8 && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 6
+  if (!pass && carrier && legal && e.bal > 2 && (carrier.x - sim.losX) * sim.dir > 8 && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 6
     && rng.next() < 0.1 * foulRate(sim) * dt) addFoul(sim, 'holding_off', b.team, b, { spotX: b.x, run: true }); // ~0.4 a game
   // DE1: a run block won big can put the defender on his back (a pancake: stat, and he's out of the play for a beat).
   if (!pass && !sim.kick && e.bal < -20 && e.t > 0.6 && carrier && (carrier.x - d.x) * sim.dir > 1 && rng.next() < 0.3 * (1 + 0.6 * sim.sl(b.team, 'runBlocking')) * dt) { // EC7: the run blocking slider too

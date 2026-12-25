@@ -397,3 +397,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: cap grows 7-14% a year with asking prices; auto cut weighs depth, age, last season, deal and money saved; your auto-cut players go to practice squad or free agency.
 - Dec 25: smaller post buffers, no depth resolve: about 2 ms a frame on the MacBook, pictures unchanged. vitest 427 and smoke pass.
 - Dec 25: men outside the picture are not drawn and the bloom works at half size (MacBook, full look). vitest 432 and smoke pass.
+- Dec 25: flags need a real hit (roughing, late hit), no face mask on trips / dives / shoulder hits, no holding on returners after a takeaway. Gates pass (two parts rerun alone), 16 games.

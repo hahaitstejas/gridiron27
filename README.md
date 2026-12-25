@@ -39,17 +39,17 @@ AI (ChatGPT, Claude, …) and ask it to *"fill this in with my custom league"* o
 
 ## Controls (the essentials)
 
-| | Controller | Keyboard |
+| | Controller | Keyboard + mouse |
 |---|---|---|
-| Move · sprint | Left stick · RT | Arrow keys · P |
-| Pick a play · snap | X / A / Y · A | J / K / I · K |
-| Throw to a receiver | his button (tap = lob, hold = bullet) | K L J I O (A B X Y RB) |
-| Juke · truck | Right stick ◀▶ · ▲ | W A S D |
-| Switch defender | B | L |
-| Timeout · pause | View / both triggers · Menu | G · Enter / Esc |
+| Move · sprint | Left stick · RT | WASD or arrows · Shift |
+| Pick a play · snap | X / A / Y · A | C / Space / X · Space |
+| Throw | receiver's button (tap = lob, hold = bullet) | point and click (hold = hard), or I J K L O |
+| Juke · truck | Right stick ◀▶ · ▲ | Q / E · R |
+| Switch defender | B | V |
+| Timeout · pause | View / both triggers · Menu | G · Esc / Enter |
 
-Keyboard buttons: A = K, B = L, X = J, Y = I, LB = U, RB = O, LT = Y, RT = P, LS click = Shift, RS click = E,
-D-pad = 1 2 3 4, help = H. Rebind any of them in Settings → Button Mapping.
+Keyboard buttons: A = Space, B = V, X = C, Y = X, LB = Tab, RB = B, LT = Z, RT = Shift, RS click = T, LS click = N,
+D-pad = 1 2 3 4, help = H. Rebind them in Settings → Button Mapping.
 
 Everything else (audibles, hot routes, coverage calls, rush moves, catch types) is on **H** (pauses the game and opens the controls) and in
 Settings → Controls (every control, by situation).
@@ -57,7 +57,7 @@ Settings → Controls (every control, by situation).
 ## Modes
 
 - Playbook: about 8,700 offense plays in 420 formations and 1,400 defense plays, plus your own.
-- Quick Play: any two teams, vs the CPU (4 difficulties) or a friend on one screen (no peeking: calls stay hidden).
+- Quick Play: any two teams, vs the CPU (4 difficulties, or Dynamic, which adjusts as you play) or a friend on one screen (no peeking: calls stay hidden).
   **This Week's Games** sets up a game from your league's real schedule.
 - Franchise: seasons, playoffs, trades, free agency, contracts and the cap, the draft, the offseason. Pick **Basic**
   (mostly games) or **Advanced**: player personas, a deal room for contracts (signing bonus, no-trade clause, incentives,

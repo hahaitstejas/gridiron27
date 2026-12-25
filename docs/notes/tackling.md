@@ -9,7 +9,7 @@ the chest (`pads_ride_chest` in build_player.py): they must not swing with the a
 and the MakeHuman repo; export_game_body.py then `node tools/lod-human-b.mjs`.
 `node tools/contactlab.mjs` = the same fixed two / three man hits with no game around them (down %, broken %, speed kept, yards after
 contact). The hits live in tools/contact-scenes.js; `node tools/shots/contact-film.mjs [dir]` films the same ones (dev server) and
-prints body overlap, joints past limit, sliding feet and get-up pop. Old-rule numbers to beat or hold: docs/baseline/contact-old.md (lab + `tacklemix.mjs --games 16`).
+prints body overlap, joints past limit, sliding feet and get-up pop.
 
 ### The hit decides the result (Dec 22; `src/sim/contact.js`)
 `readHit` = both weights, closing speed, how far off the middle his line runs (`miss`, the only

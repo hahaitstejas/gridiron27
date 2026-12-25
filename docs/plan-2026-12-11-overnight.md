@@ -406,3 +406,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: downed men no longer snap (up to 3 yd) at a pause or freeze frame; walkers to the line bump round each other harder (overlap frames halved). Screen-edge culling checked: nothing missing.
 - Dec 25: menus fit phones and 650 px screens (Game Settings no longer under the hint bar), title and Back work by tap, testing tags off the icons. vitest + smoke.
 - Dec 25: career backup plays every third drive and can win the job with three B games.
+- Dec 25, evening: full gates pass on main; itch zip built and played from the zip (CPU game to the end, keyboard + mouse stretch); removed the old contact baseline doc; README controls table matches the one keyboard layout. Phone menu scaling does not work inside a frame (itch), only on a direct page.

@@ -6,7 +6,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 Drawing only: `closeIn` (players.js) draws a free man closing on the runner in until the two bodies just touch (`airTo`: the air between their 11 capsules last frame,
 render/bodyLines.js), and the defender nearest a catch lunges the same way. A diver in the air isn't a physics doll any more (he trailed a yard behind his spot).
 Falls that start with daylight between the men: 55% -> ~6%, dives 75% -> 0. Hit sticks and break-downs get lower. The lab's head-on scenes lead the runner
-less than in docs/baseline/contact-old.md. Receivers put their hands out ~0.55 s before the ball; a miss (`drop` pose) starts from where the hands were.
+less than under the old contact rules. Receivers put their hands out ~0.55 s before the ball; a miss (`drop` pose) starts from where the hands were.
 passing.js `deflect(sim, p, how)`: 'knock' slaps it aside and down (one in three pops up), 'tip' glances off fingertips and flies on, 'bat' straight up at the line, 'drop'.
 No words on screen for bats, toe taps or diving catches. tools/shots/ready.mjs `toLineup` gets any film tool to a snap in seconds (nothing drawn on the way).
 

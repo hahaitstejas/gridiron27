@@ -389,3 +389,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: no starting RB on special teams, kickoff pile-ups step apart, CPU cap fix, holiday look on the scorebug only.
 - Dec 25: no kneel near midfield with time and timeouts; menu crawl opens the cards again.
 - Dec 25: repo cleanup: dead CSS (old menus and score bugs), unused functions and imports, core/events.js; weekly cleanup scheduled Tue 6 PM Chicago. gates.sh passed.
+- Dec 25: online game and online league tested start to end with throwaway accounts (deleted); fixed: version / reload mid-game messages, deleted-league message, online team select label.

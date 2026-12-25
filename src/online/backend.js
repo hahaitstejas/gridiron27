@@ -378,7 +378,8 @@ async function supabaseBackend() {
       ok(await sb.from('online_leagues').delete().eq('id', league.id).eq('owner', u.id));
     },
     async downloadLeague(u, league) {
-      const meta = ok(await sb.from('online_leagues').select('version, status').eq('id', league.id).single());
+      const meta = ok(await sb.from('online_leagues').select('version, status').eq('id', league.id).maybeSingle());
+      if (!meta) throw new Error('That league was deleted, or you are no longer in it.');
       const blob = ok(await sb.storage.from('leagues').download(`${league.id}/league.json`));
       return { data: JSON.parse(await blob.text()), version: meta.version, status: meta.status };
     },

@@ -430,7 +430,7 @@ export class OnlineLeagueUI {
     try {
       const v = await uploadLeague(L, pack(d.teams, f, d.info, d.name || L.name), { status: weekLabel(f), expect: d.version });
       await clearLeagueResults(L, keys).catch(() => {});
-      await notice(`${L.name} is on to ${weekLabel(f)} ${inDraft(f) ? ': the draft is open. Everyone picks from the league page.' : drafting ? '.' : ` (${out.played} friend game${out.played === 1 ? '' : 's'} from results, ${out.simmed} simmed).`}`, { title: drafting ? 'Draft finished' : 'Week advanced' });
+      await notice(`${L.name} is on to ${weekLabel(f)}${inDraft(f) ? ': the draft is open. Everyone picks from the league page.' : drafting ? '.' : ` (${out.played} friend game${out.played === 1 ? '' : 's'} from results, ${out.simmed} simmed).`}`, { title: drafting ? 'Draft finished' : 'Week advanced' });
       this.open({ ...L, version: v, status: weekLabel(f) });
     } catch (e) { await this.fail(e, () => this.back()); }
   }

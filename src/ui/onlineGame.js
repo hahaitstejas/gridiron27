@@ -83,7 +83,11 @@ export class OnlineGameFlow {
       try { full = (await listChallenges()).find((x) => x.id === c.id) || c; } catch { /* use what we have */ }
     }
     if (!full.settings?.teams) { await notice('That challenge has no game in it any more.'); this.ctx.back(); return; }
-    if (full.settings.simId !== SIM_ID) { await notice(OTHER_VERSION, { title: 'Different versions' }); this.ctx.back(); return; }
+    if (full.settings.simId !== SIM_ID) {
+      // Tell the challenger too, or they sit on "Waiting..." for good.
+      try { const r = openRoom(full.room); await r.ready; await r.send({ t: 'ready', v: SIM_ID }); r.close(); } catch { /* they can still cancel */ }
+      await notice(OTHER_VERSION, { title: 'Different versions' }); this.ctx.back(); return;
+    }
     this.room(full, full.settings, false, full.other);
   }
 
@@ -91,7 +95,8 @@ export class OnlineGameFlow {
   async room(c, setup, host, otherName) {
     const S = this.ctx.screens;
     const me = host ? setup.hostTeam : 1 - setup.hostTeam;
-    let cancelled = false, started = false, timer = null;
+    let cancelled = false, started = false, timer = null, peer = null;
+    const n = Math.random().toString(36).slice(2); // tells a reloaded page from the one we started with
     const cancel = async () => {
       cancelled = true; clearInterval(timer);
       link?.conn.close();
@@ -113,7 +118,7 @@ export class OnlineGameFlow {
     };
     const conn = connect(room, {
       host,
-      onPeer: (n) => { if (!host && n > 0) conn.send({ t: 'ready', v: SIM_ID }); },
+      onPeer: (count) => { if (!host && count > 0) conn.send({ t: 'ready', v: SIM_ID, n }); },
       onMessage: (m) => {
         if (m.t === 'f' || m.t === 'h' || m.t === 'need') {
           // Each game (round) has its own lockstep: a rematch's first frames can beat our own start of it.
@@ -123,7 +128,15 @@ export class OnlineGameFlow {
         }
         if (m.t === 'rematch') { link.peerRematch = (m.r || 0); this.checkRematch(); if (link.wantRematch !== link.round + 1) link.onRematchAsk?.(); return; }
         if (m.t === 'ready' && host && m.v !== SIM_ID) { if (!cancelled && !started) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); } return; }
-        if (m.t === 'ready' && host) { conn.send({ t: 'start' }); begin(); return; }
+        if (m.t === 'ready' && host) {
+          // The other side reloaded mid-game: their new page has none of the game and can't catch up.
+          if (started && m.n !== peer) { room.send({ t: 'late', n: m.n }); if (!link.bye) { link.bye = true; link.onBye?.(); } return; }
+          peer = m.n; conn.send({ t: 'start' }); begin(); return;
+        }
+        if (m.t === 'late' && !host && !started && m.n === n) {
+          cancel(); answerChallenge(c, 'done').catch(() => {});
+          notice(`That game can't be rejoined after a reload. Challenge ${otherName} again.`, { title: 'Game over' }); return;
+        }
         if (m.t === 'start' && !host) { begin(); return; }
         if (m.t === 'st') { link.peer = m.s; link.ls.lastHeard = performance.now(); return; }
         if (m.t === 'watch') { if (host && started) this.addWatcher(link, m); return; }
@@ -135,7 +148,7 @@ export class OnlineGameFlow {
     link = { conn, room, host, me, other: otherName, challenge: c, setup, round: 0, ls: null, log: [], watchers: new Map() };
     link.ls = this.lockstep(link, me);
     // The joiner keeps saying ready until the challenger starts (the first message can beat the challenger into the room).
-    if (!host) { conn.send({ t: 'ready', v: SIM_ID }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready', v: SIM_ID }); }, 1000); }
+    if (!host) { conn.send({ t: 'ready', v: SIM_ID, n }); timer = setInterval(() => { if (!started) conn.send({ t: 'ready', v: SIM_ID, n }); }, 1000); }
   }
 
   lockstep(link, me) { return new Lockstep({ me, send: (m) => link.conn.send({ ...m, r: link.round }) }); }

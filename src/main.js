@@ -1362,7 +1362,7 @@ let crowdLevel = null; // the stadium crowd this frame (audio): null = no crowd 
 // Online games (UPDATE 6.0, ui/onlineGame.js + online/netplay.js): the same GameSession on both computers in lockstep.
 const onlineFlow = new OnlineGameFlow({
   screens, teams, prefs, mirrorTeam,
-  playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false }); },
+  playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false, online: true }); },
   back: () => onlineUI.friends(0, toMenu),
   startWatch: (setup, w, name) => startWatch(setup, w, name),
   start: (setup, me, link, rematch = false) => {

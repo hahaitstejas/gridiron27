@@ -94,3 +94,5 @@ Delete Account works (`deleteAccount` removes files, then `delete_account()`). *
 change it when what's stored changes.
 Dec 25, updating the site while someone plays: nothing reloads them. A match loads what it needs at boot; a later load of a changed hashed file (Pages answers it with the
 page) only skips a nicety (face fit, dusk light). Two versions can't start a game: `__SIM_ID__` (vite.config.js `simId`: sim folders + `netplay.js`) is checked on join, ready and watch.
+Dec 25, live two-account run (real server): full games, pause, leave, rematch, 40 s drop, version refusal; a league made, joined, played, simmed a season, drafted by both and into 2028. A reload mid-game
+can't rejoin: the host answers the new page's `ready` (new nonce `n`) with `late` and treats the old one as gone. The browser test drove two Chromium processes against `vite preview` + the real Supabase.

@@ -450,7 +450,7 @@ export class Screens {
    * the game settings come up. Player 2 joins by pressing A on a second controller. Driven by `this.custom` (main.js
    * hands it both controllers' frames) instead of the usual focus navigation.
    */
-  playNow(teams, prefs, { onStart, onBack, p2 = null }, p = { ...prefs }) {
+  playNow(teams, prefs, { onStart, onBack, p2 = null, online = false }, p = { ...prefs }) {
     const order = alphaOrder(teams);
     p.coin ||= 'receive';
     p.styles ||= ['balanced', 'balanced'];
@@ -489,7 +489,7 @@ export class Screens {
         })));
       }
       const onSide = players().filter((i) => st.cols[i] !== 1);
-      note.textContent = (players().length < 2 ? 'P2: press A on a second controller to join · ' : '') + (!onSide.length ? 'Watch: CPU vs CPU' : onSide.length === 2 ? (st.cols[onSide[0]] === st.cols[onSide[1]] ? `Co-op: both players on the ${sideKey(st.cols[onSide[0]])} team (P2 runs a receiver / a defender)` : 'Two players, head to head') : `P${onSide[0] + 1} plays the ${sideKey(st.cols[onSide[0]])} team`);
+      note.textContent = (players().length < 2 && !online ? 'P2: press A on a second controller to join · ' : '') + (!onSide.length ? (online ? 'You play the home team' : 'Watch: CPU vs CPU') : onSide.length === 2 ? (st.cols[onSide[0]] === st.cols[onSide[1]] ? `Co-op: both players on the ${sideKey(st.cols[onSide[0]])} team (P2 runs a receiver / a defender)` : 'Two players, head to head') : `P${onSide[0] + 1} plays the ${sideKey(st.cols[onSide[0]])} team`);
       pads.append(note);
       menuHost.innerHTML = '';
       if (st.menu) {
@@ -544,7 +544,7 @@ export class Screens {
       if (p.side === 'coop') p.coopSide = sideKey(st.cols[on[0]]);
       p.p1Team = st.cols[0] === 2 ? 0 : 1; // 2 players: which game team (0 home / 1 away) player 1 has
       this.custom = null;
-      this.gameSettings(teams, p, { onStart, onBack: () => this.playNow(teams, prefs, { onStart, onBack, p2 }, p) });
+      this.gameSettings(teams, p, { onStart, onBack: () => this.playNow(teams, prefs, { onStart, onBack, p2, online }, p) });
     };
     const dirOf = (f, i) => {
       let d = null;

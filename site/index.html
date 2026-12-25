@@ -18,18 +18,17 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; colo
 html { overflow-x: clip; background: radial-gradient(70% 90% at 0 0, #d6e4f7, transparent), radial-gradient(70% 80% at 100% 100%, #d9ecd3, transparent), #fbfcfd; min-height: 100%; }
 a { color: var(--label); }
 a:focus-visible, video:focus-visible { outline: 3px solid var(--label); outline-offset: 3px; }
-/* one wide game frame, edge to edge, melting into the page; the name and Play, and the trailer, float over it on glass */
+/* one wide game frame, edge to edge, melting into the page under the name; the trailer floats over it on glass */
 header { position: relative; isolation: isolate; flex: 1 0 auto; height: calc(100vh - 282px); min-height: 360px; max-height: 800px; display: flex; align-items: center; justify-content: space-between; padding: 24px 0 36px; }
-header > img { position: absolute; top: 0; left: 50%; translate: -50%; z-index: -1; width: 100vw; height: 100%; object-fit: cover; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+header > img { position: absolute; top: 0; left: 50%; translate: -50%; z-index: -1; width: 100vw; height: 100%; object-fit: cover; mask: linear-gradient(90deg, transparent 29%, rgb(0 0 0 / .35) 38%, #000 50%), linear-gradient(#000 80%, transparent); mask-composite: intersect; }
 .glass { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: var(--glass-edge); }
-.intro { padding: clamp(16px, 3vh, 32px) 32px; border-radius: 28px; }
-h1 { margin: 0; color: var(--label); font-size: clamp(2.75rem, min(4.9vw, 11vh), 6.25rem); font-weight: 900; font-stretch: 112%; line-height: .88; letter-spacing: -.035em; }
+h1 { margin: 0; color: var(--label); font-size: clamp(3rem, min(4.9vw, 14vh), 6.5rem); font-weight: 900; font-stretch: 112%; line-height: .88; letter-spacing: -.035em; }
 .tag { margin: 14px 0 16px; font-size: 1.3rem; font-weight: 600; line-height: 1.2; color: var(--label); }
 .play { display: inline-flex; align-items: center; min-height: 56px; padding: 0 52px; border-radius: 28px; background: linear-gradient(#3a3c42, #0b0b0c 55%); box-shadow: inset 0 1px 1px rgb(255 255 255 / .5), inset 0 -1px 1px rgb(255 255 255 / .15), 0 6px 16px rgb(0 0 0 / .3); color: #fff; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
 .play:hover { background: linear-gradient(#54575e, #232428 55%); }
 .play:active { transform: scale(.97); }
 .small { font-size: .875rem; }
-.intro .small { margin: 12px 0 0; max-width: 25rem; color: #2a2c31; }
+.intro .small { margin: 12px 0 0; max-width: 25rem; }
 .phone { display: none; }
 @media (hover: none) and (pointer: coarse) { .phone { display: block; margin: 0 0 14px; color: var(--label); font-weight: 700; } }
 @media (hover: hover) { .play { transition: transform .15s; } }
@@ -43,9 +42,9 @@ footer { margin-top: 18px; }
 footer a { display: inline-block; padding: 12px 0; margin: -12px 0; }
 @media (max-width: 900px) {
   body { padding-left: 16px; padding-right: 16px; }
-  header { display: block; height: auto; max-height: none; padding: 230px 0 8px; }
-  header > img { height: 330px; object-position: 58% 50%; }
-  .intro { margin: 0 0 20px; padding: 22px 20px; } h1 { font-size: min(13vw, 7rem); }
+  header { display: block; height: auto; max-height: none; padding: 256px 0 8px; }
+  header > img { height: 270px; object-position: 58% 50%; mask: linear-gradient(#000 70%, transparent); }
+  .intro { margin-bottom: 24px; } h1 { font-size: min(13vw, 7rem); }
   .trailer { width: max-content; height: 470px; margin: auto; }
   ul { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 }
@@ -56,8 +55,8 @@ footer a { display: inline-block; padding: 12px 0; margin: -12px 0; }
 <body>
 <header>
   <img src="hero.webp" alt="A ball carrier follows two blockers upfield while defenders close in">
-  <div class="intro glass">
-    <h1>GRIDIRON 27</h1>
+  <div class="intro">
+    <h1>GRIDIRON<br>27</h1>
     <p class="tag">Free football game in your browser</p>
     <p class="phone">On a phone? Open gridiron27.pages.dev on a computer to play.</p>
     <a class="play" href="play/">Play Now</a>

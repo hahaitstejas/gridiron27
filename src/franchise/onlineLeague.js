@@ -8,7 +8,7 @@ import { progressPlayers, finishResigning, cpuFreeAgency, makeDraft, makePick, f
 import { placeInDepth } from '../data/depthChart.js';
 import { releasePlayer } from '../data/rosterOps.js';
 import { signInSeason, addFreeAgent } from './freeAgents.js';
-import { chargeRelease } from './contracts.js';
+import { chargeRelease, useMoney } from './contracts.js';
 import { canExtend, offerExtension, openingDemand } from './negotiation.js';
 import { standings } from './season.js';
 
@@ -61,6 +61,7 @@ export const extendTerms = (p) => { const o = openingDemand(p); return { ...o, s
  * you run alone (cap, roster size, the player still there), so a stale or made-up move just fails. Returns { ok, reason }.
  */
 export function officeMove(f, teams, ti, a) {
+  useMoney(f);
   const t = teams[ti], p = t.roster.find((q) => q.id === a.id);
   if (f.phase === 'offseason') return { ok: false, reason: 'Wait for the season.' };
   if (a.do === 'sign') { const r = signInSeason(f, t, a.id, a.drop ?? null); return r.ok ? r : { ok: false, reason: r.reason === 'roster-full' ? 'Your roster is full: pick someone to release.' : r.reason }; }
@@ -116,6 +117,7 @@ const okScore = (s) => Array.isArray(s) && s.length === 2 && s.every((v) => Numb
  * friends' picks (`runDraft`); `autoDraft` makes the rest for them. Returns { ok, waiting, played, simmed, onClock }.
  */
 export function advanceOnline(f, teams, results = {}, { simFriendGames = false, moves = {}, skips = [], autoDraft = false } = {}) {
+  useMoney(f);
   applyMoves(f, teams, moves);
   if (inDraft(f)) {
     const onClock = runDraft(f, teams, moves, skips, autoDraft);
@@ -155,6 +157,7 @@ function startOffseason(f, teams) {
  * clock for, or null when the draft is over. Every computer gets the same board from the same file and moves.
  */
 export function runDraft(f, teams, moves = {}, skips = [], auto = false) {
+  useMoney(f);
   const d = f.offseason.draft;
   while (d.at < d.picks.length) {
     const pick = d.picks[d.at];

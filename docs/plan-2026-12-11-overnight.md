@@ -394,3 +394,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: shared ids in older online leagues now renumber the same on every computer; league file downloads carry the version (no stale CDN copy).
 - Dec 25: owner asked: kickers/punters rate lower, salary cap rises each year, ratings no longer creep up.
 - Dec 25: owner asked: white "Still in testing" box on the Friends (online game) and Leagues buttons; remove once two real homes have played both.
+- Dec 25: cap grows 7-14% a year with asking prices; auto cut weighs depth, age, last season, deal and money saved; your auto-cut players go to practice squad or free agency.

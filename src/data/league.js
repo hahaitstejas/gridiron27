@@ -3,6 +3,7 @@ import { applyCoachTendencies } from './extraCSV.js';
 // League save format (pure logic): the whole league — teams, colors, logos, rosters, depth charts —
 // as plain JSON, plus which team the player uses. Browser storage lives in storage.js.
 import { setNextPlayerId } from './generator.js';
+import { useMoney } from '../franchise/contracts.js';
 import { numberAllowed, NUMBER_RULES, overall } from './positions.js';
 import { buildDepthChart } from './depthChart.js';
 import { setLeagueInfo, leagueInfoJSON } from './leagueInfo.js';
@@ -85,6 +86,7 @@ export function deserializeLeague(data) {
   }
   setNextPlayerId(maxId + 1);
   setLeagueInfo(data.info || null);
+  if (data.franchise) useMoney(data.franchise);
   return { teams, playAs: data.playAs ?? null, name: data.name || 'My League', franchise: data.franchise || null, book: data.book || null };
 }
 

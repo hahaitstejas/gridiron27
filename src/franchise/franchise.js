@@ -9,7 +9,7 @@ import { teamRatings } from '../data/positions.js';
 import { quickSim } from './quicksim.js';
 import { RNG } from '../core/rng.js';
 import { LEAGUE } from '../data/leagueInfo.js';
-import { setupMoney, cpuTrades } from './contracts.js';
+import { setupMoney, cpuTrades, useMoney } from './contracts.js';
 import { makeConditions } from '../game/weather.js';
 import { addNews, gameNews, checkGameRecords, checkSeasonRecords, giveAwards } from './extras.js';
 import { healWeek, weeklyHealth, cpuInjuredReserve, unavailableIds, injuryLine, offseasonHeal } from './health.js';
@@ -29,7 +29,8 @@ import { gmWeekly } from './gm.js';
 import { managed, protectedCareer } from './manager.js';
 
 export const FRANCHISE_VERSION = 1;
-const CAP_GROWTH = 0.015;
+// Like the real league since the pandemic: the cap jumps 7-14% a year.
+const capGrowth = (f) => 0.07 + 0.07 * new RNG(f.seed * 31 + f.year).next();
 
 export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced' }) {
   const f = {
@@ -53,6 +54,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
     recordsSince: year, // the first season sets the marks; later ones can break them
     awards: {}, // year -> [{ award, name, pos, team, line }]
   };
+  useMoney(f);
   ensureCoaches(teams, seed);
   f.schedule = seasonSchedule(f, teams, seed * 7919 + year);
   f.weeks = f.schedule.length;
@@ -89,7 +91,7 @@ export function trimRosters(f, teams) {
     if (t.roster.length <= 53) return;
     // Your team: you make the cuts yourself (hub → Cut Down to 53) instead of the auto-cut's guesses.
     if (ti === managed(f)) { f.needsCut = true; return; }
-    const cut = cutDown(t, 53).sort((a, b) => (a.age ?? 25) - (b.age ?? 25)); // the youngest get the practice-squad spots
+    const cut = cutDown(t, 53, Infinity, f).sort((a, b) => (a.age ?? 25) - (b.age ?? 25)); // the youngest get the practice-squad spots
     const toPS = [], toFA = [];
     for (const p of cut) { if (addToPS(t, p)) toPS.push(p); else { addFreeAgent(f, p); toFA.push(p); } }
     if (ti === f.userTeam) {
@@ -157,6 +159,7 @@ function rememberFinish(f, teams) {
 
 /** Older franchise saves: add money (salaries + cap) and the transaction log. */
 export function upgradeFranchise(f, teams) {
+  useMoney(f);
   if (!f.cap) f.cap = setupMoney(teams, f.seed);
   // Saves made before the opening cut-down: trim once, before the first game.
   if (!f.trimmed && f.phase === 'regular') { f.trimmed = true; trimRosters(f, teams); }
@@ -388,6 +391,7 @@ export function advance(f, teams) {
 }
 
 function advanceWeek(f, teams) {
+  useMoney(f);
   if (currentGames(f).some((g) => !g.score)) return false;
   heal(teams);
   for (const t of teams) revertElevations(t);
@@ -429,8 +433,10 @@ function advanceWeek(f, teams) {
     f.phase = 'offseason';
     teams.forEach(offseasonHeal); // healed before re-signing / cut-downs, so those count everybody
     f.offseason = { step: 'summary' };
-    // The cap rises every year, so a roster that grows up together can still be kept.
-    f.cap = Math.round(f.cap * (1 + CAP_GROWTH));
+    // The cap rises every year, and asking prices and rookie deals rise with it (contracts.js).
+    const was = f.cap;
+    f.cap = Math.round(f.cap * (1 + capGrowth(f)));
+    f.moneyLevel = (f.moneyLevel || 1) * (f.cap / was);
     addNews(f, `The salary cap rises to $${f.cap}M for ${f.year + 1}`, 'signing');
     rollDeadMoney(teams); // the offseason plans next season's cap: its dead money is what counts now
     return true;

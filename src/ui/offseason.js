@@ -18,6 +18,8 @@ import { progressPlayers, expiring, resign, finishResigning, signFreeAgent, cpuF
 import { payroll, money } from '../franchise/contracts.js';
 import { logTransaction } from '../franchise/franchise.js';
 import { capLine } from './franchiseMoney.js';
+import { posLevels } from '../franchise/freeAgents.js';
+import { addToPS } from '../franchise/practiceSquad.js';
 import { scoutView, scoutProspect } from '../franchise/extras.js';
 import { notice, confirmBox } from './dialog.js';
 
@@ -318,7 +320,12 @@ function pickOffers(ctx, ui, f) {
 function cutdown(ctx, ui, f) {
   const team = ctx.teams[f.userTeam];
   const next = () => {
-    cutDownCharged(f, team, f.cap); // anyone still over (and back under the cap), with dead money
+    // Anyone still over (and back under the cap), with dead money; the young ones go to your practice squad, the rest are free.
+    const levels = posLevels(ctx.teams);
+    for (const p of cutDownCharged(f, team, f.cap).sort((a, b) => (a.age ?? 25) - (b.age ?? 25))) {
+      if (addToPS(team, p, levels)) logTransaction(f, `${team.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`);
+      else { f.offseason.pool.push(p); logTransaction(f, `${team.abbr} cut-down: released ${p.pos} ${p.first} ${p.last}`); }
+    }
     fillRoster(f, team, 46); // a short roster gets the best affordable free agents
     cpuCutDowns(f, ctx.teams);
     startNextSeason(f, ctx.teams);

@@ -41,3 +41,16 @@ describe('specialist overalls', () => {
     expect(overall({ ...k, ovrAdj: 0 })).toBe(90);
   });
 });
+
+describe('money grows with the cap', () => {
+  it('raises asking prices and rookie deals with the franchise level', async () => {
+    const { marketValue, rookieSalary, useMoney } = await import('../src/franchise/contracts.js');
+    const p = { pos: 'WR', ovr: 85, age: 25, ratings: {} };
+    useMoney({});
+    const [ask, rookie] = [marketValue(p), rookieSalary(1)];
+    useMoney({ moneyLevel: 2 });
+    expect(marketValue(p)).toBeCloseTo(ask * 2.2, 0);
+    expect(rookieSalary(1)).toBeCloseTo(rookie * 2.2, 0);
+    useMoney(null);
+  });
+});

@@ -13,6 +13,13 @@ const POS_PAY = { QB: 1.7, DE: 1.2, WR: 1.1, T: 1.05, CB: 1.05, DT: 1.0, OLB: 0.
 
 const round05 = (v) => Math.round(v * 20) / 20;
 
+// New money grows with the cap (franchise.js raises `f.moneyLevel` with it); deals already signed stay as they are.
+let league = null;
+/** The franchise whose prices apply from here on (set wherever one is created, loaded or advanced). */
+export const useMoney = (f) => { league = f; };
+// A new deal is flat for years while the cap climbs, so it is priced a tenth ahead (keeps money tight).
+const level = () => (league?.moneyLevel > 1 ? league.moneyLevel * 1.1 : 1);
+
 /** What a player would ask for on the open market ($M / season). */
 export function marketValue(p) {
   const ovr = p.ovr ?? overall(p);
@@ -27,12 +34,12 @@ export function marketValue(p) {
     for (const x of p.honors) if (x.year >= last - 2) k *= x.h === 'All-Pro' ? 1.12 : x.h === 'All-Pro 2nd team' ? 1.07 : 1.04;
     v *= Math.min(1.18, k); // years of honors used to stack up to a $96M ask
   }
-  return round05(Math.max(MIN_SALARY, v));
+  return round05(Math.max(MIN_SALARY, v * level()));
 }
 
 /** Rookie scale by overall pick number (1 = first pick): ~9M down to the minimum. */
 export function rookieSalary(overallPick) {
-  return round05(Math.max(MIN_SALARY, 9 * Math.pow(0.975, overallPick - 1)));
+  return round05(Math.max(MIN_SALARY, 9 * Math.pow(0.975, overallPick - 1) * level()));
 }
 
 /**

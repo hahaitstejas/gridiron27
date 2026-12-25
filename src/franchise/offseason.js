@@ -14,7 +14,8 @@ import { OVERALL_WEIGHTS, ROSTER_COUNTS, overall } from '../data/positions.js';
 import { addPlayer, releasePlayer } from '../data/rosterOps.js';
 import { standings, rank } from './season.js';
 import { setupScouting, addNews } from './extras.js';
-import { SALARY_CAP, MIN_SALARY, marketValue, rookieSalary, payroll, fits, tradeValue, chargeRelease } from './contracts.js';
+import { SALARY_CAP, MIN_SALARY, marketValue, rookieSalary, payroll, fits, chargeRelease, deadSplit } from './contracts.js';
+import { gameGrade } from './development.js';
 import { managed } from './manager.js';
 
 const capOf = (f) => f.cap ?? SALARY_CAP;
@@ -292,36 +293,60 @@ export function finishDraft(f, teams) {
   f.offseason.step = 'cutdown';
 }
 
-/** Trim to 53 keeping position minimums, then (with a cap) release the worst value for the money until under it. */
-export function cutDown(team, limit = ROSTER_LIMIT, cap = Infinity) {
+/**
+ * How much a team wants to keep a man at cut-down: his rating, then age and upside, his spot on the depth chart, how he
+ * played last season, the years left on his deal, and what cutting him really frees under the cap (dead money, overpay).
+ */
+export function keepScore(f, team, p) {
+  const age = p.age ?? 25;
+  const spot = Math.min(9, ...Object.values(team.depth || {}).map((l) => l.indexOf(p.id)).filter((i) => i >= 0));
+  let v = p.ovr + (spot === 0 ? 8 : spot === 1 ? 3 : 0);
+  v += age <= 25 ? (p.pot ?? 0.5) * 6 : -Math.max(0, age - 29) * 1.5;
+  v += Math.min(3, Math.max(0, (p.years ?? 1) - 1)) * 0.5;
+  const s = f?.stats?.[p.id];
+  if (s?.gp >= 4) v += (Math.min(1.2, gameGrade(p, Object.fromEntries(Object.entries(s).map(([k, x]) => [k, x / s.gp])))) - 0.45) * 6;
+  const dead = f ? deadSplit(f, p).now : 0;
+  v += Math.min(6, dead) - Math.min(6, Math.max(0, (p.salary || 0) - marketValue(p)) * 0.6);
+  if (spot > 0) v -= Math.min(4, Math.max(0, (p.salary || 0) - dead) * 0.3); // a dear backup is money better spent
+  return v;
+}
+
+/** Trim to 53 keeping position minimums (least worth keeping first), then (with a cap) release until under it. */
+export function cutDown(team, limit = ROSTER_LIMIT, cap = Infinity, f = null) {
   const cut = [];
+  const worst = (list) => list.map((p) => [keepScore(f, team, p), p]).sort((a, b) => a[0] - b[0])[0]?.[1];
   while (team.roster.length > limit) {
     const have = {};
     for (const p of team.roster) have[p.pos] = (have[p.pos] || 0) + 1;
     const min = (pos) => Math.max(1, ROSTER_COUNTS[pos] - 1);
-    const candidates = team.roster.filter((p) => have[p.pos] > min(p.pos) && !p.career).sort((a, b) => a.ovr - b.ovr);
-    const p = candidates[0] || [...team.roster].filter((q) => !q.career).sort((a, b) => a.ovr - b.ovr)[0];
+    const p = worst(team.roster.filter((p) => have[p.pos] > min(p.pos) && !p.career)) || worst(team.roster.filter((q) => !q.career));
     releasePlayer(team, p.id);
     cut.push(p);
   }
   while (payroll(team) > cap) {
     const have = {};
     for (const p of team.roster) have[p.pos] = (have[p.pos] || 0) + 1;
-    const pricey = team.roster.filter((p) => p.salary > MIN_SALARY * 2 && have[p.pos] > 1 && !p.career).sort((a, b) => tradeValue(a) / a.salary - tradeValue(b) / b.salary);
+    // Least worth keeping per dollar it frees.
+    const freed = (p) => p.salary - (f ? deadSplit(f, p).now : 0);
+    const pricey = team.roster.filter((p) => p.salary > MIN_SALARY * 2 && freed(p) > 0 && have[p.pos] > 1 && !p.career)
+      .map((p) => [(keepScore(f, team, p) - 50) / freed(p), p]).sort((a, b) => a[0] - b[0]);
     if (!pricey.length) break;
-    releasePlayer(team, pricey[0].id);
-    cut.push(pricey[0]);
+    releasePlayer(team, pricey[0][1].id);
+    cut.push(pricey[0][1]);
   }
   return cut;
 }
 
 /** Offseason cut-down with dead money: each cut leaves its bonus share on the cap, so keep cutting until under it. */
 export function cutDownCharged(f, team, cap) {
+  const all = [];
   for (let i = 0; i < 12; i++) {
-    const cut = cutDown(team, ROSTER_LIMIT, cap);
+    const cut = cutDown(team, ROSTER_LIMIT, cap, f);
     for (const p of cut) chargeRelease(f, team, p);
+    all.push(...cut);
     if (!cut.length || payroll(team) <= cap) break;
   }
+  return all;
 }
 
 export function cpuCutDowns(f, teams) {
@@ -350,7 +375,7 @@ export function specialistsFromPool(f, team) {
     p.years = 1;
     addPlayer(team, p);
     team.depth[pos] = [p.id, ...(team.depth[pos] || []).filter((id) => id !== p.id)];
-    cutDown(team, ROSTER_LIMIT, capOf(f)); // back under 53 and the cap (a lone specialist is never the one cut)
+    cutDown(team, ROSTER_LIMIT, capOf(f), f); // back under 53 and the cap (a lone specialist is never the one cut)
   }
 }
 

@@ -269,5 +269,6 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 
 ## Dec 25: ratings level, cap growth, kickers
 - Ratings stay near where the franchise started: `f.mean0` (mean overall of every rostered player); what's above it comes off every weighted rating at progression (`progressPlayers`). Check drift with `tools/seasons.mjs`.
-- The cap rises 1.5% each offseason (`CAP_GROWTH`, franchise.js). Salary asks do not rise with it, so keep it small.
+- The cap rises 7-14% each offseason (`capGrowth`, franchise.js; owner: like the real one). `f.moneyLevel` rises with it and scales `marketValue` / `rookieSalary`, a tenth ahead (`useMoney(f)` says whose level applies); signed deals stay flat.
 - `overall()` takes 8 off a kicker and 6 off a punter, unless an overall is pinned (`ovrAdj`, from a roster file). Kicking itself reads the raw ratings.
+- Auto cut (`keepScore`, offseason.js): rating, depth spot, age and upside, last season, years left, dead money and overpay.

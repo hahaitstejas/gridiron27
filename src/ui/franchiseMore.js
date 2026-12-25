@@ -190,7 +190,7 @@ export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = '
     else if (fr.pressed.Y && over > 0) {
       screens.extraButtons = null;
       if (onAuto) { onAuto(); return; }
-      for (const p of cutDown(me, limit).sort((a, b) => (a.age ?? 25) - (b.age ?? 25))) {
+      for (const p of cutDown(me, limit, Infinity, f).sort((a, b) => (a.age ?? 25) - (b.age ?? 25))) {
         if (addToPS(me, p, levels)) logTransaction(f, `${me.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`);
         else { addFreeAgent(f, p); logTransaction(f, `${me.abbr} cut-down: released ${p.pos} ${p.first} ${p.last}`); }
       }

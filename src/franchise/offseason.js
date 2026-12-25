@@ -324,8 +324,13 @@ export function cutDownCharged(f, team, cap) {
 export function cpuCutDowns(f, teams) {
   teams.forEach((t, ti) => {
     if (ti === managed(f)) return;
-    cutDownCharged(f, t, capOf(f));
-    fillRoster(f, t, ROSTER_LIMIT);
+    // Minimum deals that fill the roster can push back over the cap: cut that much deeper and fill again.
+    for (let i = 0, cap = capOf(f); i < 4; i++) {
+      cutDownCharged(f, t, cap);
+      fillRoster(f, t, ROSTER_LIMIT);
+      if (payroll(t) <= capOf(f)) break;
+      cap -= payroll(t) - capOf(f);
+    }
     specialistsFromPool(f, t);
   });
 }

@@ -1095,7 +1095,7 @@ function soundFor(e) {
 function onSessionEvent(e) {
   soundFor(e);
   const tsim = session?.sim;
-  if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && !tsim.isKick
+  if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && (!tsim.isKick || tsim.offPlay.type === 'fg') // a blocked FG run back too
       && (e.type === 'interception' || (e.type === 'recovery' && e.team !== tsim.offIdx))) {
     tsim.turnCam = true; tsim.camDir = -tsim.dir; // the camera and the stick follow the new ball carrier's way
     turnFreeze = { sim: tsim, t: TURN_FREEZE, wait: 0.4 }; // the owner (Dec 15): the catch / scoop plays out first, then the freeze (it used to stop before the ball was in his hands)
@@ -1840,6 +1840,8 @@ function frameBody(now) {
     const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.online
       && (session.humanSide === 'defense' || (session.twoPlayer && sim.kick?.launched));
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
+    // Your kick, the computer returns it: the shot stays behind your coverage, so stick forward is still toward him.
+    const covering = session.humanSide === 'offense' && !session.watching;
     const flipped = sim && sim.turnCam && sim.state !== 'presnap'; // after the whistle too: stays with the team that now has the ball (the owner, Dec 15)
     const camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
     // While the kick is in the air, a human returner's camera stays on him (behind him, looking at the ball coming
@@ -1853,7 +1855,7 @@ function frameBody(now) {
     if (humanReturn && phase === 'return' && sim.ball.state === 'held') { const c = sim.players[sim.ball.carrier]; if (c) focus = { ...focus, lead: Math.max(0, Math.min(4, -c.vx * sim.dir * 0.4)) }; }
     // Kickoffs / punts (Dec 2026, E4 / E5): a high camera behind the kicking team that follows the ball, then drops behind the returner
     // (eased in camera.js). Not for a human returner (his own camera above), 2-player (one shared camera), watched snaps or replays.
-    if (kickOn && !humanReturn && !session.twoPlayer && !session.watching && renderer.rig.mode === 'broadcast'
+    if (kickOn && sim.offPlay.kick !== 'onside' && !humanReturn && !session.twoPlayer && !session.watching && renderer.rig.mode === 'broadcast'
       && (phase === 'kick' || phase === 'air' || phase === 'return' || phase === 'dead' || sim.offPlay.type === 'punt') && (sim.state === 'live' || sim.state === 'dead')) {
       const rc = sim.ballLiveRun && sim.ball.carrier >= 0 ? sim.players[sim.ball.carrier] : null;
       const settle = sim.state !== 'live';
@@ -1865,7 +1867,8 @@ function frameBody(now) {
           let bd = 1e9;
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
-        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr,
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !covering,
+          me: covering && rc ? sim.players[sim.controlledId]?.x : undefined,
           rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }
     }
@@ -1901,7 +1904,7 @@ function frameBody(now) {
       const c = sim.players[sim.ball.carrier];
       if (!retStart || retStart.sim !== sim) retStart = { sim, x: c.x };
       const up = -sim.dir; // the returner runs toward the kicking team's end
-      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
+      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && !covering && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
         && (c.x - retStart.x) * up >= 10 && !sim.players.some((d) => d.team !== c.team && d.state === 'active' && (d.x - c.x) * up > -0.5 && Math.hypot(d.x - c.x, d.z - c.z) < 5)) {
         breakaway = sim; breakSide = (c.z >= 0 ? 1 : -1) * (Math.abs(c.z) > 13 ? -1 : 1);
       }
@@ -1942,6 +1945,10 @@ function frameBody(now) {
       const settle = sim.state !== 'live' || !c;
       camPhase = 'carry';
       focus = { x: b.x, z: b.z, vx: settle ? 0 : c.vx, vz: settle ? 0 : c.vz, settle };
+    }
+    if (sim && sim.offPlay?.kick === 'onside' && sim.state !== 'presnap' && session.state !== 'playcall' && breakaway !== sim && renderer.rig.mode === 'broadcast') {
+      camPhase = 'onside';
+      focus = { x: b.x, z: b.z, dir: sim.camDir };
     }
     if (focus && sim?.result?.touchdown != null && (camPhase === 'carry' || camPhase === 'breakaway' || camPhase === 'kickcam')) focus.td = true; // camera.js holds the follow a beat before the celebration shot
     if (camPhase === 'air' && sim?.ball.target && sim.ball.T > 0 && !sim.isKick) {

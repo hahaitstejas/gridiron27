@@ -365,3 +365,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24: school Chromebooks: Low graphics is now light (no shadow pass, lighter bodies, half crowd) and the default on ChromeOS; 3.4M -> 1.9M triangles in the cloud. Not tried on a real Chromebook.
 - Dec 25: life between plays: a beaten defender stays in the touchdown shot; sideline catches get a longer lens. Coach / bench talk was already in; no extra motion blur.
 - Dec 25, 00:04 UTC: men sink less into each other in piles (doll limb colliders fatter; worst 0.30 -> 0.27 yd, goal 0.15 not met). Gates: one career trait test failed under load, passed alone.
+- Dec 25, 01:00 UTC: your kick returned by the CPU keeps the camera behind your coverage (stick forward was backward); onside kicks have their own steady shot; a blocked FG run back turns camera and stick. Vitest and smoke pass; sim unchanged.

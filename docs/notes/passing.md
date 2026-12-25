@@ -47,6 +47,9 @@ Camera flights (Dec 24, the owner: "never any camera like jump cuts"; tests/came
 sets the view it wants (`rig.aim` for what it looks at, `rig.setFov` for the lens). `renderer.draw` calls `CameraRig.glide(dt)`: when the wanted view jumps, the camera flies there from what was
 last on screen (0.5-2.2 s by distance and turn, 1.2 s at most for the turn to the returner once a kick is away (`brisk`), x1.4 while a play is live), circling its subject, staying out of the stands. So a new shot needs no code of its own. A cut-away's clock (`boardT`), a replay's
 first tick and the snap (`holdSnap`) wait for `rig.flying`. Goal-line end-zone shots start after the whistle; the 3rd-down face shot is always the MLB (he faces the camera).
+Kicks (Dec 25, the owner: stick forward moved him backward): when your team kicks, the shot never turns round behind the returner (main.js `covering`),
+it stays behind your coverage, back far enough to hold your man (`kc.me`). An onside kick has its own shot, `onside` in camera.js: snap to whistle, one side, no turn.
+A blocked field goal run back turns the camera and stick like an interception. Screen-up must always be the stick's up.
 Film tools: `rig.shown = null` starts the next frame right there. `node tools/shots/camera-cuts.mjs 95 --seed 5 -v` plays a human game, lists the flights and fails on any jump.
 The official waits beside the scorer during his close-up. Coordinator shots only in games with a human.
 

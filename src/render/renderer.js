@@ -441,6 +441,9 @@ export class GameRenderer {
     };
     c.addPass(this.scrub);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 1.6);
+    // The glow is a soft blur: working it out from half the pixels looks the same and saves almost 1 ms a frame on the owner's MacBook.
+    const glowSize = this.bloom.setSize.bind(this.bloom);
+    this.bloom.setSize = (bw, bh) => glowSize(bw / 2, bh / 2);
     c.addPass(this.bloom);
     c.addPass(new OutputPass());
     // Rain on the lens (F10): a few beads of water that refract the picture and slide down. Off (pass disabled) unless
@@ -587,11 +590,11 @@ export class GameRenderer {
 
   /** Draw the scene through the post chain (or straight to the screen on low). */
   draw(cam, dt = 0) {
-    this.players.packed(() => this.drawPacked(cam, dt));
+    this.rig.glide(dt); // the camera travels to a new view, it never jumps (first: packed() drops what it can't see)
+    this.players.packed(() => this.drawPacked(cam, dt), cam);
   }
 
   drawPacked(cam, dt) {
-    this.rig.glide(dt); // the camera travels to a new view, it never jumps
     // A man only a few dozen pixels wide needs no 25,000 triangles: the full body mesh is for close-ups. Measured on the
     // owner's MacBook, it was the biggest cost a picture could lose without showing it (about 4 ms a frame).
     this.players.setLite(this.lite || !this.closeUp(cam));

@@ -351,7 +351,7 @@ export class PlayerRenderer {
       }
       // Sideline men cast no body shadow, so their helmets don't either.
       const H = this.parts.helmet; let all = 0;
-      H.onBeforeShadow = () => { all = H.count; H.count = Math.min(all, this._nMain ?? all); }; H.onAfterShadow = () => { H.count = all; };
+      H.onBeforeShadow = () => { all = H.count; H.count = Math.min(all, H.userData.head || this._nMain || all); }; H.onAfterShadow = () => { H.count = all; };
       applySkeleton({ ...h.skeleton, torso: h.skeleton.headY - 0.2, helmY: 0.072, helmZ: 0.028 });
       const old = this.body.geometry;
       this.body.geometry = buildHumanGeometry(h);
@@ -391,16 +391,49 @@ export class PlayerRenderer {
   }
 
   /**
-   * Run `draw` without the gear instances the pose code scaled to nothing (a man with no headset, no towel...): they are
-   * invisible but the graphics chip still works through their triangles (about a seventh of the whole picture's).
-   * The others are copied to the front of spare buffers, so the pose code's own buffers and instance numbers are untouched.
-   * The bodies and the face are left alone: their shaders go by instance number.
+   * Run `draw` without what the graphics chip would work through for nothing: gear the pose code scaled to nothing (a man
+   * with no headset, no towel...) and, given the camera, whatever belongs to a man outside the picture (most of the
+   * sideline, in a normal view). The rest is copied to the front of spare buffers, so the pose code's own buffers are
+   * untouched. The face is left alone: its shader goes by instance number.
    */
-  packed(draw) {
+  packed(draw, cam) {
     const keep = [this.body, this.bodyLod, this.parts.shell, this.parts.shadowBody, this.parts.printed, this.parts.face];
+    let seen;
+    if (cam) {
+      cam.updateMatrixWorld();
+      _view.setFromProjectionMatrix(_viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      seen = (x, y, z) => { _ball.center.set(x, y, z); return _view.intersectsSphere(_ball); };
+    }
     const undo = [];
-    for (const m of Object.values(this.parts)) if (m?.isInstancedMesh && m.visible && !keep.includes(m)) undo.push(packInstances(m));
+    // The field men's helmets stay even off screen: they are in the shadow pass, and their shadows can reach into view.
+    for (const m of Object.values(this.parts)) if (m?.isInstancedMesh && m.visible && !keep.includes(m)) undo.push(packInstances(m, seen, m === this.parts.helmet ? this._nMain : 0));
+    if (seen && this.lodReady) undo.push(this.cullBodies(seen));
     try { draw(); } finally { for (const u of undo) u(); }
+  }
+
+  /**
+   * Bodies (and their printed numbers) take their pose and colors from bone-texture row = instance number, so the men in
+   * view move to the front of a copy of the texture (field rows and sideline rows each among themselves: the shadow pass
+   * still draws every field row). Returns the undo.
+   */
+  cullBodies(seen) {
+    const P = this.parts, d = this.boneData, W = TEX_W * 4, field = P.body.count, side = P.bodyLod.count, printed = P.printed?.count;
+    const out = this._inView ||= new Float32Array(d.length);
+    const front = (from, to) => {
+      const off = [];
+      let k = from;
+      const move = (i) => out.set(d.subarray(i * W, i * W + W), k++ * W);
+      for (let i = from; i < to; i++) { const hip = this._jt?.[i]?.[0]; if (!hip || seen(hip[0], hip[1], hip[2])) move(i); else off.push(i); }
+      const shown = k - from;
+      off.forEach(move);
+      return shown;
+    };
+    P.body.count = front(0, field);
+    P.bodyLod.count = front(field, field + side);
+    if (P.printed) P.printed.count = P.body.count;
+    this.boneTex.image.data = out;
+    this.boneTex.needsUpdate = true;
+    return () => { this.boneTex.image.data = d; P.body.count = field; P.bodyLod.count = side; if (P.printed) P.printed.count = printed; };
   }
 
   /** Low graphics: everyone wears the sideline's lighter body (same vertices, a third of the triangles). */
@@ -4461,8 +4494,13 @@ const hgS = new THREE.Matrix4();
 const _sc = new THREE.Matrix4();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
-/** Swap in copies of `m`'s per-instance buffers that hold only the instances with a size; returns the undo. */
-export function packInstances(m) {
+const _view = new THREE.Frustum(), _viewM = new THREE.Matrix4(), _ball = new THREE.Sphere(new THREE.Vector3(), 4); // 4 yd: a man and his reach
+
+/**
+ * Swap in copies of `m`'s per-instance buffers that hold only the instances with a size and, given `seen`, a place in the
+ * picture (the first `always` instances need only the size); returns the undo. `userData.head`: how many of those `always`.
+ */
+export function packInstances(m, seen, always = 0) {
   const geo = m.geometry, count = m.count;
   const own = [['instanceMatrix', m], ['instanceColor', m], ...Object.keys(geo.attributes).filter((k) => geo.attributes[k].isInstancedBufferAttribute).map((k) => [k, geo.attributes])]
     .filter(([k, o]) => o[k]).map(([k, o]) => [k, o, o[k]]);
@@ -4474,14 +4512,17 @@ export function packInstances(m) {
     return b;
   });
   const e = m.instanceMatrix.array;
-  let n = 0;
+  let n = 0, head = 0;
   for (let i = 0; i < count; i++) {
     if (!e[i * 16] && !e[i * 16 + 1] && !e[i * 16 + 2]) continue;
+    if (i < always) head++;
+    else if (seen && !seen(e[i * 16 + 12], e[i * 16 + 13], e[i * 16 + 14])) continue;
     own.forEach(([, , a], j) => { for (let c = 0; c < a.itemSize; c++) to[j].array[n * a.itemSize + c] = a.array[i * a.itemSize + c]; });
     n++;
   }
   own.forEach(([k, o], j) => { o[k] = to[j]; });
   m.count = n;
+  m.userData.head = head;
   return () => { own.forEach(([k, o, a]) => { o[k] = a; }); m.count = count; };
 }
 // floorLift: how thick the body is around each joint (yards), so the surface, not the joint, stays on the turf. Feet use the sole.

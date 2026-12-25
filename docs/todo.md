@@ -27,7 +27,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 - [ ] Fumbles: a free man scoops and runs (scoop and score); nobody just stays down.
 - [ ] Ball in the hands / tucked arm for receivers, picks, backs, QBs.
 - [ ] Speed: a 97 speed WR is never run down from behind by an 80 speed LB.
-- [ ] Sideline catch camera; a defender in the touchdown shot; motion blur (last).
+- [x] Sideline catch camera; a defender in the touchdown shot. (Motion blur left out: High already blurs fast swings.)
 - [ ] Catch timing and huddle order follow-ups.
 
 ## Done recently

@@ -101,7 +101,7 @@ for (const name of names.filter((n) => !ONLY || new RegExp(ONLY).test(n))) {
     M.prev = [];
     const at = new Map(ps.map((p, k) => [p, k ? Math.round((n - k) * 84 / n) : 93])); // off the pile from the top, the runner last: presentation.js startHuddle
     for (let k = 0; k < 170; k++) {
-      for (const [p, t] of at) if (k === t && (p.state === 'down' || p.state === 'tackled')) { p.state = 'active'; p.anim = 'getup'; p.animT = 0; p.upT = 1.05; p.wrapOn = null; p.wrap = null; }
+      for (const [p, t] of at) if (k === t && (p.state === 'down' || p.state === 'tackled')) { p.state = 'active'; p.anim = 'getup'; p.animT = 0; p.upT = 1.05; p.wrapOn = null; p.wrap = null; p.move = null; }
       for (const [p, t] of at) if (p.upT && k > t && k <= t + 62) { p.anim = 'getup'; p.animT = (k - t) / 60; }
       L.separate(ps, null, da); M.tick(true);
     }

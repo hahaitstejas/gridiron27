@@ -1,6 +1,7 @@
 // In-season free agents (pure logic): players without a team that anyone can sign during the season (`f.freeAgents`).
 // The pool starts as generated veterans (or the user's free_agents CSV), gains everyone a team releases, rolls into
 // the offseason's free-agent pool and gets the offseason's leftovers back for the next season.
+import { keepScore } from './offseason.js';
 import { RNG } from '../core/rng.js';
 import { generatePlayer } from '../data/generator.js';
 import { addPlayer, releasePlayer } from '../data/rosterOps.js';
@@ -221,7 +222,7 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
         const starter = mine[k - 1], backup = mine[k];
         const upgrade = !starter || p.ovr >= starter.ovr + 1 || (backup && p.ovr >= backup.ovr + 5) || (!backup && p.ovr >= 60);
         if (!upgrade) continue;
-        const worst = t.roster.filter((q) => q.pos === p.pos && !protectedCareer(f, q) && !q.injury?.ir && !q.practiceSquad).sort((a, b) => a.ovr - b.ovr)[0];
+        const worst = t.roster.filter((q) => q.pos === p.pos && !protectedCareer(f, q) && !q.injury?.ir && !q.practiceSquad).sort((a, b) => keepScore(f, t, a) - keepScore(f, t, b))[0];
         const free = active.length >= ROSTER_MAX ? worst : null;
         if (active.length >= ROSTER_MAX && !free) continue;
         if (!fits(t, inSeasonAsk(p), free?.salary || 0, cap)) continue;
@@ -265,7 +266,7 @@ export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
       let cut = null;
       if (activeCount(t) >= ROSTER_MAX) {
         const starters = new Set(Object.values(t.depth || {}).flatMap((ids) => ids.slice(0, 1)));
-        cut = t.roster.filter((q) => !protectedCareer(f, q) && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos)).sort((a, b) => a.ovr - b.ovr)[0] || null;
+        cut = t.roster.filter((q) => !protectedCareer(f, q) && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos)).sort((a, b) => keepScore(f, t, a) - keepScore(f, t, b))[0] || null;
       }
       let r = signInSeason(f, t, p.id, cut?.id ?? null, f.cap);
       if (!r.ok && r.reason !== 'roster-full') {

@@ -272,3 +272,4 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 - The cap rises 7-14% each offseason (`capGrowth`, franchise.js; owner: like the real one). `f.moneyLevel` rises with it and scales `marketValue` / `rookieSalary`, a tenth ahead (`useMoney(f)` says whose level applies); signed deals stay flat.
 - `overall()` takes 8 off a kicker and 6 off a punter, unless an overall is pinned (`ovrAdj`, from a roster file). Kicking itself reads the raw ratings.
 - Auto cut (`keepScore`, offseason.js): rating, depth spot, age and upside, last season, years left, dead money and overpay.
+- CPU front offices (Dec 25): draft weighs how much better a prospect is than the man there (QB double); re-signing keeps starters first and 33-35 year old stars; roster room cuts use keepScore; free agency goes after a man 8+ better than anyone at the spot.

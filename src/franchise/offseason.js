@@ -121,10 +121,10 @@ export function finishResigning(f, teams) {
       if (star && pay + tagSalary(teams, star) <= capOf(f) * 0.97 && rng.chance(0.7)) { star.salary = tagSalary(teams, star); star.years = 1; star.tagged = f.year; pay += star.salary; kept++; }
     }
     const list = f.online?.keep?.[ti] || [];
-    for (const p of expiring(t).sort((a, b) => list.includes(b.id) - list.includes(a.id) || b.ovr - a.ovr)) {
+    for (const p of expiring(t).sort((a, b) => list.includes(b.id) - list.includes(a.id) || keepScore(f, t, b) - keepScore(f, t, a))) {
       const ask = askingSalary(p);
       const wanted = list.includes(p.id); // a friend's keep list (online leagues): first while the money lasts
-      const keep = wanted ? pay + ask <= capOf(f) * 0.99 : ti !== managed(f) && p.ovr >= 66 && p.age < 33 && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75);
+      const keep = wanted ? pay + ask <= capOf(f) * 0.99 : ti !== managed(f) && p.ovr >= 66 && (p.age < 33 || (p.ovr >= 82 && p.age < 36)) && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75);
       if (keep) { p.years = contractYears(p); p.salary = ask; pay += ask; kept++; }
       else { releasePlayer(t, p.id); delete p.pinned; p.prevTeam = ti; pool.push(p); }
     }
@@ -165,7 +165,7 @@ export function advanceFreeAgency(f, teams, hours = 1) {
     const order = teams.map((t, ti) => ti).filter((ti) => ti !== managed(f)).sort(() => rng.next() - 0.5);
     for (const ti of order) {
       const t = teams[ti];
-      const short = Object.entries(needs(t)).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+      const short = [...upgrades(t, f.offseason.pool).map((pos) => [pos, 9]), ...Object.entries(needs(t)).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])];
       if (!short.length || !rng.chance(0.06 + 0.04 * Math.min(4, short.length))) continue;
       const [pos] = short[rng.int(0, Math.min(2, short.length - 1))];
       const p = f.offseason.pool.find((q) => q.pos === pos && fits(t, faAsk(f, q), 0, spendCap(f, t, 0.98, t.roster.length + 1)));
@@ -199,6 +199,12 @@ export function needs(team) {
   const have = {};
   for (const p of team.roster) have[p.pos] = (have[p.pos] || 0) + 1;
   return Object.fromEntries(Object.entries(ROSTER_COUNTS).map(([pos, n]) => [pos, n - (have[pos] || 0)]));
+}
+
+/** Positions where the best man on the market is far better than anyone here: worth signing with no spot to fill. */
+export function upgrades(team, pool) {
+  return Object.keys(ROSTER_COUNTS).filter((pos) => !['K', 'P', 'LS'].includes(pos) &&
+    pool.find((q) => q.pos === pos)?.ovr >= Math.max(0, ...team.roster.filter((p) => p.pos === pos).map((p) => p.ovr)) + 8);
 }
 
 /** CPU teams sign the best free agents at the positions they're short. */
@@ -245,8 +251,10 @@ export function makeDraft(f, teams) {
 /** Value of a prospect to a team: overall plus a bump at positions it needs. */
 function draftValue(team, p) {
   const n = needs(team)[p.pos] || 0;
+  const best = Math.max(50, ...team.roster.filter((q) => q.pos === p.pos).map((q) => q.ovr - Math.max(0, (q.age ?? 26) - 30) * 2));
+  const gain = Math.max(-6, Math.min(6, (p.ovr + p.pot * 6 - best) * 0.3)) * (p.pos === 'QB' ? 2 : 1);
   // Specialists rate high but change few games: without this a kicker went first overall.
-  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) - (['K', 'P', 'LS'].includes(p.pos) ? 12 : 0);
+  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) + gain - (['K', 'P', 'LS'].includes(p.pos) ? 12 : 0);
 }
 
 /** Make the current pick (the human passes an id; CPU picks best value). Returns the pick or null. */

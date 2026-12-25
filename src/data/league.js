@@ -2,7 +2,7 @@ import { assignCaptains, hasCaptain } from './captains.js';
 import { applyCoachTendencies } from './extraCSV.js';
 // League save format (pure logic): the whole league — teams, colors, logos, rosters, depth charts —
 // as plain JSON, plus which team the player uses. Browser storage lives in storage.js.
-import { setNextPlayerId } from './generator.js';
+import { setNextPlayerId, takePlayerId } from './generator.js';
 import { numberAllowed, NUMBER_RULES, overall } from './positions.js';
 import { buildDepthChart } from './depthChart.js';
 import { setLeagueInfo, leagueInfoJSON } from './leagueInfo.js';
@@ -67,7 +67,15 @@ export function deserializeLeague(data) {
   for (const t of teams) if (t.coaches) applyCoachTendencies(t);
   for (const t of teams) if (!hasCaptain(t)) assignCaptains(t); // older saves: the default captains
   for (const p of data.book?.freeAgents || []) maxId = Math.max(maxId, p.id || 0); // their ids must stay unique too
+  // The franchise holds players too (free agents, draft classes): new ids must clear them all, or a reload hands the same id out twice.
+  const held = [];
+  const find = (o) => { if (!o || typeof o !== 'object') return; if (o.ratings && o.id) held.push(o); for (const v of Object.values(o)) find(v); };
+  find(data.franchise);
+  for (const p of held) maxId = Math.max(maxId, p.id);
   setNextPlayerId(maxId + 1);
+  // Saves made before that fix can already share ids: the later man gets a new one.
+  const taken = new Set();
+  for (const p of [...teams.flatMap((t) => [...t.roster, ...t.ps]), ...held]) { if (taken.has(p.id)) p.id = takePlayerId(); taken.add(p.id); }
   setLeagueInfo(data.info || null);
   return { teams, playAs: data.playAs ?? null, name: data.name || 'My League', franchise: data.franchise || null, book: data.book || null };
 }

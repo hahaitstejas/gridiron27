@@ -111,14 +111,19 @@ function teamLines(rng, side, mine, theirs, lines) {
   if (pl?.punts) pl.puntYds = (pl.puntYds || 0) + Math.round(pl.punts * rng.gauss(45, 3));
   // Defense against the opponent's plays: tackles, sacks, interceptions, forced fumbles.
   const tackles = Math.round(rng.gauss(58, 6));
-  const tacklers = [[at('MLB', 0), 0.13], [at('LOLB', 0), 0.1], [at('ROLB', 0), 0.1], [at('SS', 0), 0.1], [at('FS', 0), 0.08], [at('CB', 0), 0.07],
-    [at('CB', 1), 0.07], [at('CB', 2), 0.05], [at('LE', 0), 0.06], [at('RE', 0), 0.06], [at('DT', 0), 0.05], [at('DT', 1), 0.05], [at('MLB', 1), 0.03], [at('DT', 2), 0.02]]
+  // One man per spot: the same player can top two spots on the chart (an OLB who is also the best MLB), and counting him
+  // twice gave league leaders 300 tackles and 35 sacks.
+  const used = new Set();
+  const own = (slot) => { const id = (t.depth[slot] || []).find((x) => healthy(t, x) && !used.has(x)); used.add(id); return id; };
+  const [le, re, dt, dt2] = ['LE', 'RE', 'DT', 'DT'].map(own);
+  const [mlb, lolb, rolb, cb, cb2, fs, ss, cb3, mlb2, dt3] = ['MLB', 'LOLB', 'ROLB', 'CB', 'CB', 'FS', 'SS', 'CB', 'MLB', 'DT'].map(own);
+  const tacklers = [[mlb, 0.13], [lolb, 0.1], [rolb, 0.1], [ss, 0.1], [fs, 0.08], [cb, 0.07], [cb2, 0.07], [cb3, 0.05], [le, 0.06], [re, 0.06], [dt, 0.05], [dt2, 0.05], [mlb2, 0.03], [dt3, 0.02]]
     .filter(([id]) => id !== undefined);
   split(rng, tacklers, tackles, (id, n) => add(id, 'tackles', n));
   const sacks = Math.max(0, Math.round(rng.gauss(2.3 + edge * 0.04, 1.2)));
-  split(rng, [[at('LE'), 0.3], [at('RE'), 0.3], [at('DT'), 0.15], [at('LOLB'), 0.1], [at('ROLB'), 0.1], [at('DT', 1), 0.05]].filter(([id]) => id !== undefined), sacks, (id, n) => add(id, 'sacks', n));
+  split(rng, [[le, 0.3], [re, 0.3], [dt, 0.15], [lolb, 0.1], [rolb, 0.1], [dt2, 0.05]].filter(([id]) => id !== undefined), sacks, (id, n) => add(id, 'sacks', n));
   const oppInts = Math.max(0, Math.round(rng.gauss(0.8 + edge * 0.03, 0.8)));
-  split(rng, [[at('CB', 0), 0.3], [at('CB', 1), 0.25], [at('FS'), 0.2], [at('SS'), 0.12], [at('CB', 2), 0.08], [at('MLB'), 0.05]].filter(([id]) => id !== undefined), oppInts, (id, n) => add(id, 'defInt', n));
+  split(rng, [[cb, 0.3], [cb2, 0.25], [fs, 0.2], [ss, 0.12], [cb3, 0.08], [mlb, 0.05]].filter(([id]) => id !== undefined), oppInts, (id, n) => add(id, 'defInt', n));
   if (rng.chance(0.4)) add(rng.pick(tacklers)[0], 'ff', 1);
   // Tackles for loss (sacks count as one, as in the NFL) and the offense's fumbles.
   const tfl = sacks + Math.max(0, Math.round(rng.gauss(3.2, 1.3)));

@@ -984,6 +984,12 @@ window.addEventListener('click', (e) => {
 const sure = (text, yes, fn) => async () => { if (await confirmBox(text, { yes, title: yes, danger: true })) fn(); };
 let helpFromKey = false;
 window.addEventListener('keydown', (e) => {
+  // K switches from the controller to keyboard + mouse (the owner, Dec 25). In mouse mode it stays a receiver key.
+  if (e.code === 'KeyK' && !e.repeat && prefs.controls === 'pad' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) {
+    input.keyboard.tapped.delete(e.code); input.keyboard.keys.delete(e.code); // this press doesn't also act as A
+    prefs.controls = 'mouse'; savePrefs(prefs); useControls();
+    if (app === 'paused') pause(); // its "Switch to ..." row is stale
+  }
   if (app === 'title' && !e.repeat && !['ShiftLeft', 'ShiftRight', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'Backquote'].includes(e.code)) { // press any button
     input.keyboard.tapped.delete(e.code); input.keyboard.keys.delete(e.code); toMenu(); return; }
   // H = help: pause the game and open the controls screen inside the pause menu (B goes back to the pause menu); H again

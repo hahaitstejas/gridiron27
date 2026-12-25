@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, rmSync, readdirSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 
 const root = resolve(import.meta.dirname, '..');
-execSync('npx vite build --mode web', { cwd: root, stdio: 'inherit', env: { ...process.env, VITE_RATE_URL: 'https://hahaitstejas.itch.io/gridiron-27/rate' } });
+execSync('npx vite build --mode web', { cwd: root, stdio: 'inherit' });
 
 const dist = join(root, 'dist-web');
 const files = []; // itch limits: 1000 files, 500 MB unpacked, 200 MB per file

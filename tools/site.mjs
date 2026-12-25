@@ -1,5 +1,5 @@
 // The game's own website (`npm run build:site`, output dist-site/): the page in site/ at the top, the game under play/.
-// The host runs this on every push to main. Nothing here may name the owner or link to GitHub or itch.
+// The host runs this on every push to main.
 import { execSync } from 'node:child_process';
 import { cpSync, rmSync } from 'node:fs';
 

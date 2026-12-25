@@ -281,8 +281,7 @@ function padIcon(label) {
   return el('div.ts-pad', { html: `${ICONS.pad}<small>${label}</small>` });
 }
 
-// Only the itch build sets this, so no other build carries the itch address.
-const RATE_URL = import.meta.env.VITE_RATE_URL;
+const RATE_URL = 'https://hahaitstejas.itch.io/gridiron-27/rate';
 const rated = () => { try { return !!localStorage.getItem('g27.rated'); } catch { return false; } };
 function openRating() {
   const w = window.open(RATE_URL, '_blank');
@@ -1296,7 +1295,7 @@ export class Screens {
       item('Player Stats', onStats),
       halftime ? null : item(restartLabel, onRestart),
       // Web build only, until clicked (itch players rarely think to rate).
-      halftime || !RATE_URL || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
+      halftime || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
     ].filter(Boolean);
     const teamHead = (t, right) => el(`div.pg-team${right ? '.right' : ''}`, {}, el('div.pg-logo', {}, logoCanvas(t.logo, 96)),
       el('div.pg-tname', {}, el('small', { text: t.city.toUpperCase() }), el('b', { text: t.name.toUpperCase() })));

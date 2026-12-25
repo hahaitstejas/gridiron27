@@ -29,6 +29,7 @@ import { LEAGUE } from './data/leagueInfo.js';
 import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
+import { runTour } from './ui/tour.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire, packLog } from './ui/onlineGame.js';
@@ -305,6 +306,12 @@ let lastSim = null;
 let padName = '';
 
 let menuFocus = 0; // which home-menu mode to open on (set just before toMenu by screens that came from one)
+// The guided tour of the home menu (ui/tour.js): offered once, and again from Settings.
+function tour() {
+  prefs.toured = true; savePrefs(prefs);
+  runTour((i) => screens.nav.focus(i)).then((v) => { if (v === 'lessons') showLessons(); });
+}
+
 function toMenu() {
   restoreDepth();
   firstHelp = 0; hud.quickstart(false);
@@ -336,7 +343,10 @@ function toMenu() {
     onFranchise: () => franchiseUI.open(),
     onControls: () => screens.controls({ onBack: toMenu }),
     onCredits: () => screens.credits({ onBack: toMenu }),
-    onSettings: () => screens.settings(prefs, { onSave: (p) => { Object.assign(prefs, p); savePrefs(prefs); useControls(); applyCamera(); toMenu(); }, onBack: () => { useControls(); toMenu(); } }), // unsaved key changes are dropped
+    onSettings: () => {
+      const save = (p) => { Object.assign(prefs, p); savePrefs(prefs); useControls(); applyCamera(); toMenu(); };
+      screens.settings(prefs, { onSave: save, onBack: () => { useControls(); toMenu(); }, onTour: (p) => { save(p); tour(); } }); // back drops unsaved key changes
+    },
     onPlaybook: () => playbookScreen({ screens, teams, onBack: toMenu }),
     onSaves: () => league.saves(0, toMenu),
     onCommunity: COMMUNITY ? () => onlineUI.community() : null,
@@ -351,6 +361,7 @@ function toMenu() {
     franchise: league.franchise ? { team: teams[league.franchise.userTeam]?.name, year: league.franchise.year } : null,
   });
   menuFocus = 0;
+  if (!prefs.toured) tour();
 }
 
 let lastStart = null;

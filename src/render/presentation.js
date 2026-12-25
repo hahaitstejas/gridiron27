@@ -631,6 +631,9 @@ export class Presentation {
       return true;
     }
     if (p.team !== c.team) {
+      // One beaten defender stays in the picture (beside the scorer, a step behind), hands on hips, watching.
+      if (c.outT != null) c.beaten ??= this.beaten(sim, c);
+      if (i === c.beaten && !d.down) return this.watch(c, d, dt);
       // Defenders near him clear out of the close-up (it looks from the field at him): straight out sideways, a quick jog while
       // close (UB15: walking off upfield at 1.9 yd/s crossed the shot), a walk once 4+ yds off his line.
       if (d.down || c.t > celEnd(c) - 0.4 || Math.hypot(d.x - c.x, d.z - c.z) > 10) return false;
@@ -672,6 +675,34 @@ export class Presentation {
       const ca = close && mi % 2 === 0 ? 'cel_leap' : 'celebrate';
       if (d.anim !== ca) { d.anim = ca; d.animT = 0; }
     }
+    return true;
+  }
+
+  /** The defender who stays in the touchdown shot: nearest to his spot, one on that side first (he won't cross the lens). */
+  beaten(sim, c) {
+    const at = this.beatenSpot(c);
+    let best = -1, bd = 25;
+    sim.players.forEach((q, k) => {
+      const e = this.disp[k];
+      if (!e || q.team === c.team || e.down) return;
+      const dd = Math.hypot(e.x - at.x, e.z - at.z) + ((e.z - c.z) * (at.z - c.z) < 0 ? 8 : 0);
+      if (dd < bd) { bd = dd; best = k; }
+    });
+    return best;
+  }
+
+  /** Beside the scorer, just ahead of his arc of teammates, on the side the lens drifts toward (the other side would hide behind him). */
+  beatenSpot(c) { return { x: Math.max(-58.5, Math.min(58.5, c.x + c.dir * 0.8)), z: c.z - c.dir * 2.5 }; }
+
+  /** Out to his side first, then back to the spot; hands on the helmet. */
+  watch(c, d, dt) {
+    const at = this.beatenSpot(c), tx = Math.abs(d.z - at.z) > 0.8 ? d.x : at.x;
+    const dx = tx - d.x, dz = at.z - d.z, dist = Math.hypot(dx, dz), v = dist > 0.25 ? Math.min(5, dist * 3, dist / dt) : 0;
+    d.vx = v ? (dx / dist) * v : 0; d.vz = v ? (dz / dist) * v : 0; d.x += d.vx * dt; d.z += d.vz * dt;
+    d.facing = turn(d.facing, v ? Math.atan2(dz, dx) : Math.atan2(c.z - d.z, c.x - d.x), dt * 6);
+    const a = v ? 'walk_hips' : 'frustrated';
+    if (d.anim !== a) { d.anim = a; d.animT = 0; }
+    if (v) d.cycle += dt * (2.2 + v * 1.05);
     return true;
   }
 

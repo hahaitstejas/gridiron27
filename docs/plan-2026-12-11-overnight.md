@@ -363,3 +363,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 24, 23:40 UTC: Curl Combo reads its quick routes first (3.5 to 5.2 yards a play in the audit); Smash, Counter and catches in traffic measured fine, unchanged.
 - Dec 24, 22:41 UTC: the used timeout flashes red with a white ring on all four scorebugs (was yellow, lost among the gold dots on the Sunday-night one).
 - Dec 24: school Chromebooks: Low graphics is now light (no shadow pass, lighter bodies, half crowd) and the default on ChromeOS; 3.4M -> 1.9M triangles in the cloud. Not tried on a real Chromebook.
+- Dec 25: life between plays: a beaten defender stays in the touchdown shot; sideline catches get a longer lens. Coach / bench talk was already in; no extra motion blur.

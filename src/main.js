@@ -856,6 +856,7 @@ function cutsOk() {
 let timeoutN = 0;
 let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
 let coordN = 0, coordLast = null; // coordinator cut-aways (renderer.coachShot, hud.coordCard)
+let sideCatch = null; // the play whose pass went to the sideline (camera.js `tight`)
 let huddleFor = null, walkCut = null; // AP4 / AP8 cut-aways
 let pairFor = null, pairCut = null, pairN = 0; // UA2
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
@@ -1946,7 +1947,9 @@ function frameBody(now) {
     if (camPhase === 'air' && sim?.ball.target && sim.ball.T > 0 && !sim.isKick) {
       const qb = sim.players.find((p) => p.slot === 'QB' && p.team === sim.offIdx), bt = sim.ball.target, ox = qb ? qb.x : sim.losX, oz = qb ? qb.z : sim.ballZ;
       focus.air = { k: Math.min(1, sim.ball.t / sim.ball.T), ang: Math.atan2(bt.z - oz, (bt.x - ox) * camDir), deep: Math.hypot(bt.x - ox, bt.z - oz) > 25, side: Math.abs(bt.z) > 17 && Math.hypot(bt.x - ox, bt.z - oz) <= 25 };
+      if (Math.abs(bt.z) > 21) sideCatch = sim;
     }
+    if (camPhase === 'carry' && sideCatch === sim && Math.abs(sim.ball.z) > 21) focus.tight = true;
     // The home crowd gets on its feet when the visitors are at the line on a big down (penalties.js crowdNoise).
     const noise = !live && !session.practice ? crowdNoise(m) : 0;
     // Live: the crowd builds as a runner gets into the open (yards past the line), on top of the ball being in the air.

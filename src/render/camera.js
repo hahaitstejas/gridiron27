@@ -170,7 +170,7 @@ export class CameraRig {
           const e = this._carryK, back = (12 + (7.8 - 0.4 * c - 12) * e) * this.zoom, up = (5.6 + (3.7 + 0.8 * c - 5.6) * e) * this.zoom; // settle rises over the helmets: men walking past the pile filled the frame at helmet height
           p.set(focus.x - fx * back, up, Math.max(-34, Math.min(34, focus.z - fzz * back)));
           l.set(focus.x + fx * 4.5, 1.0, focus.z + fzz * 4.5);
-          fov = 54 - 6 * e;
+          fov = 54 - 6 * e - (focus.tight ? 10 : 0); // a catch on the sideline stays close
           break;
         }
         this._carryK = 0;
@@ -203,7 +203,7 @@ export class CameraRig {
           const a = Math.min(1, Math.max(0, (focus.air.k - (sd ? 0.25 : 0.45)) / (sd ? 0.5 : 0.55)));
           const pin = focus.air.deep ? 0.35 : 1; // AP7: deep balls stay wider so the receiver and the deep defender are both in view
           back -= (sd ? 5.4 : 4.2) * a * pin; height -= (sd ? 3.1 : 2.2) * a * pin; ahead -= (sd ? 2.6 : 2) * a * pin;
-          if (sd) zk = 0.85 + 0.13 * a;
+          if (sd) { zk = 0.85 + 0.13 * a; fov -= 12 * a; } // a longer lens on the toe-tap
           want = Math.max(-YAW_MAX, Math.min(YAW_MAX, focus.air.ang)) * (0.35 + 0.65 * a);
         }
         if (phase === 'presnap' || snap) this.yaw = 0;

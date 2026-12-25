@@ -24,7 +24,8 @@ The wide ground plane under the field is drawn first and without depth: it used 
 The play camera is unchanged. Sacks, picks, first downs, stops, big hits and TDs get a zoomed close-up that drifts (`Presentation.celebration`, lens in camera.js);
 not in a hurry-up or inside 2:00. Scenes: `SCENES` in presentation.js (tablet, talk, coach, water, board, hype; the men are always there), `renderer.sceneShot`,
 chosen in main.js (`sceneCut`): after a change of possession or kick, every fourth ordinary play, some timeouts. The play-call screen waits for a close-up or scene; A skips.
-Film: `node tools/shots/scenes.mjs out.png`, `celebrate-film.mjs`. Old `benchShot` / `BENCH_CUT` are gone.
+Film: `node tools/shots/scenes.mjs out.png`, `celebrate-film.mjs`. Touchdowns keep one beaten defender in the shot (presentation.js `beaten` / `watch`); a pass to the
+sideline (|z| > 21) gets a longer lens in flight and keeps it after the catch (camera.js `focus.air.side` / `focus.tight`). No extra motion blur: only the old whip blur on High. Old `benchShot` / `BENCH_CUT` are gone.
 
 ### Falls: limits and checks (Dec 22, the owner: "the player gets flung back")
 ragdoll.js `tame`: no body part of a falling man goes up faster than `UP_MAX`, sideways `FLAT_MAX`, or spins past `SPIN_MAX` (a pose that

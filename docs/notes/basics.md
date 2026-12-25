@@ -210,3 +210,10 @@ tests/                 Vitest unit tests
 - Help (UPDATE 5.7): H in a game = pause + the controls screen (`helpFromKey` in main.js; H again goes back to the game).
 - Player speed: `maxSpeed = 3.5 + SPD * 0.0718` yd/s (SPD 56 lineman ~7.5, 90 CB ~10.0); `accel = 3 + ACC * 0.11`.
   Ball carriers run at 95% of top speed. Ratings must create visible differences.
+
+## The game's own website (Dec 25)
+`npm run build:site` (tools/site.mjs) builds `dist-site/`: the page in `site/` with the game under `play/`. Cloudflare Pages
+builds it on every push to main (build command `npm run build:site`, output `dist-site`). Visitors must not be able to
+connect it to the owner: no owner name, no GitHub link, no itch link (the itch address has the name). The "Rate on itch"
+button exists only in the itch build (`VITE_RATE_URL`, set by tools/itch.mjs). The trailer is a small cut of a posted
+video without its end card, which shows the itch address.

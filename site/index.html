@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridiron 27</title>
+<meta name="description" content="American football in your browser, with a franchise mode and rosters you can replace with your own.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231c4a2a'/><text x='16' y='23' font-family='Arial Narrow,Arial' font-weight='700' font-size='19' text-anchor='middle' fill='white'>27</text></svg>">
+<style>
+@font-face { font-family: Oswald; font-weight: 700; src: url(oswald.woff2) format('woff2'); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #14171a; font: 17px/1.55 Helvetica, Arial, sans-serif; }
+h1, h2 { font-family: Oswald, 'Arial Narrow', sans-serif; font-weight: 700; line-height: 1.1; }
+.wrap { max-width: 1040px; margin: auto; padding: 0 20px; }
+a { color: #1c4a2a; }
+.hero { display: block; width: 100%; height: min(62vh, 560px); object-fit: cover; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; padding-top: 24px; padding-bottom: 24px; border-bottom: 4px solid #14171a; }
+h1 { font-size: clamp(52px, 9vw, 96px); margin: 0; text-transform: uppercase; }
+.top p { margin: 4px 0 0; max-width: 34em; }
+.play { background: #1c4a2a; color: #fff; font: 700 28px Oswald, 'Arial Narrow', sans-serif; text-decoration: none; padding: 12px 44px; }
+.play:hover, .play:focus-visible { background: #14171a; }
+.cols { display: grid; grid-template-columns: 1fr 320px; gap: 56px; padding-top: 16px; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+h2 { font-size: 28px; margin: 32px 0 6px; }
+p { margin: 0 0 12px; }
+dl { display: grid; grid-template-columns: max-content 1fr; margin: 8px 0 0; }
+dt, dd { border-top: 1px solid #c9cdd1; padding: 9px 0; margin: 0; }
+dt { font-weight: 700; padding-right: 24px; }
+video { display: block; width: 100%; max-width: 320px; aspect-ratio: 9 / 16; background: #000; margin: 32px auto 0; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 56px; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; }
+figcaption, .small { font-size: 14px; color: #565d64; }
+footer { margin-top: 40px; padding-top: 16px; padding-bottom: 32px; border-top: 4px solid #14171a; }
+.top, footer { width: min(1000px, 100% - 40px); padding-left: 0; padding-right: 0; }
+</style>
+</head>
+<body>
+<img class="hero" src="day.jpg" alt="The offense at the line in an afternoon game, seen from behind the quarterback">
+<div class="wrap top">
+  <div>
+    <h1>Gridiron 27</h1>
+    <p>American football in 3D that runs in your browser. It's free and there's nothing to install.</p>
+  </div>
+  <a class="play" href="play/">Play</a>
+</div>
+
+<main class="wrap cols">
+  <div>
+    <h2>Run a franchise</h2>
+    <p>Take a team through season after season. You handle the draft, trades, free agents, contracts and the salary cap, or pick the Basic setting and mostly play the games.</p>
+    <h2>Put your own players in</h2>
+    <p>Every team in the game is made up. The whole league sits in one spreadsheet (a CSV file), so you can change names, ratings, uniforms and stadiums, then load it back. You can also download files other players have shared.</p>
+    <h2>Also in there</h2>
+    <dl>
+      <dt>Career</dt><dd>One player you create, from the bench up.</dd>
+      <dt>Online</dt><dd>Play a friend or start a league. This part needs a free account.</dd>
+      <dt>Same couch</dt><dd>Two players on one computer.</dd>
+      <dt>Playbook</dt><dd>About 8,700 plays on offense and 1,400 on defense.</dd>
+      <dt>Weather</dt><dd>Rain, snow, wind and night games.</dd>
+      <dt>Practice</dt><dd>Run any play, try the skills drills, or learn the controls in four short lessons.</dd>
+    </dl>
+    <h2>What you need</h2>
+    <p>A computer with Chrome, Edge or Safari. An Xbox or PlayStation controller is best, though the keyboard works. Press H in a game to see the controls. Your saves stay in the browser you play in.</p>
+  </div>
+  <div>
+    <video controls playsinline preload="none" poster="poster.jpg" src="trailer.mp4" aria-label="Trailer, 15 seconds"></video>
+  </div>
+</main>
+
+<div class="wrap">
+  <div class="shots">
+    <figure><img src="snow.jpg" alt="Players running a play on a snow covered field" loading="lazy"><figcaption>Snow</figcaption></figure>
+    <figure><img src="night.jpg" alt="Teams lined up near the goal line at night" loading="lazy"><figcaption>Night</figcaption></figure>
+  </div>
+  <footer class="small">
+    Gridiron 27 is an original game with made-up teams and players. It isn't affiliated with any pro league, players'
+    association or game publisher. Art credits are in the game under Settings, Credits.
+  </footer>
+</div>
+</body>
+</html>

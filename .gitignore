@@ -7,6 +7,7 @@ public/local/
 dist-offline/
 release/
 dist-web/
+dist-site/
 
 __pycache__/
 itch-update/

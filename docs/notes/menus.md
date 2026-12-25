@@ -96,8 +96,7 @@ fatigue scales energy costs.
 
 ### Guided tour (Dec 25, `ui/tour.js`)
 After "How are you playing?" the home menu offers a tour once (`prefs.toured`), skippable; Settings → Take the tour replays it. It is a dialog (menu gets no input), one stop
-per rail entry (`STOPS`), spotlight on `.mm2-body`. A new home-menu mode needs a stop. The music choice step goes before the tour. The owner picks box position, highlight
-and look from several options (sheet in project files `tour/`).
+per rail entry (`STOPS`), spotlight on `.mm2-body` (gold line, his pick), last stop on the How to Play screen. A new home-menu mode needs a stop. The music choice step goes before the tour.
 
 ### Website (GitHub Pages)
 `npm run build:web` (vite mode `web`: relative base, no `public/` copied, `dist-web/`) builds the public site;

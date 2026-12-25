@@ -2682,7 +2682,11 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 /* Guided tour (ui/tour.js): the hole is what's lit; its huge shadow darkens the rest. */
 .dlg-back.tour { background: none; align-items: flex-start; justify-content: flex-end; padding: 3vh 3vw; }
 .dlg-back.tour.mid { align-items: center; justify-content: center; }
-.tour-hole { position: fixed; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.72); pointer-events: none; }
+.tour-hole { position: fixed; border: 4px solid #ffd34d; border-radius: 6px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.72); pointer-events: none; }
 .tour.mid .tour-hole { border: 0; }
 .tour .dlg { position: relative; max-width: min(560px, 92vw); }
+.dlg-back.tour.low { align-items: flex-end; justify-content: center; padding-bottom: 0; }
+.tour.low .dlg { max-width: 92vw; padding: 12px 22px; }
+.tour.low .dlg-text { margin-bottom: 10px; }
+.tour.low .dlg-title { margin-bottom: 4px; }
 .tour-step { font: 600 14px var(--fo); letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 4px; }

@@ -309,7 +309,7 @@ let menuFocus = 0; // which home-menu mode to open on (set just before toMenu by
 // The guided tour of the home menu (ui/tour.js): offered once, and again from Settings.
 function tour() {
   prefs.toured = true; savePrefs(prefs);
-  runTour((i) => screens.nav.focus(i)).then((v) => { if (v === 'lessons') showLessons(); });
+  runTour({ show: (i) => screens.nav.focus(i), lessons: showLessons, menu: toMenu }).then((v) => { if (v) startLesson(LESSON_IDS[0]); });
 }
 
 function toMenu() {

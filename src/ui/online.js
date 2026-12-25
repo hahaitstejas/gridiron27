@@ -5,7 +5,7 @@ import { el } from './nav.js';
 import { ICONS } from './screens.js';
 import { ask, confirmBox, notice, choose } from './dialog.js';
 import {
-  newRecoveryCode, resetPassword, onlineReady, currentUser, signIn, signUp, signOut, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
+  newRecoveryCode, resetPassword, onlineReady, currentUser, signIn, signUp, signOut, deleteAccount, dropFaces, COMMUNITY, listCloudSaves, pushCloudSave, pullCloudSave, deleteCloudSave,
   listCommunity, uploadCommunity, downloadCommunity, toggleLike, reportFile, deleteCommunity, MAX_FILE_MB, sendFeedback,
   submitScore, topScores, listFriends, addFriend, acceptFriend, removeFriend, listChallenges, sendChallenge, answerChallenge, watchSocial, touchSeen,
 } from '../online/backend.js';
@@ -105,6 +105,7 @@ function actionsPanelLite(screens, title, list, back) {
 // Logos and photos go inside a shared league (files in public/local/ and relayed web links don't exist on other computers or on
 // the web build: the owner's itch download had names but no pictures). ui/embedImages.js.
 async function packImages(screens, data) {
+  dropFaces(data); // shared leagues are public
   busy(screens, 'Packing logos and photos into the file…');
   const st = document.querySelector('.rx-status');
   const { embedLeagueImages } = await import('./embedImages.js');
@@ -124,7 +125,7 @@ export class OnlineUI {
     return t;
   }
 
-  /** Online hub: Account, Cloud Saves, Community Files. */
+  /** Online hub: Account, Cloud Saves, friends and leagues. */
   hub(focus = 0) {
     const S = this.screens;
     S.extraButtons = null;
@@ -138,18 +139,18 @@ export class OnlineUI {
     }
     const u = currentUser();
     const tiles = [
-      this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
+      COMMUNITY && this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
       this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends()))),
       this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.()))),
       this.tile(u ? `Account · ${u.username}` : 'Sign In / Create Account', u ? 'Signed in · sign out' : 'Optional: only online features need it', 'shield', () => this.account()),
-    ];
+    ].filter(Boolean);
     S.frame('mono-screen rx-screen', el('h1', { text: 'Online' }),
-      el('div.rx-status', { text: u ? `Signed in as ${u.username}` : 'Not signed in: you can still browse and download community files' }),
+      el('div.rx-status', { text: u ? `Signed in as ${u.username}` : 'Not signed in' }),
       el('div.rx-grid', {}, tiles),
       el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));
-    S.nav.set(tiles, { spatial: true, index: focus, onBack: this.ctx.onExit });
+    S.nav.set(tiles, { spatial: true, index: COMMUNITY ? focus : Math.max(0, focus - 1), onBack: this.ctx.onExit }); // callers count the Community tile
   }
 
   /** Sign in / create an account (username + password), or the signed-in player's page. `then` runs after a sign-in. */
@@ -161,13 +162,19 @@ export class OnlineUI {
     if (u) {
       const tiles = [
         this.tile('Cloud Saves', 'Back up or download your leagues', 'disk', () => this.cloud()),
-        this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = SORTS.length - 1; this.community(); }),
+        COMMUNITY && this.tile('My Uploads', 'Files you shared with the community', 'people', () => { this.sort = SORTS.length - 1; this.community(); }),
         this.tile('Recovery Code', 'A new code that lets you back in if you forget your password', 'clock', async () => { await this.showRecovery(); this.account(); }),
         this.tile('Sign Out', `Signed in as ${u.username}`, 'shield', async () => {
           if (!await confirmBox(`Sign out of ${u.username}? Your saves on this computer stay here.`, { yes: 'Sign Out' })) return;
           await signOut(); this.hub(5);
         }),
-      ];
+        this.tile('Delete Account', 'Removes your account and everything you stored online', 'shield', async () => {
+          if (!await confirmBox(`Delete the account ${u.username}? Your cloud saves, uploads, friends, scores and the leagues you own are removed for good. Saves on this computer stay.`, { yes: 'Delete', danger: true })) return;
+          busy(S, 'Deleting your account…');
+          try { await deleteAccount(); await notice('Your account is gone.', { title: 'Deleted' }); this.hub(5); }
+          catch (e) { await notice(e.message, { title: "Couldn't delete the account" }); this.account(); }
+        }),
+      ].filter(Boolean);
       S.frame('mono-screen rx-screen', el('h1', { text: u.username }), el('div.rx-status', { text: 'Your Gridiron 27 account' }), el('div.rx-grid', {}, tiles),
         el('div.mm2-bar', { html: '<span><b class="btn A">A</b> SELECT</span><span><b class="btn B">B</b> BACK</span>' }));
       S.nav.set(tiles, { spatial: true, onBack: back });
@@ -207,7 +214,7 @@ export class OnlineUI {
       catch (e) { await notice(e.message, { title: "Couldn't reset the password" }); this.account(then); }
     } });
     S.frame('setup-screen', el('h1', { text: 'Account' }),
-      el('div.league-status', { text: 'Optional. An account keeps your saves in the cloud and lets you share files with the community. Playing offline never needs one.' }),
+      el('div.league-status', { text: 'Optional: cloud saves and online play. Ages 13 and up. Privacy: gridiron27.pages.dev/privacy' }),
       el('div.setup-opts', {}, ...rows, signInBtn, createBtn, forgotBtn),
       el('div.setup-help', { html: '<b class="btn A">A</b> edit / select &nbsp; <b class="btn B">B</b> back' }));
     S.nav.set([...rows, signInBtn, createBtn, forgotBtn], { columns: 1, onBack: back });

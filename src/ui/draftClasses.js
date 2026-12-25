@@ -72,7 +72,7 @@ export function draftClassesScreen(screens, { title = 'MY DRAFT CLASSES', note =
   });
   const items = [...rows, imp];
   screens.frame('menu-screen', el('div.logo-small', { html: title }),
-    el('div.league-status', { text: note || (list.length ? `${list.length} of ${LIBRARY_MAX} draft classes in this browser · get more in Online → Community Files` : 'No draft classes yet: download one in Online → Community Files, import a CSV, or save one from a franchise (Draft Class screen, Y)') }),
+    el('div.league-status', { text: note || (list.length ? `${list.length} of ${LIBRARY_MAX} draft classes in this browser · make more from a CSV` : 'No draft classes yet: import a CSV, or save one from a franchise (Draft Class screen, Y)') }),
     el('div.menu-list', {}, items),
     el('div.setup-help', { html: `<b class="btn A">A</b> ${onPick ? 'use' : onShare ? 'share' : 'details'} &nbsp; <b class="btn X">X</b> delete &nbsp; <b class="btn B">B</b> back` }));
   screens.nav.set(items, { onBack, index: Math.min(focus, items.length - 1) });

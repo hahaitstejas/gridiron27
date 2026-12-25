@@ -47,7 +47,7 @@ export const OPTION_HELP = {
   'catch timing': 'On: when you press a catch button (A / X / Y / LB) matters. Right as the ball gets there is a much surer catch, a press way too early makes it harder. Off: the press only picks the kind of catch.',
   'ability goals': 'On: a star\'s trait (Sure Hands, Lockdown, Cannon...) starts each game switched off and comes on once he meets its goal, like two catches or a pass defended. Hold RT at the line to see your stars\' progress. Off: traits work from the first snap.',
   'franchise style': 'Basic: contracts come up at the end of the season and morale stays level (no extension or trade demands); trades, trade offers, free agents and injuries work as usual. Advanced: everything in Basic plus the deal room (extend players during the season with base salary, signing bonus and years), player personas, morale that moves with results, playing time and contracts, extension and trade demands.',
-  'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (downloaded from Online → Community Files, or made from a CSV): those prospects go into your first draft, topped up with generated ones if the class is short.',
+  'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (made from a CSV or saved from a franchise): those prospects go into your first draft, topped up with generated ones if the class is short.',
   'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
   'button mapping…': 'Swap the controller buttons used in games (menus keep A select / B back) and rebind any keyboard key. Reset puts the defaults back.',
   'credits…': 'Who made the art and fonts this game is built on, and the licenses they come under.',
@@ -369,10 +369,10 @@ export class Screens {
       { label: 'Edit League', icon: 'board', crumbs: ['Rosters', 'Teams', 'Depth Charts', 'Playbook'],
         blurb: 'Your league, your way: rosters and ratings, teams, logos and uniforms, depth charts, spreadsheets and saves, and your own plays.',
         cards: [['Rosters', 'people', onRosters], ['Teams & League', 'shield', onLeague], ['Playbook', 'clipboard', onPlaybook], ['Saves', 'disk', onSaves]] },
-      { label: 'Online', icon: 'globe', crumbs: ['Community Files', 'Leaderboards', 'Friends'],
-        blurb: info.user ? `Signed in as ${info.user}. Download leagues other players made, share yours, and keep your saves on any computer.`
-          : 'Download leagues other players made and share yours. Sign in (optional) to keep your saves and franchises on any computer.',
-        cards: [['Community Files', 'people', onCommunity], ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends]] : []), ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
+      { label: 'Online', icon: 'globe', crumbs: ['Leaderboards', 'Friends', 'Cloud Saves'],
+        blurb: info.user ? `Signed in as ${info.user}. Play friends, run an online league, and keep your saves on any computer.`
+          : 'Play friends and keep your saves and franchises on any computer. An account is optional.',
+        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends]] : []), ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },

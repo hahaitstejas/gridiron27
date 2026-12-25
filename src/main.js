@@ -37,7 +37,7 @@ import { stateHash, decodeFrame } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
 import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
-import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying } from './online/backend.js';
+import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying, COMMUNITY } from './online/backend.js';
 import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
 import { addFreeAgent } from './franchise/freeAgents.js';
 import { FranchiseUI } from './ui/franchise.js';
@@ -339,7 +339,7 @@ function toMenu() {
     onSettings: () => screens.settings(prefs, { onSave: (p) => { Object.assign(prefs, p); savePrefs(prefs); useControls(); applyCamera(); toMenu(); }, onBack: () => { useControls(); toMenu(); } }), // unsaved key changes are dropped
     onPlaybook: () => playbookScreen({ screens, teams, onBack: toMenu }),
     onSaves: () => league.saves(0, toMenu),
-    onCommunity: () => onlineUI.community(),
+    onCommunity: COMMUNITY ? () => onlineUI.community() : null,
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
     onLeaderboards: () => onlineUI.leaderboards(0, toMenu),

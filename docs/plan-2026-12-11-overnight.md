@@ -371,4 +371,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: the game's own website (`npm run build:site`, note in docs/notes/basics.md). Vitest and smoke pass.
 - Dec 25: website on one screen; safety pass (CSP on hosted builds, other players' text cleaned everywhere it arrives, headers, vite 8.4.6). Vitest and smoke pass.
 - Dec 24: website design review (apple-design skill): game frame behind the name and trailer, line for phone visitors, still one laptop screen. Page screenshots, build and game load checked.
-- Dec 24: website now white with black words, new font (Archivo), closer game frame; yellow gone. Screenshots, build and game load checked.
+- Dec 24: website now white with black words, new fonts (Archivo; DM Serif Display italic on the features), closer game frame; yellow gone. Screenshots, build and game load checked.

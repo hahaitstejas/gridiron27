@@ -15,3 +15,12 @@ describe('quality ladder', () => {
     expect([f.lite, f.pixelRatio]).toEqual([true, 1]);
   });
 });
+
+describe('a slow Mac', () => {
+  it('keeps every pixel until the edge smoothing is gone', () => {
+    const msaa = { samples: 4, dispose() {} }, proto = GameRenderer.prototype;
+    const f = { quality: 'high', pixelRatio: 1.5, msaa, bloom: { enabled: true }, key: { shadow: { mapSize: { x: 2048 } } }, setSamples: proto.setSamples };
+    while (proto.shedStep.call(f, 0));
+    expect([f.bloom.enabled, msaa.samples, f.pixelRatio]).toEqual([false, 0, 1.5]);
+  });
+});

@@ -133,10 +133,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   QB throw: load / stride / whip / follow-through, timed to the sim's release at 0.2 s (whip 0.1-0.24 s: the arm is high and forward when the ball leaves).
 - Field: MeshStandardMaterial with a grass normal map (`normalFromHeight` from the blade tile), patchy macro color, natural
   turf palette; PCF soft shadows.
-- Post (`GameRenderer.setupPost` / `draw(cam)`): HDR MSAA target (with a `DepthTexture`) → UnrealBloom (threshold 1.6) → depth of field
-  (`this.dof`, high only: blur by view distance from the camera's look-at `rig.look`, but never on the field box (|x| < 63, |z| < 31,
-  y < 4 from the depth buffer → world: the user found blurred end zones weird), 10-tap golden-angle disc, sharp samples weighted
-  down so in-focus players don't smear; focus racks at 0.25/frame) → OutputPass → grade (saturation, contrast, a filmic split tone,
+- Post (`GameRenderer.setupPost` / `draw(cam)`): the scrub pass draws the scene into `renderer.msaa` (HDR, 4x) and copies it, scrubbed,
+  into the composer, whose own buffers have no MSAA (Dec 25 2026: smoothing the flat passes again cost about a third of the frame on the
+  owner's MacBook) → UnrealBloom (threshold 1.6) → OutputPass → lens (rain) → grade (saturation, contrast, a filmic split tone,
   soft S-curve, vignette, film grain `uGrain`). Tone mapping is Khronos PBR Neutral (UPDATE 5.9; ACES clipped white jerseys flat,
   AgX washed the grass pastel), `EXPOSURE_K` scales the per-time exposures. Settings → Graphics: high (bloom) / medium / low (no post: what headless checks use).
 - Image-based light per time of day (UPDATE 6.1, research plan step 1): renderer.js `useEnvFor(time)` from `setConditions`: day = Poly
@@ -149,7 +148,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   facing them gets less light; at most ~45% darker per sphere). Cost: 4 texel reads per body pixel, a 29x29 distance loop per frame.
 - Bad-pixel scrub (Dec 2026, the user's black flashes, seen in their screen recording: single frames where the whole 3D picture
   went black, or all but a straight-edged strip): a NaN / infinite pixel from any shader is spread by the bloom's blur mips over
-  the screen. `renderer.scrub` (a ShaderPass right after the RenderPass) zeroes such pixels with a bit test (`floatBitsToUint`,
+  the screen. `renderer.scrub` (the first pass, which also draws the scene) zeroes such pixels with a bit test (`floatBitsToUint`,
   not `isnan()`: fast-math GPU compilers can fold it away) and caps highlights at 256
   shows one planted NaN patch with and without it. At the source: `PlayerRenderer.guardBones` keeps a player's last good bones
   when a pose comes out non-finite (`nanFixes` counts them; dev builds warn with the anim once), `occluders` skips non-finite

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -397,7 +396,7 @@ export class GameRenderer {
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h);
-    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); this.dof?.uniforms.uTexel.value.set(1 / (w * this.pixelRatio), 1 / (h * this.pixelRatio)); }
+    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); this.msaa.setSize(w * this.pixelRatio, h * this.pixelRatio); }
     this.rig.resize(w / h);
   }
 
@@ -408,15 +407,15 @@ export class GameRenderer {
    */
   setupPost() {
     const r = this.renderer, w = this.container.clientWidth, h = this.container.clientHeight;
-    const rt = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
-    rt.depthTexture = new THREE.DepthTexture(w * this.pixelRatio, h * this.pixelRatio); // read by the depth of field (resolved from MSAA)
+    // Only the scene is drawn with MSAA. The composer's own two buffers have none: every pass after the scene is one
+    // flat rectangle, and smoothing those again cost about a third of the frame on the owner's MacBook for nothing.
+    this.msaa = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, depthBuffer: false });
     const c = new EffectComposer(r, rt);
     c.setPixelRatio(this.pixelRatio);
     c.setSize(w, h);
-    this.renderPass = new RenderPass(this.scene, this.rig.camera);
-    c.addPass(this.renderPass);
     // Bad-pixel scrub (Dec 2026, the user's black flashes): a NaN / infinite pixel from any shader is spread by the bloom's
-    // blur mips into a big black block for that frame. Clear them (and cap wild highlights) before bloom and depth of field.
+    // blur mips into a big black block for that frame. Clear them (and cap wild highlights) before the bloom.
     // A bit test on the float, not isnan(): fast-math GPU compilers may fold isnan() away.
     this.scrub = new ShaderPass({
       uniforms: { tDiffuse: { value: null } },
@@ -428,47 +427,18 @@ export class GameRenderer {
           if (bad(c.r) || bad(c.g) || bad(c.b) || bad(c.a)) c = vec4(0.0, 0.0, 0.0, 1.0);
           gl_FragColor = vec4(min(c.rgb, vec3(256.0)), c.a);
         }`,
-    });
+    }, 'none');
+    // The same pass draws the scene: into the MSAA target, then scrubbed from there into the composer.
+    const scrubQuad = this.scrub.render.bind(this.scrub);
+    this.scrub.render = (gl, write) => {
+      gl.setRenderTarget(this.msaa);
+      gl.render(this.scene, this.viewCam);
+      this.scrub.uniforms.tDiffuse.value = this.msaa.texture;
+      scrubQuad(gl, write, this.msaa);
+    };
     c.addPass(this.scrub);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 1.6);
     c.addPass(this.bloom);
-    // Depth of field (high only): blur grows with the distance (from the scene's depth buffer) to the focus point, the
-    // camera's look-at: stands, sky and the near sideline go soft, the play stays sharp, the broadcast look.
-    this.dof = new ShaderPass({
-      uniforms: {
-        tDiffuse: { value: null }, tDepth: { value: null }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
-        uNear: { value: 0.5 }, uFar: { value: 1000 }, uFocus: { value: 30 }, uMax: { value: 5 }, uDead: { value: 0.3 },
-        uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
-      },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uTexel; uniform float uNear, uFar, uFocus, uMax, uDead; uniform mat4 uInvProj, uCamWorld; varying vec2 vUv;
-        float coc(vec2 uv){
-          float z = texture2D(tDepth, uv).r;
-          vec4 v = uInvProj * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); v.xyz /= v.w;
-          vec3 w = (uCamWorld * vec4(v.xyz, 1.0)).xyz;
-          // The field itself (turf, end zones, anyone standing on it) is never blurred, only the stands, sky and what's
-          // outside the field: a far end zone going soft looked wrong.
-          if (abs(w.x) < 63.0 && abs(w.z) < 31.0 && w.y < 4.0) return 0.0;
-          float dist = length(v.xyz);
-          return clamp((abs(min(dist, 160.0) - uFocus) - uDead * uFocus) / (uFocus * 0.85), 0.0, 1.0);
-        }
-        void main(){
-          float c0 = coc(vUv);
-          vec3 acc = texture2D(tDiffuse, vUv).rgb; float wsum = 1.0;
-          if (c0 > 0.02) {
-            float R = c0 * uMax;
-            for (int i = 1; i <= 10; i++) {
-              float fi = float(i), a = fi * 2.39996, r = sqrt(fi / 10.0) * R;
-              vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uTexel;
-              float w = 0.15 + coc(uv); // sharp samples count less: a player in focus doesn't smear into the blur behind him
-              acc += texture2D(tDiffuse, uv).rgb * w; wsum += w;
-            }
-          }
-          gl_FragColor = vec4(acc / wsum, 1.0);
-        }`,
-    });
-    this.dof.uniforms.uTexel.value.set(1 / (w * this.pixelRatio), 1 / (h * this.pixelRatio));
-    c.addPass(this.dof);
     c.addPass(new OutputPass());
     // Rain on the lens (F10): a few beads of water that refract the picture and slide down. Off (pass disabled) unless
     // setLensRain(k > 0); after tone mapping so the refracted picture is the final one. No-op on 'low' (no post chain).
@@ -557,11 +527,8 @@ export class GameRenderer {
     const ms = q === 'high' ? 4096 : 2048;
     if (this.key.shadow.mapSize.x !== ms) { this.key.shadow.mapSize.set(ms, ms); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
     this.bloom.enabled = q === 'high';
-    // Depth of field is off (perf, Dec 2026: the owner's 40-45 fps): ~21 texture reads a pixel over the stands for a
-    // softening few people notice. The pass stays built for a future toggle.
-    if (this.dof) this.dof.enabled = false;
     if (this.lens) this.lens.enabled = this._lensK > 0 && q !== 'low';
-    this.shed = 0; this.noPost = false; // quality ladder (adapt) starts over
+    this.shed = 0; this.noPost = false; this.setSamples(4); // quality ladder (adapt) starts over
     for (const fx of [this.spray, this.breath, this.pyro]) fx.points.visible = q !== 'low'; // AJ3: particle effects off on low
     if (q === 'low' && this.pixelRatio > 1) { this.pixelRatio = 1; this.renderer.setPixelRatio(1); this.resize(); }
   }
@@ -619,16 +586,7 @@ export class GameRenderer {
     const tg = this.stadium.turfGrade;
     tg.uGradeOn.value = direct ? 1 : 0;
     if (direct) { this.renderer.getDrawingBufferSize(tg.uGradeRes.value); tg.uGradeCon.value = this.grade.uniforms.uCon.value; tg.uGradeTint.value.copy(this.grade.uniforms.uTint.value); this.renderer.render(this.scene, cam); return; }
-    this.renderPass.camera = cam;
-    if (this.dof?.enabled) {
-      const u = this.dof.uniforms;
-      u.tDepth.value = this.composer.readBuffer.depthTexture; // the RenderPass draws into the read buffer each frame
-      u.uNear.value = cam.near; u.uFar.value = cam.far;
-      cam.updateMatrixWorld(); u.uCamWorld.value.copy(cam.matrixWorld); u.uInvProj.value.copy(cam.projectionMatrixInverse);
-      const f = cam.position.distanceTo(this.rig.look);
-      u.uFocus.value += (Math.max(4, Math.min(80, f)) - u.uFocus.value) * 0.25; // racks focus smoothly when the camera cuts
-      u.uMax.value = 5.2 * (this.container.clientHeight * this.pixelRatio) / 1080;
-    }
+    this.viewCam = cam; // for the scene pass (setupPost)
     const now = performance.now() / 1000;
     if (this.pyro.live && this.quality !== 'low') { this.pyro.resize(this.renderer.domElement.height, cam.fov); this.pyro.update(Math.min(0.1, now - (this._pyT ?? now))); }
     this._pyT = now;
@@ -679,23 +637,25 @@ export class GameRenderer {
     }
   }
 
-  /** One quality-ladder step that comes before / after the pixel ratio steps; true when it changed something. */
+  /** One quality-ladder step; true when it changed something. Sharpness goes last: names and numbers stay readable. */
   shedStep(now) {
-    const k = this.key.shadow;
-    if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; this._adaptAt = now; return true; }
-    if (this.pixelRatio > 1) return false; // the pixel ratio goes next (adapt)
+    const k = this.key.shadow, m = this.msaa;
+    const did = () => { this._adaptAt = now; return true; };
+    if (k.mapSize.x > 2048) { k.mapSize.set(2048, 2048); k.map?.dispose(); k.map = null; return did(); }
     if (this.quality === 'low') return this.pixelRatio > 0.75 && this.dropPixels(now); // no post chain to shed on low
-    if (this.bloom?.enabled) { this.bloom.enabled = false; this._adaptAt = now; return true; }
-    const rt = this.composer?.renderTarget1;
-    if (rt && rt.samples > 2) {
-      for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 2; t.dispose(); }
-      this._adaptAt = now; return true;
-    }
-    // Still slow (Dec 14 2026, the owner at ~30 fps): no MSAA, then no post chain at all (the 'low' path), then under 1x pixels.
-    if (rt && rt.samples > 0) { for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = 0; t.dispose(); } this._adaptAt = now; return true; }
-    if (!this.noPost && this.composer) { this.noPost = true; this._adaptAt = now; return true; }
-    if (!this.lite) { this.setLite(true); this._adaptAt = now; return true; }
+    if (this.bloom?.enabled) { this.bloom.enabled = false; return did(); }
+    if (m && m.samples > 2) { this.setSamples(2); return did(); }
+    // Still slow (Dec 14 2026, the owner at ~30 fps): no MSAA, then fewer pixels, no post chain at all, under 1x.
+    if (m && m.samples > 0) { this.setSamples(0); return did(); }
+    if (this.pixelRatio > 1) return false; // the pixel ratio goes next (adapt)
+    if (!this.noPost && this.composer) { this.noPost = true; return did(); }
+    if (!this.lite) { this.setLite(true); return did(); }
     return this.pixelRatio > 0.75 && this.dropPixels(now);
+  }
+
+  setSamples(n) {
+    if (!this.msaa || this.msaa.samples === n) return;
+    this.msaa.samples = n; this.msaa.dispose(); // rebuilt at the next draw
   }
 
   dropPixels(now) {

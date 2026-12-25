@@ -37,10 +37,12 @@ The snow tile is soft drifts + grain (no dots).
 - Shadows: the field players cast their shadow from the light body (players.js `shadowBody`: its own geometry over the LOD body's
   buffers, an empty draw range except inside the shadow pass via `onBeforeShadow`; three.js tests layers against the MAIN camera in the
   shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.
-- Depth of field is off (`setQuality`): ~21 texture reads a pixel over the stands.
+- Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.
 - Quality ladder (`GameRenderer.adapt` / `shedStep`): while the median frame is over 18.5 ms, one step per check, never back up in a
-  session: 4096 -> 2048 shadow map, the pixel-ratio steps, bloom off, MSAA 4 -> 2.
-  Dec 14 2026 (the owner at ~30 fps): then MSAA off, then no post chain (`noPost`: the 'low' direct render), then pixel ratio 0.875 / 0.75.
+  session: 4096 -> 2048 shadow map, bloom off, MSAA 4 -> 2 -> 0, and only then the pixel-ratio steps, no post chain, lighter bodies,
+  under 1x (Dec 25: sharpness goes last, so names and numbers stay readable).
+  Measured on the owner's M3 Air (Chrome, 1710x1073 at 1.5, High, night, pinned camera at the line): 26 fps with MSAA on every
+  composer buffer, 39 with it on the scene only; 42 at MSAA 2, 50 at 0, bloom ~4 fps, shadow map ~2, half crowd ~1.
   Sideline figures (refs past the 7 officials) standing still are re-posed every 3rd frame (players.js `_refAt`), arms skip the floor fix
   when the shoulders are higher than the arm is long: pose JS ~4.2 -> ~3 ms a frame in the container (Dec 11 build: 2.5).
   `node tools/shots/profile.mjs [url]` = a JS profile (self + inclusive) of a live CPU game with the GPU draw stubbed out.
@@ -62,7 +64,7 @@ The kick hint shows the wind (arrow from the camera's view). `npm run games -- -
 - Crowd is one instanced mesh (~15k boxes) animated in the vertex shader; stands/walls/posts are merged.
 - One shadow-casting directional light (2048 map) that follows the ball.
 - Frame cap (UPDATE 5.9, main.js `frame` / `nextRun`): games run at 60 fps and menus / pause / post-game at 30 on any refresh rate
-  (a 120 Hz MacBook ran everything twice: a hot, slow laptop); pixel ratio max 1.5 (`maxPixelRatio`, was 2); depth of field 10 taps.
+  (a 120 Hz MacBook ran everything twice: a hot, slow laptop); pixel ratio max 1.5 (`maxPixelRatio`, was 2); 
 - `GameRenderer.adapt()` lowers the pixel ratio if average frame time > 18.5 ms and raises it back when idle.
 - Measured (Dec 12 2026, quality high, 1280x720, swiftshader; per frame incl. the composer passes and shadow pass, median of ~40 live / 12 replay frames, `renderer.info` with `autoReset = false` reset around each `draw`):
 

@@ -39,6 +39,8 @@ The snow tile is soft drifts + grain (no dots).
   shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.
 - Body detail (Dec 25): the full body mesh (24.8k triangles) only when a man is taller than a quarter of the screen
   (`GameRenderer.closeUp`), else the sideline's lighter one: about 4 ms a frame on the owner's M3 Air, no visible change in play.
+- Zeroed instances (Dec 25): gear scaled to nothing still cost its triangles (433k of 2.5M at the line). `PlayerRenderer.packed` draws
+  from packed copies of the per-instance buffers (`packInstances`); bodies and face are left out (their shaders go by instance number).
 - Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.
 - Quality ladder (`GameRenderer.adapt` / `shedStep`, Settings > Keep 60 FPS = `prefs.autoSpeed`, default on): under 55 fps (mean frame,
   longest tenth left out) it turns one thing down per 90 frames, between plays only and never back up: 4096 -> 2048 shadow map, bloom off,

@@ -738,9 +738,10 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 .ts-padnote { grid-column: 1 / -1; text-align: center; margin-top: 8px; color: #bdbdbd; letter-spacing: 1px; }
 
 /* ---------- Game Settings ---------- */
-.gs-match { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; font: 500 22px var(--fd); letter-spacing: 1px; text-transform: uppercase; }
+.gs-match { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; font: 500 22px var(--fd); letter-spacing: 1px; text-transform: uppercase; }
 .gs-match canvas { width: 44px; height: 44px; }
-.gs-box { display: flex; flex-direction: column; gap: 8px; width: min(760px, 94vw); padding: 22px 26px; border: 1px solid rgba(255,255,255,0.8); margin-bottom: 18px; }
+.gs-box { display: flex; flex-direction: column; flex: none; gap: 4px; width: min(760px, 94vw); padding: 8px 12px; border: 1px solid rgba(255,255,255,0.8); margin-bottom: 8px; }
+.screen.gs-screen .gs-box .opt-row { height: 38px; min-height: 0; flex: none; }
 .gs-screen .start-btn { width: min(760px, 94vw); }
 
 /* ---------- Pause ---------- */
@@ -2554,3 +2555,18 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 /* Franchise tables: a school or "IR (season)" stays on one line; free agency's lists leave room for its button at 720p. */
 .screen .st-row .st-num { white-space: nowrap; }
 .screen.stats-screen .fa-clock ~ .fr-sched :is(.st-table, .fr-week) { max-height: calc(100vh - 360px) !important; }
+
+/* The "still in testing" tag sits above the icon, not on it */
+.mm2-card:has(.testing-tag) .mm2-art { top: 24px; }
+.mm2-card:has(.testing-tag) .mm2-art svg { width: 70px; height: 70px; }
+/* Short screens (school laptops, phones): the whole pause list fits */
+@media (max-height: 700px) {
+  .screen.pz-screen .pz-item { height: 31px !important; font-size: 18px !important; }
+  .screen.pz-screen .pz-situation { margin-top: 4px; }
+  .mm2-card { height: 130px; }
+  .mm2-art svg, .mm2-card:has(.testing-tag) .mm2-art svg { width: 56px; height: 56px; }
+  .drill-grid { grid-template-rows: repeat(2, minmax(110px, 20vh)); }
+  .dr-help { margin-top: 8px; font-size: 14px; }
+  .screen.gs-screen .gs-box .opt-row { height: 32px; }
+  .screen.gs-screen .start-btn { height: 44px; flex: none; }
+}

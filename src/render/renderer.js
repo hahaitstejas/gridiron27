@@ -60,7 +60,7 @@ export class GameRenderer {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // 1.5 at most: on a Retina screen 2x is 78% more pixels (and the post chain runs on all of them) for a barely visible gain
     // with MSAA on; it was what made laptops run hot.
-    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, window.g27Phone ? 1 : 1.5); // a phone's 1400 px layout is already plenty
     this.pixelRatio = this.maxPixelRatio;
     r.setPixelRatio(this.pixelRatio);
     r.setSize(container.clientWidth, container.clientHeight);

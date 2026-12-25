@@ -3,6 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // A phone lays the game out as a small laptop screen (menus are built for 650+ px of height), scaled to fit.
+      if (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600) {
+        document.querySelector('meta[name=viewport]').content = 'width=1400';
+        window.g27Phone = true;
+      }
+    </script>
     <title>Gridiron 27</title>
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>

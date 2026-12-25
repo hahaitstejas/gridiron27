@@ -18,7 +18,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
-  textSize: 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -345,7 +345,7 @@ export class Screens {
     const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'WASD or arrows'], ['Sprint', 'Shift'], ['Snap', 'Space'], ['Throw', 'Point and click']]),
       card('pad', ICONS.pad, 'Controller', [['Move', 'Left stick'], ['Throw', "Receiver's button"], ['Snap', 'A']])];
     this.frame('mono-screen cc-screen', el('h1', { text: 'How are you playing?' }), el('div.cc-cards', {}, cards),
-      el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
+      el('div.cc-foot', { text: globalThis.g27Phone ? 'On a phone you need a controller to play.' : 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
     this.nav.set(cards, { columns: 2, index: pad ? 1 : 0 });
     this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); }; // Enter
   }
@@ -561,7 +561,7 @@ export class Screens {
     };
     this.frame('mono-screen ts-screen', el('h1', { text: 'Team Select' }),
       el('div.ts-row', {}, away, el('div.ts-at', { text: '@' }), home), pads, menuHost,
-      el('div.setup-help', { html: '<b class="btn LS">◀▶</b> Move your controller &nbsp; <b class="btn LS">▲▼</b> Change team (in the middle: away · LB/RB home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
+      el('div.setup-help', { html: '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
     this.nav.set([]);
     draw();
     this.custom = (frames) => {

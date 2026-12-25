@@ -402,3 +402,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: Dynamic difficulty level, adjusts between drives and suggests a level after the first game.
 - Dec 25: flags need a real hit (roughing, late hit), no face mask on trips / dives / shoulder hits, no holding on returners after a takeaway. Gates pass (two parts rerun alone), 16 games.
 - Dec 25: Quick Match added (30 s search, built-in teams, server relay only). Two-tab mock game stayed in sync; SQL run on a local Postgres, not yet on the real server.
+- Dec 25: menus fit phones and 650 px screens (Game Settings no longer under the hint bar), title and Back work by tap, testing tags off the icons. vitest + smoke.

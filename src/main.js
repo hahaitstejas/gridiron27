@@ -974,6 +974,12 @@ input.onConnect = (id) => {
   hud.ticker('Controller connected');
   if (app === 'title') toMenu();
 };
+// A tap or click gets past the title too, and the B (Back) hint can be clicked: a phone has no keys.
+window.addEventListener('click', (e) => {
+  if (app === 'title') return toMenu();
+  const back = e.target.closest?.('#screen .btn.B') || e.target.closest?.('#screen span')?.querySelector(':scope > .btn.B');
+  if (back && !modalOpen()) screens.nav.onBack?.();
+});
 // UPDATE 6.0: big, hard-to-undo actions ask first (in-game box, starts on No). `sure(text, yes, fn)` = a handler that confirms, then runs fn.
 const sure = (text, yes, fn) => async () => { if (await confirmBox(text, { yes, title: yes, danger: true })) fn(); };
 let helpFromKey = false;

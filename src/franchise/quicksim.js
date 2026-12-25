@@ -4,6 +4,7 @@
 import { RNG } from '../core/rng.js';
 import { teamRatings } from '../data/positions.js';
 import { rollSpecific, injuryWeight } from './health.js';
+import { careerStarts, spelledStarter, BACKUP_SHARE } from './career.js';
 
 const healthy = (t, id) => !(t.roster.find((p) => p.id === id)?.injury?.weeks > 0);
 
@@ -28,6 +29,7 @@ export function quickSim(home, away, seed, { neutral = false, noTies = false, in
     scores[w].fgs++; scores[w].pts += 3;
   }
   sides.forEach((s, i) => teamLines(rng, s, scores[i], scores[1 - i], lines));
+  for (const t of [home, away]) spellBackup(t, lines);
   // Injuries: about 2 a team a game that cost game time (NFL-like), more often to starters and to backs, linemen
   // and defenders; the type and how long come from franchise/health.js.
   const injuries = [];
@@ -130,6 +132,19 @@ function teamLines(rng, side, mine, theirs, lines) {
   split(rng, tacklers.map(([id, w], i) => [id, i >= 8 ? w * 2.2 : w]), tfl, (id, n) => add(id, 'tfl', n));
   const fum = Math.max(0, Math.round(rng.gauss(0.6, 0.7)));
   split(rng, [...runners, ...targets.map(([id, w]) => [id, w * 0.4])], fum, (id, n) => { add(id, 'fum', n); if (rng.chance(0.5)) add(id, 'fumLost', n); });
+}
+
+/** A career player on the bench still gets his drives: a third of the last starter's numbers are his. */
+function spellBackup(t, lines) {
+  const p = t.roster.find((q) => q.career);
+  if (!p || !healthy(t, p.id) || careerStarts(t, p)) return;
+  const from = lines[spelledStarter(t, p)];
+  for (const [k, v] of Object.entries(from || {})) {
+    const n = Math.round(v * BACKUP_SHARE);
+    if (!n) continue;
+    from[k] -= n;
+    (lines[p.id] ||= {})[k] = (lines[p.id][k] || 0) + n;
+  }
 }
 
 /** Split an integer total among weighted ids (multinomial-ish with noise). */

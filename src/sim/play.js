@@ -10,7 +10,7 @@ import { updateTackles, updateMoves } from './tackling.js';
 import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
 import { getDefFormation, motionVia, playFormation } from '../data/playbook.js';
-import { fbFallback, fallbackOrder, frontLists } from '../data/depthChart.js';
+import { fbFallback, fallbackOrder, frontLists, DEPTH_SLOTS } from '../data/depthChart.js';
 import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign, blitzAlign } from '../ai/defense.js';
@@ -229,17 +229,21 @@ export class PlaySim {
     const noFB = !team.roster.some((p) => p.pos === 'FB' && !used.has(p.id)) && !(team.depth.FB || []).some((id) => byId.has(id) && !used.has(id));
     // A 3-4 team in a four-man front: its edge OLBs play end (depthChart.js frontLists).
     const front = side === 'D' ? frontLists(team, formation) : null;
+    // Career backup's drive (session.spell): he goes to the front of his position's order, ahead of the situational men.
+    const spelled = KICK_PLAYS.has(this.offPlay.type) ? undefined : this.cfg.spell?.[teamIdx];
+    const spells = (fp) => spelled !== undefined && byId.get(spelled)?.pos === (DEPTH_SLOTS[fp.p]?.[0] || fp.p);
     // Situational depth spots (depthChart.js): their man is picked first, so a WR1 the owner put at SLWR plays the slot and
     // the next receiver takes his outside spot. An empty spot or a no-huddle keep leaves the normal pick.
     const pre = new Map();
     for (const fp of formation.players) {
       const s = this.specialist(fp, side, formation), keep = this.cfg.keep?.[teamIdx]?.[fp.s];
-      if (!s || (keep !== undefined && byId.has(keep) && !used.has(keep))) continue;
+      if (!s || (spells(fp) && fp.d === 0) || (keep !== undefined && byId.has(keep) && !used.has(keep))) continue;
       const id = (team.depth[s] || []).find((x) => byId.has(x) && !used.has(x) && x !== qb1);
       if (id !== undefined) { pre.set(fp, id); used.add(id); }
     }
     for (const fp of formation.players) {
-      const src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
+      let src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
+      if (spells(fp)) src = [spelled, ...src.filter((id) => id !== spelled)];
       // Never the starting QB on another spot, and no quarterback returning kicks.
       const list = src.filter((id) => byId.has(id) && rbOK(id, fp)).filter((id) => fp.p === 'QB' || (id !== qb1 && !((fp.p === 'KR' || fp.p === 'PR') && byId.get(id)?.pos === 'QB')));
       let rp = null;

@@ -60,6 +60,32 @@ export function slotCareer(team, p, upOnly = false) {
   }
 }
 
+const STARTERS = { WR: 3, CB: 2 }; // per depth spot; everyone else: one
+// The every-down spots (not the situational ones like a third-down back).
+const SPOTS = { DE: ['LE', 'RE'], OLB: ['LOLB', 'ROLB'] };
+const spots = (pos) => SPOTS[pos] || [pos];
+/** A backup plays one drive in three, so his game counts for three of them when it's graded. */
+export const BACKUP_SHARE = 1 / 3;
+
+/** Does he have a starting spot? `out` = ids who can't play today (the next man up starts). */
+export function careerStarts(team, p, out = null) {
+  return spots(p.pos).some((slot) => (team.depth[slot] || []).filter((id) => !out?.has(id)).slice(0, STARTERS[p.pos] || 1).includes(p.id));
+}
+
+/** The man a backup spells: the last starter at his position. */
+export function spelledStarter(team, p) {
+  return (team.depth[spots(p.pos)[0]] || []).filter((id) => id !== p.id)[(STARTERS[p.pos] || 1) - 1];
+}
+
+/** Three backup games in a row averaging a B or better: the job is his (the pin keeps the weekly depth chart from taking it back). */
+function earnJob(f, team, p) {
+  const last = f.career.games.slice(0, 3);
+  if (last.length < 3 || !last.every((g) => g.backup) || last.reduce((s, g) => s + grade(p.pos, g.line, true), 0) / 3 < 0.6) return;
+  p.pinned = 0.5;
+  for (const slot of spots(p.pos)) placeInDepth(team, slot, p.id, 0);
+  addNews(f, `${p.first} ${p.last} wins the starting ${p.pos} job`, 'signing');
+}
+
 export function startCareer(f, p) {
   f.career = { rid: p.id, xp: 0, points: 3, spent: 0, games: [], seasons: [] };
   p.rookieYear = f.year;
@@ -94,8 +120,10 @@ export function awardCareerGame(f, teams, g, lines) {
   const xp = gameXP(line, p.pos);
   c.xp += xp;
   while (c.xp >= XP_PER_POINT) { c.xp -= XP_PER_POINT; c.points++; }
-  c.games.unshift({ year: f.year, week: f.phase === 'regular' ? f.week + 1 : null, opp: g.home === f.userTeam ? g.away : g.home, line: { ...line }, xp });
+  const team = teams.find((t) => t.roster.includes(p)), backup = !careerStarts(team, p);
+  c.games.unshift({ year: f.year, week: f.phase === 'regular' ? f.week + 1 : null, opp: g.home === f.userTeam ? g.away : g.home, line: { ...line }, xp, ...(backup && { backup }) });
   if (c.games.length > 40) c.games.length = 40;
+  if (backup) earnJob(f, team, p);
   return xp;
 }
 
@@ -114,8 +142,9 @@ export function trainRating(f, p, key, team = null) {
 
 /** One-line summary of a stat line for the career log. */
 /** Letter grade for one game line (development.js gameGrade: ~1 = a very good game). */
-export function gradeLetter(pos, line) {
-  const g = gameGrade({ pos }, line);
+const grade = (pos, line, backup) => gameGrade({ pos }, line) / (backup ? BACKUP_SHARE : 1);
+export function gradeLetter(pos, line, backup = false) {
+  const g = grade(pos, line, backup);
   return [[1.1, 'A+'], [0.9, 'A'], [0.75, 'B+'], [0.6, 'B'], [0.45, 'C+'], [0.3, 'C'], [0.15, 'D']].find(([min]) => g >= min)?.[1] || 'F';
 }
 
@@ -139,6 +168,7 @@ export function followCareer(f, teams) {
   const at = teams.findIndex((t) => t.roster.some((q) => q.id === rid));
   if (at >= 0) {
     if (at === f.userTeam) return null;
+    delete teams[at].roster.find((q) => q.id === rid).pinned; // a job won on the old team doesn't travel
     const from = teams[f.userTeam];
     f.userTeam = at;
     const line = `You've been traded: ${from?.abbr || 'your team'} sent you to the ${teams[at].city} ${teams[at].name}`;
@@ -159,6 +189,7 @@ export function followCareer(f, teams) {
   p.years = Math.max(1, p.years || 1); p.salary = Math.max(0.75, p.salary || 0.75);
   delete p.practiceSquad;
   addPlayer(teams[ti], p);
+  delete p.pinned;
   slotCareer(teams[ti], p);
   f.userTeam = ti;
   const line = `${from?.abbr || 'Your team'} released you; the ${teams[ti].city} ${teams[ti].name} signed you`;

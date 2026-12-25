@@ -247,7 +247,7 @@ office handles the rest" (`careerOffseason` in ui/offseason.js); in games the pa
 injury-return and penalty calls (`session.lock`).
 A franchise with `f.career = { rid, xp, points, spent, games[] }` (Franchise menu → New Career: name, position from
 `CAREER_POSITIONS`, number, team). `createCareerPlayer` adds a 21-year-old flagged `p.career`, slotted into his position's depth chart by overall
-(`slotCareer`; training moves him up past anyone he now out-rates — he earns the start) (never retired; the CPU may trade or cut him after his rookie season; re-signs himself; only age fades him, growth comes from points). Every game he
+(`slotCareer`; training moves him up past anyone he now out-rates). A backup goes in every third drive (`session.spell`, `cfg.spell`; simmed games give him a third of the last starter's line, `spellBackup`); three backup games averaging B (graded ×3) win the job (`p.pinned`, dropped if he changes team) (never retired; the CPU may trade or cut him after his rookie season; re-signs himself; only age fades him, growth comes from points). Every game he
 plays or sims gives `gameXP(line)` (`awardCareerGame` from `recordGame`), `XP_PER_POINT` = 100; My Player (hub) spends
 points on `careerKeys(pos)` at `upgradeCost(v)`. In games `settings.lockPlayer = rid`: `session.calls(team)` — the human
 calls plays only as QB (offense) / MLB (defense) and only while he is the first healthy man there on the depth chart

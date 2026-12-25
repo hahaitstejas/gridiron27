@@ -3,7 +3,8 @@ import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { RNG } from '../src/core/rng.js';
 import { createFranchise, simGame, userGame } from '../src/franchise/franchise.js';
-import { createCareerPlayer, startCareer, careerPlayer, gameXP, trainRating, upgradeCost, careerKeys } from '../src/franchise/career.js';
+import { createCareerPlayer, startCareer, careerPlayer, gameXP, trainRating, upgradeCost, careerKeys, careerStarts, awardCareerGame } from '../src/franchise/career.js';
+import { buildDepthChart } from '../src/data/depthChart.js';
 import { GameSession } from '../src/game/session.js';
 import { STEP } from '../src/core/constants.js';
 import { emptyFrame } from '../src/input/actions.js';
@@ -290,5 +291,39 @@ describe('opening cut-down', () => {
     expect(f.needsCut).toBe(true);
     expect(teams[3].roster.length).toBe(n3); // nothing cut for you
     expect(teams[7].roster.length).toBeLessThanOrEqual(53);
+  });
+});
+
+describe('career backup', () => {
+  const setup = () => {
+    const teams = generateLeagueRosters(defaultTeams(), 14);
+    const f = createFranchise(teams, { userTeam: 0, weeks: 6, seed: 7 });
+    const p = createCareerPlayer(teams[0], { first: 'E', last: 'F', pos: 'HB', number: 22 }, new RNG(6));
+    startCareer(f, p);
+    return { teams, f, p };
+  };
+
+  it('plays every third drive', () => {
+    const { teams, p } = setup();
+    expect(careerStarts(teams[0], p)).toBe(false);
+    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 2, lockPlayer: p.id }, humanTeam: 0, seed: 9 });
+    s.match.possession = 0;
+    for (const [drives, on] of [[0, false], [1, false], [2, true], [3, false]]) {
+      s.match.drives = Array.from({ length: drives }, () => ({ team: 0 }));
+      expect(!!s.spell()).toBe(on);
+    }
+    s.match.possession = 1; // the other side has the ball: a back isn't out there
+    s.match.drives = [{ team: 1 }, { team: 1 }];
+    expect(s.spell()).toBe(null);
+  });
+
+  it('gets a share of simmed games and wins the job after three good ones', () => {
+    const { teams, f, p } = setup();
+    simGame(f, teams, userGame(f));
+    expect(f.career.games[0].backup).toBe(true);
+    expect(f.career.games[0].line.rushAtt).toBeGreaterThan(0);
+    for (let i = 0; i < 3; i++) awardCareerGame(f, teams, { home: 0, away: 1 }, { [p.id]: { rushYds: 60, rushTD: 1 } });
+    expect(careerStarts(teams[0], p)).toBe(true);
+    expect(buildDepthChart(teams[0].roster).HB[0]).toBe(p.id); // the weekly chart keeps him there
   });
 });

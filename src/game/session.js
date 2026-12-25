@@ -16,6 +16,7 @@ import { STEP, HALF_WIDTH } from '../core/constants.js';
 import { clamp } from '../core/math.js';
 import { PlaySim } from '../sim/play.js';
 import { Match, playStatLines, yardLineText } from './match.js';
+import { careerStarts } from '../franchise/career.js';
 import { newEnergy, applyPlayFatigue, restAll, energyOf } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
 import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
@@ -135,7 +136,16 @@ export class GameSession {
     if (!this.isHuman(team)) return false;
     if (this.lock === null) return true;
     const pos = team === this.offTeam ? 'QB' : 'MLB';
-    return this.lockPos === pos && this.lockStarts(team, pos);
+    return this.lockPos === pos && (this.lockStarts(team, pos) || this.spell()?.[team] === this.lock);
+  }
+
+  /** Career backup: every third drive of his side he goes in with the starters. `{ team: rid }` for that drive, else null. */
+  spell() {
+    if (this.lock === null || !this.lockPos) return null;
+    const m = this.match, team = this.teams.findIndex((t) => t.roster.some((p) => p.id === this.lock));
+    const p = this.teams[team]?.roster.find((q) => q.id === this.lock);
+    if (!p || (m.possession === team) !== ['QB', 'HB', 'WR', 'TE'].includes(p.pos) || careerStarts(this.teams[team], p, this.outOf(team))) return null;
+    return (m.drives || []).filter((d) => d.team === m.possession).length % 3 === 2 ? { [team]: p.id } : null;
   }
 
   /** Career: is the player the first healthy man at his spot on the depth chart (a backup QB doesn't call plays)? */
@@ -487,6 +497,7 @@ export class GameSession {
       camDir: m.dirOf(m.possession),
       boost: this.diff.boost,
       energy: this.energy,
+      spell: this.spell(),
       // Starters stay in for the big moments: late in a close game, two-minute drill, goal line.
       subRelax: (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) || m.inTwoMinutes || m.yardLine >= 92 ? 0.15 : 0,
       difficulty: this.diff.difficulty,

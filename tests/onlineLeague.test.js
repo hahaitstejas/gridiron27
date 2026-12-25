@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
-import { createOnlineLeague, friendGames, gameKey, advanceOnline, weekStatus, depthMove, applyMoves, isHuman, weekStamp } from '../src/franchise/onlineLeague.js';
+import { createOnlineLeague, friendGames, gameKey, advanceOnline, weekStatus, depthMove, applyMoves, isHuman, weekStamp, inDraft, runDraft } from '../src/franchise/onlineLeague.js';
 import { quickSim } from '../src/franchise/quicksim.js';
 import { currentGames } from '../src/franchise/franchise.js';
 import { serializeLeague, deserializeLeague } from '../src/data/league.js';
@@ -23,7 +23,7 @@ describe('online league', () => {
         friendPlayed++;
       }
       const year = f.year;
-      const out = advanceOnline(f, lg, results);
+      const out = advanceOnline(f, lg, results, { autoDraft: true });
       expect(out.ok).toBe(true);
       if (f.year > year) seasons++;
       // Every so often the league goes through a save file and back (the owner uploads it, members download it).
@@ -36,6 +36,32 @@ describe('online league', () => {
     expect(friendPlayed).toBeGreaterThan(10);
     expect(f.phase).toBe('regular');
     for (const t of lg) expect(t.roster.length).toBeGreaterThanOrEqual(46);
+  }, 600000);
+
+  it('stops at the draft: friends pick on the clock, the CPU the rest, the owner can pick for someone away', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 44);
+    const f = createOnlineLeague(teams, { humans: [0, 1], seed: 9 });
+    let guard = 0;
+    while (!inDraft(f) && guard++ < 40) advanceOnline(f, teams, {}, { simFriendGames: true });
+    expect(inDraft(f)).toBe(true);
+    const year = f.year, copy = () => deserializeLeague(JSON.parse(JSON.stringify(serializeLeague(teams, { franchise: f }))));
+    const file = copy();
+    const first = runDraft(f, teams);
+    const at = f.offseason.draft.at, want = f.offseason.draft.cls.at(-1);
+    expect([0, 1]).toContain(first.team);
+    const moves = { [first.team]: { draft: { year, picks: { [at]: want.id } } } };
+    const next = runDraft(f, teams, moves);
+    expect(f.offseason.draft.picks[at].player.id).toBe(want.id);
+    expect(next.team).not.toBe(first.team);
+    runDraft(file.franchise, file.teams, moves); // another computer, same file and moves: same board
+    expect(file.franchise.offseason.draft.picks).toEqual(f.offseason.draft.picks);
+    const stuck = f.offseason.draft.at;
+    expect(advanceOnline(f, teams, {}, { moves }).ok).toBe(false);
+    runDraft(f, teams, moves, [stuck]); // owner picks for them
+    expect(f.offseason.draft.picks[stuck].player).toBeTruthy();
+    expect(advanceOnline(f, teams, {}, { moves, autoDraft: true }).ok).toBe(true);
+    expect(f.year).toBe(year + 1);
+    expect(f.phase).toBe('regular');
   }, 600000);
 
   it('waits for unplayed friend games unless the owner sims them', () => {

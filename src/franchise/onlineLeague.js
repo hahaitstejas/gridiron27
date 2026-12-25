@@ -2,9 +2,9 @@
 // the league is an ordinary franchise (`f`) with `userTeam = -1` and `f.online = { humans: [team indexes] }`. Games
 // between two human teams ("friend games") are played online and their results posted; every other game is quick-simmed
 // when the owner advances the week. Human teams keep the depth charts their players set (`applyMoves`); everything else
-// their front office moves (`office`: sign, release, extend, a keep list); the rest of the offseason runs like a CPU team. The network side is ui/onlineLeague.js.
+// their front office moves (`office`: sign, release, extend, a keep list) and their draft picks (`runDraft`); the rest of the offseason runs like a CPU team. The network side is ui/onlineLeague.js.
 import { createFranchise, currentGames, recordGame, simGame, advance, startNextSeason } from './franchise.js';
-import { progressPlayers, finishResigning, cpuFreeAgency, makeDraft, finishDraft, cpuCutDowns } from './offseason.js';
+import { progressPlayers, finishResigning, cpuFreeAgency, makeDraft, makePick, finishDraft, cpuCutDowns } from './offseason.js';
 import { placeInDepth } from '../data/depthChart.js';
 import { releasePlayer } from '../data/rosterOps.js';
 import { signInSeason, addFreeAgent } from './freeAgents.js';
@@ -45,7 +45,7 @@ export function weekStatus(f, results = {}) {
 export function weekLabel(f) {
   if (f.phase === 'regular') return `${f.year} · Week ${f.week + 1} of ${f.weeks}`;
   if (f.phase === 'playoffs') return `${f.year} · Playoffs, round ${f.playoffs.rounds.length}`;
-  if (f.phase === 'offseason') return `${f.year} · Offseason`;
+  if (f.phase === 'offseason') return `${f.year} · ${inDraft(f) ? 'Draft' : 'Offseason'}`;
   return `${f.year} · Season over`;
 }
 
@@ -112,10 +112,16 @@ const okScore = (s) => Array.isArray(s) && s.length === 2 && s.every((v) => Numb
 
 /**
  * The owner moves the league on: posted results go in, every other game is simmed (friend games too only with
- * `simFriendGames`), then the week / round advances, and an offseason runs by itself. Returns { ok, waiting, played, simmed }.
+ * `simFriendGames`), then the week / round advances. An offseason runs by itself up to the draft, which waits for the
+ * friends' picks (`runDraft`); `autoDraft` makes the rest for them. Returns { ok, waiting, played, simmed, onClock }.
  */
-export function advanceOnline(f, teams, results = {}, { simFriendGames = false, moves = {} } = {}) {
+export function advanceOnline(f, teams, results = {}, { simFriendGames = false, moves = {}, skips = [], autoDraft = false } = {}) {
   applyMoves(f, teams, moves);
+  if (inDraft(f)) {
+    const onClock = runDraft(f, teams, moves, skips, autoDraft);
+    if (!onClock) endOffseason(f, teams);
+    return { ok: !onClock, waiting: [], played: 0, simmed: 0, onClock };
+  }
   const waiting = [];
   let played = 0, simmed = 0;
   for (const g of currentGames(f)) {
@@ -127,17 +133,44 @@ export function advanceOnline(f, teams, results = {}, { simFriendGames = false, 
   }
   if (waiting.length) return { ok: false, waiting, played, simmed };
   advance(f, teams);
-  if (f.phase === 'offseason') autoOffseason(f, teams);
+  if (f.phase === 'offseason') startOffseason(f, teams);
   return { ok: true, waiting, played, simmed };
 }
 
-/** Every offseason step as the CPU would do it, for every team: progression, contracts, free agency, the draft, cut-downs. */
-export function autoOffseason(f, teams) {
+export const inDraft = (f) => f?.phase === 'offseason' && f.offseason?.step === 'draft';
+
+/** Progression, contracts and free agency as the CPU does them, then the draft order and class. Friends draft next. */
+function startOffseason(f, teams) {
   progressPlayers(f, teams);
   finishResigning(f, teams);
   cpuFreeAgency(f, teams);
-  delete f.online?.keep; // used up
   makeDraft(f, teams);
+  f.online.drafters = [...humanTeams(f)]; // someone who joins mid-draft must not rewind the picks already made
+  if (!f.online.drafters.length) endOffseason(f, teams);
+}
+
+/**
+ * Make every pick that can be made: CPU teams by themselves, friends' teams from their moves ({ [team]: { draft: { year, picks:
+ * { [pick index]: prospect id } } } }). `skips` = pick indexes the owner gave to the CPU. Returns the pick a friend is on the
+ * clock for, or null when the draft is over. Every computer gets the same board from the same file and moves.
+ */
+export function runDraft(f, teams, moves = {}, skips = [], auto = false) {
+  const d = f.offseason.draft;
+  while (d.at < d.picks.length) {
+    const pick = d.picks[d.at];
+    const mine = moves[pick.team]?.draft;
+    const id = mine?.year === f.year && !skips.includes(d.at) ? mine.picks?.[d.at] : null;
+    const theirs = isHuman(f, pick.team) && f.online.drafters?.includes(pick.team);
+    if (theirs && !auto && !skips.includes(d.at) && !d.cls.some((p) => p.id === id)) return pick;
+    makePick(f, teams, theirs ? id ?? null : null);
+  }
+  return null;
+}
+
+/** Cut-downs for everyone and on to the next season. */
+function endOffseason(f, teams) {
+  delete f.online.keep; // used up
+  delete f.online.drafters;
   finishDraft(f, teams);
   cpuCutDowns(f, teams);
   startNextSeason(f, teams);

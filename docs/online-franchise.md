@@ -18,8 +18,10 @@ private `leagues` storage bucket and the rules (row-level security). Until then 
      online game (lockstep). When it ends, both computers post the same result; the first one counts.
    - against a CPU team: nothing to do, it's simmed.
 4. **Advance the Week** (owner): takes the posted results, every member's depth chart, sims everything else (and, if the
-   owner says so, friend games nobody played), moves the week / round on and uploads the new league file. The offseason
-   runs by itself (progression, contracts, free agency, the draft, cut-downs), then the next season starts.
+   owner says so, friend games nobody played), moves the week / round on and uploads the new league file. After the last
+   game, progression, contracts and free agency run by themselves and the league stops at the draft.
+   **The Draft:** friends pick when their team is up (league page → The Draft); CPU teams pick by themselves. The owner can
+   let the CPU make an absent friend's pick, or use Finish the Draft for all that's left. Then cut-downs and next season.
 5. **Live:** the league page redraws itself when the owner advances or a result comes in (`watchLeague`, Realtime).
 6. **My Depth Chart**: your starters, saved for your team (used when the owner sims and in your online games).
 
@@ -49,5 +51,5 @@ private `leagues` storage bucket and the rules (row-level security). Until then 
 - Not yet checked live (needs `supabase/leagues.sql` run): the real two-computer league game.
 
 ## Not yet (ideas for later)
-- Members' own front office (signings, trades, the draft) for their team; today friend teams are run like CPU teams there.
+- Trades for members; scouting points and pick trades in the online draft.
 - Playing your CPU games yourself instead of simming them.

@@ -6,8 +6,7 @@ import { readFileSync, statSync, existsSync } from 'node:fs';
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
 const MB = 1024 * 1024;
 // sources the model build scripts read; they are already big, nothing new joins them without a reason
-const BIG = ['art/sketchfab/american_football_player.zip', 'art/blendswap/American Football Helmet.zip',
-  'art/model/player_base.blend', 'src/assets/face_landmarker.task', 'src/assets/human_b.json',
+const BIG = ['art/model/player_base.blend', 'src/assets/face_landmarker.task', 'src/assets/human_b.json',
   'src/data/playbooks/offense.json', 'src/data/playbooks/routes.json'];
 
 test('no big new files, repo stays under 60 MB', () => {

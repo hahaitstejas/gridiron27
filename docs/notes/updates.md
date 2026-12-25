@@ -49,7 +49,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   international games, short weeks), `health.js` (specific injuries, Out/Doubtful/Questionable/IR, practice injuries),
   `practiceSquad.js` (16, elevations, waivers), `development.js` (growth every two weeks, morale, trade requests),
   `trades.js` (picks, trade block, offers, compensatory picks), `draftClass.js` (class all season, scouting, CSV import),
-  `honors.js` (All-Pro, Pro Bowl, franchise tag); CPU teams sign free agents in-season; +800 created FAs (aimed under the league's starters at each position: `posLevels` / `fitOverall`), 300 UDFAs a year.
+  `honors.js` (All-Pro, All-Star, franchise tag); CPU teams sign free agents in-season; +800 created FAs (aimed under the league's starters at each position: `posLevels` / `fitOverall`), 300 UDFAs a year.
   Hub = four boxes (Season, Team, Front Office, League) → `boxMenu`; more screens in `ui/franchiseMore.js`; around-the-league
   ticker in franchise games (`session.ticker`).
 - Spreadsheets (`data/extraCSV.js`, also read from public/local/): retired_numbers.csv, coaches.csv (tendencies feed the CPU),
@@ -230,7 +230,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 - Realism pass (render-only): the helmet assembly (shell, mask, chin, decals, visor) is scaled `HELM_K` 0.9 and sits a touch
   lower / forward; shoulder pads at 1.3 (`COL_FLAGS.z`); the body shader darkens down-facing surfaces and lower legs (cheap
   occlusion) and keeps whites just under pure white; day / dusk / night ambient (hemi) lowered, key light up; shadow camera ±26 yd.
-  Helmet (`src/assets/helmet.json`, built by `tools/blender/export_helmet.py` from the CC0 BlendSwap helmet in art/blendswap/): real shell with
+  Helmet (`src/assets/helmet.json`, built by `tools/blender/export_helmet.py` from the CC0 BlendSwap helmet, download not kept in the repo): real shell with
   vents and ear opening, facemask cage, strap + padding + snaps (vertex-colored chin part), a side logo patch
   projected onto the shell by ray casts (the left logo is the mirror); no crown stripe on player helmets; geometry is in yards in helmet space, so the gear matrices are
   just `hg2` (no 0.33 scale). `HELM_K` 1.0.

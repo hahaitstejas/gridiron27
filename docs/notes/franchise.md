@@ -167,7 +167,7 @@ rounds}, history[], seed, offseason{step, …} }`.
   +0.02-0.05 to him by persona) and Add Incentives (`o.incent` = 15% of his ask a year, valued by his chance of earning it: ovr 72 -> 10%,
   87+ -> 60%); `t.done` carries them, `applyTerms` puts `p.noTrade` / `p.incentive` on him (re-signing, extensions; a plain deal or an
   expired one clears them). No-trade players are left out of the trade builder, Trade Finder, trade block and every CPU trade.
-  Incentives pay when he makes the Pro Bowl or an All-Pro team (`selectHonors` adds them to `team.deadNext`, news for your team).
+  Incentives pay when he makes the All-Star Game or an All-Pro team (`selectHonors` adds them to `team.deadNext`, news for your team).
   Dealbreakers (`dealbreakerOf`, deterministic, ~35% of 82+ players, 12% of the rest; from the persona: money = a signing bonus 5%+,
   security = the years he asked for, winning / loyalty = a no-trade clause): unmet, he won't sign (`roomValue` caps v at 0.97,
   `broken`; his line says so once the money is close). Shown in the Mindset panel (`.dr-db`, green once met).

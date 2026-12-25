@@ -437,7 +437,7 @@ shape_cleats(cleats)
 # see src/assets/CREDITS.md), fitted to each foot and riding the foot bone (rigid, like the helmet on the head). The
 # foot-shaped piece above only marks the skin it covers (hidden below) and is removed.
 def full_res_cleat():
-    """One cleat at full detail from the source glTF (art/sketchfab/american_football_player.zip; the game's cleat.json is the
+    """One cleat at full detail from the source glTF (download it to art/sketchfab/american_football_player.zip first, see CREDITS.md; the game's cleat.json is the
     same shape simplified to ~2k triangles, which looked jagged up close): vertices in cleat space (x across, y up, z toe,
     glTF units) and triangles, the foot at x > -2 only (the other is its mirror), welded, then reduced to ~8k triangles."""
     import zipfile, tempfile, json, struct
@@ -922,6 +922,7 @@ for _s in ('l', 'r'):
     bmw.to_mesh(wb.data); bmw.free(); wb.data.update()
 
 # Helmet: the CC0 BlendSwap helmet (shell, facemask, strap / padding / fixings), fitted to this head and riding the head bone.
+# The download is not in the repo (its pictures carry real logos): fetch it (CREDITS.md) to rebuild.
 HELMET_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'blendswap', 'American Football Helmet.zip')
 def add_helmet():
     import zipfile, tempfile

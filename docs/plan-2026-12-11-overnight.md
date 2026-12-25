@@ -408,3 +408,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: career backup plays every third drive and can win the job with three B games.
 - Dec 25, evening: full gates pass on main; itch zip built and played from the zip (CPU game to the end, keyboard + mouse stretch); removed the old contact baseline doc; README controls table matches the one keyboard layout. Phone menu scaling does not work inside a frame (itch), only on a direct page.
 - Dec 25: K switches from controller to keyboard + mouse. Checked in the browser.
+- Dec 25: touch controls for phones / tablets (stick, buttons, tap to throw, swipe = right stick), 3 min quarters for new players, phones start on Low. Fake-phone browser run; vitest + smoke. Not tried on a real phone.

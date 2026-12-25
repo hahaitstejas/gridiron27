@@ -53,6 +53,7 @@ import { ensureCoaches } from './data/extraCSV.js';
 import { getOffPlay, getDefPlay } from './data/playbook.js';
 import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
+import { TOUCH } from './input/touch.js';
 import { GameRenderer } from './render/renderer.js';
 import { momentScene } from './render/presentation.js';
 import { CLIPS } from './render/celebrations.js';
@@ -92,6 +93,7 @@ const teams = generateLeagueRosters(defaultTeams(), 2027);
 const prefs = loadPrefs();
 // Sound: Web Audio may only start after a user gesture (a key, a click, a tap; pad buttons try too).
 SFX.setVolumes(prefs);
+if (TOUCH && prefs.controls) prefs.controls = 'pad'; // the on-screen buttons carry the controller's letters
 applyControls(prefs); // keyboard + mouse or controller, with the player's own key bindings (Settings)
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => SFX.unlockAudio(), { passive: true });
 // A saved league (Phase 4) wins; without one, the optional spreadsheets in public/local/ apply.
@@ -141,6 +143,8 @@ function mergeFrames(a, b) {
 const useControls = () => { applyControls(prefs); hud.buildHelp(); };
 const input = new InputManager({ other: () => input2?.padIndex ?? -1 });
 input2 = new InputManager({ keyboard: false, other: () => input.padIndex }); // player 2 (local 2-player)
+if (input.touch) input.touch.onAim = (x, y) => { Nav.mouse = { x, y }; };
+document.body.classList.toggle('touch', TOUCH);
 // Touching a pad switches to Controller by itself. Never the other way: back to keys is picked in the pause menu or Settings.
 input.onPad = () => { if (prefs.controls === 'mouse') { prefs.controls = 'pad'; savePrefs(prefs); useControls(); } };
 input.onDisconnect = () => { if (app === 'game' && session && !session.online) { pause(); hud.ticker('Controller disconnected'); } };
@@ -327,10 +331,12 @@ function toMenu() {
   lastSim = null;
   hud.hideAll();
   hideCalls();
+  const askMusic = () => screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
+  if (!prefs.controls && TOUCH) { prefs.controls = 'pad'; savePrefs(prefs); useControls(); askMusic(); return; }
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
     screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => {
       prefs.controls = v; savePrefs(prefs); useControls();
-      screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
+      askMusic();
     } });
     return;
   }
@@ -1577,7 +1583,7 @@ function netGame(f, dt) {
 /** Keyboard + mouse: the player's quarterback while he can throw (or an RPO he can still pull), else null. */
 function mousePasser() {
   const sim = session?.sim;
-  if (!mouseMode() || app !== 'game' || sim?.state !== 'live' || session.watching || session.online?.watch) return null;
+  if (!(mouseMode() || input.touch) || app !== 'game' || sim?.state !== 'live' || session.watching || session.online?.watch) return null;
   const qb = sim.players[sim.controlled[session.online ? session.online.me : session.twoPlayer ? session.p1Team ?? 0 : session.humanTeam]];
   return qb && !sim.pendingThrow && (canPass(sim, qb) || (sim.offPlay.rpo && qb.task?.type === 'qb_handoff')) ? qb : null;
 }
@@ -1597,9 +1603,14 @@ function frameBody(now) {
   input.state.remap = remap; input2.state.remap = remap;
   const thrower = mousePasser();
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
+  if (input.touch) {
+    input.touch.passing = !!thrower;
+    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && pcOpenNow());
+  }
   input.poll(dt);
   input2.poll(dt);
-  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
+  // Touch: there is no resting pointer, so a spot only while the finger is down (or just tapped).
+  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
   const mark = aim && mouseTarget(session.sim, thrower, aim);
   renderer.aimMark.set(mark && { ...mark, far: Math.hypot(mark.x - thrower.x, mark.z - thrower.z) });
   document.body.classList.toggle('aiming', !!aim);

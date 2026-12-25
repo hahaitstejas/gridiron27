@@ -10,6 +10,7 @@ import { faceImg } from './faces.js';
 import { logoCanvas } from '../render/logo.js';
 import { teamRatings } from '../data/positions.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
+import { TOUCH } from '../input/touch.js';
 import { keymap, setKeymap, keysFor, keyName, applyControls, mouseMode, padText, KEY_ACTIONS } from '../input/keyboard.js';
 import { REMAPPABLE, BUTTONS } from '../input/actions.js';
 import { DRILLS, DRILL_IDS, MEDALS, medalFor, LESSONS, LESSON_IDS } from '../game/drills.js';
@@ -17,8 +18,8 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
-  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 3, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -330,7 +331,7 @@ export class Screens {
     // Load-in screen (UPDATE 3.1 slide 1): black, the wordmark with the league logo, PRESS ANY BUTTON.
     this.frame('t31-screen',
       brandMark(leagueLogo, 'big'),
-      el('div.t31-press', { text: 'PRESS ANY BUTTON' }),
+      el('div.t31-press', { text: TOUCH ? 'TAP TO PLAY' : 'PRESS ANY BUTTON' }),
       el('div.t31-pad#padname', { text: padName ? `Connected: ${padName}` : '' }));
     this.nav.clear();
   }
@@ -345,7 +346,7 @@ export class Screens {
     const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'WASD or arrows'], ['Sprint', 'Shift'], ['Snap', 'Space'], ['Throw', 'Point and click']]),
       card('pad', ICONS.pad, 'Controller', [['Move', 'Left stick'], ['Throw', "Receiver's button"], ['Snap', 'A']])];
     this.frame('mono-screen cc-screen', el('h1', { text: 'How are you playing?' }), el('div.cc-cards', {}, cards),
-      el('div.cc-foot', { text: globalThis.g27Phone ? 'On a phone you need a controller to play.' : 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
+      el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
     this.nav.set(cards, { columns: 2, index: pad ? 1 : 0 });
     this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); }; // Enter
   }
@@ -1135,7 +1136,7 @@ export class Screens {
     add('Instant Replay', onReplay);
     add('Settings', onSettings);
     add('Controls', onControls);
-    add(playWith === 'pad' ? 'Switch to Controller' : 'Switch to Keyboard', () => onPlayWith(playWith));
+    if (!TOUCH) add(playWith === 'pad' ? 'Switch to Controller' : 'Switch to Keyboard', () => onPlayWith(playWith));
     add('Controller Select', onController);
     add('Send Feedback', onFeedback);
     add('Restart', onRestart);

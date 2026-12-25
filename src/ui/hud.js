@@ -2,6 +2,7 @@ import { faceImg } from './faces.js';
 import { fgDistance } from '../sim/kicking.js';
 import { drillDef } from '../game/drills.js';
 import { crowdNoise } from '../game/penalties.js';
+import { TOUCH } from '../input/touch.js';
 import { keyHelp, keysFor, mouseMode, padText } from '../input/keyboard.js';
 import { logoDataURL } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
@@ -340,7 +341,10 @@ export class Hud {
   quickstart(on) {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
-    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],
+    if (on && TOUCH) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Stick, bottom left'], ['Sprint', 'SPRINT, or push past the stick'], ['Pick play / snap', 'Tap a play, then A'], ['Throw', 'Tap where he will be, or his letter'], ['Hard throw', 'Hold the touch'],
+      ['Juke / truck', 'Swipe the field'], ['Pause', 'II']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+      <small>This card hides after a few plays</small>`;
+    else if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
     else if (on) el.innerHTML = `<b>QUICK START</b><table>

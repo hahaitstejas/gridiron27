@@ -1,6 +1,7 @@
 import { ControllerState } from './actions.js';
 import { readGamepad, findPadPressingA, padInUse, rumble } from './gamepad.js';
 import { Keyboard } from './keyboard.js';
+import { TouchPad, TOUCH } from './touch.js';
 
 /**
  * Input manager for one player. Starts unassigned; the first gamepad to press A claims the slot
@@ -10,6 +11,7 @@ import { Keyboard } from './keyboard.js';
 export class InputManager {
   constructor({ keyboard = true, other = () => -1 } = {}) {
     this.keyboard = keyboard ? new Keyboard() : null;
+    this.touch = keyboard && TOUCH ? new TouchPad() : null;
     this.other = other;
     this.claiming = keyboard; // player 2 only claims a pad while 2-player setup asks for one
     this.padIndex = -1;
@@ -42,15 +44,20 @@ export class InputManager {
     const kb = this.keyboard ? this.keyboard.read() : { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0, buttons: {} };
     const gp = this.padIndex >= 0 ? readGamepad(this.padIndex) : null;
     let raw = kb;
+    if (this.touch) {
+      const t = this.touch.read(), big = (a, b) => (Math.abs(a) >= Math.abs(b) ? a : b);
+      raw = { lx: big(t.lx, kb.lx), ly: big(t.ly, kb.ly), rx: big(t.rx, kb.rx), ry: big(t.ry, kb.ry), lt: Math.max(t.lt, kb.lt), rt: Math.max(t.rt, kb.rt), buttons: { ...kb.buttons, ...t.buttons } };
+    }
     this.padA = false;
     if (gp) {
+      const kt = raw;
       raw = {
-        lx: Math.abs(gp.lx) > Math.abs(kb.lx) ? gp.lx : kb.lx,
-        ly: Math.abs(gp.ly) > Math.abs(kb.ly) ? gp.ly : kb.ly,
-        rx: Math.abs(gp.rx) > Math.abs(kb.rx) ? gp.rx : kb.rx,
-        ry: Math.abs(gp.ry) > Math.abs(kb.ry) ? gp.ry : kb.ry,
-        lt: Math.max(gp.lt, kb.lt), rt: Math.max(gp.rt, kb.rt),
-        buttons: { ...kb.buttons },
+        lx: Math.abs(gp.lx) > Math.abs(kt.lx) ? gp.lx : kt.lx,
+        ly: Math.abs(gp.ly) > Math.abs(kt.ly) ? gp.ly : kt.ly,
+        rx: Math.abs(gp.rx) > Math.abs(kt.rx) ? gp.rx : kt.rx,
+        ry: Math.abs(gp.ry) > Math.abs(kt.ry) ? gp.ry : kt.ry,
+        lt: Math.max(gp.lt, kt.lt), rt: Math.max(gp.rt, kt.rt),
+        buttons: { ...kt.buttons },
       };
       for (const [b, v] of Object.entries(gp.buttons)) if (v) raw.buttons[b] = true;
       if (this.swallowA) { if (!gp.buttons.A) this.swallowA = false; else raw.buttons.A = false; }

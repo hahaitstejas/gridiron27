@@ -39,6 +39,8 @@ The snow tile is soft drifts + grain (no dots).
   shadow pass, so a layer trick doesn't work). The full body and the jersey shell no longer cast. 3.24M -> 2.73M triangles a frame.
 - Body detail (Dec 25): the full body mesh (24.8k triangles) only when a man is taller than a quarter of the screen
   (`GameRenderer.closeUp`), else the sideline's lighter one: about 4 ms a frame on the owner's M3 Air, no visible change in play.
+- Post buffers (Dec 25): R11F_G11F_B10F (4 bytes a pixel), and no depth resolve after MSAA: 18.9 -> 17.2 ms on the owner's M3 Air at
+  full High, pinned camera; no visible change. `HalfFloatType` only without `EXT_color_buffer_float`.
 - Zeroed instances (Dec 25): gear scaled to nothing still cost its triangles (433k of 2.5M at the line). `PlayerRenderer.packed` draws
   from packed copies of the per-instance buffers (`packInstances`); bodies and face are left out (their shaders go by instance number).
 - Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.

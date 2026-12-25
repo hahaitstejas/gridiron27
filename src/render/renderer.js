@@ -409,8 +409,11 @@ export class GameRenderer {
     const r = this.renderer, w = this.container.clientWidth, h = this.container.clientHeight;
     // Only the scene is drawn with MSAA. The composer's own two buffers have none: every pass after the scene is one
     // flat rectangle, and smoothing those again cost about a third of the frame on the owner's MacBook for nothing.
-    this.msaa = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
-    const rt = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, depthBuffer: false });
+    // Colour in 4 bytes a pixel, not 8 (no alpha, and nothing here needs it), and the depth is never read back after the
+    // smoothing: together about 2 ms a frame on the owner's MacBook, no visible change. Old devices keep the 8 bytes.
+    const hdr = r.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
+    this.msaa = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { ...hdr, samples: 4, resolveDepthBuffer: false, resolveStencilBuffer: false });
+    const rt = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { ...hdr, depthBuffer: false });
     const c = new EffectComposer(r, rt);
     c.setPixelRatio(this.pixelRatio);
     c.setSize(w, h);

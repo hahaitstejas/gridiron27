@@ -98,6 +98,10 @@ fatigue scales energy costs.
 After "How are you playing?" the home menu offers a tour once (`prefs.toured`), skippable; Settings → Take the tour replays it. It is a dialog (menu gets no input), one stop
 per rail entry (`STOPS`), spotlight on `.mm2-body` (gold line, his pick), last stop on the How to Play screen. A new home-menu mode needs a stop. The music choice step goes before the tour.
 
+### Phones and short screens (Dec 25)
+A touch phone lays out 1400 px wide (`index.html`, `window.g27Phone`): large text, renderer pixel ratio 1, "needs a controller" on the first ask.
+Menus must fit ~650 px of height (the `max-height: 700px` block at the end of style.css). Tap / click passes the title; the B hint is clickable.
+
 ### Website (GitHub Pages)
 `npm run build:web` (vite mode `web`: relative base, no `public/` copied, `dist-web/`) builds the public site;
 `.github/workflows/pages.yml` runs it on every push to main and deploys to `https://<owner>.github.io/gridiron27/` (one-time:

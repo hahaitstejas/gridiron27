@@ -8,7 +8,7 @@ export const STOPS = [
   [0, 'Quick Play', 'Play one game with any two teams. How to Play is in here too, with four short lessons.'],
   [1, 'Franchise', 'Run a team for years with trades, the draft and playoffs. You can also play a career as one player.'],
   [2, 'Edit League', 'Change rosters, teams, uniforms and playbooks. Your saves are here.'],
-  [3, 'Online', 'Leaderboards, friends and cloud saves. Online play is still being tested, and you don’t need an account.'],
+  [3, 'Online', 'Quick Match, leagues, friends, leaderboards and cloud saves. Online play is still being tested, and you don’t need an account.'],
   [4, 'Settings', 'Camera, difficulty, quarter length and controls. Set graphics to Low on a Chromebook.'],
 ];
 

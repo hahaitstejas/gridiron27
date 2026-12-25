@@ -141,6 +141,9 @@ function mergeFrames(a, b) {
 const useControls = () => { applyControls(prefs); hud.buildHelp(); };
 const input = new InputManager({ other: () => input2?.padIndex ?? -1 });
 input2 = new InputManager({ keyboard: false, other: () => input.padIndex }); // player 2 (local 2-player)
+// Touching a pad switches to Controller by itself. Never the other way: back to keys is picked in the pause menu or Settings.
+input.onPad = () => { if (prefs.controls === 'mouse') { prefs.controls = 'pad'; savePrefs(prefs); useControls(); } };
+input.onDisconnect = () => { if (app === 'game' && session && !session.online) { pause(); hud.ticker('Controller disconnected'); } };
 input2.claiming = true; // a second controller joins whenever its A is pressed (Team Select shows it)
 let p2Wait = null; // start callback waiting for player 2's controller
 const hud = new Hud(document.getElementById('hud'));
@@ -827,6 +830,8 @@ function pause() {
     onDepth: session && session.humanTeam !== null && session.lock == null ? () => coachingScreen(screens, { session, team: session.humanTeam,
       energy: (id) => energyOf(session.energy, session.humanTeam, id), onDone: pause }) : null,
     onControls: () => screens.controls({ onBack: pause }),
+    playWith: prefs.controls === 'mouse' ? 'pad' : 'mouse', // fixed now: the pad press that picks the row switches by itself first
+    onPlayWith: (v) => { prefs.controls = v; savePrefs(prefs); useControls(); pause(); },
     onReplay: session?.lastReplay ? () => { screens.clear(); app = 'game'; startReplay(); } : null,
     // A close call against you is waiting for your decision: challenge it from here too.
     onChallenge: session?.state === 'review' && session.review?.phase === 'call' && session.isHuman(session.review.hurt)

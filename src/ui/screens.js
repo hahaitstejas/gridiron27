@@ -1117,7 +1117,7 @@ export class Screens {
    * Pause (the user's layout): the menu down the left, the two starting quarterbacks' game so far on the right, and
    * the scorebug left visible along the bottom. Items that don't apply right now are dimmed.
    */
-  pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onReplay, onStats, onHistory, onDepth, onSettings, onControls, onController, onRestart, onQuit, onFeedback, game = null }) {
+  pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onReplay, onStats, onHistory, onDepth, onSettings, onControls, playWith, onPlayWith, onController, onRestart, onQuit, onFeedback, game = null }) {
     const items = [];
     const add = (label, action, note = '') => {
       const it = el(`div.pz-item${action ? '' : '.disabled'}`, {}, el('span', { text: label }), note ? el('small', { text: note }) : null);
@@ -1133,6 +1133,7 @@ export class Screens {
     add('Instant Replay', onReplay);
     add('Settings', onSettings);
     add('Controls', onControls);
+    add(playWith === 'pad' ? 'Switch to Controller' : 'Switch to Keyboard', () => onPlayWith(playWith));
     add('Controller Select', onController);
     add('Send Feedback', onFeedback);
     add('Restart', onRestart);

@@ -388,7 +388,7 @@ export function scoutingScreen(ui, filter = 0, focus = 0) {
   const f = ui.f;
   const dc = ensureDraftClass(f);
   const [fname, positions] = POS_FILTERS[filter];
-  const list = dc.players.filter((p) => !positions || positions.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.sort - a.v.sort).slice(0, 80);
+  const list = dc.players.filter((p) => !positions || positions.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).slice(0, 80);
   const rows = list.map(({ p, v }, i) => {
     const r = el(`div.st-row${v.scouted ? '.mine' : ''}`, {}, el('span.st-num', { text: String(i + 1) }), el('span.st-num', { text: p.pos }), el('span.st-num.wide', { text: `${p.first} ${p.last}` }),
       el('span.st-num', { text: p.college || '' }), el('span.st-num', { text: String(p.age) }), el('span.st-num', { text: v.ovr }), el('span.st-num', { text: v.pot }));

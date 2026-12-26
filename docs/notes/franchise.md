@@ -136,6 +136,10 @@ rounds}, history[], seed, offseason{step, …} }`.
   Offseason: re-signing at the asking price within the cap (`projectedPayroll`), free agents cost their asking price,
   cut-downs also get under the cap (`cutDown(team, 53, cap)`), short rosters refill with affordable FAs (`fillRoster`).
   Old saves get money on load (`upgradeFranchise`).
+- Money (Dec 26): the cap grows 4-6% a year and new deals are priced 25% ahead of it (`level()`), so about 3-15% of the cap is
+  left after a summer; `createFranchise` clears `useMoney` first. Mixed-position lists sort by `boardValue` (K / P / LS 12 lower).
+  Past 30 `tradeValue` loses 13% a year. Next season's schedule is made at season end (`offseason.next`). Play by Link stays
+  greyed out until `PLAY_BY_LINK` in online/config.js is true (after linkgames.sql is run).
 - Trade values (calibrated on real veteran trades in pick terms, a 1st = 10): `tradeValue` = 11·e^(0.15·(ovr−90)) × position
   (POS_PAY clamped 0.45..1.5, K / P / FB 0.12) × age (QBs count 4 years younger, K / P 6); a young ~89 WR ≈ a 1st + 3rd, an elite
   28-year-old ≈ a 1st + 2nd + more, a good starting edge ≈ a 2nd, specialists ≈ late picks. `evaluateDeal` discounts players

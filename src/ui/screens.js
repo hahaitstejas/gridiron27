@@ -5,6 +5,7 @@ import { playerOfGame } from '../game/potg.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
 import { el } from './nav.js';
 import { notice } from './dialog.js';
+import { PLAY_BY_LINK } from '../online/config.js';
 import { setVolumes } from '../audio/audio.js';
 import { faceImg } from './faces.js';
 import { logoCanvas } from '../render/logo.js';
@@ -411,7 +412,7 @@ export class Screens {
       { label: 'Online', icon: 'globe', crumbs: ['Quick Match', 'Friends', 'Leagues', 'Cloud Saves'],
         blurb: info.user ? `Signed in as ${info.user}. Play friends, run an online league, and keep your saves on any computer.`
           : 'Play friends and keep your saves and franchises on any computer. An account is optional.',
-        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Play by Link', 'ball', onLink, true], ['Quick Match', 'ball', onQuickMatch, true], ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends, true]] : []), ['Leagues', 'trophy', onLeagues, true], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
+        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Play by Link', 'ball', PLAY_BY_LINK ? onLink : () => notice("Play by Link isn't switched on yet.", { title: 'Play by Link' }), PLAY_BY_LINK || 'Not available yet'], ['Quick Match', 'ball', onQuickMatch, true], ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends, true]] : []), ['Leagues', 'trophy', onLeagues, true], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },
@@ -431,7 +432,8 @@ export class Screens {
       rail.forEach((it, j) => it.classList.toggle('on', j === i));
       cards = m.cards.filter((c) => c[2]).map(([label, icon, act, testing]) => {
         const c = el('div.mm2-card', {}, el('div.mm2-art', { html: ICONS[icon] || '' }), el('div.mm2-lbl', { text: label }),
-          testing && el('div.testing-tag', { text: 'Still in testing' }));
+          testing && el('div.testing-tag', { text: testing === true ? 'Still in testing' : testing }));
+        if (typeof testing === 'string') c.style.opacity = 0.45; // off: looks it
         c.activate = act;
         return c;
       });

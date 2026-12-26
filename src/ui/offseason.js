@@ -12,6 +12,7 @@ import { applyTag, tagSalary } from '../franchise/honors.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { POSITIONS, OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
 import { POS_TABS } from './sortable.js';
+import { leaders } from '../franchise/season.js';
 import { startNextSeason } from '../franchise/franchise.js';
 import { followCareer } from '../franchise/career.js';
 import { progressPlayers, expiring, resign, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS, makePick, simToUserPick, finishDraft, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs } from '../franchise/offseason.js';
@@ -49,8 +50,22 @@ const row = (cells, cls = '') => el(`div.st-row${cls}`, {}, cells);
 function summary(ctx, ui, f) {
   const h = f.history[f.history.length - 1];
   const past = f.history.slice().reverse().map((x) => row([el('span.st-team', { text: String(x.year) }), el('span.st-name', { text: `Champion: ${x.championName}` }), el('span.st-num', { text: x.record })]));
+  const head = (text) => el('div.dc-head', { text });
+  const line = (tag, name, note) => row([el('span.st-team', { text: tag }), el('span.st-name', { text: name }), el('span.st-num', { text: note })]);
+  const awards = (f.awards?.[h.year] || []).map((a) => el('div.fr-score', { text: `${a.award}: ${a.pos} ${a.name}, ${a.team} (${a.line})` }));
+  const honors = f.honors?.[h.year];
+  const nods = honors ? [...[['All-Pro', honors.allPro], ['All-Pro 2nd', honors.allPro2], ['All-Star', honors.allStar.flatMap((c) => c.players)]]
+    .flatMap(([tag, list]) => list.filter((x) => x.ti === f.userTeam).map((x) => [x.rid, line(tag, `${x.pos} ${x.name}`, `${x.ovr} OVR`)])).reduce((m, [id, r]) => (m.has(id) ? m : m.set(id, r)), new Map()).values()] : [];
+  const mine = { stats: Object.fromEntries(Object.entries(f.stats || {}).filter(([, s]) => s.teamIdx === f.userTeam)) };
+  const best = [['passYds', 'pass yds'], ['rushYds', 'rush yds'], ['recYds', 'rec yds'], ['tackles', 'tackles'], ['sacks', 'sacks'], ['defInt', 'picks']]
+    .flatMap(([k, label]) => leaders(mine, k, 1).map((x) => el('div.fr-score', { text: `${x.pos} ${x.name}: ${x.value.toLocaleString('en-US')} ${label}` })));
+  const opener = f.offseason.next?.flatMap((w) => w).find((g) => g.home === f.userTeam || g.away === f.userTeam);
+  const foe = opener && ctx.teams[opener.home === f.userTeam ? opener.away : opener.home];
   frame(ctx, `${h.year} Season Complete`, `${h.championName} won the ${LEAGUE.championship} · you went ${h.record}${h.madePlayoffs ? ' and made the playoffs' : ''}`,
-    el('div.st-table', {}, past),
+    el('div.fr-sched', {},
+      el('div.st-table', {}, ...(awards.length ? [head('League awards'), ...awards] : []), head('Your honors'), ...(nods.length ? nods : [el('div.st-empty', { text: 'Nobody on your team made an honors list.' })]), head('Seasons'), ...past),
+      el('div.fr-week', {}, ...(best.length ? [head('Your leaders'), ...best] : []),
+        ...(foe ? [head(`Next: ${f.year + 1} opener`), el('div.fr-score', { text: `${opener.home === f.userTeam ? 'Home against' : 'Away at'} the ${foe.city} ${foe.name}` })] : []))),
     [button('Start the offseason', () => { progressPlayers(f, ctx.teams); save(ctx); offseasonScreen(ctx, ui); }), button('Main Menu', ctx.onExit, '.secondary')],
     'Players age a year, then contracts, free agency, the draft and cut-downs.');
 }
@@ -91,8 +106,12 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
   for (const p of list) if (talksWith(f, p).walked) keep[p.id] = false;
   const keepIds = () => new Set(list.filter((p) => keep[p.id]).map((p) => p.id));
   const proj = projectedPayroll(team, keepIds(), terms);
-  const finish = () => {
+  // Positions nobody will be left at (retirements and expired deals can empty one in a single summer).
+  const empty = () => rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])).filter(([pos, have]) => !have && pos !== 'FB').map(([pos]) => pos);
+  const finish = async () => {
     if (projectedPayroll(team, keepIds(), terms) > f.cap) { notice(`That's over the ${money(f.cap)} salary cap: let someone go.`); return; }
+    const gone = empty();
+    if (gone.length && !await confirmBox(`You'll have nobody at ${gone.map((pos) => (pos === 'QB' ? 'QUARTERBACK' : pos)).join(', ')}. You can still sign or draft one. Go on?`, { title: 'Empty position', danger: true })) { resignStep(ctx, ui, f, focus); return; }
     ctx.screens.extraButtons = null;
     for (const p of list) if (keep[p.id]) resign(team, p.id, terms(p));
     delete f.offseason.keep; delete f.offseason.talks;
@@ -111,7 +130,7 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
         act: () => (isAdvanced(f) ? roomPanel(ctx, ui, f, p, keep, i) : talksPanel(ctx, ui, f, p, keep, i)) };
     }),
     count: note ? `${note} · ${head}` : head,
-    chips: [(() => { const sh = rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])); return sh.length ? `NEEDS ${sh.map(([pos, h, n]) => `${pos} ${h}/${n}`).join(' · ')}` : 'ROSTER SHAPE OK'; })()],
+    chips: [...(empty().length ? [`<b style="color:#ff6b5e">WARNING: NO ${empty().join(', NO ')}</b>`] : []), (() => { const sh = rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])); return sh.length ? `NEEDS ${sh.map(([pos, h, n]) => `${pos} ${h}/${n}`).join(' · ')}` : 'ROSTER SHAPE OK'; })()],
     bar: '<span><b class="btn A">A</b> NEGOTIATE</span><span><b class="btn Y">Y</b> FRANCHISE TAG</span><span><b class="btn X">X</b> DONE: FREE AGENCY</span><span><b class="btn B">B</b> MAIN MENU</span>',
     empty: 'No expiring contracts. X goes on to free agency.', focus, onBack: ctx.onExit,
     extra: async (fr) => {
@@ -237,7 +256,7 @@ function draft(ctx, ui, f, focus = 0, filter = 0) {
   if (mine) {
     // You see scouting estimates: a range for overall and no potential until you spend a scouting point (X).
     const want = POS_TABS[filter][1];
-    const board = d.cls.filter((p) => !want || want.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.sort - a.v.sort).slice(0, 40);
+    const board = d.cls.filter((p) => !want || want.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).slice(0, 40);
     const need = needs(teams[f.userTeam]);
     rows = board.map(({ p, v }, i) => {
       const grade = letterOf(v.sort);

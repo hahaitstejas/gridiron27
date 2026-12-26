@@ -2,6 +2,7 @@
 // each friend runs a team. The owner creates it from their current league, invites friends and advances the week; games
 // between two friends are played online (the usual lockstep game, ui/onlineGame.js, with the league's teams, injuries and
 // weather), every other game is simmed when the owner advances. The league logic itself is franchise/onlineLeague.js.
+import { boardValue } from '../data/positions.js';
 import { el } from './nav.js';
 import { ICONS } from './screens.js';
 import { notice, confirmBox, ask, choose } from './dialog.js';
@@ -260,7 +261,7 @@ export class OnlineLeagueUI {
       const yours = dr.picks.filter((p) => p.team === myTeam && p.player).map((p) => `${p.player.pos} ${p.player.name}`);
       rows.push(line(`Your picks: ${yours.join(', ') || 'none yet'}`, short.length ? `NEEDS ${short.join(' ')}` : ''));
       // shortcut: scouting ranges only, no scouting points online; add a shared scout list if friends ask.
-      const board = dr.cls.map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.sort - a.v.sort).slice(0, 60);
+      const board = dr.cls.map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).slice(0, 60);
       rows.push(...board.map(({ p, v }) => line(`${p.pos}  ${p.first} ${p.last}  ·  age ${p.age}`, `OVR ${v.ovr}`, mine ? async () => {
         if (await confirmBox(`Draft ${p.pos} ${p.first} ${p.last}?`, { yes: 'Draft Him' })) save((m) => { m.picks[dr.at] = p.id; }); else this.draft();
       } : null)));
@@ -369,7 +370,7 @@ export class OnlineLeagueUI {
     const roster = [...team.roster].sort((a, b) => a.ovr - b.ovr), money = (v) => `$${v.toFixed(1)}M`;
     const go = (text, right, fn) => { const r = el('div.ol-row', {}, el('span', { text }), el('b', { text: right })); r.activate = fn; return r; };
     const rows = [
-      go('Sign a free agent', `cap room ${money(Math.max(0, (f.cap || 0) - payroll(team)))}`, () => pick('Free agents', [...(f.freeAgents || [])].sort((a, b) => b.ovr - a.ovr).slice(0, 80), (p) => money(inSeasonAsk(p)), (p) => {
+      go('Sign a free agent', `cap room ${money(Math.max(0, (f.cap || 0) - payroll(team)))}`, () => pick('Free agents', [...(f.freeAgents || [])].sort((a, b) => boardValue(b) - boardValue(a)).slice(0, 80), (p) => money(inSeasonAsk(p)), (p) => {
         if (team.roster.filter((q) => !q.injury?.ir && !q.practiceSquad).length < 53) { make({ do: 'sign', id: p.id }); return; }
         pick(`Release who for ${p.last}?`, roster.slice(0, 40), (q) => money(q.salary || 0), (q) => make({ do: 'sign', id: p.id, drop: q.id }));
       })),

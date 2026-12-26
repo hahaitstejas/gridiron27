@@ -445,3 +445,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: after the whistle men get up sooner (pile gone by ~2.5 s), walkers keep off the whole length of a man on the turf, injury news sits by the scorebug.
 - Dec 26, snow: yard lines and numbers show through, footprints no longer make dark dots, snow on jerseys much fainter.
 - Dec 26, sunset: field and players brighter (more fill and key light, lighter stand shadow, less edge darkening).
+- Dec 26: franchise fixes: new franchise no longer inherits old prices; cap grows 4-6%; K/P/LS lower on boards; old stars cost more in trades; empty-position warning; fuller Season Complete; 720p hub and draft fit; less injury news; Play by Link greyed out.

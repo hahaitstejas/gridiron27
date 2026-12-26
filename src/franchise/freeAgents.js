@@ -5,7 +5,7 @@ import { keepScore } from './offseason.js';
 import { RNG } from '../core/rng.js';
 import { generatePlayer } from '../data/generator.js';
 import { addPlayer, releasePlayer } from '../data/rosterOps.js';
-import { overall, OVERALL_WEIGHTS } from '../data/positions.js';
+import { overall, OVERALL_WEIGHTS, boardValue } from '../data/positions.js';
 import { marketValue, fits, MIN_SALARY, chargeRelease, deadSplit } from './contracts.js';
 import { activeCount } from './health.js';
 import { managed, protectedCareer, friendRuns } from './manager.js';
@@ -89,7 +89,7 @@ export function tamePool(f, teams) {
   return n;
 }
 
-const sortPool = (pool) => pool.sort((a, b) => b.ovr - a.ovr);
+const sortPool = (pool) => pool.sort((a, b) => boardValue(b) - boardValue(a));
 
 /** In-season asking price: a one-year deal, cheaper than the summer market (he wants a job now). */
 export function inSeasonAsk(p) { return Math.max(MIN_SALARY, Math.round(marketValue(p) * 0.6 * 20) / 20); }

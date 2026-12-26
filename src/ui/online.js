@@ -15,6 +15,7 @@ import { playbookPack, packCount, applyPlaybookPack, teamLookPack, applyTeamLook
 import { draftClassesScreen, saveDraftClass } from './draftClasses.js';
 import { badDraftPack, packSummary } from '../franchise/draftPacks.js';
 import { onUserChange } from '../online/backend.js';
+import { PLAY_BY_LINK } from '../online/config.js';
 import { SCENARIOS } from '../game/scenarios.js';
 import { GAME_VERSION } from '../online/bugReports.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
@@ -121,7 +122,8 @@ export class OnlineUI {
 
   tile(label, sub, icon, fn, testing = false) {
     const t = el('div.rx-tile', {}, el('div.rx-title', { text: label }), el('div.rx-sub', { text: sub }), el('div.rx-ico', { html: ICONS[icon] || '' }),
-      testing && el('div.testing-tag', { text: 'Still in testing' }));
+      testing && el('div.testing-tag', { text: testing === true ? 'Still in testing' : testing }));
+    if (typeof testing === 'string') t.style.opacity = 0.45; // off: looks it
     t.activate = fn;
     return t;
   }
@@ -143,7 +145,8 @@ export class OnlineUI {
       COMMUNITY && this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
-      this.tile('Play by Link', 'Send a friend a link. When they open it, you play. No account needed.', 'ball', () => this.ctx.onLink(), true),
+      PLAY_BY_LINK ? this.tile('Play by Link', 'Send a friend a link. When they open it, you play. No account needed.', 'ball', () => this.ctx.onLink(), true)
+        : this.tile('Play by Link', 'Not switched on yet.', 'ball', () => notice("Play by Link isn't switched on yet.", { title: 'Play by Link' }), 'Not available yet'),
       this.tile('Quick Match', u ? 'Play a random person' : 'Sign in to play a random person', 'ball', () => this.quickMatch(), true),
       this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends())), true),
       this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.())), true),

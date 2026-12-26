@@ -10,7 +10,7 @@ import { retireCareers } from './legacy.js';
 import { poolForOffseason } from './freeAgents.js';
 import { RNG } from '../core/rng.js';
 import { generatePlayer } from '../data/generator.js';
-import { OVERALL_WEIGHTS, ROSTER_COUNTS, overall } from '../data/positions.js';
+import { OVERALL_WEIGHTS, ROSTER_COUNTS, overall, boardValue } from '../data/positions.js';
 import { addPlayer, releasePlayer } from '../data/rosterOps.js';
 import { standings, rank } from './season.js';
 import { setupScouting, addNews } from './extras.js';
@@ -137,7 +137,7 @@ export function finishResigning(f, teams) {
       pool.push(p);
     }
   }
-  f.offseason.pool = pool.sort((a, b) => b.ovr - a.ovr);
+  f.offseason.pool = pool.sort((a, b) => boardValue(b) - boardValue(a));
   f.offseason.fa = { hour: 0, feed: [] }; // the free-agency clock starts
   f.offseason.step = 'freeagency';
 }
@@ -253,8 +253,7 @@ function draftValue(team, p) {
   const n = needs(team)[p.pos] || 0;
   const best = Math.max(50, ...team.roster.filter((q) => q.pos === p.pos).map((q) => q.ovr - Math.max(0, (q.age ?? 26) - 30) * 2));
   const gain = Math.max(-6, Math.min(6, (p.ovr + p.pot * 6 - best) * 0.3)) * (p.pos === 'QB' ? 2 : 1);
-  // Specialists rate high but change few games: without this a kicker went first overall.
-  return p.ovr + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) + gain - (['K', 'P', 'LS'].includes(p.pos) ? 12 : 0);
+  return boardValue(p) + p.pot * 6 + Math.max(-4, Math.min(8, n * 4)) + gain;
 }
 
 /** Make the current pick (the human passes an id; CPU picks best value). Returns the pick or null. */

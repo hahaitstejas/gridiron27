@@ -49,8 +49,8 @@ describe('money grows with the cap', () => {
     useMoney({});
     const [ask, rookie] = [marketValue(p), rookieSalary(1)];
     useMoney({ moneyLevel: 2 });
-    expect(marketValue(p)).toBeCloseTo(ask * 2.2, 0);
-    expect(rookieSalary(1)).toBeCloseTo(rookie * 2.2, 0);
+    expect(marketValue(p)).toBeCloseTo(ask * 2.5, 0);
+    expect(rookieSalary(1)).toBeCloseTo(rookie * 2.5, 0);
     useMoney(null);
   });
 });

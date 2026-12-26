@@ -447,3 +447,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26, sunset: field and players brighter (more fill and key light, lighter stand shadow, less edge darkening).
 - Dec 26: franchise fixes: new franchise no longer inherits old prices; cap grows 4-6%; K/P/LS lower on boards; old stars cost more in trades; empty-position warning; fuller Season Complete; 720p hub and draft fit; less injury news; Play by Link greyed out.
 - Dec 26, freezes: all shaders are now built as a game starts (renderer.warmShaders), not the first time a thing shows in a cutscene. Speed on a Mac not measured.
+- Dec 26: officials are built slimmer (smaller arms), so they read less like players.

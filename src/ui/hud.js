@@ -192,7 +192,7 @@ export class Hud {
       <div id="injurybox" class="hidden"></div>
       <div id="drillbar" class="hidden"></div>
       <div id="noise" class="hidden"></div><div id="milestone" class="hidden"></div>
-      <div id="replay" class="hidden"><div class="rp-badge">REPLAY</div><div class="rp-bar"><div class="rp-fill"></div></div><div class="rp-help"></div></div>
+      <div id="replay" class="hidden"><div class="rp-badge">REPLAY</div><div class="rp-bar"><div class="rp-fill"></div></div><div class="rp-help"></div><button class="rp-clip">Make Clip</button></div>
       <div id="celwheel" class="hidden"></div>
       <div id="moveprompt" class="hidden"><div class="mp-row"><b class="mp-btn"></b><span class="mp-word"></span></div><div class="mp-bar"><i></i></div></div>
       <div id="catchmeter" class="hidden"><div class="cm-bar"><i class="cm-y"></i><i class="cm-g"></i><i class="cm-r"></i><div class="cm-needle"></div></div></div>
@@ -615,8 +615,11 @@ export class Hud {
     const el = this.$('replay');
     if (!r) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
+    const clip = el.querySelector('.rp-clip');
+    clip.classList.toggle('hidden', !r.canClip);
+    clip.textContent = r.clipping ? 'Recording…' : 'Make Clip';
     el.querySelector('.rp-fill').style.width = `${(100 * r.t) / Math.max(0.01, r.duration)}%`;
-    const help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit`;
+    const help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit ${r.canClip ? padText('&nbsp; <b class="btn">View</b> Make clip') : ''}`;
     const h = el.querySelector('.rp-help');
     if (h.dataset.v !== help) { h.dataset.v = help; h.innerHTML = help; }
   }

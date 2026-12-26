@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button, except TRUCK: a flick of the right stick.
-const NAMES = { RT: 'SPRINT', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
 export const REC_COLORS = ['#e0403a', '#3a7be0', '#2f9e44', '#d9a400', '#9b59d0'];
 const SLOP = 30; // px a finger may wander and still be a tap
@@ -28,6 +28,7 @@ export class TouchPad {
     this.drag = false; // main.js: Settings → Throwing = drag to aim
     this.stillUntil = 0; // a throw by button: the stick under the other thumb must not push the ball off its man
     this.carry = null; // 'run' | 'qb' while the human has the ball and isn't looking to throw
+    this.near = false; // main.js: the ball carrier is within a dive of my defender
     this.diveUntil = 0; // DIVE is X held (a tap of X gives himself up), so a press holds it for a moment
     const root = this.root = document.createElement('div');
     root.id = 'touch';
@@ -60,7 +61,9 @@ export class TouchPad {
   }
 
   /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */
-  set(show, calls, carry = null) {
+  set(show, calls, carry = null, defend = null) {
+    this.root.classList.toggle('def', defend === 'def');
+    this.root.classList.toggle('rush', defend === 'rush');
     if (!show && !this.root.classList.contains('hidden')) this.clear();
     this.root.classList.toggle('hidden', !show);
     this.root.classList.toggle('calls', !!calls);
@@ -123,7 +126,7 @@ export class TouchPad {
     if (e.pointerType !== 'touch') return;
     const t = e.target;
     // A letter in a hint or over a receiver's head, or a row of a panel with one letter, presses that button.
-    let hint = t.closest?.('b.btn, #icons .icon, .au-row, .pb-opt, .ib-opt, .tap-opt');
+    let hint = t.closest?.('b.btn, #icons .icon, .tap-opt, .au-row, .au-foot, .pb-opt, .ib-opt');
     // A receiver's number is a button only while you can throw (or set a hot route): before the snap it must not call anything.
     if (hint?.matches('.icon.num') && !this.passing && !document.querySelector('#audible:not(.hidden)')) hint = null;
     if (hint && !hint.closest('.nav-item, .pc2-row, .pc2-card')) {
@@ -135,7 +138,10 @@ export class TouchPad {
       return;
     }
     if (t.closest?.('#touch .t-kind')) { this.kind(!this.bullet); e.preventDefault(); return; }
-    const b = t.closest?.('#touch .t-btn')?.dataset.b;
+    let b = t.closest?.('#touch .t-btn')?.dataset.b;
+    // Defense: TACKLE breaks down from range and dives from close (a controller's A and X); RUSH throws off the blocker.
+    if (b === 'tackle') b = this.near ? 'X' : 'A';
+    else if (b === 'rush') b = 'A';
     let p = null;
     // A second tap of the same number would be a controller's pump fake: a hurried double tap must still throw.
     if (b && b === this.lastRec && performance.now() < this.stillUntil && t.closest('#touch .t-rec')) return void e.preventDefault();

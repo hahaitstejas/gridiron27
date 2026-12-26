@@ -279,7 +279,11 @@ function handlePassing(sim, qb, inp) {
   if (!st.btn) return;
   const held = sim.t - st.t0;
   if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet'); st.btn = null; }
-  else if (!inp.down[st.btn]) { st.tap = st.btn; st.tapT = sim.t; st.btn = null; }
+  else if (!inp.down[st.btn]) {
+    if (sim.cfg.noPump) throwTo(sim, qb, inp, st.btn, 'lob'); // touch has no double-tap fake: throw on the lift
+    else { st.tap = st.btn; st.tapT = sim.t; }
+    st.btn = null;
+  }
 }
 
 function throwTo(sim, qb, inp, btn, kind) {

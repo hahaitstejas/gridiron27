@@ -458,3 +458,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 04:45 CT: the touchdown card shows the scorer as a 3D cut-out (renderer.headshot) when there is no real photo.
 - Dec 26 05:05 CT: franchise has owner goals and job security. Tried three changes to raise CPU sacks (rusher shed rate, throwaway threshold, pocket push); none moved them, all reverted.
 - Dec 26 05:05 CT: no motion blur while the camera flies back between plays (it smeared the whole screen).
+- Dec 26 06:00 CT: phone testers, part 1. Early snap taps are kept and the first snaps say how. No double-tap wait on phone throws. TACKLE and RUSH buttons. No controller words on touch screens.

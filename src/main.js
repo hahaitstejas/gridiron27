@@ -895,7 +895,7 @@ function startDaily(date = dayKey()) {
 function dailyLabel() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem('g27.daily')); } catch { /* no storage */ }
-  if (d?.date === dayKey()) return 'Daily · done ✓';
+  if (d?.date === dayKey()) return 'Daily · played ✓';
   const alive = d && Date.parse(dayKey()) - Date.parse(d.date) === 864e5;
   return alive ? `Daily · ${d.streak || 1} days` : 'Daily';
 }
@@ -909,7 +909,7 @@ function showDailyResult() {
   try { localStorage.setItem('g27.daily', JSON.stringify(d)); } catch { /* no storage */ }
   leaveGame();
   const text = `Gridiron 27 daily ${date}\n${sc.desc}\n${verdict.success ? 'Won' : 'Lost'} ${us}-${them}. Score ${pts}, best ${d.best}, try ${d.tries}.\n${SITE}?daily`;
-  screens.scenarioResult(sc, { ...verdict, text: `${verdict.text} Score ${pts} · best today ${d.best} · try ${d.tries} · ${d.streak} day streak` },
+  screens.scenarioResult(sc, { ...verdict, text: `${verdict.text} Score ${pts} · best today ${d.best} · try ${d.tries} · days played in a row: ${d.streak}` },
     { onRetry: () => startDaily(date), onDone: toMenu, doneLabel: 'Menu', onShare: (btn) => shareText(text, btn) });
 }
 
@@ -1153,7 +1153,7 @@ function pauseInfo(s) {
     return { id: p.id, skin: p.skin, skinColor: p.skinColor, first: p.first, last: p.last, number: p.number, face: p.face, comp, yds: Math.round(st.passYds || 0), td: st.passTD || 0, int: st.int || 0,
       att: st.passAtt || 0, cmp: st.passCmp || 0, rating: passerRating({ passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, ...st }).toFixed(1) };
   });
-  const mode = s.franchiseGame ? 'Franchise' : s.tournamentGame ? 'Tournament' : s.scenario ? 'Scenario' : s.drill ? 'Skills Drill' : 'Play Now';
+  const mode = s.franchiseGame ? 'Franchise' : s.tournamentGame ? 'Tournament' : s.scenario ? (s.scenario.id.startsWith('daily-') ? 'Daily' : 'Scenario') : s.drill ? 'Skills Drill' : 'Play Now';
   return { home, away, score: m.score, quarter: ord(m.quarter), clock: clockText(m.clock), down, practice: !!s.practice, accent: mine.colors.primary, qbs, mode };
 }
 

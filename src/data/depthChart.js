@@ -40,7 +40,7 @@ export function buildDepthChart(roster) {
     list.sort((a, b) => b.score - a.score);
     return list.map((x) => x.p.id);
   };
-  for (const slot of Object.keys(DEPTH_SLOTS)) depth[slot] = byPos(DEPTH_SLOTS[slot]).slice(0, SLOT_DEPTH[slot] ?? 4);
+  for (const slot of Object.keys(DEPTH_SLOTS)) depth[slot] = byPos(DEPTH_SLOTS[slot]);
   // Pairs: make the 2nd best tackle/guard/end/olb the "right" starter.
   const pair = (l, r, pos) => {
     const list = byPos(DEPTH_SLOTS[l]).filter((id) => roster.find((p) => p.id === id).pos === pos);
@@ -53,6 +53,8 @@ export function buildDepthChart(roster) {
   pair('LG', 'RG', 'G');
   pair('LE', 'RE', 'DE');
   pair('LOLB', 'ROLB', 'OLB');
+  distinctStarters(depth, roster);
+  for (const slot in depth) depth[slot] = depth[slot].slice(0, SLOT_DEPTH[slot] ?? 4);
   if (!roster.some((p) => p.pos === 'FB')) depth.FB = fbFallback({ roster, depth });
   // KR/PR: the fastest backups, like real depth charts (the owner, Dec 25: no starting back or star receiver returning kicks).
   const starters = new Set([depth.HB[0], depth.WR[0], depth.WR[1], depth.CB[0], depth.CB[1]]);
@@ -69,6 +71,28 @@ export function buildDepthChart(roster) {
   }
   if (depth.RLE.length > 1) depth.RRE = [depth.RLE[1], depth.RLE[0], ...depth.RLE.slice(2)];
   return depth;
+}
+
+// One man, one starting spot: LG/C, FS/SS and LOLB/MLB draw on the same men, so without this he started twice and the
+// real center or safety sat. A man at his own position keeps it; the other slot takes its next one.
+const UNITS = [['QB', 'HB', 'WR', 'TE', 'LT', 'LG', 'C', 'RG', 'RT'], ['LE', 'RE', 'DT', 'LOLB', 'MLB', 'ROLB', 'CB', 'FS', 'SS']];
+const STARTERS = { WR: 3, DT: 2, CB: 3 };
+function distinctStarters(depth, roster) {
+  const pos = new Map(roster.map((p) => [p.id, p.pos]));
+  for (const unit of UNITS) {
+    const taken = new Set();
+    for (const own of [true, false]) for (const slot of unit) {
+      const list = depth[slot];
+      for (let i = 0; i < (STARTERS[slot] ?? 1) && i < list.length; i++) {
+        if (own) { if (pos.get(list[i]) === DEPTH_SLOTS[slot][0]) taken.add(list[i]); continue; }
+        if (pos.get(list[i]) === DEPTH_SLOTS[slot][0]) continue;
+        const j = list.findIndex((id, k) => k >= i && !taken.has(id));
+        if (j < 0) continue;
+        list.splice(i, 0, ...list.splice(j, 1));
+        taken.add(list[i]);
+      }
+    }
+  }
 }
 
 /**

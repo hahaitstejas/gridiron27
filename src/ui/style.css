@@ -81,7 +81,6 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #scorebug { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: stretch; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.55); font-weight: 800; }
 
 /* Banners / flags / ticker */
-#banner.score .big { color: var(--gold); }
 #banner.turnover .big { color: #ff5a4f; }
 #banner.miss .big { color: #aab3c5; }
 #banner.final .big { color: var(--gold); }

@@ -484,3 +484,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 11:45 CT: phone easy play cards readable; Flip / Pressure buttons cut.
 - Dec 26 12:00 CT: phone stick and SPRINT leave the screen at the whistle.
 - 2026-12-26: missed tackle: the beaten man grabs, slides off and drops to a knee.
+- 2026-12-26: sacks: the pocket collapses faster (1.6 -> 2.0 sacks a team a game).

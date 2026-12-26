@@ -39,7 +39,7 @@ export function goalProgress(f, teams) {
 
 /** Season over: the owner counts the goals and moves the meter. */
 export function judgeSeason(f, teams, champion) {
-  if (f.career || f.mode === 'season') return;
+  if (f.career || f.mode === 'season' || f.online || !teams[f.userTeam]) return; // an online league has no one owner to please
   const met = goalProgress(f, teams).filter((g) => g.done).length, o = f.owner;
   o.security = Math.max(0, Math.min(100, o.security + [-30, -10, 8, 18][met] + (champion === f.userTeam ? 30 : 0)));
   addNews(f, `The owner: ${met} of 3 goals met.${o.security <= HOT_SEAT ? ' Your job is on the line next season.' : ''}`, 'league');

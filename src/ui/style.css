@@ -2576,24 +2576,16 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 /* Touch controls (input/touch.js). Sizes are layout px: a phone lays out 1400 wide, so 96 px is about 58 on the glass. */
 body.touch { touch-action: manipulation; -webkit-touch-callout: none; }
 body.touch #game, #touch { touch-action: none; }
-body.touch #hud b.btn, body.touch #icons .icon { pointer-events: auto; }
+body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .pb-opt, body.touch .ib-opt { pointer-events: auto; }
 #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
 #touch > div { position: absolute; pointer-events: auto; }
 .t-stick { left: 50px; bottom: 70px; width: 210px; height: 210px; border-radius: 50%; background: rgba(0,0,0,0.28); border: 3px solid rgba(255,255,255,0.35); }
 .t-stick i { position: absolute; left: 57px; top: 57px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,0.45); }
-.t-btn { width: 96px; height: 96px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 28px/1 var(--fd); background: rgba(0,0,0,0.4); border: 3px solid rgba(255,255,255,0.45); }
-.t-btn small { font-size: 14px; }
+.t-btn { display: flex; align-items: center; justify-content: center; border-radius: 50%; font: 800 28px/1 var(--fd); background: rgba(0,0,0,0.4); border: 3px solid rgba(255,255,255,0.45); }
 .t-btn.on { background: rgba(255,255,255,0.5); }
-.t-A { right: 125px; bottom: 30px; border-color: #3fbf3f !important; } .t-B { right: 25px; bottom: 120px; border-color: #e0403a !important; }
-.t-X { right: 225px; bottom: 120px; border-color: #3a7be0 !important; } .t-Y { right: 125px; bottom: 210px; border-color: #e8c32c !important; }
-.t-LT, .t-LB, .t-RB, .t-RT, .t-LS, .t-RS { height: 66px !important; border-radius: 12px !important; font-size: 22px !important; }
-.t-RT { right: 25px; bottom: 325px; width: 130px !important; } .t-RB { right: 165px; bottom: 325px; }
-.t-LB { left: 50px; bottom: 300px; } .t-LT { left: 160px; bottom: 300px; }
-.t-LS { left: 50px; bottom: 376px; } .t-RS { left: 160px; bottom: 376px; }
-.t-Menu, .t-View { top: 14px; width: 66px !important; height: 66px !important; font-size: 22px !important; }
-.t-Menu { right: 18px; } .t-View { right: 96px; }
-#touch.calls > :not(.t-Menu, .t-View, .t-B, .t-rotate) { display: none; }
-#touch.calls > .t-B { top: 90px; right: 18px; bottom: auto; width: 66px; height: 66px; }
+.t-RT { right: 60px; bottom: 90px; width: 150px; height: 150px; }
+.t-Menu { right: 18px; top: 14px; width: 66px; height: 66px; font-size: 22px !important; }
+#touch.calls > :not(.t-Menu, .t-rotate) { display: none; }
 #touch > .t-rotate { display: none; inset: 0; align-items: center; justify-content: center; background: #05070d; font: 800 72px var(--fd); }
 @media (orientation: portrait) { #touch > .t-rotate { display: flex; } }
 body.touch #quickstart { left: 290px; right: auto; top: 8px; transform: scale(0.74); transform-origin: top left; } /* clear of pause and SPRINT */

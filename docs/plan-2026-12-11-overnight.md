@@ -415,3 +415,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: Quick Match on the real server: internet cuts recover, rematch after a cut fixed. Website phone note now says best on a computer, phone play still in testing.
 - Dec 25: tab icon (site and game) is 27 in the logo's lettering (Graduate) on its navy.
 - Dec 25: Santa hat sits on top of each team logo (hud.js passes the logo's top as --lt; circle to triangle checked at two sizes).
+- Dec 26: phone controls are stick, SPRINT and pause only (owner's ask): tap to throw like the mouse, tap to snap, tap a man to switch / the runner to tackle. Fake-phone browser run. Not tried on a real phone.

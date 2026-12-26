@@ -1,13 +1,15 @@
-// Touch controls for phones and tablets (Dec 25): a stick bottom left, controller buttons bottom right, a swipe on the field
-// is the right stick, and while the QB can throw a touch on the field is the mouse throw (tap = lob, hold = bullet).
+// Touch controls for phones and tablets: a stick and SPRINT, and the field itself (Dec 26, the owner: throw like the mouse,
+// no controller buttons). While the QB can throw, a touch is the mouse throw (tap = lob, hold = bullet); otherwise a tap is A
+// (snap, kick meter, stiff arm; on defense main.js sends the spot too, sim/human.js) and a swipe is the right stick.
 // It reads like one more controller (input.js merges it in).
 import { BUTTONS } from './actions.js';
 
 export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
-const NAMES = { RT: 'SPRINT<small>RT</small>', Menu: 'II', View: 'TIME<small>OUT</small>' };
-const PADS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'LS', 'RS', 'View', 'Menu'];
+const NAMES = { RT: 'SPRINT', Menu: 'II' };
+const PADS = ['RT', 'Menu'];
+const SLOP = 30; // px a finger may wander and still be a tap
 
 export class TouchPad {
   constructor() {
@@ -15,6 +17,8 @@ export class TouchPad {
     this.tapped = new Set(); // as in keyboard.js: a tap shorter than a frame still counts
     this.passing = false; // main.js: the human QB can throw right now
     this.onAim = null;
+    this.tapNow = false; // main.js: nothing to swipe at (between plays, a kick meter): a tap acts as it lands
+    this.tapAt = null; // where the last field tap was, for main.js
     const root = this.root = document.createElement('div');
     root.id = 'touch';
     root.className = 'hidden';
@@ -30,20 +34,23 @@ export class TouchPad {
     addEventListener('contextmenu', (e) => e.preventDefault()); // a long press
   }
 
-  /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause, timeout and back stay). */
+  /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */
   set(show, calls) {
     if (!show && !this.root.classList.contains('hidden')) this.clear();
     this.root.classList.toggle('hidden', !show);
     this.root.classList.toggle('calls', !!calls);
+    document.body.classList.toggle('touch-on', !!show); // hud.js: no receiver letters, as with the mouse
   }
 
   down(e) {
     if (e.pointerType !== 'touch') return;
     const t = e.target;
-    // A button written in a hint or panel ("A Snap"), or a receiver's letter over his head, presses that button.
-    const hint = t.closest?.('b.btn, #icons .icon');
+    // A letter in a hint or over a receiver's head, or a row of a panel with one letter, presses that button.
+    const hint = t.closest?.('b.btn, #icons .icon, .au-row, .pb-opt, .ib-opt');
     if (hint && !hint.closest('.nav-item, .pc2-row, .pc2-card')) {
-      const b = BUTTONS.find((n) => hint.classList.contains(n) || hint.textContent === n) || (hint.classList.contains('view') && 'View');
+      const all = hint.matches('b.btn, .icon') ? [hint] : hint.querySelectorAll('b.btn');
+      const el = all.length === 1 ? all[0] : null;
+      const b = el && (BUTTONS.includes(el.textContent) ? el.textContent : BUTTONS.find((n) => el.classList.contains(n)));
       if (b) { this.tapped.add(b); e.preventDefault(); } // and no mouse click after it (that is a throw)
       return;
     }
@@ -53,9 +60,10 @@ export class TouchPad {
     else if (t.closest?.('#touch .t-stick')) {
       const r = this.stick.getBoundingClientRect();
       p = { kind: 'stick', x0: r.x + r.width / 2, y0: r.y + r.height / 2 };
-    } else if (t.closest?.('#game') && !this.root.classList.contains('hidden')) {
+    } else if (t.closest?.('#game') && !this.root.classList.contains('hidden') && !this.root.classList.contains('calls')) {
       if (this.passing) { p = { kind: 'aim' }; this.tapped.add('ML'); this.onAim?.(e.clientX, e.clientY); }
-      else p = { kind: 'swipe', x0: e.clientX, y0: e.clientY };
+      else if (this.tapNow) { p = { kind: 'hold' }; this.tap(e.clientX, e.clientY); }
+      else p = { kind: 'swipe', x0: e.clientX, y0: e.clientY, far: false };
     }
     if (!p) return;
     e.preventDefault();
@@ -68,6 +76,7 @@ export class TouchPad {
     const p = this.held.get(e.pointerId);
     if (!p) return;
     p.x = e.clientX; p.y = e.clientY;
+    if (p.kind === 'swipe' && Math.hypot(p.x - p.x0, p.y - p.y0) > SLOP) p.far = true;
     if (p.kind === 'aim') this.onAim?.(p.x, p.y);
     this.knob(p);
   }
@@ -77,7 +86,15 @@ export class TouchPad {
     if (!p) return;
     this.held.delete(e.pointerId);
     p.el?.classList.remove('on');
+    if (p.kind === 'swipe' && !p.far && e.type === 'pointerup') this.tap(p.x0, p.y0);
     if (p.kind === 'stick') this.stick.firstChild.style.transform = '';
+  }
+
+  /** A tap on the field. A penalty / injury / review box is answered on its own rows, never by a stray tap. */
+  tap(x, y) {
+    if (document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')) return;
+    this.tapAt = { x, y };
+    this.tapped.add('A');
   }
 
   knob(p) {
@@ -101,6 +118,8 @@ export class TouchPad {
     for (const p of this.held.values()) {
       if (p.kind === 'btn') buttons[p.b] = true;
       else if (p.kind === 'aim') buttons.ML = true;
+      else if (p.kind === 'hold') buttons.A = true; // held: a rush move's disengage times the hold
+      else if (p.kind === 'swipe' && !p.far) continue;
       else {
         const x = (p.x - p.x0) / R, y = (p.y - p.y0) / R, m = Math.hypot(x, y);
         if (p.kind === 'swipe') { out.rx = clamp1(x); out.ry = clamp1(y); }

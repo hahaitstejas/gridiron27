@@ -100,9 +100,10 @@ per rail entry (`STOPS`), spotlight on `.mm2-body` (gold line, his pick), last s
 
 ### Phones and short screens (Dec 25)
 A touch phone lays out 1400 px wide (`index.html`, `window.g27Phone`): large text, renderer pixel ratio 1, graphics Low by default.
-Touch screens (`input/touch.js`, `TOUCH` = coarse pointer): on-screen stick and controller buttons while a game is up and no pad is
-connected; prefs.controls is 'pad' so hints show the same letters; a touch on the field while the QB can throw is the mouse throw, any
-other drag on the field is the right stick; a `b.btn` letter in a hint or over a receiver can be tapped. No keyboard/pad choice on first run.
+Touch screens (`input/touch.js`, `TOUCH` = coarse pointer): on-screen stick, SPRINT and pause only (the owner, Dec 26) while a game
+is up and no pad is connected; a touch on the field while the QB can throw is the mouse throw, otherwise a tap is A (on defense it
+carries the spot: tap a man to switch, the runner to tackle) and a swipe is the right stick; a `b.btn` letter in a hint or panel row
+can be tapped. No keyboard/pad choice on first run.
 CDP test touches (Playwright) are in layout px, not screen px.
 Menus must fit ~650 px of height (the `max-height: 700px` block at the end of style.css). Tap / click passes the title; the B hint is clickable.
 

@@ -10,8 +10,11 @@ describe('touch controls', () => {
     expect(pad(stick(0, -200)).read()).toMatchObject({ ly: -1, rt: 1 });
     expect(pad(stick(5, 5)).read().lx).toBe(0);
   });
+  it('a finger that has not moved is not yet a swipe', () => {
+    expect(pad({ kind: 'swipe', x0: 0, y0: 0, x: 0, y: -20, far: false }).read()).toMatchObject({ ry: 0 });
+  });
   it('keeps a tap for one read, a swipe is the right stick, a held field touch is the mouse button', () => {
-    const t = pad({ kind: 'swipe', x0: 0, y0: 0, x: 0, y: -200 }, { kind: 'aim' });
+    const t = pad({ kind: 'swipe', x0: 0, y0: 0, x: 0, y: -200, far: true }, { kind: 'aim' });
     t.tapped.add('A');
     expect(t.read()).toMatchObject({ ry: -1, buttons: { A: true, ML: true } });
     expect(t.read().buttons.A).toBeUndefined();

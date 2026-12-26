@@ -1601,6 +1601,18 @@ function mousePasser() {
   return qb && !sim.pendingThrow && (canPass(sim, qb) || (sim.offPlay.rpo && qb.task?.type === 'qb_handoff')) ? qb : null;
 }
 
+/** The man under a finger (on screen; the runner wins a pile), else the spot on the field. */
+let touchTap = null;
+function tappedSpot(sim, { x, y }) {
+  const c = sim.carrier();
+  let man = null, best = 70; // px
+  for (const p of sim.players) {
+    const s = renderer.project(p.x, 1, p.z), d = Math.hypot(s.x - x, s.y - y) * (p === c ? 0.6 : 1);
+    if (s.visible && d < best) { best = d; man = p; }
+  }
+  return man ? { x: man.x, z: man.z } : renderer.toField(x, y);
+}
+
 function frameBody(now) {
   crowdLevel = null;
   if (session?.online && app !== 'game') { netStatus(app === 'halftime' ? 'halftime' : app === 'over' ? 'over' : 'paused'); netNote(false); }
@@ -1618,12 +1630,19 @@ function frameBody(now) {
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
   if (input.touch) {
     input.touch.passing = !!thrower;
+    const ts = session?.sim;
+    input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && pcOpenNow());
   }
   input.poll(dt);
   input2.poll(dt);
   // Touch: there is no resting pointer, so a spot only while the finger is down (or just tapped).
   const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
+  // Touch: a tap that is not a throw carries its spot too (defense: tap a man to switch, the runner to tackle).
+  const tap = input.touch?.tapAt;
+  if (tap) { input.touch.tapAt = null; touchTap = session?.sim ? tappedSpot(session.sim, tap) : null; }
+  if (!input.frame.pressed.A && !input.frame.down.A) touchTap = null; // kept until the sim has read the press
+  if (!aim && touchTap) input.frame.aim = touchTap;
   const mark = aim && mouseTarget(session.sim, thrower, aim);
   renderer.aimMark.set(mark && { ...mark, far: Math.hypot(mark.x - thrower.x, mark.z - thrower.z) });
   document.body.classList.toggle('aiming', !!aim);

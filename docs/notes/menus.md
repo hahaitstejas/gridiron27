@@ -154,3 +154,4 @@ throw). AUDIBLE beside it opens the pad's audible menu. Tapping a receiver opens
 or in drills. The stick is hidden until the snap (not for kicks) so wide receivers can be tapped.
 Cut on purpose on a phone (bring back if asked): HURDLE and TRUCK buttons, catch-type choice (`sim.cfg.phone` picks: a defender within 1.5 yd aggressive,
 open by 3 yd run after catch, else possession), catch timing, the over-the-runner move prompt, defense ball-in-air hints, punt styles and return calls.
+Phone play call: no Flip / Pressure buttons; the Easy cards have big words. Phone pause: only the rows that work now, two columns.

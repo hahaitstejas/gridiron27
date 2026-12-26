@@ -798,6 +798,8 @@ export class GameRenderer {
       this._heldAt = null;
       // AB4: at foot contact the ball squashes along its long axis for two frames.
       if (b.state === 'kick' && b.t < 0.035) bm.scale.set(0.84, 1.1, 1.1);
+      // A fumble is drawn a bit big while it's loose: at true size it vanished among the legs.
+      else if (b.state === 'loose' && !sim.kick) bm.scale.setScalar(1.4);
       if (b.state === 'air' && b.wobble < 0) bm.rotation.set(0, Math.atan2(-b.vz, b.vx), (b.spin || 0) * 0.45, 'YZX'); // B7: tipped / dropped: end over end
       else if (b.state === 'kick') {
         // CK5 / CK6: kickoffs and field goals turn end over end, punts spiral nose along the flight; on the turf it tumbles with

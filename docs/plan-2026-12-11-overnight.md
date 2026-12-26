@@ -451,5 +451,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26, freezes: all shaders are now built as a game starts (renderer.warmShaders), not the first time a thing shows in a cutscene. Speed on a Mac not measured.
 - Dec 26: officials are built slimmer (smaller arms), so they read less like players.
 - Dec 26 04:55 CT: recorded CC0 hit / catch / kick / crowd sounds, clips have sound, a quick game resumes after a closed tab.
-- Dec 26 05:05 CT: the resume save is now written at each play call and removed at game over.
-- Dec 26 05:30 CT: lift, hip drag, collar and gang tackles have their own tackler move.
+- Dec 26 03:47 CT: the resume save is now written at each play call and removed at game over.
+- Dec 26 04:13 CT: lift, hip drag, collar and gang tackles have their own tackler move.

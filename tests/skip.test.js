@@ -8,6 +8,7 @@ import { startSkip, skipDone, endSkip, momentAt, momentOver, skipOptions } from 
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 const game = (seed, extra = {}) => new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 5, accelClock: 20, ...extra }, humanTeam: 0, seed });
 function run(s, kind) {
+  if (s.state === 'injury') s.tick(STEP, { pressed: { A: true } }); // handed back on an injury pick: the player answers it first
   startSkip(s, kind);
   for (let i = 0; i < 2e6 && !skipDone(s); i++) s.tick(STEP, null);
   const done = skipDone(s);

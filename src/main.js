@@ -83,7 +83,7 @@ import { playArt, userArt } from './game/playArt.js';
 import { playerOfGame } from './game/potg.js';
 import { scenarioById, scenarioFinal } from './game/scenarios.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
-import { crowdNoise } from './game/penalties.js';
+import { crowdNoise, LOUD } from './game/penalties.js';
 import * as SFX from './audio/audio.js';
 import { bandCue, updateMusic } from './audio/music.js';
 import { setFitGate } from './ui/faces.js';
@@ -450,7 +450,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, pressure: !!opts.online || prefs.pressure !== false, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -913,7 +913,7 @@ function pause() {
     // A close call against you is waiting for your decision: challenge it from here too.
     onChallenge: session?.state === 'review' && session.review?.phase === 'call' && session.isHuman(session.review.hurt)
       ? () => { session.challenge(); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
-    onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); useControls(); applyCamera(); pause(); } }),
+    onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); useControls(); applyCamera(); if (!session.online) session.settings.pressure = np.pressure !== false; pause(); } }),
     onFeedback: () => feedbackFlow(gameContext()),
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
@@ -2224,6 +2224,9 @@ function frameBody(now) {
       }
     }
     boardFrame(m, dt);
+    // Pressure moments: a very small tremble on a crucial kick at the meter, and at the line when the road crowd is really loud.
+    if (prefs.pressure !== false && sim && session.state === 'presnap' && !session.fast && !session.watching && !session.practice
+      && (sim.kickLook ? session.isHuman(sim.offIdx) && sim.meter?.phase !== 'idle' && sim.cfg.nerve > 1 : sim.offIdx === 1 && session.isHuman(1) && crowdNoise(m) >= LOUD)) renderer.rig.shake = Math.max(renderer.rig.shake, 0.07);
     const played = (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4;
     ledger.at = played;
     renderer.updateLighting(dt, played);

@@ -32,6 +32,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   Home crowd (`crowdNoise(m)` in penalties.js, 0..1 when the visitors — team 1 — have the ball: 3rd/4th down, close 4th
   quarter, red zone; 0 at neutral sites `settings.neutral`): road false starts ×(1 + 1.6·noise), hard-count flinches on
   the road, a livelier crowd (main.js `excite`) and the HUD `#noise` meter at the line (teal box top-left: a display-only dB read-out over a 20-segment bar) (and the crowd audio swells with `excite`).
+  Pressure moments (Dec 26, Settings on/off): `kickNerve(m)` speeds the kick needle ×1.08 on loud road kicks, ×1.12 on
+  must-makes (last 2:00 / OT, tied or down 3; PAT down 1), never past `METER_MAX` (0.79 s up). main.js adds a tiny camera
+  tremble then, and at the line when the road noise is `LOUD`+.
   Defensive offsides is a live foul (`offsides_live`): `rollPresnapFoul` → the session snaps anyway, puts the jumper across
   the line and flags it (`jumpOffsides`) = a free play for the offense. The scorebug shows FLAG while any foul is on the
   field (`sim.fouls`) and during the accept/decline choice. False start / delay of game still kill the play.

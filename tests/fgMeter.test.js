@@ -4,7 +4,8 @@ import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { listOffPlays, getOffPlay, getDefPlay } from '../src/data/playbook.js';
 import { PlaySim } from '../src/sim/play.js';
-import { meterPress, updateMeter } from '../src/sim/kicking.js';
+import { meterPress, updateMeter, METER_MAX } from '../src/sim/kicking.js';
+import { kickNerve } from '../src/game/penalties.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
 const meterAt = (yards, dir = 1, play = getOffPlay('st_fg')) => new PlaySim({ rng: new RNG(1), teams, offIdx: 0, dir, losX: (67 - yards) * dir, ballZ: 0,
@@ -29,5 +30,20 @@ describe('field goal meter speed', () => {
     const fake = listOffPlays(true).find((p) => p.fake === 'fg');
     expect(meterAt(50, 1, fake).speed).toBeCloseTo(meterAt(50).speed);
     expect(meterAt(50, 1, getOffPlay('st_punt')).speed).toBe(1);
+  });
+});
+
+describe('pressure kicks', () => {
+  const at = (o) => ({ possession: 1, phase: 'scrimmage', quarter: 4, clock: 30, score: [22, 20], down: 4, yardLine: 80, settings: {}, teams: [{}, {}], ...o });
+  it('speeds up loud road kicks and must-makes, and can be switched off', () => {
+    expect(kickNerve(at({}))).toBeCloseTo(1.2);
+    expect(kickNerve(at({ quarter: 1 }))).toBe(1);
+    expect(kickNerve(at({ possession: 0, score: [20, 22] }))).toBeCloseTo(1.12);
+    expect(kickNerve(at({ possession: 0, score: [30, 20] }))).toBe(1);
+    expect(kickNerve(at({ settings: { pressure: false } }))).toBe(1);
+  });
+  it('never beats the fastest needle he allows', () => {
+    const sim = new PlaySim({ rng: new RNG(1), teams, offIdx: 0, dir: 1, losX: 7, ballZ: 0, offPlay: getOffPlay('st_fg'), defPlay: getDefPlay('st_fg_block'), humanTeam: 0, camDir: 1, nerve: 1.2 });
+    expect(sim.meter.speed).toBe(METER_MAX);
   });
 });

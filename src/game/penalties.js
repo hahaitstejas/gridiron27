@@ -152,6 +152,21 @@ export function crowdNoise(m) {
   return Math.min(1, n);
 }
 
+export const LOUD = 0.65; // crowdNoise from here on: the screen trembles and the visitors can miss things
+
+/**
+ * How much faster this kick's needle runs (1 = normal): louder road kicks, and late kicks he must make (tied or down 3 or less
+ * in the last 2 minutes or overtime; a PAT only tied or down 1). Settings → Pressure moments turns it off.
+ */
+export function kickNerve(m) {
+  if (m.settings?.pressure === false || (m.phase !== 'scrimmage' && m.phase !== 'try')) return 1;
+  const t = m.possession, behind = m.score[1 - t] - m.score[t];
+  const late = m.quarter > 4 || (m.quarter === 4 && m.clock <= 120);
+  const must = late && behind >= 0 && behind <= (m.phase === 'try' ? 1 : 3);
+  const loud = t === 1 && crowdNoise({ ...m, phase: 'scrimmage', down: 4, yardLine: 0 }) >= LOUD;
+  return 1 + (loud ? 0.08 : 0) + (must ? 0.12 : 0);
+}
+
 /** Random pre-snap fouls (CPU-side mistakes). Returns a foul or null. */
 export function rollPresnapFoul(m, sim, rng, rate = 1) {
   if (m.phase !== 'scrimmage' || sim.isKick) return null;

@@ -1,6 +1,7 @@
 import { HASH_Z } from '../core/constants.js';
 import { clamp } from '../core/math.js';
 import { winProb } from './winprob.js';
+import { kickNerve } from './penalties.js';
 
 // Full-game rules engine (pure logic). Field position is tracked as `yardLine`: yards from the
 // possessing team's own goal line (0..100). PlaySim works in absolute x; dirOf() converts.
@@ -153,6 +154,7 @@ export class Match {
       defPlay: choice.defPlay,
       firstDownX: this.phase === 'scrimmage' && this.firstYL < 100 ? this.xOf(off, this.firstYL) : null,
       down: this.phase === 'scrimmage' ? this.down : 0,
+      nerve: kickNerve(this),
     };
   }
 

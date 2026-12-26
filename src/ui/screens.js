@@ -396,13 +396,13 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily, onLink } = acts;
+    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily, onLink, onResume } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', 'Two Players'],
         blurb: 'Pick any two teams and kick it off: alone, against a friend or side by side. Sharpen up first in practice, skills drills and late-game scenarios.',
-        cards: [['Play Now', 'play', onPlayNow], ['Daily', 'clock', onDaily], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
+        cards: [[info.resume ? `Resume · ${info.resume}` : 'Resume', 'play', onResume], ['Play Now', 'play', onPlayNow], ['Daily', 'clock', onDaily], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
       { label: 'Franchise', icon: 'star', crumbs: ['Franchise', 'Season', 'Career', 'Tournament'],
         blurb: 'Run a team year after year: the schedule, trades, free agency, the draft and the playoffs. Or one season, a career as one player, or a tournament.',
         cards: [[fr ? `Continue · ${fr.team}` : 'Create / Load', 'trophy', onFranchise]] },

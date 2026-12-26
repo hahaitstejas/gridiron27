@@ -1,4 +1,4 @@
-// Game audio, all synthesized with Web Audio (music is apart, in music.js): a stadium crowd bed that follows the game's excitement,
+// Game audio (music is apart, in music.js): recorded hits, catch, kick, cheers and groan (CC0, assets/sfx), the rest synthesized with Web Audio: a stadium crowd bed that follows the game's excitement,
 // roars / groans on big plays, referee whistles, pad hits, kicks, the snap, catches, a touchdown horn and menu clicks.
 // Read-only like the rest of the presentation: main.js feeds it session / sim events and the crowd level each frame.
 // Volumes come from prefs (`volume`, `crowdVolume`, `sfxVolume`, 0..1); nothing plays until the first user gesture.
@@ -27,12 +27,22 @@ export function unlockAudio() {
     comp.connect(master);
     crowdBus = ctx.createGain(); crowdBus.connect(comp);
     sfxBus = ctx.createGain(); sfxBus.connect(comp);
+    loadSamples();
     noiseBuf = makeNoise(2.5, false);
     brownBuf = makeNoise(3.5, true);
     applyVolumes();
   }
   if (ctx.state === 'suspended') ctx.resume();
   unlocked = true;
+}
+
+/** The game's sound as a track for a shared clip, with a cheer to open it; null before the first gesture. */
+export function clipSound() {
+  if (!ctx) return null;
+  const out = ctx.createMediaStreamDestination();
+  master.connect(out);
+  sample('cheer1', 0.6, 1, crowdBus);
+  return { track: out.stream.getAudioTracks()[0], stop: () => master.disconnect(out) };
 }
 
 export function setVolumes(prefs = {}) {
@@ -61,6 +71,24 @@ function makeNoise(secs, brown) {
   }
   return b;
 }
+
+// Recorded sounds. Anything not loaded (yet, or at all) falls back to the synthesized one.
+const SFX = import.meta.glob('../assets/sfx/*.mp3', { query: '?url', import: 'default', eager: true });
+const samples = {};
+function loadSamples() {
+  for (const [path, url] of Object.entries(SFX)) {
+    fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { samples[path.slice(path.lastIndexOf('/') + 1, -4)] = b; }).catch(() => {});
+  }
+}
+/** Play a recorded sound; false when it isn't there. */
+function sample(name, gain, rate = 1, bus = sfxBus) {
+  if (!samples[name]) return false;
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = samples[name]; s.playbackRate.value = rate; g.gain.value = gain;
+  s.connect(g).connect(bus); s.start();
+  return true;
+}
+const vary = () => 0.92 + Math.random() * 0.16; // no two hits sound the same
 
 const noiseSrc = (buf = noiseBuf, loop = false) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = loop; return s; };
 
@@ -151,11 +179,14 @@ function chantBeat(t, amt) {
 }
 
 /** A burst of crowd reaction: `amt` 0..1 (a roar that fades over a few seconds). */
-export function crowdSwell(amt = 0.6) { swell = Math.max(swell, amt); }
+export function crowdSwell(amt = 0.6) {
+  if (ctx && bed && amt > 0.45 && amt > swell + 0.2) sample(amt > 0.75 ? 'cheer1' : 'cheer2', 0.55 * amt, vary(), crowdBus); // only a fresh big moment, not every bump
+  swell = Math.max(swell, amt);
+}
 
 /** A groan: the crowd's pitch sags (the visitors made a play). */
 export function crowdGroan(amt = 0.5) {
-  if (!ctx || !bed) return;
+  if (!ctx || !bed || sample('groan', 0.8 * amt, 1, crowdBus)) return;
   const t = ctx.currentTime;
   const s = noiseSrc(brownBuf), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = 'bandpass'; f.Q.value = 1.5; f.frequency.setValueAtTime(520, t); f.frequency.exponentialRampToValueAtTime(260, t + 1.4);
@@ -193,6 +224,8 @@ export function whistle(n = 1, len = 0.32) {
 export function hit(power = 0.5) {
   if (!ctx) return;
   const t = ctx.currentTime, p = Math.min(1.4, Math.max(0.15, power));
+  if (p > 0.8) sample('grunt', 0.3 * p, vary());
+  if (sample(p > 0.8 ? 'hit3' : Math.random() < 0.5 ? 'hit1' : 'hit2', 0.75 * p, vary())) return;
   const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 400; f.Q.value = 1.2;
   env(g, t, 0.003, 0.5 * p, 0.09 + 0.05 * p);
@@ -205,7 +238,7 @@ export function hit(power = 0.5) {
 
 /** Foot on ball: a hollow thump with a leather snap. */
 export function kick(power = 1) {
-  if (!ctx) return;
+  if (!ctx || sample('kick', 0.9 * power, vary())) return;
   const t = ctx.currentTime;
   const o = ctx.createOscillator(), og = ctx.createGain();
   o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.12);
@@ -219,7 +252,7 @@ export function kick(power = 1) {
 
 /** Ball into hands: a soft slap. */
 export function catchSound() {
-  if (!ctx) return;
+  if (!ctx || sample('catch', 0.6, vary())) return;
   const t = ctx.currentTime;
   const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.9;

@@ -72,6 +72,7 @@ import { flightTime } from './sim/passing.js';
 import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
 import { canClip, startClip, offerClip } from './ui/clip.js';
+import { snapshot, restore } from './game/resume.js';
 import { depthChartScreen, coachingScreen, resetBench } from './ui/depthEditor.js';
 import { playbookScreen, loadAudiblePackages } from './ui/playbookEditor.js';
 import { coverageRead } from './game/reads.js';
@@ -330,6 +331,19 @@ function tour() {
   runTour({ show: (i) => screens.nav.focus(i), lessons: showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
+// Resume (the owner's report: a closed tab lost the game): quick games are kept at every play call and dropped at the final.
+const RESUME_KEY = 'g27.resume';
+function keepGame() {
+  if (!session?.resumeStart) return;
+  const m = session.match, [h, a] = session.teams;
+  try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}` })); } catch { /* storage full or blocked */ }
+}
+function keptGame() { try { return JSON.parse(localStorage.getItem(RESUME_KEY)); } catch { return null; } }
+function resumeGame() {
+  const k = keptGame();
+  if (k) startGame(k.p, { ...k.opts, resume: k.snap, noIntro: true });
+}
+
 function toMenu() {
   restoreDepth();
   firstHelp = 0; hud.quickstart(false);
@@ -367,6 +381,7 @@ function toMenu() {
     onLessons: () => showLessons(),
     onScenarios: showScenarios,
     onDaily: () => startDaily(),
+    onResume: keptGame() ? resumeGame : null,
     onLeague: () => league.menu(),
     onRosters: () => league.onRosters(() => { menuFocus = 2; toMenu(); }),
     onFranchise: () => franchiseUI.open(),
@@ -389,6 +404,7 @@ function toMenu() {
     user: currentUser()?.username,
     focus: menuFocus, home: teams[prefs.home], away: teams[prefs.away], mine: teams[prefs.home], leagueName: league.slot ? league.name : null, teams, leagueLogo: LEAGUE.logo,
     franchise: league.franchise ? { team: teams[league.franchise.userTeam]?.name, year: league.franchise.year } : null,
+    resume: keptGame()?.label,
   });
   menuFocus = 0;
   if (!prefs.toured) tour();
@@ -441,6 +457,7 @@ function startGame(p, opts = {}) {
   const humanTeam = cfg.side === 'cpu' || cfg.side === '2p' ? null : coop ? (cfg.coopSide === 'away' ? 1 : 0) : cfg.side === 'home' ? 0 : 1;
   lastStart = [p, opts]; // pause → Restart
   const seed = opts.seed ?? (Date.now() % 1e9);
+  lastStart = [p, { ...opts, resume: undefined }];
   // Play Now game day (Game Settings): the broadcast slot and, with Time of day on Random, that day's kickoff time.
   const gd = !opts.franchise && !opts.practice && !opts.tournament && !opts.scenario ? GAME_DAYS[cfg.gameDay] : null;
   if (gd?.slot && !opts.gameDay) opts = { ...opts, gameDay: { short: [], prime: gd.time === 'night', slot: gd.slot } };
@@ -460,6 +477,9 @@ function startGame(p, opts = {}) {
     seed,
   });
   session.franchiseGame = opts.franchise || null;
+  const oneOff = !opts.franchise && !opts.online && !opts.tournament && !opts.daily && !opts.scenario && !opts.drill && !opts.practice && cfg.side !== 'cpu';
+  session.resumeStart = oneOff ? { p, opts: { quick: !!opts.quick, seed, conditions } } : null;
+  if (opts.resume) restore(session, opts.resume);
   // No cutscene twice in a game; in franchise, at most 5 times in a season (counted in the save).
   ledger = opts.franchise && league.franchise ? sceneLedger(league.franchise.scenes ||= {}, league.franchise.games || 17) : sceneLedger();
   session.p1Team = opts.online ? opts.online.me : cfg.side === '2p' ? (cfg.p1Team ?? 0) : 0;
@@ -619,7 +639,7 @@ function startReplay(auto = false, reel = null, kind = null) {
 function makeClip() {
   if (app !== 'replay' || !replay || replay.clip || replay.reel) return;
   const [h, a] = session.teams, s = session.match.score;
-  replay.clip = startClip(renderer.renderer.domElement, `${a.abbr} ${s[1]} · ${h.abbr} ${s[0]}`);
+  replay.clip = startClip(renderer.renderer.domElement, `${a.abbr} ${s[1]} · ${h.abbr} ${s[0]}`, SFX.clipSound());
   Object.assign(replay, { auto: false, second: true, playing: true, speed: 1, endT: 0, hold: 0, path: null });
   replay.player.seek(0);
 }

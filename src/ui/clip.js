@@ -4,16 +4,17 @@ import { choose } from './dialog.js';
 import { TOUCH } from '../input/touch.js';
 
 const W = 720, H = 1280, VH = 900; // the picture is a 4:5 middle cut of the screen, where the camera keeps the ball
-const TYPES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+const TYPES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
 
 export const canClip = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && TYPES.some((t) => MediaRecorder.isTypeSupported(t));
 
-/** shortcut: picture only, no game sound; add the audio graph's stream when someone asks for it. */
-export function startClip(source, line) {
+export function startClip(source, line, sound = null) {
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const g = c.getContext('2d');
   const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
-  const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 5e6 });
+  const stream = c.captureStream(30);
+  if (sound) stream.addTrack(sound.track);
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 5e6 });
   const chunks = [];
   rec.ondataavailable = (e) => chunks.push(e.data);
   const frame = () => {
@@ -29,9 +30,9 @@ export function startClip(source, line) {
   rec.start();
   return {
     frame,
-    cancel: () => rec.stop(),
+    cancel: () => { rec.stop(); sound?.stop(); },
     finish: () => new Promise((res) => {
-      rec.onstop = () => res(new File(chunks, `gridiron27.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, { type: type.split(';')[0] }));
+      rec.onstop = () => { sound?.stop(); res(new File(chunks, `gridiron27.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, { type: type.split(';')[0] })); };
       rec.stop();
     }),
   };

@@ -13,3 +13,4 @@
 | `@dimforge/rapier3d-compat` (npm: the physics engine for the tackle ragdolls, render/ragdoll.js) | Dimforge Rapier — https://rapier.rs | Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0 |
 | `music/rap1-8.mp3` (menu songs, 60 s cuts) | HoliznaCC0, Free Music Archive (freemusicarchive.org/music/holiznacc0): Hooptie With The Windows Down, Fresh Fit, Endless Grind, Make Money, Make Funk, Unwind, Pantheon, Phonk-ish | CC0 1.0 |
 | `music/band1-8.mp3` (band and drum hits) | Freesound sounds 880297, 879951, 880295, 879953, 35224, 760376, 693428, 350428 (freesound.org/s/<number>/) | CC0 1.0 |
+| `sfx/hit1-3, catch, kick, cheer1-2, groan, grunt.mp3` (game sounds, trimmed and normalized) | Freesound sounds 276600, 517744, 575418, 514989, 555042, 453863, 397434, 619007, 397276 (freesound.org/s/<number>/) | CC0 1.0 |

@@ -1245,7 +1245,7 @@ export class Hud {
     const base = this.postLines && now < this.postLines.until ? this.postLines.lines : [];
     const post = base.length || this._strips.length ? [...base, ...this._strips] : null;
     const ps = bugStrips(m, session.state, post);
-    const key = [ps.key, stat?.label, m.score, m.quarter, Math.ceil(m.clock), Math.ceil(m.playClock), m.down, Math.round(m.toGo), Math.round(m.yardLine), m.timeouts, m.possession, m.phase, m.over, m.kicker, flag, recs, blink, take?.text, note?.text, this.pkg?.id, this.holiday].join('|');
+    const key = [ps.key, stat?.label, m.score, m.quarter, Math.ceil(m.clock), Math.ceil(m.playClock), m.down, Math.round(m.toGo), Math.round(m.yardLine), m.timeouts, m.possession, m.phase, m.over, m.measuring, m.kicker, flag, recs, blink, take?.text, note?.text, this.pkg?.id, this.holiday].join('|');
     if (key === this._bugKey) return;
     this._bugKey = key;
     // Full-width bar: brand | away logo | (rec) AWY • 0 × 0 HOM (rec) | home logo | quarter, clock, play clock | down & distance.

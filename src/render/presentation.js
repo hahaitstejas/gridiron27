@@ -476,8 +476,10 @@ export class Presentation {
     const st = session.state;
 
     // ---- players ----
-    const huddling = !sim.isKick && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && (sim.state !== 'presnap' || st === 'playcall' && this.water);
-    const lining = !sim.isKick && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < session.lineupT && this.spots.size;
+    // Simulation also walks them off a kick and out to punts and field goals; a whistle at the line (timeout, two-minute
+    // warning, foul) walks them back from wherever they had got to.
+    const huddling = (!sim.isKick || session.settings.style !== 'arcade') && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && (sim.state !== 'presnap' || st === 'playcall' && this.lineSim === sim);
+    const lining = (!sim.isKick || session.walkKick) && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < session.lineupT && this.spots.size;
     const mode = huddling ? 'huddle' : lining ? 'lineup' : null;
     // A play with no walk to the line (kicks, the first snap after one): the men are simply there, so the camera cuts to them.
     if (sim !== this.seenSim) { if (this.seenState && this.seenState !== 'presnap' && sim.state === 'presnap' && !lining) this.cut = true; this.seenSim = sim; }
@@ -485,6 +487,8 @@ export class Presentation {
     if (mode !== this.mode) { this.mode = mode; this.modeT = 0; if (mode === 'huddle') { this.startHuddle(sim); this.startInjury(sim, session); } }
     if (mode !== 'huddle') this.inj = null;
     if (mode === 'lineup' || sim.state === 'live') this.water = false;
+    if (this.q !== m.quarter) { this.flip = this.q !== undefined; this.q = m.quarter; } // the ends changed: cut to them there
+    if (mode === 'lineup') this.flip = false;
     this.modeT += dt;
     if (this.cel && mode === 'huddle') this.cel.t += dt;
     if (this.tdBall) { if (mode === 'huddle') this.stepBall(this.tdBall, dt); else this.tdBall = null; }
@@ -935,7 +939,9 @@ export class Presentation {
 
   startHuddle(sim) {
     sim.players.forEach((p, i) => {
+      const was = sim.state === 'presnap' && this.disp[i]; // called off at the line: from where he had got to
       const d = (this.disp[i] = proxyOf(p));
+      if (was) Object.assign(d, { x: was.x, z: was.z, px: was.x, pz: was.z, facing: was.facing, pfacing: was.facing });
       if (p.kneeling) { d.anim = 'kneel'; d.down = false; } // victory formation: he just stands back up
       else if (p.state === 'down' || p.state === 'tackled' || this.gang?.[i]?.on) { // `gang`: drawn joining the pile (players.js), so he gets up out of it like the rest
         d.anim = 'down'; d.down = true;
@@ -1272,6 +1278,7 @@ export class Presentation {
       const s = this.huddleSpot(off, k, dir, losX, ballZ, callers[p.team], sim.players.filter((q) => q.team === p.team).length);
       d.animT += dt;
       (this.huddles ||= [])[p.team] = { x: s.cx, z: s.cz };
+      if (this.flip) { d.x = d.px = s.x; d.z = d.pz = s.z; d.down = false; d.anim = 'idle'; this.cut = true; }
       if (this.water && this.modeT > 2 && k % 3 === 1 && Math.hypot(s.x - d.x, s.z - d.z) <= 0.25) { // having a drink
         d.vx = d.vz = 0; d.down = false;
         d.facing = turn(d.facing, Math.atan2(s.lz - d.z, s.lx - d.x), dt * 6);
@@ -1345,6 +1352,7 @@ export class Presentation {
       if (this.inj?.i !== i && Math.hypot(s.x - d.x, s.z - d.z) > 0.6) this.out[p.team]++;
       this.spots.set(`${p.team}:${k}`, { rid: p.rid, x: d.x, z: d.z, f: d.facing, hx: s.x, hz: s.z, hf: Math.atan2(s.lz - s.z, s.lx - s.x) });
     });
+    this.flip = false;
     return this.disp;
   }
 

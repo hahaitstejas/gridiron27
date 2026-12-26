@@ -2750,3 +2750,4 @@ body.touch .pc-tab { padding: 10px 16px; }
 body.touch b.btn:is(.LB, .RB, .LT, .RT) { font-size: 0; }
 body.touch b.btn:is(.LB, .RB, .LT, .RT)::after { content: '‹'; font-size: 20px; }
 body.touch b.btn:is(.RB, .RT)::after { content: '›'; }
+#picture-lost { position: fixed; inset: 0; z-index: 2000; border: 0; background: #05070d; color: #fff; font: 700 36px var(--fd); }

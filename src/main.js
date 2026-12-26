@@ -31,6 +31,7 @@ import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
 import { runTour } from './ui/tour.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead } from './ui/online.js';
+import { pictureWatch } from './render/pictureWatch.js';
 import { playNowChooser, weekGamesScreen, loadWeekSchedule } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire, packLog, quickSetup } from './ui/onlineGame.js';
 import { OnlineLeagueUI } from './ui/onlineLeague.js';
@@ -1184,6 +1185,11 @@ else if (params.has('join')) {
   onlineUp.then((b) => (b ? onlineFlow.linkJoin(code) : toMenu()));
 }
 else if (params.has('play')) startGame({ ...prefs, side: params.get('side') || 'home' }, { seed: +(params.get('seed') || Date.now() % 1e9) });
+else if (sessionStorage.getItem('g27.pictureLost')?.endsWith(' resume')) { // reloadForPicture
+  sessionStorage.setItem('g27.pictureLost', String(Date.now()));
+  const again = JSON.parse(sessionStorage.getItem('g27.pictureStart'));
+  if (again) startGame(again[0], { ...again[1], noIntro: true }); else if (keptGame()) resumeGame(); else screens.title(padName, LEAGUE.logo);
+}
 else screens.title(padName, LEAGUE.logo);
 
 /** Make it obvious who ended up with a pass: a call-out with the player and a ring flash in his team's color. */
@@ -2359,7 +2365,7 @@ function frameBody(now) {
     if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== session.plays && session.presnapT > 0.5 && gfxOk()) {
       thirdFor = session.plays;
       const T = m.stats?.team?.[m.possession];
-      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoShown}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
+      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoText.toUpperCase()}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }
     if (!(renderer.boardT > 0 && renderer.boardKind === 'coach' && !renderer.coachHead)) hud.coordCard(null); // the card goes with its shot
     // The play just ended: does it call for a sideline scene? Right after the whistle (or the close-up), never in a hurry.
@@ -2477,7 +2483,30 @@ window.addEventListener('unhandledrejection', (e) => reportCrash(e.reason));
 // sluggish computer. Games run at 60 fps, menus / pause / post-game (a slow orbit behind panels) at 30.
 // Scheduled, not "skip if under N ms", so a 75 / 90 / 144 Hz screen still averages ~60 instead of halving.
 let nextRun = 0;
+const picture = pictureWatch(() => renderer.renderer.getContext().isContextLost());
+const PICTURE_KEY = 'g27.pictureLost'; // when we last reloaded for it, then: 'resume' the game on the way back in
+function reloadForPicture() {
+  // A quick game resumes from its last play call, practice and drills start over (nothing to lose). Not twice in half a
+  // minute (a loop), and never silently lose another game.
+  const again = session?.practice || session?.drill ? lastStart : null;
+  const back = app !== 'menu' && (!!again || (!!session?.resumeStart && !!keptGame()));
+  const [when] = (sessionStorage.getItem(PICTURE_KEY) || '0').split(' ');
+  const reload = () => { if (back) sessionStorage.setItem('g27.pictureStart', JSON.stringify(again)); sessionStorage.setItem(PICTURE_KEY, `${Date.now()}${back ? ' resume' : ''}`); location.reload(); };
+  if (Date.now() - when > 30000 && (back || app !== 'game')) return reload();
+  const box = document.createElement('button');
+  box.id = 'picture-lost';
+  box.textContent = 'The picture stopped. Tap to reload.';
+  box.onclick = reload;
+  document.body.append(box);
+}
 function frame(now) {
+  const seen = picture(now);
+  if (seen !== 'ok') { // the play must not go on where nobody can see it
+    last = now;
+    if (seen === 'reload' && !document.getElementById('picture-lost')) reloadForPicture();
+    if (seen === 'wait' || !document.getElementById('picture-lost')) requestAnimationFrame(frame);
+    return;
+  }
   renderer.tick(now);
   const menuish = app === 'menu' || app === 'paused' || (app === 'over' && !finalCut) || app === 'title' || app === 'halftime';
   const step = menuish ? 1000 / 30 : 1000 / 60;

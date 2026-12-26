@@ -300,7 +300,7 @@ export class GameSession {
     inj.status = back ? 'returned' : 'out';
     // Coming back carries the risk of a setback (decided now, revealed after the game).
     if (back && this.rng.next() < RISK_CHANCE[inj.risk || 'low']) { inj.setback = true; inj.weeks = Math.max(inj.weeks, 0) + this.rng.int(1, 3); }
-    this.match.say(`${this.teams[inj.team].abbr} ${inj.pos} ${inj.name} ${back ? 'returns to the game' : 'will not return'}`, 'injury');
+    this.match.say(`${this.teams[inj.team].abbr} ${inj.pos} ${inj.name} ${back ? 'returns to the game' : 'will not return'}`, 'injury', { team: inj.team });
     this.flushMessages();
   }
 
@@ -1424,7 +1424,7 @@ export class GameSession {
       const quest = inj.weeks <= 0 || (inj.weeks === 1 && this.rng.next() < 0.4);
       this.injuries.push({ team: inj.team, rid: inj.rid, name: inj.name, pos: inj.pos, number: inj.number, type: inj.type, weeks: inj.weeks, part: inj.part, severe: inj.severe,
         status: quest ? 'questionable' : 'out', ask: quest, returnAfter: this.plays + 6 });
-      m.say(`Injury: ${this.teams[inj.team].abbr} ${inj.pos} #${inj.number} ${inj.name} (${inj.part || 'injury'}) is ${quest ? 'questionable to return' : 'out for the game'}`, 'injury');
+      m.say(`Injury: ${this.teams[inj.team].abbr} ${inj.pos} #${inj.number} ${inj.name} (${inj.part || 'injury'}) is ${quest ? 'questionable to return' : 'out for the game'}`, 'injury', { team: inj.team });
     }
     if (outcome && outcome.accepted && !outcome.offsetting) {
       m.stats.team[outcome.team].penalties++;

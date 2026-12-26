@@ -144,6 +144,12 @@ export const openRoom = (room) => {
   return { ...r, on: (fn) => r.on((m) => fn(clean(m))) };
 };
 
+// A game room for "play by link" (supabase/linkgames.sql): no account; whoever has the link's random code can join.
+export const openLinkRoom = (code) => {
+  const r = need().openLink(code);
+  return { ...r, on: (fn) => r.on((m) => fn(clean(m))) };
+};
+
 // Online leagues (UPDATE 7.0, supabase/leagues.sql): one shared franchise, each friend runs a team. The league file lives in
 // the cloud (only the owner writes it); members post friend-game results and their own depth charts.
 export const listLeagues = () => needUser().listLeagues(state.user);
@@ -341,8 +347,11 @@ async function supabaseBackend() {
       retrack = () => track().catch?.(() => {});
       return () => { retrack = null; sb.removeChannel(ch); };
     },
-    openRoom(u, room) {
-      const ch = sb.channel(`g27-room-${room}`, { config: { private: part6, broadcast: { self: false, ack: false }, presence: { key: u.id } } });
+    openLink(code) {
+      return this.openRoom({ id: crypto.randomUUID() }, code, 'g27-link-', true);
+    },
+    openRoom(u, room, prefix = 'g27-room-', priv = part6) {
+      const ch = sb.channel(prefix + room, { config: { private: priv, broadcast: { self: false, ack: false }, presence: { key: u.id } } });
       const fns = new Set(), peers = new Set();
       ch.on('broadcast', { event: 'm' }, ({ payload }) => { for (const fn of fns) fn(payload); });
       ch.on('presence', { event: 'sync' }, () => { peers.clear(); for (const k of Object.keys(ch.presenceState())) if (k !== u.id) peers.add(k); for (const fn of fns) fn({ t: 'peers', n: peers.size }); });
@@ -573,6 +582,7 @@ function mockBackend() {
       save();
     },
     watchSocial(u, { onOnline }) { onOnline?.(new Set([u.id])); return () => {}; },
+    openLink(code) { return this.openRoom(null, `link-${code}`); },
     openRoom(u, room) {
       // Two tabs of the same browser talk through a BroadcastChannel (enough to try an online game locally).
       const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`g27-room-${room}`) : null;

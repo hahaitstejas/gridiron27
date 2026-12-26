@@ -143,6 +143,7 @@ export class OnlineUI {
       COMMUNITY && this.tile('Community Files', 'Leagues other players made: download, like, share yours', 'people', () => this.community()),
       this.tile('Cloud Saves', u ? 'Your leagues and franchises on any computer' : 'Sign in to keep saves online', 'disk', () => (u ? this.cloud() : this.account(() => this.cloud()))),
       this.tile('Leaderboards', 'The best scores in every skills drill and scenario', 'clock', () => this.leaderboards()),
+      this.tile('Play by Link', 'Send a friend a link. When they open it, you play. No account needed.', 'ball', () => this.ctx.onLink(), true),
       this.tile('Quick Match', u ? 'Play a random person' : 'Sign in to play a random person', 'ball', () => this.quickMatch(), true),
       this.tile('Friends', u ? 'Add friends, see who is online, challenge them' : 'Sign in to add friends', 'people', () => (u ? this.friends() : this.account(() => this.friends())), true),
       this.tile('Leagues', u ? 'Online franchise with friends: each runs a team in one league' : 'Sign in to play a league with friends', 'trophy', () => (u ? this.ctx.onLeagues?.() : this.account(() => this.ctx.onLeagues?.())), true),

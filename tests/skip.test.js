@@ -21,12 +21,16 @@ function run(s, kind) {
 describe('fast forward', () => {
   it('reaches each point and hands the team back', () => {
     const s = game(3);
+    s.holdHuddle = true; // a pause during the huddle: nobody would ever let this snap go
     run(s, 'play'); expect(s.plays).toBe(1);
     run(s, 'offense'); expect(s.match.possession).toBe(0);
     run(s, 'defense'); expect(s.match.possession).toBe(1);
     run(s, 'half'); expect(s.match.quarter).toBe(3);
     run(s, 'quarter'); expect(s.match.quarter).toBe(4);
     run(s, 'end'); expect(s.state).toBe('over');
+    const d = Object.values(s.match.stats.players);
+    expect(d.some((x) => x.sacks)).toBe(true);
+    for (const x of d) expect(x.tackles).toBeGreaterThanOrEqual(x.sacks); // a sack is a tackle
   }, 60000);
 
   it('moments: stops only on big ones, and knows when one is over', () => {

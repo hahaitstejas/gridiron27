@@ -291,7 +291,7 @@ export class FranchiseUI {
       tile('', 'news', 'News', latestHeadline(f), () => newsScreen(this)),
       tile('', 'star', 'Awards & Records', 'MVP, All-Pro, records, champions', () => awardsScreen(this)),
       tile('', 'trophy', 'Hall of Fame', `${(f.hof || []).length} inducted · your history`, () => hallScreen(this)),
-      f.career || f.mode === 'season' ? null : tile('', 'user', 'Owner', f.settings.noFire ? 'Can\'t fire you' : 'Can fire you if job security hits 0%', () => { f.settings.noFire = !f.settings.noFire; this.save(); this.hub('Owner'); }),
+      f.career || f.mode === 'season' ? null : tile('', 'user', 'Owner', f.settings.noFire ? 'Can\'t fire you' : 'Can fire you if job security hits 0%', async () => { if (!await confirmBox(f.settings.noFire ? 'Let the owner fire you if job security hits 0%?' : 'Turn firing off for this franchise?', { title: 'Owner' })) return; f.settings.noFire = !f.settings.noFire; this.save(); this.hub('Owner'); }),
       tile('', 'exit', 'Main Menu', 'Autosaved', async () => { if (await confirmBox('Leave the franchise for the main menu? Everything is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Franchise' })) this.ctx.onExit(); }),
     ].filter(Boolean);
     this._boxes = { Season: seasonTiles, Team: teamTiles, 'Front Office': officeTiles, League: leagueTiles };

@@ -656,13 +656,13 @@ function recordStats(m, r, sim) {
   if (r.fumbleLost) T[off].turnovers++;
   if (r.fumble && r.forcedBy !== null && r.forcedBy !== undefined) { const f = rid(r.forcedBy); if (f !== null) pstat(m, 1 - off, f).ff++; }
   const tk = rid(r.tackler);
-  if (tk !== null && !r.sack && team(r.tackler) !== undefined) {
+  if (tk !== null && team(r.tackler) !== undefined) { // a sack is a tackle too
     const ts = pstat(m, team(r.tackler), tk);
     ts.tackles++;
     const ak = rid(r.assist); // GA7
     if (ak !== null && ak !== tk && team(r.assist) === team(r.tackler)) { const as = pstat(m, team(r.assist), ak); as.ast = (as.ast || 0) + 1; }
     // Tackle for loss: the defense stops the offense's runner / receiver behind the line.
-    if (team(r.tackler) !== off && !r.incomplete && !r.interception && !r.fumbleLost && yds < 0 && team(r.carrierId) === off) ts.tfl++;
+    if (!r.sack && team(r.tackler) !== off && !r.incomplete && !r.interception && !r.fumbleLost && yds < 0 && team(r.carrierId) === off) ts.tfl++;
   }
   // Fumbles go on the player who put the ball on the ground (lost = the other team recovered).
   const fb = sim.stats?.fumbleBy;

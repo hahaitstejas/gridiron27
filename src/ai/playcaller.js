@@ -280,6 +280,22 @@ const SUGGESTIONS = 15; // five pages of three cards (the owner, Dec 24)
  * team today comes back, what lost yards does not. `offPlay` = the offense's call when the defense may see its personnel
  * (2 players); `keep` = a filter on the plays (skills drills).
  */
+/** The beginner's three calls in plain words: [play, name, what it means]. The middle one (Space) is the safe one. */
+export function easyPlays(m, team, rng) {
+  if (team !== m.possession) {
+    const d = (words, f) => [pickDefense(m, rng, listDefPlays().filter((p) => !p.custom && f(p, pressureOf(p).rushers))), ...words];
+    return [d(['Guard your man', 'Every defender follows one receiver'], (p, n) => p.coverage === 'man' && n < 5),
+      d(['Play it safe', 'Defenders guard areas and stop long throws'], (p, n) => p.coverage !== 'man' && n < 5),
+      d(['Rush the QB', 'Extra men chase the thrower. Risky'], (p, n) => n >= 5)];
+  }
+  // (a run on 4th and 8 is a bad call, but the beginner still gets his three choices)
+  const o = (words, want, f) => [pickPlay(m, rng, want, f) || listOffPlays().find((p) => !p.custom && f(p)), ...words];
+  const run = o(['Run it', 'Hand off and get what you can'], { run: true }, (p) => p.type === 'run' && !p.fake);
+  const short = o(['Short pass', 'Quick throw, the safest one'], { run: false, quick: true }, (p) => p.type === 'pass' && !playTags(p).deep && !p.screen);
+  const long = o(['Long pass', 'Big gain or nothing'], { run: false, deep: true }, (p) => p.type === 'pass' && playTags(p).deep);
+  return m.toGo <= 3 && m.phase === 'scrimmage' ? [short, run, long] : [run, short, long];
+}
+
 export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep = null } = {}) {
   const offense = team === m.possession, get = offense ? getOffPlay : getDefPlay;
   if (m.phase === 'kickoff') return [];

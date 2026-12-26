@@ -2654,3 +2654,8 @@ body.touch #playcall { background: linear-gradient(180deg, rgba(4,7,14,0) 0, rgb
   body:not(.touch) .ts-screen .ts-row { zoom: 0.72; }
   body:not(.touch) .ts-screen .ts-pads { margin-top: 10px; }
 }
+.ct-keys.ct-words .ct-head, .ct-keys.ct-words .ct-row { grid-template-columns: 230px 1fr; }
+.rules-pics { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; width: min(1100px, 94vw); }
+.rules-pics .cc-card { width: 320px; cursor: default; }
+.rules-pics svg { width: 100%; height: auto; border-radius: 6px; }
+.rules-pics p { margin: 8px 0 0; font: 500 19px var(--fb, var(--fd)); line-height: 1.35; }

@@ -167,6 +167,7 @@ const pcOpenNow = () => playcall.open || playcall2.open;
 let huddleSkip = null; // the play whose huddle the player skipped with A
 playcall.hud = hud; playcall2.hud = hud; // for the NO HUDDLE scorebug note
 hud.prefs = prefs;
+playcall.easy = () => prefs.simplePlays;
 // Face-photo fitting blocks the main thread for a moment: never during a live snap (it waits for the dead ball).
 setFitGate(() => !(app === 'game' && session?.sim && session.sim.state === 'live') && app !== 'replay');
 
@@ -321,7 +322,7 @@ let menuFocus = 0; // which home-menu mode to open on (set just before toMenu by
 // The guided tour of the home menu (ui/tour.js): offered once, and again from Settings.
 function tour() {
   prefs.toured = true; savePrefs(prefs);
-  runTour({ show: (i) => screens.nav.focus(i), lessons: showLessons, menu: toMenu }).then((v) => { if (v) startLesson(LESSON_IDS[0]); });
+  runTour({ show: (i) => screens.nav.focus(i), lessons: showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
 function toMenu() {
@@ -336,7 +337,7 @@ function toMenu() {
   hideCalls();
   const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; delete prefs.askMusic; if (mute) prefs.menuMusic = 0; savePrefs(prefs); toMenu(); } });
   if (!prefs.controls && !prefs.toured && !pastFirstVisit) {
-    screens.firstVisit({ onPlay: quickStart, onMenu: () => { pastFirstVisit = true; screens.extraButtons = null; toMenu(); } });
+    screens.firstVisit({ onPlay: quickStart, onMenu: () => { pastFirstVisit = true; prefs.simplePlays = true; screens.extraButtons = null; toMenu(); } });
     return;
   }
   if (prefs.askMusic) { askMusic(); return; } // came in through Play: asked on the way back
@@ -392,7 +393,7 @@ let pastFirstVisit = false;
 function quickStart() {
   screens.extraButtons = null;
   prefs.controls = TOUCH || input.padA ? 'pad' : 'mouse';
-  prefs.askMusic = !window.g27Phone; savePrefs(prefs); useControls();
+  prefs.askMusic = !window.g27Phone; prefs.simplePlays = true; savePrefs(prefs); useControls();
   const home = Math.floor(Math.random() * teams.length);
   const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
   startGame({ home, away, side: 'home', quarterMinutes: 2, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
@@ -749,9 +750,10 @@ function showDrills(p) {
 // How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
 const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };
 function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true }); }
+const showRules = (next) => { app = 'menu'; screens.rules({ onDone: next, onBack: () => showLessons() }); };
 function showLessons(focus = null) {
   app = 'menu';
-  screens.lessons(lessonsDone(), { onStart: (id) => startLesson(id), onBack: toMenu }, focus);
+  screens.lessons(lessonsDone(), { onStart: (id) => startLesson(id), onBack: toMenu, onRules: () => showRules(() => showLessons()) }, focus);
 }
 // Touch: the lesson card's Exit and Skip buttons.
 hud.onLesson = (go) => {

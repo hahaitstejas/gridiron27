@@ -3,7 +3,7 @@ import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { offenseArt, defenseArt, specialArt, formationDots } from './playart.js';
 import { bookTabs, byKind, playerRows, keyPlayers, lineup, useOf, baseId } from './playgroups.js';
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPlay, mirrorOffPlay, playFormation } from '../data/playbook.js';
-import { suggestPlays, fgZone, fourthDecision } from '../ai/playcaller.js';
+import { suggestPlays, easyPlays, fgZone, fourthDecision } from '../ai/playcaller.js';
 import { fgMake, convRate, puntResult } from '../game/winprob.js';
 import { downText, yardLineText } from '../game/match.js';
 import { fgDistance } from '../sim/kicking.js';
@@ -64,11 +64,14 @@ export class PlayCallScreen {
     this.t = 0;
     this.listEl = null;
     delete this.at.Suggested; // new suggestions every time: from the top
+    // Beginners (Settings → Easy play menu): three plain-word cards first; LB / RB still reach every play.
+    const easy = this.easy?.() && !opts.full && !session.playFilter && session.match.phase === 'scrimmage' && !(!(this.side === 'offense') && session.ndDef);
+    if (easy) this.tabs.unshift(this.easyTab());
     // On 4th down / kickoffs / tries, start on special teams.
     const m = session.match;
     const st = this.tabs.findIndex((t) => t.special);
     const goFor = this.side === 'offense' && fourthChoice(m, this.team) === 'go'; // going for it: open on the suggested plays
-    if (st >= 0 && !goFor && (m.phase !== 'scrimmage' || (m.down === 4 && this.side === 'offense'))) { this.t = st; delete this.at[this.tabs[st].name]; }
+    if (st >= 0 && !goFor && !easy && (m.phase !== 'scrimmage' || (m.down === 4 && this.side === 'offense'))) { this.t = st; delete this.at[this.tabs[st].name]; }
     this.page = 0;
     this.open = true;
     this.root.classList.remove('hidden');
@@ -110,6 +113,16 @@ export class PlayCallScreen {
       tabs.push(kinds(m.phase === 'try' ? 'Extra Point' : 'Special Teams', 'All', () => ids.map(getOffPlay), { special: true }));
     }
     return tabs;
+  }
+
+  easyTab() {
+    const s = this.session, m = s.match, picks = easyPlays(m, this.team, this.rng).filter((x) => x[0]);
+    const kick = this.side === 'offense' && fourthChoice(m, this.team);
+    // 4th down and the coach would kick: the kick takes the middle card, Space.
+    if (kick === 'punt') picks.splice(1, 1, [getOffPlay('st_punt'), 'Punt', 'Kick it away']);
+    if (kick === 'fg') picks.splice(1, 1, [getOffPlay('st_fg'), 'Field goal', 'Kick for 3 points']);
+    const plays = picks.map((x) => x[0]);
+    return { name: 'Easy', plain: new Map(picks.map(([p, ...words]) => [p.id, words])), rows: () => [{ name: 'All', title: 'Pick one', plays }] };
   }
 
   /** Who lines up where in a formation: { slot: roster player }, worked out once per call. */
@@ -265,11 +278,12 @@ export class PlayCallScreen {
     const art = st && !p.fake ? specialArt(p.name, cw, ch, true) : off ? offenseArt(p, cw, ch, true) : defenseArt(p, cw, ch, true, !!this.pressure);
     const kind = !off ? (p.coverage === 'man' ? 'MAN' : 'ZONE') : p.type === 'pass' ? 'PASS' : p.type === 'run' ? 'RUN' : 'KICK';
     const use = useOf([p0], this.stats);
-    const sub = (off && this.risk(p)) || (st ? 'Special teams' : (off ? getOffFormation(p.formation) : getDefFormation(p.formation)).name);
+    const words = this.tab.plain?.get(p0.id), m4 = this.session.match.down === 4; // on 4th the odds matter more than the words
+    const sub = (words && ((off && m4 && this.risk(p)?.split(' · ')[0]) || words[1])) || (off && this.risk(p)) || (st ? 'Special teams' : (off ? getOffFormation(p.formation) : getDefFormation(p.formation)).name);
     const on = isStarred(this.side, baseId(p0));
     const card = el('div.pc2-card', { style: { width: cw + 'px' } },
       el('div.pc2-art', {}, art, this.pressure && !off && !st ? el('div.pc2-pressure', { text: pressureOf(p).label }) : null,),
-      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: p.name }), 
+      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: words?.[0] || p.name }), 
         el('div.pc2-sub', {}, el(`b.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span', { text: sub }), use ? el('i', { text: `${use.n}× · ${use.avg.toFixed(1)} YDS` }) : null)),
         st ? null : el(`span.pc2-star${on ? '.on' : ''}`, { text: on ? '★' : '☆', title: 'Favorite', onclick: (e) => { e.stopPropagation(); this.star(p0); } })));
     card.activate = () => { const cb = this.onPick; this.hide(); cb(p); };

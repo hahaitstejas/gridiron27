@@ -393,7 +393,7 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily } = acts;
+    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily, onLink } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
@@ -409,7 +409,7 @@ export class Screens {
       { label: 'Online', icon: 'globe', crumbs: ['Quick Match', 'Friends', 'Leagues', 'Cloud Saves'],
         blurb: info.user ? `Signed in as ${info.user}. Play friends, run an online league, and keep your saves on any computer.`
           : 'Play friends and keep your saves and franchises on any computer. An account is optional.',
-        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Quick Match', 'ball', onQuickMatch, true], ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends, true]] : []), ['Leagues', 'trophy', onLeagues, true], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
+        cards: [...(onCommunity ? [['Community Files', 'people', onCommunity]] : []), ['Play by Link', 'ball', onLink, true], ['Quick Match', 'ball', onQuickMatch, true], ['Leaderboards', 'clock', onLeaderboards], ...(onFriends ? [['Friends', 'people', onFriends, true]] : []), ['Leagues', 'trophy', onLeagues, true], ['Cloud Saves', 'disk', onCloud], [info.user ? 'Account' : 'Sign In', 'shield', onAccount]] },
       { label: 'Settings', icon: 'gear', bottom: true, crumbs: ['Camera', 'Gameplay', 'Controls'],
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },

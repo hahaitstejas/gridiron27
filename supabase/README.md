@@ -74,3 +74,7 @@ shown on leagues and feedback are the real account names, signed-out visitors ca
 
 Run `supabase/part6.sql` once the same way, after the files above, then `supabase/quickmatch.sql`. Until the second one has run,
 Quick Match says it isn't switched on yet.
+
+## Play by Link (Dec 26 2026)
+
+Run `supabase/linkgames.sql` once the same way. Until then the game says play by link isn't switched on yet.

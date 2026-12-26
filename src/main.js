@@ -206,7 +206,7 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
 const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
-  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name), onQuickMatch: () => onlineFlow.quickMatch() });
+  onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name), onQuickMatch: () => onlineFlow.quickMatch(), onLink: () => onlineFlow.linkHost() });
 // Online franchise with friends (UPDATE 7.0): Online → Leagues.
 const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
   challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
@@ -220,7 +220,7 @@ startSocial(async (row) => {
   if (app === 'menu' && !modalOpen()) { if (await confirmBox(`${name} challenges you to an online game!`, { yes: 'See Challenge', no: 'Later', title: 'Challenge' })) onlineUI.friends(0, toMenu); }
   else hud.ticker(`${name} challenges you to an online game (Online → Friends)`);
 });
-initOnline(); // restores a signed-in session in the background; no keys = online stays off
+const onlineUp = initOnline(); // restores a signed-in session in the background; no keys = online stays off
 // Built games report uncaught errors to Supabase (online/bugReports.js), with a small snapshot of where it happened.
 installBugReports(() => gameContext());
 function gameContext() {
@@ -381,7 +381,7 @@ function toMenu() {
     onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
     onAccount: () => onlineUI.account(),
     onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
-    onFriends: () => onlineUI.friends(0, toMenu), onQuickMatch: () => onlineUI.quickMatch(),
+    onFriends: () => onlineUI.friends(0, toMenu), onQuickMatch: () => onlineUI.quickMatch(), onLink: () => onlineFlow.linkHost(),
     onLeagues: () => (currentUser() ? onlineLeagues.list() : onlineUI.account(() => onlineLeagues.list())),
     onFeedback: () => feedbackFlow({ screen: 'menu' }),
   }, {
@@ -1097,6 +1097,12 @@ if (params.has('away')) prefs.away = teamArg(params.get('away'));
 document.getElementById('boot')?.remove(); // P3: the loading screen from index.html
 if (params.has('auto')) startGame({ ...prefs, side: 'cpu', quarterMinutes: +(params.get('q') || prefs.quarterMinutes) }, { speed: Math.max(1, +(params.get('speed') || 1)), seed: +(params.get('seed') || 1) });
 else if (params.has('daily')) startDaily();
+else if (params.has('join')) {
+  const code = params.get('join');
+  history.replaceState(null, '', location.pathname); // a reload goes to the menus, not back into a used room
+  if (!prefs.controls) { prefs.controls = TOUCH || input.padA ? 'pad' : 'mouse'; savePrefs(prefs); useControls(); }
+  onlineUp.then((b) => (b ? onlineFlow.linkJoin(code) : toMenu()));
+}
 else if (params.has('play')) startGame({ ...prefs, side: params.get('side') || 'home' }, { seed: +(params.get('seed') || Date.now() % 1e9) });
 else screens.title(padName, LEAGUE.logo);
 
@@ -1408,7 +1414,7 @@ function onSessionEvent(e) {
     if (bl) for (const q of sm.players) if (q !== bl && q.team === bl.team && q.state === 'active' && Math.hypot(q.x - bl.x, q.z - bl.z) < 4) renderer.players.gesture(q.id, 'cheer', sm, 0.4 + (q.id % 4) * 0.1, 1.1);
   }
   else if (e.type === 'gameOver') {
-    if (session?.online && !session.online.watch) recordHeadToHead(session.online.other, session.match.score, session.online.me);
+    if (session?.online && !session.online.watch && !onlineFlow.byLink) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     finalCut = null;
     if (session.settings.difficulty === 'dynamic' && session.humanTeam !== null && !session.practice) { prefs.dynLevel = session.level; savePrefs(prefs); }
@@ -1506,7 +1512,7 @@ const onlineFlow = new OnlineGameFlow({
     hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team${rematch ? ' (rematch: sides swapped)' : ''}`);
     // Friends see IN A GAME (and can watch it); the host tells you when someone starts watching.
     const tw = teamsFromWire(setup.teams);
-    setPlaying({ room: link.challenge.room, vs: `${tw[1].abbr} at ${tw[0].abbr}` });
+    if (!link.challenge.link) setPlaying({ room: link.challenge.room, vs: `${tw[1].abbr} at ${tw[0].abbr}` });
     link.log = []; link.logSent = 0;
     link.onWatcher = (name) => hud.ticker(`${name} is watching this game`);
     link.onRematchAsk = () => {
@@ -1518,7 +1524,7 @@ const onlineFlow = new OnlineGameFlow({
   },
 });
 // Where an online game (or a failed try at one) drops you: the Online hub after Quick Match, else Friends.
-const afterOnline = () => (onlineFlow.quick ? onlineUI.hub() : onlineUI.friends(0, toMenu));
+const afterOnline = () => (onlineFlow.byLink ? toMenu() : onlineFlow.quick ? onlineUI.hub() : onlineUI.friends(0, toMenu));
 // A play call on the wire: its id (flipped or not), or the whole play for a custom one the other computer doesn't have.
 const wirePlay = (play, side) => {
   const flip = !!play.flipped, id = play.id.replace(/__flip$/, '');

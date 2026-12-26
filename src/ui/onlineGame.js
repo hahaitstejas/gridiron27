@@ -4,12 +4,13 @@
 // never have to match.
 import { el } from './nav.js';
 import { notice } from './dialog.js';
+import { shareText, SITE } from './share.js';
 import { serializeLeague } from '../data/league.js';
 import { overall } from '../data/positions.js';
 import { generateLeagueRosters } from '../data/generator.js';
 import { defaultTeams } from '../data/teams.js';
 import { RNG } from '../core/rng.js';
-import { sendChallenge, quickMatch, quickCancel, answerChallenge, openRoom, currentUser, listChallenges, setPlaying } from '../online/backend.js';
+import { sendChallenge, quickMatch, quickCancel, answerChallenge, openRoom, openLinkRoom, currentUser, listChallenges, setPlaying } from '../online/backend.js';
 import { clean } from '../online/clean.js';
 import { Lockstep, connect } from '../online/netplay.js';
 
@@ -65,14 +66,19 @@ export function quickSetup(seed) {
   };
 }
 
+/** Play by link: the whole game comes from the link's code, so nothing but inputs has to be sent. */
+export const linkSetup = (code) => ({ ...quickSetup(parseInt(code.slice(0, 7), 16)), quick: false, link: true });
+// A link opened from a test server points back at it; anything else (itch, the offline file) at the website.
+const linkURL = (code) => `${/^(localhost|127\.|192\.168\.)/.test(location.hostname) ? location.origin + location.pathname : SITE}?join=${code}`;
+
 export const SEARCH_S = 30;
 const POLL_MS = 2000;
 
-const screen = (screens, title, text, onBack, sub = '') => {
+const screen = (screens, title, text, onBack, sub = '', buttons = []) => {
   screens.extraButtons = null;
-  screens.frame('mono-screen rx-screen', el('h1', { text: title }), el('div.rx-status', { text }), sub ? el('div.rx-status.og-sub', { text: sub }) : null,
+  screens.frame('mono-screen rx-screen', el('h1', { text: title }), el('div.rx-status', { text }), sub ? el('div.rx-status.og-sub', { text: sub }) : null, buttons.length ? el('div.dr-btns', {}, buttons) : null,
     el('div.mm2-bar', { html: '<span><b class="btn B">B</b> CANCEL</span>' }));
-  screens.nav.set([], { onBack });
+  screens.nav.set(buttons, { onBack });
 };
 
 /**
@@ -86,6 +92,7 @@ export class OnlineGameFlow {
   async quickMatch() {
     const S = this.ctx.screens;
     this.quick = true;
+    this.byLink = false;
     let stop = false;
     const leave = () => { stop = true; quickCancel(); this.ctx.back(); };
     screen(S, 'Quick Match', 'Looking for another player…', leave, `Up to ${SEARCH_S} seconds. They see only your username.`);
@@ -102,10 +109,27 @@ export class OnlineGameFlow {
     this.room(m, quickSetup(m.seed), m.host, m.other);
   }
 
+  /** Play by link, the sender: make a code, show the link, wait in its room. */
+  linkHost() {
+    this.quick = false;
+    this.byLink = true;
+    const code = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    this.room({ room: code, link: true }, { ...linkSetup(code), simId: SIM_ID }, true, 'your friend');
+  }
+
+  /** Play by link, the friend: the link's code is all it takes. */
+  linkJoin(code) {
+    this.quick = false;
+    this.byLink = true;
+    if (!/^[0-9a-f]{32}$/.test(code)) { notice('That link is broken. Ask your friend to send it again.').then(() => this.ctx.back()); return; }
+    this.room({ room: code, link: true }, linkSetup(code), false, 'your friend');
+  }
+
   /** Friends → Challenge: Team Select, then the invite. Your side on Team Select is your team (default home). */
   challenge(user) {
     const { teams } = this.ctx;
     this.quick = false;
+    this.byLink = false;
     this.ctx.playNow(async (p) => {
       const me = p.side === 'away' ? 1 : 0;
       const home = teams[p.home], away = p.home === p.away ? this.ctx.mirrorTeam(teams[p.away]) : teams[p.away];
@@ -121,6 +145,7 @@ export class OnlineGameFlow {
   /** Send a ready-made game (an online league's game: ui/onlineLeague.js) to `user` and wait for them in the room. */
   async challengeWith(user, setup, back = () => this.ctx.back()) {
     this.quick = false;
+    this.byLink = false;
     setup.simId = SIM_ID;
     screen(this.ctx.screens, 'Online Game', `Sending your challenge to ${user.username}…`, back);
     let c;
@@ -131,6 +156,7 @@ export class OnlineGameFlow {
   /** Friends → a challenge for you → Accept and Play. */
   async join(c) {
     this.quick = false;
+    this.byLink = false;
     let full = c;
     if (!c.settings?.teams) {
       try { full = (await listChallenges()).find((x) => x.id === c.id) || c; } catch { /* use what we have */ }
@@ -153,14 +179,23 @@ export class OnlineGameFlow {
     const cancel = async () => {
       cancelled = true; clearInterval(timer);
       link?.conn.close();
-      if (host && !started) answerChallenge(c, 'cancelled').catch(() => {});
+      if (host && !started && !c.link) answerChallenge(c, 'cancelled').catch(() => {});
       this.link = null;
       this.ctx.back();
     };
-    screen(S, 'Online Game', host ? `Waiting for ${otherName} to accept…` : `Joining ${otherName}'s game…`, cancel,
-      host ? 'They see your challenge in Online → Friends (and get a pop-up if they are in the menus).' : '');
+    const send = [];
+    if (c.link && host) {
+      const btn = el('div.start-btn', { text: 'Send Link' });
+      btn.activate = () => shareText(linkURL(c.room), btn);
+      send.push(btn);
+    }
+    screen(S, c.link ? 'Play by Link' : 'Online Game', host ? (c.link ? 'Send this link to a friend and stay here.' : `Waiting for ${otherName} to accept…`) : `Joining ${otherName}'s game…`, cancel,
+      !host ? '' : c.link ? linkURL(c.room) : 'They see your challenge in Online → Friends (and get a pop-up if they are in the menus).', send);
     let room;
-    try { room = openRoom(c.room); await room.ready; } catch (e) { await notice(e.message, { title: "Couldn't reach the game room" }); this.ctx.back(); return; }
+    try { room = c.link ? openLinkRoom(c.room) : openRoom(c.room); await room.ready; } catch (e) {
+      if (cancelled) return;
+      await notice(c.link ? "Play by link isn't switched on yet. Try again soon." : e.message, { title: "Couldn't reach the game room" }); this.ctx.back(); return;
+    }
     if (cancelled) { room.close(); return; }
     let link = null;
     const begin = () => {
@@ -171,7 +206,7 @@ export class OnlineGameFlow {
     };
     const conn = connect(room, {
       host,
-      relay: !!setup.quick,
+      relay: !!setup.quick || !!setup.link, // strangers may hold the link: no direct connection (it shows addresses)
       onPeer: (count) => { if (!host && count > 0) conn.send({ t: 'ready', v: SIM_ID, n }); },
       onMessage: (m) => {
         if (m.t === 'f' || m.t === 'h' || m.t === 'need') {
@@ -181,15 +216,16 @@ export class OnlineGameFlow {
           return;
         }
         if (m.t === 'rematch') { this.onRematch(link, m); return; }
-        if (m.t === 'ready' && host && m.v !== SIM_ID) { if (!cancelled && !started) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); } return; }
+        if (m.t === 'ready' && host && m.v !== SIM_ID) { if (!cancelled && !started) { room.send({ t: 'oldver' }); cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); } return; }
+        if (m.t === 'oldver' && !host && c.link && !started) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); return; }
         if (m.t === 'ready' && host) {
           // The other side reloaded mid-game: their new page has none of the game and can't catch up.
-          if (started && m.n !== peer) { room.send({ t: 'late', n: m.n }); if (!link.bye) { link.bye = true; link.onBye?.(); } return; }
+          if (started && m.n !== peer) { room.send({ t: 'late', n: m.n }); if (!c.link && !link.bye) { link.bye = true; link.onBye?.(); } return; }
           peer = m.n; conn.send({ t: 'start' }); begin(); return;
         }
         if (m.t === 'late' && !host && !started && m.n === n) {
-          cancel(); answerChallenge(c, 'done').catch(() => {});
-          notice(`That game can't be rejoined after a reload. Challenge ${otherName} again.`, { title: 'Game over' }); return;
+          cancel(); if (!c.link) answerChallenge(c, 'done').catch(() => {});
+          notice(c.link ? 'That link was already used. Ask your friend for a new one.' : `That game can't be rejoined after a reload. Challenge ${otherName} again.`, { title: 'Game over' }); return;
         }
         if (m.t === 'start' && !host) { begin(); return; }
         if (m.t === 'st') { link.peer = m.s; link.ls.lastHeard = performance.now(); return; }
@@ -307,7 +343,7 @@ export class OnlineGameFlow {
     setPlaying(null);
     try { l.ls.flush(); l.conn.send({ t: reason }); if (l.watchers?.size) l.room.send({ t: 'bye' }); } catch { /* closed */ }
     setTimeout(() => l.conn.close(), 400);
-    answerChallenge(l.challenge, 'done').catch(() => {});
+    if (!l.challenge.link) answerChallenge(l.challenge, 'done').catch(() => {});
   }
 }
 

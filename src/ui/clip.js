@@ -1,0 +1,47 @@
+// Share a clip: record the replay as a short upright video with the game's name on it, then share or save it.
+// The game canvas is copied onto a tall one each frame (call frame() right after the draw, while the pixels are there).
+import { choose } from './dialog.js';
+import { TOUCH } from '../input/touch.js';
+
+const W = 720, H = 1280, VH = 900; // the picture is a 4:5 middle cut of the screen, where the camera keeps the ball
+const TYPES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+
+export const canClip = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && TYPES.some((t) => MediaRecorder.isTypeSupported(t));
+
+/** shortcut: picture only, no game sound; add the audio graph's stream when someone asks for it. */
+export function startClip(source, line) {
+  const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const g = c.getContext('2d');
+  const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 5e6 });
+  const chunks = [];
+  rec.ondataavailable = (e) => chunks.push(e.data);
+  const frame = () => {
+    g.fillStyle = '#0b0e16'; g.fillRect(0, 0, W, H);
+    const sw = Math.min(source.width, source.height * (W / VH)), sh = sw * (VH / W);
+    g.drawImage(source, (source.width - sw) / 2, (source.height - sh) / 2, sw, sh, 0, (H - VH) / 2, W, VH);
+    g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = '700 76px Oswald, sans-serif'; g.fillText('GRIDIRON 27', W / 2, 125);
+    g.font = '40px Oswald, sans-serif'; g.fillText(line, W / 2, H - 120);
+    g.fillStyle = '#c9a84a'; g.fillText('gridiron27.pages.dev', W / 2, H - 55);
+  };
+  frame();
+  rec.start();
+  return {
+    frame,
+    cancel: () => rec.stop(),
+    finish: () => new Promise((res) => {
+      rec.onstop = () => res(new File(chunks, `gridiron27.${type.startsWith('video/mp4') ? 'mp4' : 'webm'}`, { type: type.split(';')[0] }));
+      rec.stop();
+    }),
+  };
+}
+
+export async function offerClip(file) {
+  const share = TOUCH && navigator.canShare?.({ files: [file] });
+  if (!await choose('Your clip is ready.', [[share ? 'Share' : 'Save', true], ['Delete', false]])) return;
+  if (share) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}

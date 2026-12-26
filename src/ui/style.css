@@ -146,6 +146,8 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #replay .rp-badge { position: absolute; top: 20px; left: 24px; background: #d81f2a; color: #fff; font: 900 20px var(--fd); letter-spacing: 3px; padding: 6px 14px; border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
 #replay .rp-bar { position: absolute; left: 24px; right: 24px; bottom: 100px; height: 6px; background: rgba(255,255,255,0.18); border-radius: 3px; overflow: hidden; }
 #replay .rp-fill { height: 100%; background: var(--gold); }
+#replay .rp-clip { position: absolute; top: 16px; right: 24px; pointer-events: auto; font: 900 18px var(--fd); letter-spacing: 2px; text-transform: uppercase; padding: 10px 18px; border: 0; border-radius: 4px; background: #fff; color: #111; cursor: pointer; }
+#replay .rp-clip.hidden { display: none; }
 #replay .rp-help { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); white-space: nowrap; background: rgba(0,0,0,0.55); padding: 6px 14px; border-radius: 20px; font-size: 13px; }
 /* Depth chart editor */
 .screen.depth-screen { justify-content: flex-start; padding-top: 40px; overflow-y: auto; background: rgba(5, 8, 20, 0.96); }

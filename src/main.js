@@ -71,6 +71,7 @@ import { flightTime } from './sim/passing.js';
 
 import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
+import { canClip, startClip, offerClip } from './ui/clip.js';
 import { depthChartScreen, coachingScreen, resetBench } from './ui/depthEditor.js';
 import { playbookScreen, loadAudiblePackages } from './ui/playbookEditor.js';
 import { coverageRead } from './game/reads.js';
@@ -614,7 +615,23 @@ function startReplay(auto = false, reel = null, kind = null) {
   lastSim = null;
 }
 
+// Share a clip: play the replay from the top and record it (ui/clip.js).
+function makeClip() {
+  if (app !== 'replay' || !replay || replay.clip || replay.reel) return;
+  const [h, a] = session.teams, s = session.match.score;
+  replay.clip = startClip(renderer.renderer.domElement, `${a.abbr} ${s[1]} · ${h.abbr} ${s[0]}`);
+  Object.assign(replay, { auto: false, second: true, playing: true, speed: 1, endT: 0, hold: 0, path: null });
+  replay.player.seek(0);
+}
+{
+  const b = document.querySelector('#replay .rp-clip');
+  // Its own press: a click here is not also a game button (mouse = keyboard.js, taps = touch.js).
+  for (const t of ['pointerdown', 'mousedown']) b.addEventListener(t, (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => { e.stopPropagation(); b.blur(); makeClip(); });
+}
+
 function endReplay(skipAll = false) {
+  replay?.clip?.cancel();
   const reel = replay?.reel;
   if (session) { const tc = session.teams.map((t) => t.colors.primary); hud.wipe(tc[1], tc[0]); }
   if (reel) {
@@ -662,6 +679,11 @@ function updateReplay(f, dt) {
   if (r.reel && (f.pressed.B || f.pressed.Menu)) { endReplay(true); return; } // leave the highlight reel
   if (r.reel && f.pressed.A) { endReplay(); return; } // next highlight
   if (f.pressed.B || f.pressed.Menu || (r.auto && (f.pressed.A || f.pressed.X || f.pressed.Y))) { endReplay(); return; }
+  if (f.pressed.View) makeClip();
+  if (r.clip && r.player.t >= r.player.duration && (r.endT += dt) > 1) {
+    const { clip } = r; r.clip = null; r.endT = 0;
+    clip.finish().then(offerClip);
+  }
   if (f.pressed.A) r.playing = !r.playing;
   if (f.pressed.X) r.speed = r.speed < 1 ? 1 : 0.25;
   if (f.pressed.Y) { r.player.seek(0); r.playing = true; }
@@ -1794,7 +1816,7 @@ function frameBody(now) {
     updateToss(f, dt);
     consumed = true;
   } else if (app === 'replay' && replay) {
-    updateReplay(f, dt);
+    if (modalOpen()) modalUpdate(f, dt); else updateReplay(f, dt); // the clip's Save box takes the buttons
     consumed = true;
   } else if (app === 'game' && session && session.online?.watch) {
     watchGame(f, dt);
@@ -2010,7 +2032,8 @@ function frameBody(now) {
     if (REPLAY_ANGLES[replay.angle].pylon) renderer.renderPylon(dt, replay.player.focus(), replay.pylon, replay.fresh);
     else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist * (1 - 0.3 * (replay.push || 0)), replay.fresh);
     replay.fresh = false;
-    hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name });
+    hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name, canClip: !replay.reel && canClip(), clipping: !!replay.clip });
+    replay.clip?.frame(); // right after the draw: the WebGL picture is only there until the browser shows it
   } else if (session && app !== 'menu' && !(app === 'over' && finalCut)) { // the final cut draws in the branch below
     const m = session.match;
     if (sim) renderer.drawSim(sim, alpha, animTime, session); else renderer.hidePlayers();

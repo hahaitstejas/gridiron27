@@ -283,3 +283,5 @@ second big play (X4), timeouts left at the two-minute warning (X10). Halftime in
 - Receiving a dynamic kickoff, the line-up camera aims 22 yards downfield of the tee (main.js), or only the kicker shows.
 - Name tags hide from the whistle: the men drawn walk away from the sim's spots.
 - Celebration close-up looks from whichever side has fewer men in the sight line.
+- The TD lower third leaves with the scorer's shot (a short celebration ended under it, over the other team).
+- Between plays officials walk round a huddle (2.6 yd), not through it. On a QB sneak the camera rises 3.5 yd (`focus.over`) to see into the pile.

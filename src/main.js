@@ -2389,6 +2389,8 @@ function frameBody(now) {
       if (Math.abs(bt.z) > 21) sideCatch = sim;
     }
     if (camPhase === 'carry' && sideCatch === sim && Math.abs(sim.ball.z) > 21) focus.tight = true;
+    // A sneak ends under a pile: look down into it, or the passer is gone behind the men on top.
+    if (focus && sim?.offPlay?.push && sim.state !== 'presnap' && session.state !== 'playcall') focus.over = 3.5;
     // The home crowd gets on its feet when the visitors are at the line on a big down (penalties.js crowdNoise).
     const noise = !live && !session.practice ? crowdNoise(m) : 0;
     // Live: the crowd builds as a runner gets into the open (yards past the line), on top of the ball being in the air.

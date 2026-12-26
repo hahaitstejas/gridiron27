@@ -227,6 +227,7 @@ export class CameraRig {
     // A shot from another side (a close-up, a change of possession, a kick return) or more than 18 yards off isn't eased here (that flew over the
     // players looking straight down): the rig takes the new view at once and glide() flies the camera there.
     const ax = this.look.x - this.pos.x, az = this.look.z - this.pos.z, bx = l.x - p.x, bz = l.z - p.z;
+    if (focus?.over && !shot) p.y += focus.over;
     const turned = ax * bx + az * bz < 0.5 * Math.hypot(ax, az) * Math.hypot(bx, bz) || Math.hypot(l.x - this.look.x, l.z - this.look.z) > 18;
     this._wasShot = !!shot;
     if (snap || turned) {

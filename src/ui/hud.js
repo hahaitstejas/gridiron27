@@ -686,7 +686,7 @@ export class Hud {
     if (face) el.querySelector('.tg-photo').append(face);
     else el.querySelector('.tg-photo').innerHTML = `<img class="tg-face tg-teamlogo" src="${logo}" alt=""/>`;
     this.placeTd();
-    this.bugNote = null; this._bugKey = null;
+    this.bugNote = null; this._bugKey = null; this._tdCel = false;
     el.classList.remove('hidden', 'show', 'out'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this._tgA); clearTimeout(this._tgB);
     this._tgA = setTimeout(() => el.classList.add('out'), 3700);
@@ -774,6 +774,9 @@ export class Hud {
   /** Update everything that depends on the game state. */
   update(session, renderer, dt, frameMs, playcallOpen) {
     this.renderer = renderer;
+    // The card goes with the scorer's shot: a short celebration ended under it and it sat over the other team's huddle.
+    if (this.tdUp && renderer.presentation.cel) this._tdCel = true;
+    else if (this.tdUp && this._tdCel) { this._tdg.classList.add('hidden'); this._tdg.classList.remove('show'); }
     if (this.tdUp && !(this._tgPlace > performance.now())) { this._tgPlace = performance.now() + 250; this.placeTd(); }
     // Catch-type / go-for-the-pick confirmation pill (top right).
     const bl = session.sim?.ball;

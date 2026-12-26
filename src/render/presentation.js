@@ -554,6 +554,15 @@ export class Presentation {
         const o = min - d; r.x += (d > 1e-4 ? dx / d : 1) * o; r.z += (d > 1e-4 ? dz / d : 0) * o;
       }
     }
+    // Officials walk round a huddle, not through it (stepping off one man only pushed them into the next).
+    if (mode === 'huddle' && this.modeT > 2 && !this.cel) this.refs.forEach((r, i) => {
+      if (this.spotting?.i === i && this.spotting.phase === 'fetch') return; // he's after the ball, which a man may still hold
+      for (const h of this.huddles || []) {
+        if (!h) continue;
+        const dx = r.x - h.x, dz = r.z - h.z, d = Math.hypot(dx, dz);
+        if (d < 2.6) { const o = Math.min(0.12, 2.6 - d); r.x += (d > 1e-4 ? dx / d : 1) * o; r.z += (d > 1e-4 ? dz / d : 0) * o; }
+      }
+    });
     // ---- a measurement (session 'measure'): runs while the session holds 'post' ----
     const ms = this.measure;
     if (ms) {

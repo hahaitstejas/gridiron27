@@ -494,6 +494,18 @@ export class GameSession {
     for (const msg of this.match.takeMessages()) this.emit('message', msg);
   }
 
+  /** Who to draw: the play, or before the first one is called a display-only lineup (else the field is empty at the start). */
+  lineup() {
+    if (this.sim) return this.sim;
+    if (this.preview !== undefined) return this.preview;
+    try {
+      const m = this.match, rng = new RNG(5); // its own rng: nothing about the game changes
+      const off = chooseOffense(m, m.possession, rng), def = chooseDefense(m, 1 - m.possession, rng, 0.2, off);
+      this.preview = new PlaySim({ ...m.playConfig({ offPlay: off, defPlay: def }), rng, teams: this.teams, humanTeam: null, humanTeams: [], camDir: m.dirOf(m.possession) });
+    } catch (e) { console.warn('[Gridiron 27] no lineup to show', e); this.preview = null; }
+    return this.preview;
+  }
+
   /** Build the PlaySim once both sides have a call. */
   startPresnap() {
     const m = this.match, last = this.sim;

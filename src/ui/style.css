@@ -1642,6 +1642,7 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 /* Manage Roster: team status rings */
 .fh-roster { display: flex; flex-direction: column; gap: 14px; }
 .ts-status { background: rgba(12,16,26,0.75); padding: 12px 20px 16px; }
+.ts-owner { display: flex; flex-direction: column; gap: 4px; min-width: 340px; margin-left: auto; }
 .ts-title { font-family: var(--fo, sans-serif); letter-spacing: 0.14em; opacity: 0.75; font-size: 14px; margin-bottom: 8px; }
 .ts-rings { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
 .ts-ring { position: relative; width: 116px; height: 116px; }

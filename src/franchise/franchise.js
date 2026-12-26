@@ -2,6 +2,7 @@
 //   phase: 'regular' -> 'playoffs' -> 'offseason' (see offseason.js) -> next season's 'regular'.
 // Games the human plays are recorded from their Match; everything else goes through quickSim().
 import { archiveSeason } from './legacy.js';
+import { judgeSeason } from './owner.js';
 import { seedFreeAgents, poolAfterOffseason, posLevels, tamePool } from './freeAgents.js';
 import { makeSchedule, standings, seeds, nextPlayoffRound, championOf, addStats, STAT_FIELDS, rank } from './season.js';
 import { nflSchedule, assignSlots, isPrimetime, holidayOf } from './nflSchedule.js';
@@ -427,6 +428,7 @@ function advanceWeek(f, teams) {
     }
     const champ = championOf(f.playoffs);
     archiveSeason(f, champ); // careers and rings (legacy.js)
+    judgeSeason(f, teams, champ);
     const rec = standings(teams, f.schedule).find((r) => r.team === f.userTeam);
     addNews(f, `${teams[champ].city} ${teams[champ].name} win the ${f.year} ${LEAGUE.championship}!`, 'playoff');
     f.history.push({ year: f.year, champion: champ, championName: `${teams[champ].city} ${teams[champ].name}`, record: rec ? `${rec.w}-${rec.l}${rec.t ? '-' + rec.t : ''}` : '', madePlayoffs: f.playoffs.seeds.flat().includes(f.userTeam) });

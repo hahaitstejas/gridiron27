@@ -277,3 +277,5 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 - `overall()` takes 8 off a kicker and 6 off a punter, unless an overall is pinned (`ovrAdj`, from a roster file). Kicking itself reads the raw ratings.
 - Auto cut (`keepScore`, offseason.js): rating, depth spot, age and upside, last season, years left, dead money and overpay.
 - CPU front offices (Dec 25): draft weighs how much better a prospect is than the man there (QB double); re-signing keeps starters first and 33-35 year old stars; roster room cuts use keepScore; free agency goes after a man 8+ better than anyone at the spot.
+
+**Owner (Dec 26):** `franchise/owner.js`: three goals a season (fit to the roster's strength) and job security, judged in `advance` at season end; shown in Team Status on the hub. No firing yet (owner of the game's call). Not in career or single-season mode. tests/owner.test.js.

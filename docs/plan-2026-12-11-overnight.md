@@ -456,3 +456,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 04:30 CT: crowd fans have shoulders and broad / slight builds (+10 triangles a fan); chain crew checked, orange bibs show, left as is.
 - Dec 26 04:35 CT: every team logo has its own emblem (render/logo.js ICONS).
 - Dec 26 04:45 CT: the touchdown card shows the scorer as a 3D cut-out (renderer.headshot) when there is no real photo.
+- Dec 26 05:05 CT: franchise has owner goals and job security. Tried three changes to raise CPU sacks (rusher shed rate, throwaway threshold, pocket push); none moved them, all reverted.

@@ -1,5 +1,6 @@
 // The offline file (opened from disk) and the public web build have no local league folder: skip those reads.
 const NO_LOCAL = typeof location !== 'undefined' && (location.protocol === 'file:' || import.meta.env?.MODE === 'web');
+import { ownerState, goalProgress, HOT_SEAT } from '../franchise/owner.js';
 import { activeCount } from '../franchise/health.js';
 import { addGeneratedFreeAgents, posLevels, topUpPool } from '../franchise/freeAgents.js';
 import { cpuFillPS } from '../franchise/practiceSquad.js';
@@ -376,7 +377,15 @@ export class FranchiseUI {
     return el('div.ts-status', {}, el('div.ts-title', { text: 'TEAM STATUS' }),
       el('div.ts-rings', {}, ring(morale / 100, `${Math.round(morale)}%`, 'MORALE', col(morale / 100)), ring(healthy, `${Math.round(healthy * 100)}%`, 'HEALTH', col(healthy)),
         ring(Math.max(0, space) / f.cap * 4, money(space), 'CAP SPACE', space >= 0 ? '#4be07f' : '#ff6b5e'),
-        el('div.ts-break', {}, line('#4be07f', 'Cap space', space), line('#7cc8ff', 'Player salaries', salaries), line('#ff9b6b', 'Dead money', dead), line('#aab3c0', 'Salary cap', f.cap))));
+        el('div.ts-break', {}, line('#4be07f', 'Cap space', space), line('#7cc8ff', 'Player salaries', salaries), line('#ff9b6b', 'Dead money', dead), line('#aab3c0', 'Salary cap', f.cap)),
+        f.career || f.mode === 'season' ? null : this.ownerPanel()));
+  }
+
+  /** The owner's three goals and how safe the job is (franchise/owner.js). */
+  ownerPanel() {
+    const o = ownerState(this.f, this.teams), hot = o.security <= HOT_SEAT;
+    return el('div.ts-owner', {}, el('div.ts-title', { text: `OWNER'S GOALS · JOB SECURITY ${o.security}%${hot ? ' · HOT SEAT' : ''}` }),
+      ...goalProgress(this.f, this.teams).map((g) => el('div.ts-line', {}, el('i', { style: { background: g.done ? '#4be07f' : '#aab3c0' } }), el('span', { text: g.text }), el('b', { text: g.now }))));
   }
 
   /** Gameday tab (slide 10): the week strip, both teams big, kickoff details, Play / Sim / Preview / Advance. */

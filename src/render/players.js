@@ -1123,6 +1123,8 @@ export class PlayerRenderer {
     (this.ballHand ||= [])[i] = pose.ballHand ?? -1; // a QB reaching the ball out (handoff / fake): it rides in that hand
     if (!official) { kickWindup(p, sim, pose); if (sim?.kick && !sim.kick.launched && p.task?.type === 'kicker') packPose(pose, this.lastPose[i]); } // the kick goes on from the wind-up
     if (!official && !this.rag.get(i)) this.limp(i, p, pose, dt); // a physics doll takes the place of the springs
+    const rested = !official && this._rise?.[i]?.rest;
+    if (rested) liePose(pose, rested, time + (p.id || 0), sim?.ball?.carrier === p.id ? (p.ballArm === -1 ? 0 : 1) : -1);
     if (pileLift && !this.rag.ready()) pose.rootY += pileLift; // on top of the pile (physics falls stack by themselves)
     // Planted feet, lean into cuts and a head that follows the ball (render/gait.js).
     const b = sim?.ball;
@@ -1503,7 +1505,7 @@ export class PlayerRenderer {
     let doll = rag.get(i);
     const e0 = A[0].elements, jump = Math.hypot(p.x - prev.x, p.z - prev.z); // his spot, not his hips: a lying man turned round swings them 2 yd
     if (doll && (!fresh || jump > 1.5)) { rag.remove(i); doll = null; } // a replay seek / a gap in frames: start over from the pose
-    if (want && !doll && fresh && jump < 1.5) {
+    if (want && !doll && !this._rise?.[i]?.rest && fresh && jump < 1.5) {
       const push = { x: 0, y: 0, z: 0 }, im = IMP;
       if (im && p.anim === 'falling') { // away from the hitter, harder for a harder hit; a low tackle takes the legs instead
         const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.5 + 1.5 * im.power;
@@ -1517,12 +1519,22 @@ export class PlayerRenderer {
     const ups = (this._rise ||= []);
     if (doll && !want) { ups[i] = this.riseFrom(i, p); rag.remove(i); doll = null; } // he starts to get up, from just how he lies
     let rise = ups[i];
-    if (rise && (want || !fresh || jump > 1.5 || (rise.t += dt) >= rise.T)) rise = ups[i] = null;
+    if (rise?.rest) { // lying in a set pose: stays until he moves; getting up starts from just how he lies
+      if (!fresh || jump > 1.5) rise = null;
+      else if (!want) rise = this.riseFrom(i, p, (b, m) => m.copy(rise.now[b]));
+      else rise.t = Math.min(rise.T, rise.t + dt);
+      ups[i] = rise;
+    } else if (rise && (want || !fresh || jump > 1.5 || (rise.t += dt) >= rise.T)) rise = ups[i] = null;
+    // Landed: the doll left alone ends flat as a mat, so from here a lying pose (LIE_POSES) takes him over, where he lies.
+    if (doll && doll.t > REST_AT && !rise && (p.anim === 'down' || p.anim === 'tackle') && !this.buried(i)) {
+      rise = ups[i] = this.riseFrom(i, p); rise.rest = { back: !!this.lie?.[i], k: ((p.id || 0) * 5 + this.frameNo) % 3 }; rise.T = 0.8;
+      rag.remove(i); doll = null;
+    }
     if (!rise && !doll && this.lie) this.lie[i] = null;
     if (rise) { this.riseStep(rise, A); this.riseClear(rise, i); }
     if (!doll) { // on his feet beside a pile: something solid for the falling men to bump into
       const near = fresh && [...rag.dolls.values()].some((d) => { const t = d.bodies[0].translation(); return Math.hypot(t.x - e0[12], t.z - e0[14]) < 2.5; });
-      if (near) rag.wall(i, e0[12], e0[14], A[0].getMaxScaleOnAxis()); else rag.unwall(i);
+      if (near && !rise?.rest) rag.wall(i, e0[12], e0[14], A[0].getMaxScaleOnAxis()); else rag.unwall(i);
       if (!rise) return save();
     }
     if (doll) {
@@ -1565,6 +1577,17 @@ export class PlayerRenderer {
     save(M);
   }
 
+  /** Is another man's doll lying over player i? Then he stays as the physics left him. */
+  buried(i) {
+    const me = this.rag.matrix(i, BONE.chest, this._bm ||= new THREE.Matrix4()).elements, x = me[12], y = me[13], z = me[14];
+    for (const j of this.rag.dolls.keys()) {
+      if (j === i) continue;
+      const e = this.rag.matrix(j, BONE.chest, this._bm).elements;
+      if (e[13] > y + 0.2 && Math.hypot(e[12] - x, e[14] - z) < 0.7) return true;
+    }
+    return false;
+  }
+
   /** The neck of player i: a column from `lo` (between the shoulders) to `hi` (in the helmet), its sides along the chest's x. */
   neckColumn(i, lo, hi, chest, bulk) {
     const up = this._nUp ||= new THREE.Vector3(), sx = this._nX ||= new THREE.Vector3(), sz = this._nZ ||= new THREE.Vector3();
@@ -1574,14 +1597,14 @@ export class PlayerRenderer {
   }
 
   /** How player i lies as he starts to get up: where his hips are, each joint's bend, and how far he is turned from the way the get-up pose lies. */
-  riseFrom(i, p) {
+  riseFrom(i, p, get = (b, m) => this.rag.matrix(i, b, m)) {
     const m = new THREE.Matrix4(), p1 = new THREE.Vector3(), s = new THREE.Vector3(), world = [], bend = [];
     for (let b = 0; b < RAG_BONES; b++) {
-      const q = new THREE.Quaternion(); this.rag.matrix(i, b, m).decompose(b ? new THREE.Vector3() : p1, q, s);
+      const q = new THREE.Quaternion(); get(b, m).decompose(b ? new THREE.Vector3() : p1, q, s);
       world.push(q); bend.push(b ? world[PARENT[b]].clone().invert().multiply(q) : q.clone());
     }
     // which way his trunk (its y axis) points on the turf, against the get-up pose: head away from his facing on his back, toward it face down
-    const e = this.rag.matrix(i, BONE.hips, m).elements;
+    const e = get(BONE.hips, m).elements;
     let yaw = Math.atan2(e[4], e[6]) - Math.atan2(Math.cos(p.facing), Math.sin(p.facing)) - (this.lie?.[i] ? Math.PI : 0);
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     return { t: 0, T: p.anim === 'getup' ? p.upT || 0.6 : OUT_T, bend, at: p1, yaw, now: Array.from({ length: RAG_BONES }, () => new THREE.Matrix4()) };
@@ -1593,12 +1616,13 @@ export class PlayerRenderer {
    */
   riseStep(r, A) {
     const ease = (a, b) => { const v = Math.max(0, Math.min(1, (r.t / r.T - a) / (b - a))); return v * v * (3 - 2 * v); };
-    const to = ease(0, 0.6), off = 1 - ease(0.1, 1);
+    const to = ease(0, r.rest ? 1 : 0.6), off = r.rest ? 1 : 1 - ease(0.1, 1); // at rest he stays where and how he's turned
     const p1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), s = new THREE.Vector3(), p2 = new THREE.Vector3(), q2 = new THREE.Quaternion();
     for (let b = 0; b < RAG_BONES; b++) {
       A[b].decompose(p1, q1, s);
       if (!b) {
         q1.premultiply(q2.setFromAxisAngle(p2.set(0, 1, 0), r.yaw * off));
+        if (r.rest) p1.y = Math.max(p1.y, r.at.y - 0.05); // never down into the man he landed on
         r.now[0].compose(p1.set(p1.x + (r.at.x - p1.x) * off, r.at.y + (p1.y - r.at.y) * to, p1.z + (r.at.z - p1.z) * off), q2.copy(r.bend[0]).slerp(q1, to), s);
         continue;
       }
@@ -2490,6 +2514,29 @@ function unpackPose(a, p) {
 // ---------- Procedural poses ----------
 const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-tick position changes
 export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
+// How a man lies once he has landed: face down or on his back, three each. [pitch, out, elbow] an arm, [hip, knee, out] a leg
+// (right first). Face down the chest is up off the turf on the elbows; on his back the knees are up with the feet planted.
+const REST_AT = 0.6; // s after he goes physical
+const LIE_POSES = {
+  down: [
+    { lean: -0.45, head: -0.7, arms: [[1.9, 0.35, 1.8], [1.9, 0.35, 1.8]], legs: [[0.05, 0.15, 0.12], [0, 0.1, 0.12]] }, // on both elbows, looking up
+    { lean: -0.3, head: -0.5, roll: 0.35, arms: [[2.5, 0.3, 0.9], [1.6, 0.5, 1.9]], legs: [[0.35, 0.8, 0.8], [-0.05, 0.15, 0.1]] }, // up on one arm, a knee drawn out
+    { lean: -0.1, head: -0.2, roll: -0.25, arms: [[2.9, 0.25, 0.35], [2.0, 0.4, 2.0]], legs: [[0, 0.3, 0.15], [0.3, 0.7, 0.7]] }, // still stretched for the line
+  ],
+  back: [
+    { lean: 0.15, head: 0.35, arms: [[0.3, 1.2, 0.5], [0.2, 1.0, 0.9]], legs: [[1.0, 1.9, 0.15], [0.9, 1.75, 0.2]] }, // both knees up, arms flung out
+    { lean: 0.1, head: 0.25, roll: 0.2, arms: [[2.3, 0.45, 2.2], [0.25, 1.1, 0.4]], legs: [[1.05, 1.95, 0.2], [0.1, 0.15, 0.2]] }, // a hand to his helmet, one knee up
+    { lean: 0.55, head: 0.45, arms: [[-0.55, 0.45, 1.4], [-0.55, 0.45, 1.4]], legs: [[0.8, 1.5, 0.25], [0.45, 0.8, 0.2]] }, // sitting up on his elbows
+  ],
+};
+function liePose(pose, rest, t, ballArm) {
+  const q = LIE_POSES[rest.back ? 'back' : 'down'][rest.k], breath = Math.sin(t * 2.4) * 0.025;
+  pose.rootPitch = rest.back ? -1.45 : 1.45; pose.rootRoll = q.roll || 0; pose.rootY = -0.03; pose.crouch = 0; pose.twist = 0; pose.headYaw = 0;
+  pose.lean = q.lean + breath; pose.head = q.head;
+  q.arms.forEach(([pitch, out, elbow], k) => { const a = pose.arms[k], tuck = k === ballArm; a.pitch = tuck ? 0.9 : pitch; a.out = tuck ? -0.1 : out; a.elbow = tuck ? 1.9 : elbow; a.twist = 0; });
+  q.legs.forEach(([hip, knee, out], k) => { const l = pose.legs[k]; l.hip = hip; l.knee = knee; l.out = out; });
+}
+
 let LIE = null; // true / false: the player being posed really lies on his back / face down (ragPass), null = not known
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)

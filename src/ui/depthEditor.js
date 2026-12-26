@@ -1,3 +1,4 @@
+import { TOUCH } from '../input/touch.js';
 import { el } from './nav.js';
 import { playerHero, ratingCols, actionsPanel } from './rosterEditor.js';
 import { OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
@@ -83,13 +84,13 @@ export function depthChartScreen(screens, team, opts) {
     const bench = BENCH.get(team);
     screens.frame('mono-screen rt-screen dx2-screen', hero,
       el('div.rt-filters', {},
-        el('div.rt-chip', { html: `${teams ? '<b class="btn LB">LB</b><b class="btn RB">RB</b> ' : ''}${(team.name || team.abbr).toUpperCase()}` }),
+        el('div.rt-chip', { html: `${teams ? `<b class="btn LB">LB</b><b class="btn RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
         el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
         el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
         ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'
-        : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LT">LT</b><b class="btn RT">RT</b> POSITION (HOLD: LIST)</span>${teams ? '<span><b class="btn LB">LB</b><b class="btn RB">RB</b> TEAM</span>' : ''}<span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
+        : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LT">LT</b><b class="btn RT">RT</b> POSITION${TOUCH ? '' : ' (HOLD: LIST)'}</span>${teams ? '<span><b class="btn LB">LB</b><b class="btn RB">RB</b> TEAM</span>' : ''}<span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
     const goTeam = (d) => { if (holding || !teams) return; const n = teams.length, i = teams.indexOf(team); depthChartScreen(screens, teams[(i + d + n) % n], { ...opts, slot: cur }); };
     screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, exact: true, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goTeam,
       onBack: () => (holding ? draw(focusIdx) : (screens.extraButtons = null, onDone())) });

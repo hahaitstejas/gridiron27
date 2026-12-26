@@ -420,7 +420,7 @@ export class Screens {
     let cur = -1, cards = [];
     const body = el('div.mm2-body');
     const rail = MODES.map((m, i) => {
-      const it = el(`div.mm2-ico${m.bottom ? '.bottom' : ''}`, { html: ICONS[m.icon] || '', title: m.label });
+      const it = el(`div.mm2-ico${m.bottom ? '.bottom' : ''}`, { html: `${ICONS[m.icon] || ''}<span>${m.label}</span>`, title: m.label });
       it.activate = () => { if (cards[0]) this.nav.focus(this.nav.items.indexOf(cards[0])); };
       it.onfocusitem = () => show(i);
       return it;
@@ -1201,7 +1201,7 @@ export class Screens {
    * Pause (the user's layout): the menu down the left, the two starting quarterbacks' game so far on the right, and
    * the scorebug left visible along the bottom. Items that don't apply right now are dimmed.
    */
-  pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onReplay, onStats, onHistory, onDepth, onSettings, onControls, playWith, onPlayWith, onController, onRestart, onQuit, onFeedback, game = null }) {
+  pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onSkip, skipNote = '', onReplay, onStats, onHistory, onDepth, onSettings, onControls, playWith, onPlayWith, onController, onRestart, onQuit, onFeedback, game = null }) {
     const items = [];
     const add = (label, action, note = '') => {
       const it = el(`div.pz-item${action ? '' : '.disabled'}`, {}, el('span', { text: label }), note ? el('small', { text: note }) : null);
@@ -1210,6 +1210,7 @@ export class Screens {
     };
     add('Resume', onResume);
     add('Timeout', onTimeout, `${timeoutsLeft} left`);
+    add('Fast Forward', onSkip, skipNote);
     add('Challenge Play', onChallenge, onChallenge ? '' : 'nothing to challenge');
     add('Stats', onStats);
     add('Play History', onHistory, onHistory ? '' : 'no plays yet');

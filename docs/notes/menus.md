@@ -105,17 +105,23 @@ Touch screens (`input/touch.js`, `TOUCH` = coarse pointer): on-screen stick, SPR
 is up and no pad is connected. Throwing (Dec 26): a big numbered button per receiver
 along the bottom, 1..5 from the offense's left as they line up, the same number and color over his head (`receiverNums` in main.js,
 `REC_COLORS`): tap = lob, hold = bullet, arc and landing spot while the ball flies, the stick ignored around the throw, field taps
-ignored. Those throws carry help (`cfg.throwHelp`, offline only; numbers in `HELP`, sim/passing.js). Settings → Throwing = Drag to
+ignored. Phone throws skip the 0.2 s double-tap wait (`noPump`, no pump fake there). Those throws carry help (`cfg.throwHelp`, offline only; numbers in `HELP`, sim/passing.js). Settings → Throwing = Drag to
 aim brings back the finger on the field (lift throws, LOB / BULLET picks the ball). Otherwise a tap is A (on defense it
 carries the spot: tap a man to switch, the runner to tackle) and a swipe is the right stick; a `b.btn` letter in a hint or panel row
 can be tapped. No keyboard/pad choice on first run. Menus: one `#back-btn` (a B press) top right; controller hint bars are rewritten into
 tap buttons (`TouchPad.footers`); Team Select has its own touch buttons; no quick-start card. Phones have no recorded music at all (music.js, no mp3 fetched). The title
-also starts on `touchend`, not only on click (home screen app, iOS). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
+also starts on `touchend`, not only on click (home screen app, iOS). Offline on touch, a snap tap during the line-up is kept (`queueSnap`), the first four snaps say "Tap the field to snap", and
+defense shows TACKLE (tackle when close, otherwise a dive/switch press) or RUSH when a blocker has you. No controller or
+stick words on touch (hud.js `chips`). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
 beside SPRINT. Lessons show a thumb hint (`touch.hint`) and Exit / Skip. Settings → Left handed (`body.lefty`, CSS only) swaps
 stick and buttons. Held upright, `#turn` covers everything and a game pauses. The viewport widens past 1400 when browser bars leave
 a short screen (keeps 650 px). Phones also: title paints before the first 3D frame, ragdoll engine loads at the first play, crowd 35%, 14 sideline reserves. Home screen
 icon 27-on-football: `site/` + manifest (tab icon stays plain 27); iOS keeps that app's saves apart from Safari's.
 CDP test touches (Playwright) are in layout px, not screen px.
+On touch: tab names tap (nav.js), LB/LT chips draw as arrows (CSS), franchise team pick shows first and takes a PICK button, rows are
+at least 58 layout px, and This Week's Games is offered only when there is a schedule.
+If the WebGL context is lost (iPhone: memory, coming back to the app) the canvas freezes under a live HUD: `render/pictureWatch.js`
++ `reloadForPicture` (main.js) hold the game, reload and resume (quick games; practice and drills start over) or ask for a tap. Do not remove.
 Menus must fit ~650 px of height (the `max-height: 700px` block at the end of style.css). Tap / click passes the title; the B hint is clickable.
 
 ### Website (GitHub Pages)

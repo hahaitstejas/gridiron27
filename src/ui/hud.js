@@ -95,7 +95,7 @@ function primeBug(lay, pk, { m, recs, flag, stat, note, blink, hasBall, logo, st
   const spot = m.phase === 'scrimmage' && !m.over ? `<span class="pk-tri">${own ? '▲' : '▼'}</span>${Math.round(own ? yl : 100 - yl)}` : '';
   const goal = m.phase === 'scrimmage' && m.toGo >= 100 - m.yardLine - 0.01;
   const dd = m.over ? 'FINAL' : flag ? '<b class="pk-flag">FLAG</b>' : note ? `<b class="pk-note" style="--tc:${m.teams[note.team].colors.primary}">${note.text}</b>` : stat ? `<span class="pk-stat">${stat.label} <b>${stat.v[1]}</b>-<b>${stat.v[0]}</b></span>`
-    : m.measuring ? 'MEASURING' : m.phase === 'scrimmage' ? `${m.down}<i>${ORD[m.down]}</i> &amp; ${goal ? 'GOAL' : m.toGo < 0.5 ? 'INCHES' : m.toGoShown}` : m.phase === 'try' ? (m.twoPt ? '2-PT TRY' : 'PAT') : 'KICKOFF';
+    : m.measuring ? 'MEASURING' : m.phase === 'scrimmage' ? `${m.down}<i>${ORD[m.down]}</i> &amp; ${goal ? 'GOAL' : m.toGoText.toUpperCase()}` : m.phase === 'try' ? (m.twoPt ? '2-PT TRY' : 'PAT') : 'KICKOFF';
   const tos = (i, cls) => `<span class="${cls}">${[0, 1, 2].map((k) => `<i class="${k < m.timeouts[i] ? 'on' : blink === i && k === m.timeouts[i] ? 'used' : ''}"></i>`).join('')}</span>`;
   const img = (i) => `<img src="${logo(i)}" alt=""/>`;
   const rec = (i) => `(${recs[i].replace('-', ' - ')})`;
@@ -552,7 +552,7 @@ export class Hud {
     if (A.poss !== undefined && A.poss !== m.possession) A.dd.classList.add('ad-slide');
     A.poss = m.possession;
     const ord = ['', 'st', 'nd', 'rd', 'th'][m.down] || 'th';
-    const html = `<div class="ad-dd">${m.down}<sup>${ord}</sup><small>&amp;</small>${m.yardLine + m.toGo >= 100 ? 'GOAL' : m.toGoShown}</div><div class="ad-pc">:${String(Math.ceil(m.playClock)).padStart(2, '0')}</div>`;
+    const html = `<div class="ad-dd">${m.down}<sup>${ord}</sup><small>&amp;</small>${m.toGoText.toUpperCase()}</div><div class="ad-pc">:${String(Math.ceil(m.playClock)).padStart(2, '0')}</div>`;
     if (A.dd._h !== html) { A.dd._h = html; A.dd.innerHTML = html; }
     A.dd.classList.toggle('ad-red', m.yardLine >= 80); // BF2: red-zone tint
     A.dd.classList.toggle('ad-late', m.playClock <= 5); // BF8: the play clock goes red under 5
@@ -563,13 +563,13 @@ export class Hud {
   }
 
   /** Career: the card shown while the snaps your player sits out are simmed (`#skipcard`, `.sk-*`; null hides it). */
-  skipCard(session) {
+  skipCard(session, head = 'ON THE SIDELINE', text = 'Simming to your next snap') {
     let el = document.getElementById('skipcard');
     if (!session) { if (el) el.style.display = 'none'; return; }
     if (!el) { el = document.createElement('div'); el.id = 'skipcard'; document.body.append(el); }
     const m = session.match, [h, a] = m.teams;
     const q = m.quarter > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][m.quarter - 1];
-    const html = `<div class="sk-box"><div class="sk-h">ON THE SIDELINE</div><div class="sk-t">Simming to your next snap</div>`
+    const html = `<div class="sk-box"><div class="sk-h">${head}</div><div class="sk-t">${text}</div>`
       + `<div class="sk-s"><span style="--tc:${a.colors.primary}">${esc(a.abbr)} <b>${m.score[1]}</b></span><em>${q} · ${clockText(m.clock)}</em>`
       + `<span style="--tc:${h.colors.primary}"><b>${m.score[0]}</b> ${esc(h.abbr)}</span></div><div class="sk-bar"><i></i></div></div>`;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
@@ -620,7 +620,8 @@ export class Hud {
     clip.classList.toggle('hidden', !r.canClip);
     clip.textContent = r.clipping ? 'Recording…' : 'Make Clip';
     el.querySelector('.rp-fill').style.width = `${(100 * r.t) / Math.max(0.01, r.duration)}%`;
-    const help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit ${r.canClip ? padText('&nbsp; <b class="btn">View</b> Make clip') : ''}`;
+    let help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit ${r.canClip ? padText('&nbsp; <b class="btn">View</b> Make clip') : ''}`;
+    if (TOUCH) help = chips(r.auto ? '<b class="btn A">A</b> Skip replay' : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} <b class="btn Y">Y</b> Restart <b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} <b class="btn B">B</b> Exit${r.canClip ? ' <b class="btn View">View</b> Make clip' : ''}`);
     const h = el.querySelector('.rp-help');
     if (h.dataset.v !== help) { h.dataset.v = help; h.innerHTML = help; }
   }
@@ -864,17 +865,18 @@ export class Hud {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
-      else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; Left stick: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀▶' : `landing spot${spotText(sim)}`}${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; D-pad ▲▼ punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
+      else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀▶' : `landing spot${spotText(sim)}`}${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; ${TOUCH ? '<b class="btn Up">▲</b> Punt: ' : 'D-pad ▲▼ punt: '}<b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : ''; // no button row at the line (the owner): H and Settings show the controls
-    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${retTag(sim)}${sim.kickLook && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
+    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
-    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
+    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
     else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
-      const o = (btn, k, label) => `<span class="tap-opt"><b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}</span>`;
+      const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;
       h = `${o('A', 'possession', 'Possession')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('LB', 'spectacular', 'Spectacular')}`;
     } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
+    if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');
     // Online: only your own pre-snap menus (the other player's audible would give their play away).
@@ -907,11 +909,11 @@ export class Hud {
             a.options.map((o) => `<div class="au-row"><b class="${o.glyph ? 'key' : `btn ${o.btn}`}">${o.glyph || o.btn}</b><span>${o.label}</span></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'motion' && !a.slot) {
-          au.innerHTML = `<div class="au-title">Motion</div><div class="au-row"><span>Press a receiver's button</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+          au.innerHTML = `<div class="au-title">Motion</div><div class="au-row"><span>${TOUCH ? "Tap a receiver's number" : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'motion') {
           au.innerHTML = `<div class="au-title">Motion: ${a.slot}</div><div class="au-row"><b class="key">◀▶</b><span>Toward the ball: across · away: wider</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (!a.slot) {
-          au.innerHTML = `<div class="au-title">Hot route</div><div class="au-row"><span>Press a receiver's button</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+          au.innerHTML = `<div class="au-title">Hot route</div><div class="au-row"><span>${TOUCH ? "Tap a receiver's number" : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else {
           au.innerHTML = `<div class="au-title">Hot route: ${a.slot}</div>` +
             [['▲', 'Go'], ['▼', 'Hitch'], ['◀▶ in', 'Slant'], ['◀▶ out', 'Quick out']].map(([k, v]) => `<div class="au-row"><b class="key">${k}</b><span>${v}</span></div>`).join('') +
@@ -1035,7 +1037,7 @@ export class Hud {
         const head = rv.phase === 'call' ? 'Close call' : rv.booth ? 'Booth review' : `${session.teams[rv.by].abbr} challenge`;
         rb.innerHTML = `<div class="pb-head"><span>${head}</span><b>${rv.phase === 'call' ? '' : 'UNDER REVIEW'}</b></div>
           <div class="pb-opt"><div><div class="pb-label">${rv.text}</div>${rv.phase === 'call' ? `<div class="pb-sub">${left} challenge${left === 1 ? '' : 's'} left · a lost challenge costs a timeout</div>` : ''}</div></div>
-          ${rv.phase === 'call' ? `<div class="pb-opt"><b class="btn Y">Y</b><div class="pb-label">Challenge</div><b class="btn A" style="margin-left:18px">A</b><div class="pb-label">Play on</div></div>` : ''}
+          ${rv.phase === 'call' ? `<div class="pb-opt"><span class="tap-opt"><b class="btn Y">Y</b><div class="pb-label">Challenge</div></span><span class="tap-opt" style="margin-left:18px"><b class="btn A">A</b><div class="pb-label">Play on</div></span></div>` : ''}
           <div class="rb-bar"><i></i></div>`;
       }
       const T = rv.phase === 'call' ? 3.5 : 3.2;
@@ -1302,6 +1304,9 @@ export class Hud {
 /** Wind for the kicker: speed and an arrow as seen from the camera. */
 /** "53-yard attempt" before a field goal (whole yards, rounded up). */
 /** Receiving a kickoff / punt: the return call buttons and what's called now. */
+/** Phone: no controller letters. Each "button + words" becomes one chip you tap (the letter stays inside it, hidden). */
+const chips = (h) => h.replace(/(<b class="btn[^"]*">[^<]*<\/b>)\s*((?:<u>)?[^<&]*(?:<\/u>)?)/g, '<span class="tap-opt">$1$2</span>');
+
 function retTag(sim) {
   if (!sim.kickLook || sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg') return '';
   if (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') {

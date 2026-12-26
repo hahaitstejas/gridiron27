@@ -528,7 +528,7 @@ export class GameSession {
       coop: !!this.settings.coop,
       surface: /turf|artificial|synthetic/i.test(this.teams[0]?.stadium?.surface || '') ? 'turf' : 'grass',
       iced: !!this.iced,
-      catchTiming: !!this.settings.catchTiming, throwHelp: !!this.settings.throwHelp,
+      catchTiming: !!this.settings.catchTiming, throwHelp: !!this.settings.throwHelp, noPump: !!this.settings.noPump,
       traitOn: this.abilityGoals ? (t, rid, id) => this.goalsMet.has(`${t}:${rid}:${id}`) : null,
       // No-huddle keeps the same eleven; substitutions made at the line (subs menu, D-pad ▼) put a player on a spot for this snap.
       keep: (() => {
@@ -552,7 +552,7 @@ export class GameSession {
       downShort: this.downShort(),
       lastGasp: m.phase === 'scrimmage' && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession] && m.score[1 - m.possession] - m.score[m.possession] <= 8)) && m.clock <= 6,
     });
-    if (this.lock !== null) this.lockOn(this.sim);
+    if (this.lock !== null && this.baseHumans.length) this.lockOn(this.sim);
     else if (this.userLock) { // LS twice at the line: stay on that player every snap he's on the field
       const me = this.sim.players.find((p) => p.rid === this.userLock.rid && p.team === this.userLock.team);
       if (me && !this.sim.isKick && me.slot !== 'QB') { this.sim.lockId = me.id; this.sim.withHuman(me.team, () => { this.sim.controlledId = me.id; }); }
@@ -574,6 +574,7 @@ export class GameSession {
     this.state = 'presnap';
     m.twoPt = m.phase === 'try' && this.sim.offPlay.type !== 'fg'; // BF1: the scorebug says 2-PT TRY
     this.presnapT = 0;
+    this.queued = false;
     this.lineupT = this.hurry && !this.sim.isKick ? noHuddleSet(last, this.sim) : LINEUP_T;
     this.jetWait = false;
     this.hardCounted = false;
@@ -1128,10 +1129,13 @@ export class GameSession {
       const lineup = hold ? Infinity : this.fast || (sim.kickLook && !this.walkKick) ? 0 : this.lineupT; // players still running to the line: wait for them
       if (this.quickSpike && this.presnapT >= lineup && (this.coach || this.calls(off))) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.on(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
+      // A phone tap during the line-up is kept, and the ball goes as soon as the line is set.
+      if (this.settings.queueSnap && offIn?.pressed.A && this.presnapT < lineup && this.on(off) && !this.audible) this.queued = true;
+      const snapNow = (offIn?.pressed.A || this.queued) && this.presnapT >= lineup;
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
       if (sim.offPlay.push && !sim.isKick && this.on(off)) {
         sim.pushPre = (sim.pushPre || 0) + dt;
-        if (offIn?.pressed.A && this.presnapT >= lineup) { sim.pushAtSnap(); this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
+        if (snapNow) { sim.pushAtSnap(); this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       }
       // A human kick (the user's reference video): the meter runs at the line: A starts the needle up, A sets the power, A sets
       // the accuracy on the way back down, and that last press (or the needle running out) snaps the ball; the kick follows.
@@ -1140,7 +1144,7 @@ export class GameSession {
         if (offIn?.pressed.A && !(hold && m.phase === 'idle')) { if (m.phase === 'idle') { m.phase = 'power'; m.t = 0; m.value = 0; } else meterPress(m); }
         if (m.phase === 'power' || m.phase === 'accuracy') updateMeter(m, dt);
         if (m.phase === 'done') { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
-      } else if (offIn?.pressed.A && this.presnapT >= lineup && this.on(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
+      } else if (snapNow && this.on(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (defIn?.pressed.B && !sim.kickLook && this.lock === null && !this.coach) sim.withHuman(def, () => cyclePresnapDefender(sim));
       const tapped = defIn?.pressed.A && defIn.aim && !sim.kickLook && this.lock === null && !this.coach && manAt(sim, sim.defIdx, defIn.aim); // touch
       if (tapped) sim.withHuman(def, () => { sim.controlledId = tapped.id; });

@@ -132,6 +132,8 @@ export class Match {
    * number used to be rounded by itself, a yard off about one play in three).
    */
   get toGoShown() { return Math.max(1, ydLine(this.firstYL) - ydLine(this.yardLine)); }
+  /** The distance as every screen says it. Lines that nearly touch are inches, not "1". */
+  get toGoText() { return this.firstYL >= 100 ? 'Goal' : this.toGo < 0.75 ? 'Inches' : String(this.toGoShown); }
 
   setFirstDown() {
     this.firstYL = Math.min(100, this.yardLine + 10);
@@ -719,8 +721,7 @@ export function downText(m) {
   if (m.measuring) return 'Measuring';
   if (m.phase === 'kickoff') return 'Kickoff';
   if (m.phase === 'try') return m.twoPt ? '2-Pt Try' : 'PAT';
-  // Under half a yard to go reads like a broadcast: "3rd & Inches".
-  const togo = m.firstYL >= 100 ? 'Goal' : m.toGo < 0.5 ? 'Inches' : String(m.toGoShown);
+  const togo = m.toGoText;
   return `${ORD[Math.min(4, m.down)]} & ${togo}`;
 }
 

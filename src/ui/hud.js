@@ -451,7 +451,7 @@ export class Hud {
       if (t) b.style.setProperty('--tc', t.colors.primary);
       this.toBlink = { team: msg.team, until: performance.now() + 4000 };
       this._bugKey = null;
-    } else if (k === 'injury') this.banner('INJURY', msg.text.replace(/^Injury: /, ''), 2.6, 'miss');
+    } else if (k === 'injury') this.stripNote(msg.team, 'INJURY', msg.text.replace(/^Injury: /, ''), 6); // by the scorebug, never over the players
     else if (k === 'final') this.banner('FINAL', msg.text, 99, 'final');
     else if (k === 'half' || k === 'twoMinute') {
       // Halftime: a human game gets the full halftime report screen (main.js); CPU-only games get the quick card.

@@ -96,7 +96,14 @@ export function separate(ds, help, drawn) {
       const c = ds[j]; if (!c) continue;
       const lc = c.down || LYING.has(c.anim);
       if (help?.get(i)?.by === j || help?.get(j)?.by === i) continue; // a teammate reaching down to help him up
-      const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz), min = la && lc ? 0.95 : la || lc ? 0.75 : SEP;
+      let dx = c.x - a.x, dz = c.z - a.z, min = la && lc ? 0.95 : la || lc ? 0.75 : SEP;
+      // A man flat on the turf is two yards of body, not a spot: walkers keep off all of it, head to feet.
+      const flat = la !== lc && (la ? a : c), at = flat && flat.anim === 'down' && drawn?.[flat.id];
+      if (at?.along) {
+        const w = la ? c : a, t = Math.max(-0.85, Math.min(0.85, (w.x - at.lie[0]) * at.along[0] + (w.z - at.lie[1]) * at.along[1]));
+        const sg = la ? 1 : -1; dx = sg * (w.x - at.lie[0] - at.along[0] * t); dz = sg * (w.z - at.lie[1] - at.along[1] * t); min = 0.55;
+      }
+      const d = Math.hypot(dx, dz);
       if (d >= min) continue;
       const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0;
       if (la && lc) { // a pile stays a pile, but two men getting up out of it come up side by side
@@ -107,6 +114,10 @@ export function separate(ds, help, drawn) {
       }
       const o = Math.min(0.07, min - d), ka = la ? 0 : lc ? 1 : 0.5, kc = 1 - ka; // the man on the ground doesn't move: the walker steps round him
       a.x -= nx * o * ka; a.z -= nz * o * ka; c.x += nx * o * kc; c.z += nz * o * kc;
+      if (flat) { // ...and slides round him, or a man running square into a body would stand there pushing
+        const w = la ? c : a, wx = la ? nx : -nx, wz = la ? nz : -nz, s = ((w.vx || 0) * -wz + (w.vz || 0) * wx) < 0 ? -o : o;
+        w.x -= wz * s; w.z += wx * s;
+      }
     }
   }
 }
@@ -960,12 +971,12 @@ export class Presentation {
         // Everyone gets up in his own time (Dec 2026, the user's cut-scene list): the ball carrier first (he hands the ball
         // to the official), the rest anywhere from right away to ~2.5 s, a few linemen at the bottom of the pile last.
         const h = ((p.id * 37 + p.number * 11 + Math.round(sim.ball.x * 7)) % 23) / 22;
-        d.upAt = sim.ball.carrier === i ? HUDDLE_DELAY : HUDDLE_DELAY + h * h * 1.8;
+        d.upAt = sim.ball.carrier === i ? HUDDLE_DELAY : HUDDLE_DELAY + h * h * 0.8;
         // EB10: a fresh man who made the tackle alone pops straight up half the time.
         if (p.id === sim.stats?.tackler && sim.stats.assist == null && (p.energy ?? 1) > 0.6 && h > 0.5) d.upAt = HUDDLE_DELAY * 0.4;
         // HG5: the man who took a big hit stays down a beat longer (he hands the ball over late).
-        if (this.hitSim === sim && p.id === this.hitId) d.upAt = HUDDLE_DELAY + 1.4;
-        if (sim.result?.sack && p.slot === 'QB' && p.team === sim.offIdx) d.upAt = Math.max(d.upAt, HUDDLE_DELAY + 1.1); // JF6: a sacked QB takes his time
+        if (this.hitSim === sim && p.id === this.hitId) d.upAt = HUDDLE_DELAY + 0.8;
+        if (sim.result?.sack && p.slot === 'QB' && p.team === sim.offIdx) d.upAt = Math.max(d.upAt, HUDDLE_DELAY + 0.8); // JF6: a sacked QB takes his time
       }
     });
     // UA1: a pile on a downed ball carrier untangles top-down: the men lying on him get up one by one (the higher draw index is
@@ -977,9 +988,9 @@ export class Presentation {
       sim.players.forEach((p, i) => { const d = this.disp[i]; if (i !== ci && d?.down && Math.hypot(d.x - cd.x, d.z - cd.z) < 2.2) pile.push(i); });
       if (pile.length) {
         pile.sort((a, b) => b - a);
-        const td = this.cel?.idx === ci, step = (td ? 0.5 : this.hurry ? 0.6 : 1.4) / pile.length; // a scorer's pile comes off fast (Dec 15)
-        pile.forEach((i, k) => { this.disp[i].upAt = HUDDLE_DELAY + 0.2 + k * step; });
-        cd.upAt = HUDDLE_DELAY + 0.35 + (td ? 0.5 : this.hurry ? 0.6 : 1.4);
+        const td = this.cel?.idx === ci, step = (td ? 0.4 : this.hurry ? 0.4 : 0.6) / pile.length; // a scorer's pile comes off fast (Dec 15)
+        pile.forEach((i, k) => { this.disp[i].upAt = HUDDLE_DELAY + k * step; });
+        cd.upAt = HUDDLE_DELAY + 0.15 + (td ? 0.4 : this.hurry ? 0.4 : 0.6);
         this.pile = new Set([ci, ...pile]); this.carrierUp = cd.upAt;
       }
     }

@@ -442,5 +442,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: Make Clip on replays (upright video with the name, share or save; no sound).
 - Dec 26: the next play waits until both sides are in the huddle (was under 1 of 11 in CPU games).
 - Dec 26: any uniform can be picked; close jerseys only get a warning, the computer changes only its own.
+- Dec 26: after the whistle men get up sooner (pile gone by ~2.5 s), walkers keep off the whole length of a man on the turf, injury news sits by the scorebug.
+- Dec 26, snow: yard lines and numbers show through, footprints no longer make dark dots, snow on jerseys much fainter.
+- Dec 26, sunset: field and players brighter (more fill and key light, lighter stand shadow, less edge darkening).
 - Dec 26: franchise fixes: new franchise no longer inherits old prices; cap grows 4-6%; K/P/LS lower on boards; old stars cost more in trades; empty-position warning; fuller Season Complete; 720p hub and draft fit; less injury news; Play by Link greyed out.
 - Dec 26 03:30 CT: catches look alive (bent elbows and knees while the ball comes, quicker tuck); owner now allows legal outside motion and assets.

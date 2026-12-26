@@ -552,7 +552,7 @@ export class GameSession {
       downShort: this.downShort(),
       lastGasp: m.phase === 'scrimmage' && (m.quarter === 2 || (m.quarter >= 4 && m.score[m.possession] < m.score[1 - m.possession] && m.score[1 - m.possession] - m.score[m.possession] <= 8)) && m.clock <= 6,
     });
-    if (this.lock !== null) this.lockOn(this.sim);
+    if (this.lock !== null && this.baseHumans.length) this.lockOn(this.sim);
     else if (this.userLock) { // LS twice at the line: stay on that player every snap he's on the field
       const me = this.sim.players.find((p) => p.rid === this.userLock.rid && p.team === this.userLock.team);
       if (me && !this.sim.isKick && me.slot !== 'QB') { this.sim.lockId = me.id; this.sim.withHuman(me.team, () => { this.sim.controlledId = me.id; }); }

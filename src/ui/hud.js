@@ -563,13 +563,13 @@ export class Hud {
   }
 
   /** Career: the card shown while the snaps your player sits out are simmed (`#skipcard`, `.sk-*`; null hides it). */
-  skipCard(session) {
+  skipCard(session, head = 'ON THE SIDELINE', text = 'Simming to your next snap') {
     let el = document.getElementById('skipcard');
     if (!session) { if (el) el.style.display = 'none'; return; }
     if (!el) { el = document.createElement('div'); el.id = 'skipcard'; document.body.append(el); }
     const m = session.match, [h, a] = m.teams;
     const q = m.quarter > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][m.quarter - 1];
-    const html = `<div class="sk-box"><div class="sk-h">ON THE SIDELINE</div><div class="sk-t">Simming to your next snap</div>`
+    const html = `<div class="sk-box"><div class="sk-h">${head}</div><div class="sk-t">${text}</div>`
       + `<div class="sk-s"><span style="--tc:${a.colors.primary}">${esc(a.abbr)} <b>${m.score[1]}</b></span><em>${q} · ${clockText(m.clock)}</em>`
       + `<span style="--tc:${h.colors.primary}"><b>${m.score[0]}</b> ${esc(h.abbr)}</span></div><div class="sk-bar"><i></i></div></div>`;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }

@@ -448,3 +448,8 @@ Dec 25 (owner: CPU still stepped out too early): carriers head out only within 1
 
 Special teams (Dec 25, owner): the starting back never plays a kick or return unit, and built depth charts give KR / PR to the fastest backups (hand-set charts stay). tests/specialTeams.test.js. After a kick's whistle the men are pushed apart too (presentation.js `unstack`).
 - Dec 25: CPU defense drops calls that keep giving up yards today and brings more big bodies when the run is gashing it (`adjust`, playcaller.js).
+
+## Fast Forward and Play Moments (Dec 26)
+- `game/skip.js`: the CPU takes both teams (`session.fast`, `setHumans([])`) until the point picked, then `endSkip` gives them back. Pause → Fast Forward, between plays only. Not online, practice, drills or scenarios (scored).
+- Moments (franchise "Play Moments", or Fast Forward → "Play moments only"): `momentAt` = Q4 under 5:00 within 8, last 2:00 of the first half within 16, or the ball inside a 20. The drive is played out, then it forwards again. Career games have none (they already skip).
+- Called "Fast Forward" on purpose: the other-game name stays out of the repo.

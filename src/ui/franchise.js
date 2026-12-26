@@ -252,6 +252,7 @@ export class FranchiseUI {
       const matchup = el('div.ht-matchup', {}, side(teams[g.away], recordOf(f, teams, g.away)), el('div.htm-at', { text: '@' }), side(teams[g.home], recordOf(f, teams, g.home)));
       hero.push(tile('feature.fr-play', 'play', f.phase === 'playoffs' ? 'Play Playoff Game' : 'Play Game',
         `${home ? 'vs' : 'at'} ${opp.city} ${opp.name} (${recText(recordOf(f, teams, oi))}) · ${stage}${g.date ? ` · ${gameWhen(g)}${g.slot ? ` · ${slotName(g)}` : ''}` : ''}`, () => this.ctx.playGame(g), matchup));
+      if (!f.career) hero.push(tile('small', 'play', 'Play Moments', 'Only the big drives', () => this.ctx.playGame(g, { moments: true })));
       hero.push(tile('small', 'clipboard', 'Game Preview', 'Your coordinators on the opponent', () => gamePreview(this, g)));
       hero.push(tile('small', 'fast', 'Sim Game', 'Quick result, stats count', () => { simGame(f, teams, g); this.afterUserGame(); }));
     } else {
@@ -423,6 +424,7 @@ export class FranchiseUI {
         side(g.home, 'r'));
       const me = teams[f.userTeam];
       btn(f.phase === 'playoffs' ? 'Play Playoff Game' : 'Play Game', 'main', () => this.ctx.playGame(g), logoCanvas(me.logo, 34));
+      if (!f.career) btn('Play Moments', '', () => this.ctx.playGame(g, { moments: true }));
       btn('Sim Game', '', () => { simGame(f, teams, g); this.afterUserGame(); });
       btn('Game Preview', '', () => gamePreview(this, g));
     } else {

@@ -1214,6 +1214,7 @@ export class Screens {
   pause({ onResume, onTimeout, timeoutsLeft = 0, onChallenge, onSkip, skipNote = '', onReplay, onStats, onHistory, onDepth, onSettings, onControls, playWith, onPlayWith, onController, onRestart, onQuit, onFeedback, game = null }) {
     const items = [];
     const add = (label, action, note = '') => {
+      if (TOUCH && !action) return; // a phone lists only what can be tapped now
       const it = el(`div.pz-item${action ? '' : '.disabled'}`, {}, el('span', { text: label }), note ? el('small', { text: note }) : null);
       it.activate = action || (() => {});
       items.push(it);
@@ -1223,13 +1224,14 @@ export class Screens {
     add('Fast Forward', onSkip, skipNote);
     add('Challenge Play', onChallenge, onChallenge ? '' : 'nothing to challenge');
     add('Stats', onStats);
-    add('Play History', onHistory, onHistory ? '' : 'no plays yet');
-    add('Coaching', onDepth, onDepth ? 'depth chart · injuries' : 'your coach runs the team');
+    // A phone gets a short list of big buttons: no history, depth chart or controller sides.
+    if (!TOUCH) add('Play History', onHistory, onHistory ? '' : 'no plays yet');
+    if (!TOUCH) add('Coaching', onDepth, onDepth ? 'depth chart · injuries' : 'your coach runs the team');
     add('Instant Replay', onReplay);
     add('Settings', onSettings);
     add('Controls', onControls);
     if (!TOUCH) add(playWith === 'pad' ? 'Switch to Controller' : 'Switch to Keyboard', () => onPlayWith(playWith));
-    add('Controller Select', onController);
+    if (!TOUCH) add('Controller Select', onController);
     add('Send Feedback', onFeedback);
     add('Restart', onRestart);
     add(game?.practice ? 'Quit Practice' : 'Quit', onQuit);

@@ -478,3 +478,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 10:15 CT: play menu could wait for ever in a game started after quitting another mid-huddle (reproduced on the old build). Fixed, plus a Try again box when a start fails.
 - Dec 26 10:40 CT: phones get a SNAP / KICK button, AUDIBLE, and tap-a-receiver hot routes; a field tap no longer snaps.
 - Dec 26 11:00 CT: fewer phone controls: no HURDLE / TRUCK / catch buttons, the receiver picks the catch.
+- Dec 26 11:30 CT: phone pause menu is two columns of big buttons, only what works right now.

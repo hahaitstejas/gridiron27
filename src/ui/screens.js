@@ -798,7 +798,7 @@ export class Screens {
     const all = LESSON_IDS.every((id) => done[id]);
     const rules = el('div.hub-tile.feature', {}, el('div.ht-icon', { html: ICONS.list || '' }), el('div.ht-text', {}, el('div.ht-label', { text: '0. The Rules' }), el('div.ht-sub', { text: 'What you are trying to do' })));
     rules.activate = onRules;
-    rules.onfocusitem = () => { help.innerHTML = '<b>The Rules</b> — Four downs, the two lines and how to score, in three pictures.'; };
+    rules.onfocusitem = () => { help.innerHTML = '<b>The Rules</b>: four downs, the two lines and how to score, in three pictures.'; };
     tiles.unshift(rules);
     this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'The rules, then four short lessons of about a minute each' })),
       el('div.hub-grid.drill-grid', {}, tiles), help,

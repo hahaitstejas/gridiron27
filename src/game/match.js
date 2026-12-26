@@ -714,6 +714,7 @@ const ORD = ['', '1st', '2nd', '3rd', '4th'];
 /** The yard line a spot is called at (1-99; the ball inside a goal line's last half yard is still on the 1). */
 export const ydLine = (yl) => (yl >= 100 ? 100 : clamp(Math.round(yl), 1, 99));
 export function downText(m) {
+  if (m.measuring) return 'Measuring';
   if (m.phase === 'kickoff') return 'Kickoff';
   if (m.phase === 'try') return m.twoPt ? '2-Pt Try' : 'PAT';
   // Under half a yard to go reads like a broadcast: "3rd & Inches".

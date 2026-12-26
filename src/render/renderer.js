@@ -369,6 +369,14 @@ export class GameRenderer {
     this.boardT = this.boardDur = secs; this.boardKind = 'scene'; this.boardHold = true;
     return true;
   }
+  /** A break: `team`'s huddle from the side, while the water is brought out. */
+  waterShot(team, secs = 3.5) {
+    const h = this.presentation.huddles?.[team];
+    if (!h) return;
+    const s = team === 0 ? -1 : 1;
+    this.shotScene = { at: { x: h.x, y: 1.1, z: h.z }, cam: { x: h.x + 4.5, y: 2.6, z: h.z - s * 7.5 } };
+    this.boardT = this.boardDur = secs; this.boardKind = 'scene'; this.boardHold = true;
+  }
   /** N9 / N10: a high wide aerial over the bowl; `low` = the weather establishing shot (closer, over the near sideline), else the blimp. */
   /** AP8: a sideline shot of `team`'s players walking back to their bench. */
   walkShot(team, secs = 1.5) { this.coachTeam = team; this.boardT = this.boardDur = secs; this.boardKind = 'walk'; }

@@ -426,7 +426,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -469,7 +469,7 @@ function startGame(p, opts = {}) {
   hud.holiday = opts.practice ? null : conditions?.holiday || null;
   renderer.setPackage?.(hud.pkg?.id);
   // Pregame intro (not in practice, fast CPU games or when turned off in Settings).
-  if (prefs.intro !== false && !opts.practice && speed <= 1 && !opts.noIntro) {
+  if (prefs.intro !== false && session.settings.style !== 'arcade' && !opts.practice && speed <= 1 && !opts.noIntro) {
     app = 'intro';
     intro = { t: 0, sim: introLineup(session) };
     hud.hideAll(); hud.quickstart(false); // Q7: on small screens the card covered the intro's lower third; back at endIntro
@@ -896,7 +896,7 @@ const pyroOk = () => renderer.cond?.time && renderer.cond.time !== 'day' && !ses
 const FINAL_CUT = 4.5, POTG_CUT = 4.6; // both with the flight there
 /** Cinematic cuts only in a game with a human at normal speed (never fast / sped-up / practice / watched / online). */
 function cutsOk() {
-  return !!session && !session.fast && !session.watching && !session.practice && !session.online && speed <= 1.5 && app === 'game'
+  return !!session && session.settings.style !== 'arcade' && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game'
     && (session.humanTeams?.length || session.humanTeam !== null);
 }
 let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
@@ -905,6 +905,9 @@ let sideCatch = null; // the play whose pass went to the sideline (camera.js `ti
 let walkCut = null; // AP8 cut-away
 let closeAt = -9; // the play of the last close-up
 let sceneFor = null, fumbled = null, lastDrive = null; // momentScene's inputs
+let waterCut = null; // a break: the huddle and the water, after the coach
+/** Crunch time (a half running out, or a one-score fourth quarter): with the clock still going, nothing cuts in. */
+const crunch = (m) => (m.quarter === 2 && m.clock < 120) || (m.quarter >= 4 && m.clock < 300 && Math.abs(m.score[0] - m.score[1]) <= 8);
 let towelT = 0, towelScore = null, towelScoreAway = null; // rally towels (stadium.setTowels)
 function boardFrame(m, dt) {
   if (boardFlash && (boardFlash.t -= dt) <= 0) boardFlash = null;
@@ -1171,7 +1174,11 @@ function onSessionEvent(e) {
     hitSlow = { sim: tsim, t: 0 };
   renderer.presentation.onEvent(e, session);
   if (e.type === 'fumble') fumbled = { sim: session.sim, p: session.sim?.players[e.player] };
-  if (e.type === 'touchdown' && session && !session.fast) renderer.lightShow();
+  if (e.type === 'touchdown' && session && !session.fast) {
+    renderer.lightShow();
+    const sm = session.sim, p = sm?.players[sm.ball.carrier];
+    if (p) renderer.presentation.scorer = { team: p.team, rid: p.rid, fresh: true };
+  }
   { const ts = session?.sim, qb = ts && ts.passThrown && ts.ball?.thrower >= 0 ? ts.players[ts.ball.thrower] : null; // AD10: both arms up after his TD throw
     if (e.type === 'touchdown' && qb && qb.team === e.team && qb.slot === 'QB' && !session.fast) renderer.players.gesture(qb.id, 'cheer', ts, 0.5, 2.2); }
   // Your touchdown: the celebration wheel (RS: up Dance, left Flex, right Spike, down Team) for a couple of seconds.
@@ -1218,7 +1225,10 @@ function onSessionEvent(e) {
     else if (e.kind === 'timeout') {
       flashBoard('TIMEOUT', e.team ?? 0);
       // The head coach who called it (not in sped-up / headless-like games).
-      if (session && !session.fast && speed <= 1.5 && !session.practice && e.team != null && !(Math.abs(session.plays - timeoutAt) < 3)) { timeoutAt = session.plays; renderer.coachShot(e.team, 2, 'hc', true); }
+      if (cutsOk() && e.team != null && !(Math.abs(session.plays - timeoutAt) < 3)) {
+        timeoutAt = session.plays; renderer.coachShot(e.team, 2, 'hc', true);
+        if (!renderer.presentation.rushed(session)) waterCut = { t: 2.1, team: e.team };
+      }
     }
     else if (e.kind === 'turnover') {
       flashBoard(/Intercept/.test(e.text) ? 'INTERCEPTION!' : /downs/.test(e.text) ? 'STOPPED!' : 'TAKEAWAY!', session.match.possession); }
@@ -1227,7 +1237,7 @@ function onSessionEvent(e) {
     hud.statCard(e.statLines, session.teams);
     // E7 / E8: a first down (same test as presentation.js): the yellow line pulses at its old spot, FIRST DOWN in the bug.
     { const r = e.result, mt = session.match;
-      if (r && !r.touchdown && !r.turnover && r.offTeam === mt.possession && mt.down === 1 && mt.phase === 'scrimmage' && !session.sim?.isKick && (r.yards || 0) > 0
+      if (r && !r.close && !r.touchdown && !r.turnover && r.offTeam === mt.possession && mt.down === 1 && mt.phase === 'scrimmage' && !session.sim?.isKick && (r.yards || 0) > 0
           && !r.kickType && !r.penalty && !session.fast && !session.practice && !session.watching && app !== 'replay') {
         renderer.lines.pulse(session.sim?.down === 4);
         hud.note('FIRST DOWN', r.offTeam, 1.4);
@@ -1242,13 +1252,13 @@ function onSessionEvent(e) {
     // Big plays get a spotlight (gameplay 8 reference): the camera close on the player. (UPDATE 6.0: the photo lower third
     // that came with it is gone, the user's call; his line shows in the scorebug's stat strips like every play.)
     const r = e.result, sim = session.sim;
-    if (r && sim && !session.fast && !session.practice && !session.watching && speed <= 1.5 && !r.touchdown && !r.kickType && !r.penalty) {
+    if (r && !r.close && sim && !session.fast && !session.practice && !session.watching && speed <= 1.5 && !r.touchdown && !r.kickType && !r.penalty) {
       const idx = r.interception ? r.intBy : r.sack ? r.tackler : (r.yards || 0) >= 20 && !r.turnover ? r.carrierId : null;
       const p = idx != null ? sim.players[idx] : null;
       // ... and so do first downs, stops and big hits when nobody is in a hurry: whoever has a celebration coming (presentation.js `moment`).
       const pr = renderer.presentation, mo = pr.moment, who = idx ?? (pr.rushed(session) ? null : mo?.idx);
       const plain = idx == null; // no big play: only if there was no close-up in the last two plays
-      if (who != null && sim.players[who] && !(plain && Math.abs(session.plays - closeAt) < 3)) { closeAt = session.plays; pr.spotlight(who, !mo?.dir && CLIPS[mo?.style]?.team ? 4 : 2.6, renderer.rig.camera.position.clone(), !!mo?.dir); }
+      if (who != null && session.settings.style !== 'arcade' && sim.players[who] && !(plain && Math.abs(session.plays - closeAt) < 3)) { closeAt = session.plays; pr.spotlight(who, !mo?.dir && CLIPS[mo?.style]?.team ? 4 : 2.6, renderer.rig.camera.position.clone(), !!mo?.dir); }
       // X4: a player's second big play of the game: his game line in the scorebug strip.
       if (p && gfxOk()) {
         if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };
@@ -1864,7 +1874,7 @@ function frameBody(now) {
     if (sim) renderer.drawSim(sim, alpha, animTime, session); else renderer.hidePlayers();
     const scrim = m.phase === 'scrimmage';
     const losX = sim ? sim.losX : m.xOf(m.possession, m.yardLine);
-    renderer.lines.set(scrim ? m.xOf(m.possession, m.yardLine) : null, scrim && m.firstYL < 100 ? m.xOf(m.possession, m.firstYL) : null, scrim ? m.down : null);
+    if (m.measuring) renderer.lines.set(null, null); else renderer.lines.set(scrim ? m.xOf(m.possession, m.yardLine) : null, scrim && m.firstYL < 100 ? m.xOf(m.possession, m.firstYL) : null, scrim ? m.down : null);
     renderer.setAim(session.state === 'playcall' ? null : sim);
     // One player: hold RT at the line to see your play drawn on the field. It takes a fresh press at the line: a
     // trigger still held from the last play (sprinting) or one that never reads as released doesn't pull the camera.
@@ -2053,6 +2063,8 @@ function frameBody(now) {
         else renderer.craneShot(breakN % 2 ? -1 : 1, breakN++ % 3 === 1 ? -1 : 1, 2.5);
       }
     }
+    if (waterCut && (!cutsOk() || session.state !== 'playcall')) waterCut = null;
+    else if (waterCut && (waterCut.t -= dt) <= 0 && !(renderer.boardT > 0)) { renderer.waterShot(waterCut.team); waterCut = null; }
     // A sideline scene, once the celebration's close-up is over (never over another cut-away).
     if (sceneCut && (!cutsOk() || session.state === 'live' || session.state === 'presnap')) sceneCut = null;
     else if (sceneCut && (sceneCut.t -= dt) <= 0 && !renderer.presentation.closeUp) {
@@ -2065,7 +2077,7 @@ function frameBody(now) {
           const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
           if (name && !pr.closeUp) { coordN = 0; renderer.coachShot(s.team, 1.6, role, true); hud.coordCard(t, name, role === 'oc' ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 1.6); }
         }
-        else { if (s.blame != null) (pr.blame ||= {})[s.team] = s.blame; renderer.sceneShot(s.team, s.kind, sceneN++); }
+        else { if (s.blame != null) (pr.blame ||= {})[s.team] = s.blame; renderer.sceneShot(s.team, s.kind, sceneN++, s.secs); }
       }
     }
     if ((renderer.boardKind === 'scene' || (renderer.boardKind === 'coach' && renderer.boardHold)) && renderer.boardT > 0 && (session.state === 'presnap' || session.state === 'live')) renderer.boardT = 0;
@@ -2089,12 +2101,16 @@ function frameBody(now) {
     if (sim && session.state === 'post' && sceneFor !== sim) {
       sceneFor = sim;
       const pr = renderer.presentation;
-      const s = cutsOk() && !session.twoPlayer && !m.over && !pr.rushed(session) && !pr.measure
-        ? momentScene(sim, m.possession, fumbled?.sim === sim ? fumbled.p : null, lastDrive) : null;
+      const calm = cutsOk() && !session.twoPlayer && !m.over && !pr.measure && !(crunch(m) && m.clockRunning);
+      // Once the try is over: the man who scored, mobbed on the sideline (longer for a late score that decides it).
+      const dap = cutsOk() && !session.twoPlayer && !m.over && m.phase === 'kickoff' && pr.scorer?.fresh;
+      if (dap) pr.scorer.fresh = false;
+      const s = dap ? { kind: 'dap', team: pr.scorer.team, secs: m.quarter >= 4 && m.clock < 300 && m.score[pr.scorer.team] > m.score[1 - pr.scorer.team] ? 5.5 : 3.6 }
+        : calm && !pr.rushed(session) ? momentScene(sim, m.possession, fumbled?.sim === sim ? fumbled.p : null, lastDrive, sceneN) : null;
       sceneCut = s && { t: 0.15, ...s };
       // Nothing else to show: now and then, in the huddle, your coordinator (the OC on offense, the DC on defense): before 3rd and 5+,
       // else every sixth play, never twice within four.
-      if (!s && session.humanTeam !== null && cutsOk() && !session.twoPlayer && m.phase === 'scrimmage' && !m.over && !pr.rushed(session) && !pr.measure && !pr.closeUp && !sim.fouls?.length && !sim.injuries?.length) {
+      if (!s && calm && session.humanTeam !== null && !session.twoPlayer && m.phase === 'scrimmage' && !m.over && !pr.rushed(session) && !pr.measure && !pr.closeUp && !sim.fouls?.length && !sim.injuries?.length) {
         coordN++;
         if (coordN >= 6 || (coordN >= 4 && m.down === 3 && m.toGo >= 5)) sceneCut = { t: 0.15, kind: 'coord', team: session.humanTeam };
       }

@@ -18,7 +18,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 3, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto',
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 3, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
   textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
@@ -46,6 +46,8 @@ export const OPTION_HELP = {
   'move prompts': 'On: while you carry the ball, the move that fits shows over your runner for a moment (SPRINT in the open, JUKE or TRUCK at a tackler in front, SPIN from the side, STIFF ARM up close, HURDLE over a diving tackler, DIVE inside the 4) with its button, and a small bar under it for your sprint. Off: nothing over him.',
   'catch timing': 'On: when you press a catch button (A / X / Y / LB) matters. Right as the ball gets there is a much surer catch, a press way too early makes it harder. Off: the press only picks the kind of catch.',
   'ability goals': 'On: a star\'s trait (Sure Hands, Lockdown, Cannon...) starts each game switched off and comes on once he meets its goal, like two catches or a pass defended. Hold RT at the line to see your stars\' progress. Off: traits work from the first snap.',
+  'game style': 'Simulation plays like a TV game: timeouts with water on the field, the scorer mobbed on the sideline, bench shots. Arcade skips the cut scenes. Quick Match is always Arcade.',
+  'franchise game style': 'For franchise games. Simulation plays like a TV game; Arcade skips the cut scenes.',
   'franchise style': 'Basic: contracts come up at the end of the season and morale stays level (no extension or trade demands); trades, trade offers, free agents and injuries work as usual. Advanced: everything in Basic plus the deal room (extend players during the season with base salary, signing bonus and years), player personas, morale that moves with results, playing time and contracts, extension and trade demands.',
   'first draft class': 'Generated makes a new class of prospects. Or pick one of My Draft Classes (made from a CSV or saved from a franchise): those prospects go into your first draft, topped up with generated ones if the class is short.',
   'season length': 'Games in the regular season. 17 plays the full schedule with byes, prime time and holidays; 6 or 10 is a quick season with home and away balanced and division rivals first.',
@@ -625,6 +627,7 @@ export class Screens {
     const cap = (v) => v[0].toUpperCase() + v.slice(1);
     p.stadium ||= 'home';
     const rows = [
+      option('Game style', ['sim', 'arcade'], 'gameStyle', (v) => (v === 'arcade' ? 'Arcade: quick, no cut scenes' : 'Simulation: like a TV game')),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s` : 'Off')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
@@ -1076,6 +1079,7 @@ export class Screens {
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
+      option('Franchise game style', ['sim', 'arcade'], 'franchiseStyle', (v) => (v === 'arcade' ? 'Arcade' : 'Simulation')),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),

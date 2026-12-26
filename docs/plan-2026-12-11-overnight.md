@@ -411,6 +411,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: K switches from controller to keyboard + mouse. Checked in the browser.
 - Dec 25: touch controls for phones / tablets (stick, buttons, tap to throw, swipe = right stick), 3 min quarters for new players, phones start on Low. Fake-phone browser run; vitest + smoke. Not tried on a real phone.
 - Dec 25: Quick Match tested on the real server with two throwaway accounts (deleted): no-one-found, a match, one full game into overtime with flags, in sync.
+- Dec 25 (night): Simulation / Arcade game style, timeout water break, scorer mobbed on the sideline, more bench shots, chain check hides the answer; quick match 5 min. vitest, browser film of the timeout and sideline scene; gates on main.
 - Dec 25: Quick Match on the real server: internet cuts recover, rematch after a cut fixed. Website phone note now says best on a computer, phone play still in testing.
 - Dec 25: tab icon (site and game) is 27 in the logo's lettering (Graduate) on its navy.
 - Dec 25: Santa hat sits on top of each team logo (hud.js passes the logo's top as --lt; circle to triangle checked at two sizes).

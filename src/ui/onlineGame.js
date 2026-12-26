@@ -60,7 +60,7 @@ export function quickSetup(seed) {
   return {
     quick: true, seed, hostTeam: rng.int(0, 1), simId: SIM_ID, teams: [home, away],
     // Every setting that shapes the game, spelled out: a missing one would come from each player's own preferences.
-    p: { home: 0, away: 1, quarterMinutes: 3, accelClock: 20, difficulty: 'pro', penalties: true, weather: 'random', time: 'random',
+    p: { home: 0, away: 1, quarterMinutes: 5, accelClock: 20, difficulty: 'pro', penalties: true, weather: 'random', time: 'random',
       gameDay: 'auto', stadium: 'home', styles: ['balanced', 'balanced'], coin: 'receive', uniforms: ['home', 'away'], sliders: null },
   };
 }

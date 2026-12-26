@@ -41,6 +41,10 @@ export function predictPos(sim, r, T) {
   return { x: r.x + r.vx * T, z: r.z + r.vz * T };
 }
 
+// Phone receiver buttons (cfg.throwHelp): a truer ball, and a man with room around him is hard to break up. A man who is
+// blanketed plays as usual, so forcing it is still a mistake.
+const HELP = { scatter: 0.5, gap: 1.3, play: 0.35, clear: 0.5, contest: 0.3 };
+
 /** Begin a throw. kind: 'bullet' | 'lob' | 'throwaway'. lead: {x,z} world-space stick lead (yards).
  *  aim: {x,z} = the mouse throw: the ball goes to this spot instead of where the receiver will be. */
 export function startThrow(sim, qb, receiver, kind, lead = null, place = null, aim = null) {
@@ -63,10 +67,10 @@ export function updatePendingThrow(sim) {
   }
   if (sim.t < pt.at) return;
   sim.pendingThrow = null;
-  release(sim, qb, pt.rec >= 0 ? sim.players[pt.rec] : null, pt.kind, pt.lead, pt.place, pt.aim);
+  release(sim, qb, pt.rec >= 0 ? sim.players[pt.rec] : null, pt.kind, pt.lead, pt.place, pt.aim, !!pt.help);
 }
 
-function release(sim, qb, rec, kind, lead, place = null, aim = null) {
+function release(sim, qb, rec, kind, lead, place = null, aim = null, help = false) {
   const rng = sim.rng;
   const thp = sim.R(qb, 'throwPower');
   const tha = sim.R(qb, 'throwAccuracy');
@@ -119,6 +123,7 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null) {
     wobble = duck ? 1 : Math.min(0.8, pressure * 0.6 + moving * 0.25 + (back > 1.5 ? 0.25 : 0) + (acrossBody ? 0.3 : 0) + Math.max(0, 75 - thp) * 0.015); // EE1: a weak arm never quite spins it tight
     if (sim.difficulty) sd *= qb.team !== sim.humanTeam ? sim.difficulty.cpuAccuracy ?? 1 : sim.difficulty.humanAccuracy ?? 1;
     sd *= 1 - 0.45 * sim.sl(qb.team, 'qbAccuracy');
+    if (help) sd *= HELP.scatter;
     // Wind: deep balls wander and drift with it.
     const wv = Math.hypot(sim.wind.x, sim.wind.z);
     sd *= 1 + wv * 0.025 * Math.min(2, dist / 25);
@@ -141,6 +146,7 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null) {
   b.state = 'air';
   b.flew = Math.hypot(tx - qb.x, tz - qb.z); // how long a throw it is
   b.kind = kind;
+  b.help = help;
   b.x = qb.x; b.z = qb.z; b.y = RELEASE_HEIGHT;
   b.t = 0;
   b.T = T;
@@ -410,6 +416,7 @@ function resolveCatch(sim, reach, late = false) {
     const intendedR = sim.players[b.intended];
     const lock = has(d, 'lockdown') ? 0.07 : 0, tech = has(intendedR, 'routeTech') ? 0.06 : 0;
     pPlay = clamp(pPlay + lock - tech, 0.03, 0.95);
+    if (b.help && o && Math.hypot(d.x - o.x, d.z - o.z) > HELP.gap) pPlay *= HELP.play;
     const playRoll = rng.next();
     if (tech && playRoll >= pPlay && playRoll < pPlay + tech) sim.emit('trait', { player: intendedR.id, trait: 'routeTech' });
     if (playRoll < pPlay) {
@@ -476,6 +483,7 @@ function resolveCatch(sim, reach, late = false) {
   // A long ball gives them all time to get there, and two men on him leave no window at all.
   const long = clamp(((b.flew || 0) - 12) / 22, 0, 1), on = sim.players.filter((d) => d.team !== sim.possTeam && d.state !== 'down' && Math.hypot(d.x - r.x, d.z - r.z) < 2).length;
   contest *= 1 + 0.6 * long + 0.45 * Math.max(0, on - 1);
+  if (b.help && contest < HELP.clear) contest *= HELP.contest;
   // Catch types: aggressive halves the effect of traffic, run-after-catch makes it worse, possession is surer when clean.
   const ct = b.catchType && r.id === b.intended ? b.catchType : null;
   if (sim.backShoulder === r.id) contest *= 0.4 * clamp(1 - ((r.height || 2.06) - 2.06) * 4, 0.75, 1.2); // NC5: a tall receiver shields it better (height in yd; 2.06 = 6'2")

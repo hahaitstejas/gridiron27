@@ -453,7 +453,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && TOUCH && !prefs.dragThrow, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1710,6 +1710,19 @@ function carrying() {
   return m.slot === 'QB' ? 'qb' : 'run';
 }
 
+/** Phone receiver buttons: sim button -> 0..4 from the offense's left, fixed at the snap, so a number is always the same place. */
+let nums = null, numsFor = null;
+function receiverNums() {
+  const sim = session?.sim;
+  if (!input.touch || input.connected || prefs.dragThrow || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch) return null;
+  if (sim.state === 'presnap' || numsFor !== sim) {
+    numsFor = sim;
+    const order = Object.entries(sim.icons).sort(([, a], [, b]) => (sim.players[a].z - sim.players[b].z) * sim.camDir);
+    nums = Object.fromEntries(order.map(([btn], i) => [btn, i]));
+  }
+  return nums;
+}
+
 /** Phone lessons: where the thumb goes right now, and a few words. */
 function lessonHint() {
   const sim = session?.sim, m = myMan();
@@ -1724,7 +1737,7 @@ function lessonHint() {
     const close = sim.players.some((p) => p.team !== m.team && p.state === 'active' && Math.hypot(p.x - m.x, p.z - m.z) < 5);
     return close ? ['swipe', 'Swipe sideways to juke, or tap a move'] : ['stick', 'Slide your thumb to run. SPRINT goes faster'];
   }
-  if (canPass(sim, m)) return ['field', 'Hold, drag to where he will be, let go'];
+  if (canPass(sim, m)) return prefs.dragThrow ? ['field', 'Hold, drag to where he will be, let go'] : ['recs', 'Tap the number of an open man. Hold it for a hard throw'];
   if (session.humanSide !== 'defense') return [null];
   const c = sim.carrier();
   return c && c.team !== m.team && Math.hypot(c.x - m.x, c.z - m.z) < 5 ? ['field', 'Tap the runner to tackle him'] : ['stick', 'Get to the ball'];
@@ -1766,7 +1779,10 @@ function frameBody(now) {
   const thrower = mousePasser();
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
   if (input.touch) {
+    const n = hud.nums = receiverNums();
+    input.touch.drag = prefs.dragThrow;
     input.touch.pass(!!thrower);
+    input.touch.receivers(thrower ? n : null);
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying()); // a box to answer: the thumbs' controls get out of its way
@@ -1788,7 +1804,10 @@ function frameBody(now) {
   const mark = aim && mouseTarget(session.sim, thrower, aim, ball);
   const far = mark && Math.hypot(mark.x - thrower.x, mark.z - thrower.z);
   // By finger the throw's arc shows too, and a ring under every man who can catch it (receivers are tiny on a phone).
-  renderer.aimMark.set(mark && { ...mark, far, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
+  // Receiver buttons: there is nothing to aim, so the arc and landing spot show while your pass is in the air.
+  const b = session?.sim?.ball, mine = !mark && byTouch && !prefs.dragThrow && app === 'game' && b?.state === 'air' && b.intended >= 0 && session.sim.humanTeam === session.sim.offIdx && /^(lob|bullet)$/.test(b.kind) && !b.tipped;
+  renderer.aimMark.set(mine ? { x: b.target.x, z: b.target.z, rec: null, far: b.flew, from: { x: b.target.x - b.vx * b.T, z: b.target.z - b.vz * b.T }, hang: b.T }
+    : mark && { ...mark, far, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
   renderer.aimMark.eligible(byTouch && thrower ? Object.values(session.sim.icons).map((id) => session.sim.players[id]) : []);
   document.body.classList.toggle('aiming', !!aim);
   if (p2Wait && input2.connected) { const go = p2Wait; p2Wait = null; input2.consume(); go(); }

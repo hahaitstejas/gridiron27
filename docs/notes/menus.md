@@ -102,7 +102,11 @@ per rail entry (`STOPS`), spotlight on `.mm2-body` (gold line, his pick), last s
 A touch phone lays out 1400 px wide (`index.html`, `window.g27Phone`): large text, renderer pixel ratio 1, graphics Low by default, exposure up 35%
 (renderer.js EXPOSURE_K). The viewport keeps `viewport-fit=cover`; `#hud`, `#touch` and menus are inset by `env(safe-area-inset-*)`.
 Touch screens (`input/touch.js`, `TOUCH` = coarse pointer): on-screen stick, SPRINT and pause only (the owner, Dec 26) while a game
-is up and no pad is connected; while the QB can throw, a finger on the field aims (arc, landing spot, rings under receivers), lifting it throws, LOB / BULLET button picks the ball; otherwise a tap is A (on defense it
+is up and no pad is connected. Throwing (Dec 26): a big numbered button per receiver
+along the bottom, 1..5 from the offense's left as they line up, the same number and color over his head (`receiverNums` in main.js,
+`REC_COLORS`): tap = lob, hold = bullet, arc and landing spot while the ball flies, the stick ignored around the throw, field taps
+ignored. Those throws carry help (`cfg.throwHelp`, offline only; numbers in `HELP`, sim/passing.js). Settings → Throwing = Drag to
+aim brings back the finger on the field (lift throws, LOB / BULLET picks the ball). Otherwise a tap is A (on defense it
 carries the spot: tap a man to switch, the runner to tackle) and a swipe is the right stick; a `b.btn` letter in a hint or panel row
 can be tapped. No keyboard/pad choice on first run. Menus: one `#back-btn` (a B press) top right; controller hint bars are rewritten into
 tap buttons (`TouchPad.footers`); Team Select has its own touch buttons; no quick-start card. Phones have no recorded music at all (music.js, no mp3 fetched). The title

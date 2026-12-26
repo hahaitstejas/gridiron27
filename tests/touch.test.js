@@ -51,3 +51,11 @@ describe('phone throwing', () => {
     expect(lift({ t0: performance.now() }, false).read().buttons.ML).toBeUndefined();
   });
 });
+
+describe('phone receiver buttons', () => {
+  it('the stick is ignored around a throw, so it cannot push the ball off its man', () => {
+    const t = pad(stick(90, 0));
+    t.stillUntil = performance.now() + 1000;
+    expect(t.read()).toMatchObject({ lx: 0, ly: 0 });
+  });
+});

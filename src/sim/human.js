@@ -292,7 +292,7 @@ function throwTo(sim, qb, inp, btn, kind) {
   const reach = inp.lt > 0.5 ? 5 : 3;
   const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
-  if (startThrow(sim, qb, rec, kind, lead, place)) { followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
+  if (startThrow(sim, qb, rec, kind, lead, place)) { sim.pendingThrow.help = !!sim.cfg.throwHelp; followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
 }
 
 function mouseThrow(sim, qb, inp, aim, kind) {

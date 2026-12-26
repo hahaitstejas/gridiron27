@@ -4,6 +4,7 @@ import { drillDef } from '../game/drills.js';
 import { crowdNoise } from '../game/penalties.js';
 import { TOUCH } from '../input/touch.js';
 import { keyHelp, keysFor, mouseMode, padText } from '../input/keyboard.js';
+import { REC_COLORS } from '../input/touch.js';
 import { logoDataURL, logoTop } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { downText, clockText } from '../game/match.js';
@@ -213,6 +214,7 @@ export class Hud {
       const d = document.createElement('div');
       d.className = 'icon';
       d.textContent = b;
+      d.dataset.b = b;
       d.style.background = ICON_COLORS[b]; d.style.setProperty('--c', ICON_COLORS[b]);
       this.$('icons').appendChild(d);
       this.icons[b] = d;
@@ -865,7 +867,7 @@ export class Hud {
     else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
     else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
-      const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;
+      const o = (btn, k, label) => `<span class="tap-opt"><b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}</span>`;
       h = `${o('A', 'possession', 'Possession')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('LB', 'spectacular', 'Spectacular')}`;
     } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
@@ -1061,14 +1063,17 @@ export class Hud {
     const mouse = mouseMode() || document.body.classList.contains('touch-on');
     for (const [btn, elx] of Object.entries(this.icons)) {
       // Keyboard + mouse: only while a pre-snap menu asks for a receiver's button (hot route, motion); the throw goes by the spot under the mouse.
-      const id = mouse && !two && !(session.audible && sim?.state === 'presnap') ? undefined : iconSet?.[btn], air = airTo >= 0 && id === airTo && !this._cm; // the catch bar takes its place
+      const n = this.nums?.[btn]; // phone receiver buttons: his number and color
+      const id = mouse && n === undefined && !two && !(session.audible && sim?.state === 'presnap') ? undefined : iconSet?.[btn], air = airTo >= 0 && id === airTo && !this._cm; // the catch bar takes its place
       elx.classList.toggle('air', air);
       if (!(showIcons || air) || id === undefined) { elx.style.display = 'none'; continue; }
-      elx.textContent = mouse ? keysFor(btn)[0] || btn : btn;
+      elx.textContent = n !== undefined ? n + 1 : mouse ? keysFor(btn)[0] || btn : btn;
+      elx.classList.toggle('num', n !== undefined);
+      elx.style.background = REC_COLORS[n] || ICON_COLORS[btn]; elx.style.setProperty('--c', REC_COLORS[n] || ICON_COLORS[btn]);
       const p = sim.players[id];
       const s = renderer.project(p.x, p.height + 0.25, p.z);
       elx.style.display = s.visible ? 'flex' : 'none';
-      elx.style.transform = `translate(${s.x - 14}px, ${s.y - 30}px)`;
+      elx.style.transform = n !== undefined ? `translate(${s.x - 24}px, ${s.y - 50}px)` : `translate(${s.x - 14}px, ${s.y - 30}px)`;
     }
     // UB8: catch-timing bar over the human's receiver (Settings → Catch timing), the reference: yellow | green | red, the needle
     // sweeping to the ball's arrival; a press fills the bar with the zone it hit, then it fades. Zones match passing.js grades.

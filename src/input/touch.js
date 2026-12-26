@@ -1,6 +1,6 @@
-// Touch controls for phones and tablets: a stick and SPRINT, and the field itself (Dec 26, the owner: throw like the mouse,
-// no controller buttons). While the QB can throw, a finger on the field aims (the arc and
-// landing spot show) and lifting it throws; the LOB / BULLET button picks the ball. Otherwise a tap is A
+// Touch controls for phones and tablets: a stick and SPRINT, and the field itself. While the QB can throw, a numbered button
+// per receiver: tap = lob, hold = bullet (Dec 26). Settings can swap them for drag
+// to aim: a finger on the field aims, lifting it throws, the LOB / BULLET button picks the ball. Otherwise a tap is A
 // (snap, kick meter; on defense main.js sends the spot too, sim/human.js) and a swipe is the right stick. While you run with
 // the ball the move buttons come up beside SPRINT.
 // It reads like one more controller (input.js merges it in).
@@ -11,6 +11,8 @@ const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button, except TRUCK: a flick of the right stick.
 const NAMES = { RT: 'SPRINT', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', Menu: 'II' };
+// Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
+export const REC_COLORS = ['#e0403a', '#3a7be0', '#2f9e44', '#d9a400', '#9b59d0'];
 const SLOP = 30; // px a finger may wander and still be a tap
 const LIFT = 90; // px the aimed spot sits above the finger, so the thumb doesn't hide it
 const AIM_MS = 200; // a touch shorter than this that didn't move throws nothing (a stray tap)
@@ -23,12 +25,14 @@ export class TouchPad {
     this.onAim = null;
     this.tapNow = false; // main.js: nothing to swipe at (between plays, a kick meter): a tap acts as it lands
     this.tapAt = null; // where the last field tap was, for main.js
+    this.drag = false; // main.js: Settings → Throwing = drag to aim
+    this.stillUntil = 0; // a throw by button: the stick under the other thumb must not push the ball off its man
     this.carry = null; // 'run' | 'qb' while the human has the ball and isn't looking to throw
     this.diveUntil = 0; // DIVE is X held (a tap of X gives himself up), so a press holds it for a moment
     const root = this.root = document.createElement('div');
     root.id = 'touch';
     root.className = 'hidden';
-    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-hint hidden"><i></i><b></b></div>`;
+    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}${REC_COLORS.map((c, i) => `<div class="t-btn t-rec" style="--i:${i};--c:${c}">${i + 1}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-hint hidden"><i></i><b></b></div>`;
     // Upright shows too little field (the owner, Dec 26): a cover over everything, menus too, and a game in play pauses.
     const turn = document.createElement('div');
     turn.id = 'turn';
@@ -36,6 +40,7 @@ export class TouchPad {
     document.body.append(root, turn);
     matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && !root.classList.contains('hidden')) this.tapped.add('Menu'); });
     this.stick = root.querySelector('.t-stick');
+    this.recs = [...root.querySelectorAll('.t-rec')];
     // Menus have no B button on glass: one Back button, always in the same corner (the owner, Dec 26). It is a controller's B.
     const back = this.backBtn = document.createElement('div');
     back.id = 'back-btn';
@@ -94,6 +99,16 @@ export class TouchPad {
   /** main.js: a menu, dialog or replay that B leaves is up. */
   back(show) { this.backBtn.classList.toggle('hidden', !show); }
 
+  /** main.js: { sim button: 0..4 } while the QB can throw by button, else null. */
+  receivers(nums) {
+    const key = nums ? JSON.stringify(nums) : '';
+    if (key === this.recKey) return;
+    this.recKey = key;
+    this.root.classList.toggle('recs', !!nums);
+    const bySlot = Object.fromEntries(Object.entries(nums || {}).map(([b, i]) => [i, b]));
+    this.recs.forEach((el, i) => { el.dataset.b = bySlot[i] || ''; el.classList.toggle('none', !bySlot[i]); });
+  }
+
   /** A lesson's "put your thumb here": `at` = stick | field | swipe | moves; null hides it. */
   hint(at, text) {
     const key = at ? `${at}:${text}` : '';
@@ -108,25 +123,32 @@ export class TouchPad {
     if (e.pointerType !== 'touch') return;
     const t = e.target;
     // A letter in a hint or over a receiver's head, or a row of a panel with one letter, presses that button.
-    const hint = t.closest?.('b.btn, #icons .icon, .au-row, .pb-opt, .ib-opt');
+    let hint = t.closest?.('b.btn, #icons .icon, .au-row, .pb-opt, .ib-opt, .tap-opt');
+    // A receiver's number is a button only while you can throw (or set a hot route): before the snap it must not call anything.
+    if (hint?.matches('.icon.num') && !this.passing && !document.querySelector('#audible:not(.hidden)')) hint = null;
     if (hint && !hint.closest('.nav-item, .pc2-row, .pc2-card')) {
       const all = hint.matches('b.btn, .icon') ? [hint] : hint.querySelectorAll('b.btn');
       const el = all.length === 1 ? all[0] : null;
-      const b = el && (BUTTONS.includes(el.textContent) ? el.textContent : BUTTONS.find((n) => el.classList.contains(n)));
+      const b = el && (el.dataset.b || (BUTTONS.includes(el.textContent) ? el.textContent : BUTTONS.find((n) => el.classList.contains(n))));
+      if (el?.dataset.b) this.stillUntil = performance.now() + 400;
       if (b) { this.tapped.add(b); e.preventDefault(); } // and no mouse click after it (that is a throw)
       return;
     }
     if (t.closest?.('#touch .t-kind')) { this.kind(!this.bullet); e.preventDefault(); return; }
     const b = t.closest?.('#touch .t-btn')?.dataset.b;
     let p = null;
+    // A second tap of the same number would be a controller's pump fake: a hurried double tap must still throw.
+    if (b && b === this.lastRec && performance.now() < this.stillUntil && t.closest('#touch .t-rec')) return void e.preventDefault();
     if (b) {
       p = { kind: 'btn', b, el: t.closest('.t-btn') }; this.tapped.add(b); p.el.classList.add('on');
       if (b === 'X' && this.carry === 'run') this.diveUntil = performance.now() + 450;
+      if (p.el.classList.contains('t-rec')) { p.rec = true; this.lastRec = b; this.stillUntil = performance.now() + 400; }
     }
     else if (t.closest?.('#touch .t-stick')) {
       const r = this.stick.getBoundingClientRect();
       p = { kind: 'stick', x0: r.x + r.width / 2, y0: r.y + r.height / 2 };
     } else if (t.closest?.('#game') && !this.root.classList.contains('hidden') && !this.root.classList.contains('calls')) {
+      if (this.passing && !this.drag) return void e.preventDefault(); // the numbers throw: a stray tap on the field does nothing
       if (this.passing) { p = { kind: 'aim', x0: e.clientX, y0: e.clientY, t0: performance.now(), far: false }; this.onAim?.(e.clientX, e.clientY - LIFT); }
       else if (this.tapNow) { p = { kind: 'hold' }; this.tap(e.clientX, e.clientY); }
       else p = { kind: 'swipe', x0: e.clientX, y0: e.clientY, far: false };
@@ -152,6 +174,7 @@ export class TouchPad {
     if (!p) return;
     this.held.delete(e.pointerId);
     p.el?.classList.remove('on');
+    if (p.rec) this.stillUntil = performance.now() + 400;
     // Let go to throw: one frame of the mouse button is a lob, held past sim/human.js BULLET_HOLD a bullet.
     if (p.kind === 'aim' && this.passing && e.type === 'pointerup' && (p.far || performance.now() - p.t0 >= AIM_MS)) {
       this.onAim?.(e.clientX, e.clientY - LIFT);
@@ -174,6 +197,7 @@ export class TouchPad {
     if (on && !this.passing) this.kind(false);
     this.passing = on;
     this.root.classList.toggle('pass', on);
+    this.root.classList.toggle('drag', this.drag);
   }
 
   /** A tap on the field. A penalty / injury / review box is answered on its own rows, never by a stray tap. */
@@ -216,6 +240,7 @@ export class TouchPad {
       }
     }
     if (far) buttons.RT = true; // the thumb pushed well past the stick sprints too: two thumbs can't hold SPRINT and press a move
+    if (performance.now() < this.stillUntil) out.lx = out.ly = 0;
     out.lt = buttons.LT ? 1 : 0; out.rt = buttons.RT ? 1 : 0;
     return out;
   }

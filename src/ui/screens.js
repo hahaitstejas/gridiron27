@@ -19,7 +19,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim', coach: false, coachCam: 'sideline',
-  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, pressure: true, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, colorBlind: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, pressure: true, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, colorBlind: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false, dragThrow: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -1017,7 +1017,7 @@ export class Screens {
       ]],
     ];
     if (TOUCH) TABS.unshift(['Phone', [
-      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Hold, drag to aim, let go'], ['Hard throw', 'BULLET button first'],
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
       ['With the ball', 'Stiff arm, spin, hurdle, truck, dive or slide buttons'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
     ]]);
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
@@ -1162,7 +1162,7 @@ export class Screens {
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
       option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: 'Low (Chromebooks)' })[v]),
       option('Keep 60 FPS', [true, false], 'autoSpeed', (v) => (v ? 'On' : 'Off')),
-      ...(TOUCH ? [option('Left handed', [false, true], 'leftHanded', (v) => (v ? 'On' : 'Off'))] : []),
+      ...(TOUCH ? [option('Left handed', [false, true], 'leftHanded', (v) => (v ? 'On' : 'Off')), option('Throwing', [false, true], 'dragThrow', (v) => (v ? 'Drag to aim' : 'Receiver buttons'))] : []),
       option('Text size', ['normal', 'large'], 'textSize', (v) => (v === 'large' ? 'Large' : 'Normal')),
       option('High contrast', [false, true], 'contrast', (v) => (v ? 'On' : 'Off')),
       option('Camera shake', [1, 0.4, 0], 'shake', (v) => (v === 1 ? 'Full' : v ? 'A little' : 'Off')),

@@ -7,6 +7,13 @@ export class Nav {
     if (typeof window !== 'undefined' && !Nav.tracking) {
       Nav.tracking = true;
       window.addEventListener('mousemove', (e) => { Nav.mouse = { x: e.clientX, y: e.clientY }; });
+      // A tab's name opens it: the same as stepping there with LB / RB.
+      window.addEventListener('click', (e) => {
+        const t = e.target.closest?.('.pc-tab, .fh-tab, .pcd-tab, .ct-tabs span, .pg-tabs span');
+        const tabs = t && [...t.parentNode.children].filter((c) => c.tagName === t.tagName && !c.classList.contains('btn'));
+        const d = tabs ? tabs.indexOf(t) - tabs.findIndex((c) => c.classList.contains('on')) : 0;
+        if (d) { uiTick('move'); Nav.live?.onTab?.(d); }
+      });
     }
     this.items = [];
     this.index = 0;
@@ -34,6 +41,7 @@ export class Nav {
     this.spatial = spatial; // free layouts (tile grids): move to the nearest item in the stick's direction
     this.onBack = onBack;
     this.onTab = onTab;
+    Nav.live = this; // whose tabs a click steps
     for (const [i, el] of this.items.entries()) {
       el.classList.add('nav-item');
       // Only a mouse that actually moved takes focus: when the stick scrolls a list, rows slide under a resting
@@ -47,7 +55,7 @@ export class Nav {
         e.stopPropagation(); this.focus(i);
         // By finger, a tap on the left half of a "◀ value ▶" row steps back.
         const v = el.spin && document.body.classList.contains('touch') && el.querySelector('.opt-val')?.getBoundingClientRect();
-        if (v && e.clientX < v.x + v.width / 2) el.spin(-1); else this.activate();
+        if (v && e.clientX < v.x + v.width / 2) { el.spin(-1); this.onFocus?.(el); } else this.activate();
       };
     }
     this.ready = false; // no click for the focus a new screen starts on
@@ -79,6 +87,7 @@ export class Nav {
     uiTick('select');
     if (el && this.key) Nav.memory.set(this.key, { index: this.index, text: el.textContent });
     el?.activate?.();
+    if (el?.spin && el.isConnected) this.onFocus?.(el); // the side panel shows the new value
   }
 
   listKey() {
@@ -92,7 +101,7 @@ export class Nav {
 
   move(dx, dy) {
     const el = this.current;
-    if (dx && el?.spin) { el.spin(dx); return; }
+    if (dx && el?.spin) { el.spin(dx); this.onFocus?.(el); return; }
     // An item can name where a direction goes (navTo: { left: el }), e.g. a card back to its own mode on a rail.
     const to = el?.navTo?.[dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down'];
     if (to && this.items.includes(to)) { this.focus(this.items.indexOf(to)); return; }

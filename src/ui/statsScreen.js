@@ -37,7 +37,7 @@ export function statsScreen(screens, match, { onBack, tab = 0, team = null, sort
   const empty = el('div.st-empty', { text: 'No stats yet.' });
   screens.frame('stats-screen',
     el('h1', { text: 'Stats' }),
-    el('div.pc-tabs', {}, STAT_TABS.map((x, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: x.label, onclick: () => go(i - tab) }))),
+    el('div.pc-tabs', {}, STAT_TABS.map((x, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: x.label }))),
     items.length ? card : null,
     el('div.st-team-filter', { text: teamName }),
     el('div.st-table', {}, head, items.length ? items : empty),

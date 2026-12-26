@@ -31,7 +31,7 @@ import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
 import { runTour } from './ui/tour.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead } from './ui/online.js';
-import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
+import { playNowChooser, weekGamesScreen, loadWeekSchedule } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire, packLog, quickSetup } from './ui/onlineGame.js';
 import { OnlineLeagueUI } from './ui/onlineLeague.js';
 import { stateHash, decodeFrame } from './online/netplay.js';
@@ -234,7 +234,7 @@ function gameContext() {
 }
 
 const tournamentUI = new TournamentUI({
-  teams, prefs, screens, onExit: () => toMenu(),
+  teams, prefs, screens, onExit: () => franchiseUI.open(), // back to Seasons & More, where it was picked
   playGame: (t, g) => startGame({ home: g.home, away: g.away, side: g.home === t.userTeam ? 'home' : 'away', difficulty: t.difficulty, quarterMinutes: t.quarterMinutes },
     { tournament: g, noTies: true, neutral: true }),
 });
@@ -370,12 +370,13 @@ function toMenu() {
     return;
   }
   screens.mainMenu({
-    onPlayNow: () => {
+    onPlayNow: async () => {
       // UPDATE 6.0: Custom Game (team select) or This Week's Games (the league schedule).
-      const custom = (p) => { screens._ts = null; screens.playNow(teams, prefs, { onStart: startGame, onBack: chooser, p2: () => input2.connected }, p); };
+      const week = (await loadWeekSchedule(teams))?.length; // no schedule, no chooser
+      const custom = (p) => { screens._ts = null; screens.playNow(teams, prefs, { onStart: startGame, onBack: week ? chooser : toMenu, p2: () => input2.connected }, p); };
       const chooser = () => playNowChooser(screens, { onCustom: () => custom(), onBack: toMenu,
         onWeek: () => weekGamesScreen(screens, teams, { onBack: chooser, onPick: (g) => custom({ ...prefs, ...g }) }) });
-      chooser();
+      if (week) chooser(); else custom();
     },
     onPractice: showPractice,
     onDrills: showDrills,

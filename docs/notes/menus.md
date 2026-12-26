@@ -118,6 +118,8 @@ stick and buttons. Held upright, `#turn` covers everything and a game pauses. Th
 a short screen (keeps 650 px). Phones also: title paints before the first 3D frame, ragdoll engine loads at the first play, crowd 35%, 14 sideline reserves. Home screen
 icon 27-on-football: `site/` + manifest (tab icon stays plain 27); iOS keeps that app's saves apart from Safari's.
 CDP test touches (Playwright) are in layout px, not screen px.
+On touch: tab names tap (nav.js), LB/LT chips draw as arrows (CSS), franchise team pick shows first and takes a PICK button, rows are
+at least 58 layout px, and This Week's Games is offered only when there is a schedule.
 Menus must fit ~650 px of height (the `max-height: 700px` block at the end of style.css). Tap / click passes the title; the B hint is clickable.
 
 ### Website (GitHub Pages)

@@ -1,5 +1,6 @@
 // Career mode screens: create your player (New Career) and the My Player card in the franchise hub
 // (ratings, skill points to spend, game log). Logic lives in franchise/career.js.
+import { TOUCH } from '../input/touch.js';
 import { el } from './nav.js';
 import { alphaOrder } from './screens.js';
 import { RNG } from '../core/rng.js';
@@ -65,7 +66,7 @@ export function newCareer(ui) {
     el('div.league-status', { text: 'Create a rookie and play only as him: games lock the controls to your player; the snaps he sits out play themselves. Earn XP every game and spend it on his ratings.' }),
     el('div.setup-opts', {}, ...rows, start),
     el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
-  screens.nav.set([...rows, start], { columns: 1, onBack: () => ui.open(), index: rows.length });
+  screens.nav.set([...rows, start], { columns: 1, onBack: () => ui.open(), index: TOUCH ? 0 : rows.length }); // a phone opens at the top
 }
 
 // What each career position does, for the position cards (our own words).

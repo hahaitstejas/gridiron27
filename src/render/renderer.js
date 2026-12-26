@@ -19,6 +19,7 @@ import { Breath } from './breath.js';
 import { Pyro } from './pyro.js';
 import { TurfSpray } from './spray.js';
 import { makeBall, makeTee } from './ball.js';
+import { BONE } from './body.js';
 import { Presentation } from './presentation.js';
 import { KickAim } from './kickAim.js';
 
@@ -346,6 +347,23 @@ export class GameRenderer {
     this.renderer.setRenderTarget(direct ? null : this.msaa); // the programs differ by target, so build for the one draw() uses
     this.renderer.compile(this.scene, this.rig.camera);
     this.renderer.setRenderTarget(null);
+  }
+
+  /** A cut-out head shot of player i as drawn right now (PNG data URL), for the scoring graphic. */
+  headshot(i, facing, size = 256) {
+    const r = this.renderer, head = this.players.boneFrames(i)[BONE.head].elements;
+    const at = new THREE.Vector3(head[12], head[13] - 0.04, head[14]), cam = new THREE.PerspectiveCamera(32, 1, 0.5, 2.5); // the far plane cuts the field and stands away
+    cam.position.set(at.x + Math.cos(facing - 0.35) * 1.75, at.y + 0.1, at.z + Math.sin(facing - 0.35) * 1.75); cam.lookAt(at);
+    const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const bg = this.scene.background, alpha = r.getClearAlpha(), px = new Uint8Array(size * size * 4);
+    this.scene.background = null; r.setClearAlpha(0);
+    r.setRenderTarget(rt); r.clear(); r.render(this.scene, cam); r.readRenderTargetPixels(rt, 0, 0, size, size, px);
+    r.setRenderTarget(null); r.setClearAlpha(alpha); this.scene.background = bg; rt.dispose();
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'), img = g.createImageData(size, size);
+    for (let y = 0; y < size; y++) img.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4); // GL reads bottom up
+    g.putImageData(img, 0, 0);
+    return c.toDataURL();
   }
 
   /** The toss coin (E9): world position and the turns about x (null hides it). */

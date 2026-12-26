@@ -434,7 +434,8 @@ export class Hud {
         const tk = big === 'SAFETY' && sim?.stats?.tackler != null ? sim.players[sim.stats.tackler] : null;
         const who = big === 'SAFETY' ? tk : c;
         const rp = who && who.team === st0 ? session.teams[st0].roster?.find((q) => q.id === who.rid) : null;
-        this.tdGraphic(session.teams[st0], rp, big.replace(/!$/, ''));
+        const shot = who && who.team === st0 ? this.renderer?.headshot(sim.players.indexOf(who), who.facing) : null;
+        this.tdGraphic(session.teams[st0], rp, big.replace(/!$/, ''), shot);
       }
       else this.banner(big, msg.text.replace(/^[^!]*!\s*/, ''), 2.6, 'score');
       // The scorebug's middle turns into the scoring team's TOUCHDOWN / FIELD GOAL bar for a few seconds (slide 6).
@@ -664,7 +665,7 @@ export class Hud {
    * whichever scorebug layout is up (measured, so the prime-time bugs and the league ticker are covered); the stat strips and
    * scorebug notes stay hidden while it shows.
    */
-  tdGraphic(team, p, word = 'TOUCHDOWN') {
+  tdGraphic(team, p, word = 'TOUCHDOWN', shot = null) {
     const el = (this._tdg ||= (() => { const d = document.createElement('div'); d.id = 'tdgfx'; d.className = 'hidden'; this.root.append(d); return d; })());
     const logo = this.logoFor(team), tc = team.colors?.primary || '#1f3a8a', tc2 = team.colors?.secondary || '#111';
     el.style.setProperty('--tc', tc); el.style.setProperty('--tc2', tc2);
@@ -674,7 +675,9 @@ export class Hud {
       <div class="tg-word" data-w="${word}"><b>${word}</b><em>${word}</em></div>`;
     el.classList.toggle('long', word.length > 9);
     el.querySelector('.tg-name').textContent = p ? `${p.first || ''} ${p.last || ''}`.trim().toUpperCase() : `${team.city || ''} ${team.name || ''}`.trim().toUpperCase();
-    const face = p && faceImg(p, 'tg-face');
+    let face = p && faceImg(p, 'tg-face', { portrait: false }); // a real photo first, then the man as he is in the game
+    if (!face && shot) { face = document.createElement('img'); face.className = 'tg-face'; face.src = shot; face.alt = ''; }
+    face ||= p && faceImg(p, 'tg-face');
     if (face) el.querySelector('.tg-photo').append(face);
     else el.querySelector('.tg-photo').innerHTML = `<img class="tg-face tg-teamlogo" src="${logo}" alt=""/>`;
     this.placeTd();
@@ -765,6 +768,7 @@ export class Hud {
 
   /** Update everything that depends on the game state. */
   update(session, renderer, dt, frameMs, playcallOpen) {
+    this.renderer = renderer;
     if (this.tdUp && !(this._tgPlace > performance.now())) { this._tgPlace = performance.now() + 250; this.placeTd(); }
     // Catch-type / go-for-the-pick confirmation pill (top right).
     const bl = session.sim?.ball;

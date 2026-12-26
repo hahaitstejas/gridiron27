@@ -1844,7 +1844,7 @@ function lessonHint() {
   if (!lesson && (session.state !== 'presnap' || session.coach || session.queued || session.humanSide !== 'offense' || (prefs.snapHints || 0) >= 4)) return [null];
   if (session.state === 'presnap') {
     snapHinted = !lesson && !sim.kickLook;
-    if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : 'Tap KICK'];
+    if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : 'Stick aims. Tap KICK'];
     if (session.coach) return [null];
     const you = session.teams[session.humanTeam]?.abbr;
     return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['snap', you ? `You're ${you}. Tap SNAP` : 'Tap SNAP'];

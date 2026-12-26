@@ -12,7 +12,7 @@ import helmetData from '../assets/helmet.json'; // CC0 helmet (BlendSwap, see sr
 import { Gait, setClips } from './gait.js';
 import { faceImage, skinToneFromImage, nearestSkin, SKIN_TONES } from '../ui/faces.js';
 import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES, PARENT } from './ragdoll.js';
-import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
+import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, COL_OUTLINE, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 import { CLIPS, poseClip } from './celebrations.js';
 import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
@@ -68,7 +68,7 @@ function part(geo, mat, count, shadow = true) {
 
 /**
  * Jersey numbers 0-99, one per cell of a 10 x 10 atlas (2048 px: sharp even across a whole back). Block style: heavy,
- * widened digits with a dark outline (the color is applied in the shader; the outline stays dark).
+ * widened digits with a dark outline (colored in the shader; a wider blue rim carries the uniform's own outline color).
  */
 function numberAtlas(fontId = NUMBER_FONT) {
   const N = 2048;
@@ -97,7 +97,9 @@ function paintNumberAtlas(tex, fontId) {
     // Digits are squeezed by the font's own factor (Oswald's natural digits look too wide on a chest), and always kept inside the cell.
     const wide = Math.min(f.squeeze ?? 1, (C * 0.76) / Math.max(1, g.measureText(s).width)); // margin so blurrier mips don't bleed into the next cell
     g.save(); g.translate(cx, cy); g.scale(wide, 1);
-    g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,1)'; g.strokeText(s, 0, 0);
+    // The blue rim is only drawn for a uniform with its own outline color (body.js): wide enough to read from the game camera.
+    g.lineWidth = 22; g.strokeStyle = '#0000ff'; g.strokeText(s, 0, 0);
+    g.lineWidth = 8; g.strokeStyle = '#000000'; g.strokeText(s, 0, 0);
     g.fillStyle = '#ffffff'; g.fillText(s, 0, 0);
     g.restore();
   }
@@ -458,7 +460,8 @@ export class PlayerRenderer {
   texel(i, col, x, y, z, w) { const o = (i * TEX_W + col) * 4, d = this.boneData; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = w; }
   region(i, r, color) { const c = this._col.set(color); this.texel(i, COL_COLORS + r, c.r, c.g, c.b, 1); }
   regionC(i, r, c) { this.texel(i, COL_COLORS + r, c.r, c.g, c.b, 1); }
-  number(i, n, color, nameRow = -1, team = -1, captain = false) {
+  number(i, n, color, nameRow = -1, team = -1, captain = false, outline = null) {
+    const o = this._col.set(outline || '#000000'); this.texel(i, COL_OUTLINE, o.r, o.g, o.b, outline ? 1 : 0);
     const show = n !== null && n !== undefined && n >= 0;
     this.texel(i, COL_NUMBER, show ? n % 10 : 0, show ? Math.floor(n / 10) : 0, nameRow, show ? 1 : 0);
     const c = this._col.set(color || '#ffffff'); this.texel(i, COL_NUMCOL, c.r, c.g, c.b, team < 0 ? 0 : team + 1 + (captain ? 2 : 0)); // w: 0 official, 1 team 0, 2 team 1, +2 for a captain
@@ -577,7 +580,7 @@ export class PlayerRenderer {
       const bare = ['QB', 'K', 'P'].includes(p.pos), line = ['T', 'G', 'C', 'DT', 'DE'].includes(p.pos);
       const lightJersey = !isDark(jersey);
       this.region(i, REGION.gloves, uni.gloves || (bare ? skin : line ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : lightJersey ? (isDark(team.colors.primary) ? team.colors.primary : '#1c1c1c') : '#f2f2f2'));
-      this.number(i, p.number, uni.number, named[i] ? i : -1, p.team, !!p.captain);
+      this.number(i, p.number, uni.number, named[i] ? i : -1, p.team, !!p.captain, uni.outline);
       flags(i, false, Math.min(1, p.bulk), 1.3, img ? 1 : 0); // build: 0 slim receiver .. 1 ~320 lb lineman (buildhuman.mjs `mass`)
       // Glove details: skill players' gloves get a palm patch (the team's other color, else gray) ~80% of the time; about half the
       // linemen tape their fingers. Bare hands get neither.

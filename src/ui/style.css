@@ -2655,6 +2655,7 @@ body.touch .dlg-help { display: none; }
 body.touch #penaltybox, body.touch #injurybox, body.touch #reviewbox { zoom: 1.35; }
 body.touch #hint, body.touch #replay .rp-help { zoom: 1.4; }
 /* Catch type while your pass is in the air: finger-sized chips, no controller letters. */
+body.touch :is(#penaltybox .pb-opt, #injurybox .ib-opt) { border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; margin: 4px 6px; } /* they are the buttons: look like it */
 body.touch .tap-opt { display: inline-block; pointer-events: auto; padding: 10px 12px; border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; }
 /* No controller letters in a game: the chips and rows themselves are the buttons. */
 body.touch #hud b.btn, body.touch .km-btn, body.touch .kc-aim, body.touch #moveprompt .mp-btn { display: none; }

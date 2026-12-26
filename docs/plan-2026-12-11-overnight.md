@@ -494,3 +494,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: a franchise game comes back from its last play call after the page is lost, the same way a quick game does.
 - 2026-12-26: desktop tester run (18 finds): nobody starts twice on a side, no score banner (the scorebug says it), receiving camera aims at the walls, PAT on the easy menu, night hint bar, bench necks, bowling pins scatter, celebration close-up picks the clear side.
 - 2026-12-26: tester leftovers: TD card leaves with the scorer shot, officials walk round huddles, camera looks over a sneak pile.
+- 2026-12-26: phone: KICK tapped while a camera cut was up no longer leaves the game stuck without a button; penalty and injury choices look like buttons.

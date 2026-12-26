@@ -43,7 +43,7 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 
 const TIME_LOOKS = {
   day: { hemi: [0xdfeaff, 0x3a4a2a, 0.5], key: [0xfff2dc, 3.9], rim: [0xffffff, 1.2], fog: [0xa9c4e0, 220, 640], sky: [[0.18, 0.38, 0.78], [0.42, 0.62, 0.9], [0.78, 0.84, 0.9]], lamps: 0x9a9a9a, exposure: 0.95, grey: 1, pool: 0.15, shadow: [1.0, 3.5, 0.8] },
-  dusk: { hemi: [0xffc9a8, 0x2a2a20, 0.48], key: [0xffb070, 3.0], rim: [0x8899ff, 1.2], fog: [0x4a3a50, 170, 460], sky: [[0.08, 0.1, 0.28], [0.45, 0.28, 0.4], [0.98, 0.55, 0.3]], lamps: 0xfff6dd, exposure: 1.05, grey: 0.5, dim: 0.85, pool: 0.6, shadow: [0.62, 2.0, 0.9] },
+  dusk: { hemi: [0xffdcc8, 0x343a28, 0.66], key: [0xffc896, 3.2], rim: [0x8899ff, 1.2], fog: [0x4a3a50, 170, 460], sky: [[0.08, 0.1, 0.28], [0.45, 0.28, 0.4], [0.98, 0.55, 0.3]], lamps: 0xfff6dd, exposure: 1.16, grey: 0.5, dim: 0.95, pool: 0.6, shadow: [0.62, 2.0, 0.9] },
   // Night: a near-black sky with haze over the bowl (the far stands fall back into it), little ambient fill, the floodlit field carries the picture
   // (the crowd and stands dim: `dim`).
   night: { hemi: [0xb8c8ff, 0x18220f, 0.3], key: [0xf6f8ff, 3.3], rim: [0xaabbff, 1.5], fog: [0x141a2a, 90, 330], sky: [[0.004, 0.008, 0.022], [0.02, 0.03, 0.07], [0.12, 0.11, 0.16]], lamps: 0xfffaf0, exposure: 1.08, grey: 0.15, dim: 0.4, pool: 1, shadow: [0.95, 4.0, 0.75] },
@@ -118,6 +118,7 @@ export class GameRenderer {
     this.loadEnv('day', lite ? envDayLite : envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
+    this.calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.precip = new Precipitation(scene);
     this.breath = new Breath(scene); // breath vapor in snow games
     this.pyro = new Pyro(scene); // flame cannons / fireworks (T4-T6)
@@ -572,7 +573,7 @@ export class GameRenderer {
     // S10: only a real whip (> 1.6 rad/s) blurs, smoothly; the blur runs along the screen's x axis.
     const wh = Math.min(1, Math.max(0, (rate - 1.6) / 2.2));
     this._whip = (this._whip || 0) + (wh - (this._whip || 0)) * Math.min(1, dt * 10);
-    const bl = hi ? this._whip * 0.012 : 0;
+    const bl = hi && !this.calm?.matches ? this._whip * 0.012 : 0; // reduced motion: no blur
     u.uBlur.value.set(bl, 0);
     u.uCA.value = this._ca && this.quality !== 'low' ? 0.012 : 0; this._ca = false;
     // S3: looking up at the dark stands opens the exposure a little, the bright turf closes it (about a 1.5 s ease).

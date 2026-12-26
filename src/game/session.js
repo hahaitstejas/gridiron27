@@ -1247,12 +1247,16 @@ export class GameSession {
    */
   runoffBudget() {
     const m = this.match;
+    // Short quarters: the clock never skips ahead for you, and the CPU's ordinary pace costs only a line-up. A few
+    // plays is all a short game has; a 20-second jump each time took about half of them. (Milking a lead still counts.)
+    const short = m.settings.quarterMinutes <= 5;
     const accel = m.settings.accelClock > 0 && !(m.inTwoMinutes && m.score[m.possession] <= m.score[1 - m.possession]);
     if (!this.calls(this.offTeam)) {
       const t = this.tempoTarget ?? cpuTempo(m, this.offTeam, this.rng);
+      if (short && t < 37) return Math.min(t, NO_HUDDLE_T);
       return accel && t >= 25 ? Math.max(t, 40 - m.settings.accelClock) : t; // a CPU offense at its normal pace keeps to the accelerated clock too
     }
-    if (this.hurry) return 0; // no-huddle / spike: only the time it really takes to get to the line and snap it (noHuddleSet)
+    if (short || this.hurry) return 0; // short quarters, or no-huddle / spike: only the time it really takes to get to the line and snap it (noHuddleSet)
     // A huddle never takes less than hustling to the line; in the two-minute drill (accelerated clock suspended) it costs a real huddle.
     return Math.max(NO_HUDDLE_T, accel ? 40 - m.settings.accelClock : m.settings.accelClock > 0 ? HUDDLE_2MIN_T : 0);
   }

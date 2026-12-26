@@ -414,14 +414,14 @@ function toMenu() {
 }
 
 let pastFirstVisit = false;
-// First visit → football: random teams, 2-minute quarters, your ball, 1st and 10. Nothing else they could pick is saved.
+// First visit → football: random teams, 3-minute quarters, your ball, 1st and 10. Nothing else they could pick is saved.
 function quickStart() {
   screens.extraButtons = null;
   prefs.controls = TOUCH || input.padA ? 'pad' : 'mouse';
   prefs.askMusic = !window.g27Phone; prefs.simplePlays = true; savePrefs(prefs); useControls();
   const home = Math.floor(Math.random() * teams.length);
   const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
-  startGame({ home, away, side: 'home', quarterMinutes: 2, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
+  startGame({ home, away, side: 'home', quarterMinutes: 3, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
 }
 
 let lastStart = null;

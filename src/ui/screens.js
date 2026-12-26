@@ -661,7 +661,7 @@ export class Screens {
     const rows = [
       option('Game style', ['sim', 'arcade'], 'gameStyle', (v) => (v === 'arcade' ? 'Arcade: quick, no cut scenes' : 'Simulation: like a TV game')),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
-      option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s` : 'Off')),
+      option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s (quarters over 5 min)` : 'Off')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Coach mode', [false, true], 'coach', (v) => (v ? 'On: you call the plays, your team runs them' : 'Off')),
       option('Stadium', ['home', 'neutral'], 'stadium', (v) => (v === 'home' ? `${teams[p.home].city} (home crowd)` : 'Neutral site')),

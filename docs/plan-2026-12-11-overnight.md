@@ -457,3 +457,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 04:35 CT: every team logo has its own emblem (render/logo.js ICONS).
 - Dec 26 04:45 CT: the touchdown card shows the scorer as a 3D cut-out (renderer.headshot) when there is no real photo.
 - Dec 26 05:05 CT: franchise has owner goals and job security. Tried three changes to raise CPU sacks (rusher shed rate, throwaway threshold, pocket push); none moved them, all reverted.
+- Dec 26 05:05 CT: no motion blur while the camera flies back between plays (it smeared the whole screen).

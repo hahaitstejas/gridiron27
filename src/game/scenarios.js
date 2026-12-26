@@ -2,6 +2,8 @@
 // human is team 0 (home). `applyScenario()` sets the match up; `scenarioCheck()` after every play decides when the
 // goal is met or lost (the game ends there); otherwise the game plays out and `scenarioFinal()` judges the result.
 
+import { RNG } from '../core/rng.js';
+
 // score: [you, them]; yardLine from the possessing team's own goal; side: who has the ball ('you' | 'them').
 export const SCENARIOS = [
   { id: 'two_minute', name: 'Two-Minute Drill', goal: 'win', quarter: 4, clock: 120, score: [17, 21], side: 'you', yardLine: 25, timeouts: [2, 3],
@@ -24,7 +26,25 @@ export const SCENARIOS = [
     desc: 'Tied with 35 seconds left and they have the ball at their 30. Get a stop and win it in overtime or better.' },
 ];
 
-export const scenarioById = (id) => SCENARIOS.find((s) => s.id === id);
+export const scenarioById = (id) => (id.startsWith('daily-') ? dailyScenario(id.slice(6)) : SCENARIOS.find((s) => s.id === id));
+
+/** The date as YYYY-MM-DD on the player's own clock: a new daily at their midnight. */
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const daySeed = (date) => +date.replaceAll('-', '');
+
+/** The daily challenge: one late situation built from the date alone, so everyone gets the same one. Always your ball. */
+export function dailyScenario(date) {
+  const rng = new RNG(daySeed(date));
+  const td = rng.chance(0.3); // a last-seconds "touchdown or nothing" now and then
+  const down = td ? rng.int(4, 7) : rng.pick([1, 2, 3, 4, 6, 7]);
+  const clock = td ? rng.int(8, 25) : rng.int(45, 150);
+  const yardLine = td ? rng.int(55, 72) : rng.int(15, 45);
+  const to = rng.int(td ? 0 : 1, td ? 1 : 3);
+  const them = rng.pick([17, 20, 23, 24, 27]);
+  const time = `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`;
+  return { id: `daily-${date}`, name: `Daily Challenge · ${date}`, goal: td ? 'td' : 'win', quarter: 4, clock, score: [them - down, them], side: 'you', yardLine, timeouts: [to, rng.int(0, 2)],
+    desc: `Down ${down}, ${time} left, ${to} timeout${to === 1 ? '' : 's'}, ball ${yardLine > 50 ? `on their ${100 - yardLine}` : yardLine === 50 ? 'at midfield' : `on your ${yardLine}`}. ${td ? 'Only a touchdown wins it.' : 'Win it.'}` };
+}
 
 /** Put the match in the scenario's situation (call before the first play call). Human = team 0. */
 export function applyScenario(m, sc) {

@@ -361,6 +361,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   lesson); each repeats up to 5 tries until its `goal(r, drill)` is met once (`drill.passed`), the drill bar becomes a tips card
   (`#drillbar.lesson`, keyboard keys in brackets), misses say why (`miss(r)`); passed lessons in localStorage `g27.tutorial`; Next
   Lesson chains them. The quick-start card stays off in lessons. tests/drills.test.js: the CPU passes nearly all of them.
+- Daily challenge (Dec 26): `dailyScenario(date)` builds the situation from the date; ids `daily-YYYY-MM-DD` go through `scenarioById`. main.js `startDaily` uses `quickSetup` teams and fixed settings (pro, arcade, clear day) so it is the same for everyone. No server or leaderboard; best and tries in `g27.daily`.
 - Scenarios (`game/scenarios.js`, Practice → Scenarios, `Screens.scenarios` / `scenarioResult`): `SCENARIOS` (two-minute drill,
   last gasp, goal-line stand, protect the lead, fourth and long, seventeen down, sudden pressure) with a goal (`win` | `td`
   | `stop`). `settings.scenario = { id }` → `applyScenario(match, sc)` sets quarter, clock, score, timeouts, possession and

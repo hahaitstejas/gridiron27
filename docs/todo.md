@@ -31,7 +31,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 - [ ] Catch timing and huddle order follow-ups.
 
 ## Later (the owner, Dec 25: not until tackles, animations, running, returns and punishing mistakes are good)
-- [ ] Daily challenge: one late-game situation a day for everyone, one score to share and beat.
+- [x] Daily challenge (Dec 26): Quick Play → Daily, or ?daily. Same situation for everyone by date; score and share text.
 - [ ] Share a clip: after a big play, one button makes a short vertical video with the game's name on it.
 - [ ] Play a friend by link: send a link, they tap, the game starts.
 - [ ] Timed goal-line push on QB sneaks.

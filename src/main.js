@@ -32,7 +32,7 @@ import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/di
 import { runTour } from './ui/tour.js';
 import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead } from './ui/online.js';
 import { playNowChooser, weekGamesScreen } from './ui/weekGames.js';
-import { OnlineGameFlow, teamsFromWire, packLog } from './ui/onlineGame.js';
+import { OnlineGameFlow, teamsFromWire, packLog, quickSetup } from './ui/onlineGame.js';
 import { OnlineLeagueUI } from './ui/onlineLeague.js';
 import { stateHash, decodeFrame } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
@@ -81,7 +81,8 @@ import { statsScreen } from './ui/statsScreen.js';
 import { energyOf } from './game/fatigue.js';
 import { playArt, userArt } from './game/playArt.js';
 import { playerOfGame } from './game/potg.js';
-import { scenarioById, scenarioFinal } from './game/scenarios.js';
+import { scenarioById, scenarioFinal, dayKey, daySeed } from './game/scenarios.js';
+import { shareText, SITE } from './ui/share.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
 import { crowdNoise, LOUD } from './game/penalties.js';
 import * as SFX from './audio/audio.js';
@@ -364,6 +365,7 @@ function toMenu() {
     onDrills: showDrills,
     onLessons: () => showLessons(),
     onScenarios: showScenarios,
+    onDaily: () => startDaily(),
     onLeague: () => league.menu(),
     onRosters: () => league.onRosters(() => { menuFocus = 2; toMenu(); }),
     onFranchise: () => franchiseUI.open(),
@@ -416,14 +418,14 @@ function startGame(p, opts = {}) {
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
   // Franchise and online games don't touch the Play Now preferences (an online game's settings come from the invite).
-  const keep = opts.franchise || opts.online || opts.quick;
+  const keep = opts.franchise || opts.online || opts.quick || opts.daily;
   const cfg = keep ? { ...prefs, ...p } : Object.assign(prefs, p);
   if (!keep) savePrefs(prefs);
   if (opts.online) cfg.side = '2p';
-  const home = opts.online ? opts.online.teams[0] : teams[cfg.home];
+  const home = opts.online ? opts.online.teams[0] : opts.daily ? opts.daily.teams[0] : teams[cfg.home];
   // The same team on both sides (UPDATE 5.7): the away side plays a copy of it (its own player ids, so injuries, stats and
   // depth edits stay with one side), in the other uniform (Team Select's fixClash).
-  const away = opts.online ? opts.online.teams[1] : cfg.home === cfg.away ? mirrorTeam(teams[cfg.away]) : teams[cfg.away];
+  const away = opts.online ? opts.online.teams[1] : opts.daily ? opts.daily.teams[1] : cfg.home === cfg.away ? mirrorTeam(teams[cfg.away]) : teams[cfg.away];
   // Local 2-player needs a second controller: ask player 2 to press A first.
   if ((cfg.side === '2p' || cfg.side === 'coop') && !input2.connected && !opts.online) {
     input2.claiming = true;
@@ -450,7 +452,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, pressure: !!opts.online || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -795,9 +797,30 @@ function showScenarios(p) {
   p = practicePrefs(p);
   app = 'menu';
   const startScenario = (id) => startGame({ ...p, side: 'home', quarterMinutes: 15 }, { scenario: { id }, scenarioPrefs: p, noIntro: true });
-  screens.scenarios(scenariosDone(), `${teams[p.home].abbr} vs ${teams[p.away].abbr}`, { onStart: startScenario, onBack: showPractice });
+  screens.scenarios(scenariosDone(), `${teams[p.home].abbr} vs ${teams[p.away].abbr}`, { onStart: startScenario, onBack: showPractice, onDaily: () => startDaily() });
 }
+// Daily challenge: same teams, seed, settings and situation for everyone that day. Best score and tries kept per browser.
+function startDaily(date = dayKey()) {
+  const setup = quickSetup(daySeed(date));
+  startGame({ ...setup.p, side: 'home', quarterMinutes: 15, difficulty: 'pro', weather: 'clear', time: 'day' },
+    { scenario: { id: `daily-${date}` }, daily: { date, teams: teamsFromWire(setup.teams) }, seed: daySeed(date), noIntro: true });
+}
+function showDailyResult() {
+  const sc = scenarioById(session.scenario.id), date = sc.id.slice(6);
+  const verdict = session.scenario.result || scenarioFinal(session.match);
+  const pts = verdict.success ? scenarioPoints(session.match) : 0, [us, them] = session.match.score;
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem('g27.daily')); } catch { /* no storage */ }
+  d = d?.date === date ? { date, best: Math.max(d.best, pts), tries: d.tries + 1 } : { date, best: pts, tries: 1 };
+  try { localStorage.setItem('g27.daily', JSON.stringify(d)); } catch { /* no storage */ }
+  leaveGame();
+  const text = `Gridiron 27 daily ${date}\n${sc.desc}\n${verdict.success ? 'Won' : 'Lost'} ${us}-${them}. Score ${pts}, best ${d.best}, try ${d.tries}.\n${SITE}?daily`;
+  screens.scenarioResult(sc, { ...verdict, text: `${verdict.text} Score ${pts} · best today ${d.best} · try ${d.tries}` },
+    { onRetry: () => startDaily(date), onDone: toMenu, doneLabel: 'Menu', onShare: (btn) => shareText(text, btn) });
+}
+
 function showScenarioResult() {
+  if (session.scenario.id.startsWith('daily-')) return showDailyResult();
   const sc = scenarioById(session.scenario.id), p = session.scenarioPrefs;
   const verdict = session.scenario.result || scenarioFinal(session.match);
   if (verdict.success) { const d = scenariosDone(); d[sc.id] = true; try { localStorage.setItem('g27.scenarios', JSON.stringify(d)); } catch { /* no storage */ } }
@@ -1073,6 +1096,7 @@ if (params.has('home')) prefs.home = teamArg(params.get('home'));
 if (params.has('away')) prefs.away = teamArg(params.get('away'));
 document.getElementById('boot')?.remove(); // P3: the loading screen from index.html
 if (params.has('auto')) startGame({ ...prefs, side: 'cpu', quarterMinutes: +(params.get('q') || prefs.quarterMinutes) }, { speed: Math.max(1, +(params.get('speed') || 1)), seed: +(params.get('seed') || 1) });
+else if (params.has('daily')) startDaily();
 else if (params.has('play')) startGame({ ...prefs, side: params.get('side') || 'home' }, { seed: +(params.get('seed') || Date.now() % 1e9) });
 else screens.title(padName, LEAGUE.logo);
 

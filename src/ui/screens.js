@@ -393,13 +393,13 @@ export class Screens {
     // The user's reference: a thin icon rail on the left (wordmark on top, one icon per mode, settings at the bottom), the
     // focused mode's summary (crumbs, big title, one line) with its sub-modes as big cards right on the darkened stadium,
     // and a black hint bar along the bottom. Black / white / gray.
-    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch } = acts;
+    const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily } = acts;
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', 'Two Players'],
         blurb: 'Pick any two teams and kick it off: alone, against a friend or side by side. Sharpen up first in practice, skills drills and late-game scenarios.',
-        cards: [['Play Now', 'play', onPlayNow], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
+        cards: [['Play Now', 'play', onPlayNow], ['Daily', 'clock', onDaily], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
       { label: 'Franchise', icon: 'star', crumbs: ['Franchise', 'Season', 'Career', 'Tournament'],
         blurb: 'Run a team year after year: the schedule, trades, free agency, the draft and the playoffs. Or one season, a career as one player, or a tournament.',
         cards: [[fr ? `Continue · ${fr.team}` : 'Create / Load', 'trophy', onFranchise]] },
@@ -827,7 +827,7 @@ export class Screens {
   }
 
   /** Scenarios: late-game challenges; done = { id: true } for the ones you've beaten. */
-  scenarios(done, matchup, { onStart, onBack }) {
+  scenarios(done, matchup, { onStart, onBack, onDaily }) {
     const goal = { win: 'Win the game', td: 'Score a touchdown', stop: 'Get the stop' };
     const tiles = SCENARIOS.map((sc, i) => {
       const t = el(`div.hub-tile${i === 0 ? '.feature' : ''}`, {}, el('div.ht-icon', { html: ICONS[sc.side === 'you' ? 'ball' : 'shield'] }),
@@ -837,6 +837,10 @@ export class Screens {
       t.onfocusitem = () => { help.innerHTML = `<b>${sc.name}</b> — ${sc.desc}`; };
       return t;
     });
+    const daily = el('div.hub-tile', {}, el('div.ht-icon', { html: ICONS.clock }), el('div.ht-text', {}, el('div.ht-label', { text: 'Daily Challenge' }), el('div.ht-sub', { text: 'New one every day' })));
+    daily.activate = onDaily;
+    daily.onfocusitem = () => { help.innerHTML = '<b>Daily Challenge</b> — the same late situation for everyone today. Beat it and share your score.'; };
+    tiles.push(daily);
     const help = el('div.dr-help', {});
     this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'SCENARIOS' }), el('div.ps-brand', { text: matchup })),
       el('div.hub-grid.scen-grid', {}, tiles), help,
@@ -845,15 +849,16 @@ export class Screens {
   }
 
   /** Scenario verdict: beaten or not, the final situation; A tries again. */
-  scenarioResult(sc, verdict, { onRetry, onDone, onBoard = null }) {
+  scenarioResult(sc, verdict, { onRetry, onDone, onBoard = null, onShare = null, doneLabel = 'Scenarios' }) {
     const retry = el('div.start-btn', { text: 'Try Again' }); retry.activate = onRetry;
-    const done = el('div.start-btn', { text: 'Scenarios' }); done.activate = onDone;
-    const board = onBoard ? Object.assign(el('div.start-btn', { text: 'Leaderboard' }), { activate: onBoard }) : null;
+    const done = el('div.start-btn', { text: doneLabel }); done.activate = onDone;
+    const board = onBoard ? Object.assign(el('div.start-btn', { text: 'Leaderboard' }), { activate: onBoard }) : onShare ? el('div.start-btn', { text: 'Share Score' }) : null;
+    if (onShare) board.activate = () => onShare(board);
     this.frame('drill-result setup-screen', el('h1', { text: sc.name }),
       el('div.dr-score', {}, el(`div.dr-medal.big.${verdict.success ? 'm2' : 'm-1'}`, { text: verdict.success ? 'Challenge complete' : 'Challenge failed' })),
       el('div.dr-sub', { text: verdict.text }), el('div.dr-sub', { text: sc.desc }), el('div.dr-online'),
       el('div.dr-btns', {}, retry, done, board),
-      el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> scenarios' }));
+      el('div.setup-help', { html: `<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> ${doneLabel.toLowerCase()}` }));
     this.nav.set([retry, done, board].filter(Boolean), { columns: board ? 3 : 2, onBack: onDone, index: verdict.success ? 1 : 0 });
   }
 

@@ -2789,3 +2789,11 @@ body.touch .screen.pz-screen .pz-main { width: min(900px, 100%) !important; max-
 body.touch .screen.pz-screen .pz-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px !important; width: 100%; border: 0; }
 body.touch .screen.pz-screen .pz-item { height: 76px !important; font-size: 28px !important; justify-content: center; align-items: center; border: 2px solid rgba(255,255,255,0.4); border-radius: 12px; }
 body.touch .screen.pz-screen :is(.pz-matchup, .pz-help) { display: none; }
+/* Phone, the three easy cards: words a person can read, and the line above them clear of the pictures. */
+body.touch .pc-easy .pc2-title b { display: none; }
+body.touch .pc-easy .pc2-head { height: auto; min-height: 66px; }
+body.touch .pc-easy .pc2-title span { font-size: 24px; line-height: 1.25; }
+body.touch .pc-easy .pc2-label { height: 76px; }
+body.touch .pc-easy .pc2-name { font-size: 28px; line-height: 1.1; margin-bottom: 3px; }
+body.touch .pc-easy .pc2-sub { font-size: 19px; line-height: 21px; }
+body.touch .pc-easy :is(.pc2-kind, .pc2-star) { display: none; }

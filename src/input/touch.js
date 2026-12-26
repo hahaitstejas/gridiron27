@@ -97,8 +97,8 @@ export class TouchPad {
     for (const bar of document.querySelectorAll('.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help')) {
       if (!bar.querySelector('b.btn') || bar.closest('.ts-screen')) continue;
       const parts = [];
-      // On the play call the tabs, cards and star are tapped directly: only Flip and Timeout need a button.
-      const skip = bar.matches('.pc2-help') ? ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT'] : ['A', 'B'];
+      // On the play call the tabs, cards and star are tapped directly (and a phone has no Flip or Pressure): the clock calls remain.
+      const skip = bar.matches('.pc2-help') ? ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'] : ['A', 'B'];
       let part = null;
       const read = (node) => {
         if (node.matches?.('b.btn')) {

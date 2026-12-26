@@ -481,3 +481,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: rain: no water drops on the camera; puddle blobs replaced by darker wet turf with a thin sheen.
 - Dec 26 11:30 CT: phone pause menu is two columns of big buttons, only what works right now.
 - Dec 26 11:45 CT: phone easy play cards readable; Flip / Pressure buttons cut.
+- Dec 26 12:00 CT: phone stick and SPRINT leave the screen at the whistle.

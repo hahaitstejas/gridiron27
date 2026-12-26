@@ -2659,3 +2659,19 @@ body.touch #playcall { background: linear-gradient(180deg, rgba(4,7,14,0) 0, rgb
 .rules-pics .cc-card { width: 320px; cursor: default; }
 .rules-pics svg { width: 100%; height: auto; border-radius: 6px; }
 .rules-pics p { margin: 8px 0 0; font: 500 19px var(--fb, var(--fd)); line-height: 1.35; }
+
+/* A menu is up: the in-game boxes stay out of its way, and the play menu doesn't show through it. */
+body:has(.screen:not(.hidden)) :is(#quickstart, #flagbox, #noise, #banner) { display: none !important; }
+body:has(.screen:not(.hidden)) :is(#playcall, #playcall2) { visibility: hidden; }
+body:has(#playcall:not(.hidden)) :is(#quickstart, #noise) { display: none !important; }
+.pg-goal { font: 600 17px var(--fo, var(--fd)); letter-spacing: 0.5px; text-align: center; color: #ffd34d; }
+@media (max-height: 780px) {
+  .screen.gs-screen { padding-top: 56px; overflow-y: auto; }
+  .screen.gs-screen .gs-box .opt-row { height: 31px; }
+  .pc2-name { font-size: 16px; }
+}
+/* Color blind mode: the timing bars are blue (good), yellow and black (bad) instead of green and red. */
+body.cb #catchmeter .cm-g, body.cb #catchmeter[data-fill="g"] i { background: #3aa0ff; }
+body.cb #catchmeter .cm-r, body.cb #catchmeter[data-fill="r"] i { background: #222; }
+body.cb #pushmeter .pm-bar { background: linear-gradient(90deg, #222 0%, #f3d21b 30%, #3aa0ff 45%, #3aa0ff 55%, #f3d21b 70%, #222 100%); }
+body.cb #moveprompt .mp-bar i.tired { background: #f3d21b; }

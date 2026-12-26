@@ -5,6 +5,8 @@ import { el } from './nav.js';
 
 // [rail index on the home menu, title, text]
 export const STOPS = [
+  [null, 'The goal', 'Get the ball into the other end zone. You get 4 tries, called downs, to gain 10 yards. Cross the yellow line and you get 4 more.'],
+  [null, 'Calling a play', 'Before each snap you pick one of three cards. A run is safe, a long pass is a gamble. On 4th down, kick unless you only need a yard or so.'],
   [0, 'Quick Play', 'Play one game with any two teams. How to Play is in here too, with four short lessons.'],
   [1, 'Franchise', 'Run a team for years with trades, the draft and playoffs. You can also play a career as one player.'],
   [2, 'Edit League', 'Change rosters, teams, uniforms and playbooks. Your saves are here.'],
@@ -47,9 +49,9 @@ export function runTour({ show, lessons, menu }) {
       if (k >= STOPS.length) return howTo();
       home();
       const [i, title, text] = STOPS[k];
-      show(i);
+      show(i ?? 0);
       const back = () => (k ? stop(k - 1) : ask());
-      page(`${k + 1} of ${STOPS.length}`, title, text, [['Next', () => stop(k + 1)], ['Back', back], ['Skip tour', () => end(null)]], { target: '.mm2-body', onBack: back });
+      page(`${k + 1} of ${STOPS.length}`, title, text, [['Next', () => stop(k + 1)], ['Back', back], ['Skip tour', () => end(null)]], { target: i === null ? null : '.mm2-body', onBack: back });
     };
     const howTo = () => {
       inLessons = true; lessons();

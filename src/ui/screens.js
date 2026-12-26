@@ -19,7 +19,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
-  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, colorBlind: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -798,7 +798,7 @@ export class Screens {
     const all = LESSON_IDS.every((id) => done[id]);
     const rules = el('div.hub-tile.feature', {}, el('div.ht-icon', { html: ICONS.list || '' }), el('div.ht-text', {}, el('div.ht-label', { text: '0. The Rules' }), el('div.ht-sub', { text: 'What you are trying to do' })));
     rules.activate = onRules;
-    rules.onfocusitem = () => { help.innerHTML = '<b>The Rules</b> — Four downs, the two lines and how to score, in three pictures.'; };
+    rules.onfocusitem = () => { help.innerHTML = '<b>The Rules</b>: four downs, the two lines and how to score, in three pictures.'; };
     tiles.unshift(rules);
     this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'The rules, then four short lessons of about a minute each' })),
       el('div.hub-grid.drill-grid', {}, tiles), help,
@@ -1162,6 +1162,7 @@ export class Screens {
       option('Auto replay big plays', [true, false], 'autoReplay', (v) => (v ? 'On' : 'Off')),
       option('Catch timing', [false, true], 'catchTiming', (v) => (v ? 'On' : 'Off')),
       option('Move prompts', [true, false], 'movePrompts', (v) => (v ? 'On' : 'Off')),
+      option('Color blind mode', [false, true], 'colorBlind', (v) => (v ? 'On: no red / green cues' : 'Off')),
       option('Easy play menu', [true, false], 'simplePlays', (v) => (v ? 'On: three plain choices first' : 'Off')),
       option('Pregame intro', [true, false], 'intro', (v) => (v ? 'On' : 'Off')),
       option('Master volume', VOL_STEPS, 'volume', volLabel),
@@ -1296,7 +1297,7 @@ export class Screens {
    * completion ring, the top rusher / receiver / defender for each side, and the score by quarter. The right-hand
    * panel switches between the quarter chart, team stats and the scoring summary.
    */
-  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = 'quarters', focus = 0) {
+  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, onNext = null, note = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = 'quarters', focus = 0) {
     const m = session.match;
     const [h, a] = m.teams;
     const S = m.stats.team;
@@ -1385,9 +1386,10 @@ export class Screens {
     const right = el('div.pg-side', {},
       el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([k, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label })), el('b.btn.RB', { text: 'RB' })),
       PANELS[pi][2]());
-    const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, doneLabel, halftime, restartLabel }, p, at);
+    const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, onNext, note, doneLabel, halftime, restartLabel }, p, at);
     const item = (label, act) => { const it = el(`div.pz-item${act ? '' : '.disabled'}`, {}, el('span', { text: label })); it.activate = act || (() => {}); return it; };
     const items = [
+      onNext ? item('Next Game', onNext) : null,
       item(halftime ? 'Start 2nd Half' : doneLabel.toUpperCase(), onDone),
       halftime ? null : item('View Highlights', onHighlights),
       item('Player Stats', onStats),
@@ -1406,6 +1408,7 @@ export class Screens {
             el('div.pg-num', {}, el('small', { text: halftime ? 'HALFTIME' : m.ot ? 'FINAL / OT' : 'FINAL' }),
               el('b', { html: `<span class="${m.score[1] < m.score[0] ? 'lose' : ''}">${m.score[1]}</span><i>-</i><span class="${m.score[0] < m.score[1] ? 'lose' : ''}">${m.score[0]}</span>` })),
             teamHead(h, true)),
+          note ? el('div.pg-goal', { text: note }) : null,
           potgCard(),
           el('div.pg-qbs', {}, qbCard(1, false), qbCard(0, true)),
           el('div.pg-leadrow', {}, leaders(1), leaders(0))),

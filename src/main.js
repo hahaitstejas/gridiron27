@@ -294,6 +294,8 @@ const applyCamera = () => {
   renderer.setQuality(prefs.graphics || 'high');
   applyReadable(prefs);
   document.body.classList.toggle('lefty', prefs.leftHanded);
+  document.body.classList.toggle('cb', !!prefs.colorBlind);
+  renderer.lines.fourthColor = prefs.colorBlind ? 0xffffff : 0xff3b2f;
 };
 applyCamera();
 
@@ -814,7 +816,24 @@ function showFinal() {
     : tg ? () => { const m = session.match; leaveGame(); tournamentUI.recordPlayed(tg, m); }
       : session.online?.watch ? () => { session.watchLink?.room.close(); toMenu(); } : toMenu;
   const hl = session.highlights || [];
+  // Quick games count toward a win streak, so there is a next thing to play for.
+  const quick = !g && !tg && !session.online && !session.practice && !session.scenario && !session.drill && !session.twoPlayer && session.humanTeam !== null && !!lastStart;
+  if (quick && !session.streakCounted) {
+    session.streakCounted = true;
+    const me = session.humanTeam, sc = session.match.score;
+    prefs.streak = sc[me] > sc[1 - me] ? (prefs.streak || 0) + 1 : 0;
+    prefs.bestStreak = Math.max(prefs.bestStreak || 0, prefs.streak);
+    savePrefs(prefs);
+  }
+  const note = !quick ? null : prefs.streak ? `Win streak: ${prefs.streak} (best ${prefs.bestStreak}). Next goal: ${prefs.streak + 1} in a row.`
+    : `Win the next one to start a streak${prefs.bestStreak ? ` (your best is ${prefs.bestStreak})` : ''}.`;
   screens.gameOver(session, {
+    note,
+    onNext: quick ? () => { // same team, a new opponent
+      const [p, o] = lastStart, mine = session.teams[session.humanTeam], i = teams.indexOf(mine.mirrorOf || mine);
+      const away = (i + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
+      leaveGame(); startGame({ ...p, home: i, away, side: 'home' }, { ...o, seed: undefined });
+    } : null,
     onDone: done, doneLabel: 'Finish Game', restartLabel: session.online && !session.online.watch ? 'Rematch' : 'Restart',
     onStats: () => statsScreen(screens, session.match, { onBack: showFinal }),
     onHighlights: hl.length ? () => { app = 'replay'; startReplay(true, { items: hl, i: 0, onEnd: () => { app = 'over'; showFinal(); } }); } : null,
@@ -1982,7 +2001,7 @@ function frameBody(now) {
       : session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
     hud.zoneLabels(art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...)
-    hud.readout(showArt && session.humanSide === 'offense' ? coverageRead(sim) : null);
+    hud.readout(showArt && session.humanSide === 'offense' && !LESSON_IDS.includes(session.drill?.id) ? coverageRead(sim) : null);
     artView = !!showArt;
     const b = renderer.ball.position;
     const live = sim && sim.state !== 'presnap';

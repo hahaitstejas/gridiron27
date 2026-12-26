@@ -44,7 +44,7 @@ export class FieldLines {
     this._pulseStep();
     this.los.position.x = losX;
     this.los.visible = losX !== null;
-    this.first.material.color.setHex(down === 4 ? 0xff3b2f : 0xffd400); // 4th down: the line to gain turns red (the scrimmage line stays blue)
+    this.first.material.color.setHex(down === 4 ? this.fourthColor ?? 0xff3b2f : 0xffd400); // 4th down: the line to gain turns red (white in color blind mode) (the scrimmage line stays blue)
     this.first.visible = firstX !== null && Math.abs(firstX) < 50;
     if (firstX !== null) this.first.position.x = firstX;
     const c = this.chains;

@@ -443,3 +443,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: the next play waits until both sides are in the huddle (was under 1 of 11 in CPU games).
 - Dec 26: any uniform can be picked; close jerseys only get a warning, the computer changes only its own.
 - Dec 26: franchise fixes: new franchise no longer inherits old prices; cap grows 4-6%; K/P/LS lower on boards; old stars cost more in trades; empty-position warning; fuller Season Complete; 720p hub and draft fit; less injury news; Play by Link greyed out.
+- Dec 26 03:30 CT: catches look alive (bent elbows and knees while the ball comes, quicker tuck); owner now allows legal outside motion and assets.

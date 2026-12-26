@@ -2071,6 +2071,13 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   // AD5 back-shoulder: the ball comes down behind and outside him, he turns late and reaches over that shoulder with one arm.
   const back = !swat && !mode && !fromBehind && lz < -0.35 && Math.abs(lx) > 0.35 && near > 0 && Math.hypot(p.vx, p.vz) > 2;
   if (back) pose.twist += (lx >= 0 ? -0.45 : 0.45) * k;
+  // Ready to catch, not a statue (the owner, Dec 26): knees bent and chest over the ball while it comes, elbows soft until it's there.
+  const extend = swat ? 1 : smooth01(0, 1, Math.min(1, Math.max(0, (2.6 - dist) / 1.8)));
+  if (!swat) { // (after the gait's leg IK: bend hips and knees together and drop by what that shortens the leg, so the feet stay down)
+    const sit = k * Math.max(0, 1 - Math.max(0, rel) * 2.5), drop = 0.07 * sit;
+    for (const l of pose.legs) { l.hip += 0.38 * sit; l.knee += 0.76 * sit; }
+    pose.crouch -= drop; shY -= drop; pose.lean += 0.18 * sit;
+  }
   let tx = lx, ty = by / sc, tz = lz;
   if (oneHand || back) pose.ballHand = lx >= 0 ? 1 : 0; // the ball goes to that hand (carryPoint / the arriving ball)
   if (fromBehind) {
@@ -2084,7 +2091,8 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
     const side = s ? 1 : -1, a = pose.arms[s];
     const dx = tx + side * (swat || oneHand ? 0 : 0.07) - side * B.shX * w, dy = ty - shY, dz = tz;
     const U = B.upper, F = B.fore + 0.05;
-    const len = Math.max(Math.abs(U - F) + 0.02, Math.min(U + F - 0.005, Math.hypot(dx, dy, dz) || 1));
+    const full = (U + F) * (0.72 + 0.27 * extend) - 0.005; // hands stay in close until the ball is nearly on him
+    const len = Math.max(Math.abs(U - F) + 0.02, Math.min(full, Math.hypot(dx, dy, dz) || 1));
     const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (U * U + F * F - len * len) / (2 * U * F))));
     const atShoulder = Math.acos(Math.max(-1, Math.min(1, (U * U + len * len - F * F) / (2 * U * len))));
     const pitch = Math.atan2(dz, -dy) - pose.lean - atShoulder;
@@ -2099,10 +2107,10 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
 
 /** A ball caught (t = seconds since): the hands stay where they met it, give a little, then bring it down into the tuck. */
 function catchTuck(pose, from, t) {
-  const hold = 1 - smooth01(0.05, 0.32, t);
+  const hold = 1 - smooth01(0.02, 0.2, t); // tuck it at once
   let j = LIMB_AT;
   for (const a of pose.arms) for (const k of ARM_KEYS) a[k] = (a[k] || 0) + (from[j++] - (a[k] || 0)) * hold;
-  for (const a of pose.arms) a.elbow += 0.3 * bump(t, 0, 0.2);
+  for (const a of pose.arms) a.elbow += 0.6 * bump(t, 0, 0.3);
 }
 
 /** CD4 / CD5 / CD6 (render only, the first ~0.4 s after a catch): a body catch traps the
@@ -3190,8 +3198,8 @@ function computePose(p, time, sim) {
       if (sp > 1) runLegs(Math.min(0.85, run));
       // The arms start where they met the ball (catchTuck, after the blend); here is only where they end up.
       const give = Math.min(1, t / 0.08), k = Math.max(0, Math.min(1, (t - 0.06) / 0.26)), e = k * k * (3 - 2 * k);
-      for (const a of pose.arms) { a.pitch = 0.7; a.elbow = 1.9; a.out = -0.12; }
-      pose.head = -0.3 + e * 0.45; pose.lean = 0.12 + e * 0.25; pose.crouch = -0.05 * give * (1 - e);
+      for (const a of pose.arms) { a.pitch = 0.45; a.elbow = 2.25; a.out = -0.12; } // ball high on the chest, not held out
+      pose.head = -0.3 + e * 0.45; pose.lean = 0.28 + e * 0.09; pose.crouch = -(0.1 + 0.05 * give) * (1 - e) - 0.03 * e; // he sinks with it, then drives out
       // AD9: a catch in the end zone within 1.5 yd of the sideline / end line drags the back toe in (the sim only flags sideline taps).
       if (Math.abs(p.x) > 50 && (26.67 - Math.abs(p.z) < 1.5 || 60 - Math.abs(p.x) < 1.5)) {
         const d = Math.sin(Math.min(1, t / 0.3) * Math.PI);

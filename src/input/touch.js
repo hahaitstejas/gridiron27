@@ -1,14 +1,15 @@
 // Touch controls for phones and tablets: a stick and SPRINT, and the field itself (Dec 26, the owner: throw like the mouse,
 // no controller buttons). While the QB can throw, a touch is the mouse throw (tap = lob, hold = bullet); otherwise a tap is A
-// (snap, kick meter, stiff arm; on defense main.js sends the spot too, sim/human.js) and a swipe is the right stick.
+// (snap, kick meter; on defense main.js sends the spot too, sim/human.js) and a swipe is the right stick. While you run with
+// the ball the move buttons come up beside SPRINT.
 // It reads like one more controller (input.js merges it in).
 import { BUTTONS } from './actions.js';
 
 export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
-const NAMES = { RT: 'SPRINT', Menu: 'II' };
-const PADS = ['RT', 'Menu'];
+// Each is a controller button, except TRUCK: a flick of the right stick.
+const NAMES = { RT: 'SPRINT', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', Menu: 'II' };
 const SLOP = 30; // px a finger may wander and still be a tap
 
 export class TouchPad {
@@ -19,10 +20,12 @@ export class TouchPad {
     this.onAim = null;
     this.tapNow = false; // main.js: nothing to swipe at (between plays, a kick meter): a tap acts as it lands
     this.tapAt = null; // where the last field tap was, for main.js
+    this.carry = null; // 'run' | 'qb' while the human has the ball and isn't looking to throw
+    this.diveUntil = 0; // DIVE is X held (a tap of X gives himself up), so a press holds it for a moment
     const root = this.root = document.createElement('div');
     root.id = 'touch';
     root.className = 'hidden';
-    root.innerHTML = `<div class="t-stick"><i></i></div>${PADS.map((b) => `<div class="t-btn t-${b}" data-b="${b}">${NAMES[b] || b}</div>`).join('')}<div class="t-rotate">Turn your phone sideways</div>`;
+    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}<div class="t-hint hidden"><i></i><b></b></div><div class="t-rotate">Turn your phone sideways</div>`;
     document.body.append(root);
     this.stick = root.querySelector('.t-stick');
     addEventListener('pointerdown', (e) => this.down(e), { passive: false });
@@ -35,11 +38,23 @@ export class TouchPad {
   }
 
   /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */
-  set(show, calls) {
+  set(show, calls, carry = null) {
     if (!show && !this.root.classList.contains('hidden')) this.clear();
     this.root.classList.toggle('hidden', !show);
     this.root.classList.toggle('calls', !!calls);
+    this.root.classList.toggle('carry', !!carry);
+    if (carry !== this.carry) { this.carry = carry; this.root.querySelector('.t-X').textContent = carry === 'qb' ? 'SLIDE' : 'DIVE'; }
     document.body.classList.toggle('touch-on', !!show); // hud.js: no receiver letters, as with the mouse
+  }
+
+  /** A lesson's "put your thumb here": `at` = stick | field | swipe | moves; null hides it. */
+  hint(at, text) {
+    const key = at ? `${at}:${text}` : '';
+    if (key === this.hintKey) return;
+    this.hintKey = key;
+    const h = this.root.querySelector('.t-hint');
+    h.className = `t-hint ${at ? `at-${at}` : 'hidden'}`;
+    h.lastChild.textContent = text || '';
   }
 
   down(e) {
@@ -56,7 +71,10 @@ export class TouchPad {
     }
     const b = t.closest?.('#touch .t-btn')?.dataset.b;
     let p = null;
-    if (b) { p = { kind: 'btn', b, el: t.closest('.t-btn') }; this.tapped.add(b); p.el.classList.add('on'); }
+    if (b) {
+      p = { kind: 'btn', b, el: t.closest('.t-btn') }; this.tapped.add(b); p.el.classList.add('on');
+      if (b === 'X' && this.carry === 'run') this.diveUntil = performance.now() + 450;
+    }
     else if (t.closest?.('#touch .t-stick')) {
       const r = this.stick.getBoundingClientRect();
       p = { kind: 'stick', x0: r.x + r.width / 2, y0: r.y + r.height / 2 };
@@ -92,6 +110,7 @@ export class TouchPad {
 
   /** A tap on the field. A penalty / injury / review box is answered on its own rows, never by a stray tap. */
   tap(x, y) {
+    if (this.carry) return; // the buttons do the moves
     if (document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')) return;
     this.tapAt = { x, y };
     this.tapped.add('A');
@@ -104,19 +123,20 @@ export class TouchPad {
   }
 
   clear() {
-    this.held.clear(); this.tapped.clear();
+    this.held.clear(); this.tapped.clear(); this.diveUntil = 0;
     this.root.querySelectorAll('.on').forEach((n) => n.classList.remove('on'));
     this.stick.firstChild.style.transform = '';
   }
 
   read() {
     const buttons = {};
-    for (const b of this.tapped) buttons[b] = true;
-    this.tapped.clear();
     const out = { lx: 0, ly: 0, rx: 0, ry: 0, buttons };
+    for (const b of this.tapped) if (b === 'truck') out.ry = -1; else buttons[b] = true; // up and let go next frame = a flick
+    this.tapped.clear();
+    if (performance.now() < this.diveUntil) buttons.X = true;
     let far = false;
     for (const p of this.held.values()) {
-      if (p.kind === 'btn') buttons[p.b] = true;
+      if (p.kind === 'btn') { if (p.b !== 'truck' && !(p.b === 'X' && this.carry === 'run')) buttons[p.b] = true; }
       else if (p.kind === 'aim') buttons.ML = true;
       else if (p.kind === 'hold') buttons.A = true; // held: a rush move's disengage times the hold
       else if (p.kind === 'swipe' && !p.far) continue;

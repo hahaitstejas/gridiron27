@@ -740,13 +740,13 @@ export class Screens {
         el('div.ht-text', {}, el('div.ht-label', { text: `${L.lesson}. ${L.name}` }), el('div.ht-sub', { text: done[id] ? 'Passed ✓' : `Up to ${L.reps} tries` }), i === 0 ? el('div.ht-sub.dr-desc', { text: L.desc }) : null),
         done[id] ? el('div.dr-medal.m2', { text: '✓' }) : null);
       t.activate = () => onStart(id);
-      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${(mouseMode() && L.mouseTips || L.tips).map(padText).join(' · ')}</small>`; };
+      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${(TOUCH ? L.touchTips : mouseMode() && L.mouseTips || L.tips).map(padText).join(' · ')}</small>`; };
       return t;
     });
     const all = LESSON_IDS.every((id) => done[id]);
     this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'Four short lessons, about a minute each' })),
       el('div.hub-grid.drill-grid', {}, tiles), help,
-      el('div.hub-foot', { html: '<b class="btn A">A</b> Start lesson &nbsp;&nbsp; <b class="btn B">B</b> Back &nbsp;&nbsp; In a game: H shows every control' }));
+      el('div.hub-foot', { html: TOUCH ? 'Tap a lesson to start &nbsp;&nbsp; <b class="btn B">B</b> Back' : '<b class="btn A">A</b> Start lesson &nbsp;&nbsp; <b class="btn B">B</b> Back &nbsp;&nbsp; In a game: H shows every control' }));
     const first = focus ? LESSON_IDS.indexOf(focus) : Math.max(0, LESSON_IDS.findIndex((id) => !done[id]));
     this.nav.set(tiles, { spatial: true, index: first < 0 ? 0 : first, onBack });
   }
@@ -759,7 +759,7 @@ export class Screens {
     const last = drill.log[drill.log.length - 1];
     this.frame('drill-result setup-screen', el('h1', { text: `Lesson ${L.lesson}: ${L.name}` }),
       el('div.dr-score', {}, el(`div.dr-medal.big.${drill.passed ? 'm2' : 'm-1'}`, { text: drill.passed ? 'Lesson passed' : 'Not yet' })),
-      el('div.dr-sub', { text: drill.passed ? (next ? `Next up: ${LESSONS[next].name}.` : 'That was the last lesson. You know the basics: try Play Now, or the Skills Drills for medals.') : `${last?.text || ''}. ${L.tips[L.tips.length - 1]}.` }),
+      el('div.dr-sub', { text: drill.passed ? (next ? `Next up: ${LESSONS[next].name}.` : 'That was the last lesson. You know the basics: try Play Now, or the Skills Drills for medals.') : `${last?.text || ''}. ${(TOUCH ? L.touchTips : L.tips).at(-1)}.` }),
       el('div.dr-btns', {}, items),
       el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> lessons' }));
     this.nav.set(items, { columns: items.length, onBack: onDone });
@@ -944,17 +944,21 @@ export class Screens {
         ['Controls panel in a game', ''], ['FPS overlay', ''],
       ]],
     ];
+    if (TOUCH) TABS.unshift(['Phone', [
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw (hold = hard)', 'Tap where he will be'],
+      ['With the ball', 'Stiff arm, spin, hurdle, truck, dive or slide buttons'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
+    ]]);
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
     const [name, rows] = TABS[ti];
     const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };
     const items = rows.map(([what, inp]) => {
-      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), km ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || key(inp) || '—' }));
+      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), km || name === 'Phone' ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || (name === 'Phone' ? inp : key(inp)) || '—' }));
       r.activate = () => {};
       return r;
     });
-    this.frame(`mono-screen ct-screen${km ? ' ct-keys' : ''}`, el('h1', { text: 'Controls' }),
+    this.frame(`mono-screen ct-screen${km || name === 'Phone' ? ' ct-keys' : ''}`, el('h1', { text: 'Controls' }),
       el('div.ct-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...TABS.map(([n], i) => el(`span${i === ti ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: 'RB' })),
-      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), km ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
+      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), km || name === 'Phone' ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: name === 'Phone' ? 'TOUCH' : km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
       el('div.ct-list', {}, ...items),
       el('div.setup-help.pz-help', { html: '▲▼ Move &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Situation &nbsp; <b class="btn B">B</b> Back &nbsp; Settings → Button Mapping changes buttons and keys' }));
     this.nav.set(items, { columns: 1, onBack, onTab: (d) => this.controls({ onBack }, ti + d) });

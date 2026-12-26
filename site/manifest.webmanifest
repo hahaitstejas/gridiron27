@@ -1,0 +1,14 @@
+{
+  "name": "Gridiron 27",
+  "short_name": "Gridiron 27",
+  "start_url": "play/",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000d2b",
+  "theme_color": "#000d2b",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

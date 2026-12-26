@@ -733,6 +733,12 @@ function showLessons(focus = null) {
   app = 'menu';
   screens.lessons(lessonsDone(), { onStart: (id) => startLesson(id), onBack: toMenu }, focus);
 }
+// Touch: the lesson card's Exit and Skip buttons.
+hud.onLesson = (go) => {
+  const id = session?.drill?.id, p = session?.drillPrefs || practicePrefs(), next = go === 'skip' && LESSON_IDS[LESSON_IDS.indexOf(id) + 1];
+  leaveGame();
+  if (next) startLesson(next, p); else showLessons(id);
+};
 function showLessonResult() {
   const drill = session.drill, p = session.drillPrefs;
   if (drill.passed) { const d = lessonsDone(); d[drill.id] = true; try { localStorage.setItem('g27.tutorial', JSON.stringify(d)); } catch { /* no storage */ } }
@@ -1593,11 +1599,41 @@ function netGame(f, dt) {
   if (lostFor < 2 && link.lostAt) { hud.ticker(`Reconnected to ${link.other}`); link.lostAt = null; }
 }
 
+/** The man this computer's player controls. */
+const myMan = () => { const sim = session?.sim; return sim?.players[sim.controlled[session.online ? session.online.me : session.twoPlayer ? session.p1Team ?? 0 : session.humanTeam]]; };
+
+/** Touch: 'run' / 'qb' while he carries the ball and isn't looking to throw (the move buttons), else null. */
+function carrying() {
+  const sim = session?.sim, m = myMan();
+  if (app !== 'game' || sim?.state !== 'live' || !m || session.watching || session.online?.watch) return null;
+  if (sim.ball.state !== 'held' || sim.ball.carrier !== m.id || canPass(sim, m) || (sim.kick && !sim.kick.launched) || /^(qb_handoff|kneel|spike)$/.test(m.task?.type)) return null;
+  return m.slot === 'QB' ? 'qb' : 'run';
+}
+
+/** Phone lessons: where the thumb goes right now, and a few words. */
+function lessonHint() {
+  const sim = session?.sim, m = myMan();
+  if (app !== 'game' || !sim || !m || !LESSONS[session.drill?.id]) return [null];
+  if (session.state === 'presnap') {
+    if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
+    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', 'Tap the field to snap'];
+  }
+  if (sim.state !== 'live') return [null];
+  if (carrying()) {
+    const close = sim.players.some((p) => p.team !== m.team && p.state === 'active' && Math.hypot(p.x - m.x, p.z - m.z) < 5);
+    return close ? ['swipe', 'Swipe sideways to juke, or tap a move'] : ['stick', 'Slide your thumb to run. SPRINT goes faster'];
+  }
+  if (canPass(sim, m)) return ['field', 'Tap where he will be. Hold to throw it hard'];
+  if (session.humanSide !== 'defense') return [null];
+  const c = sim.carrier();
+  return c && c.team !== m.team && Math.hypot(c.x - m.x, c.z - m.z) < 5 ? ['field', 'Tap the runner to tackle him'] : ['stick', 'Get to the ball'];
+}
+
 /** Keyboard + mouse: the player's quarterback while he can throw (or an RPO he can still pull), else null. */
 function mousePasser() {
   const sim = session?.sim;
   if (!(mouseMode() || input.touch) || app !== 'game' || sim?.state !== 'live' || session.watching || session.online?.watch) return null;
-  const qb = sim.players[sim.controlled[session.online ? session.online.me : session.twoPlayer ? session.p1Team ?? 0 : session.humanTeam]];
+  const qb = myMan();
   return qb && !sim.pendingThrow && (canPass(sim, qb) || (sim.offPlay.rpo && qb.task?.type === 'qb_handoff')) ? qb : null;
 }
 
@@ -1632,7 +1668,8 @@ function frameBody(now) {
     input.touch.passing = !!thrower;
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
-    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && pcOpenNow());
+    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && pcOpenNow(), carrying());
+    input.touch.hint(...lessonHint());
   }
   input.poll(dt);
   input2.poll(dt);

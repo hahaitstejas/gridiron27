@@ -343,7 +343,7 @@ export class Hud {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
     if (on && TOUCH) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Stick, bottom left'], ['Sprint', 'SPRINT, or push past the stick'], ['Pick play', 'Tap a play'], ['Snap / kick', 'Tap the field'], ['Throw', 'Tap where he will be, hold = hard'],
-      ['Juke / truck', 'Swipe the field'], ['Defense', 'Tap a man to switch, the runner to tackle'], ['Pause', 'II']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+      ['Juke', 'Swipe sideways'], ['Other moves', 'Buttons show when you have the ball'], ['Defense', 'Tap a man to switch, the runner to tackle'], ['Pause', 'II']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>This card hides after a few plays</small>`;
     else if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
@@ -1001,8 +1001,12 @@ export class Hud {
         const last = dr.log[dr.log.length - 1];
         if (D.tutorial) {
           db.classList.add('lesson');
+          // A phone gets the goal, Exit and Skip; the thumb hint (input/touch.js) does the teaching.
+          const tips = (TOUCH ? D.touchTips.slice(-1) : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
           db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
-            `<ol>${(mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('')}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}`;
+            `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
+            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
+          db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');
           db.innerHTML = `<span>${D.name}</span><small>Rep ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small><b>${dr.score}</b>${last ? `<small>${last.text} (${last.pts > 0 ? '+' : ''}${last.pts})</small>` : ''}`;

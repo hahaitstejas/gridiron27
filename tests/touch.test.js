@@ -20,3 +20,14 @@ describe('touch controls', () => {
     expect(t.read().buttons.A).toBeUndefined();
   });
 });
+
+describe('phone move buttons', () => {
+  it('TRUCK is one flick of the right stick; DIVE stays held for a moment', () => {
+    const t = pad();
+    t.tapped.add('truck');
+    expect(t.read()).toMatchObject({ ry: -1 });
+    expect(t.read()).toMatchObject({ ry: 0 });
+    t.diveUntil = performance.now() + 1000;
+    expect(t.read().buttons.X).toBe(true);
+  });
+});

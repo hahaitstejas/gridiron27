@@ -731,7 +731,7 @@ export function buildStadium(renderer, home, away) {
   // Each fan: a torso (shirt = instance color) and a head (skin tone, sometimes a cap) from one merged
   // geometry; aHead marks the head's vertices so the shader colors it.
   // Rounded, people-shaped fans: tapered torso, head, and two arms that go up when the crowd gets loud.
-  const torsoG = new THREE.CylinderGeometry(0.2, 0.16, 0.56, 5, 1, true).scale(1, 1, 0.68); torsoG.translate(0, 0.3, 0);
+  const torsoG = new THREE.LatheGeometry([[0.15, 0], [0.23, 0.44], [0.07, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 5).scale(1, 1, 0.68); torsoG.translate(0, 0.02, 0); // hips, shoulders, neck: a straight tube read as a paper doll
   const headG = new THREE.IcosahedronGeometry(0.108, 0).scale(1, 1.12, 1); headG.translate(0, 0.72, 0.02); // round (the octahedron read as a cone hat); +12 tris a fan
   const armG = (side) => { const g = new THREE.CylinderGeometry(0.062, 0.052, 0.44, 4, 1, true); g.translate(side * 0.235, 0.36, 0.02); return g; };
   const tag = (g, head, arm) => {
@@ -879,7 +879,8 @@ export function buildStadium(renderer, home, away) {
     const [x, y, z, ry] = seatPositions[i];
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
     const s = 0.85 + rnd() * 0.3;
-    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s, s));
+    const w = s * (0.88 + rnd() * 0.28); // broad and slight people
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, s, w));
     crowd.setMatrixAt(i, m);
     crowd.setColorAt(i, col.set(0x888888));
   }

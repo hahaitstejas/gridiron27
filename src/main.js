@@ -2281,4 +2281,6 @@ function frame(now) {
     requestAnimationFrame(frame);
   }
 }
-requestAnimationFrame(frame);
+// A phone paints the title before the first 3D frame: building the shaders holds the page for a second or two.
+if (window.g27Phone) requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(frame)));
+else requestAnimationFrame(frame);

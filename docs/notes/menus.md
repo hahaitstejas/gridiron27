@@ -106,7 +106,7 @@ carries the spot: tap a man to switch, the runner to tackle) and a swipe is the 
 can be tapped. No keyboard/pad choice on first run. With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
 beside SPRINT. Lessons show a thumb hint (`touch.hint`) and Exit / Skip. Settings → Left handed (`body.lefty`, CSS only) swaps
 stick and buttons. Held upright, `#turn` covers everything and a game pauses. The viewport widens past 1400 when browser bars leave
-a short screen (keeps 650 px). Phones also: ragdoll engine loads at the first play, crowd 35%, 14 sideline reserves. Home screen
+a short screen (keeps 650 px). Phones also: title paints before the first 3D frame, ragdoll engine loads at the first play, crowd 35%, 14 sideline reserves. Home screen
 icon 27-on-football: `site/` + manifest (tab icon stays plain 27); iOS keeps that app's saves apart from Safari's.
 CDP test touches (Playwright) are in layout px, not screen px.
 Menus must fit ~650 px of height (the `max-height: 700px` block at the end of style.css). Tap / click passes the title; the B hint is clickable.

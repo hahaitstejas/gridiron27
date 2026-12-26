@@ -35,6 +35,11 @@ export async function writeSave(slot, data) {
   catch { localStorage.setItem(lsKey(slot), JSON.stringify(data)); }
 }
 
+/** The page is leaving: localStorage is the only write that is sure to finish. False if it didn't fit. */
+export function writeSaveNow(slot, data) {
+  try { localStorage.setItem(lsKey(slot), JSON.stringify(data)); return true; } catch { return false; }
+}
+
 export async function readSave(slot) {
   let v = null, ls = null;
   try { v = await tx('readonly', (s) => s.get(slot)); } catch { /* no indexedDB */ }

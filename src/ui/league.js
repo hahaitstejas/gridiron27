@@ -4,7 +4,7 @@ import { serializeLeague, deserializeLeague } from '../data/league.js';
 import { LEAGUE, setLeagueInfo } from '../data/leagueInfo.js';
 import { defaultTeams } from '../data/teams.js';
 import { generateLeagueRosters } from '../data/generator.js';
-import { writeSave, readSave, deleteSave, listSaves, activeSlot, setActiveSlot, downloadFile, pickFile, loadImage } from '../data/storage.js';
+import { writeSave, writeSaveNow, readSave, deleteSave, listSaves, activeSlot, setActiveSlot, downloadFile, pickFile, loadImage } from '../data/storage.js';
 import { notice, confirmBox, ask } from './dialog.js';
 import { ALT_LOGOS } from '../data/altLogos.js';
 import { bookJSON, setBook } from '../data/leagueBook.js';
@@ -54,21 +54,35 @@ export class LeagueUI {
     this.saveT = null;
     this.status = '';
     this.franchise = null; // franchise mode state saved with this league (src/franchise)
+    // Reload, close or leaving the app inside the autosave delay must not lose the change.
+    globalThis.addEventListener?.('pagehide', () => this.flush());
+    globalThis.document?.addEventListener('visibilitychange', () => { if (document.hidden) this.flush(); });
+  }
+
+  flush() {
+    if (!this.saveT) return;
+    clearTimeout(this.saveT);
+    this.saveT = null;
+    if (!this.slot || !writeSaveNow(this.slot, this.snapshot())) this.saveNow().catch(() => {});
+  }
+
+  snapshot() {
+    return serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise, book: bookJSON() });
   }
 
   /** Something in the league changed: save it a moment later (creating a save slot the first time). */
   changed() {
     clearTimeout(this.saveT);
-    this.saveT = setTimeout(() => this.saveNow().catch(() => {
+    this.saveT = setTimeout(() => { this.saveT = null; this.saveNow().catch(() => {
       if (this.saveWarned) return; // once is enough
       this.saveWarned = true;
       notice('This browser would not store your league: its storage may be full or turned off. Use League → Saves & Files → Export to keep a copy.', { title: 'Not saved' });
-    }), 800);
+    }); }, 800);
   }
 
   async saveNow(slot = this.slot) {
     if (!slot) { slot = await this.newSlotName(); this.slot = slot; setActiveSlot(slot); }
-    const data = serializeLeague(this.teams, { name: this.name, playAs: this.prefs.home, franchise: this.franchise, book: bookJSON() });
+    const data = this.snapshot();
     await writeSave(slot, data);
     this.status = `Saved "${this.name}" ${new Date().toLocaleTimeString()}`;
     this.onSaved?.(slot, this.name, data); // signed in: the cloud backup (ui/online.js cloudAutoBackup)

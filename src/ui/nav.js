@@ -49,10 +49,11 @@ export class Nav {
       el.onmouseenter = null;
       el.onmousemove = (e) => {
         if (e.clientX === Nav.mouse.x && e.clientY === Nav.mouse.y) return; // same spot as the last event: content moved, not the mouse
+        this.pointer = true;
         if (this.items[this.index] !== el) this.focus(i);
       };
       el.onclick = (e) => {
-        e.stopPropagation(); this.focus(i);
+        e.stopPropagation(); this.pointer = true; this.focus(i);
         // A click or tap on the left half of a "◀ value ▶" row steps back.
         const v = el.spin && el.querySelector('.opt-val')?.getBoundingClientRect();
         if (v && e.clientX < v.x + v.width / 2) { el.spin(-1); this.onFocus?.(el); } else this.activate();
@@ -161,6 +162,7 @@ export class Nav {
   }
 
   step(dir) {
+    this.pointer = false; // focus moved by stick or keys, not by a mouse or finger
     if (dir === 'up') this.move(0, -1);
     else if (dir === 'down') this.move(0, 1);
     else if (dir === 'left') this.move(-1, 0);

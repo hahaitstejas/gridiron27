@@ -18,7 +18,7 @@ Main menu → League (`ui/league.js` → `LeagueUI`):
   uploaded images as `logo.dataUrl`, rosters, depth charts, play-as team) into JSON; `deserializeLeague()` rebuilds
   and repairs it (missing depth slots rebuilt, unknown ids dropped, overall recomputed, `setNextPlayerId` past the
   highest id). Stored in IndexedDB (`gridiron27`/`saves`, localStorage fallback) under named slots; the active slot
-  (`localStorage g27.activeSave`) loads at startup **instead of** the `public/local/` spreadsheets. Every editor
+  (`localStorage g27.activeSave`) loads at startup **instead of** the `public/local/` spreadsheets. A pending autosave is written to localStorage at once on `pagehide` or when the tab is hidden (`LeagueUI.flush`). Every editor
   calls `league.changed()` → autosave ~1 s later (the first edit creates "My League"). Saves & Files: save, save
   as, rename, load, delete (X), export/import a `.g27.json` file, start over with the default league.
 - **Set the overall** (Dec 2026, the owner's request): the player card's Ratings tab starts with an Overall tile; ◀▶ or A (type a

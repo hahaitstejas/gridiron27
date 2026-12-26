@@ -1,4 +1,5 @@
 import { TOUCH } from '../input/touch.js';
+import { mouseMode } from '../input/keyboard.js';
 import { el } from './nav.js';
 import { playerHero, ratingCols, actionsPanel } from './rosterEditor.js';
 import { OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
@@ -46,11 +47,16 @@ export function depthChartScreen(screens, team, opts) {
   // chips, then SLOT / PLAYER / POS / OVR / AGE / ratings: the depth order numbered, everyone else who can play it as "--".
   const SLOTS = Object.keys(DEPTH_SLOTS);
   let cur = 0;
+  let drag = null; // the man under a mouse button: released on another row, he moves there
+  let shown = -1, before = null; // the slot on screen (same one: keep the scroll); its order before a pick-up, for cancel
   const ORD = ['STARTER', '2ND STRING', '3RD STRING'];
   const blowSkip = ['K', 'P', 'LS', 'KR', 'PR', 'KOS', 'RLE', 'RRE', 'RDT'];
 
   function draw(focusIdx = 0, holding = null) {
     screens.extraButtons = null;
+    drag = null;
+    const scroll = shown === cur ? screens.root.querySelector('.rt-body')?.scrollTop : 0;
+    shown = cur;
     const slot = SLOTS[cur];
     const rcols = ratingCols(OVERALL_WEIGHTS[slot] ? slot : DEPTH_SLOTS[slot][0]);
     const list = (team.depth[slot] || []).filter((id) => byId.has(id));
@@ -61,50 +67,77 @@ export function depthChartScreen(screens, team, opts) {
     const cells = (p, rank) => [rank, `${p.first[0]}. ${p.last}${hurt(p)}`, p.pos, slotRating(p, slot), p.age, ...rcols.map((k) => p.ratings[k])]
       .map((v, i) => el(`span.rt-c${i === 1 ? '.name' : ''}`, { text: String(v) }));
     const mk = (p, rank, cls) => el(`div.rt-row.dx2${cls}${out(p) ? '.hurt' : ''}`, {}, cells(p, rank), energy ? fresh(p) : null);
+    const move = (id, to) => { placeInDepth(team, slot, id, to); onChange(); draw(to); };
+    const pickUp = (id, i) => { before = [...list]; draw(i, id); };
+    const remove = (id, i) => { removeFromDepth(team, slot, id); onChange(); draw(Math.max(0, Math.min(i, list.length - 2))); };
     const depthRows = list.map((id, i) => {
       const p = byId.get(id);
       const r = mk(p, `${i + 1}.`, holding === id ? '.holding' : '');
-      r.activate = () => draw(i, holding === id ? null : id); // A: pick up / put down
+      // A, click or tap: pick up; then the same on any row puts him there.
+      r.activate = () => (!holding ? pickUp(id, i) : holding === id ? draw(i) : move(holding, i));
       r.onfocusitem = () => {
         show(p, i);
-        // Moving the stick while holding a player carries him to the new spot.
-        if (holding && holding !== id) { placeInDepth(team, slot, holding, i); onChange(); queueMicrotask(() => draw(i, holding)); }
+        // The stick or arrows carry him along. A pointer only points: hovering used to drag him around the list.
+        if (holding && holding !== id && !screens.nav.pointer) { placeInDepth(team, slot, holding, i); onChange(); queueMicrotask(() => draw(i, holding)); }
       };
-      r.removePlayer = () => { removeFromDepth(team, slot, id); onChange(); draw(Math.min(i, list.length - 2)); };
+      r.onmousedown = () => { drag = id; };
+      r.onmouseup = () => { if (drag && drag !== id && !TOUCH) move(drag, i); drag = null; };
+      r.removePlayer = () => remove(id, i);
       return r;
     });
     const rest = others.map((p) => {
       const r = mk(p, '--', '.dim');
       r.onfocusitem = () => show(p, -1);
-      r.activate = () => { placeInDepth(team, slot, p.id, list.length); onChange(); draw(list.length, p.id); };
+      r.activate = () => { before = [...list]; placeInDepth(team, slot, p.id, list.length); onChange(); draw(list.length, p.id); };
       return r;
     });
     const rows = [...depthRows, ...rest];
     const head = el('div.rt-row.dx2.rt-head', {}, ['SLOT', 'PLAYER', 'POS', 'OVR', 'AGE', ...rcols.map((k) => CODE[k])].map((h, i) => el(`span.rt-c${i === 1 ? '.name' : ''}`, { text: h })),
       energy ? el('span.rt-c', { text: 'ENERGY' }) : null);
     const bench = BENCH.get(team);
+    const key = (b, label) => `<span data-b="${b}"><b class="btn ${b}">${b}</b> ${label}</span>`;
+    const menuKey = mouseMode() ? 'View' : 'Menu'; // with keys and mouse, Esc goes back and Enter picks
     screens.frame('mono-screen rt-screen dx2-screen', hero,
       el('div.rt-filters', {},
-        el('div.rt-chip', { html: `${teams ? `<b class="btn LB">LB</b><b class="btn RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
-        el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
+        el('div.rt-chip', { html: `${teams ? `<b class="btn LB" data-b="LB">LB</b><b class="btn RB" data-b="RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
+        el('div.rt-chip.slot-chip', { html: `<b class="btn LT" data-b="LT">LT</b><b class="btn RT" data-b="RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
         el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : kickWarning(team) || `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
-        ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'
-        : `<span><b class="btn A">A</b> SELECT</span><span><b class="btn X">X</b> REMOVE</span><span><b class="btn Y">Y</b> AUTO REORDER</span><span><b class="btn LT">LT</b><b class="btn RT">RT</b> POSITION${TOUCH ? '' : ' (HOLD: LIST)'}</span>${teams ? '<span><b class="btn LB">LB</b><b class="btn RB">RB</b> TEAM</span>' : ''}<span><b class="btn Menu">☰</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span><span><b class="btn B">B</b> BACK</span>` }));
+        ? `<span>▲▼ MOVE PLAYER</span>${key('A', 'DROP HERE')}${key('X', 'REMOVE')}${key('B', 'CANCEL')}`
+        : `${key('A', 'SELECT')}${key('X', 'REMOVE')}${key('Y', 'AUTO REORDER')}<span><b class="btn LT" data-b="LT">LT</b><b class="btn RT" data-b="RT">RT</b> POSITION${TOUCH ? '' : ' (HOLD: LIST)'}</span>${teams ? '<span><b class="btn LB" data-b="LB">LB</b><b class="btn RB" data-b="RB">RB</b> TEAM</span>' : ''}<span data-b="Menu"><b class="btn ${menuKey}">${menuKey === 'View' ? 'View' : '☰'}</b> ${bench ? 'BACKUPS / ' : ''}WHOLE CHART</span>${key('B', 'BACK')}` }));
     const goTeam = (d) => { if (holding || !teams) return; const n = teams.length, i = teams.indexOf(team); depthChartScreen(screens, teams[(i + d + n) % n], { ...opts, slot: cur }); };
-    screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, exact: true, index: Math.max(0, Math.min(focusIdx, rows.length - 1)), onTab: goTeam,
-      onBack: () => (holding ? draw(focusIdx) : (screens.extraButtons = null, onDone())) });
+    const cancel = () => { team.depth[slot] = before; onChange(); draw(Math.max(0, before.indexOf(holding))); };
+    const back = () => (holding ? cancel() : (screens.extraButtons = null, onDone()));
+    const reorder = () => { // this position best first (hurt players last)
+      team.depth[slot] = [...list].sort((x, y) => (out(byId.get(x)) - out(byId.get(y))) || slotRating(byId.get(y), slot) - slotRating(byId.get(x), slot));
+      onChange(); draw(0);
+    };
+    // While he is held only the depth order takes focus, so the highlight can't leave him for a "--" row.
+    const items = holding ? depthRows : rows;
+    screens.nav.set(items.length ? items : [el('div')], { columns: 1, exact: true, index: Math.max(0, Math.min(focusIdx, items.length - 1)), onTab: goTeam, onBack: back });
     if (!rows.length) show(null);
+    // A redraw must not jump the list from under the pointer. After nav.set: the player card sets the list's height.
+    const at = screens.root.querySelector('.rt-body');
+    if (at) { at.scrollTop = scroll || 0; screens.nav.current?.scrollIntoView({ block: 'nearest' }); }
+    // Mouse: the button hints and chips are clickable (a phone turns the bar into its own buttons).
+    if (!TOUCH) screens.root.querySelector('.mm2-bar').onclick = screens.root.querySelector('.rt-filters').onclick = (e) => {
+      const b = e.target.closest('[data-b]')?.dataset.b;
+      if (b === 'B') back();
+      else if (b === 'A' && holding) draw(screens.nav.index);
+      else if (b === 'X' && holding) remove(holding, list.indexOf(holding));
+      else if (b === 'Y') reorder();
+      else if (b === 'Menu') wholeChart();
+      else if (b === 'LT' || b === 'RT') { if (!holding) { cur = (cur + (b === 'RT' ? 1 : -1) + SLOTS.length) % SLOTS.length; draw(0); } }
+      else if (b === 'LB' || b === 'RB') goTeam(b === 'RB' ? 1 : -1);
+      else if (!holding && e.target.closest('.slot-chip')) slotList();
+    };
     screens.extraButtons = (f) => {
-      if (holding) return;
+      if (holding) { if (f.pressed.X) remove(holding, list.indexOf(holding)); return; }
       if (trig?.list) return slotTrigger(f); // the position list is open
       if (f.pressed.X && depthRows.includes(screens.nav.current)) screens.nav.current.removePlayer();
-      else if (f.pressed.Y) {
-        // This position best first (hurt players last).
-        team.depth[slot] = [...list].sort((x, y) => (out(byId.get(x)) - out(byId.get(y))) || slotRating(byId.get(y), slot) - slotRating(byId.get(x), slot));
-        onChange(); draw(0);
-      } else if (f.pressed.Menu) wholeChart();
+      else if (f.pressed.Y) reorder();
+      else if (f.pressed.Menu || f.pressed.View) wholeChart();
       slotTrigger(f);
     };
   }

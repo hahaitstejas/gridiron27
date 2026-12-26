@@ -57,6 +57,9 @@ navy gradients, filled panels with no outlines, the focused item white; team col
   Depth chart (`depthChartScreen`, Dec 16 redo from the owner's reference): the focused player's `playerHero` (with DT: STARTER / 2ND
   STRING...) over one table SLOT | PLAYER | POS | OVR | AGE | that slot's rating columns (| ENERGY in games): the slot's order numbered,
   then eligible players not on it as "--" rows. A picks up / puts down (or adds a "--" man), X removes, Y reorders the slot best first,
+  While held: only the depth order takes focus, stick / keys carry him, a pointer doesn't (`nav.pointer`); click / tap a row to drop there, drag with a
+  mouse, X removes, B puts him back. Mouse hints and chips are clickable; with keys + mouse the whole chart is View (G) since Esc is back.
+ 
   LT/RT = slot (a tap steps, holding opens the slot list like Manage Players), LB/RB = team (`opts.teams`: League only, never the franchise), Menu = whole-chart panel (Rebuild Best First, Play the
   Backups, Worst First, Starters Back In). Old `.dx-*` CSS stays for the cut-down screen.
   Class prefixes rx- / rt- / rh- / pcd- / dx- (pc2- belongs to the play-call screen).

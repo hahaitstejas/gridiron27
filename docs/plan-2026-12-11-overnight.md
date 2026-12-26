@@ -483,5 +483,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: celebration close-up: every first down / stop with a celly gets one, it waits until he is up and pushes in; 1.6 s on a first down.
 - Dec 26 11:45 CT: phone easy play cards readable; Flip / Pressure buttons cut.
 - Dec 26 12:00 CT: phone stick and SPRINT leave the screen at the whistle.
+- 2026-12-26: depth chart reorder fixed: hover no longer drags a held player, held highlight stays in the order, B cancels, mouse can drag and click the hints, list keeps its scroll.
 - 2026-12-26: missed tackle: the beaten man grabs, slides off and drops to a knee.
 - 2026-12-26: sacks: the pocket collapses faster (1.6 -> 2.0 sacks a team a game).
+- 2026-12-26: a roster change is kept when you reload or leave the app right after it.
+- 2026-12-26: phone kickoff: no second "start kick meter" button; the hint says the stick aims.

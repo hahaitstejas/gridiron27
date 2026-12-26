@@ -1,3 +1,4 @@
+import { dynamicKickoff } from './sim/kicking.js';
 import { tradeScreen } from './ui/franchiseMoney.js';
 import { releasedPlayer, userGame } from './franchise/franchise.js';
 import { lastSnapper } from './data/rosterOps.js';
@@ -2250,7 +2251,8 @@ function frameBody(now) {
       : sim.ball.state === 'air' || sim.ball.state === 'kick' ? 'air' : sim.state === 'dead' ? 'dead' : 'live';
     let focus;
     if (session.state === 'playcall' || session.state === 'post' || (session.state === 'penalty' && !sim)) focus = { x: m.xOf(m.possession, m.yardLine), z: m.phase === 'scrimmage' ? m.ballZ : 0 };
-    else if (!live) focus = { x: losX, z: sim.ballZ, count: session.state === 'presnap' && !sim.kickLook ? session.presnapT - session.lineupT : 0 };
+    // Receiving a kickoff: both walls line up 25-35 yards from the tee, so aim there or only the kicker is on screen.
+    else if (!live) focus = { x: losX + (dynamicKickoff(sim) && session.humanTeam === sim.defIdx ? sim.dir * 22 : 0), z: sim.ballZ, count: session.state === 'presnap' && !sim.kickLook ? session.presnapT - session.lineupT : 0 };
     else focus = { x: b.x, z: b.z };
     // Career: keep your player in the shot until the ball comes to him (QBs already are).
     const me = live && sim.lockId >= 0 && !session.watching ? sim.players[sim.lockId] : null;

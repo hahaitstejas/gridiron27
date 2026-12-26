@@ -2494,6 +2494,8 @@ body.km .btn:not(#playcall2 *) { font-size: 0 !important; width: auto !important
 body.km .btn:not(#playcall2 *)::after { font: 700 12px/1 var(--fd); letter-spacing: 0.3px; white-space: nowrap; }
 body.km .pb-opt .btn::after, body.km .pc2-label .btn:not(#playcall2 *)::after, body.km #pill .btn::after { font-size: 16px; }
 body.km .btn.A::after { content: var(--k-A); }
+body.km .btn.Up::after { content: var(--k-Up); }
+body.km .btn.Down::after { content: var(--k-Down); }
 body.km .btn.B::after { content: var(--k-B); }
 body.km .btn.X::after { content: var(--k-X); }
 body.km .btn.Y::after { content: var(--k-Y); }
@@ -2806,3 +2808,4 @@ body.touch .screen.setup-screen .start-btn { position: sticky; bottom: 0; z-inde
 body.touch .hub-screen .hub-top { padding: 0 190px 0 40px; }
 body.touch .setup-screen > .tp-grid { grid-auto-rows: max-content; gap: 4px; margin: 56px auto 8px; }
 body.touch .setup-screen > .tp-grid .tp-card { padding: 4px; }
+body:has(.dx2-screen) #hint { display: none; }

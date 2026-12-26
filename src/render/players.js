@@ -1290,7 +1290,14 @@ export class PlayerRenderer {
       P.capC.setMatrixAt(i, cl(hg).multiply(trans(0, cy, cz)).multiply(scaleM(CAP.rx, CAP.ry, CAP.rz)));
       P.capB.setMatrixAt(i, cl(hg).multiply(trans(0, cy + 0.004, cz + CAP.bz)).multiply(rotX(CAP.tilt)).multiply(scaleM(CAP.bw, 0.008, CAP.bl)));
       P.headset.setMatrixAt(i, p.coach ? cl(hg).multiply(trans(0, cy - 0.012, cz - 0.01)) : ZERO);
-      if (this.human) { const o = bindOrigin(BONE.chest, w, this._nv ||= new THREE.Vector3()); P.neck.setMatrixAt(i, cl(pel).multiply(trans(-o.x, 1.8 - o.y, 0.02 - o.z)).multiply(scaleM(0.062, 0.12, 0.058))); } else P.neck.setMatrixAt(i, ZERO);
+      if (this.human) {
+        const o = bindOrigin(BONE.chest, w, this._nv ||= new THREE.Vector3());
+        if (p.cap) { // a player in a cap turns and drops his head like anyone: the neck follows it, not a post on the chest
+          const lo = (this._nLo ||= [])[i] ||= new THREE.Vector3(), hi = (this._nHi ||= [])[i] ||= new THREE.Vector3();
+          lo.set(0, 1.79 - o.y, 0.035 - o.z).applyMatrix4(pel); hi.set(0, 0.05, 0.005).applyMatrix4(head);
+          this.neckColumn(i, lo, hi, pel, p.bulk);
+        } else P.neck.setMatrixAt(i, cl(pel).multiply(trans(-o.x, 1.8 - o.y, 0.02 - o.z)).multiply(scaleM(0.062, 0.12, 0.058)));
+      } else P.neck.setMatrixAt(i, ZERO);
       P.traps.setMatrixAt(i, ZERO);
       P.mask.setMatrixAt(i, ZERO); P.chin.setMatrixAt(i, ZERO); P.face.setMatrixAt(i, ZERO);
       P.decal.setMatrixAt(i * 2, ZERO); P.decal.setMatrixAt(i * 2 + 1, ZERO);

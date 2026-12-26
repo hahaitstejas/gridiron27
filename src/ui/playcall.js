@@ -83,7 +83,7 @@ export class PlayCallScreen {
     this.listEl = null;
     delete this.at.Suggested; // new suggestions every time: from the top
     // Beginners (Settings → Easy play menu): three plain-word cards first; LB / RB still reach every play.
-    const easy = this.easy?.() && !opts.full && !session.playFilter && session.match.phase === 'scrimmage' && !(!(this.side === 'offense') && session.ndDef);
+    const easy = this.easy?.() && !opts.full && !session.playFilter && (session.match.phase === 'scrimmage' || (session.match.phase === 'try' && this.side === 'offense')) && !(!(this.side === 'offense') && session.ndDef);
     if (easy) this.tabs.unshift(this.easyTab());
     // On 4th down / kickoffs / tries, start on special teams.
     const m = session.match;
@@ -137,10 +137,12 @@ export class PlayCallScreen {
 
   easyTab() {
     const s = this.session, m = s.match, picks = easyPlays(m, this.team, this.rng).filter((x) => x[0]);
-    const kick = this.side === 'offense' && fourthChoice(m, this.team);
+    const pat = m.phase === 'try' && this.side === 'offense'; // the other two cards go for two: they say so
+    if (pat) for (const x of picks) { x[1] = `2 points: ${x[1].toLowerCase()}`; x[2] = 'Go for two'; }
+    const kick = pat ? 'fg' : this.side === 'offense' && fourthChoice(m, this.team);
     // 4th down and the coach would kick: the kick takes the middle card, Space.
     if (kick === 'punt') picks.splice(1, 1, [getOffPlay('st_punt'), 'Punt', 'Kick it away']);
-    if (kick === 'fg') picks.splice(1, 1, [getOffPlay('st_fg'), 'Field goal', 'Kick for 3 points']);
+    if (kick === 'fg') picks.splice(1, 1, [getOffPlay('st_fg'), pat ? 'Extra point' : 'Field goal', `Kick for ${pat ? '1 point' : '3 points'}`]);
     const plays = picks.map((x) => x[0]), pick = this.side === 'offense' && !kick?.match(/punt|fg/) && m.toGo <= 3 ? 0 : 1;
     const note = coachLine(m, s.lastPlay, this.team, this.side === 'offense');
     return { name: 'Easy', pick: plays[pick]?.id, plain: new Map(picks.map(([p, ...words]) => [p.id, words])), rows: () => [{ name: 'All', title: 'Pick one', note, plays }] };
@@ -183,7 +185,7 @@ export class PlayCallScreen {
   measure() {
     // Sit on whichever scorebug is up (--bug). The everyday bar's logos stick out of it, so that one is measured by itself.
     this.hud?.placeTd?.(this.root);
-    const bar = document.querySelector('#scorebug:not(.hidden) .sb3')?.getBoundingClientRect();
+    const bar = document.querySelector('#scorebug:not(.hidden) .sb3, #scorebug.pkg-bug:not(.hidden) > *')?.getBoundingClientRect();
     // (the bar is not up yet on a game's very first call: leave its room anyway, or the cards cover the score)
     this.root.style.setProperty('--bug', bar?.height ? `${Math.round(window.innerHeight - bar.top)}px` : '58px');
     // Card size: what the window leaves next to the list, and under the quick-start card when it's up.

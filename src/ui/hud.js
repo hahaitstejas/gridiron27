@@ -1058,7 +1058,7 @@ export class Hud {
 
     // Name tags under the player you control and, if it's someone else, the ball carrier.
     const [tagMe, tagOther] = this.root.querySelectorAll('.tag');
-    const showTags = sim && !this.artOn && this.prefs?.nameTags !== false && session.humanTeam !== null && !playcallOpen && session.state !== 'playcall';
+    const showTags = sim && sim.state !== 'dead' && !this.artOn && this.prefs?.nameTags !== false && session.humanTeam !== null && !playcallOpen && session.state !== 'playcall';
     const me = showTags ? sim.players[sim.controlledId] : null;
     const carrier = showTags && sim.state !== 'presnap' ? sim.carrier() : null;
     this.placeTag(tagMe, me && me.team === session.humanTeam ? me : null, renderer, session);
@@ -1185,8 +1185,9 @@ export class Hud {
     if (el.dataset.key !== key) {
       el.dataset.key = key;
       const rows = [['dance', '▲', 'Dance'], ['flex', '◀', 'Flex'], ['spike', '▶', 'Spike'], ['team', '▼', 'Team celebration']];
-      el.innerHTML = `<div class="cl-head"><span>CELEBRATE</span><b class="btn RS">RS</b></div>
-        ${rows.map(([k, a, n]) => `<div class="cl-row${picked === k ? ' on' : picked ? ' off' : ''}"><i>${a}</i><span>${n}</span></div>`).join('')}
+      const keys = mouseMode() ? { '▲': 'R', '◀': 'Q', '▶': 'E', '▼': 'F' } : null; // the right stick's keys (padText)
+      el.innerHTML = `<div class="cl-head"><span>CELEBRATE</span>${keys ? '' : '<b class="btn RS">RS</b>'}</div>
+        ${rows.map(([k, a, n]) => `<div class="cl-row${picked === k ? ' on' : picked ? ' off' : ''}"><i>${keys?.[a] || a}</i><span>${n}</span></div>`).join('')}
         <div class="cl-time"><i></i></div>`;
     }
     el.querySelector('.cl-time i').style.width = `${Math.max(0, left) * 100}%`;

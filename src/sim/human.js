@@ -17,7 +17,7 @@ const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = 
  */
 export function applyHuman(sim, inp, dt = 1 / 60) {
   let p = sim.players[sim.controlledId];
-  if (!p) return;
+  if (!p || p.task?.sneak) return; // a sneak is the push: no steering, no moves
   const cam = sim.camDir;
   // Stick to world: up = away from camera (along +camDir x), right = screen right (+z * camDir).
   let sx = -inp.ly * cam, sz = inp.lx * cam;

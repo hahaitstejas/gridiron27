@@ -739,6 +739,7 @@ export class PlaySim {
       if (input?.perTeam) { for (const t of this.humanTeams) { const f = input[t]; if (f) this.withHuman(t, () => applyHuman(this, f, dt)); } }
       else if (this.humanTeam !== null && input) applyHuman(this, input, dt);
       if (this.coopTeam !== null && this.coopId >= 0 && input?.coop) this.withCoop(() => applyHuman(this, input.coop, dt));
+      this.driveSneak(dt);
       updateMoves(this, dt);
       updateBlocking(this, dt);
       const goingDown = this.ballLiveRun && b.state === 'held' ? this.carrier() : null; // OA1: see below
@@ -1019,8 +1020,8 @@ export class PlaySim {
       this.setRunner(qb, 'keep');
       qb.task.aim = aim; qb.task.aimUntil = this.t + (sneak ? 0.8 : 1.3);
       if (sneak) {
-        qb.task.sneak = true;
-        // Square behind the center, low, and drive: how far depends on the pile (no scripted lunge).
+        qb.task.sneak = true; this.sneaker = qb; qb.task.t0 = this.t;
+        // Square behind the center, low, into the pile. How far the push gets him is set by the timing (driveSneak).
         qb.facing = this.dir > 0 ? 0 : Math.PI;
       }
       if (option) {
@@ -1028,6 +1029,26 @@ export class PlaySim {
         const rb = this.bySlot(this.offIdx, run.carrier);
         if (rb && rb.state === 'active') rb.task = { type: 'pitch_trail' };
       }
+    }
+  }
+
+  /** A sneak is a dive into bodies: straight ahead as far as the push carries him, then everyone around goes down on top. */
+  driveSneak(dt) {
+    const s = this.sneaker, b = this.ball;
+    if (!this.offPlay.push || !s || b.carrier !== s.id || b.state !== 'held' || s.state !== 'active' || !s.task?.sneak) return;
+    s.task.gain ??= -0.9 + 2.8 * (this.push?.quality ?? 0.5) + this.rng.range(-0.5, 0.8);
+    s.desired.x = this.dir * 3.5; s.desired.z = 0;
+    s.x += this.dir * 1.6 * (this.push?.quality ?? 0.5) * dt; // the men behind him carry the pile
+    if (this.toLocal(s.x, s.z).down < s.task.gain && this.t - s.task.t0 < 1.0) return;
+    const pile = this.players.filter((q) => q !== s && q.state === 'active' && Math.hypot(q.x - s.x, q.z - s.z) < 2)
+      .sort((a, c) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(c.x - s.x, c.z - s.z));
+    s.vx *= 0.3; s.vz *= 0.3; // stopped in the pile, so he does not slide on out of it
+    this.tackleCarrier(s, pile.find((q) => q.team !== s.team) ?? null, 0.6);
+    for (const q of pile.slice(0, 5)) {
+      const a = Math.atan2(s.z - q.z, s.x - q.x) - q.facing;
+      if (q.engagement) this.breakEngagement(q.engagement);
+      q.state = 'tackled'; q.anim = 'falling'; q.animT = 0; q.fallT = this.rng.range(0.3, 0.55);
+      q.fallDir = { fwd: Math.cos(a), side: Math.sin(a) }; q.vx = (s.x - q.x) * 0.8; q.vz = (s.z - q.z) * 0.8;
     }
   }
 

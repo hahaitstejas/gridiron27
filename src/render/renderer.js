@@ -43,7 +43,7 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 
 const TIME_LOOKS = {
   day: { hemi: [0xdfeaff, 0x3a4a2a, 0.5], key: [0xfff2dc, 3.9], rim: [0xffffff, 1.2], fog: [0xa9c4e0, 220, 640], sky: [[0.18, 0.38, 0.78], [0.42, 0.62, 0.9], [0.78, 0.84, 0.9]], lamps: 0x9a9a9a, exposure: 0.95, grey: 1, pool: 0.15, shadow: [1.0, 3.5, 0.8] },
-  dusk: { hemi: [0xffdcc8, 0x343a28, 0.66], key: [0xffc896, 3.2], rim: [0x8899ff, 1.2], fog: [0x4a3a50, 170, 460], sky: [[0.08, 0.1, 0.28], [0.45, 0.28, 0.4], [0.98, 0.55, 0.3]], lamps: 0xfff6dd, exposure: 1.16, grey: 0.5, dim: 0.95, pool: 0.6, shadow: [0.62, 2.0, 0.9] },
+  dusk: { hemi: [0xffdcc8, 0x6a7650, 1.2], key: [0xffd2a8, 4.3], rim: [0x8899ff, 1.2], fog: [0x4a3a50, 170, 460], sky: [[0.08, 0.1, 0.28], [0.45, 0.28, 0.4], [0.98, 0.55, 0.3]], lamps: 0xfff6dd, exposure: 1.36, grey: 0.5, dim: 0.95, pool: 0.35, shadow: [0.62, 2.0, 0.9] },
   // Night: a near-black sky with haze over the bowl (the far stands fall back into it), little ambient fill, the floodlit field carries the picture
   // (the crowd and stands dim: `dim`).
   night: { hemi: [0xb8c8ff, 0x18220f, 0.3], key: [0xf6f8ff, 3.3], rim: [0xaabbff, 1.5], fog: [0x141a2a, 90, 330], sky: [[0.004, 0.008, 0.022], [0.02, 0.03, 0.07], [0.12, 0.11, 0.16]], lamps: 0xfffaf0, exposure: 1.08, grey: 0.15, dim: 0.4, pool: 1, shadow: [0.95, 4.0, 0.75] },
@@ -317,7 +317,7 @@ export class GameRenderer {
     this.stadium.setDim?.(look.dim ?? 1);
     this.stadium.setPool?.(look.pool ?? 0.5);
     const wetNight = wet ? (c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0) : 0;
-    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, shade: c.time === 'night' ? 0 : c.type === 'clear' ? (c.time === 'dusk' ? 1 : 0.8) : 0.15, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
+    this.stadium.setAtmos?.({ mist: wetNight, glare: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, lit: c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0, rain: c.type === 'rain' ? wetNight : 0, shade: c.time === 'night' ? 0 : c.type === 'clear' ? (c.time === 'dusk' ? 0.55 : 0.8) : 0.15, clouds: c.time === 'night' ? 0 : c.type === 'rain' ? 0.35 : c.type === 'snow' ? 0.2 : c.time === 'dusk' ? 0.6 : 1 }); // O2 / O3 / O6 / O16
     this.players.setNight?.(c.time === 'night' ? 1 : c.time === 'dusk' ? 0.5 : 0); // AQ9
     this.stadium.setCold?.(c.type === 'snow'); // sideline heaters steaming in the cold
     this.stadium.clearSnowWear?.(); this._wear?.clear();

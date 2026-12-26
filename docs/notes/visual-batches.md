@@ -64,7 +64,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 
 ### Batch 18 (Dec 12 2026): weather on the field, crowd, cameras
 - Puddles (O14, stadium.js): in rain a noise mask (`PD_PX` 4 per yd, `PUD_LO` / `PUD_HI`, more between the hashes and by the sidelines)
-  makes dark, flat, glossy patches with a faint sky reflection (`setPuddles(k, sky)` from `setConditions`); `puddleAt(x, z)` feeds
+  darkens the whole turf a little and adds a thin sheen with soft wetter spots (Dec 26: hard blobs looked painted on) (`setPuddles(k, sky)` from `setConditions`); `puddleAt(x, z)` feeds
   footstep splashes in spray.js (`splash` kind, runners over 3.2 yd/s, capped). Snow (O15): yard lines, hashes and borders are brushed
   to ~9% snow in the snow mask (`brushLines` in `clearWear`). Blowouts (O9): Q4, margin 21+, under 8:00 → `stadium.setBlowout(k)`
   thins up to 80% of the upper deck (crowd attr `aUp`, `uThin`). Signs (O8): 303 fans hold original signs from one atlas repainted in

@@ -414,3 +414,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25 (night): Simulation / Arcade game style, timeout water break, scorer mobbed on the sideline, more bench shots, chain check hides the answer; quick match 5 min. vitest, browser film of the timeout and sideline scene; gates on main.
 - Dec 25: Quick Match on the real server: internet cuts recover, rematch after a cut fixed. Website phone note now says best on a computer, phone play still in testing.
 - Dec 25: tab icon (site and game) is 27 in the logo's lettering (Graduate) on its navy.
+- Dec 26: phone controls are stick, SPRINT and pause only (owner's ask): tap to throw like the mouse, tap to snap, tap a man to switch / the runner to tackle. Fake-phone browser run. Not tried on a real phone.

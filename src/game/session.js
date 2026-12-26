@@ -1,4 +1,5 @@
 import { meterPress, updateMeter } from '../sim/kicking.js';
+import { manAt } from '../sim/human.js';
 import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
@@ -1070,7 +1071,7 @@ export class GameSession {
           : o && scrim && f.pressed.Y ? 'hot'
             : o && scrim && f.pressed.LT && !bothTriggers(f) ? 'protect'
               : !o && f.pressed.Y ? 'menu'
-                : !o && scrim && f.pressed.A ? 'dhot'
+                : !o && scrim && f.pressed.A && !f.aim ? 'dhot'
                   : !o && f.pressed.LT && !bothTriggers(f) ? 'global'
                     : !o && scrim && f.pressed.RB ? 'keys'
                       : f.pressed.LB ? 'custom'
@@ -1116,6 +1117,8 @@ export class GameSession {
         if (m.phase === 'done') { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       } else if (offIn?.pressed.A && this.presnapT >= lineup && this.calls(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (defIn?.pressed.B && !sim.kickLook && this.lock === null) sim.withHuman(def, () => cyclePresnapDefender(sim));
+      const tapped = defIn?.pressed.A && defIn.aim && !sim.kickLook && this.lock === null && manAt(sim, sim.defIdx, defIn.aim); // touch
+      if (tapped) sim.withHuman(def, () => { sim.controlledId = tapped.id; });
       const humanOff = this.calls(off); // career: a non-QB doesn't snap the ball, the CPU keeps the tempo
       if (this.cpuMotionAt && this.presnapT >= this.cpuMotionAt && !sim.kickLook) {
         this.cpuMotionAt = 0;

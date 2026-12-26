@@ -36,6 +36,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   const onOffense = p.team === sim.possTeam;
 
   if (!onOffense) {
+    // Touch (main.js sends the tapped spot with A): a teammate = become him; the runner = dive at him; anywhere else = nothing.
+    if (inp.aim && inp.pressed.A && sim.state === 'live') {
+      const mate = sim.lockId < 0 ? manAt(sim, p.team, inp.aim) : null, c = sim.carrier();
+      let A = true, X = inp.pressed.X;
+      if (mate && mate !== p && mate.state !== 'down') { sim.controlledId = mate.id; p = mate; sim.emit('switch', { player: p.id }); A = false; }
+      else if (sim.ball.state !== 'air' && !p.engagement && c && c.team !== p.team && !(c.task?.type === 'qb_pass' && !sim.passThrown)) {
+        A = false; // a runner: only a tap on him does something
+        if (Math.hypot(c.x - inp.aim.x, c.z - inp.aim.z) < 1.5) { if (Math.hypot(c.x - p.x, c.z - p.z) < 3) X = true; else A = true; } // far off: break down instead of diving at air
+      }
+      inp = { ...inp, pressed: { ...inp.pressed, A, X } };
+    }
     if (inp.pressed.B && sim.lockId < 0) {
       // Switch to the defender nearest the ball (or the next nearest if that's me).
       // CH6: aim at where the play is going (a pass's landing spot, a runner 0.4 s ahead), and a blocked man counts as farther.
@@ -178,6 +189,11 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     return;
   }
   handleDefense(sim, p, inp);
+}
+
+/** The man of `team` standing at a tapped spot, or null. */
+export function manAt(sim, team, spot) {
+  return sim.players.find((q) => q.team === team && Math.hypot(q.x - spot.x, q.z - spot.z) < 0.5) || null;
 }
 
 const SWITCH_CARRY = 0.35; // s a man just switched to keeps doing his job before an idle stick stops him

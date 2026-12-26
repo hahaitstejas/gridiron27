@@ -341,8 +341,8 @@ export class Hud {
   quickstart(on) {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
-    if (on && TOUCH) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Stick, bottom left'], ['Sprint', 'SPRINT, or push past the stick'], ['Pick play / snap', 'Tap a play, then A'], ['Throw', 'Tap where he will be, or his letter'], ['Hard throw', 'Hold the touch'],
-      ['Juke / truck', 'Swipe the field'], ['Pause', 'II']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+    if (on && TOUCH) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Stick, bottom left'], ['Sprint', 'SPRINT, or push past the stick'], ['Pick play', 'Tap a play'], ['Snap / kick', 'Tap the field'], ['Throw', 'Tap where he will be, hold = hard'],
+      ['Juke / truck', 'Swipe the field'], ['Defense', 'Tap a man to switch, the runner to tackle'], ['Pause', 'II']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>This card hides after a few plays</small>`;
     else if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
@@ -1045,7 +1045,7 @@ export class Hud {
     const iconSet = two ? sim._allIcons : sim?.icons;
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).
     const airTo = sim && !two && sim.humanTeam === sim.offIdx && sim.ball.state === 'air' && sim.ball.kind !== 'pitch' ? sim.ball.intended : -1;
-    const mouse = mouseMode();
+    const mouse = mouseMode() || document.body.classList.contains('touch-on');
     for (const [btn, elx] of Object.entries(this.icons)) {
       // Keyboard + mouse: only while a pre-snap menu asks for a receiver's button (hot route, motion); the throw goes by the spot under the mouse.
       const id = mouse && !two && !(session.audible && sim?.state === 'presnap') ? undefined : iconSet?.[btn], air = airTo >= 0 && id === airTo && !this._cm; // the catch bar takes its place

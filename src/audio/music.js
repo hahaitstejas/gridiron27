@@ -8,6 +8,8 @@ const RAP_TRACKS = 8;
 const CUES = { touchdown: [1, 7], score: [8], stop: [4], third: [5, 6], between: [2, 3], intro: [1] };
 
 let vols = { menu: 0.56, band: 0.56 };
+// No recorded music on phones at all (the owner, Dec 26): nothing is played, so no mp3 is ever fetched.
+const NONE = () => typeof Audio === 'undefined' || !!globalThis.g27Phone;
 let rap = null, band = null;
 let track = -1, retry = 0, wasLive = false, fading = false, queued = null;
 
@@ -27,7 +29,7 @@ function nextRap() {
 
 /** A band moment (a key of CUES). A tune already playing is left to finish unless `cut`. False = the band is off. */
 export function bandCue(kind, cut = true) {
-  if (!vols.band || typeof Audio === 'undefined') return false;
+  if (!vols.band || NONE()) return false;
   if (wasLive) { queued = kind; return true; } // a pick or a score: the band waits for the whistle
   band ??= new Audio();
   if (!cut && !band.paused && !band.ended) return true;
@@ -40,7 +42,7 @@ export function bandCue(kind, cut = true) {
 
 /** Every frame. `menus`: out of a game. `live`: the ball is in play. `paused`: the game is paused. */
 export function updateMusic(dt, { menus, live, paused }) {
-  if (typeof Audio === 'undefined') return;
+  if (NONE()) return;
   retry = Math.max(0, retry - dt);
   const wantRap = menus && vols.menu > 0 && !document.hidden;
   if (wantRap) {

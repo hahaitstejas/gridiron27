@@ -2575,6 +2575,7 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 
 /* Touch controls (input/touch.js). Sizes are layout px: a phone lays out 1400 wide, so 96 px is about 58 on the glass. */
 body.touch { touch-action: manipulation; -webkit-touch-callout: none; }
+body.touch #screen { cursor: pointer; } /* iOS only sends clicks up to the window from things that look clickable */
 body.touch #game, #touch { touch-action: none; }
 body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .pb-opt, body.touch .ib-opt { pointer-events: auto; }
 #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; }

@@ -1103,8 +1103,7 @@ export class Screens {
       option('Master volume', VOL_STEPS, 'volume', volLabel),
       option('Crowd volume', VOL_STEPS, 'crowdVolume', volLabel),
       option('Effects volume', VOL_STEPS, 'sfxVolume', volLabel),
-      option('Menu music', VOL_STEPS, 'menuMusic', volLabel),
-      option('Band music', VOL_STEPS, 'bandMusic', volLabel),
+      ...(globalThis.g27Phone ? [] : [option('Menu music', VOL_STEPS, 'menuMusic', volLabel), option('Band music', VOL_STEPS, 'bandMusic', volLabel)]),
       option('Career camera', ['player', 'broadcast'], 'careerCam', (v) => (v === 'player' ? 'Behind your player' : 'Broadcast')),
       option('Franchise signings: jersey #', [false, true], 'autoNumbers', (v) => (v ? 'Automatic' : 'You pick')),
     ];

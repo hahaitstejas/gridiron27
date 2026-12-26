@@ -525,7 +525,7 @@ function startGame(p, opts = {}) {
   // Pregame intro (not in practice, fast CPU games or when turned off in Settings).
   if (prefs.intro !== false && session.settings.style !== 'arcade' && !opts.practice && speed <= 1 && !opts.noIntro) {
     app = 'intro';
-    intro = { t: 0, sim: introLineup(session) };
+    intro = { t: 0 };
     hud.hideAll(); hud.quickstart(false); // Q7: on small screens the card covered the intro's lower third; back at endIntro
     const lg = championship ? `${LEAGUE.championship}` : opts.franchise && league.franchise ? `${LEAGUE.name} · ${league.franchise.year} season` : LEAGUE.name;
     hud.intro({ title: hud.pkg && hud.pkg.id !== 'title' ? `${hud.pkg.label} · ${lg.toUpperCase()}` : lg.toUpperCase(), home, away, recs: session.records, sub: conditionsText(conditions) });
@@ -549,10 +549,9 @@ function tossResult(s, tossMsg) {
   return { winner, what, text };
 }
 function startToss() {
-  const sim = introLineup(session);
-  if (!sim) { tossInfo = null; return; }
+  if (!session.lineup()) { tossInfo = null; return; }
   app = 'toss';
-  toss = { t: 0, sim, caption: false, ot: /OVERTIME/.test(tossInfo.title || '') };
+  toss = { t: 0, caption: false, ot: /OVERTIME/.test(tossInfo.title || '') };
   hud.hideAll(); hud.quickstart(false);
   hud.intro({ title: tossInfo.title || 'COIN TOSS', home: tossInfo.home, away: tossInfo.away, recs: tossInfo.recs, sub: tossInfo.sub });
   for (const e of document.querySelectorAll('.in-shield')) e.remove(); // the package badge stood over the referee
@@ -581,20 +580,6 @@ function updateIntro(f, dt) {
   intro.t += dt;
   if (intro.t >= INTRO_T || f.pressed.A || f.pressed.B || f.pressed.Menu || f.pressed.X) endIntro();
 }
-/**
- * The teams for the intro's run-out: the opening kickoff lined up (a display-only PlaySim; the real one is built when
- * the play is called, so nothing about the game changes).
- */
-function introLineup(s) {
-  try {
-    const m = s.match;
-    const off = s.choice?.off || getOffPlay('st_kickoff');
-    const def = getDefPlay('st_kick_return');
-    const cfg = m.playConfig({ offPlay: off, defPlay: def });
-    return new PlaySim({ ...cfg, rng: new RNG(5), teams: s.teams, humanTeam: null, humanTeams: [], camDir: m.dirOf(m.possession) });
-  } catch { return null; }
-}
-
 function endIntro() {
   intro = null;
   renderer.presentation.introT = null; renderer.lampsOn(99); // skipped early: lights full on
@@ -2086,7 +2071,8 @@ function frameBody(now) {
   animTime += animRate || rt === null ? dt * animRate : Math.abs(moved);
   renderer.players.countDowns = app === 'game' && !!session && !session.practice && !session.watching; // dirt progression: falls this game
   const sim = session?.sim || null;
-  if (app !== 'replay' && sim !== lastSim) {
+  const shown = session ? session.lineup() : null; // the play, or the lineup waiting for the first call
+  if (app !== 'replay' && shown !== lastSim) {
     // Uniforms get dirty over the game: mud in rain / snow, grass stains otherwise (repainted once per play).
     const m = session.match, wt = session.settings.weather?.type;
     const prog = Math.min(1, ((Math.min(m.quarter, 4) - 1) + (1 - m.clock / Math.max(1, m.quarterLength || 300))) / 4);
@@ -2097,20 +2083,18 @@ function frameBody(now) {
     // Sweat: skin gets glossier as the game wears on (and right away in the rain).
     renderer.players.setWet(wt === 'rain' ? 0.55 + 0.45 * prog : 0); // soaked uniforms in the rain
     renderer.players.setSweat(session.practice ? 0.2 : Math.min(1, prog * 0.9 + (wt === 'rain' ? 0.5 : 0)));
-    if (sim) renderer.players.setColors(sim, session.teams);
-    lastSim = sim;
+    if (shown) renderer.players.setColors(shown, session.teams);
+    lastSim = shown;
   }
   const alpha = Math.min(1, acc / STEP);
   if (app === 'intro' && intro && session) {
     const m = session.match;
-    const isim = sim || intro.sim;
-    if (isim && isim !== lastSim) { renderer.players.setColors(isim, session.teams); lastSim = isim; }
-    if (isim) renderer.drawSim(isim, alpha, animTime, session); else renderer.hidePlayers();
+    if (shown) renderer.drawSim(shown, alpha, animTime, session); else renderer.hidePlayers();
     renderer.lines.set(null, null);
     renderer.setAim(null);
     renderer.presentation.introT = intro.t; renderer.lampsOn(intro.t);
     const coach = renderer.presentation.bench?.find((b) => b.coach && b.team === 0) || null;
-    const sh = introShot(intro.t, isim ? isim.losX : m.xOf(m.possession, 35), m.dirOf(m.possession), coach);
+    const sh = introShot(intro.t, shown ? shown.losX : m.xOf(m.possession, 35), m.dirOf(m.possession), coach);
     const shot = shotAt(intro.t);
     if (shot !== intro.shot) {
       intro.shot = shot;
@@ -2126,8 +2110,7 @@ function frameBody(now) {
       if (lk !== intro.lu) { intro.lu = lk; if (lk < 0) hud.lineupCard(null); else { const t = session.teams[lk], L = lineupOf(t); hud.lineupCard(t, L.off, L.def); } } }
     renderer.renderShot(dt, sh.pos, sh.look, 0.6);
   } else if (app === 'toss' && toss && session) {
-    const isim = sim || toss.sim;
-    if (isim && isim !== lastSim) { renderer.players.setColors(isim, session.teams); lastSim = isim; }
+    const isim = shown;
     renderer.presentation.tossT = toss.t;
     renderer.drawSim(isim, alpha, animTime, session);
     renderer.lines.set(null, null);
@@ -2164,7 +2147,7 @@ function frameBody(now) {
     replay.clip?.frame(); // right after the draw: the WebGL picture is only there until the browser shows it
   } else if (session && app !== 'menu' && !(app === 'over' && finalCut)) { // the final cut draws in the branch below
     const m = session.match;
-    if (sim) renderer.drawSim(sim, alpha, animTime, session); else renderer.hidePlayers();
+    if (shown) renderer.drawSim(shown, alpha, animTime, session); else renderer.hidePlayers();
     const scrim = m.phase === 'scrimmage';
     const losX = sim ? sim.losX : m.xOf(m.possession, m.yardLine);
     if (m.measuring) renderer.lines.set(null, null); else renderer.lines.set(scrim ? m.xOf(m.possession, m.yardLine) : null, scrim && m.firstYL < 100 ? m.xOf(m.possession, m.firstYL) : null, scrim ? m.down : null);

@@ -453,3 +453,5 @@ Special teams (Dec 25, owner): the starting back never plays a kick or return un
 - `game/skip.js`: the CPU takes both teams (`session.fast`, `setHumans([])`) until the point picked, then `endSkip` gives them back. Pause → Fast Forward, between plays only. Not online, practice, drills or scenarios (scored).
 - Moments (franchise "Play Moments", or Fast Forward → "Play moments only"): `momentAt` = Q4 under 5:00 within 8, last 2:00 of the first half within 16, or the ball inside a 20. The drive is played out, then it forwards again. Career games have none (they already skip).
 - Called "Fast Forward" on purpose: the other-game name stays out of the repo.
+
+- Before the first play is called there is no `session.sim`. Draw `session.lineup()` (a display-only lineup with its own rng), or the field is empty at the start of Daily, Practice and scenarios (Dec 26).

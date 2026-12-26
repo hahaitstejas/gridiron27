@@ -471,3 +471,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 09:00 CT: phone. NO HUDDLE / SPIKE / TIMEOUT from the whistle; stick and buttons hidden during celebrations and cut scenes.
 - Dec 26 09:05 CT: phone testers, leftovers. FG card off the stick, SCORING DRIVE card hidden over play calls, the snap hint names your team, no tour over a game in progress, landing page line about phones updated.
 - Dec 26 09:15 CT: phones skip the shader warm-up (67 shader programs down to 43; textures and geometry about the same as before Dec 26).
+- Dec 26 09:20 CT: the field was empty at the first play call of Daily, Practice and scenarios (no play yet, so nobody drawn). Players now line up there.

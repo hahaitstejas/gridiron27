@@ -843,8 +843,7 @@ export class Presentation {
       } else { r.there = true; d.vx = d.vz = 0; }
     }
     const at = clip?.face ? this.stage(c, ...clip.face) : c.at;
-    const skew = r.anim === 'cel_pin' ? r.left * 0.9 + (r.fwd - 6.4) * 0.5 : 0; // pins scatter; all one way they lay in rows like logs
-    d.facing = turn(d.facing, SAME_WAY.test(r.anim) ? c.face : Math.atan2(at.z - d.z, at.x - d.x) + skew, dt * 8);
+    d.facing = turn(d.facing, SAME_WAY.test(r.anim) ? c.face : Math.atan2(at.z - d.z, at.x - d.x), dt * 8);
     const a = k < 0 && !(clip?.start && c.act != null) ? 'idle' : r.anim;
     if (d.anim !== a) { d.anim = a; d.animT = 0; }
     if (a !== 'idle' && clip) d.animT = k;

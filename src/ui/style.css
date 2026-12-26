@@ -2607,6 +2607,7 @@ body.touch #drillbar button { pointer-events: auto; }
 #touch.calls > :not(.t-Menu) { display: none; }
 #turn { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; text-align: center; background: #05070d; color: #fff; font: 800 72px var(--fd); }
 @media (orientation: portrait) { #turn { display: flex; } }
+#turn small { font-size: 0.55em; opacity: 0.75; }
 /* Left handed: stick and buttons swap sides (pause stays put). */
 body.lefty .t-stick { left: auto; right: 50px; }
 body.lefty .t-RT { right: auto; left: 60px; }
@@ -2631,3 +2632,16 @@ body.touch #hint { zoom: 1.4; }
 body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
 body.touch .pc2-row { min-height: 54px; font-size: 20px; }
 body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }
+#touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }
+#touch.pass:not(.carry) > .t-kind { display: flex; }
+body.lefty #touch > .t-kind { right: auto; left: 60px; }
+body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */
+/* The picture runs to the glass's edges (viewport-fit=cover); only controls, scores and text stay clear of the notch and home bar. */
+body.touch :is(#hud, #touch) { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); }
+body.touch .screen { padding-left: max(env(safe-area-inset-left, 0px), 0px); padding-right: env(safe-area-inset-right, 0px); }
+body.touch .mm2-rail { left: env(safe-area-inset-left, 0px); }
+body.touch .mm2-body { margin-left: env(safe-area-inset-left, 0px); top: 28%; } /* clear of the bottom bar */
+body.touch .mm2-bar { height: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body.touch #back-btn { right: calc(14px + env(safe-area-inset-right, 0px)); }
+body.touch #playcall b.btn { display: none; } /* LB / RB / X / A / Y: by finger you tap the tab or the card itself */
+body.touch #playcall { background: linear-gradient(180deg, rgba(4,7,14,0) 0, rgba(4,7,14,0.4) 44px, rgba(4,7,14,0.55) 100%); } /* the field stays visible */

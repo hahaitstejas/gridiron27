@@ -962,7 +962,7 @@ export class Screens {
       ]],
     ];
     if (TOUCH) TABS.unshift(['Phone', [
-      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw (hold = hard)', 'Tap where he will be'],
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Hold, drag to aim, let go'], ['Hard throw', 'BULLET button first'],
       ['With the ball', 'Stiff arm, spin, hurdle, truck, dive or slide buttons'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
     ]]);
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
@@ -1096,7 +1096,7 @@ export class Screens {
       return row;
     };
     const rows = [
-      option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller')),
+      ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),

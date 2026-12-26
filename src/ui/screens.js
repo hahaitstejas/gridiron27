@@ -20,7 +20,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim', coach: false, coachCam: 'sideline',
-  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, pressure: true, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, colorBlind: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false, dragThrow: false,
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, pressure: true, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, fullBook: false, colorBlind: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false, dragThrow: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -1178,6 +1178,7 @@ export class Screens {
       option('Move prompts', [true, false], 'movePrompts', (v) => (v ? 'On' : 'Off')),
       option('Color blind mode', [false, true], 'colorBlind', (v) => (v ? 'On: no red / green cues' : 'Off')),
       option('Easy play menu', [true, false], 'simplePlays', (v) => (v ? 'On: three plain choices first' : 'Off')),
+      option('Playbook in games', [false, true], 'fullBook', (v) => (v ? 'Every play' : 'Short: the best mix')),
       option('Pregame intro', [true, false], 'intro', (v) => (v ? 'On' : 'Off')),
       group('Sound'),
       option('Master volume', VOL_STEPS, 'volume', volLabel),

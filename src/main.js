@@ -176,6 +176,7 @@ let huddleSkip = null; // the play whose huddle the player skipped with A
 playcall.hud = hud; playcall2.hud = hud; // for the NO HUDDLE scorebug note
 hud.prefs = prefs;
 playcall.easy = () => prefs.simplePlays;
+playcall.fullBook = playcall2.fullBook = () => prefs.fullBook;
 // Face-photo fitting blocks the main thread for a moment: never during a live snap (it waits for the dead ball).
 setFitGate(() => !(app === 'game' && session?.sim && session.sim.state === 'live') && app !== 'replay');
 

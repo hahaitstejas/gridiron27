@@ -106,6 +106,36 @@ export function bookTabs(side, keep = null) {
   }]));
 }
 
+// The short book a game shows (owner, Dec 26: hundreds of plays a row was too much). The whole book stays in the Playbook tab.
+const PER_ROW = 12, PER_FAMILY = 4;
+
+/** Starred plays first, then up to 12 as unlike each other as the list allows (name, then formation, then concept). */
+export function shortPlays(plays, starred = new Set()) {
+  const out = [], left = [...plays], seen = new Map();
+  const keys = (p) => [`n:${p.name}`, `f:${p.formation}`, `c:${p.concept}`];
+  const score = (p) => keys(p).reduce((t, k, i) => t + (seen.get(k) || 0) * [100, 10, 1][i], 0);
+  const take = (i) => { const [p] = left.splice(i, 1); out.push(p); for (const k of keys(p)) seen.set(k, (seen.get(k) || 0) + 1); };
+  for (let i = 0; i < left.length; i++) if (starred.has(left[i].id)) take(i--);
+  while (out.length < PER_ROW && left.length) {
+    let best = 0;
+    for (let i = 1, low = score(left[0]); i < left.length && low; i++) { const s = score(left[i]); if (s < low) { low = s; best = i; } }
+    take(best);
+  }
+  return out;
+}
+
+/** A tab's rows cut short. Formations (rows with a `head` and a `title`): 4 a family, the biggest of each kind, plus any with a star. */
+export function shortRows(rows, starred = new Set()) {
+  const keep = new Set();
+  for (const fam of bucket(rows, (r) => (r.head && r.title ? r.head : null)).values()) {
+    const big = [...fam].sort((a, b) => b.plays.length - a.plays.length), kinds = new Set(), pick = [];
+    for (const r of big) { const k = r.name.split(' ')[0]; if (!kinds.has(k)) { kinds.add(k); pick.push(r); } }
+    for (const r of [...new Set([...pick, ...big])].slice(0, PER_FAMILY)) keep.add(r);
+  }
+  return rows.filter((r) => !r.title || !r.head || keep.has(r) || r.plays.some((p) => starred.has(p.id)))
+    .map((r) => ({ ...r, plays: shortPlays(r.plays, starred) }));
+}
+
 /** A short list as "All" plus its kinds (a list with one kind stays one row). */
 export function byKind(name, plays) {
   const by = bucket(plays, (p) => (p.fake ? 'Fakes' : ['kneel', 'spike'].includes(p.type) ? 'Clock' : /^st_/.test(p.id) ? 'Kicks'

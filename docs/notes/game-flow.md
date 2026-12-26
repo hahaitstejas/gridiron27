@@ -455,3 +455,6 @@ Special teams (Dec 25, owner): the starting back never plays a kick or return un
 - Called "Fast Forward" on purpose: the other-game name stays out of the repo.
 
 - Before the first play is called there is no `session.sim`. Draw `session.lineup()` (a display-only lineup with its own rng), or the field is empty at the start of Daily, Practice and scenarios (Dec 26).
+
+## Short play menu (Dec 26)
+In games the play call shows `shortRows` (ui/playgroups.js): 12 plays a row, mixed by name, formation and concept, starred first; Formation tabs show 4 formations a family. Practice, the Playbook tab and Settings → Playbook in games → Every play show the whole book. The CPU's play choice doesn't use it.

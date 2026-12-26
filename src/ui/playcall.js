@@ -2,7 +2,7 @@ import { TOUCH } from '../input/touch.js';
 import { el } from './nav.js';
 import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { offenseArt, defenseArt, specialArt, formationDots } from './playart.js';
-import { bookTabs, byKind, playerRows, keyPlayers, lineup, useOf, baseId } from './playgroups.js';
+import { bookTabs, byKind, playerRows, keyPlayers, lineup, useOf, baseId, shortRows } from './playgroups.js';
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPlay, mirrorOffPlay, playFormation } from '../data/playbook.js';
 import { suggestPlays, easyPlays, fgZone, fourthDecision } from '../ai/playcaller.js';
 import { fgMake, convRate, puntResult } from '../game/winprob.js';
@@ -116,14 +116,16 @@ export class PlayCallScreen {
     }
     const all = off ? listOffPlays() : listDefPlays(), ok = (ps) => (keep ? ps.filter(keep) : ps);
     const sugg = ok(this.suggestions());
+    // Games show a short book; practice (and Settings → Playbook in games) shows every play.
+    const cut = s.practice || this.fullBook?.() ? (rows) => rows : (rows) => shortRows(rows, new Set(starredIds(this.side)));
     const tabs = [
       kinds('Suggested', 'All', () => sugg, { empty: 'Nothing to suggest here. Try another tab.' }),
-      ...Object.entries(bookTabs(this.side, keep)).map(([name, rows]) => ({ name, rows })),
+      ...Object.entries(bookTabs(this.side, keep)).map(([name, rows]) => ({ name, rows: () => cut(rows()) })),
       kinds('Favorites', 'All', () => { const by = new Map(all.map((p) => [p.id, p])); return ok(starredIds(this.side).map((id) => by.get(id)).filter(Boolean)); },
         { empty: 'No favorites yet. Hold <b class="btn LT">LT</b> and press a play\'s button to star it.' }),
       kinds('Recent', 'All', () => ok(((off ? s.recentOff : s.recentDef)?.[this.team] || []).filter((p) => p && !special(p))), { empty: 'The plays you call this game show up here.' }),
     ];
-    if (off) tabs.splice(4, 0, { name: 'Player', rows: () => playerRows(ok(all), (id) => this.lineupOf(id)) });
+    if (off) tabs.splice(4, 0, { name: 'Player', rows: () => cut(playerRows(ok(all), (id) => this.lineupOf(id))) });
     if (all.some((p) => p.custom)) tabs.push(kinds('My Plays', 'All', () => ok(all.filter((p) => p.custom)), { empty: 'None of your plays fit this drill.' }));
     if (off && !keep) {
       const ids = specialIds(m, this.team, fourthChoice(m, this.team));

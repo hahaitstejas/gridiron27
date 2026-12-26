@@ -587,6 +587,13 @@ export class GameSession {
     if (this.settings.playerCam && me.team !== sim.offIdx) sim.camDir = -sim.dir;
   }
 
+  /** Simulation: the punt and field goal units walk out (render/presentation.js). Not with a half running out. */
+  get walkKick() {
+    const m = this.match, sim = this.sim;
+    return !!sim?.isKick && sim.offPlay.type !== 'kickoff' && this.settings.style !== 'arcade' && !this.fast && !this.hurry
+      && !(m.clock < 120 && (m.quarter === 2 || m.quarter >= 4));
+  }
+
   /** Snap (human pressed A, or the CPU's tempo ran out). Applies pre-snap clock runoff and fouls. */
   snap() {
     const m = this.match;
@@ -1100,7 +1107,7 @@ export class GameSession {
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.kickLook) this.presnapControls(team, f, dt);
       // holdSnap (main.js): a camera cut-away is still on screen (a face close-up, the huddle push-in...): nobody snaps into it.
       const hold = !!this.holdSnap && !this.fast;
-      const lineup = hold ? Infinity : this.fast || sim.kickLook ? 0 : this.lineupT; // players still running to the line: wait for them
+      const lineup = hold ? Infinity : this.fast || (sim.kickLook && !this.walkKick) ? 0 : this.lineupT; // players still running to the line: wait for them
       if (this.quickSpike && this.presnapT >= lineup && this.calls(off)) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.

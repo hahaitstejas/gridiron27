@@ -2609,6 +2609,7 @@ body.touch #drillbar button { pointer-events: auto; }
 @media (orientation: portrait) { #turn { display: flex; } }
 #turn small { font-size: 0.55em; opacity: 0.75; }
 /* Left handed: stick and buttons swap sides (pause stays put). */
+body.coach #touch > .t-stick, body.coach #touch > .t-btn:not(.t-Menu) { display: none; }
 body.lefty .t-stick { left: auto; right: 50px; }
 body.lefty .t-RT { right: auto; left: 60px; }
 body.lefty .t-X { right: auto; left: 222px; } body.lefty .t-Y { right: auto; left: 318px; } body.lefty .t-A { right: auto; left: 198px; }

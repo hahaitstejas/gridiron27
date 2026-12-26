@@ -18,6 +18,21 @@ const special = (p) => /^st_/.test(p.id);
 /** 4th down: the coach's call ('go' | 'punt' | 'fg'). Space presses A = the middle card, so the sensible play sits there. */
 export const fourthChoice = (m, team) => (m.phase === 'scrimmage' && m.down === 4 ? fourthDecision(m, team).choice : null);
 
+/** The beginner's line over the three cards: what just happened, then what has to happen now. */
+export function coachLine(m, last, team, offense) {
+  const n = m.toGoShown, goal = m.firstYL >= 100 ? 'the end zone' : 'the yellow line', yds = m.toGoText === 'Inches' ? 'just inches' : `${n} ${n === 1 ? 'yard' : 'yards'}`;
+  let was = '';
+  if (last?.interception) was = offense ? 'You caught their pass! ' : 'They caught your pass. ';
+  else if (last?.turnover) was = offense ? 'You took the ball away! ' : 'They got the ball from you. ';
+  else if (offense && last?.offTeam === team && !last.kickType) {
+    was = last.sack ? 'Your QB was tackled with the ball. Throw sooner. ' : last.incomplete ? 'Nobody caught it, so no yards. '
+      : last.yards < 0.5 ? 'Stopped for no gain. ' : `You gained ${Math.round(last.yards)}. `;
+  }
+  if (!offense) return `${was}Stop them before ${goal}: try ${m.down} of 4, ${yds} to go. Your man has the ring.`;
+  if (m.down === 4) return `${was}Last try: ${yds} to ${goal}. About ${Math.round(convRate(m.toGo, m.yardLine) * 100)}% make it.`;
+  return `${was}Try ${m.down} of 4: ${yds} to ${goal}${last ? '' : '. The blue line is where you start'}.`;
+}
+
 /** Special-team ids for this spot: no field goal (real or faked) past the kicker's range, the coach's kick in the middle. */
 export function specialIds(m, team, choice) {
   if (m.phase === 'try') return ['st_fg'];
@@ -122,8 +137,9 @@ export class PlayCallScreen {
     // 4th down and the coach would kick: the kick takes the middle card, Space.
     if (kick === 'punt') picks.splice(1, 1, [getOffPlay('st_punt'), 'Punt', 'Kick it away']);
     if (kick === 'fg') picks.splice(1, 1, [getOffPlay('st_fg'), 'Field goal', 'Kick for 3 points']);
-    const plays = picks.map((x) => x[0]);
-    return { name: 'Easy', plain: new Map(picks.map(([p, ...words]) => [p.id, words])), rows: () => [{ name: 'All', title: 'Pick one', plays }] };
+    const plays = picks.map((x) => x[0]), pick = this.side === 'offense' && !kick?.match(/punt|fg/) && m.toGo <= 3 ? 0 : 1;
+    const note = coachLine(m, s.lastPlay, this.team, this.side === 'offense');
+    return { name: 'Easy', pick: plays[pick]?.id, plain: new Map(picks.map(([p, ...words]) => [p.id, words])), rows: () => [{ name: 'All', title: 'Pick one', note, plays }] };
   }
 
   /** Who lines up where in a formation: { slot: roster player }, worked out once per call. */
@@ -205,7 +221,8 @@ export class PlayCallScreen {
     const { listW, cw, ch } = this.size;
     this.cards = this.shown.map((p, i) => this.playCard(p, i, cw, ch));
 
-    const tabs = this.tabs.map((t, i) => el(`div.pc2-tab${i === this.t ? '.on' : ''}`, { text: t.name, onclick: () => this.goTab(i) }));
+    this.root.classList.toggle('pc-easy', !!this.tab.plain);
+    const tabs = (this.tab.plain ? this.tabs.slice(0, 2) : this.tabs).map((t, i) => el(`div.pc2-tab${i === this.t ? '.on' : ''}`, { text: this.tab.plain && i ? 'All plays' : t.name, onclick: () => this.goTab(i) }));
     const pager = el('div.pc2-pager', {}, pages > 1 ? [el('i', { text: '◀', onclick: () => this.goPage(-1) }), `${this.page + 1} / ${pages}`, el('i', { text: '▶', onclick: () => this.goPage(1) })] : '');
     this.headEl = split ? null : this.header();
     const main = el('div.pc2-main', { style: { minHeight: `${ch + (split ? 52 : 126)}px` } }, this.headEl,
@@ -257,9 +274,9 @@ export class PlayCallScreen {
     const men = keyPlayers(side, this.shown, (id) => this.lineupOf(id));
     const title = row.title || (row.name === 'All' ? this.tab.name : row.name), form = f?.name.replace(' (Flip)', '');
     return el('div.pc2-head', {},
-      el('div.pc2-title', {}, el('b', { text: title }), el('span', { text: `${n} ${n === 1 ? 'PLAY' : 'PLAYS'}` })),
-      f ? el('div.pc2-form', {}, el('span', { html: formationDots(f, at, keyPlayers(side, [p], (id) => this.lineupOf(id)), !off) }), form === title ? null : el('small', { text: form })) : el('i'),
-      men.length ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
+      el('div.pc2-title', {}, el('b', { text: title }), el('span', { text: row.note || `${n} ${n === 1 ? 'PLAY' : 'PLAYS'}${this.fourthOdds()}` })),
+      row.note ? null : f ? el('div.pc2-form', {}, el('span', { html: formationDots(f, at, keyPlayers(side, [p], (id) => this.lineupOf(id)), !off) }), form === title ? null : el('small', { text: form })) : el('i'),
+      men.length && !row.note ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
   }
 
   hints() {
@@ -282,10 +299,10 @@ export class PlayCallScreen {
     const art = st && !p.fake ? specialArt(p.name, cw, ch, true) : off ? offenseArt(p, cw, ch, true) : defenseArt(p, cw, ch, true, !!this.pressure);
     const kind = !off ? (p.coverage === 'man' ? 'MAN' : 'ZONE') : p.type === 'pass' ? 'PASS' : p.type === 'run' ? 'RUN' : 'KICK';
     const use = useOf([p0], this.stats);
-    const words = this.tab.plain?.get(p0.id), m4 = this.session.match.down === 4; // on 4th the odds matter more than the words
-    const sub = (words && ((off && m4 && this.risk(p)?.split(' · ')[0]) || words[1])) || (off && this.risk(p)) || (st ? 'Special teams' : (off ? getOffFormation(p.formation) : getDefFormation(p.formation)).name);
+    const words = this.tab.plain?.get(p0.id);
+    const sub = (words && ((st && this.risk(p)) || words[1])) || (off && this.risk(p)) || (st ? 'Special teams' : (off ? getOffFormation(p.formation) : getDefFormation(p.formation)).name);
     const on = isStarred(this.side, baseId(p0));
-    const card = el('div.pc2-card', { style: { width: cw + 'px' } },
+    const card = el(`div.pc2-card${this.tab.pick === p0.id ? '.pick' : ''}`, { style: { width: cw + 'px' } },
       el('div.pc2-art', {}, art, this.pressure && !off && !st ? el('div.pc2-pressure', { text: pressureOf(p).label }) : null,),
       el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: words?.[0] || p.name }), 
         el('div.pc2-sub', {}, el(`b.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span', { text: sub }), use ? el('i', { text: `${use.n}× · ${use.avg.toFixed(1)} YDS` }) : null)),
@@ -296,7 +313,13 @@ export class PlayCallScreen {
     return card;
   }
 
-  /** What a card costs you, in numbers: the kick's distance and chance, where a punt leaves them, 4th down's odds. */
+  fourthOdds() {
+    const m = this.session.match;
+    if (this.side !== 'offense' || m.down !== 4 || m.phase !== 'scrimmage') return '';
+    return ` · 4th down: about ${Math.round(convRate(m.toGo, m.yardLine) * 100)}% make ${m.toGoText === 'Inches' ? 'the inches' : `the ${m.toGoShown} yards`}`;
+  }
+
+  /** What a kick (or a fake) costs you: its distance and chance, or where a punt leaves them. */
   risk(p) {
     const m = this.session.match, yl = m.yardLine;
     if (p.id === 'st_fg') {
@@ -305,9 +328,7 @@ export class PlayCallScreen {
     }
     if (m.phase !== 'scrimmage') return null;
     if (p.id === 'st_punt') return `They start near their ${Math.round(puntResult(yl))}`;
-    if (m.down !== 4) return null;
-    const odds = `${Math.round(convRate(m.toGo, yl) * 100)}% to get ${m.toGoText === 'Inches' ? 'the inches' : `the ${m.toGoShown}`}`;
-    return p.fake ? `Trick play, risky · ${odds}` : special(p) ? null : `${odds} · miss and they get the ball`;
+    return p.fake ? 'Trick play, risky' : null; // 4th down's odds are the same for every play: the header says them once
   }
 
   /** Star or unstar a play (the Favorites tab). */

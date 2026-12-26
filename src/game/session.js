@@ -1507,6 +1507,7 @@ export class GameSession {
       && r.offTeam === m.possession && m.phase === 'scrimmage' && !r.incomplete && sim.firstDownX !== null && Math.abs(r.spotX - sim.firstDownX) < MEASURE_YDS;
     // Until the referee signals, nothing may give the answer away (no line to gain, no new down, no FIRST DOWN).
     r.close = m.measuring = !!close;
+    this.lastPlay = r; // the play call's beginner line says what just happened
     this.emit('result', { result: r, outcome, statLines, isTry });
     // in the play's own world frame (sim.dir): after a quarter break the match's xOf already faces the other way
     if (close) this.emit('measure', { x: sim.firstDownX, spot: r.spotX, z: m.ballZ, made: m.down === 1, dir: sim.dir });

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { GameSession } from '../src/game/session.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
-import { specialIds, fourthChoice } from '../src/ui/playcall.js';
+import { specialIds, fourthChoice, coachLine } from '../src/ui/playcall.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 const at = (yl) => {
@@ -19,4 +19,19 @@ test('4th down: Space (the middle card) is the coach call, hopeless kicks are go
   expect(ids).not.toContain('st_fg');
   const close = at(80);
   expect(specialIds(close, 0, fourthChoice(close, 0))[1]).toBe('st_fg');
+});
+
+test('beginner line: what happened, then what has to happen', () => {
+  const m = at(30);
+  m.down = 2;
+  const line = coachLine(m, { offTeam: 0, incomplete: true }, 0, true);
+  expect(line).toBe('Nobody caught it, so no yards. Try 2 of 4: 10 yards to the yellow line.');
+  expect(coachLine(m, { interception: true }, 1, false)).toContain('They caught your pass.');
+});
+
+test('beginner line: what happened, then what has to happen', () => {
+  const m = at(30);
+  m.down = 2;
+  expect(coachLine(m, { offTeam: 0, incomplete: true }, 0, true)).toBe('Nobody caught it, so no yards. Try 2 of 4: 10 yards to the yellow line.');
+  expect(coachLine(m, { interception: true }, 1, false)).toContain('They caught your pass.');
 });

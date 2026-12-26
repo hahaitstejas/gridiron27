@@ -48,6 +48,9 @@ jumps in one frame, worst in the big-hit slow motion, used to throw everyone in 
 worst hips height should stay under ~1.4 yd) and look at film. tests/ragdoll.test.js, tests/bodyMesh.test.js (no triangle ties the feet:
 the belt buckle shares the cleats' region and was once bound to the toes).
 
+### Tackle kinds (Dec 26)
+lift, hipdrag, collar and gang add their own tackler move on top of their family pose (players.js, end of the `tackle` case). It only shows until the physics doll takes over, so judge it in the first half second (contact-film with the kind forced).
+
 ### Lying still (Dec 23, ragdoll.js `drive`)
 `REST` 0.35-0.85 s into a fall the pull of the animated pose fades out; from then on the bends he landed in (`restOf`, clamped to `LOOSE`) are his
 pose, damping rises to `LIMP` and the engine lets him sleep. Before this, muscles fought the turf for the set lying pose and men twitched.

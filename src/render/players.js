@@ -3413,6 +3413,24 @@ function computePose(p, time, sim) {
         pose.headYaw = (pose.headYaw || 0) + ((p.id || 0) % 2 ? 0.42 : -0.42) * drive; // EB3: head across the body to one side, never helmet to helmet
         pose.twist += ((p.id || 0) % 2 ? -0.18 : 0.18) * drive; // the far shoulder leads into him
       }
+      // The kinds that share a family still read as their own move.
+      if (p.tstyle === 'lift') { // gets under him and drives up through the hips: stays upright while the runner is off his feet, then goes down with him
+        const up = ss(tt / 0.14) * (1 - ss((tt - 0.4) / 0.35));
+        pose.rootPitch += (0.05 - pose.rootPitch) * up; pose.rootY += 0.1 * up - 0.1 * (1 - ss(tt / 0.14)); pose.lean += (0.25 - pose.lean) * up; pose.twist *= 1 - up;
+        for (const a of pose.arms) { a.pitch += (0.95 - a.pitch) * up; a.elbow += (1.5 - a.elbow) * up; a.out += (-0.3 - a.out) * up; }
+        for (const l of pose.legs) { l.hip += (0.1 - l.hip) * up; l.knee += (0.2 - l.knee) * up; }
+      } else if (p.tstyle === 'hipdrag') { // hands on the hips, not the pads: low, hanging off him as he swings him round
+        const h = ss(tt / 0.2);
+        for (const a of pose.arms) { a.pitch -= 0.7 * h; a.elbow -= 0.45 * h; }
+        pose.rootY -= 0.14 * h; pose.rootRoll += 0.3 * h * (f.side >= 0 ? -1 : 1); pose.legs[0].knee += 0.35 * h;
+      } else if (p.tstyle === 'collar') { // one hand high in the back of the collar, the other round him
+        const a = pose.arms[(p.id || 0) % 2], h = ss(tt / 0.15) * (1 - ss((tt - 0.5) / 0.3));
+        a.pitch += 0.55 * h; a.elbow -= 0.7 * h; a.out += 0.1 * h; pose.rootPitch -= 0.15 * h;
+      } else if (p.tstyle === 'gang') { // the second man comes in over the top, arms over both of them
+        const h = 1 - ss((tt - 0.45) / 0.4);
+        pose.rootY += 0.1 * h; pose.lean += 0.15 * h;
+        for (const a of pose.arms) { a.pitch += 0.45 * h; a.out += 0.3 * h; a.elbow -= 0.3 * h; }
+      }
       // Lying out on the pile his legs trail behind him: face down, a bent knee stood his shins up in the air.
       const prone = Math.max(0, Math.min(1, (pose.rootPitch - 0.85) / 0.45));
       for (const l of pose.legs) if (l.knee > 0.5) l.knee += (0.5 - l.knee) * prone;

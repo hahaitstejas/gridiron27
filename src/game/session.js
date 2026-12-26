@@ -1050,7 +1050,7 @@ export class GameSession {
         this.defClock = null;
         this.emit('defAuto', { team: this.defTeam });
       }
-      if (this.choice.off && this.choice.def && this.oppPhase !== 1) this.startPresnap();
+      if (this.choice.off && this.choice.def && this.oppPhase !== 1 && !this.holdHuddle) this.startPresnap(); // holdHuddle (main.js): men still jogging in
       return;
     }
 

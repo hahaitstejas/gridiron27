@@ -425,7 +425,7 @@ function startGame(p, opts = {}) {
   if (opts.online) cfg.side = '2p';
   const home = opts.online ? opts.online.teams[0] : opts.daily ? opts.daily.teams[0] : teams[cfg.home];
   // The same team on both sides (UPDATE 5.7): the away side plays a copy of it (its own player ids, so injuries, stats and
-  // depth edits stay with one side), in the other uniform (Team Select's fixClash).
+  // depth edits stay with one side), in whatever uniform was picked for that side.
   const away = opts.online ? opts.online.teams[1] : opts.daily ? opts.daily.teams[1] : cfg.home === cfg.away ? mirrorTeam(teams[cfg.away]) : teams[cfg.away];
   // Local 2-player needs a second controller: ask player 2 to press A first.
   if ((cfg.side === '2p' || cfg.side === 'coop') && !input2.connected && !opts.online) {
@@ -1938,6 +1938,9 @@ function frameBody(now) {
       camSettle = renderer.boardT > 0 || renderer.rig.flying ? 0 : camSettle + dt;
       session.holdSnap = camSettle < 0.45;
     } else { session.holdSnap = false; camSettle = 9; }
+    // Everyone gets to the huddle before the next play is set (A skips the wait). Offline only, like the hold above.
+    if (gameInput?.pressed?.A && session.state === 'playcall' && !pcOpen) huddleSkip = session.sim;
+    session.holdHuddle = !session.online && !session.watching && !session.fast && !session.practice && huddleSkip !== session.sim && renderer.presentation.forming(session);
     // 2 players: only the pad whose panel is open is held back (a no-huddle defense picking at the line mustn't freeze the
     // offense's snap).
     const tickInput = two ? { perTeam: true, [p1]: playcall.open ? null : f, [1 - p1]: playcall2.open ? null : input2.frame } : pcOpen ? null : gameInput;

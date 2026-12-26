@@ -14,6 +14,7 @@ import { MONITOR } from './sideline.js';
 const BIG = new Set(['LT', 'LG', 'C', 'RG', 'RT', 'LE', 'LDT', 'RDT', 'RE', 'NT', 'DT', 'DT1', 'DT2']); // linemen's slots (AE7 / AE8)
 const JOG = 4.2; // yd/s
 const HUDDLE_IN = 3; // everyone tries to be in the huddle this long after the whistle (nobody faster than 7.5 yd/s)
+const HUDDLE_FORM = 9; // the longest the snap waits for the last man to reach his huddle
 const HUDDLE_WAIT = 1.5; // the longest the play-call screen waits for them (the owner, Dec 24: it was far too long); a scene that is on holds it by itself (main.js cutOn)
 const HUDDLE_DELAY = 0.8; // seconds after the whistle before players head to the huddle
 const M_CUT = 0.8; // seconds into a measurement when the camera cuts to the spot
@@ -1270,6 +1271,11 @@ export class Presentation {
   /** A team still on its way into the huddle: the play-call screen waits for it (the owner, Dec 24: huddle, then the screen, then the clap). */
   gathering(team) {
     return this.mode === 'huddle' && !this.noHuddle && this.modeT < HUDDLE_WAIT && !!this.out?.[team];
+  }
+
+  /** Someone is still on his way into a huddle and there is time to wait for him: main.js holds the next snap. */
+  forming(session) {
+    return this.mode === 'huddle' && !this.hurry && !this.noHuddle && !(session.tempoTarget < 20) && this.modeT < HUDDLE_FORM && !!(this.out?.[0] || this.out?.[1]);
   }
 
   huddle(sim, m, dir, losX, ballZ, dt) {

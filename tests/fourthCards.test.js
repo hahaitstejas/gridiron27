@@ -1,0 +1,22 @@
+import { expect, test } from 'vitest';
+import { GameSession } from '../src/game/session.js';
+import { defaultTeams } from '../src/data/teams.js';
+import { generateLeagueRosters } from '../src/data/generator.js';
+import { specialIds, fourthChoice } from '../src/ui/playcall.js';
+
+const teams = generateLeagueRosters(defaultTeams(), 2027);
+const at = (yl) => {
+  const s = new GameSession({ teams: [teams[0], teams[1]], settings: {}, humanTeam: 0, seed: 3 });
+  s.match.newPossession(0, yl, 0);
+  s.match.down = 4;
+  return s.match;
+};
+
+test('4th down: Space (the middle card) is the coach call, hopeless kicks are gone', () => {
+  const deep = at(30); // an 87 yard field goal
+  const ids = specialIds(deep, 0, fourthChoice(deep, 0));
+  expect(ids[1]).toBe('st_punt');
+  expect(ids).not.toContain('st_fg');
+  const close = at(80);
+  expect(specialIds(close, 0, fourthChoice(close, 0))[1]).toBe('st_fg');
+});

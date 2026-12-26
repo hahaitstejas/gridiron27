@@ -2752,3 +2752,19 @@ body.touch b.btn:is(.RB, .RT)::after { content: '›'; }
 #touch.show > :is(.t-stick, .t-btn:not(.t-Menu), .t-kind, .t-quick, .t-hint) { display: none !important; }
 #drivecard.under-calls { display: none; }
 body.touch #kickchip { left: calc(16px + env(safe-area-inset-left, 0px)); top: 16px; bottom: auto !important; } /* the stick has the corner below */
+
+/* Easy play menu: the three cards and one line, no list. The suggested card is marked. */
+.pc-easy :is(.pc2-side, .pc2-rail) { display: none; }
+.pc-easy .pc2-title span { display: block; font-size: 17px; opacity: 0.95; letter-spacing: 0.3px; white-space: normal; }
+.pc2-card.pick .pc2-art { box-shadow: 0 0 0 3px #ffd34d; }
+.pc2-card.pick .pc2-name::after { content: ' · SUGGESTED'; color: #ffd34d; font-size: 13px; }
+.pc-easy .pc2-cards { justify-content: center; }
+/* The quick start card gives way to the things you are reading at the line. */
+body:has(:is(#audible, #readout, #drillbar):not(.hidden)) #quickstart { display: none !important; }
+.pc2-sub span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-height: 700px) {
+  .rules-pics svg { max-height: 96px; }
+  .rules-pics p { font-size: 15px; }
+  .rules-pics .cc-card { width: 280px; }
+}
+@media (max-height: 640px) { .screen.gs-screen { padding-top: 48px; padding-bottom: 50px; } .screen.gs-screen .gs-box .opt-row { height: 27px; } .screen.gs-screen .start-btn { padding: 8px; margin-top: 4px; } }

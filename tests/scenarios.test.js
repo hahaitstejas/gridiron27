@@ -3,7 +3,7 @@ import { STEP } from '../src/core/constants.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
 import { GameSession } from '../src/game/session.js';
-import { SCENARIOS, scenarioFinal } from '../src/game/scenarios.js';
+import { recordDaily, SCENARIOS, scenarioFinal } from '../src/game/scenarios.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 61);
 
@@ -61,4 +61,13 @@ describe('home crowd', () => {
     expect(crowdNoise({ ...m, possession: 0 })).toBe(0);
     expect(crowdNoise({ ...m, settings: { neutral: true } })).toBe(0);
   });
+});
+
+it('daily record: tries, streak of days, old bests kept', () => {
+  let d = recordDaily(null, '2026-12-24', 50, true);
+  d = recordDaily(d, '2026-12-25', 30, false);
+  d = recordDaily(d, '2026-12-25', 10, false);
+  expect([d.best, d.tries, d.streak]).toEqual([30, 2, 2]);
+  d = recordDaily(d, '2026-12-27', 5, false);
+  expect([d.streak, d.bests['2026-12-24'], d.bests['2026-12-25']]).toEqual([1, 50, 30]);
 });

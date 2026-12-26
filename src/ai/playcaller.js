@@ -292,9 +292,9 @@ export function easyPlays(m, team, rng) {
   // (a run on 4th and 8 is a bad call, but the beginner still gets his three choices)
   const o = (words, want, f) => [pickPlay(m, rng, want, f) || listOffPlays().find((p) => !p.custom && f(p)), ...words];
   const run = o(['Run it', 'Hand off and get what you can'], { run: true }, (p) => p.type === 'run' && !p.fake);
-  const short = o(['Short pass', 'Quick throw, the safest one'], { run: false, quick: true }, (p) => p.type === 'pass' && !playTags(p).deep && !p.screen);
+  const short = o(['Short pass', 'Quick throw to a close man'], { run: false, quick: true }, (p) => p.type === 'pass' && !playTags(p).deep && !p.screen);
   const long = o(['Long pass', 'Big gain or nothing'], { run: false, deep: true }, (p) => p.type === 'pass' && playTags(p).deep);
-  return m.toGo <= 3 && m.phase === 'scrimmage' ? [short, run, long] : [run, short, long];
+  return [run, short, long]; // always the same three places, so the keys never change
 }
 
 export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep = null } = {}) {

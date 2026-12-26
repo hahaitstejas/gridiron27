@@ -1259,12 +1259,16 @@ export class GameSession {
    */
   runoffBudget() {
     const m = this.match;
+    // Short quarters: the clock never skips ahead for you, and the CPU's ordinary pace costs only a line-up. A few
+    // plays is all a short game has; a 20-second jump each time took about half of them. (Milking a lead still counts.)
+    const short = m.settings.quarterMinutes <= 5;
     const accel = m.settings.accelClock > 0 && !(m.inTwoMinutes && m.score[m.possession] <= m.score[1 - m.possession]);
     if (!this.calls(this.offTeam)) {
       const t = this.tempoTarget ?? cpuTempo(m, this.offTeam, this.rng);
+      if (short && t < 37) return Math.min(t, NO_HUDDLE_T);
       return accel && t >= 25 ? Math.max(t, 40 - m.settings.accelClock) : t; // a CPU offense at its normal pace keeps to the accelerated clock too
     }
-    if (this.hurry) return 0; // no-huddle / spike: only the time it really takes to get to the line and snap it (noHuddleSet)
+    if (short || this.hurry) return 0; // short quarters, or no-huddle / spike: only the time it really takes to get to the line and snap it (noHuddleSet)
     // A huddle never takes less than hustling to the line; in the two-minute drill (accelerated clock suspended) it costs a real huddle.
     return Math.max(NO_HUDDLE_T, accel ? 40 - m.settings.accelClock : m.settings.accelClock > 0 ? HUDDLE_2MIN_T : 0);
   }
@@ -1515,6 +1519,7 @@ export class GameSession {
       && r.offTeam === m.possession && m.phase === 'scrimmage' && !r.incomplete && sim.firstDownX !== null && Math.abs(r.spotX - sim.firstDownX) < MEASURE_YDS;
     // Until the referee signals, nothing may give the answer away (no line to gain, no new down, no FIRST DOWN).
     r.close = m.measuring = !!close;
+    this.lastPlay = r; // the play call's beginner line says what just happened
     this.emit('result', { result: r, outcome, statLines, isTry });
     // in the play's own world frame (sim.dir): after a quarter break the match's xOf already faces the other way
     if (close) this.emit('measure', { x: sim.firstDownX, spot: r.spotX, z: m.ballZ, made: m.down === 1, dir: sim.dir });

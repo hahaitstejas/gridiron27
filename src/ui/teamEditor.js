@@ -1,6 +1,6 @@
 import { uniformFor, UNIFORM_KINDS, UNIFORM_NAMES, UNIFORM_EXTRAS, EXTRA_NAMES } from '../data/uniforms.js';
 import { el } from './nav.js';
-import { logoCanvas, drawLogo, LOGO_SHAPES } from '../render/logo.js';
+import { logoCanvas, drawLogo, LOGO_SHAPES, LOGO_ICONS } from '../render/logo.js';
 import { CONFERENCES, DIVISIONS } from '../data/teams.js';
 import { pickFile, loadImage } from '../data/storage.js';
 import { LEAGUE } from '../data/leagueInfo.js';
@@ -91,6 +91,7 @@ export function teamEditor(ctx, ti, focus = 0) {
     colorRow('Accent color', t.colors, 'accent'),
     el('div.dc-head', { text: 'Logo builder' }),
     choice('Logo shape', LOGO_SHAPES, () => t.logo.shape, (v) => { t.logo.shape = v; }),
+    choice('Logo emblem', LOGO_ICONS, () => t.logo.icon || 'none', (v) => { t.logo.icon = v; }),
     textRow('Logo letters', t.logo, 'text', 4),
     colorRow('Logo background', t.logo, 'bg'),
     colorRow('Logo letters color', t.logo, 'fg'),

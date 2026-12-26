@@ -4,6 +4,8 @@ export const CONFERENCES = ['Liberty', 'Frontier'];
 export const DIVISIONS = ['East', 'North', 'South', 'West'];
 
 // [city, name, abbr, primary, secondary, accent, conference, division, logoShape]
+// Emblem on each logo (render/logo.js), in RAW's order.
+const EMBLEMS = 'anchor tower bell anchor flame hammer gear snow wave comet bolt wing peak chip wheel sting anchor crown fox helm gust mug snow cannon derrick horns hat mask star fog fin tree'.split(' ');
 const RAW = [
   ['Boston', 'Ironsides', 'BOS', '#1d2f5c', '#b8bfc9', '#c8102e', 0, 0, 'shield'],
   ['New York', 'Spires', 'NYS', '#0b1e3f', '#e0a526', '#ffffff', 0, 0, 'circle'],
@@ -55,6 +57,6 @@ export function defaultTeams() {
       helmetStripe: i % 2 === 0,
       sleeveStripes: i % 4 !== 3,
     },
-    logo: { shape, bg: primary, fg: secondary, border: accent, text: abbr, icon: 'none' },
+    logo: { shape, bg: primary, fg: secondary, border: accent, text: abbr, icon: EMBLEMS[i] },
   }));
 }

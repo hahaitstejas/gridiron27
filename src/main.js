@@ -173,6 +173,7 @@ const playcall2 = new PlayCallScreen(document.getElementById('playcall2'), new N
 const hideCalls = () => { playcall.hide(); playcall2.hide(); };
 const pcOpenNow = () => playcall.open || playcall2.open;
 let huddleSkip = null; // the play whose huddle the player skipped with A
+let huddleHeld = 0; // seconds the play menu has waited on a huddle or a scene
 playcall.hud = hud; playcall2.hud = hud; // for the NO HUDDLE scorebug note
 hud.prefs = prefs;
 playcall.easy = () => prefs.simplePlays;
@@ -435,7 +436,17 @@ function mirrorTeam(t) {
   return { ...t, roster, depth, ps: [], mirrorOf: t };
 }
 
+// A start that fails says so and offers another go, never an empty stadium.
 function startGame(p, opts = {}) {
+  try { buildGame(p, opts); } catch (err) {
+    reportCrash(err);
+    leaveGame(); toMenu();
+    confirmBox('The game could not start.', { yes: 'Try again', no: 'Menu' }).then((again) => { if (again) startGame(p, opts); });
+  }
+}
+
+function buildGame(p, opts) {
+  huddleSkip = null; huddleHeld = 0; sceneCut = null; tdCut = null; breakCut = null; waterCut = null; renderer.boardT = 0; renderer.presentation.reset();
   renderer.players.downs.clear(); renderer.players.slides?.clear(); renderer.players._slid?.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; renderer.players.tuckAt = null; // a new game: clean uniforms
   autoReplayPending = false;
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
@@ -1981,7 +1992,9 @@ function frameBody(now) {
     // A close-up or a sideline scene that is on (or about to be) also comes first; A skips it.
     const sideShot = renderer.boardT > 0 && (renderer.boardKind === 'scene' || renderer.boardKind === 'coach');
     const cutOn = !!sceneCut || renderer.presentation.closeUp || (sideShot && renderer.boardHold);
-    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && (cutOn || [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t)));
+    let gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && (cutOn || [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t)));
+    huddleHeld = gathering ? huddleHeld + dt : 0;
+    if (huddleHeld > 10) gathering = false; // whatever stuck, the play menu still comes
     if (gathering) {
       const g = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : f;
       if (f.pressed.A || (two && input2.frame.pressed.A)) {

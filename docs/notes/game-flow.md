@@ -458,3 +458,5 @@ Special teams (Dec 25, owner): the starting back never plays a kick or return un
 
 ## Short play menu (Dec 26)
 In games the play call shows `shortRows` (ui/playgroups.js): 12 plays a row, mixed by name, formation and concept, starred first; Formation tabs show 4 formations a family. Practice, the Playbook tab and Settings → Playbook in games → Every play show the whole book. The CPU's play choice doesn't use it.
+
+- `startGame` resets everything that can hold the play menu (huddle, close-up, scene) and the menu waits 10 s at most. A start that throws shows Try again (Dec 26).

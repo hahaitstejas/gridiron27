@@ -180,6 +180,11 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     return;
   }
   if (onOffense) {
+    // A phone has no catch buttons: as the ball arrives the man picks by who is near him.
+    if (sim.cfg.phone && b.state === 'air' && b.intended === p.id && !b.catchType && b.T - b.t < 0.5) {
+      const near = Math.min(...sim.players.filter((q) => q.team !== p.team && q.state !== 'down').map((q) => Math.hypot(q.x - p.x, q.z - p.z)));
+      b.catchType = near < 1.5 ? 'aggressive' : near > 3 ? 'rac' : 'possession';
+    }
     // Ball in the air to my receiver: pick a catch type (A possession, X run after catch, Y aggressive, LB spectacular).
     if (b.state === 'air' && b.intended === p.id) {
       const type = inp.pressed.Y ? 'aggressive' : inp.pressed.X ? 'rac' : inp.pressed.A ? 'possession' : inp.pressed.LB ? 'spectacular' : null;
@@ -280,7 +285,7 @@ function handlePassing(sim, qb, inp) {
   const held = sim.t - st.t0;
   if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet'); st.btn = null; }
   else if (!inp.down[st.btn]) {
-    if (sim.cfg.noPump) throwTo(sim, qb, inp, st.btn, 'lob'); // touch has no double-tap fake: throw on the lift
+    if (sim.cfg.phone) throwTo(sim, qb, inp, st.btn, 'lob'); // touch has no double-tap fake: throw on the lift
     else { st.tap = st.btn; st.tapT = sim.t; }
     st.btn = null;
   }

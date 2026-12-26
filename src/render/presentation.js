@@ -136,6 +136,12 @@ export class Presentation {
     this.bench = null; // sideline players and a head coach per team (built on the first frame)
   }
 
+  /** A new game: nothing from the last one may hold the play menu (a game left mid-huddle froze these, and the menu waited for ever). */
+  reset() {
+    this.mode = this.lastSim = this.spot = this.cel = this.moment = this.inj = this.out = this.penWalk = this.walkT = null;
+    this.modeT = 0;
+  }
+
   /** The sim's men plus the little steps apart taken so far (`this.off`), for `separate` to add to. */
   unstack(sim) {
     this.off ||= [];

@@ -173,6 +173,7 @@ const playcall2 = new PlayCallScreen(document.getElementById('playcall2'), new N
 const hideCalls = () => { playcall.hide(); playcall2.hide(); };
 const pcOpenNow = () => playcall.open || playcall2.open;
 let huddleSkip = null; // the play whose huddle the player skipped with A
+let huddleHeld = 0; // seconds the play menu has waited on a huddle or a scene
 playcall.hud = hud; playcall2.hud = hud; // for the NO HUDDLE scorebug note
 hud.prefs = prefs;
 playcall.easy = () => prefs.simplePlays;
@@ -435,7 +436,17 @@ function mirrorTeam(t) {
   return { ...t, roster, depth, ps: [], mirrorOf: t };
 }
 
+// A start that fails says so and offers another go, never an empty stadium.
 function startGame(p, opts = {}) {
+  try { buildGame(p, opts); } catch (err) {
+    reportCrash(err);
+    leaveGame(); toMenu();
+    confirmBox('The game could not start.', { yes: 'Try again', no: 'Menu' }).then((again) => { if (again) startGame(p, opts); });
+  }
+}
+
+function buildGame(p, opts) {
+  huddleSkip = null; huddleHeld = 0; sceneCut = null; tdCut = null; breakCut = null; waterCut = null; renderer.boardT = 0; renderer.presentation.reset();
   renderer.players.downs.clear(); renderer.players.slides?.clear(); renderer.players._slid?.clear(); renderer.players._wasDown?.clear(); renderer.players._stainDirty = null; renderer.players.tuckAt = null; // a new game: clean uniforms
   autoReplayPending = false;
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
@@ -476,7 +487,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && TOUCH && !prefs.dragThrow, noPump: !opts.online && TOUCH, queueSnap: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && TOUCH && !prefs.dragThrow, phone: !opts.online && TOUCH, queueSnap: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1829,15 +1840,15 @@ function receiverNums() {
 let snapHinted = false;
 function lessonHint() {
   const sim = session?.sim, m = myMan(), lesson = !!LESSONS[session?.drill?.id];
-  if (app !== 'game' || !sim || !m) return [null];
+  if (app !== 'game' || !sim || !m || session.audible) return [null];
   if (snapHinted && sim.state === 'live') { snapHinted = false; prefs.snapHints = (prefs.snapHints || 0) + 1; savePrefs(prefs); }
   if (!lesson && (session.state !== 'presnap' || session.coach || session.queued || session.humanSide !== 'offense' || (prefs.snapHints || 0) >= 4)) return [null];
   if (session.state === 'presnap') {
     snapHinted = !lesson && !sim.kickLook;
-    if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
+    if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : 'Tap KICK'];
     if (session.coach) return [null];
     const you = session.teams[session.humanTeam]?.abbr;
-    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', you ? `You're ${you}. Tap the field to snap` : 'Tap the field to snap'];
+    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['snap', you ? `You're ${you}. Tap SNAP` : 'Tap SNAP'];
   }
   if (sim.state !== 'live') return [null];
   if (carrying()) {
@@ -1860,6 +1871,30 @@ function mousePasser() {
 
 /** The man under a finger (on screen; the runner wins a pile), else the spot on the field. */
 let touchTap = null;
+/** The phone's controls before a play: [SNAP / KICK / null, AUDIBLE, field taps held back]. */
+function prePlay() {
+  const s = session, sim = s?.sim;
+  if (app !== 'game' || !sim || s.watching || s.coach || s.online?.watch) return [null, false, false];
+  const offense = s.humanSide === 'offense';
+  const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
+  const before = s.state === 'presnap' && sim.state === 'presnap';
+  if (!before && !meter) return [null, false, false];
+  const snap = offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
+  const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage';
+  return [snap, aud, offense || !!s.audible];
+}
+const hotAllowed = () => session?.state === 'presnap' && session.humanSide === 'offense' && !session.drill && !session.online && !session.coach;
+/** The id of the man tapped on or near, or null (session.openHot checks he can run a route). */
+function tappedReceiver(sim, { x, y }) {
+  let id = null, best = 90; // px
+  for (const p of sim.players) {
+    if (p.team !== sim.offIdx || p.slot === 'QB') continue;
+    const s = renderer.project(p.x, 1, p.z), d = Math.hypot(s.x - x, s.y - y);
+    if (s.visible && d < best) { best = d; id = p.id; }
+  }
+  return id;
+}
+
 function tappedSpot(sim, { x, y }) {
   const c = sim.carrier();
   let man = null, best = 70; // px
@@ -1896,6 +1931,7 @@ function frameBody(now) {
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
+    input.touch.prePlay(...prePlay());
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');
     input.touch.back(app === 'replay' || modalOpen() || menuUp);
@@ -1906,7 +1942,11 @@ function frameBody(now) {
   const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.touch.aiming || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
   // Touch: a tap that is not a throw carries its spot too (defense: tap a man to switch, the runner to tackle).
   const tap = input.touch?.tapAt;
-  if (tap) { input.touch.tapAt = null; touchTap = session?.sim ? tappedSpot(session.sim, tap) : null; }
+  if (tap) {
+    input.touch.tapAt = null;
+    if (!input.touch.noTap) touchTap = session?.sim ? tappedSpot(session.sim, tap) : null;
+    else if (hotAllowed()) session.hotTap = tappedReceiver(session.sim, tap);
+  }
   if (!input.frame.pressed.A && !input.frame.down.A) touchTap = null; // kept until the sim has read the press
   if (!aim && touchTap) input.frame.aim = touchTap;
   const byTouch = input.touch && !input.connected, ball = byTouch && input.touch.bullet ? 'bullet' : 'lob';
@@ -1981,7 +2021,9 @@ function frameBody(now) {
     // A close-up or a sideline scene that is on (or about to be) also comes first; A skips it.
     const sideShot = renderer.boardT > 0 && (renderer.boardKind === 'scene' || renderer.boardKind === 'coach');
     const cutOn = !!sceneCut || renderer.presentation.closeUp || (sideShot && renderer.boardHold);
-    const gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && (cutOn || [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t)));
+    let gathering = session.state === 'playcall' && !session.watching && huddleSkip !== session.sim && (cutOn || [0, 1].some((t) => session.isHuman(t) && renderer.presentation.gathering(t)));
+    huddleHeld = gathering ? huddleHeld + dt : 0;
+    if (huddleHeld > 10) gathering = false; // whatever stuck, the play menu still comes
     if (gathering) {
       const g = two ? { perTeam: true, [p1]: f, [1 - p1]: input2.frame } : f;
       if (f.pressed.A || (two && input2.frame.pressed.A)) {

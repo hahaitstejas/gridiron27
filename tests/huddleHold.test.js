@@ -31,3 +31,13 @@ describe('the huddle before the next play', () => {
     expect(pr.forming({ tempoTarget: 8 })).toBe(false); // a CPU hurry-up
   });
 });
+
+it('a game left mid-huddle holds nothing in the next one', () => {
+  const pr = new Presentation();
+  Object.assign(pr, { mode: 'huddle', modeT: 0.4, out: [3, 0], spot: { idx: 0, t: 0, dur: 2.6 } });
+  expect(pr.gathering(0)).toBe(true);
+  expect(pr.closeUp).toBe(true);
+  pr.reset();
+  expect(pr.gathering(0)).toBe(false);
+  expect(pr.closeUp).toBe(false);
+});

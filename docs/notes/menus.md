@@ -110,7 +110,7 @@ aim brings back the finger on the field (lift throws, LOB / BULLET picks the bal
 carries the spot: tap a man to switch, the runner to tackle) and a swipe is the right stick; a `b.btn` letter in a hint or panel row
 can be tapped. No keyboard/pad choice on first run. Menus: one `#back-btn` (a B press) top right; controller hint bars are rewritten into
 tap buttons (`TouchPad.footers`); Team Select has its own touch buttons; no quick-start card. Phones have no recorded music at all (music.js, no mp3 fetched). The title
-also starts on `touchend`, not only on click (home screen app, iOS). Offline on touch, a snap tap during the line-up is kept (`queueSnap`), the first four snaps say "Tap the field to snap", and
+also starts on `touchend`, not only on click (home screen app, iOS). Offline on touch, a snap tap during the line-up is kept (`queueSnap`), the first four snaps say "Tap SNAP", and
 defense shows TACKLE (tackle when close, otherwise a dive/switch press) or RUSH when a blocker has you. No controller or
 stick words on touch (hud.js `chips`). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
 beside SPRINT. Lessons show a thumb hint (`touch.hint`) and Exit / Skip. Settings → Left handed (`body.lefty`, CSS only) swaps
@@ -148,3 +148,9 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 Any pad button or a real stick push connects the pad and switches `prefs.controls` to 'pad' (`input.onPad`). Only the K key switches back (Dec 25, owner's ask); otherwise it's the pause menu's "Switch to Keyboard" row or Settings -> How you play. A pad that disconnects mid-game pauses.
 Leaving Settings with B saves too (Dec 25: B used to drop the change and the owner read it as broken).
 - Dec 26, uniforms (owner: let people wear what they pick): Team Select no longer skips or swaps clashing sets; the preview and Game Settings warn. `cpuUniform` (data/uniforms.js) changes only a set no person picked.
+
+**Phone, before the play (Dec 26):** SNAP (KICK for kicks) sits where SPRINT will be and a field tap never snaps. SNAP is a tap only (a held A would
+throw). AUDIBLE beside it opens the pad's audible menu. Tapping a receiver opens six route buttons (`session.hotTap` / `hotPick`, hud `PHONE_ROUTES`); not online
+or in drills. The stick is hidden until the snap (not for kicks) so wide receivers can be tapped.
+Cut on purpose on a phone (bring back if asked): HURDLE and TRUCK buttons, catch-type choice (`sim.cfg.phone` picks: a defender within 1.5 yd aggressive,
+open by 3 yd run after catch, else possession), catch timing, the over-the-runner move prompt, defense ball-in-air hints, punt styles and return calls.

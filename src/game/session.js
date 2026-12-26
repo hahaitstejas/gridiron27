@@ -540,7 +540,7 @@ export class GameSession {
       coop: !!this.settings.coop,
       surface: /turf|artificial|synthetic/i.test(this.teams[0]?.stadium?.surface || '') ? 'turf' : 'grass',
       iced: !!this.iced,
-      catchTiming: !!this.settings.catchTiming, throwHelp: !!this.settings.throwHelp, noPump: !!this.settings.noPump,
+      catchTiming: !!this.settings.catchTiming, throwHelp: !!this.settings.throwHelp, phone: !!this.settings.phone,
       traitOn: this.abilityGoals ? (t, rid, id) => this.goalsMet.has(`${t}:${rid}:${id}`) : null,
       // No-huddle keeps the same eleven; substitutions made at the line (subs menu, D-pad ▼) put a player on a spot for this snap.
       keep: (() => {
@@ -799,6 +799,16 @@ export class GameSession {
     }
   }
 
+  /** A phone's hot route: tap a receiver (`hotTap` = his id), then a route (`hotPick`). Both are read in tick. */
+  openHot(id) {
+    const team = this.offTeam;
+    if (this.match.phase !== 'scrimmage' || this.sim.kickLook || !this.isHuman(team)) return;
+    if (this.audible) this.closeAudible();
+    this.openAudible('hot', team);
+    if (this.audible && Object.values(this.sim.icons).includes(id)) Object.assign(this.audible, { id, slot: this.sim.players[id].slot, name: this.sim.players[id].name });
+    else this.closeAudible();
+  }
+
   closeAudible() {
     this.audible = null;
     this.sim?.computeIcons();
@@ -891,8 +901,10 @@ export class GameSession {
       }
       return;
     }
-    let route = null;
-    if (input.pressed.A) route = HOT_ROUTES.block;
+    let route = this.hotPick || null;
+    this.hotPick = null;
+    if (route) { /* tapped on the phone's panel */ }
+    else if (input.pressed.A) route = HOT_ROUTES.block;
     else if (input.ly < -0.6) route = HOT_ROUTES.up;
     else if (input.ly > 0.6) route = HOT_ROUTES.down;
     else if (Math.abs(input.lx) > 0.6) {
@@ -1088,6 +1100,7 @@ export class GameSession {
       }
       const off = this.offTeam, def = this.defTeam;
       const offIn = this.inputFor(input, off), defIn = this.inputFor(input, def);
+      if (this.hotTap != null) { this.openHot(this.hotTap); this.hotTap = null; }
       if (this.audible) {
         // Audible / hot-route menus are modal: the play waits (the play clock doesn't).
         const f = this.inputFor(input, this.audible.team);

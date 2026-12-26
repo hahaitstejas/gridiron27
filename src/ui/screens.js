@@ -1016,8 +1016,8 @@ export class Screens {
       ]],
     ];
     if (TOUCH) TABS.unshift(['Phone', [
-      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
-      ['With the ball', 'Stiff arm, spin, hurdle, truck, dive or slide buttons'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'SNAP or KICK'], ['New route', 'Before the snap, tap your receiver'], ['Change the play', 'AUDIBLE'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
+      ['With the ball', 'Stiff arm, spin, dive or slide buttons'], ['Catches', 'Your man picks how to catch it'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
     ]]);
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
     const [name, rows] = TABS[ti];
@@ -1174,8 +1174,8 @@ export class Screens {
       option('Name tags', [true, false], 'nameTags', (v) => (v ? 'On' : 'Off')),
       option('Post-play stat card', [true, false], 'statCard', (v) => (v ? 'On' : 'Off')),
       option('Auto replay big plays', [true, false], 'autoReplay', (v) => (v ? 'On' : 'Off')),
-      option('Catch timing', [false, true], 'catchTiming', (v) => (v ? 'On' : 'Off')),
-      option('Move prompts', [true, false], 'movePrompts', (v) => (v ? 'On' : 'Off')),
+      ...(TOUCH ? [] : [option('Catch timing', [false, true], 'catchTiming', (v) => (v ? 'On' : 'Off')),
+        option('Move prompts', [true, false], 'movePrompts', (v) => (v ? 'On' : 'Off'))]),
       option('Color blind mode', [false, true], 'colorBlind', (v) => (v ? 'On: no red / green cues' : 'Off')),
       option('Easy play menu', [true, false], 'simplePlays', (v) => (v ? 'On: three plain choices first' : 'Off')),
       option('Playbook in games', [false, true], 'fullBook', (v) => (v ? 'Every play' : 'Short: the best mix')),

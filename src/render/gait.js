@@ -135,7 +135,7 @@ export class Gait {
       for (let s2 = 0; s2 < 2; s2++) {
         if (carry === s2 || carry === 2) continue;
         const a = pose.arms[s2], o = 4 + s2 * 4;
-        a.pitch = mix(a.pitch, m[o]); a.out = mix(a.out, m[o + 1]); a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // the clip's upper-arm roll wrings the skinned arm: keep it square
+        a.pitch = mix(a.pitch, m[o] * 1.3); a.out = mix(a.out, m[o + 1]); a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // the clip's upper-arm roll wrings the skinned arm: keep it square
       }
       for (let s2 = 0; s2 < 2; s2++) { const l = pose.legs[s2], o = 12 + s2 * 3; l.hip = mix(l.hip, m[o]); l.knee = mix(l.knee, m[o + 1]); l.out = mix(l.out || 0, m[o + 2]); }
     }
@@ -160,6 +160,8 @@ export class Gait {
         }
       }
     }
+    const run = Math.min(1, Math.max(0, (sp - 3) / 3.5)) * (1 - low); // 0 = walking, 1 = running
+    pose.lean += 0.1 * run * g.w;
     const crouch = pose.crouch, hipY = (BIND.hipH + crouch + pose.rootY) * sc;
     for (let s = 0; s < 2; s++) {
       const side = s ? 1 : -1, ft = g.feet[s];
@@ -194,9 +196,11 @@ export class Gait {
           const qx = ft.tx - q.x, qz = ft.tz - q.z, d = Math.hypot(qx, qz) || 1;
           if (d < 0.24) { ft.tx += qx / d * (0.24 - d); ft.tz += qz / d * (0.24 - d); }
         }
-        const e = k * k * (3 - 2 * k);
+        // A runner's foot trails a moment as it comes off the turf, then whips through.
+        const j = Math.max(0, (k - 0.12 * run) / (1 - 0.12 * run)), e = j * j * (3 - 2 * j);
         ft.x = ft.px + (ft.tx - ft.px) * e; ft.z = ft.pz + (ft.tz - ft.pz) * e;
-        fy += Math.sin(k * Math.PI) * Math.min(0.42, 0.1 + sp * 0.03) * (1 - 0.6 * low) * sc * (k < 0.5 ? 1 : 0.7);
+        // Running, the heel kicks up behind him early in the swing and the knee drives through; a walking pace keeps it low.
+        fy += Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (1 - 0.6 * low) * sc * (k < 0.5 ? 1 : 0.7);
         if (turf) { // ...and swings higher over him
           let up = 0;
           for (const q of turf) { const d = Math.hypot(ft.x - q.x, ft.z - q.z) / 0.5; if (d < 1) up = Math.max(up, (q.y + 0.3) * (1 - d * d)); }

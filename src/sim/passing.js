@@ -165,9 +165,11 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null) {
   b.catchType = null; b.ctAt = null; // user receiver's catch type: 'aggressive' | 'rac' | 'possession'
   b.tipped = false;
   // DF4: an out route thrown late (he's 3+ yds past his break, the corner has driven on it) is a ball the defense can undercut.
+  // Same over the middle (5+ yds past the break, between the numbers): the safeties have had time to close on it.
   const rt = rec?.task, pts = rt?.pts;
-  b.late = !!(rt?.type === 'route' && /^(quick_out|out|deep_out|comeback)/.test(rt.name || '') && pts?.length > 1 && rt.idx >= pts.length - 1
-    && Math.hypot(rec.x - pts[pts.length - 2].x, rec.z - pts[pts.length - 2].z) > 3);
+  const past = rt?.type === 'route' && pts?.length > 1 && rt.idx >= pts.length - 1 ? Math.hypot(rec.x - pts[pts.length - 2].x, rec.z - pts[pts.length - 2].z) : 0;
+  const middle = /^(in|dig|post|slant|skinny)/.test(rt?.name || '') && Math.abs(rec?.z) < 12;
+  b.late = (/^(quick_out|out|deep_out|comeback)/.test(rt?.name || '') && past > 3) || (middle && past > 5);
   if (b.late) sim.emit('lateThrow', { player: rec.id });
   sim.passThrown = true;
   sim.stats.passer = qb.id;
@@ -191,7 +193,8 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null) {
   const stare = rec && !sim.humanTeams?.includes(qb.team) ? clamp((72 - sim.R(qb, 'awareness')) / 20, 0, 1) : 0;
   for (const d of sim.players) {
     if (d.team === sim.possTeam) continue;
-    d.ballReactAt = sim.t + reactionDelay(sim, d) * (stare && (d.slot === 'FS' || d.slot === 'SS' || d.task?.zone === 'mid_robber') ? /* FE1: the robber too */ 1 - 0.4 * stare : 1);
+    // A late ball is one they can see coming: they break on it sooner (the user sees the jump).
+    d.ballReactAt = sim.t + reactionDelay(sim, d) * (b.late ? 0.6 : 1) * (stare && (d.slot === 'FS' || d.slot === 'SS' || d.task?.zone === 'mid_robber') ? /* FE1: the robber too */ 1 - 0.4 * stare : 1);
   }
 }
 

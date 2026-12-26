@@ -152,6 +152,8 @@ export function updateMoves(sim, dt) {
     }
     if (m.t >= m.dur) {
       p.move = null;
+      // A big hit that touched nobody: he swung with everything and has to catch his feet (the runner gets those yards).
+      if (m.type === 'hitstick' && !m.hit && p.state === 'active' && !p.engagement) { p.state = 'stumble'; p.stumbleT = 0.6; p.speedCap = 0.35; p.anim = 'stumble'; p.animT = 0; }
       // DH2: a human's juke / spin comes back slower when he's winded (sprint stamina, CH9) or tired.
       const winded = (m.type === 'juke' || m.type === 'spin') && sim.isHumanControlled(p) ? (sim._spr?.id === p.id && sim._spr.tired ? 1.4 : 1) + Math.max(0, 0.7 - (p.energy ?? 1)) : 1;
       p.moveCd = sim.t + (MOVES[m.type]?.cd ?? 0.5) * winded;
@@ -200,6 +202,7 @@ export function updateTackles(sim, dt) {
     if (d.engagement) reach = 0.65;
     if (d.state === 'stumble') reach = 0.6;
     if (dist > reach) continue;
+    if (d.move) d.move.hit = true;
     contactTackle(sim, d, c, air);
     if (c.state === 'tackled' || sim.state !== 'live' || sim.carrier() !== c) return;
   }

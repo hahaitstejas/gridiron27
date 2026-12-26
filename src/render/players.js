@@ -2513,7 +2513,7 @@ function unpackPose(a, p) {
 
 // ---------- Procedural poses ----------
 const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-tick position changes
-export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble']);
+export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble', 'slipoff']);
 // How a man lies once he has landed: face down or on his back, three each. [pitch, out, elbow] an arm, [hip, knee, out] a leg
 // (right first). Face down the chest is up off the turf on the elbows; on his back the knees are up with the feet planted.
 const REST_AT = 0.6; // s after he goes physical
@@ -3541,6 +3541,15 @@ function computePose(p, time, sim) {
       runLegs(0.5);
       pose.lean = 0.7; pose.arms[0].out = pose.arms[1].out = 0.9; pose.rootRoll = Math.sin(t * 12) * 0.15;
       break;
+    case 'slipoff': {
+      // A broken tackle: both arms clamp round where the runner was, slide off, and he pitches onto a knee and his hands.
+      const k = Math.sin(Math.min(1, t / 0.75) * Math.PI), grab = Math.max(0, 1 - t / 0.3), down = p.id % 2;
+      runLegs(0.4);
+      pose.lean = 0.45 + 0.85 * k; pose.crouch = -0.55 * k; pose.rootPitch = 0.45 * k; pose.head = -0.55 * k; pose.rootRoll = (down ? 1 : -1) * 0.25 * k;
+      pose.legs[down].hip += (0.9 - pose.legs[down].hip) * k; pose.legs[down].knee += (2.0 - pose.legs[down].knee) * k;
+      for (const a of pose.arms) { a.pitch = 1.7 * grab + 0.9 * (1 - grab); a.elbow = 1.1 * grab + 0.15; a.out = 0.3 + 0.4 * (1 - grab) * k; }
+      break;
+    }
     case 'trip': {
       // A2 shoestring trip (sim: tackling.js startTrip): his trailing foot is clipped, so each step lands further out in front
       // of him: he pitches forward a little more every stride, the trailing leg kicks up behind, the free arm flings out ahead

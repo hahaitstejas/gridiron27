@@ -483,3 +483,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: celebration close-up: every first down / stop with a celly gets one, it waits until he is up and pushes in; 1.6 s on a first down.
 - Dec 26 11:45 CT: phone easy play cards readable; Flip / Pressure buttons cut.
 - Dec 26 12:00 CT: phone stick and SPRINT leave the screen at the whistle.
+- 2026-12-26: missed tackle: the beaten man grabs, slides off and drops to a knee.

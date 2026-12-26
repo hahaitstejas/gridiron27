@@ -161,3 +161,7 @@ No unexplained falls: 2,899 downs, the only ones with no defender inside 1.3 yd 
 Overlap, later the same day: the physics dolls' arm and leg colliders (thigh 0.105, shin / upper arm 0.08) and the standing posts (`wall` 0.32) are fatter than the drawn limbs, so
 dolls settle further apart. Worst 0.30 -> 0.27, frames over 0.15 about 4.5% -> 7.5% of touching ones (mostly one sack pile resting at 0.16); the deep ones in get-ups are gone (head-on set 0.30 -> 0.23, behind 0.23 -> 0.11).
 What is left is the first ticks of a hit (head on head, drawn poses, not physics); 0.15 needs the tackle poses or the sim's contact distance changed. contact-film now ends a diver's move at get-up.
+
+## Big hits knock him back (Dec 25)
+`completeTackle`: a `bigHit` from in front sets `c.knocked`, speed 5-7 yd/s along the hit line, `fallT` 0.55 and a slower skid (play.js, 0.965 a tick): 1-2 yd
+backward, spot kept by forward progress. players.js gives the doll that velocity (not the forward run it was drawn with) and lifts it. Replays don't carry `knocked`.

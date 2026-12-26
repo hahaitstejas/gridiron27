@@ -1,4 +1,6 @@
 import { el } from './nav.js';
+import { jobOffers, takeJob } from '../franchise/owner.js';
+import { lastSnapper } from '../data/rosterOps.js';
 import { cutDownScreen } from './franchiseMore.js';
 import { actionsPanel, playerTable } from './rosterEditor.js';
 import { talksWith, makeOffer, PATIENCE, isAdvanced, roomMove } from '../franchise/negotiation.js';
@@ -68,13 +70,18 @@ function summary(ctx, ui, f) {
     .flatMap(([k, label]) => leaders(mine, k, 1).map((x) => el('div.fr-score', { text: `${x.pos} ${x.name}: ${x.value.toLocaleString('en-US')} ${label}` })));
   const opener = f.offseason.next?.flatMap((w) => w).find((g) => g.home === f.userTeam || g.away === f.userTeam);
   const foe = opener && ctx.teams[opener.home === f.userTeam ? opener.away : opener.home];
+  // Fired: the only way on is another team's offer.
+  const fired = f.owner?.fired;
+  const onward = () => { progressPlayers(f, ctx.teams); save(ctx); offseasonScreen(ctx, ui); };
+  const go = fired ? jobOffers(f, ctx.teams).map(({ ti, ovr }) => button(`Join the ${ctx.teams[ti].name} (${ovr} OVR)`, () => { takeJob(f, ctx.teams, ti); onward(); }))
+    : [button('Start the offseason', onward)];
   frame(ctx, `${h.year} Season Complete`, `${h.championName} won the ${LEAGUE.championship} · you went ${h.record}${exit}`,
     el('div.fr-sched', {},
       el('div.st-table', {}, ...(awards.length ? [head('League awards'), ...awards] : []), head('Your honors'), ...(nods.length ? nods : [el('div.st-empty', { text: 'Nobody on your team made an honors list.' })]), head('Seasons'), ...past),
       el('div.fr-week', {}, ...(best.length ? [head('Your leaders'), ...best] : []),
         ...(foe ? [head(`Next: ${f.year + 1} opener`), el('div.fr-score', { text: `${opener.home === f.userTeam ? 'Home against' : 'Away at'} the ${foe.city} ${foe.name}` })] : []))),
-    [button('Start the offseason', () => { progressPlayers(f, ctx.teams); save(ctx); offseasonScreen(ctx, ui); }), button('Main Menu', ctx.onExit, '.secondary')],
-    'Players age a year, then contracts, free agency, the draft and cut-downs.');
+    [...go, button('Main Menu', ctx.onExit, '.secondary')],
+    fired ? 'You were fired: the owner gave up on you. Pick your next team.' : 'Players age a year, then contracts, free agency, the draft and cut-downs.');
 }
 
 function progression(ctx, ui, f) {
@@ -111,10 +118,11 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
   // Contract talks (UPDATE 5.0): his terms = the deal agreed, else what he's asking now.
   const terms = (p) => { const t = talksWith(f, p); return t.done || { salary: t.salary, years: t.years }; };
   for (const p of list) if (talksWith(f, p).walked) keep[p.id] = false;
+  for (const p of list) if (lastSnapper(team, p)) keep[p.id] = true; // the only long snapper always re-signs
   const keepIds = () => new Set(list.filter((p) => keep[p.id]).map((p) => p.id));
   const proj = projectedPayroll(team, keepIds(), terms);
   // Positions nobody will be left at (retirements and expired deals can empty one in a single summer).
-  const empty = () => rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])).filter(([pos, have]) => !have && pos !== 'FB').map(([pos]) => pos);
+  const empty = () => rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])).filter(([pos, have]) => !have && pos !== 'FB' && pos !== 'LS').map(([pos]) => pos);
   const finish = async () => {
     const hold = rookieReserve(f, f.userTeam);
     if (projectedPayroll(team, keepIds(), terms) > f.cap - hold) { notice(`That's over the ${money(f.cap)} salary cap, counting ${money(hold)} held for your draft picks: let someone go.`); return; }

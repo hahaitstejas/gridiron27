@@ -17,7 +17,7 @@ import { alphaOrder } from './screens.js';
 import { logTransaction } from '../franchise/franchise.js';
 import { addFreeAgent } from '../franchise/freeAgents.js';
 import { cutDown } from '../franchise/offseason.js';
-import { releasePlayer } from '../data/rosterOps.js';
+import { releasePlayer, lastSnapper } from '../data/rosterOps.js';
 import { ensureDraftClass, scoutInSeason, importDraftClass } from '../franchise/draftClass.js';
 import { scoutView } from '../franchise/extras.js';
 import { pickFile } from '../data/storage.js';
@@ -149,6 +149,7 @@ export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = '
   const heroBox = el('div.cd-hero');
   const showHero = (p) => { heroBox.replaceChildren(p ? playerHero(p, me) : el('div.dx-empty', { text: cur })); };
   const cutOne = async (p, how) => {
+    if (lastSnapper(me, p)) { await notice(`${p.first} ${p.last} is your only long snapper. Sign another before you cut him.`); again({ focus: list.indexOf(p) }); return; }
     if ((have[p.pos] || 0) - 1 < minOf(p.pos)
       && !(await confirmBox(`That leaves you with ${(have[p.pos] || 0) - 1} at ${p.pos} (a team usually keeps at least ${minOf(p.pos)}). Cut him anyway?`, { yes: 'Cut Him', no: 'Keep Him', title: 'Short at ' + p.pos, danger: true }))) { again({ focus: list.indexOf(p) }); return; }
     if (how === 'ps') { addToPS(me, p, levels); logTransaction(f, `${me.abbr} cut-down: ${p.pos} ${p.first} ${p.last} to the practice squad`); }

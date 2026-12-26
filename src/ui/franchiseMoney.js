@@ -1,4 +1,5 @@
 import { el } from './nav.js';
+import { lastSnapper } from '../data/rosterOps.js';
 import { payroll, money, marketValue } from '../franchise/contracts.js';
 import { ensurePicks, picksOf, pickLabel, pickValue, expectedSlot, evaluateDeal, executeDeal, dealText, pickKey, tradeAssets, cheapestPackage, noDealReason } from '../franchise/trades.js';
 import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
@@ -153,7 +154,7 @@ export function tradeBuilder(ui, ti, st, focus = 0, backTo = null) {
   let rows;
   if (!picksTab) {
     const set = mine ? st.give : st.get;
-    const list = [...team.roster].filter((p) => !p.career && !p.noTrade).sort((a, b) => b.ovr - a.ovr);
+    const list = [...team.roster].filter((p) => !p.career && !p.noTrade && !lastSnapper(team, p)).sort((a, b) => b.ovr - a.ovr);
     rows = list.map((p) => {
       const on = set.has(p.id);
       const r = el(`div.st-row${on ? '.mine' : ''}`, {}, el('span.dc-pos', { text: p.pos }), el('span.st-name', {}, el('b', { text: who(p) }),

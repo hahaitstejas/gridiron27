@@ -32,6 +32,9 @@ export function addPlayer(team, p) {
   return p;
 }
 
+/** A team that has a long snapper keeps one: its last can't be cut or traded. A team with none (roster file) stays so. */
+export const lastSnapper = (team, p) => p.pos === 'LS' && team.roster.filter((q) => q.pos === 'LS').length === 1;
+
 /** Remove a player from the team and every depth slot. */
 export function releasePlayer(team, id) {
   const i = team.roster.findIndex((p) => p.id === id);

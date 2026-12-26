@@ -151,6 +151,7 @@ export class FranchiseUI {
         { activate: () => this.newFranchise(mode, { ...opts, picked: false }) }),
       option('Franchise style', ['basic', 'advanced'], 'style', (v) => (v === 'basic' ? 'Basic: contracts at season end, level morale' : 'Advanced: in-season deals, personas, morale')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
+      mode !== 'season' && option('Owner', [false, true], 'noFire', (v) => (v ? 'Can\'t fire you' : 'Can fire you if job security hits 0%')),
       option('How you play', [false, true], 'coach', (v) => (v ? 'Coach: call the plays, your team runs them' : 'Player: call the plays and play them')),
       mode === 'season' && option('Season length', [6, 10, 17], 'weeks', (v) => `${v} games`),
       option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
@@ -310,8 +311,9 @@ export class FranchiseUI {
       tile('', 'news', 'News', latestHeadline(f), () => newsScreen(this)),
       tile('', 'star', 'Awards & Records', 'MVP, All-Pro, records, champions', () => awardsScreen(this)),
       tile('', 'trophy', 'Hall of Fame', `${(f.hof || []).length} inducted · your history`, () => hallScreen(this)),
+      f.career || f.mode === 'season' ? null : tile('', 'user', 'Owner', f.settings.noFire ? 'Can\'t fire you' : 'Can fire you if job security hits 0%', () => { f.settings.noFire = !f.settings.noFire; this.save(); this.hub('Owner'); }),
       tile('', 'exit', 'Main Menu', 'Autosaved', async () => { if (await confirmBox('Leave the franchise for the main menu? Everything is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Franchise' })) this.ctx.onExit(); }),
-    ];
+    ].filter(Boolean);
     this._boxes = { Season: seasonTiles, Team: teamTiles, 'Front Office': officeTiles, League: leagueTiles };
     const season = [box('list', 'Season', `${stage} · ${recText(rec)}`, mini, seasonTiles)];
     const lines = (arr) => el('div.fr-boxlines', {}, ...arr.filter(Boolean).slice(0, 4).map(([a, b]) => el('div', {}, el('span', { text: a }), el('b', { text: b }))));

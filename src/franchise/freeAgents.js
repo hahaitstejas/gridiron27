@@ -4,7 +4,7 @@
 import { keepScore } from './offseason.js';
 import { RNG } from '../core/rng.js';
 import { generatePlayer } from '../data/generator.js';
-import { addPlayer, releasePlayer } from '../data/rosterOps.js';
+import { addPlayer, releasePlayer, lastSnapper } from '../data/rosterOps.js';
 import { overall, OVERALL_WEIGHTS, boardValue } from '../data/positions.js';
 import { marketValue, fits, MIN_SALARY, chargeRelease, deadSplit } from './contracts.js';
 import { activeCount } from './health.js';
@@ -121,6 +121,7 @@ export function signInSeason(f, team, id, releaseId = null, cap = f.cap) {
   const out = releaseId !== null ? team.roster.find((p) => p.id === releaseId) : null;
   // Injured reserve doesn't count against the 53 (it used to: a team with players on IR was 'full' and could never refill).
   if (activeCount(team) >= ROSTER_MAX && !out) return { ok: false, reason: 'roster-full' };
+  if (out && lastSnapper(team, out) && pool[i].pos !== 'LS') return { ok: false, reason: 'He is your only long snapper.' };
   if (out?.career) return { ok: false, reason: 'You can\'t release your own player.' };
   const dead = out ? deadSplit(f, out).now : 0;
   if (!fits(team, ask, (out?.salary || 0) - dead, cap)) return { ok: false, reason: `Not enough cap space ($${ask.toFixed(1)}M asked${dead ? `, $${dead.toFixed(1)}M dead money for the release` : ''}).` };
@@ -247,6 +248,8 @@ export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
   for (const ti of which) {
     const t = teams[ti];
     for (const pos of ['K', 'P', 'LS']) {
+      // A team whose roster file had no long snapper isn't given a made-up one (another lineman snaps).
+      if (pos === 'LS' && !t.roster.some((p) => p.pos === 'LS')) continue;
       const healthy = t.roster.filter((p) => p.pos === pos && !p.injury?.ir && !(p.injury?.weeks > 0));
       if (healthy.length) {
         // Make sure the healthy one is on top of the depth chart (a hurt kicker would leave the spot to anyone).
@@ -266,7 +269,7 @@ export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
       let cut = null;
       if (activeCount(t) >= ROSTER_MAX) {
         const starters = new Set(Object.values(t.depth || {}).flatMap((ids) => ids.slice(0, 1)));
-        cut = t.roster.filter((q) => !protectedCareer(f, q) && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos)).sort((a, b) => keepScore(f, t, a) - keepScore(f, t, b))[0] || null;
+        cut = t.roster.filter((q) => !protectedCareer(f, q) && !starters.has(q.id) && !['K', 'P', 'QB'].includes(q.pos) && !lastSnapper(t, q)).sort((a, b) => keepScore(f, t, a) - keepScore(f, t, b))[0] || null;
       }
       let r = signInSeason(f, t, p.id, cut?.id ?? null, f.cap);
       if (!r.ok && r.reason !== 'roster-full') {

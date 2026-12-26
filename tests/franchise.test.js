@@ -466,3 +466,22 @@ describe('depth chart and draft money', async () => {
     expect(O.rookieReserve(f, 0)).toBeGreaterThan(one);
   });
 });
+
+describe('long snappers', async () => {
+  const { lastSnapper } = await import('../src/data/rosterOps.js');
+  const O = await import('../src/franchise/offseason.js');
+  const snappers = (t) => t.roster.filter((p) => p.pos === 'LS').length;
+  it('a team keeps its only one, and a file without any gets none made up', () => {
+    const lg = generateLeagueRosters(defaultTeams(), 7);
+    lg[1].roster = lg[1].roster.filter((p) => p.pos !== 'LS');
+    const f = createFranchise(lg, { userTeam: 0, weeks: 6, seed: 4 });
+    expect(snappers(lg[1])).toBe(0);
+    const t = lg[0];
+    expect(snappers(t)).toBeGreaterThan(0);
+    O.cutDown(t, 1, Infinity, f);
+    expect(snappers(t)).toBe(1);
+    expect(lastSnapper(t, t.roster.find((p) => p.pos === 'LS'))).toBe(true);
+    O.specialistsFromPool(f, lg[1], false);
+    expect(snappers(lg[1])).toBe(0);
+  });
+});

@@ -6,7 +6,7 @@
 import { createFranchise, currentGames, recordGame, simGame, advance, startNextSeason } from './franchise.js';
 import { progressPlayers, finishResigning, cpuFreeAgency, makeDraft, makePick, finishDraft, cpuCutDowns } from './offseason.js';
 import { placeInDepth } from '../data/depthChart.js';
-import { releasePlayer } from '../data/rosterOps.js';
+import { releasePlayer, lastSnapper } from '../data/rosterOps.js';
 import { signInSeason, addFreeAgent } from './freeAgents.js';
 import { chargeRelease, useMoney } from './contracts.js';
 import { canExtend, offerExtension, openingDemand } from './negotiation.js';
@@ -68,6 +68,7 @@ export function officeMove(f, teams, ti, a) {
   if (!p) return { ok: false, reason: 'He is not on your team.' };
   if (a.do === 'release') {
     if (t.roster.length <= 46) return { ok: false, reason: 'You need at least 46 players.' };
+    if (lastSnapper(t, p)) return { ok: false, reason: 'He is your only long snapper.' };
     chargeRelease(f, t, p); releasePlayer(t, p.id); addFreeAgent(f, p);
     return { ok: true, player: p };
   }

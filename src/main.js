@@ -470,7 +470,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && TOUCH && !prefs.dragThrow, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && TOUCH && !prefs.dragThrow, noPump: !opts.online && TOUCH, queueSnap: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1732,6 +1732,17 @@ function carrying() {
   return m.slot === 'QB' ? 'qb' : 'run';
 }
 
+/** Phone defense: which button my man gets, and whether the carrier is in diving range. */
+function defending() {
+  const sim = session?.sim, m = myMan();
+  if (app !== 'game' || sim?.state !== 'live' || !m || session.watching || session.coach || session.online?.watch) return null;
+  const c = sim.ball.state === 'held' ? sim.carrier() : null; // someone to tackle (or a loose ball to dive on)
+  if (c ? c.team === m.team : sim.ball.state !== 'loose') return null;
+  if (m.engagement?.d === m) return 'rush';
+  input.touch.near = !!c && Math.hypot(c.x - m.x, c.z - m.z) < 3;
+  return 'def';
+}
+
 /** Phone receiver buttons: sim button -> 0..4 from the offense's left, fixed at the snap, so a number is always the same place. */
 let nums = null, numsFor = null;
 function receiverNums() {
@@ -1745,11 +1756,15 @@ function receiverNums() {
   return nums;
 }
 
-/** Phone lessons: where the thumb goes right now, and a few words. */
+/** Phone lessons: where the thumb goes right now, and a few words. Any game shows how to snap, for the first few snaps. */
+let snapHinted = false;
 function lessonHint() {
-  const sim = session?.sim, m = myMan();
-  if (app !== 'game' || !sim || !m || !LESSONS[session.drill?.id]) return [null];
+  const sim = session?.sim, m = myMan(), lesson = !!LESSONS[session?.drill?.id];
+  if (app !== 'game' || !sim || !m) return [null];
+  if (snapHinted && sim.state === 'live') { snapHinted = false; prefs.snapHints = (prefs.snapHints || 0) + 1; savePrefs(prefs); }
+  if (!lesson && (session.state !== 'presnap' || session.coach || session.queued || session.humanSide !== 'offense' || (prefs.snapHints || 0) >= 4)) return [null];
   if (session.state === 'presnap') {
+    snapHinted = !lesson && !sim.kickLook;
     if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
     if (session.coach) return [null];
     return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', 'Tap the field to snap'];
@@ -1807,7 +1822,7 @@ function frameBody(now) {
     input.touch.receivers(thrower ? n : null);
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
-    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying()); // a box to answer: the thumbs' controls get out of its way
+    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending()); // a box to answer: the thumbs' controls get out of its way
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');

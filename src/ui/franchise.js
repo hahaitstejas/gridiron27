@@ -1,5 +1,6 @@
 // The offline file (opened from disk) and the public web build have no local league folder: skip those reads.
 const NO_LOCAL = typeof location !== 'undefined' && (location.protocol === 'file:' || import.meta.env?.MODE === 'web');
+import { TOUCH } from '../input/touch.js';
 import { ownerState, goalProgress, HOT_SEAT } from '../franchise/owner.js';
 import { activeCount } from '../franchise/health.js';
 import { addGeneratedFreeAgents, posLevels, topUpPool } from '../franchise/freeAgents.js';
@@ -331,8 +332,8 @@ export class FranchiseUI {
     }
     if (!TABS.some(([n]) => n === this._tab)) this._tab = 'Gameday';
     const tabName = this._tab;
-    const tabsEl = el('div.fh-tabs', {}, el('b.btn.LB', { text: 'LB' }),
-      ...TABS.map(([n]) => el(`div.fh-tab${n === tabName ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: 'RB' }));
+    const tabsEl = el('div.fh-tabs', {}, el('b.btn.LB', { text: TOUCH ? '‹' : 'LB' }),
+      ...TABS.map(([n]) => el(`div.fh-tab${n === tabName ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: TOUCH ? '›' : 'RB' }));
     const meEl = el('div.fh-me', {}, logoCanvas(me.logo, 34), el('div', {}, el('b', { text: `${me.city} ${me.name}`.toUpperCase() }), el('small', { text: `${f.year} · ${stage.toUpperCase()} · ${recText(rec)}` })));
     let body, items;
     if (tabName === 'Gameday') {

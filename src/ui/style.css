@@ -2594,6 +2594,10 @@ body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .
 .t-X { right: 222px; bottom: 74px; } .t-Y { right: 318px; bottom: 168px; } .t-A { right: 198px; bottom: 198px; }
 .t-truck { right: 182px; bottom: 322px; } .t-B { right: 56px; bottom: 256px; }
 #touch:not(.carry) > :is(.t-A, .t-B, .t-X, .t-Y, .t-truck) { display: none; }
+/* Defense: one big button above SPRINT. */
+.t-tackle, .t-rush { right: 60px; bottom: 266px; width: 150px; height: 150px; border-color: var(--gold) !important; }
+#touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush { display: none; }
+body.lefty .t-tackle, body.lefty .t-rush { right: auto; left: 60px; }
 /* A lesson's thumb hint: a pulsing dot where to put it, the words under the middle of the screen. */
 #touch > .t-hint { inset: 0; pointer-events: none; }
 .t-hint i { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; background: var(--gold); opacity: 0.8; animation: t-pulse 0.9s ease-in-out infinite alternate; }
@@ -2635,10 +2639,12 @@ body.touch :is(.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .
 body.touch #screen b.btn, body.touch .dlg b.btn { min-width: 46px; height: 46px; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
 body.touch .dlg-help { display: none; }
 body.touch #penaltybox, body.touch #injurybox, body.touch #reviewbox { zoom: 1.35; }
-body.touch #hint { zoom: 1.4; }
+body.touch #hint, body.touch #replay .rp-help { zoom: 1.4; }
 /* Catch type while your pass is in the air: finger-sized chips, no controller letters. */
 body.touch .tap-opt { display: inline-block; pointer-events: auto; padding: 10px 12px; border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; }
-body.touch .tap-opt b.btn { display: none; }
+/* No controller letters in a game: the chips and rows themselves are the buttons. */
+body.touch #hud b.btn, body.touch .km-btn, body.touch .kc-aim, body.touch #moveprompt .mp-btn { display: none; }
+body.touch .pb-opt > .tap-opt { display: flex; align-items: center; }
 body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
 body.touch .pc2-row { min-height: 54px; font-size: 20px; }
 body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }

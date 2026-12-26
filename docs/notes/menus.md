@@ -105,12 +105,14 @@ Touch screens (`input/touch.js`, `TOUCH` = coarse pointer): on-screen stick, SPR
 is up and no pad is connected. Throwing (Dec 26): a big numbered button per receiver
 along the bottom, 1..5 from the offense's left as they line up, the same number and color over his head (`receiverNums` in main.js,
 `REC_COLORS`): tap = lob, hold = bullet, arc and landing spot while the ball flies, the stick ignored around the throw, field taps
-ignored. Those throws carry help (`cfg.throwHelp`, offline only; numbers in `HELP`, sim/passing.js). Settings → Throwing = Drag to
+ignored. Phone throws skip the 0.2 s double-tap wait (`noPump`, no pump fake there). Those throws carry help (`cfg.throwHelp`, offline only; numbers in `HELP`, sim/passing.js). Settings → Throwing = Drag to
 aim brings back the finger on the field (lift throws, LOB / BULLET picks the ball). Otherwise a tap is A (on defense it
 carries the spot: tap a man to switch, the runner to tackle) and a swipe is the right stick; a `b.btn` letter in a hint or panel row
 can be tapped. No keyboard/pad choice on first run. Menus: one `#back-btn` (a B press) top right; controller hint bars are rewritten into
 tap buttons (`TouchPad.footers`); Team Select has its own touch buttons; no quick-start card. Phones have no recorded music at all (music.js, no mp3 fetched). The title
-also starts on `touchend`, not only on click (home screen app, iOS). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
+also starts on `touchend`, not only on click (home screen app, iOS). Offline on touch, a snap tap during the line-up is kept (`queueSnap`), the first four snaps say "Tap the field to snap", and
+defense shows TACKLE (tackle when close, otherwise a dive/switch press) or RUSH when a blocker has you. No controller or
+stick words on touch (hud.js `chips`). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
 beside SPRINT. Lessons show a thumb hint (`touch.hint`) and Exit / Skip. Settings → Left handed (`body.lefty`, CSS only) swaps
 stick and buttons. Held upright, `#turn` covers everything and a game pauses. The viewport widens past 1400 when browser bars leave
 a short screen (keeps 650 px). Phones also: title paints before the first 3D frame, ragdoll engine loads at the first play, crowd 35%, 14 sideline reserves. Home screen

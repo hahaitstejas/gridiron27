@@ -489,3 +489,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: a roster change is kept when you reload or leave the app right after it.
 - 2026-12-26: phone kickoff: no second "start kick meter" button; the hint says the stick aims.
 - 2026-12-26: phone tester run: TD note after a score, no controller chips or situations on a phone, team picker and drill screens tidied, easy card words and SNAP hint no longer cover things.
+- Dec 26 12:52 CT: Play by Link switched on: two browsers played 12 snaps in sync against the real server.

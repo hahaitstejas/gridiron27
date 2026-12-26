@@ -65,7 +65,7 @@ broadcast, never the players' direct channel. main.js `startWatch` / `watchGame`
 at up to 4x when joining late, Menu / B leaves; no head-to-head or league result for watchers). tests/netplay.test.js: the
 host log packed into messages replays into a third session identical tick for tick. Not yet: rejoining after a page reload.
 
-Play by link (Dec 26): `linkHost` / `linkJoin` in ui/onlineGame.js. The room is `g27-link-<32 hex>`, open to anyone with the code (supabase/linkgames.sql, no account, no rows). Both build the game from the code (`linkSetup`), only inputs go over, relay only (no direct connection). Cannot be tried live until the SQL has run; `?mockOnline` works in two tabs.
+Play by link (Dec 26): `linkHost` / `linkJoin` in ui/onlineGame.js. The room is `g27-link-<32 hex>`, open to anyone with the code (supabase/linkgames.sql, no account, no rows). Both build the game from the code (`linkSetup`), only inputs go over, relay only (no direct connection). Switched on Dec 26 after two browsers played 12 snaps in sync on the real server; `?mockOnline` works in two tabs.
 
 ### Online franchise with friends (UPDATE 7.0, docs/online-franchise.md)
 Online → Leagues (`ui/onlineLeague.js` `OnlineLeagueUI`): one shared league in the cloud, each friend runs a team. The league is a

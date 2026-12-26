@@ -194,7 +194,7 @@ export class OnlineGameFlow {
     let room;
     try { room = c.link ? openLinkRoom(c.room) : openRoom(c.room); await room.ready; } catch (e) {
       if (cancelled) return;
-      await notice(c.link ? "Play by link isn't switched on yet. Try again soon." : e.message, { title: "Couldn't reach the game room" }); this.ctx.back(); return;
+      await notice(c.link ? "Couldn't open the link's game room. Check your internet and try again." : e.message, { title: "Couldn't reach the game room" }); this.ctx.back(); return;
     }
     if (cancelled) { room.close(); return; }
     let link = null;

@@ -522,7 +522,7 @@ export class GameSession {
       coop: !!this.settings.coop,
       surface: /turf|artificial|synthetic/i.test(this.teams[0]?.stadium?.surface || '') ? 'turf' : 'grass',
       iced: !!this.iced,
-      catchTiming: !!this.settings.catchTiming,
+      catchTiming: !!this.settings.catchTiming, throwHelp: !!this.settings.throwHelp,
       traitOn: this.abilityGoals ? (t, rid, id) => this.goalsMet.has(`${t}:${rid}:${id}`) : null,
       // No-huddle keeps the same eleven; substitutions made at the line (subs menu, D-pad ▼) put a player on a spot for this snap.
       keep: (() => {

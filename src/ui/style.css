@@ -2632,11 +2632,23 @@ body.touch #screen b.btn, body.touch .dlg b.btn { min-width: 46px; height: 46px;
 body.touch .dlg-help { display: none; }
 body.touch #penaltybox, body.touch #injurybox, body.touch #reviewbox { zoom: 1.35; }
 body.touch #hint { zoom: 1.4; }
+/* Catch type while your pass is in the air: finger-sized chips, no controller letters. */
+body.touch .tap-opt { display: inline-block; pointer-events: auto; padding: 10px 12px; border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; }
+body.touch .tap-opt b.btn { display: none; }
 body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
 body.touch .pc2-row { min-height: 54px; font-size: 20px; }
 body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }
 #touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }
-#touch.pass:not(.carry) > .t-kind { display: flex; }
+#touch.pass.drag:not(.carry) > .t-kind { display: flex; }
+/* One big button per receiver, left to right as they line up, along the bottom between the stick and SPRINT. */
+#touch > .t-rec { display: none; right: calc(240px + (4 - var(--i)) * 138px); bottom: 68px; width: 122px; height: 116px; border-radius: 26px; font-size: 64px; color: #fff; text-shadow: 0 2px 6px #000; background: color-mix(in srgb, var(--c) 82%, transparent); border: 4px solid #fff; }
+#touch.recs:not(.carry) > .t-rec:not(.none) { display: flex; }
+#touch > .t-rec.on { background: #fff; color: #000; }
+body.lefty #touch > .t-rec { right: auto; left: calc(240px + var(--i) * 138px); }
+#icons .icon.num { width: 48px; height: 48px; font-size: 28px; border-width: 3px; }
+.t-hint.at-recs i { left: auto; right: 515px; bottom: 126px; margin: 0 -45px -45px 0; }
+.t-hint.at-recs b { bottom: 210px; }
+body.lefty .t-hint.at-recs i { right: auto; left: 515px; margin: 0 0 -45px -45px; }
 body.lefty #touch > .t-kind { right: auto; left: 60px; }
 body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */
 /* The picture runs to the glass's edges (viewport-fit=cover); only controls, scores and text stay clear of the notch and home bar. */

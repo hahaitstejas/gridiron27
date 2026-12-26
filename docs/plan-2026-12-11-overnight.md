@@ -438,3 +438,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: coach mode (call plays, your team runs them; sideline view with a switch; also a franchise choice).
 - Dec 26: daily challenge (Quick Play → Daily or ?daily): everyone gets the same late situation by date; best score, tries and a share line.
 - Dec 26: play by link (Online → Play by Link, ?join=code); needs supabase/linkgames.sql run once.
+- Dec 26: jersey numbers use the uniform's own outline color (number_outline), with a wider rim so it reads from the game camera.

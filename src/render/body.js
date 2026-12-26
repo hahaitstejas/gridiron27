@@ -28,7 +28,8 @@ export const COL_STYLE3 = 109; // (cleat accent r, g, b; flags: 1 = white tape o
 export const COL_STYLE4 = 110; // (flags: 1 sagging socks, (2 was the neck roll), 4 knee braces, 8 rib protector, 16 folded-over sock top; rib side -1 / +1 (bind x); wrist tape 0 plain / 1 pencil marks / 2 double band / 3 black; -)
 export const COL_STYLE5 = 111; // (bicep band r, g, b (0 = none); torn sleeve edge 0..1 after many falls)
 export const COL_STYLE6 = 112; // per frame: (jersey hem flap 0..1 by speed on skill players, blink 0 / 1, -, animation clock for the flap phase)
-export const TEX_W = 113;
+export const COL_OUTLINE = 113; // the uniform's number outline (r, g, b, 1 = it has one)
+export const TEX_W = 114;
 // Uniform regions (vertex attribute) → color texel.
 export const REGION = { jersey: 0, sleeve: 1, pants: 2, stripe: 3, socks: 4, skin: 5, forearm: 6, gloves: 7, shoe: 8 };
 
@@ -544,7 +545,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
             vec2 sc = vec2(0.07 + st.x * 0.86, 0.2 + (1.0 - st.y) * 0.64);
             vec2 uvN = vec2((sc.x + nb.x) / 10.0, 1.0 - (sc.y + nb.y) / 10.0);
             vec4 t = texture2D(numTex, uvN);
-            if (t.a > 0.4) col = mix(ncol * 0.12, ncol, t.r);
+            if (t.a * (1.0 - clamp(t.b - t.r, 0.0, 1.0)) > 0.4) col = mix(ncol * 0.12, ncol, t.r);
           }
           if (abs(ba) < 0.85 && vBody.y > 0.76 && vBody.y < 0.92 && nb.z >= 0.0) {
             vec2 s2 = vec2(ba / 1.7 + 0.5, (vBody.y - 0.76) / 0.16);
@@ -1164,8 +1165,11 @@ vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
       ${NO_GLOW}`).replace('#include <color_fragment>', `#include <color_fragment>
       vec4 nb = tex(${COL_NUMBER});
       vec3 ncol = tex(${COL_NUMCOL}).rgb, jersey = tex(${COL_COLORS}).rgb, trim = tex(${COL_COLORS} + 3).rgb;
-      // The outline: the trim color when it stands out from both the jersey and the number, else a dark edge.
-      vec3 edge = (distance(trim, jersey) > 0.15 && distance(trim, ncol) > 0.15) ? trim : ncol * 0.15;
+      // The outline: the uniform's own when it stands out from the jersey and the number, else the trim color, else a dark edge.
+      vec4 own = tex(${COL_OUTLINE});
+      bool twoTone = own.w > 0.5 && distance(own.rgb, jersey) > 0.15 && distance(own.rgb, ncol) > 0.15;
+      vec3 edge = twoTone ? own.rgb
+        : (distance(trim, jersey) > 0.15 && distance(trim, ncol) > 0.15) ? trim : ncol * 0.15;
       int kind = int(floor(vRegion + 0.5));
       vec2 st = 1.0 - vBody; // the patch's grid runs the other way round from the atlas cell
       float alpha = 0.0; vec3 col = ncol;
@@ -1194,7 +1198,7 @@ vec4 tex(int c) { return texelFetch(boneTex, ivec2(c, int(vInst + 0.5)), 0); }
           vec2 sc = vec2(0.12 + st.x * 0.76, 0.2 + (1.0 - st.y) * 0.64);
           vec2 nuv = vec2((sc.x + nb.x) / 10.0, 1.0 - (sc.y + nb.y) / 10.0);
           vec4 t = mix(texture(numTex, nuv, -1.0), texture(numTex2, nuv, -1.0), step(1.5, team)); // each team has its own number font
-          alpha = smoothstep(0.25, 0.6, t.a);
+          alpha = smoothstep(0.25, 0.6, twoTone ? t.a : t.a * (1.0 - clamp(t.b - t.r, 0.0, 1.0)));
           // Only inside the digits' box: keeps mip bleed from the neighbouring cells off the shirt.
           alpha *= step(0.0, st.x) * step(st.x, 1.0) * step(0.02, st.y) * step(st.y, 0.98);
           col = mix(edge, ncol, smoothstep(0.35, 0.75, t.r));

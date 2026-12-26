@@ -157,3 +157,7 @@ near the line, a rare hurdle over a low diver, the TE / back chip punch (`p.chip
 ## Sleeve on a raised arm (Dec 24)
 The jersey stays on the pads, so a throw showed bare arm from the chest. `P.cap` (players.js) = a short open sleeve on the upper arm that grows out of the shoulder
 as the arm comes past level. Plain sleeve color, no stripes. Radius 0.128 yd: thinner is hidden inside the arm. Check: pose-live `throw:0.09:QB:neckB throw:0.17:QB:neckH`.
+
+## Number outline (Dec 26)
+`uni.outline` reaches the lettering shader as `COL_OUTLINE`. The number atlas has a black rim (8px) inside a blue one (22px): the blue one is
+drawn only when the outline differs from jersey and number (`twoTone`, render/body.js), else the look is the old one (trim or dark edge).

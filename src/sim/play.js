@@ -890,8 +890,9 @@ export class PlaySim {
       const dv = p.move?.type === 'tackle_dive' || p.move?.type === 'dive' || (this.kick?.blocked && p.task?.type === 'hold_kick'), /* IH8: the holder falls on a blocked kick */ d = Math.hypot(p.x - b.x, p.z - b.z) - (dv ? 0.55 : 0);
       if (d < bd) { bd = d; best = p; dove = dv; }
     }
-    // A man with no opponent near him scoops it up and runs (scoop and score); in a crowd he falls on it.
-    const crowd = best && this.players.some((q) => q.team !== best.team && q.state !== 'down' && Math.hypot(q.x - best.x, q.z - best.z) < 2.2);
+    // Scoop and run or fall on it: the team that dropped it is careful (a yard is worth less than the ball), the team taking it away gambles.
+    const room = best && best.team === b.looseFrom ? 2.5 : 1.5;
+    const crowd = best && this.players.some((q) => q.team !== best.team && q.state !== 'down' && Math.hypot(q.x - best.x, q.z - best.z) < room);
     const scoop = best && !crowd;
     if (best && this.rng.next() < 0.18 + this.R(best, 'awareness') * 0.002 + (dove ? 0.35 : 0) + (scoop ? 0.2 : 0)) {
       this.stats.recoveredBy = best.id;
@@ -1101,6 +1102,8 @@ export class PlaySim {
     if (p.engagement) this.breakEngagement(p.engagement);
     if (p.team !== this.possTeam) {
       this.possTeam = p.team;
+      // Every block flips with the ball: the old blockers have to chase now, and the men they held are free to block for him.
+      while (this.engagements.length) this.breakEngagement(this.engagements[0]);
       this.emit('turnover', { how, player: p.id });
     }
     // Co-op: the runner is player 2's man → he keeps him (player 1 stays where he is); else player 1 takes the ball.

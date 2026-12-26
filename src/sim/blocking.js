@@ -70,6 +70,11 @@ export function engage(sim, b, d, mode) {
 }
 
 export function updateBlocking(sim, dt) {
+  // Ball on the ground after a fumble: everybody lets go and goes for it (play.js chaseLooseBall).
+  if (sim.ball.state === 'loose' && sim.ball.looseFrom !== undefined) {
+    while (sim.engagements.length) sim.breakEngagement(sim.engagements[0]);
+    return;
+  }
   // Form new engagements: blockers who are touching a defender they want to block.
   for (const b of sim.players) {
     if (!canBlock(sim, b)) continue;

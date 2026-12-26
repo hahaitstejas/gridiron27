@@ -68,7 +68,7 @@ export function kickerMaxFG(team, m = null, kickTeam = null, longShot = false) {
 const dying = (m, lead) => m.clock <= 25 && m.timeouts[m.possession] === 0 && (m.quarter === 2 || (m.quarter >= 4 && lead <= 0));
 
 // Plays that lost yards on 70%+ of 40 tries (tools/playaudit.mjs, Dec 23): never called or suggested.
-// shortcut: a hand-kept list, audit again when those plays or the QB sneak (sim/play.js) are fixed and empty it.
+// shortcut: a hand-kept list, audit again when those plays are fixed and empty it.
 const LOSERS = new Set(['gun-doubles-wing-2-te-back-right__motion-read-option-right', 'gun-doubles-tight-wing-2-te-back-left-te-right__rpo-read-option-right-lt-lg-pull', ]);
 
 /**
@@ -199,6 +199,11 @@ export function chooseOffense(m, team, rng, smart = 0.85, stats = null) {
   // No timeouts in a hurry-up: a run in bounds burns 30+ seconds whether the clock is stopped now or not.
   if (desperate || (drill && m.timeouts[team] === 0)) run = 0;
   const wantRun = rng.chance(run);
+  // 3rd / 4th and a yard or less: the sneak, with any quarterback (it needs a push, not legs).
+  if (wantRun && m.down >= 3 && toGo <= 1 && rng.chance(0.4)) {
+    const sneak = listOffPlays().find((p) => !p.custom && playTags(p).sneak && !badCall(m, p));
+    if (sneak) return sneak;
+  }
   return pickPlay(m, rng, {
     run: wantRun,
     deep: !wantRun && ((q4 && lead < -3 && m.clock <= 40 && m.yardLine < 70) || toGo >= 12 || style === 'airraid' || (m.inTwoMinutes && lead < 0 && m.yardLine < 60) || (m.bigAllowed?.[1 - team] ?? 0) >= 3 /* LH5: sudden change after a takeaway */ || (m.driveStart?.plays === 0 && /Interception|Fumble/.test(m.drives?.at(-1)?.result || ''))) && rng.chance(style === 'airraid' ? 0.45 : 0.55),

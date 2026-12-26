@@ -43,6 +43,11 @@ describe('play calling: nothing a coach would laugh at', () => {
     expect(list.length).toBe(15);
     expect(list.every((p) => p.type === 'run')).toBe(true);
   });
+  it('the CPU sneaks on 3rd and 1, and never on 3rd and 5', () => {
+    const sneaks = (toGo) => { const rng = new RNG(9), m = matchAt({ down: 3, toGo, yl: 50, lead: 0, quarter: 2, clock: 600 }); let n = 0; for (let i = 0; i < 200; i++) { const p = chooseOffense(m, 0, rng); if (p.type === 'run' && /sneak/i.test(p.name)) n++; } return n; };
+    expect(sneaks(1)).toBeGreaterThan(10);
+    expect(sneaks(5)).toBe(0);
+  });
   it('no punt from inside the 33 with the kick in range', () => {
     expect(fourthDecision(matchAt({ down: 4, toGo: 6, yl: 70, lead: 4, quarter: 4, clock: 240 }), 0).choice).toBe('fg');
   });

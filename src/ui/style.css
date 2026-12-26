@@ -2613,5 +2613,21 @@ body.lefty .t-RT { right: auto; left: 60px; }
 body.lefty .t-X { right: auto; left: 222px; } body.lefty .t-Y { right: auto; left: 318px; } body.lefty .t-A { right: auto; left: 198px; }
 body.lefty .t-truck { right: auto; left: 182px; } body.lefty .t-B { right: auto; left: 56px; }
 body.lefty .t-hint.at-stick i { left: auto; right: 155px; margin: 0 -45px -45px 0; }
-body.touch.lefty #quickstart { left: auto; right: 290px; transform-origin: top right; }
-body.touch #quickstart { left: 290px; right: auto; top: 8px; transform: scale(0.74); transform-origin: top left; } /* clear of pause and SPRINT */
+
+/* Touch menus: one Back button in the same corner of every screen, finger-sized rows. */
+#back-btn { position: fixed; top: 12px; right: 14px; z-index: 40; min-width: 170px; height: 70px; display: flex; align-items: center; justify-content: center; font: 800 30px var(--fd); color: #111; background: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.6); }
+#back-btn.hidden { display: none; }
+.tbtn { display: flex; align-items: center; justify-content: center; min-height: 62px; min-width: 70px; padding: 0 18px; font: 800 24px var(--fd); color: #fff; background: rgba(0,0,0,0.7); border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; cursor: pointer; }
+body.touch :is(.setup-help, .hub-foot, .mm2-bar) > .tbtn { min-height: 50px; }
+.tbtn.go { background: var(--gold); color: #111; }
+.ts-touch { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+body.touch .ts-screen .setup-help { display: flex; gap: 16px; align-items: center; justify-content: center; pointer-events: auto; }
+body.touch .ts-pads, body.touch .ts-show > :not(.ts-logo) { display: none; } /* controller icons and star cards don't fit a phone */
+body.touch :is(.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help):has(> .tbtn) { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; pointer-events: auto; opacity: 1; }
+body.touch #screen b.btn, body.touch .dlg b.btn { min-width: 46px; height: 46px; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
+body.touch .dlg-help { display: none; }
+body.touch #penaltybox, body.touch #injurybox, body.touch #reviewbox { zoom: 1.35; }
+body.touch #hint { zoom: 1.4; }
+body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
+body.touch .pc2-row { min-height: 54px; font-size: 20px; }
+body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }

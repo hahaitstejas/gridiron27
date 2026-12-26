@@ -33,6 +33,15 @@ export class TouchPad {
     document.body.append(root, turn);
     matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && !root.classList.contains('hidden')) this.tapped.add('Menu'); });
     this.stick = root.querySelector('.t-stick');
+    // Menus have no B button on glass: one Back button, always in the same corner (the owner, Dec 26). It is a controller's B.
+    const back = this.backBtn = document.createElement('div');
+    back.id = 'back-btn';
+    back.className = 'hidden';
+    back.textContent = '‹ BACK';
+    back.addEventListener('pointerdown', (e) => { e.preventDefault(); this.tapped.add('B'); });
+    back.addEventListener('click', (e) => e.stopPropagation());
+    document.body.append(back);
+    new MutationObserver(() => this.footers()).observe(document.body, { childList: true, subtree: true });
     addEventListener('pointerdown', (e) => this.down(e), { passive: false });
     addEventListener('pointermove', (e) => this.move(e));
     for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => this.up(e));
@@ -51,6 +60,36 @@ export class TouchPad {
     if (carry !== this.carry) { this.carry = carry; this.root.querySelector('.t-X').textContent = carry === 'qb' ? 'SLIDE' : 'DIVE'; }
     document.body.classList.toggle('touch-on', !!show); // hud.js: no receiver letters, as with the mouse
   }
+
+  /** The hint bars under menus speak controller ("X Delete"): each action becomes a button; A and B go (tap, BACK). */
+  footers() {
+    for (const bar of document.querySelectorAll('.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help')) {
+      if (!bar.querySelector('b.btn') || bar.closest('.ts-screen')) continue;
+      const parts = [];
+      // On the play call the tabs, cards and star are tapped directly: only Flip and Timeout need a button.
+      const skip = bar.matches('.pc2-help') ? ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT'] : ['A', 'B'];
+      let part = null;
+      const read = (node) => {
+        if (node.matches?.('b.btn')) {
+          if (!part || part.text.replace(/[\s/]/g, '')) parts.push(part = { codes: [], text: '' });
+          part.codes.push(BUTTONS.find((n) => node.classList.contains(n)) || node.textContent);
+        } else if (node.childNodes.length) { if (node.tagName === 'SPAN') part = null; node.childNodes.forEach(read); }
+        else if (part) part.text += node.textContent;
+      };
+      bar.childNodes.forEach(read);
+      bar.replaceChildren(...parts.flatMap((p) => p.codes.filter((c) => !skip.includes(c)).map((c, i, all) => {
+        const label = p.text.split(/[·▲▼◀▶]/)[0].replace(/^[\s/]+|[\s/]+$/g, '') || c;
+        const el = document.createElement('div');
+        el.className = 'tbtn';
+        el.textContent = all.length > 1 ? (i ? `${label} ›` : `‹ ${label}`) : label;
+        el.addEventListener('click', (e) => { e.stopPropagation(); this.tapped.add(c); });
+        return el;
+      })));
+    }
+  }
+
+  /** main.js: a menu, dialog or replay that B leaves is up. */
+  back(show) { this.backBtn.classList.toggle('hidden', !show); }
 
   /** A lesson's "put your thumb here": `at` = stick | field | swipe | moves; null hides it. */
   hint(at, text) {

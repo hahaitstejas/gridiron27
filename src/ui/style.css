@@ -2607,6 +2607,7 @@ body.touch #drillbar button { pointer-events: auto; }
 #touch.calls > :not(.t-Menu) { display: none; }
 #turn { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; text-align: center; background: #05070d; color: #fff; font: 800 72px var(--fd); }
 @media (orientation: portrait) { #turn { display: flex; } }
+#turn small { font-size: 0.55em; opacity: 0.75; }
 /* Left handed: stick and buttons swap sides (pause stays put). */
 body.lefty .t-stick { left: auto; right: 50px; }
 body.lefty .t-RT { right: auto; left: 60px; }

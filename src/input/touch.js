@@ -32,7 +32,7 @@ export class TouchPad {
     // Upright shows too little field (the owner, Dec 26): a cover over everything, menus too, and a game in play pauses.
     const turn = document.createElement('div');
     turn.id = 'turn';
-    turn.textContent = 'Turn your phone sideways';
+    turn.innerHTML = '<div>↻<br>Turn your phone sideways<br><small>Nothing happens? Turn off rotation lock.</small></div>';
     document.body.append(root, turn);
     matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && !root.classList.contains('hidden')) this.tapped.add('Menu'); });
     this.stick = root.querySelector('.t-stick');

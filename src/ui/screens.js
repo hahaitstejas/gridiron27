@@ -1096,7 +1096,7 @@ export class Screens {
       return row;
     };
     const rows = [
-      option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller')),
+      ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),

@@ -423,3 +423,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: phone menus after the owner's real-phone test: Back button on every screen, hint bars are buttons, Team Select by tap, bigger play-call tabs/rows, thumbs' controls hide for penalty / injury / review boxes. Walked by taps in a fake phone, not every franchise sub-page.
 - Dec 25: big hits knock the runner off his feet and back 1-2 yds (sim/tackling.js, players.js); rotation test now counts both teams' backups.
 - Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).
+- Dec 26: turnovers and mistakes (blocks flip on returns, careful scoops, missed hit stick stumbles, late middle throws jumped); CPU sneaks on 3rd / 4th and 1.

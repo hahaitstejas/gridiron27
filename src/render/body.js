@@ -933,7 +933,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
           float hy = vBindY - uRegY.x, back = (1.0 - smoothstep(-0.5, 0.0, vBindN.z)) * (smoothstep(0.05, 0.25, hy) * (1.0 - smoothstep(uCollarY - uRegY.x - 0.2, uCollarY - uRegY.x - 0.02, hy)) + (region == 2 ? smoothstep(-0.5, -0.38, hy) * (1.0 - smoothstep(-0.12, 0.0, hy)) * 0.7 : 0.0));
           float n = vn(vAOP.xz * 55.0 + vAOP.y * 23.0) * 0.5 + 0.5, n2 = vn(vAOP.xz * 9.0 + vAOP.y * 7.0) * 0.5 + 0.5;
           float m = clamp((back * sb * 1.3 - (1.0 - n * 0.6 - n2 * 0.4) * 0.9), 0.0, 1.0);
-          col = mix(col, vec3(0.9, 0.92, 0.96), m * 0.9);
+          col = mix(col, vec3(0.9, 0.92, 0.96), m * 0.4); // a frosting: stronger it read as spilled paint
         }
       }
       // Wet uniforms (plan J12, rain): darker, a bit more saturated cloth; the sheen comes from the lower roughness below.
@@ -997,13 +997,7 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
         fl = fl * 0.55 + 0.45 * mix(mix(SH(sj), SH(sj + vec2(1, 0)), sg.x), mix(SH(sj + vec2(0, 1)), SH(sj + vec2(1, 1)), sg.x), sg.y);
         #undef SH
         float m = up * smoothstep(1.0 - uSnowCov * 0.7, 1.08 - uSnowCov * 0.5, fl * 0.75 + up * 0.25);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), m * 0.85);
-        // Plan AR8: streaks of white down the pants of players who went down in the snow (COL_STYLE2.w grows with his falls).
-        float sk = tex(${COL_STYLE2}).w;
-        if (region == 2 && sk > 0.0) {
-          float st = smoothstep(0.55 - sk * 0.3, 0.8, vn(vec2(vBindX * 70.0 + vBindN.z * 25.0, vBindY * 3.0 + vInst))) * smoothstep(0.1, 0.5, 1.0 - abs(vBindN.y)) * sk;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), min(1.0, st * 1.6) * 0.8);
-        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), m * 0.55);
       }
       float ao = mix(region == 2 ? 0.74 : 0.6, 1.0, smoothstep(-0.8, 0.35, wN.y)); // padded pants: softer under the seat
       if (vPart > -0.5) ao *= mix(0.8, 1.0, smoothstep(0.25, 1.15, vBindY));

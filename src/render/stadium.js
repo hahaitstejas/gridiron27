@@ -1396,11 +1396,20 @@ export function buildStadium(renderer, home, away) {
   const brushLines = () => {
     const X = (x) => (x + FX) * WEAR_PX, Z = (z) => (z + FZ) * WEAR_PX, HZ = 3.08, HW = 26.67;
     wearG.fillStyle = '#181818';
-    for (let x = -50; x <= 50; x += 5) { const w = Math.abs(x) === 50 ? 0.42 : 0.26; wearG.fillRect(X(x) - (w * WEAR_PX) / 2, Z(-HW), w * WEAR_PX, HW * 2 * WEAR_PX); }
+    for (let x = -50; x <= 50; x += 5) { const w = Math.abs(x) === 50 ? 0.55 : 0.38; wearG.fillRect(X(x) - (w * WEAR_PX) / 2, Z(-HW), w * WEAR_PX, HW * 2 * WEAR_PX); }
     for (let x = -49; x <= 49; x++) {
       if (x % 5 === 0) continue;
       for (const zc of [-HZ, HZ, -(HW - 0.66), HW - 0.66]) wearG.fillRect(X(x) - 0.12 * WEAR_PX, Z(zc) - 0.42 * WEAR_PX, 0.24 * WEAR_PX, 0.84 * WEAR_PX);
     }
+    // ...and the yard numbers, digit by digit (same places as fieldTexture.js).
+    wearG.save(); wearG.font = `700 ${2.2 * WEAR_PX}px "Saira Condensed", "Arial Narrow", sans-serif`; wearG.textAlign = 'center'; wearG.textBaseline = 'middle';
+    wearG.strokeStyle = wearG.fillStyle; wearG.lineWidth = 0.3 * WEAR_PX;
+    for (let x = -40; x <= 40; x += 10) for (const side of [-1, 1]) {
+      wearG.save(); wearG.translate(X(x), Z(side * (HW - 10))); wearG.rotate(side > 0 ? 0 : Math.PI);
+      [...String(50 - Math.abs(x))].forEach((d, i) => { const at = (i ? 0.95 : -0.95) * WEAR_PX; wearG.strokeText(d, at, 0); wearG.fillText(d, at, 0); });
+      wearG.restore();
+    }
+    wearG.restore();
     // the 2-yd white border: sidelines and end lines (the paint is a solid band there)
     wearG.fillRect(X(-62), Z(-HW - 2), 124 * WEAR_PX, 2 * WEAR_PX); wearG.fillRect(X(-62), Z(HW), 124 * WEAR_PX, 2 * WEAR_PX);
     wearG.fillRect(X(-62), Z(-HW - 2), 2 * WEAR_PX, (HW * 2 + 4) * WEAR_PX); wearG.fillRect(X(60), Z(-HW - 2), 2 * WEAR_PX, (HW * 2 + 4) * WEAR_PX);
@@ -1491,7 +1500,7 @@ export function buildStadium(renderer, home, away) {
     setBoardText,
     setBoardGame,
     /** Snow depth 0..1 over a snow game (main.js, by game time): a thin dusting to a nearly white field. */
-    setSnowDepth(k) { snow.material.opacity = 0.32 + 0.56 * Math.max(0, Math.min(1, k)); },
+    setSnowDepth(k) { snow.material.opacity = 0.3 + 0.45 * Math.max(0, Math.min(1, k)); }, // never so white the paint is lost
     /** A foot (or a body on the ground: bigger r) clears a little snow at world (x, z); k = how much (0..1). */
     wearSnow(x, z, r = 0.3, k = 0.12) {
       if (!snow.visible) return;

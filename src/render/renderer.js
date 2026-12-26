@@ -246,14 +246,14 @@ export class GameRenderer {
         // Prints every ~0.6 yd along the way since the last one (a slow frame can cover several); a jump of 10+ = a new play's spot.
         if (d < 10) for (let k = 0.6; k <= d + 0.01; k += 0.6) {
           const x = w.x + dx * (k / d), z = w.z + dz * (k / d);
-          this.stadium.wearSnow(x + nx * 0.14 * w.side, z + nz * 0.14 * w.side, 0.3, 0.55); // the print
-          this.stadium.wearSnow(x, z, 0.75, 0.07); // the path wears in where many feet go
+          this.stadium.wearSnow(x + nx * 0.14 * w.side, z + nz * 0.14 * w.side, 0.4, 0.22); // the print: faint, or from the broadcast camera the field is all dark dots
+          this.stadium.wearSnow(x, z, 0.9, 0.035); // the path wears in where many feet go
           w.side = -w.side;
         }
         w.x = p.x; w.z = p.z;
       }
       const down = p.anim === 'down';
-      if (down && !w.down) this.stadium.wearSnow(p.x, p.z, 1.0, 0.6);
+      if (down && !w.down) this.stadium.wearSnow(p.x, p.z, 1.0, 0.35);
       w.down = down;
     }
   }

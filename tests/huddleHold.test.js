@@ -24,4 +24,10 @@ describe('the huddle before the next play', () => {
     expect(snaps).toBe(8);
     expect(out / snaps).toBeLessThan(2); // of 22; before the hold it was about 20
   });
+
+  it('waits when a person calls the offense (no CPU tempo)', () => {
+    const pr = Object.assign(new Presentation(), { mode: 'huddle', modeT: 1, out: [3, 0] });
+    expect(pr.forming({ tempoTarget: null })).toBe(true);
+    expect(pr.forming({ tempoTarget: 8 })).toBe(false); // a CPU hurry-up
+  });
 });

@@ -2024,7 +2024,7 @@ function frameBody(now) {
     } else { session.holdSnap = false; camSettle = 9; }
     // Everyone gets to the huddle before the next play is set (A skips the wait). Offline only, like the hold above.
     if (gameInput?.pressed?.A && session.state === 'playcall' && !pcOpen) huddleSkip = session.sim;
-    session.holdHuddle = speed <= 1.5 && !session.online && !session.watching && !session.fast && !session.practice && huddleSkip !== session.sim && renderer.presentation.forming(session);
+    session.holdHuddle = speed <= 1.5 && !session.online && !session.watching && !session.fast && !session.drill && renderer.presentation.forming(session); // A / a tap opens the play screen early, but never snaps without them
     // 2 players: only the pad whose panel is open is held back (a no-huddle defense picking at the line mustn't freeze the
     // offense's snap).
     const tickInput = two ? { perTeam: true, [p1]: playcall.open ? null : f, [1 - p1]: playcall2.open ? null : input2.frame } : pcOpen ? null : gameInput;

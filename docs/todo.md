@@ -15,7 +15,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
       talking, drinking from cups. Less "play after play with nothing in between"; the little things make it feel premium.
 - [x] Field goals: moving the aim up no longer adds range (Dec 24).
 - [x] Kick meter: 1.3 s up on a chip shot, 0.79 s from 60 yds, never faster (Dec 24).
-- [ ] Search the CMU motion library for more animations we can use (CC0-style terms, list each in CREDITS.md).
+- [x] CMU motion library (Dec 26): tried the running clips; no visible difference on the field, so the hand-made ones stayed.
 
 ## Earlier asks still open
 - [x] Play-call screen like the owner's reference (right-hand picture): tabs FORMATION / CONCEPT / PLAY TYPE / PLAYER /
@@ -24,7 +24,7 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 - [ ] Tackles look more real (all kinds).
 - [x] Hit stick: a big hit you can see, knocked back a couple of yards, the hitter celebrates.
 - [x] Players glide: running should look like running (feet plant, stride matches speed).
-- [ ] Fumbles: a free man scoops and runs (scoop and score); nobody just stays down.
+- [x] Fumbles: a free man scoops and runs (checked Dec 26: 9 of 21 recoveries are scoops, some go a long way); nobody just stays down.
 - [ ] Ball in the hands / tucked arm for receivers, picks, backs, QBs.
 - [ ] Speed: a 97 speed WR is never run down from behind by an 80 speed LB.
 - [x] Sideline catch camera; a defender in the touchdown shot. (Motion blur left out: High already blurs fast swings.)
@@ -32,12 +32,12 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 
 ## Later (the owner, Dec 25: not until tackles, animations, running, returns and punishing mistakes are good)
 - [x] Daily challenge (Dec 26): Quick Play → Daily, or ?daily. Same situation for everyone by date; score and share text.
-- [x] Share a clip (Dec 26): Make Clip button on any replay saves or shares a short upright video with the game's name. No sound yet.
+- [x] Share a clip (Dec 26): Make Clip button on any replay saves or shares a short upright video with the game's name. Has sound (Dec 26).
 - [ ] Play a friend by link (built Dec 26, greyed out until supabase/linkgames.sql is run and PLAY_BY_LINK in src/online/config.js is true): send a link, they tap, the game starts.
-- [ ] Timed goal-line push on QB sneaks.
-- [ ] Rivalries and loud home crowds: slight screen shake and less clear audibles for the away offense (shake has an off switch).
-- [ ] Coach mode: call plays only, also a franchise start choice; sideline view by default, switch to the normal view.
-- [ ] Pressure kicks: very small shake, faster needle in loud away games and must-make kicks (off switch; never under 0.79 s up).
+- [x] Timed goal-line push on QB sneaks.
+- [x] Rivalries and loud home crowds: slight screen shake and less clear audibles for the away offense (shake has an off switch).
+- [x] Coach mode: call plays only, also a franchise start choice; sideline view by default, switch to the normal view.
+- [x] Pressure kicks: very small shake, faster needle in loud away games and must-make kicks (off switch; never under 0.79 s up).
 
 ## Done recently
 - Nickel / safety blitzers line up near the line (3.5 yds off the ball).

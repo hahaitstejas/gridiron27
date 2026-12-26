@@ -62,6 +62,9 @@ export class Nav {
     this.ready = false; // no click for the focus a new screen starts on
     this.focus(Math.min(index, this.items.length - 1));
     this.ready = true;
+    // A phone opening on the Start button under a long list: show the list from its first row, not its end.
+    const el = this.items[this.index];
+    if (el?.classList.contains?.('start-btn') && globalThis.matchMedia?.('(pointer: coarse)').matches) el.parentElement.scrollTop = 0;
   }
 
   clear() { this.items = []; this.onBack = null; this.onTab = null; }

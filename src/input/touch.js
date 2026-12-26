@@ -98,7 +98,9 @@ export class TouchPad {
       if (!bar.querySelector('b.btn') || bar.closest('.ts-screen')) continue;
       const parts = [];
       // On the play call the tabs, cards and star are tapped directly (and a phone has no Flip or Pressure): the clock calls remain.
-      const skip = bar.matches('.pc2-help') ? ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'] : ['A', 'B'];
+      // Tabs on the screen are tapped by name: no second pair of buttons to step through them.
+      const tabbed = bar.parentElement?.querySelector('.fh-tabs, .ct-tabs, .pg-tabs');
+      const skip = bar.matches('.pc2-help') ? ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'] : tabbed ? ['A', 'B', 'LB', 'RB'] : ['A', 'B'];
       let part = null;
       const read = (node) => {
         if (node.matches?.('b.btn')) {

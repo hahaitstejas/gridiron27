@@ -1,5 +1,5 @@
 import { tradeScreen } from './ui/franchiseMoney.js';
-import { releasedPlayer } from './franchise/franchise.js';
+import { releasedPlayer, userGame } from './franchise/franchise.js';
 import { lastSnapper } from './data/rosterOps.js';
 import { deadMoney } from './franchise/contracts.js';
 import { passerRating } from './game/boxscore.js';
@@ -246,7 +246,7 @@ const tournamentUI = new TournamentUI({
 const franchiseUI = new FranchiseUI({
   teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(),
   onExit: () => toMenu(),
-  playGame: (g, { moments = false } = {}) => {
+  playGame: (g, { moments = false, ...extra } = {}) => {
     const f = league.franchise;
     // The rest of the week is decided now (quick sims); the ticker reveals those scores quarter by quarter.
     simOthers(f, teams);
@@ -254,7 +254,7 @@ const franchiseUI = new FranchiseUI({
     const tick = others.map((x, i) => ({ away: teams[x.away].abbr, home: teams[x.home].abbr, final: x.score, q: x.score.map((pts, k) => splitQuarters(pts, f.seed + i * 7 + k)).reverse() }));
     startGame({ home: g.home, away: g.away, side: g.home === f.userTeam ? 'home' : 'away', difficulty: f.settings.difficulty,
       quarterMinutes: f.settings.quarterMinutes }, { franchise: g, noTies: f.phase === 'playoffs', unavailable: unavailableFor(teams, g), moments, conditions: gameConditions(f, g), lockPlayer: f.career?.rid ?? null,
-      gameDay: { short: (g.short || []).map((ti) => (ti === g.home ? 0 : 1)), prime: /Opener|TNF|SNF|MNF|Thanksgiving|Christmas|8:\d\d PM/.test(`${g.slot || ''} ${g.time || ''}`), slot: g.slot || null } });
+      gameDay: { short: (g.short || []).map((ti) => (ti === g.home ? 0 : 1)), prime: /Opener|TNF|SNF|MNF|Thanksgiving|Christmas|8:\d\d PM/.test(`${g.slot || ''} ${g.time || ''}`), slot: g.slot || null }, ...extra });
     if (session) session.ticker = tick;
   },
   rosterScreen: (ti, back) => rosterScreen({ ...rosterCtx, onBack: back, locked: (t, p) => league.franchise && lastSnapper(t, p), onRelease: (p) => league.franchise && releasedPlayer(league.franchise, teams, teams[ti], p), deadMoney: (p) => (league.franchise ? deadMoney(league.franchise, p) : 0),
@@ -337,7 +337,7 @@ function tour() {
   runTour({ show: (i) => screens.nav.focus(i), lessons: showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
-// Resume (the owner's report: a closed tab lost the game): quick games are kept at every play call and dropped at the final.
+// Resume (the owner's report: a closed tab lost the game): quick and franchise games are kept at every play call and dropped at the final.
 const RESUME_KEY = 'g27.resume';
 function keepGame() {
   if (!session?.resumeStart) return;
@@ -345,9 +345,17 @@ function keepGame() {
   try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}` })); } catch { /* storage full or blocked */ }
 }
 function keptGame() { try { return JSON.parse(localStorage.getItem(RESUME_KEY)); } catch { return null; } }
-function resumeGame() {
+async function resumeGame() {
   const k = keptGame();
-  if (k) startGame(k.p, { ...k.opts, resume: k.snap, noIntro: true });
+  if (!k) return;
+  const extra = { ...k.opts, resume: k.snap, noIntro: true };
+  if (!k.franchise) { startGame(k.p, extra); return; }
+  const { slot, home, away, moments } = k.franchise;
+  if (league.slot !== slot || !league.franchise) await league.loadSlot(slot).catch(() => {});
+  const g = league.franchise && userGame(league.franchise);
+  // played or simmed since (or the save is gone): nothing left to come back to
+  if (!g || g.score || g.home !== home || g.away !== away) { localStorage.removeItem(RESUME_KEY); toMenu(); return; }
+  franchiseUI.ctx.playGame(g, { ...extra, moments });
 }
 
 function toMenu() {
@@ -496,7 +504,8 @@ function buildGame(p, opts) {
   session.franchiseGame = opts.franchise || null;
   session.moments = !!opts.moments; // only the big drives (game/skip.js)
   const oneOff = !opts.franchise && !opts.online && !opts.tournament && !opts.daily && !opts.scenario && !opts.drill && !opts.practice && cfg.side !== 'cpu';
-  session.resumeStart = oneOff ? { p, opts: { quick: !!opts.quick, seed, conditions } } : null;
+  session.resumeStart = oneOff ? { p, opts: { quick: !!opts.quick, seed, conditions } }
+    : opts.franchise ? { franchise: { slot: league.slot, home: opts.franchise.home, away: opts.franchise.away, moments: !!opts.moments }, opts: { seed, conditions } } : null;
   if (opts.resume) restore(session, opts.resume);
   // No cutscene twice in a game; in franchise, at most 5 times in a season (counted in the save).
   ledger = opts.franchise && league.franchise ? sceneLedger(league.franchise.scenes ||= {}, league.franchise.games || 17) : sceneLedger();
@@ -1044,7 +1053,7 @@ function pause() {
     // Quitting a franchise game goes back to the hub (the game isn't recorded: play or sim it again).
     onQuit: sure(session?.practice ? 'Quit practice?' : session?.franchiseGame ? 'Quit this game? It won\'t count: you can play or sim it again from the hub.'
       : 'Quit this game? The score and stats are lost.', 'Quit',
-      session?.franchiseGame ? () => { leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : () => { forfeit(); toMenu(); }),
+      session?.franchiseGame ? () => { localStorage.removeItem(RESUME_KEY); leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : () => { forfeit(); toMenu(); }),
     game: session ? pauseInfo(session) : null,
   });
 }
@@ -1931,6 +1940,7 @@ function frameBody(now) {
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
     input.touch.prePlay(...prePlay());
+    input.touch.root.classList.toggle('watching', app === 'replay'); // a replay: nothing to sprint
     input.touch.root.classList.toggle('dead', app === 'game' && (session?.state === 'post' || session?.sim?.state === 'dead')); // nothing to steer once the whistle goes
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');

@@ -11,6 +11,8 @@ const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button, except TRUCK: a flick of the right stick.
 const NAMES = { RT: 'SPRINT', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
+// As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
+const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
 export const REC_COLORS = ['#e0403a', '#3a7be0', '#2f9e44', '#d9a400', '#9b59d0'];
 const SLOP = 30; // px a finger may wander and still be a tap
@@ -33,7 +35,7 @@ export class TouchPad {
     const root = this.root = document.createElement('div');
     root.id = 'touch';
     root.className = 'hidden';
-    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}${REC_COLORS.map((c, i) => `<div class="t-btn t-rec" style="--i:${i};--c:${c}">${i + 1}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-hint hidden"><i></i><b></b></div>`;
+    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}${REC_COLORS.map((c, i) => `<div class="t-btn t-rec" style="--i:${i};--c:${c}">${i + 1}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-quick">${Object.entries(QUICK).map(([b, t]) => `<div class="t-btn" data-b="${b}">${t}</div>`).join('')}</div><div class="t-hint hidden"><i></i><b></b></div>`;
     // Upright shows too little field (the owner, Dec 26): a cover over everything, menus too, and a game in play pauses.
     const turn = document.createElement('div');
     turn.id = 'turn';
@@ -58,6 +60,14 @@ export class TouchPad {
     // A touch on the controls or the field must not also arrive as a mouse click (keyboard.js would throw the ball).
     addEventListener('touchend', (e) => { if (e.cancelable && e.target.closest?.('#touch, #game')) e.preventDefault(); }, { passive: false });
     addEventListener('contextmenu', (e) => e.preventDefault()); // a long press
+  }
+
+  /** Which of NO HUDDLE / SPIKE / TIMEOUT can be called right now. */
+  quick(list) {
+    const key = list.join();
+    if (key === this.quickKey) return;
+    this.quickKey = key;
+    for (const el of this.root.querySelectorAll('.t-quick > div')) el.classList.toggle('none', !list.includes(el.dataset.b));
   }
 
   /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */

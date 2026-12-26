@@ -2745,3 +2745,10 @@ body.touch b.btn:is(.LB, .RB, .LT, .RT) { font-size: 0; }
 body.touch b.btn:is(.LB, .RB, .LT, .RT)::after { content: '‹'; font-size: 20px; }
 body.touch b.btn:is(.RB, .RT)::after { content: '›'; }
 #picture-lost { position: fixed; inset: 0; z-index: 2000; border: 0; background: #05070d; color: #fff; font: 700 36px var(--fd); }
+/* Phone: the quick calls sit where the receiver buttons do, between the stick and SPRINT. */
+#touch > .t-quick { left: 0; right: 0; bottom: 68px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
+.t-quick > .t-btn { pointer-events: auto; width: 230px; height: 96px; border-radius: 24px; font-size: 32px; }
+.t-quick > .none { display: none; }
+#touch.show > :is(.t-stick, .t-btn:not(.t-Menu), .t-kind, .t-quick, .t-hint) { display: none !important; }
+#drivecard.under-calls { display: none; }
+body.touch #kickchip { left: calc(16px + env(safe-area-inset-left, 0px)); top: 16px; bottom: auto !important; } /* the stick has the corner below */

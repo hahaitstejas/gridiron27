@@ -411,7 +411,7 @@ function toMenu() {
     resume: keptGame()?.label,
   });
   menuFocus = 0;
-  if (!prefs.toured) tour();
+  if (!prefs.toured && !(TOUCH && keptGame())) tour(); // a phone coming back mid-game wants RESUME, not a tour
 }
 
 let pastFirstVisit = false;
@@ -1777,6 +1777,25 @@ function carrying() {
   return m.slot === 'QB' ? 'qb' : 'run';
 }
 
+/** A celebration or a cut scene is up: the phone's controls get out of the picture (a tap anywhere still skips: it is A). */
+function onShow() {
+  if (app === 'intro' || app === 'toss') return true;
+  const pr = renderer.presentation;
+  return app === 'game' && session?.state !== 'live' && !!(pr.cel || pr.closeUp || renderer.boardT > 0 || (session?.state === 'post' && session.sim?.result?.touchdown != null));
+}
+
+/** Phone: NO HUDDLE / SPIKE / TIMEOUT, up from the whistle until the play screen (which has its own). */
+function quickCalls() {
+  const s = session, pr = renderer.presentation;
+  if (app !== 'game' || !s || s.online || s.watching || s.drill || s.practice || s.match.over || pcOpenNow() || (s.state !== 'post' && s.state !== 'playcall')) return [];
+  if (onShow()) return [];
+  const m = s.match, q = s.quick || {}, me = s.humanTeam, off = s.offTeam;
+  const out = [];
+  if (s.isHuman(off) && s.calls(off) && m.phase === 'scrimmage' && s.lastOffPlay && !m.justWarned && !q.kind) out.push('Y', 'B');
+  if (me !== null && q.timeout == null && m.timeouts[me] > 0) out.push('View');
+  return out;
+}
+
 /** Phone defense: which button my man gets, and whether the carrier is in diving range. */
 function defending() {
   const sim = session?.sim, m = myMan();
@@ -1812,7 +1831,8 @@ function lessonHint() {
     snapHinted = !lesson && !sim.kickLook;
     if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
     if (session.coach) return [null];
-    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', 'Tap the field to snap'];
+    const you = session.teams[session.humanTeam]?.abbr;
+    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', you ? `You're ${you}. Tap the field to snap` : 'Tap the field to snap'];
   }
   if (sim.state !== 'live') return [null];
   if (carrying()) {
@@ -1869,6 +1889,8 @@ function frameBody(now) {
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending()); // a box to answer: the thumbs' controls get out of its way
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
+    input.touch.root.classList.toggle('show', onShow());
+    input.touch.quick(quickCalls());
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');
     input.touch.back(app === 'replay' || modalOpen() || menuUp);

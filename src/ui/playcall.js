@@ -1,3 +1,4 @@
+import { TOUCH } from '../input/touch.js';
 import { el } from './nav.js';
 import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { offenseArt, defenseArt, specialArt, formationDots } from './playart.js';
@@ -268,7 +269,10 @@ export class PlayCallScreen {
     const parts = [this.tabs.length > 1 && `${b('LB')}/${b('RB')} tab`, this.rows.length > 1 && '▲▼ list',
       this.rows.some((r) => r.head) && `${b('LT')}+▲▼ next group`, this.row.plays.length > 3 && '◀▶ more plays', `${b(...PICK)} call play`,
       plays && `${b('LT')}+${b('A')} star`, plays && (off ? `${b('RT')} flip${this.flipped ? ' (on)' : ''}` : `hold ${b('RT')} pressure`)].filter(Boolean);
-    if (off && s.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned) parts.push('<b class="btn LB L3">LS</b> no huddle');
+    if (off && s.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned) {
+      parts.push('<b class="btn L3 LS">LS</b> no huddle');
+      if (TOUCH && !s.practice && !s.online) parts.push('<b class="btn RS">RS</b> spike'); // a phone has no B to hit in the second before this screen
+    }
     parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
     return el('div.pc2-help', { html: parts.map((t) => `<span>${t}</span>`).join('') });
   }
@@ -351,6 +355,11 @@ export class PlayCallScreen {
       // Online: the no-huddle goes out as a command (both computers run it on the same tick).
       const s = this.session;
       if (s.lastOffPlay && s.match.phase === 'scrimmage' && !s.match.justWarned) { this.onNoHuddle(); this.hide(); }
+      return;
+    }
+    if (TOUCH && f.pressed.RS && this.side === 'offense') {
+      const s = this.session;
+      if (s.lastOffPlay && s.match.phase === 'scrimmage' && !s.match.justWarned && !s.practice && !s.online) { s.quick = { kind: 'spike' }; s.applyQuick(); this.hud?.note?.('SPIKE', s.match.possession); this.hide(); }
       return;
     }
     if (f.pressed.LS && this.side === 'offense' && this.session.noHuddle()) { this.hud?.note?.('NO HUDDLE', this.session.match.possession); this.hide(); }

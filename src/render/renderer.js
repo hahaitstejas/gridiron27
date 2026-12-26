@@ -336,7 +336,16 @@ export class GameRenderer {
     this.stadium.setWind?.(c.wind?.x || 0, c.wind?.z || 0);
     this.cond = c; this.spray.set(c, this._surface);
     this.baseExposure = look.exposure * EXPOSURE_K;
-    this.cond = c;
+    // Build the shaders now, on the way into the game, not mid-intro or mid-cutscene (3 frames: the night environment is captured after 2).
+    const warm = (n) => requestAnimationFrame(() => (n ? warm(n - 1) : this.warmShaders()));
+    warm(3);
+  }
+
+  warmShaders() {
+    const direct = this.quality === 'low' || this.noPost || !this.composer;
+    this.renderer.setRenderTarget(direct ? null : this.msaa); // the programs differ by target, so build for the one draw() uses
+    this.renderer.compile(this.scene, this.rig.camera);
+    this.renderer.setRenderTarget(null);
   }
 
   /** The toss coin (E9): world position and the turns about x (null hides it). */

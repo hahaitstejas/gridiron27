@@ -448,3 +448,6 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: franchise fixes: new franchise no longer inherits old prices; cap grows 4-6%; K/P/LS lower on boards; old stars cost more in trades; empty-position warning; fuller Season Complete; 720p hub and draft fit; less injury news; Play by Link greyed out.
 - Dec 26 03:30 CT: catches look alive (bent elbows and knees while the ball comes, quicker tuck); owner now allows legal outside motion and assets.
 - Dec 26 04:40 CT: blockers lower with feet driving, men stand in different ways between plays, cuts and stops sink the hips.
+- Dec 26, freezes: all shaders are now built as a game starts (renderer.warmShaders), not the first time a thing shows in a cutscene. Speed on a Mac not measured.
+- Dec 26: officials are built slimmer (smaller arms), so they read less like players.
+- Dec 26 04:55 CT: recorded CC0 hit / catch / kick / crowd sounds, clips have sound, a quick game resumes after a closed tab.

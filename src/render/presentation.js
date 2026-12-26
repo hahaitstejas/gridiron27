@@ -521,7 +521,9 @@ export class Presentation {
     if (this.cel && mode === 'huddle') this.cel.t += dt;
     if (this.tdBall) { if (mode === 'huddle') this.stepBall(this.tdBall, dt); else this.tdBall = null; }
     if (this.cel) this.cel.st += dt; // time since the score (the slide's clock, from the whistle)
-    if (this.spot) { if (mode === 'huddle') this.spot.t += dt; else if (this.spot.t > 0) this.spot = null; }
+    // The close-up's clock starts once he is off the turf (it used to open on a man still lying under the tackler).
+    const man = this.spot && this.disp?.[this.spot.idx], lying = man && (man.down || man.anim === 'down' || man.anim === 'getup') && this.modeT < 2.5;
+    if (this.spot) { if (mode === 'huddle') { if (this.spot.t > 0 || !lying) this.spot.t += dt; } else if (this.spot.t > 0) this.spot = null; }
     if (this.moment && mode !== 'huddle') this.moment = null;
     if (this.cel && (this.cel.t > celEnd(this.cel) || (mode !== 'huddle' && sim.state === 'presnap'))) this.cel = null;
     this.hurry = !!session.hurry || (m.clock < 120 && (m.quarter === 2 || m.quarter >= 4)); // no strolling in a hurry-up
@@ -635,7 +637,7 @@ export class Presentation {
 
   celebration() {
     const sp = this.spot;
-    if (this.closeUp) {
+    if (this.closeUp && sp.t > 0) {
       const d = this.disp[sp.idx];
       if (d) {
         // From the game camera's side of him (in front of him and toward the viewer), whichever way he's walking.
@@ -645,7 +647,9 @@ export class Presentation {
         // One fixed angle, from the left or the right by turns; a team one is seen from further off.
         const side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
         const wide = clipOf(this.moment?.style).team ? 0.4 : 0;
-        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.2), t: sp.t, close: 0.7 - wide };
+        // The camera pushes in on him while he celebrates (the owner, Dec 26).
+        const k = Math.min(1, sp.t / 1.2), close = 0.45 + 0.5 * k * k * (3 - 2 * k) - wide;
+        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.2), t: sp.t, close };
       }
     }
     const c = this.cel;
@@ -1321,7 +1325,7 @@ export class Presentation {
         // the hurt player: on the turf, then walked off by the trainers (injTick moves him)
       } else if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < (d.upT || 0.6)) && this.celebrate(sim, i, d, dt)) {
         // celebrating
-      } else if (this.moment?.idx === i && this.moment.style === 'cel_first' && this.modeT < HUDDLE_DELAY + 0.9 && !(d.down && d.anim === 'down' && this.modeT < 0.5)) {
+      } else if (this.moment?.idx === i && this.moment.style === 'cel_first' && (this.modeT < HUDDLE_DELAY + 0.9 || this.spot?.idx === i && this.spot.t < this.spot.dur) && !(d.down && d.anim === 'down' && this.modeT < 0.5)) {
         // The runner points the first down.
         d.vx = d.vz = 0; d.down = false;
         d.facing = turn(d.facing, this.moment.dir > 0 ? 0 : Math.PI, dt * 6);

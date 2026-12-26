@@ -133,7 +133,8 @@ play clock | down & distance, which turns into a yellow FLAG while a foul is on 
   spotlight: `Presentation.spotlight(idx)` holds the camera close in front of the player for 2.6 s of the huddle walk (through the
   `celebration()` shot) and `hud.spotlight(line)` shows a lower third (photo on the team color, TEAM · POS #, name, the play's line,
   team logo end) in place of the stat card (UPDATE 6.0: that photo lower third is no longer shown, the user's call: only the camera
-  close-up stays; the line shows in the scorebug strips). Timeouts cut to the video board (`renderer.boardShot(side)`, 2.4 s, the board flashing
+  close-up stays; the line shows in the scorebug strips). Dec 26: it pushes in while he celebrates, and every first down / stop with
+  a celebration gets one (1.6 s on a first down, so the play menu is not held up); A skips it. Timeouts cut to the video board (`renderer.boardShot(side)`, 2.4 s, the board flashing
   TIMEOUT). Under half a yard to go reads "& Inches" (`downText`, scorebugs). After a TD / FG drive (`drive` message carries
   `{ drive }`) a SCORING DRIVE card (`#drivecard`: logo panel, team-color title, plays / yards / time) shows at the next kickoff call
   (`hud.pendingDrive`). The Game Play 9 cutscene list is in UPDATE_PLAN.md.

@@ -187,3 +187,8 @@ time away from the nearest rusher.
 gait.js `run` (0 at 3 yd/s, 1 at 6.5): the swing foot trails a moment then whips through, kicks up ~0.3 yd higher, the pads lean 0.1 more, the clip's arm swing x1.3.
 Before, a 14 mph runner looked like he was power walking (the owner: "players glide"). When filming a runner by hand, stub `session.tick` too or the game moves your sim.
 - Dec 26, everyone huddles: the next play waits (`session.holdHuddle`, set by main.js from `Presentation.forming`) until both sides are in, at most 9 s from the whistle. Practice too, not drills; not in a hurry, online, fast or watched career snaps. A or a phone tap opens the play screen early but never snaps without them (until Dec 26 `tempoTarget` null counted as a hurry, so a person's offense never waited). Cap 13 s. Before this a CPU game gave the huddle 0.7 s and under 1 man a side reached it.
+
+## Missed tackle (Dec 26)
+A broken tackle without a dive sets anim `slipoff` (tackling.js `missTackle`, pose in players.js): the arms clamp where the runner was,
+slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for bumps and dead legs.
+

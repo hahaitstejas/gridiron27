@@ -226,7 +226,7 @@ function missTackle(sim, d, c, { stiff, knockDown, brokenBy, front, rx, rz }) {
     d.tackleCd = 2;
     sim.emit('whiff', { player: d.id, carrier: c.id });
   } else {
-    d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'stumble'; d.animT = 0;
+    d.state = 'stumble'; d.stumbleT = 0.7; d.speedCap = 0.35; d.anim = 'slipoff'; d.animT = 0; // his arms slide off and he drops to a knee
     // CC2 overrun: he plants and turns, so he can't just keep running at full speed past the runner.
     if (cSpeedHit(c, d) > 4) { d.speedCap = 0.35; d.stumbleT = 0.4; }
     // DB6: he carries on past the runner along the line he committed to (not left standing in front of him).

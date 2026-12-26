@@ -383,7 +383,8 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   line, goal-line set in the field, play action on 3rd & 10+, draws / screens / runs with 25 s left and no timeouts, a bomb on 4th & 1, a 4th-down
   pass with fewer than two men at the sticks, `LOSERS` = plays that lose yards on 70%+ of tries in playaudit: empty that list once they are
   fixed). `chooseDefense(m, team, rng, blitz, offPlay)` reads only the offense's receiver count (`playTags(p).wr`) and matches corners to
-  it; a blitz = 5+ rushers by `pressureOf`. The CPU never calls a QB sneak now (it loses a yard, sim bug: he dives into his own line).
+  it; a blitz = 5+ rushers by `pressureOf`. The sneak gains now (the sim bug was fixed Dec 23);
+  on 3rd / 4th and 1 or less the CPU calls it 4 runs in 10, with any quarterback (Dec 26).
   `suggestPlays(m, team, rng, { stats, offPlay, keep })` = three ideas in `SUGGEST_LABELS` order (offense: safe, gets the yards, change-up; defense:
   zone, man, pressure), no name or concept twice; `session.callStats` (`team` = whose call) brings back what worked and drops what lost.
 - `ai/playcaller.js`: CPU play calls (situational run/pass, 4th down, FG range, 2-pt chart, kneel/spike,

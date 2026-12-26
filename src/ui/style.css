@@ -2800,7 +2800,10 @@ body.touch .pc-easy .pc2-sub { font-size: 19px; line-height: 21px; }
 body.touch .pc-easy :is(.pc2-kind, .pc2-star) { display: none; }
 
 /* Phones: no controller chips, abbreviations or headings under the Back button. */
-body.touch :is(.ct-tabs, .rt-chip) > b.btn, body.touch .tp-card-abbr { display: none !important; }
+body.touch :is(.ct-tabs, .fh-tabs, .pg-tabs, .rt-chip) > b.btn, body.touch .tp-card-abbr { display: none !important; }
+#touch.watching > .t-RT { display: none; }
+body.touch .screen.setup-screen > .league-status { padding-left: 3vw; }
+body.touch .screen.setup-screen .start-btn { position: sticky; bottom: 0; z-index: 1; background-color: #1a1f2b; }
 body.touch .hub-screen .hub-top { padding: 0 190px 0 40px; }
 body.touch .setup-screen > .tp-grid { grid-auto-rows: max-content; gap: 4px; margin: 56px auto 8px; }
 body.touch .setup-screen > .tp-grid .tp-card { padding: 4px; }

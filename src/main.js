@@ -1931,6 +1931,7 @@ function frameBody(now) {
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
     input.touch.prePlay(...prePlay());
+    input.touch.root.classList.toggle('watching', app === 'replay'); // a replay: nothing to sprint
     input.touch.root.classList.toggle('dead', app === 'game' && (session?.state === 'post' || session?.sim?.state === 'dead')); // nothing to steer once the whistle goes
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');

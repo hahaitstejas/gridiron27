@@ -1197,7 +1197,8 @@ export class PlaySim {
     const c = this.carrier();
     if (!c || c.state !== 'tackled' || this.state !== 'live') return;
     c.fallT -= dt;
-    c.vx *= 0.9; c.vz *= 0.9;
+    const slide = c.knocked ? 0.965 : 0.9; // knocked off his feet he travels
+    c.vx *= slide; c.vz *= slide;
     c.x += c.vx * dt; c.z += c.vz * dt;
     if (c.swing) c.facing += c.swing * dt; // A3 hip drag: swung round by the hips as he falls
     // Reaching the ball over the goal line while going down is a touchdown.

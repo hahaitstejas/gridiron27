@@ -26,7 +26,7 @@ import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHA
 import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
-import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
+import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise, LOUD } from './penalties.js';
 import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG, bleedForFG } from '../ai/playcaller.js';
 import { difficultyConfig, tierFor, dynamicLevel } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation, mirrorDefPlay, isScrimmagePlay } from '../data/playbook.js';
@@ -883,6 +883,12 @@ export class GameSession {
       route = Math.abs(side) < 1 || Math.sign(dz) !== Math.sign(side) ? HOT_ROUTES.in : HOT_ROUTES.out;
     }
     if (!route) return;
+    // A really loud crowd: now and then the visitors' receiver can't hear the call and runs what he had.
+    if (this.offTeam === 1 && this.settings.pressure !== false && crowdNoise(this.match) >= LOUD && this.rng.chance(0.2)) {
+      this.audible = null;
+      this.emit('audible', { label: 'Too loud, he did not hear you', play: 'Hot route', side: 'offense' });
+      return;
+    }
     this.choice.off = hotRoute(this.sim.offPlay, a.slot, route);
     this.audible = null;
     this.rebuildPresnap();

@@ -1087,6 +1087,7 @@ function bugNote(e) {
   if (e.type === 'playerLock') return hud.note(e.on ? 'PLAYER LOCK ON' : 'PLAYER LOCK OFF', off, 2);
   const team = e.type === 'hotRoute' || e.side === 'offense' ? off : def;
   if (session.twoPlayer) return hud.note(team === off ? 'OFFENSE ADJUSTS' : 'DEFENSE ADJUSTS', team);
+  if (/^Too loud/.test(e.label)) return hud.note('TOO LOUD: HE DID NOT HEAR', team);
   if (e.type === 'hotRoute' || e.play === 'Hot route') return hud.note('HOT ROUTE', team);
   if (/^Reset/.test(e.label)) return null;
   if (e.play === 'Protection') return hud.note(({ 'Slide left': 'SLIDE LEFT', 'Slide right': 'SLIDE RIGHT', 'Max protect': 'MAX PROTECT', 'Everyone out': 'EVERYONE OUT' })[e.label] || 'PROTECTION', team);

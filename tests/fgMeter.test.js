@@ -5,7 +5,7 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 import { listOffPlays, getOffPlay, getDefPlay } from '../src/data/playbook.js';
 import { PlaySim } from '../src/sim/play.js';
 import { meterPress, updateMeter, METER_MAX } from '../src/sim/kicking.js';
-import { kickNerve } from '../src/game/penalties.js';
+import { kickNerve, crowdNoise } from '../src/game/penalties.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
 const meterAt = (yards, dir = 1, play = getOffPlay('st_fg')) => new PlaySim({ rng: new RNG(1), teams, offIdx: 0, dir, losX: (67 - yards) * dir, ballZ: 0,
@@ -45,5 +45,13 @@ describe('pressure kicks', () => {
   it('never beats the fastest needle he allows', () => {
     const sim = new PlaySim({ rng: new RNG(1), teams, offIdx: 0, dir: 1, losX: 7, ballZ: 0, offPlay: getOffPlay('st_fg'), defPlay: getDefPlay('st_fg_block'), humanTeam: 0, camDir: 1, nerve: 1.2 });
     expect(sim.meter.speed).toBe(METER_MAX);
+  });
+});
+
+describe('rivalry crowd', () => {
+  it('is louder when the teams share a division', () => {
+    const m = { possession: 1, phase: 'scrimmage', quarter: 1, down: 3, yardLine: 40, score: [0, 0], settings: {} };
+    const t = (division) => ({ conference: 'A', division });
+    expect(crowdNoise({ ...m, teams: [t('East'), t('East')] })).toBeGreaterThan(crowdNoise({ ...m, teams: [t('East'), t('West')] }));
   });
 });

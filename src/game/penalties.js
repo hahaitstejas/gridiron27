@@ -140,8 +140,10 @@ export function enforce(m, foul, r) {
 
 /**
  * Home crowd noise when the visitors (team 1) have the ball, 0..1: third and fourth downs, a close fourth quarter and
- * the red zone get loud. Neutral sites (settings.neutral) are quiet. Road offenses false-start more in the noise.
+ * the red zone get loud, rivals (same division) more so. Neutral sites (settings.neutral) are quiet. Road offenses false-start
+ * more in the noise.
  */
+export const rivals = (t) => !!t?.[1]?.division && t[0].conference === t[1].conference && t[0].division === t[1].division;
 export function crowdNoise(m) {
   if (m.settings?.neutral || m.possession !== 1 || m.phase !== 'scrimmage') return 0;
   let n = 0.25;
@@ -149,6 +151,7 @@ export function crowdNoise(m) {
   if (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) n += 0.25;
   if (m.yardLine >= 80) n += 0.15;
   if (m.settings?.gameDay?.prime) n *= 1.25; // prime time: the building is louder
+  if (rivals(m.teams)) n *= 1.25;
   return Math.min(1, n);
 }
 

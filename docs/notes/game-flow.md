@@ -35,7 +35,8 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   QB sneaks carry `"push": true` (Dec 26): the green-bar snap timing; CPU, career non-QB roll it.
   Pressure moments (Dec 26, Settings on/off): `kickNerve(m)` speeds the kick needle ×1.08 on loud road kicks, ×1.12 on
   must-makes (last 2:00 / OT, tied or down 3; PAT down 1), never past `METER_MAX` (0.79 s up). main.js adds a tiny camera
-  tremble then, and at the line when the road noise is `LOUD`+.
+  tremble then, and at the line when the road noise is `LOUD`+. Same-division games are ×1.25 noise (`rivals`); at `LOUD`+
+  a visitors' hot route is missed 20% of the time.
   Defensive offsides is a live foul (`offsides_live`): `rollPresnapFoul` → the session snaps anyway, puts the jumper across
   the line and flags it (`jumpOffsides`) = a free play for the offense. The scorebug shows FLAG while any foul is on the
   field (`sim.fouls`) and during the accept/decline choice. False start / delay of game still kill the play.

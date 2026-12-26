@@ -1,5 +1,6 @@
 // The offline file (opened from disk) and the public web build have no local league folder: skip those reads.
 const NO_LOCAL = typeof location !== 'undefined' && (location.protocol === 'file:' || import.meta.env?.MODE === 'web');
+import { kickWarning } from '../data/rosterOps.js';
 import { ownerState, goalProgress, HOT_SEAT } from '../franchise/owner.js';
 import { activeCount } from '../franchise/health.js';
 import { addGeneratedFreeAgents, posLevels, topUpPool } from '../franchise/freeAgents.js';
@@ -151,6 +152,7 @@ export class FranchiseUI {
         { activate: () => this.newFranchise(mode, { ...opts, picked: false }) }),
       option('Franchise style', ['basic', 'advanced'], 'style', (v) => (v === 'basic' ? 'Basic: contracts at season end, level morale' : 'Advanced: in-season deals, personas, morale')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
+      mode !== 'season' && option('Owner', [false, true], 'noFire', (v) => (v ? 'Can\'t fire you' : 'Can fire you if job security hits 0%')),
       option('How you play', [false, true], 'coach', (v) => (v ? 'Coach: call the plays, your team runs them' : 'Player: call the plays and play them')),
       mode === 'season' && option('Season length', [6, 10, 17], 'weeks', (v) => `${v} games`),
       option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
@@ -241,28 +243,7 @@ export class FranchiseUI {
     };
     const back = (key) => () => this.hub(key);
 
-    // The next game: a big matchup card (or the result / what's left of the season).
-    const hero = [];
-    const allDone = !currentGames(f).some((x) => !x.score);
     const advance1 = () => { simOthers(f, teams); advance(f, teams); this.save(); this.hub(); };
-    if (g && !g.score) {
-      const home = g.home === f.userTeam, oi = home ? g.away : g.home, opp = teams[oi];
-      const side = (t, r) => el('div.htm-team', { style: { '--tc': t.colors.primary } }, logoCanvas(t.logo, 96), el('b', { text: t.abbr }), el('small', { text: recText(r) }));
-      const matchup = el('div.ht-matchup', {}, side(teams[g.away], recordOf(f, teams, g.away)), el('div.htm-at', { text: '@' }), side(teams[g.home], recordOf(f, teams, g.home)));
-      hero.push(tile('feature.fr-play', 'play', f.phase === 'playoffs' ? 'Play Playoff Game' : 'Play Game',
-        `${home ? 'vs' : 'at'} ${opp.city} ${opp.name} (${recText(recordOf(f, teams, oi))}) · ${stage}${g.date ? ` · ${gameWhen(g)}${g.slot ? ` · ${slotName(g)}` : ''}` : ''}`, () => this.ctx.playGame(g), matchup));
-      if (!f.career) hero.push(tile('small', 'play', 'Play Moments', 'Only the big drives', () => this.ctx.playGame(g, { moments: true })));
-      hero.push(tile('small', 'clipboard', 'Game Preview', 'Your coordinators on the opponent', () => gamePreview(this, g)));
-      hero.push(tile('small', 'fast', 'Sim Game', 'Quick result, stats count', () => { simGame(f, teams, g); this.afterUserGame(); }));
-    } else {
-      const bye = f.phase === 'regular' && !g;
-      const done = g && g.score ? `Final: ${teams[g.away].abbr} ${g.score[1]} – ${g.score[0]} ${teams[g.home].abbr}` : bye ? `Bye week: your team rests (${stage})` : 'Your season is over: watch the rest of the playoffs';
-      hero.push(tile('feature.fr-play', 'fast', f.phase === 'regular' ? 'Finish the Week' : 'Finish the Round', `${done} · ${allDone ? 'move on' : 'quick-sim the other games'}`, advance1));
-    }
-    if (f.phase === 'regular') hero.push(tile('small', 'calendar', 'Sim to Playoffs', 'The rest of the regular season', () => {
-      while (f.phase === 'regular') { simOthers(f, teams); const ug = userGame(f); if (ug && !ug.score) simGame(f, teams, ug); advance(f, teams); }
-      this.save(); this.hub();
-    }));
 
     // Division race: your division's top four on the standings tile.
     const rows = rank(standings(teams, f.schedule).filter((x) => teams[x.team].conference === me.conference && teams[x.team].division === me.division));
@@ -310,8 +291,9 @@ export class FranchiseUI {
       tile('', 'news', 'News', latestHeadline(f), () => newsScreen(this)),
       tile('', 'star', 'Awards & Records', 'MVP, All-Pro, records, champions', () => awardsScreen(this)),
       tile('', 'trophy', 'Hall of Fame', `${(f.hof || []).length} inducted · your history`, () => hallScreen(this)),
+      f.career || f.mode === 'season' ? null : tile('', 'user', 'Owner', f.settings.noFire ? 'Can\'t fire you' : 'Can fire you if job security hits 0%', () => { f.settings.noFire = !f.settings.noFire; this.save(); this.hub('Owner'); }),
       tile('', 'exit', 'Main Menu', 'Autosaved', async () => { if (await confirmBox('Leave the franchise for the main menu? Everything is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Franchise' })) this.ctx.onExit(); }),
-    ];
+    ].filter(Boolean);
     this._boxes = { Season: seasonTiles, Team: teamTiles, 'Front Office': officeTiles, League: leagueTiles };
     const season = [box('list', 'Season', `${stage} · ${recText(rec)}`, mini, seasonTiles)];
     const lines = (arr) => el('div.fr-boxlines', {}, ...arr.filter(Boolean).slice(0, 4).map(([a, b]) => el('div', {}, el('span', { text: a }), el('b', { text: b }))));
@@ -419,7 +401,8 @@ export class FranchiseUI {
       const venue = g.venue ? `${g.venue.name || ''} ${g.venue.city || ''}`.trim() : teams[g.home].stadium?.name || `${teams[g.home].city}`;
       center = el('div.gd-match', {}, side(g.away, 'l'),
         el('div.gd-mid', {}, el('div.gd-at', { text: 'AT' }), el('div.gd-when', { text: g.date ? gameWhen(g) : stage }),
-          g.slot ? el('div.gd-slot', { text: slotName(g) }) : null, el('div.gd-venue', { text: venue }), wx ? el('div.gd-wx', { text: wx }) : null),
+          g.slot ? el('div.gd-slot', { text: slotName(g) }) : null, el('div.gd-venue', { text: venue }), wx ? el('div.gd-wx', { text: wx }) : null,
+          el('div.gd-wx', { text: kickWarning(teams[f.userTeam]) })),
         side(g.home, 'r'));
       const me = teams[f.userTeam];
       btn(f.phase === 'playoffs' ? 'Play Playoff Game' : 'Play Game', 'main', () => this.ctx.playGame(g), logoCanvas(me.logo, 34));

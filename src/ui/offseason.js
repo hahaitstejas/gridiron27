@@ -1,4 +1,6 @@
 import { el } from './nav.js';
+import { jobOffers, takeJob } from '../franchise/owner.js';
+import { lastSnapper } from '../data/rosterOps.js';
 import { cutDownScreen } from './franchiseMore.js';
 import { actionsPanel, playerTable } from './rosterEditor.js';
 import { talksWith, makeOffer, PATIENCE, isAdvanced, roomMove } from '../franchise/negotiation.js';
@@ -12,11 +14,11 @@ import { applyTag, tagSalary } from '../franchise/honors.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { POSITIONS, OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
 import { POS_TABS } from './sortable.js';
-import { leaders } from '../franchise/season.js';
+import { leaders, PLAYOFF_ROUND_NAMES } from '../franchise/season.js';
 import { startNextSeason } from '../franchise/franchise.js';
 import { followCareer } from '../franchise/career.js';
-import { progressPlayers, expiring, resign, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS, makePick, simToUserPick, finishDraft, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs } from '../franchise/offseason.js';
-import { payroll, money } from '../franchise/contracts.js';
+import { progressPlayers, rookieReserve, expiring, resign, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS, makePick, simToUserPick, finishDraft, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs } from '../franchise/offseason.js';
+import { payroll, money, MIN_SALARY } from '../franchise/contracts.js';
 import { logTransaction } from '../franchise/franchise.js';
 import { capLine } from './franchiseMoney.js';
 import { posLevels } from '../franchise/freeAgents.js';
@@ -50,6 +52,13 @@ const row = (cells, cls = '') => el(`div.st-row${cls}`, {}, cells);
 function summary(ctx, ui, f) {
   const h = f.history[f.history.length - 1];
   const past = f.history.slice().reverse().map((x) => row([el('span.st-team', { text: String(x.year) }), el('span.st-name', { text: `Champion: ${x.championName}` }), el('span.st-num', { text: x.record })]));
+  const rounds = f.playoffs?.rounds || [];
+  const lost = rounds.flatMap((games, r) => games.map((g) => ({ g, r }))).find(({ g }) => g.score && ((g.home === f.userTeam && g.score[0] < g.score[1]) || (g.away === f.userTeam && g.score[1] < g.score[0])));
+  let exit = h.madePlayoffs ? '' : ' and missed the playoffs';
+  if (lost) {
+    const mineHome = lost.g.home === f.userTeam, by = ctx.teams[mineHome ? lost.g.away : lost.g.home];
+    exit = ` · out in the ${PLAYOFF_ROUND_NAMES[lost.r]}: ${by.city} ${by.name} beat you ${Math.max(...lost.g.score)}-${Math.min(...lost.g.score)}`;
+  } else if (h.champion === f.userTeam) exit = ' and won it all';
   const head = (text) => el('div.dc-head', { text });
   const line = (tag, name, note) => row([el('span.st-team', { text: tag }), el('span.st-name', { text: name }), el('span.st-num', { text: note })]);
   const awards = (f.awards?.[h.year] || []).map((a) => el('div.fr-score', { text: `${a.award}: ${a.pos} ${a.name}, ${a.team} (${a.line})` }));
@@ -61,13 +70,18 @@ function summary(ctx, ui, f) {
     .flatMap(([k, label]) => leaders(mine, k, 1).map((x) => el('div.fr-score', { text: `${x.pos} ${x.name}: ${x.value.toLocaleString('en-US')} ${label}` })));
   const opener = f.offseason.next?.flatMap((w) => w).find((g) => g.home === f.userTeam || g.away === f.userTeam);
   const foe = opener && ctx.teams[opener.home === f.userTeam ? opener.away : opener.home];
-  frame(ctx, `${h.year} Season Complete`, `${h.championName} won the ${LEAGUE.championship} · you went ${h.record}${h.madePlayoffs ? ' and made the playoffs' : ''}`,
+  // Fired: the only way on is another team's offer.
+  const fired = f.owner?.fired;
+  const onward = () => { progressPlayers(f, ctx.teams); save(ctx); offseasonScreen(ctx, ui); };
+  const go = fired ? jobOffers(f, ctx.teams).map(({ ti, ovr }) => button(`Join the ${ctx.teams[ti].name} (${ovr} OVR)`, () => { takeJob(f, ctx.teams, ti); onward(); }))
+    : [button('Start the offseason', onward)];
+  frame(ctx, `${h.year} Season Complete`, `${h.championName} won the ${LEAGUE.championship} · you went ${h.record}${exit}`,
     el('div.fr-sched', {},
       el('div.st-table', {}, ...(awards.length ? [head('League awards'), ...awards] : []), head('Your honors'), ...(nods.length ? nods : [el('div.st-empty', { text: 'Nobody on your team made an honors list.' })]), head('Seasons'), ...past),
       el('div.fr-week', {}, ...(best.length ? [head('Your leaders'), ...best] : []),
         ...(foe ? [head(`Next: ${f.year + 1} opener`), el('div.fr-score', { text: `${opener.home === f.userTeam ? 'Home against' : 'Away at'} the ${foe.city} ${foe.name}` })] : []))),
-    [button('Start the offseason', () => { progressPlayers(f, ctx.teams); save(ctx); offseasonScreen(ctx, ui); }), button('Main Menu', ctx.onExit, '.secondary')],
-    'Players age a year, then contracts, free agency, the draft and cut-downs.');
+    [...go, button('Main Menu', ctx.onExit, '.secondary')],
+    fired ? 'You were fired: the owner gave up on you. Pick your next team.' : 'Players age a year, then contracts, free agency, the draft and cut-downs.');
 }
 
 function progression(ctx, ui, f) {
@@ -104,12 +118,14 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
   // Contract talks (UPDATE 5.0): his terms = the deal agreed, else what he's asking now.
   const terms = (p) => { const t = talksWith(f, p); return t.done || { salary: t.salary, years: t.years }; };
   for (const p of list) if (talksWith(f, p).walked) keep[p.id] = false;
+  for (const p of list) if (lastSnapper(team, p)) keep[p.id] = true; // the only long snapper always re-signs
   const keepIds = () => new Set(list.filter((p) => keep[p.id]).map((p) => p.id));
   const proj = projectedPayroll(team, keepIds(), terms);
   // Positions nobody will be left at (retirements and expired deals can empty one in a single summer).
-  const empty = () => rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])).filter(([pos, have]) => !have && pos !== 'FB').map(([pos]) => pos);
+  const empty = () => rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])).filter(([pos, have]) => !have && pos !== 'FB' && pos !== 'LS').map(([pos]) => pos);
   const finish = async () => {
-    if (projectedPayroll(team, keepIds(), terms) > f.cap) { notice(`That's over the ${money(f.cap)} salary cap: let someone go.`); return; }
+    const hold = rookieReserve(f, f.userTeam);
+    if (projectedPayroll(team, keepIds(), terms) > f.cap - hold) { notice(`That's over the ${money(f.cap)} salary cap, counting ${money(hold)} held for your draft picks: let someone go.`); return; }
     const gone = empty();
     if (gone.length && !await confirmBox(`You'll have nobody at ${gone.map((pos) => (pos === 'QB' ? 'QUARTERBACK' : pos)).join(', ')}. You can still sign or draft one. Go on?`, { title: 'Empty position', danger: true })) { resignStep(ctx, ui, f, focus); return; }
     ctx.screens.extraButtons = null;
@@ -198,7 +214,9 @@ function freeagency(ctx, ui, f, filter = 0, focus = 0) {
       el(`span.st-num${payroll(team) + ask > f.cap ? '.down' : ask < full ? '.up' : ''}`, { text: money(ask) })]);
     r.activate = () => {
       if (team.roster.length >= ROSTER_LIMIT + 8) { notice('Your roster is full: release someone in the Roster screen first.'); return; }
-      if (!signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}.`); return; }
+      // Money for the rookies is held back; a minimum-deal body can still be signed.
+      const hold = ask > MIN_SALARY * 2 ? rookieReserve(f, f.userTeam) : 0;
+      if (payroll(team) + ask > f.cap - hold || !signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}${hold ? ` and ${money(hold)} is held for your draft picks` : ''}.`); return; }
       if (p.ovr >= 72) logTransaction(f, `${team.abbr} signs free agent ${p.pos} ${who(p)} (${money(ask)})`);
       save(ctx);
       const after = () => { save(ctx); redo(); };
@@ -227,7 +245,7 @@ function freeagency(ctx, ui, f, filter = 0, focus = 0) {
     el('div.fa-clock', {}, el('b', { text: left > 0 ? `HOUR ${fa.hour} OF ${FA_HOURS}` : 'FREE AGENCY IS OVER' }),
       el('i', {}, el('u', { style: { width: `${(100 * fa.hour) / FA_HOURS}%` } })),
       el('span', { text: left > 0 ? `Prices drop every hour (now ${Math.round(100 - (30 * fa.hour) / FA_HOURS)}% of the ask) · other teams sign the players they need while you wait` : 'The clock has run out: sign who is left, then on to the draft' })),
-    el('div.league-status', { text: `Your roster: ${team.roster.length} players · ${capLine(f, team)} · A signs a player at his price` }),
+    el('div.league-status', { text: `Your roster: ${team.roster.length} players · ${capLine(f, team)} · ${money(rookieReserve(f, f.userTeam))} held for draft picks · A signs a player at his price` }),
     el('div.pc-tabs', {}, tabs.map((t, i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: t }))),
     el('div.fr-sched', {}, el('div.st-table', {}, rows.length ? rows : el('div.st-empty', { text: 'Nobody available at this position.' })),
       el('div.fr-week', {}, el('div.dc-head', { text: 'Latest signings' }), el('div.fa-feed', {}, feed.length ? feed : el('div.st-empty', { text: 'Nobody has signed yet.' })),
@@ -243,7 +261,7 @@ const GRADES = [[90, 'A+'], [85, 'A'], [81, 'A-'], [78, 'B+'], [74, 'B'], [71, '
 const letterOf = (v) => (GRADES.find(([min]) => v >= min) || [0, 'F'])[1];
 const SHORT = Object.fromEntries(RATINGS);
 
-function draft(ctx, ui, f, focus = 0, filter = 0) {
+function draft(ctx, ui, f, focus = 0, filter = 0, follow = null) {
   const d = f.offseason.draft;
   const teams = ctx.teams;
   if (d.at >= d.picks.length) { finishDraft(f, teams); save(ctx); offseasonScreen(ctx, ui); return; }
@@ -256,7 +274,9 @@ function draft(ctx, ui, f, focus = 0, filter = 0) {
   if (mine) {
     // You see scouting estimates: a range for overall and no potential until you spend a scouting point (X).
     const want = POS_TABS[filter][1];
-    const board = d.cls.filter((p) => !want || want.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).slice(0, 40);
+    const all = d.cls.filter((p) => !want || want.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank);
+    // The man just scouted stays on the board (and under the cursor) even if he fell out of the top 40.
+    const board = all.filter((x, i) => i < 40 || x.p.id === follow);
     const need = needs(teams[f.userTeam]);
     rows = board.map(({ p, v }, i) => {
       const grade = letterOf(v.sort);
@@ -265,7 +285,7 @@ function draft(ctx, ui, f, focus = 0, filter = 0) {
         el(`span.st-num.dr-lg.g-${grade[0]}`, { text: v.scouted ? grade : `${grade}?` }), el(`span.st-num.dr-fit${need[p.pos] > 0 ? '.on' : ''}`, { text: need[p.pos] > 0 ? 'NEED' : '' })]);
       r._pv = { p, v };
       r.activate = () => { makePick(f, teams, p.id); save(ctx); draft(ctx, ui, f); };
-      r.scout = () => { if (scoutProspect(f, p.id)) { save(ctx); draft(ctx, ui, f, rows.indexOf(r), filter); } };
+      r.scout = () => { if (scoutProspect(f, p.id)) { save(ctx); draft(ctx, ui, f, 0, filter, p.id); } };
       return r;
     });
     buttons = [button('Auto-pick', () => { makePick(f, teams); save(ctx); draft(ctx, ui, f); }, '.secondary'),
@@ -310,7 +330,8 @@ function draft(ctx, ui, f, focus = 0, filter = 0) {
     recent.length ? el('div.dr-ticker', {}, el('b', { text: 'THE PICKS' }), el('div.dr-tk', {}, recent)) : null,
     el('div.over-buttons', {}, buttons),
     el('div.setup-help', { html: mine ? '<b class="btn A">A</b> draft &nbsp; <b class="btn X">X</b> scout &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> position &nbsp; ▲▼ scroll' : '<b class="btn A">A</b> select' }));
-  ctx.screens.nav.set([...rows, ...buttons], { columns: 1, onBack: ctx.onExit, index: focus,
+  const at = rows.findIndex((r) => r._pv.p.id === follow);
+  ctx.screens.nav.set([...rows, ...buttons], { columns: 1, onBack: ctx.onExit, index: at < 0 ? focus : at, exact: at >= 0,
     onTab: mine ? (dd) => draft(ctx, ui, f, 0, (filter + dd + POS_TABS.length) % POS_TABS.length) : undefined });
   ctx.screens.extraButtons = mine ? (fr) => { if (fr.pressed.X) ctx.screens.nav.items[ctx.screens.nav.index]?.scout?.(); } : null;
 }

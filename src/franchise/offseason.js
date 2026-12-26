@@ -11,7 +11,7 @@ import { poolForOffseason } from './freeAgents.js';
 import { RNG } from '../core/rng.js';
 import { generatePlayer } from '../data/generator.js';
 import { OVERALL_WEIGHTS, ROSTER_COUNTS, overall, boardValue } from '../data/positions.js';
-import { addPlayer, releasePlayer } from '../data/rosterOps.js';
+import { addPlayer, releasePlayer, lastSnapper } from '../data/rosterOps.js';
 import { standings, rank } from './season.js';
 import { setupScouting, addNews } from './extras.js';
 import { SALARY_CAP, MIN_SALARY, marketValue, rookieSalary, payroll, fits, chargeRelease, deadSplit } from './contracts.js';
@@ -71,7 +71,11 @@ export function progressPlayers(f, teams) {
       if (mine && p.years <= 0) p.years = contractYears(p); // the career player always re-ups
       // Retirement: likely past 33, sooner for fading veterans (the career player retires when you say so).
       const retire = !mine && age >= 32 && rng.chance(Math.min(0.9, 0.12 + (age - 32) * 0.18 + (p.ovr < 65 ? 0.2 : 0)));
-      if (retire) { releasePlayer(t, p.id); retired.push({ ...p, team: ti }); }
+      if (retire) {
+        const replace = lastSnapper(t, p); // a team that had a long snapper gets a new one, a minimum deal
+        releasePlayer(t, p.id); retired.push({ ...p, team: ti });
+        if (replace) { const q = generatePlayer('LS', rng, -8, { age: 24 }); q.ovr = overall(q); q.salary = MIN_SALARY; q.years = 2; q.pot = 0.3; addPlayer(t, q); }
+      }
       if (ti === f.userTeam) report.push({ id: p.id, name: `${p.first} ${p.last}`, pos: p.pos, age, before, after: retire ? null : p.ovr, retired: retire });
     }
   });
@@ -124,7 +128,7 @@ export function finishResigning(f, teams) {
     for (const p of expiring(t).sort((a, b) => list.includes(b.id) - list.includes(a.id) || keepScore(f, t, b) - keepScore(f, t, a))) {
       const ask = askingSalary(p);
       const wanted = list.includes(p.id); // a friend's keep list (online leagues): first while the money lasts
-      const keep = wanted ? pay + ask <= capOf(f) * 0.99 : ti !== managed(f) && p.ovr >= 66 && (p.age < 33 || (p.ovr >= 82 && p.age < 36)) && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75);
+      const keep = lastSnapper(t, p) || (wanted ? pay + ask <= capOf(f) * 0.99 : ti !== managed(f) && p.ovr >= 66 && (p.age < 33 || (p.ovr >= 82 && p.age < 36)) && pay + ask <= spendCap(f, t, 0.97, kept + 1) && rng.chance(0.75));
       if (keep) { p.years = contractYears(p); p.salary = ask; pay += ask; kept++; }
       else { releasePlayer(t, p.id); delete p.pinned; p.prevTeam = ti; pool.push(p); }
     }
@@ -176,6 +180,18 @@ export function advanceFreeAgency(f, teams, hours = 1) {
   }
   fa.feed = [...out.reverse(), ...fa.feed].slice(0, 40);
   return out;
+}
+
+/** Cap room to hold back for this team's picks in the coming draft (each pick replaces at best a minimum deal). */
+export function rookieReserve(f, ti) {
+  const picks = f.picks?.[f.year + 1];
+  if (!picks) return 0;
+  let sum = 0;
+  // shortcut: the order isn't known until the draft, so each pick is priced mid-round.
+  for (const [round, owners] of Object.entries(picks)) for (const owner of Object.values(owners)) {
+    if (owner === ti) sum += Math.max(0, rookieSalary((round - 1) * 32 + 16) - MIN_SALARY);
+  }
+  return Math.round(sum * 20) / 20;
 }
 
 /** Sign a free agent to a team at his asking price (`faAsk`: it drops as the clock runs); null if he isn't there or the team can't afford him. */
@@ -326,7 +342,7 @@ export function cutDown(team, limit = ROSTER_LIMIT, cap = Infinity, f = null) {
     const have = {};
     for (const p of team.roster) have[p.pos] = (have[p.pos] || 0) + 1;
     const min = (pos) => Math.max(1, ROSTER_COUNTS[pos] - 1);
-    const p = worst(team.roster.filter((p) => have[p.pos] > min(p.pos) && !p.career)) || worst(team.roster.filter((q) => !q.career));
+    const p = worst(team.roster.filter((p) => have[p.pos] > min(p.pos) && !p.career)) || worst(team.roster.filter((q) => !q.career && !lastSnapper(team, q)));
     releasePlayer(team, p.id);
     cut.push(p);
   }
@@ -372,8 +388,9 @@ export function cpuCutDowns(f, teams) {
 
 /** After cut-downs a CPU team without a kicker or punter signs the best one left in the pool (a minimum deal if need be). */
 export function specialistsFromPool(f, team) {
+  const added = [];
   const pool = f.offseason?.pool || [];
-  for (const pos of ['K', 'P', 'LS']) {
+  for (const pos of ['K', 'P']) {
     if (team.roster.some((p) => p.pos === pos)) continue;
     let p = pool.filter((q) => q.pos === pos).sort((a, b) => b.ovr - a.ovr)[0];
     if (!p) { p = generatePlayer(pos, new RNG(f.seed + team.roster.length), -8, { age: 28 }); p.ovr = overall(p); pool.push(p); }
@@ -382,8 +399,10 @@ export function specialistsFromPool(f, team) {
     p.years = 1;
     addPlayer(team, p);
     team.depth[pos] = [p.id, ...(team.depth[pos] || []).filter((id) => id !== p.id)];
+    added.push(p);
     cutDown(team, ROSTER_LIMIT, capOf(f), f); // back under 53 and the cap (a lone specialist is never the one cut)
   }
+  return added;
 }
 
 /** Sign affordable free agents (neediest positions first) until the roster has `size` players. */

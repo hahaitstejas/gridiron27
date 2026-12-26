@@ -318,11 +318,6 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
   background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 55%, #0a0f24), rgba(8, 12, 26, 0.95) 70%); }
 .hub-tile.feature .ht-icon { width: 54px; height: 54px; }
 .hub-tile.feature .ht-label { font-size: 44px; }
-.ht-matchup { position: absolute; top: 20px; right: 24px; left: 24px; display: flex; align-items: center; justify-content: center; gap: 22px; }
-.htm-team { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 8px; background: radial-gradient(circle, color-mix(in srgb, var(--tc) 55%, transparent), transparent 70%); }
-.htm-team canvas { width: 96px; height: 96px; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.6)); }
-.htm-team b { font: 900 20px var(--fd); letter-spacing: 2px; }
-.htm-at { font: 900 26px var(--fd); color: var(--dim); }
 .hub-tile.small { padding: 12px 20px; align-items: center; }
 .hub-tile.small .ht-icon { width: 34px; height: 34px; }
 .hub-tile.small .ht-label { font-size: 20px; }
@@ -576,7 +571,6 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 
 /* Franchise hub */
 
-.htm-team small { font: 700 14px var(--fd); color: var(--dim); letter-spacing: 1px; }
 .fr-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .fr-col-head { padding-left: 14px !important; font: 800 13px var(--fd); letter-spacing: 3px; text-transform: uppercase; color: var(--gold); padding-left: 6px; border-left: 3px solid var(--gold); margin-bottom: 2px; }
 .fr-col .hub-tile { flex: 1; min-height: 58px; max-height: 120px; padding: 10px 16px; align-items: center; gap: 12px; }
@@ -780,7 +774,7 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 .pz-item { padding: 6px 12px; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; }
 .pz-item small { display: inline; font-size: 11px; }
 .pz-situation { margin-top: 18px; }
-.screen .htm-team, .screen .fr-save-logo { background: none !important; }
+.screen .fr-save-logo { background: none !important; }
 .screen > .logo-small { position: absolute; top: 18px; left: 26px; margin: 0; font: italic 600 26px var(--fd); color: #cfcfcf; letter-spacing: 1px; text-transform: uppercase; }
 .screen.menu-screen > .league-status { margin-top: 4px; color: #9a9a9a; }
 

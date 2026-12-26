@@ -443,3 +443,45 @@ describe('franchise money across saves', async () => {
     expect(v(89, 33, 'WR') * 1.08).toBeGreaterThan(v(82, 23, 'WR'));
   });
 });
+
+describe('depth chart and draft money', async () => {
+  const { addPlayer } = await import('../src/data/rosterOps.js');
+  const O = await import('../src/franchise/offseason.js');
+  it('slots a newcomer by rating without reordering the others', () => {
+    const [t] = generateLeagueRosters(defaultTeams(), 7);
+    const hb = t.depth.HB.slice().reverse(); // a hand-set order
+    t.depth.HB = hb.slice();
+    const src = t.roster.find((p) => p.pos === 'HB');
+    const star = { ...src, id: 999999, ratings: Object.fromEntries(Object.keys(src.ratings).map((k) => [k, 99])) };
+    addPlayer(t, star);
+    expect(t.depth.HB[0]).toBe(star.id);
+    expect(t.depth.HB.filter((id) => id !== star.id)).toEqual(hb);
+  });
+  it('holds cap room for the picks, more for more picks', () => {
+    const lg = generateLeagueRosters(defaultTeams(), 7);
+    const f = createFranchise(lg, { userTeam: 0, weeks: 6, seed: 4 });
+    const one = O.rookieReserve(f, 0);
+    expect(one).toBeGreaterThan(5);
+    f.picks[f.year + 1][1][1] = 0; // another first
+    expect(O.rookieReserve(f, 0)).toBeGreaterThan(one);
+  });
+});
+
+describe('long snappers', async () => {
+  const { lastSnapper } = await import('../src/data/rosterOps.js');
+  const O = await import('../src/franchise/offseason.js');
+  const snappers = (t) => t.roster.filter((p) => p.pos === 'LS').length;
+  it('a team keeps its only one, and a file without any gets none made up', () => {
+    const lg = generateLeagueRosters(defaultTeams(), 7);
+    lg[1].roster = lg[1].roster.filter((p) => p.pos !== 'LS');
+    const f = createFranchise(lg, { userTeam: 0, weeks: 6, seed: 4 });
+    expect(snappers(lg[1])).toBe(0);
+    const t = lg[0];
+    expect(snappers(t)).toBeGreaterThan(0);
+    O.cutDown(t, 1, Infinity, f);
+    expect(snappers(t)).toBe(1);
+    expect(lastSnapper(t, t.roster.find((p) => p.pos === 'LS'))).toBe(true);
+    expect(O.specialistsFromPool(f, lg[1])).toEqual([]);
+    expect(snappers(lg[1])).toBe(0);
+  });
+});

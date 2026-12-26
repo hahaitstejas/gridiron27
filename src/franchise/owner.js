@@ -1,4 +1,4 @@
-// The owner: three goals a season and a job security meter. Nothing is taken away yet at 0 (firing is the owner of the game's call).
+// The owner: three goals a season and a job security meter. At 0 you're fired (unless switched off) and pick a new team.
 import { standings } from './season.js';
 import { teamRatings } from '../data/positions.js';
 import { addNews } from './extras.js';
@@ -42,5 +42,24 @@ export function judgeSeason(f, teams, champion) {
   if (f.career || f.mode === 'season' || f.online || !teams[f.userTeam]) return; // an online league has no one owner to please
   const met = goalProgress(f, teams).filter((g) => g.done).length, o = f.owner;
   o.security = Math.max(0, Math.min(100, o.security + [-30, -10, 8, 18][met] + (champion === f.userTeam ? 30 : 0)));
+  // Only a finished season fires anyone, so switching firing back on never does it on the spot.
+  if (o.security === 0 && !f.settings.noFire) { o.fired = true; addNews(f, `${teams[f.userTeam].city} ${teams[f.userTeam].name} fire you.`, 'league'); return; }
   addNews(f, `The owner: ${met} of 3 goals met.${o.security <= HOT_SEAT ? ' Your job is on the line next season.' : ''}`, 'league');
+}
+
+/** After a firing only struggling teams call: the three weakest rosters. */
+export function jobOffers(f, teams) {
+  return teams.map((t, ti) => ({ ti, ovr: teamRatings(t).ovr })).filter((x) => x.ti !== f.userTeam).sort((a, b) => a.ovr - b.ovr).slice(0, 3);
+}
+
+/** Start over with another team in the same league: same year, same history, a fresh owner. */
+export function takeJob(f, teams, ti) {
+  const was = teams[f.userTeam], t = teams[ti];
+  if (f.name === `${was.city} ${was.name} franchise`) f.name = `${t.city} ${t.name} franchise`;
+  f.userTeam = ti;
+  f.owner = { security: 60 };
+  f.offers = [];
+  f.injuryReport = [];
+  f.needsCut = false;
+  addNews(f, `You take the job with the ${t.city} ${t.name}.`, 'league');
 }

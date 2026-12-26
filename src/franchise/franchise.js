@@ -33,7 +33,7 @@ export const FRANCHISE_VERSION = 1;
 // 4-6% a year: at 7-14% the flat deals already signed fell so far behind that the cap stopped mattering (tools/seasons.mjs).
 const capGrowth = (f) => 0.04 + 0.02 * new RNG(f.seed * 31 + f.year).next();
 
-export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced', coach = false }) {
+export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced', coach = false, noFire = false }) {
   useMoney(null); // the last franchise's inflation must not price this one
   const f = {
     version: FRANCHISE_VERSION,
@@ -41,7 +41,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
     style: style === 'basic' ? 'basic' : 'advanced', // basic = mostly games, advanced = in-season deals and morale
     name: name || `${teams[userTeam].city} ${teams[userTeam].name} ${mode === 'season' ? 'season' : 'franchise'}`,
     userTeam, year, firstYear: year, weeks: 18, week: 0, phase: 'regular',
-    settings: { difficulty, quarterMinutes, coach: !!coach },
+    settings: { difficulty, quarterMinutes, coach: !!coach, noFire: !!noFire },
     games: (mode === 'season' || short) && weeks < 17 ? weeks : 17, // a short season (New Season, New Career: 6 / 10 games) uses a simple schedule; 17 = the NFL formula
     schedule: null,
     stats: {}, // season stats by player id
@@ -64,7 +64,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
   ensureDraftClass(f);
   seedFreeAgents(f, seed * 17 + year, posLevels(teams)); // in-season free agents (freeAgents.js)
   f.faTamed = true;
-  ensureSpecialists(f, teams, new RNG(f.seed + 3), teams.map((_, i) => i)); // a league file without kickers still kicks
+  ensureSpecialists(f, teams, new RNG(f.seed + 3), teams.map((_, i) => i)); // a hurt kicker gets cover; nothing is added where the file had none
   trimRosters(f, teams);
   f.trimmed = true;
   resetDepthCharts(teams);

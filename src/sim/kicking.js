@@ -63,6 +63,15 @@ export function kickRange(type, kpw, power = 1) {
   return KICKS[type].range(kpw) * power;
 }
 
+// A team with no kicker or punter pays for it: whoever fills in kicks short and wild.
+export const standIn = (p, type) => p.pos !== (type === 'punt' ? 'P' : 'K');
+const STAND_IN = { kickPower: 50, kickAccuracy: 45, range: 0.85, fgRange: 0.95 };
+function foot(sim, p, type, key) {
+  const r = sim.R(p, key);
+  return standIn(p, type) ? Math.min(r, STAND_IN[key]) : r;
+}
+const reach = (p, type) => (standIn(p, type) ? (type === 'fg' ? STAND_IN.fgRange : STAND_IN.range) : 1);
+
 /**
  * Where a human's punt or kickoff comes down if it is timed right: a spot on the field he moves freely with the stick, as far as this
  * kicker's leg reaches (null for field goals and onside kicks). Punts may be aimed over the sideline (a coffin corner), kickoffs stay in.
@@ -72,7 +81,7 @@ export function kickSpot(sim, lx = 0, ly = 0, dt = 0, preset = null) {
   if (!punt && (sim.offPlay.type !== 'kickoff' || style === 'onside')) return null;
   const kicker = sim.bySlot(sim.offIdx, punt ? 'P' : 'K') || sim.bySlot(sim.offIdx, 'K'), dir = sim.dir;
   const from = (sim.kickFrom ||= punt ? { x: kicker.x, z: kicker.z } : { x: sim.ball.x, z: sim.ball.z });
-  const max = kickRange(style, sim.R(kicker, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0)) * (1 + 0.15 * sim.sl(kicker.team, punt ? 'puntPower' : 'kickoffPower'));
+  const max = reach(kicker, style) * kickRange(style, foot(sim, kicker, style, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0)) * (1 + 0.15 * sim.sl(kicker.team, punt ? 'puntPower' : 'kickoffPower'));
   const side = HALF_WIDTH + (punt ? 1.5 : -1.5), min = punt ? 22 : 30;
   if (!sim.kickSpot || preset) {
     const yl = { coffin: 7, pooch: 9 }[preset] ?? (punt ? 12 : 4); // yards from their goal line
@@ -318,9 +327,9 @@ export function fgPreview(sim, sx, sz, aim, power = 1, loft = 0) {
 
 export function launchKick(sim, kicker, params) {
   const b = sim.ball;
-  const kac = sim.R(kicker, 'kickAccuracy');
-  const kpw = sim.R(kicker, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0); // Big Leg: a few more yards
   const type = params.type;
+  const kac = foot(sim, kicker, type, 'kickAccuracy');
+  const kpw = foot(sim, kicker, type, 'kickPower') + (has(kicker, 'bigLeg') ? 3 : 0); // Big Leg: a few more yards
   // Punt styles: a pooch uses its own flight; a coffin corner aims for the sideline about 8 yards from the goal line.
   const style = type === 'punt' ? params.style || 'normal' : null;
   const spec = style === 'pooch' ? KICKS.pooch : KICKS[type];
@@ -330,7 +339,7 @@ export function launchKick(sim, kicker, params) {
   const shank = !!params.over && type !== 'onside';
   const power = shank && type === 'punt' ? 0.45 + sim.rng.next() * 0.15 : clamp(params.power, type === 'fg' ? 0.05 : type === 'squib' ? 0.6 : 0.45, 1);
   const kickKey = type === 'fg' ? 'fg' : type === 'punt' ? 'punt' : 'kickoff';
-  const R = (type === 'onside' ? spec.range(kpw) : spec.range(kpw) * power) * (1 + 0.15 * sim.sl(kicker.team, kickKey + 'Power'));
+  const R = (type === 'onside' ? spec.range(kpw) : spec.range(kpw) * power * reach(kicker, type)) * (1 + 0.15 * sim.sl(kicker.team, kickKey + 'Power'));
   let theta = (spec.angle * Math.PI) / 180;
   let v = Math.sqrt((R * GRAVITY) / Math.sin(2 * theta));
   if (type === 'fg') { theta = fgAngle(params.loft); v = fgSpeed(R, params.loft); }
@@ -376,7 +385,7 @@ export function launchKick(sim, kicker, params) {
   // Real kickers miss: ~2.4 deg spread for an 85-accuracy CPU kicker (NFL: ~82% from 40-49, ~65-70% from 50+). A human's meter press replaces
   // most of that randomness with skill.
   const human = sim.humanTeam === sim.offIdx;
-  const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (sim.kick?.badSnap ? 1.6 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
+  const noise = (human ? 0.5 + (100 - kac) * 0.04 : 0.6 + (100 - kac) * 0.1) * (type === 'fg' ? 0.7 + 0.5 * power : 1) * (sim.cfg.iced && !human ? 1.15 : 1) * (sim.kick?.badSnap ? 1.6 : 1) * (sim.kick?.standInSnap ? 1.4 : 1) * (1 - 0.5 * sim.sl(kicker.team, kickKey + 'Accuracy'));
   let errDeg = (params.accuracy || 0) * 26 * (1.3 - kac / 100) + sim.rng.gauss(0, noise);
   if (shank) errDeg = side * Math.abs(errDeg) * (type === 'fg' ? 1 : 0.3); // the miss only gets worse (+ deg is always toward +z)
   const errRad = (errDeg * Math.PI) / 180 * (sim.dir > 0 ? 1 : -1);
@@ -474,13 +483,18 @@ export function setupSpecialSnap(sim) {
     if (to && c) {
       sim.ball.state = 'snap';
       sim.ball.t = 0;
-      // The snapper matters (UPDATE 5.7): a real long snapper (KAC = snap accuracy) gets it back fast and on target; a
-      // center filling in is slower and botches more. A bad snap costs time (more blocks) and throws the kick off.
-      const q = c.pos === 'LS' ? clamp(sim.R(c, 'kickAccuracy') / 100, 0.4, 1) : 0.62;
+      // The snapper matters (UPDATE 5.7): a real long snapper (KAC = snap accuracy) gets it back fast and on target.
+      // Anyone filling in is slow, puts it high or low, and now and then loses it (a live ball).
+      const fill = c.pos !== 'LS';
+      const q = fill ? 0.5 : clamp(sim.R(c, 'kickAccuracy') / 100, 0.4, 1);
       const wx = sim.cfg.weather?.type === 'rain' ? 1.6 : sim.cfg.weather?.type === 'snow' ? 1.3 : 1; // FF5: a wet ball squirts
-      const bad = sim.rng.next() < (0.001 + (1 - q) * (1 - q) * 0.12) * wx;
-      sim.ball.T = (type === 'punt' ? 0.75 : 0.42) * (1 + (1 - q) * 0.45) + (bad ? 0.35 : 0);
-      if (bad && sim.kick) { sim.kick.badSnap = true; sim.emit('badSnap', { player: c.id }); }
+      const roll = sim.rng.next();
+      const lost = fill && roll < 0.06 * wx;
+      const bad = lost || roll < (fill ? 0.3 : 0.001 + (1 - q) * (1 - q) * 0.12) * wx;
+      sim.ball.T = (type === 'punt' ? 0.75 : 0.42) * (fill ? 1.5 : 1 + (1 - q) * 0.45) + (bad ? 0.35 : 0);
+      sim.ball.muff = lost;
+      k.standInSnap = fill;
+      if (bad) { k.badSnap = true; k.lowSnap = fill && sim.rng.next() < 0.5; sim.emit('badSnap', { player: c.id }); }
       sim.ball.from = { x: c.x, y: 0.4, z: c.z };
       sim.ball.carrier = to.id;
     }
@@ -493,18 +507,18 @@ export function setupSpecialSnap(sim) {
 /** CPU kick decisions (power/accuracy/aim) for the kicking team. */
 export function cpuKickParams(sim, kicker) {
   const type = sim.offPlay.type;
-  const kac = sim.R(kicker, 'kickAccuracy');
   const rng = sim.rng;
+  const leg = (t) => kickRange(t, foot(sim, kicker, t, 'kickPower')) * reach(kicker, t);
   const accErr = 0; // CPU spread comes from launchKick's rating-based noise
   if (type === 'fg') {
     const dist = Math.abs(GOAL_X * sim.dir + 10 * sim.dir - sim.ball.x);
-    const need = (dist + 6) / kickRange('fg', sim.R(kicker, 'kickPower'));
+    const need = (dist + 6) / leg('fg');
     const T = dist / 21; // LE6: aims into a crosswind (about its drift over the flight, a touch less: kickers under-play it)
     return { type: 'fg', power: clamp(need * 1.08 + 0.05, 0.6, 1), accuracy: accErr, aim: clamp(-0.6 * 0.5 * sim.wind.z * WIND_PUSH * T * T / 6, -0.6, 0.6) };
   }
   if (type === 'punt') {
     const toGoal = (GOAL_X - sim.ball.x * sim.dir);
-    const full = kickRange('punt', sim.R(kicker, 'kickPower'));
+    const full = leg('punt');
     // Pin it deep: from midfield-ish, aim to land around the 14 (Dec 16: landing at the 10 rolled into the end zone ~85% of the time).
     const power = toGoal - 14 < full ? clamp((toGoal - 14) / full, 0.45, 1) : clamp(0.92 + rng.gauss(0, 0.05), 0.7, 1);
     if (toGoal < 50) return { type: 'punt', power: 1, accuracy: accErr, aim: rng.gauss(0, 0.25), style: 'pooch' }; // JH5: from their side of midfield, pooch it
@@ -516,7 +530,7 @@ export function cpuKickParams(sim, kicker) {
   // squibs around the 15), with some spread — a few land in the end zone or come up short.
   const toGoal = GOAL_X - sim.ball.x * sim.dir; // yards from the kick to the receiving goal line
   const land = style === 'squib' ? 15 + rng.gauss(0, 3) : 5 + rng.gauss(0, 4.5);
-  const power = clamp((toGoal - land) / kickRange(style, sim.R(kicker, 'kickPower')), 0.6, 1);
+  const power = clamp((toGoal - land) / leg(style), 0.6, 1);
   return { type: style, power, accuracy: accErr, aim: rng.gauss(0, 0.3) };
 }
 

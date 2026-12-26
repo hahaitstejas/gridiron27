@@ -257,6 +257,7 @@ function actions(ctx, x) {
     }),
     item('Trade Player', () => tradeTo(ctx, x)),
     item('Release Player', async () => {
+      if (ctx.locked?.(ctx.teams[ti], p)) { await notice(`${p.first} ${p.last} is the team's only long snapper.`); back(); return; }
       const dead = ctx.deadMoney?.(p) || 0; // franchise: cutting him leaves dead money on the cap
       if (!await confirmBox(`Release ${p.first} ${p.last}?${dead ? ` $${dead.toFixed(1)}M of dead money stays on your cap.` : ''}`)) return;
       releasePlayer(ctx.teams[ti], p.id);

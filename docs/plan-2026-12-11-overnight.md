@@ -466,6 +466,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 07:00 CT: Fast Forward in the pause menu (next play, next drive, big moment, two-minute, quarter, half, end) and Play Moments in franchise.
 - Dec 26 06:55 CT: a phone picture that stops (lost WebGL context: frozen canvas under live buttons) now reloads and resumes the quick game from its last play call.
 - Dec 26 07:05 CT: under 0.75 yd to go reads "Inches" everywhere down and distance shows (Match.toGoText).
+- Dec 26 07:50 CT: franchise: testers' seven fixes (depth slot by rating, rookie money held, over-cap cut-down, scouting cursor, Trade Finder reasons, season summary), firing at 0% job security with an off switch, last long snapper kept, and no-kicker / punter / snapper rosters kick badly instead of getting made-up players.
 - Dec 26 08:30 CT: huddle. When a person called the offense the next play never waited (null < 20), practice never did, and a screen tap cancelled it. All 22 are in before the line-up now (counted on touch, game and practice).
 - Dec 26 09:00 CT: phone. NO HUDDLE / SPIKE / TIMEOUT from the whistle; stick and buttons hidden during celebrations and cut scenes.
 - Dec 26 09:05 CT: phone testers, leftovers. FG card off the stick, SCORING DRIVE card hidden over play calls, the snap hint names your team, no tour over a game in progress, landing page line about phones updated.

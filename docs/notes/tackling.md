@@ -161,3 +161,14 @@ No unexplained falls: 2,899 downs, the only ones with no defender inside 1.3 yd 
 Overlap, later the same day: the physics dolls' arm and leg colliders (thigh 0.105, shin / upper arm 0.08) and the standing posts (`wall` 0.32) are fatter than the drawn limbs, so
 dolls settle further apart. Worst 0.30 -> 0.27, frames over 0.15 about 4.5% -> 7.5% of touching ones (mostly one sack pile resting at 0.16); the deep ones in get-ups are gone (head-on set 0.30 -> 0.23, behind 0.23 -> 0.11).
 What is left is the first ticks of a hit (head on head, drawn poses, not physics); 0.15 needs the tackle poses or the sim's contact distance changed. contact-film now ends a diver's move at get-up.
+
+## Big hits knock him back (Dec 25)
+`completeTackle`: a `bigHit` from in front sets `c.knocked`, speed 5-7 yd/s along the hit line, `fallT` 0.55 and a slower skid (play.js, 0.965 a tick): 1-2 yd
+backward, spot kept by forward progress. players.js gives the doll that velocity (not the forward run it was drawn with) and lifts it. Replays don't carry `knocked`.
+
+## Turnovers and mistakes (Dec 26)
+- A change of possession (`setRunner`) and a fumble on the ground (`updateBlocking`, `ball.looseFrom`) drop every engagement: the old blockers chase, the men they held block or go for the ball.
+- Scoop or fall on it: the team that dropped it needs 2.5 yds of room to run, the team taking it away 1.5.
+- A hit stick that touches nobody ends in a 0.6 s stumble (`move.hit`). Late over the middle (in / dig / post / slant, 5+ yds past the break, |z| < 12) counts as `b.late` like a late out, and defenders break 40% sooner on any late ball. Same rules for CPU and user.
+- Bad pursuit angle: nothing added; your defender has no assist, so it already gets beat.
+- Measured (20,000 CPU plays): INT return mean 22 -> 18 yds, blockers on a return 3.5 -> 6.6, lost fumbles returned 46% -> 53%.

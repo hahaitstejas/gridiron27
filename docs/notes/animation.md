@@ -166,3 +166,7 @@ defender, a punchy squib swing, gunners swipe at the vise, everyone near an onsi
 top speed, glance back at a pursuer on any open-field run, hold the ball up crossing the goal line when clear, reach for the pylon at the
 corner. kicking.js: a touchback returner takes a knee. qb.js: a very fast QB under heavy pressure runs over a marginal throw, half the
 time away from the nearest rusher.
+
+## Running form (Dec 25)
+gait.js `run` (0 at 3 yd/s, 1 at 6.5): the swing foot trails a moment then whips through, kicks up ~0.3 yd higher, the pads lean 0.1 more, the clip's arm swing x1.3.
+Before, a 14 mph runner looked like he was power walking (the owner: "players glide"). When filming a runner by hand, stub `session.tick` too or the game moves your sim.

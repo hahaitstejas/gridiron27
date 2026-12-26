@@ -219,11 +219,12 @@ describe('fatigue and rotation', () => {
     const snaps = (t, slot, i) => s.match.stats.players[`${t}:${teams[t].depth[slot][i]}`]?.snaps || 0;
     for (const t of [0, 1]) {
       const plays = s.match.stats.team[t].plays;
-      expect(snaps(t, 'HB', 1)).toBeGreaterThan(plays * 0.1); // the backup back gets real work
       // Every snap except a fake punt / fake field goal (the QB isn't in the kicking unit).
       expect(snaps(t, 'QB', 0)).toBeGreaterThanOrEqual(plays - 2);
       expect(snaps(t, 'LT', 0)).toBeGreaterThanOrEqual(plays - 2);
     }
+    // The backup back gets real work. Both teams together: one team's share swings from 2% to 30% with the game script.
+    expect(snaps(0, 'HB', 1) + snaps(1, 'HB', 1)).toBeGreaterThan((s.match.stats.team[0].plays + s.match.stats.team[1].plays) * 0.1);
     expect(snaps(0, 'HB', 0) + snaps(1, 'HB', 0)).toBeGreaterThan(snaps(0, 'HB', 1) + snaps(1, 'HB', 1)); // the starters lead (76% over 8 games, Dec 23)
   }, 180000);
 });

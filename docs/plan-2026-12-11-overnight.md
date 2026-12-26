@@ -417,3 +417,12 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: Santa hat sits on top of each team logo (hud.js passes the logo's top as --lt; circle to triangle checked at two sizes).
 - Dec 26: phone controls are stick, SPRINT and pause only (owner's ask): tap to throw like the mouse, tap to snap, tap a man to switch / the runner to tackle. Fake-phone browser run. Not tried on a real phone.
 - Dec 25 (late): men walk back after kicks and out to punts / field goals, and from the line after a timeout; scorebug catches up after a chain check. Whole game stepped headless for jumps, TD scene and chain check seen in the browser.
+- Dec 26: phone move buttons, touch lessons, home screen icon, left handed, turn-the-phone cover, menus fit with browser bars, lighter load. Simulated phone (10 Mbps, 4x slower CPU): title 12.6 s to 9.0 s, 4.75 MB to 3.11 MB, 3.58M to 2.94M triangles. Real phone frame rate and heat not tried.
+- Dec 26: phone load round 2: title paints before the first 3D frame (about 7.7 s to 6.7 s on the slow fake phone). The rest is script, stadium and player-model building, about 2 s each, shared with the computer version.
+- Dec 26: phone home screen app stuck on tap to play (owner, real iPhone): the title now starts on the finger lifting, not only on a click; no music on phones. Not reproducible on a real iPhone here.
+- Dec 26: phone menus after the owner's real-phone test: Back button on every screen, hint bars are buttons, Team Select by tap, bigger play-call tabs/rows, thumbs' controls hide for penalty / injury / review boxes. Walked by taps in a fake phone, not every franchise sub-page.
+- Dec 25: big hits knock the runner off his feet and back 1-2 yds (sim/tackling.js, players.js); rotation test now counts both teams' backups.
+- Dec 26: phone throwing (owner: tapping was awful): hold, drag to aim with the arc and landing spot, let go; LOB / BULLET button; gold rings under receivers. Sim unchanged. Fake-phone run; not tried on a real phone.
+- Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).
+- Dec 26: turnovers and mistakes (blocks flip on returns, careful scoops, missed hit stick stumbles, late middle throws jumped); CPU sneaks on 3rd / 4th and 1.
+- Dec 26: phone, from the owner's screenshot: full screen edge to edge (viewport-fit was dropped by the phone script), brighter 3D, lighter play-call dimming, no controller letters on the play menu.

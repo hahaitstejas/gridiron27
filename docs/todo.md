@@ -22,13 +22,22 @@ Tick an item off (move it to Done) only when it's in the game and checked.
       PERSONNEL GROUP / FAVORITES / RECENT on LB/RB, family list with uses % and avg yds, "TRIO - 2 PLAYS" header with the
       alignment as numbered dots, KEY PLAYERS with a star, the bottom hint bar, a "SELECT A PLAY" rail. Our own styling.
 - [ ] Tackles look more real (all kinds).
-- [ ] Hit stick: a big hit you can see, knocked back a couple of yards, the hitter celebrates.
-- [ ] Players glide: running should look like running (feet plant, stride matches speed).
+- [x] Hit stick: a big hit you can see, knocked back a couple of yards, the hitter celebrates.
+- [x] Players glide: running should look like running (feet plant, stride matches speed).
 - [ ] Fumbles: a free man scoops and runs (scoop and score); nobody just stays down.
 - [ ] Ball in the hands / tucked arm for receivers, picks, backs, QBs.
 - [ ] Speed: a 97 speed WR is never run down from behind by an 80 speed LB.
 - [x] Sideline catch camera; a defender in the touchdown shot. (Motion blur left out: High already blurs fast swings.)
 - [ ] Catch timing and huddle order follow-ups.
+
+## Later (the owner, Dec 25: not until tackles, animations, running, returns and punishing mistakes are good)
+- [ ] Daily challenge: one late-game situation a day for everyone, one score to share and beat.
+- [ ] Share a clip: after a big play, one button makes a short vertical video with the game's name on it.
+- [ ] Play a friend by link: send a link, they tap, the game starts.
+- [ ] Timed goal-line push on QB sneaks.
+- [ ] Rivalries and loud home crowds: slight screen shake and less clear audibles for the away offense (shake has an off switch).
+- [ ] Coach mode: call plays only, also a franchise start choice; sideline view by default, switch to the normal view.
+- [ ] Pressure kicks: very small shake, faster needle in loud away games and must-make kicks (off switch; never under 0.79 s up).
 
 ## Done recently
 - Nickel / safety blitzers line up near the line (3.5 yds off the ball).

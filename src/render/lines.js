@@ -96,8 +96,15 @@ export class AimMark {
     this.man = flat(0.62, 0.76, 0xffffff, 0.55);
     this.group.add(this.spot, this.man);
     scene.add(this.group);
+    // Phones: the flight as a string of dots, and gold rings under the receivers.
+    const dot = new THREE.SphereGeometry(0.14, 8, 6), white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.dots = Array.from({ length: 24 }, () => { const m = new THREE.Mesh(dot, white); this.group.add(m); return m; });
+    this.rings = Array.from({ length: 6 }, () => { const m = flat(0.72, 0.95, 0xffc93c, 0.85); m.visible = false; scene.add(m); return m; });
   }
   /** t = { x, z, rec, far } (sim/human.js mouseTarget; far = yards from the camera's man, so a deep ring stays easy to see), or null. */
+  eligible(men) {
+    this.rings.forEach((r, i) => { r.visible = !!men[i]; if (men[i]) r.position.set(men[i].x, 0.045, men[i].z); });
+  }
   set(t) {
     this.group.visible = !!t;
     if (!t) return;
@@ -105,6 +112,14 @@ export class AimMark {
     this.spot.scale.setScalar(1 + Math.min(1, t.far / 40) * 1.3);
     this.man.visible = !!t.rec;
     if (t.rec) this.man.position.set(t.rec.x, 0.045, t.rec.z);
+    const apex = 10.7 * (t.hang || 0) ** 2 / 8; // yd/s^2: the rise of a ball that hangs that long
+    this.dots.forEach((m, i) => {
+      m.visible = !!t.from;
+      if (!t.from) return;
+      const s = (i + 1) / (this.dots.length + 1);
+      m.position.set(t.from.x + (t.x - t.from.x) * s, 2 * (1 - s) + 0.3 * s + 4 * apex * s * (1 - s), t.from.z + (t.z - t.from.z) * s);
+      m.scale.setScalar(1 + s * Math.min(1, t.far / 40));
+    });
   }
 }
 

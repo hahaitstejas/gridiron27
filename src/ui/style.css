@@ -2575,6 +2575,7 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 
 /* Touch controls (input/touch.js). Sizes are layout px: a phone lays out 1400 wide, so 96 px is about 58 on the glass. */
 body.touch { touch-action: manipulation; -webkit-touch-callout: none; }
+body.touch #screen { cursor: pointer; } /* iOS only sends clicks up to the window from things that look clickable */
 body.touch #game, #touch { touch-action: none; }
 body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .pb-opt, body.touch .ib-opt { pointer-events: auto; }
 #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
@@ -2585,7 +2586,62 @@ body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .
 .t-btn.on { background: rgba(255,255,255,0.5); }
 .t-RT { right: 60px; bottom: 90px; width: 150px; height: 150px; }
 .t-Menu { right: 18px; top: 14px; width: 66px; height: 66px; font-size: 22px !important; }
-#touch.calls > :not(.t-Menu, .t-rotate) { display: none; }
-#touch > .t-rotate { display: none; inset: 0; align-items: center; justify-content: center; background: #05070d; font: 800 72px var(--fd); }
-@media (orientation: portrait) { #touch > .t-rotate { display: flex; } }
-body.touch #quickstart { left: 290px; right: auto; top: 8px; transform: scale(0.74); transform-origin: top left; } /* clear of pause and SPRINT */
+/* Move buttons, in an arc round SPRINT, only while you have the ball. */
+.t-A, .t-B, .t-X, .t-Y, .t-truck { width: 112px; height: 112px; font-size: 22px !important; text-align: center; }
+.t-X { right: 222px; bottom: 74px; } .t-Y { right: 318px; bottom: 168px; } .t-A { right: 198px; bottom: 198px; }
+.t-truck { right: 182px; bottom: 322px; } .t-B { right: 56px; bottom: 256px; }
+#touch:not(.carry) > :is(.t-A, .t-B, .t-X, .t-Y, .t-truck) { display: none; }
+/* A lesson's thumb hint: a pulsing dot where to put it, the words under the middle of the screen. */
+#touch > .t-hint { inset: 0; pointer-events: none; }
+.t-hint i { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; background: var(--gold); opacity: 0.8; animation: t-pulse 0.9s ease-in-out infinite alternate; }
+.t-hint b { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); white-space: nowrap; font: 700 34px var(--fd); text-shadow: 0 2px 8px #000; }
+.t-hint.at-stick i { left: 155px; bottom: 175px; margin: 0 -45px -45px; }
+.t-hint.at-field i { left: 50%; top: 42%; }
+.t-hint.at-swipe i { left: 70%; top: 42%; animation: t-swipe 0.9s ease-in-out infinite alternate; }
+@keyframes t-pulse { from { transform: scale(0.7); } to { transform: scale(1.1); } }
+@keyframes t-swipe { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
+body.touch #drillbar.lesson { top: 8px; }
+body.touch #drillbar button { pointer-events: auto; }
+.lesson-btns { display: flex; gap: 10px; margin-top: 6px; }
+.lesson-btns button { font: 700 24px var(--fd); color: #fff; background: rgba(0,0,0,0.6); border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; padding: 10px 28px; }
+#touch.calls > :not(.t-Menu) { display: none; }
+#turn { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; text-align: center; background: #05070d; color: #fff; font: 800 72px var(--fd); }
+@media (orientation: portrait) { #turn { display: flex; } }
+#turn small { font-size: 0.55em; opacity: 0.75; }
+/* Left handed: stick and buttons swap sides (pause stays put). */
+body.lefty .t-stick { left: auto; right: 50px; }
+body.lefty .t-RT { right: auto; left: 60px; }
+body.lefty .t-X { right: auto; left: 222px; } body.lefty .t-Y { right: auto; left: 318px; } body.lefty .t-A { right: auto; left: 198px; }
+body.lefty .t-truck { right: auto; left: 182px; } body.lefty .t-B { right: auto; left: 56px; }
+body.lefty .t-hint.at-stick i { left: auto; right: 155px; margin: 0 -45px -45px 0; }
+
+/* Touch menus: one Back button in the same corner of every screen, finger-sized rows. */
+#back-btn { position: fixed; top: 12px; right: 14px; z-index: 40; min-width: 170px; height: 70px; display: flex; align-items: center; justify-content: center; font: 800 30px var(--fd); color: #111; background: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.6); }
+#back-btn.hidden { display: none; }
+.tbtn { display: flex; align-items: center; justify-content: center; min-height: 62px; min-width: 70px; padding: 0 18px; font: 800 24px var(--fd); color: #fff; background: rgba(0,0,0,0.7); border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; cursor: pointer; }
+body.touch :is(.setup-help, .hub-foot, .mm2-bar) > .tbtn { min-height: 50px; }
+.tbtn.go { background: var(--gold); color: #111; }
+.ts-touch { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+body.touch .ts-screen .setup-help { display: flex; gap: 16px; align-items: center; justify-content: center; pointer-events: auto; }
+body.touch .ts-pads, body.touch .ts-show > :not(.ts-logo) { display: none; } /* controller icons and star cards don't fit a phone */
+body.touch :is(.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help):has(> .tbtn) { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; pointer-events: auto; opacity: 1; }
+body.touch #screen b.btn, body.touch .dlg b.btn { min-width: 46px; height: 46px; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
+body.touch .dlg-help { display: none; }
+body.touch #penaltybox, body.touch #injurybox, body.touch #reviewbox { zoom: 1.35; }
+body.touch #hint { zoom: 1.4; }
+body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
+body.touch .pc2-row { min-height: 54px; font-size: 20px; }
+body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }
+#touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }
+#touch.pass:not(.carry) > .t-kind { display: flex; }
+body.lefty #touch > .t-kind { right: auto; left: 60px; }
+body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */
+/* The picture runs to the glass's edges (viewport-fit=cover); only controls, scores and text stay clear of the notch and home bar. */
+body.touch :is(#hud, #touch) { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); }
+body.touch .screen { padding-left: max(env(safe-area-inset-left, 0px), 0px); padding-right: env(safe-area-inset-right, 0px); }
+body.touch .mm2-rail { left: env(safe-area-inset-left, 0px); }
+body.touch .mm2-body { margin-left: env(safe-area-inset-left, 0px); top: 28%; } /* clear of the bottom bar */
+body.touch .mm2-bar { height: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body.touch #back-btn { right: calc(14px + env(safe-area-inset-right, 0px)); }
+body.touch #playcall b.btn { display: none; } /* LB / RB / X / A / Y: by finger you tap the tab or the card itself */
+body.touch #playcall { background: linear-gradient(180deg, rgba(4,7,14,0) 0, rgba(4,7,14,0.4) 44px, rgba(4,7,14,0.55) 100%); } /* the field stays visible */

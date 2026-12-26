@@ -1553,7 +1553,7 @@ export function buildStadium(renderer, home, away) {
     /** O9: the upper deck thins out in a late blowout (0 = full .. 1 = most of the deck has gone home); eased. */
     setBlowout(k) { thinWant = k; },
     turfGrade,
-    setLite(on) { for (const c of crowdParts) c.count = Math.ceil(c.instanceMatrix.count * (on ? 0.5 : 1)); },
+    setLite(on) { for (const c of crowdParts) c.count = Math.ceil(c.instanceMatrix.count * (on ? (globalThis.g27Phone ? 0.35 : 0.5) : 1)); },
     get thin() { return crowdUniforms.uThin.value; }, // dev check
     get signCount() { return signs.count; },
   };

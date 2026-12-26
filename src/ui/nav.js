@@ -43,7 +43,12 @@ export class Nav {
         if (e.clientX === Nav.mouse.x && e.clientY === Nav.mouse.y) return; // same spot as the last event: content moved, not the mouse
         if (this.items[this.index] !== el) this.focus(i);
       };
-      el.onclick = (e) => { e.stopPropagation(); this.focus(i); this.activate(); };
+      el.onclick = (e) => {
+        e.stopPropagation(); this.focus(i);
+        // By finger, a tap on the left half of a "◀ value ▶" row steps back.
+        const v = el.spin && document.body.classList.contains('touch') && el.querySelector('.opt-val')?.getBoundingClientRect();
+        if (v && e.clientX < v.x + v.width / 2) el.spin(-1); else this.activate();
+      };
     }
     this.ready = false; // no click for the focus a new screen starts on
     this.focus(Math.min(index, this.items.length - 1));

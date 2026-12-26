@@ -60,6 +60,7 @@ export const LESSONS = {
   t_run: {
     name: 'Run the Ball', lesson: 1, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Snap the ball, take the handoff and run behind your blockers.',
+    touchTips: ['Tap the field to snap', 'Move with the stick and hold SPRINT. Swipe sideways to juke', 'Goal: gain 4 yards on a carry'],
     tips: ['A (Space) at the line snaps the ball', 'Steer the runner with the left stick (WASD), hold RT (Shift) to sprint', 'Goal: gain 4 yards on a carry'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__duo-right', 'gun-doubles-back-right-te-right__inside-zone-left'], runPlays()), def: firstOf(['4-3-over__cover-2'], baseDefs()) }),
     goal: (r) => (r.yards || 0) >= 4 && !r.fumbleLost,
@@ -68,6 +69,7 @@ export const LESSONS = {
   t_pass: {
     name: 'Throw a Pass', lesson: 2, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Drop back, find an open receiver and hit him.',
+    touchTips: ['Tap the field to snap', 'Hold on the field, drag to where your man will be, let go. BULLET button = hard throw', 'Goal: complete a pass to an open man'],
     tips: ['Snap with A (Space). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     mouseTips: ['Snap with A (Space)', 'Point at the spot where your man will be and click: the ball goes there. Hold the click for a hard throw', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__curls-z-curl', 'gun-doubles-back-right-te-right__mesh-z-out'], passPlays()), def: firstOf(['4-3-over__cover-3-sky-right'], zoneDefs()) }),
@@ -77,6 +79,7 @@ export const LESSONS = {
   t_tackle: {
     name: 'Make a Tackle', lesson: 3, side: 'defense', reps: 5, yardLine: 35, tutorial: true, control: ['MLB'], medals: [1, 1, 1],
     desc: 'Play middle linebacker: read the run and bring the ball carrier down.',
+    touchTips: ['You are the linebacker with the ring under him', 'Tap the runner to tackle him', 'Goal: stop the run under 4 yards'],
     tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (Shift) to sprint at the ball carrier', 'Run through him to tackle; A (Space) breaks down under control, X (C) dives. Goal: stop the run under 4 yards'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__duo-right', 'gun-doubles-back-right-te-right__inside-zone-left'], runPlays()), def: firstOf(['4-3-over__cover-2'], baseDefs()) }),
     goal: (r, drill) => r.tackler === drill.me || ((r.yards || 0) < 4 && (r.touchdown === null || r.touchdown === undefined)),
@@ -85,6 +88,7 @@ export const LESSONS = {
   t_kick: {
     name: 'Kick a Field Goal', lesson: 4, side: 'offense', reps: 5, tutorial: true, distances: [30, 30, 30, 30, 30], medals: [1, 1, 1],
     desc: 'The three-press kick meter, from 30 yards.',
+    touchTips: ['Tap to start the meter, tap again at the top', 'Tap once more on the line as the needle comes down', 'Move the stick to aim. Goal: make the kick'],
     tips: ['A (Space) starts the meter, the same again at the top sets the power', 'Once more as the needle comes back down to the line: that is accuracy', 'Left stick aims. Goal: make the kick'],
     plays: () => ({ off: getOffPlay('st_fg'), def: getDefPlay('st_fg_block') }),
     goal: (r) => !!r.fgGood,

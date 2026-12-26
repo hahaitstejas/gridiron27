@@ -67,6 +67,7 @@ import { applyReadable } from './ui/readable.js';
 import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
 import { applyControls, mouseMode } from './input/keyboard.js';
 import { canPass, mouseTarget } from './sim/human.js';
+import { flightTime } from './sim/passing.js';
 
 import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
@@ -96,7 +97,7 @@ const prefs = loadPrefs();
 SFX.setVolumes(prefs);
 if (TOUCH && prefs.controls) prefs.controls = 'pad'; // the on-screen buttons carry the controller's letters
 applyControls(prefs); // keyboard + mouse or controller, with the player's own key bindings (Settings)
-for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => SFX.unlockAudio(), { passive: true });
+for (const ev of ['pointerdown', 'keydown', 'touchstart', 'touchend']) window.addEventListener(ev, () => SFX.unlockAudio(), { passive: true });
 // A saved league (Phase 4) wins; without one, the optional spreadsheets in public/local/ apply.
 let saved = null;
 try {
@@ -152,6 +153,7 @@ input.onDisconnect = () => { if (app === 'game' && session && !session.online) {
 input2.claiming = true; // a second controller joins whenever its A is pressed (Team Select shows it)
 let p2Wait = null; // start callback waiting for player 2's controller
 const hud = new Hud(document.getElementById('hud'));
+import('./assets/human_b.json').catch(() => { }); // fetched alongside the fonts (loadHuman uses it)
 // Canvas text (field numbers, end zones, jerseys, logos, video boards) is painted once: wait for the font first.
 try { await Promise.all([...['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px "Saira Condensed"`)), ...['600', '700'].map((w) => document.fonts.load(`${w} 40px "Oswald"`))]); } catch { /* fall back */ }
 const renderer = new GameRenderer(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low');
@@ -290,6 +292,7 @@ const applyCamera = () => {
   renderer.autoSpeed = prefs.autoSpeed !== false;
   renderer.setQuality(prefs.graphics || 'high');
   applyReadable(prefs);
+  document.body.classList.toggle('lefty', prefs.leftHanded);
 };
 applyCamera();
 
@@ -332,7 +335,7 @@ function toMenu() {
   lastSim = null;
   hud.hideAll();
   hideCalls();
-  const askMusic = () => screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
+  const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
   if (!prefs.controls && TOUCH) { prefs.controls = 'pad'; savePrefs(prefs); useControls(); askMusic(); return; }
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
     screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => {
@@ -736,6 +739,12 @@ function showLessons(focus = null) {
   app = 'menu';
   screens.lessons(lessonsDone(), { onStart: (id) => startLesson(id), onBack: toMenu }, focus);
 }
+// Touch: the lesson card's Exit and Skip buttons.
+hud.onLesson = (go) => {
+  const id = session?.drill?.id, p = session?.drillPrefs || practicePrefs(), next = go === 'skip' && LESSON_IDS[LESSON_IDS.indexOf(id) + 1];
+  leaveGame();
+  if (next) startLesson(next, p); else showLessons(id);
+};
 function showLessonResult() {
   const drill = session.drill, p = session.drillPrefs;
   if (drill.passed) { const d = lessonsDone(); d[drill.id] = true; try { localStorage.setItem('g27.tutorial', JSON.stringify(d)); } catch { /* no storage */ } }
@@ -986,11 +995,14 @@ input.onConnect = (id) => {
   hud.ticker('Controller connected');
   if (app === 'title') toMenu();
 };
+// A finger lifting gets past the title by itself: iOS does not always turn a tap on plain text into a click (the owner's home
+// screen app stuck here, Dec 26). preventDefault: no second click onto the menu that appears.
+window.addEventListener('touchend', (e) => { if (app === 'title') { e.preventDefault(); toMenu(); } }, { passive: false });
 // A tap or click gets past the title too, and the B (Back) hint can be clicked: a phone has no keys.
 window.addEventListener('click', (e) => {
   if (app === 'title') return toMenu();
   const back = e.target.closest?.('#screen .btn.B') || e.target.closest?.('#screen span')?.querySelector(':scope > .btn.B');
-  if (back && !modalOpen()) screens.nav.onBack?.();
+  if (back && !modalOpen() && !input.touch) screens.nav.onBack?.(); // on touch the letter is already a B press (touch.js)
 });
 // UPDATE 6.0: big, hard-to-undo actions ask first (in-game box, starts on No). `sure(text, yes, fn)` = a handler that confirms, then runs fn.
 const sure = (text, yes, fn) => async () => { if (await confirmBox(text, { yes, title: yes, danger: true })) fn(); };
@@ -1596,11 +1608,41 @@ function netGame(f, dt) {
   if (lostFor < 2 && link.lostAt) { hud.ticker(`Reconnected to ${link.other}`); link.lostAt = null; }
 }
 
+/** The man this computer's player controls. */
+const myMan = () => { const sim = session?.sim; return sim?.players[sim.controlled[session.online ? session.online.me : session.twoPlayer ? session.p1Team ?? 0 : session.humanTeam]]; };
+
+/** Touch: 'run' / 'qb' while he carries the ball and isn't looking to throw (the move buttons), else null. */
+function carrying() {
+  const sim = session?.sim, m = myMan();
+  if (app !== 'game' || sim?.state !== 'live' || !m || session.watching || session.online?.watch) return null;
+  if (sim.ball.state !== 'held' || sim.ball.carrier !== m.id || canPass(sim, m) || (sim.kick && !sim.kick.launched) || /^(qb_handoff|kneel|spike)$/.test(m.task?.type)) return null;
+  return m.slot === 'QB' ? 'qb' : 'run';
+}
+
+/** Phone lessons: where the thumb goes right now, and a few words. */
+function lessonHint() {
+  const sim = session?.sim, m = myMan();
+  if (app !== 'game' || !sim || !m || !LESSONS[session.drill?.id]) return [null];
+  if (session.state === 'presnap') {
+    if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
+    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', 'Tap the field to snap'];
+  }
+  if (sim.state !== 'live') return [null];
+  if (carrying()) {
+    const close = sim.players.some((p) => p.team !== m.team && p.state === 'active' && Math.hypot(p.x - m.x, p.z - m.z) < 5);
+    return close ? ['swipe', 'Swipe sideways to juke, or tap a move'] : ['stick', 'Slide your thumb to run. SPRINT goes faster'];
+  }
+  if (canPass(sim, m)) return ['field', 'Hold, drag to where he will be, let go'];
+  if (session.humanSide !== 'defense') return [null];
+  const c = sim.carrier();
+  return c && c.team !== m.team && Math.hypot(c.x - m.x, c.z - m.z) < 5 ? ['field', 'Tap the runner to tackle him'] : ['stick', 'Get to the ball'];
+}
+
 /** Keyboard + mouse: the player's quarterback while he can throw (or an RPO he can still pull), else null. */
 function mousePasser() {
   const sim = session?.sim;
   if (!(mouseMode() || input.touch) || app !== 'game' || sim?.state !== 'live' || session.watching || session.online?.watch) return null;
-  const qb = sim.players[sim.controlled[session.online ? session.online.me : session.twoPlayer ? session.p1Team ?? 0 : session.humanTeam]];
+  const qb = myMan();
   return qb && !sim.pendingThrow && (canPass(sim, qb) || (sim.offPlay.rpo && qb.task?.type === 'qb_handoff')) ? qb : null;
 }
 
@@ -1632,22 +1674,29 @@ function frameBody(now) {
   const thrower = mousePasser();
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
   if (input.touch) {
-    input.touch.passing = !!thrower;
+    input.touch.pass(!!thrower);
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
-    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && pcOpenNow());
+    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying()); // a box to answer: the thumbs' controls get out of its way
+    input.touch.hint(...lessonHint());
+    const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');
+    input.touch.back(app === 'replay' || modalOpen() || menuUp);
   }
   input.poll(dt);
   input2.poll(dt);
   // Touch: there is no resting pointer, so a spot only while the finger is down (or just tapped).
-  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
+  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.touch.aiming || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
   // Touch: a tap that is not a throw carries its spot too (defense: tap a man to switch, the runner to tackle).
   const tap = input.touch?.tapAt;
   if (tap) { input.touch.tapAt = null; touchTap = session?.sim ? tappedSpot(session.sim, tap) : null; }
   if (!input.frame.pressed.A && !input.frame.down.A) touchTap = null; // kept until the sim has read the press
   if (!aim && touchTap) input.frame.aim = touchTap;
-  const mark = aim && mouseTarget(session.sim, thrower, aim);
-  renderer.aimMark.set(mark && { ...mark, far: Math.hypot(mark.x - thrower.x, mark.z - thrower.z) });
+  const byTouch = input.touch && !input.connected, ball = byTouch && input.touch.bullet ? 'bullet' : 'lob';
+  const mark = aim && mouseTarget(session.sim, thrower, aim, ball);
+  const far = mark && Math.hypot(mark.x - thrower.x, mark.z - thrower.z);
+  // By finger the throw's arc shows too, and a ring under every man who can catch it (receivers are tiny on a phone).
+  renderer.aimMark.set(mark && { ...mark, far, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
+  renderer.aimMark.eligible(byTouch && thrower ? Object.values(session.sim.icons).map((id) => session.sim.players[id]) : []);
   document.body.classList.toggle('aiming', !!aim);
   if (p2Wait && input2.connected) { const go = p2Wait; p2Wait = null; input2.consume(); go(); }
   const f = input.frame;
@@ -2244,4 +2293,6 @@ function frame(now) {
     requestAnimationFrame(frame);
   }
 }
-requestAnimationFrame(frame);
+// A phone paints the title before the first 3D frame: building the shaders holds the page for a second or two.
+if (window.g27Phone) requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(frame)));
+else requestAnimationFrame(frame);

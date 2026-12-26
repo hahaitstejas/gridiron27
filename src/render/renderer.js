@@ -23,7 +23,7 @@ import { Presentation } from './presentation.js';
 import { KickAim } from './kickAim.js';
 
 // Lighting and sky by time of day (sky colors are linear RGB top / middle / horizon).
-const EXPOSURE_K = 1.0; // Neutral vs the ACES-tuned exposures below
+const EXPOSURE_K = globalThis.g27Phone ? 1.35 : 1.0; // a phone draws without bloom or grade and read too dark (the owner, Dec 26) // Neutral vs the ACES-tuned exposures below
 /**
  * The tone mapping (Neutral) squares everything dark (min channel under 0.08), which turned navy jerseys and the stands black.
  * Every lit surface adds back most of what it takes, so dark colors stay themselves in the shade. The turf opts out

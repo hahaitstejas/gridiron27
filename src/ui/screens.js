@@ -19,7 +19,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
 export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 3, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
-  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null,
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -65,6 +65,7 @@ export const OPTION_HELP = {
   'camera': 'The broadcast angle during plays. D-pad left / right cycles cameras in a game.',
   'autoSpeed': 'When the game runs slow it turns extras off to keep 60 frames a second: softer shadows, then no glow and rougher edges. Off keeps the full look.',
   'graphics': 'High adds bloom and color grading; Low is for Chromebooks and older computers: no shadows, simpler players, a thinner crowd.',
+  'left handed': 'Puts the stick on the right and the buttons on the left.',
   'text size': 'Large makes the small words in menus and on the scorebug about a fifth bigger.',
   'high contrast': 'On: black menu backgrounds, solid white text and a yellow ring around what is picked.',
   'camera shake': 'How much the camera jolts on big hits.',
@@ -499,12 +500,23 @@ export class Screens {
       if (st.menu) {
         const m = st.menu;
         const items = sideMenu(m.player);
-        const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label })));
+        const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label, onclick: (e) => {
+          e.stopPropagation(); if (!TOUCH) return;
+          m.idx = i; m.sub = null;
+          if (x.label === 'READY') st.menu = null; else if (x.go) x.go(); else x.spin(1);
+          draw();
+        } })));
         if (m.sub) panel.append(el('div.ts-sub-panel', {}, m.sub));
         else if (items[m.idx]?.preview) panel.append(el('div.ts-sub-panel', {}, uniformPreview(teams, p)));
         menuHost.append(panel);
       }
+      if (TOUCH) for (const [key, node] of [['away', away], ['home', home]]) {
+        const col = key === 'away' ? 0 : 2, mine = st.cols[0] === col;
+        node.append(el('div.ts-touch', {}, tbtn('◀', () => step(key, -1)), tbtn('Random', () => random(key)), tbtn('▶', () => step(key, 1)),
+          tbtn(mine ? '✓ You play' : 'Play as', () => { st.cols[0] = mine ? 1 : col; st.menu = null; }, mine ? '.go' : '')));
+      }
     };
+    const tbtn = (text, fn, cls = '') => el(`div.tbtn${cls}`, { text, onclick: (e) => { e.stopPropagation(); fn(); if (this.custom) draw(); } });
     const step = (key, d) => {
       const i = order.indexOf(p[key]);
       p[key] = order[(i + d + order.length) % order.length]; // the same team on both sides is fine (UPDATE 5.7: Bears vs Bears)
@@ -565,6 +577,11 @@ export class Screens {
     this.frame('mono-screen ts-screen', el('h1', { text: 'Team Select' }),
       el('div.ts-row', {}, away, el('div.ts-at', { text: '@' }), home), pads, menuHost,
       el('div.setup-help', { html: '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
+    if (TOUCH) { // every choice by finger: the buttons under each team change it and pick your side
+      this.root.querySelector('.setup-help').replaceChildren(
+        tbtn('Playbook & uniform', () => { if (st.cols[0] === 1) st.cols[0] = 2; st.menu = st.menu ? null : { player: 0, idx: 1, sub: null }; }),
+        tbtn('NEXT ▶', finish, '.go'));
+    }
     this.nav.set([]);
     draw();
     this.custom = (frames) => {
@@ -740,13 +757,13 @@ export class Screens {
         el('div.ht-text', {}, el('div.ht-label', { text: `${L.lesson}. ${L.name}` }), el('div.ht-sub', { text: done[id] ? 'Passed ✓' : `Up to ${L.reps} tries` }), i === 0 ? el('div.ht-sub.dr-desc', { text: L.desc }) : null),
         done[id] ? el('div.dr-medal.m2', { text: '✓' }) : null);
       t.activate = () => onStart(id);
-      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${(mouseMode() && L.mouseTips || L.tips).map(padText).join(' · ')}</small>`; };
+      t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${(TOUCH ? L.touchTips : mouseMode() && L.mouseTips || L.tips).map(padText).join(' · ')}</small>`; };
       return t;
     });
     const all = LESSON_IDS.every((id) => done[id]);
     this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'Four short lessons, about a minute each' })),
       el('div.hub-grid.drill-grid', {}, tiles), help,
-      el('div.hub-foot', { html: '<b class="btn A">A</b> Start lesson &nbsp;&nbsp; <b class="btn B">B</b> Back &nbsp;&nbsp; In a game: H shows every control' }));
+      el('div.hub-foot', { html: TOUCH ? 'Tap a lesson to start &nbsp;&nbsp; <b class="btn B">B</b> Back' : '<b class="btn A">A</b> Start lesson &nbsp;&nbsp; <b class="btn B">B</b> Back &nbsp;&nbsp; In a game: H shows every control' }));
     const first = focus ? LESSON_IDS.indexOf(focus) : Math.max(0, LESSON_IDS.findIndex((id) => !done[id]));
     this.nav.set(tiles, { spatial: true, index: first < 0 ? 0 : first, onBack });
   }
@@ -759,7 +776,7 @@ export class Screens {
     const last = drill.log[drill.log.length - 1];
     this.frame('drill-result setup-screen', el('h1', { text: `Lesson ${L.lesson}: ${L.name}` }),
       el('div.dr-score', {}, el(`div.dr-medal.big.${drill.passed ? 'm2' : 'm-1'}`, { text: drill.passed ? 'Lesson passed' : 'Not yet' })),
-      el('div.dr-sub', { text: drill.passed ? (next ? `Next up: ${LESSONS[next].name}.` : 'That was the last lesson. You know the basics: try Play Now, or the Skills Drills for medals.') : `${last?.text || ''}. ${L.tips[L.tips.length - 1]}.` }),
+      el('div.dr-sub', { text: drill.passed ? (next ? `Next up: ${LESSONS[next].name}.` : 'That was the last lesson. You know the basics: try Play Now, or the Skills Drills for medals.') : `${last?.text || ''}. ${(TOUCH ? L.touchTips : L.tips).at(-1)}.` }),
       el('div.dr-btns', {}, items),
       el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> lessons' }));
     this.nav.set(items, { columns: items.length, onBack: onDone });
@@ -944,17 +961,21 @@ export class Screens {
         ['Controls panel in a game', ''], ['FPS overlay', ''],
       ]],
     ];
+    if (TOUCH) TABS.unshift(['Phone', [
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Hold, drag to aim, let go'], ['Hard throw', 'BULLET button first'],
+      ['With the ball', 'Stiff arm, spin, hurdle, truck, dive or slide buttons'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
+    ]]);
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
     const [name, rows] = TABS[ti];
     const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };
     const items = rows.map(([what, inp]) => {
-      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), km ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || key(inp) || '—' }));
+      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), km || name === 'Phone' ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || (name === 'Phone' ? inp : key(inp)) || '—' }));
       r.activate = () => {};
       return r;
     });
-    this.frame(`mono-screen ct-screen${km ? ' ct-keys' : ''}`, el('h1', { text: 'Controls' }),
+    this.frame(`mono-screen ct-screen${km || name === 'Phone' ? ' ct-keys' : ''}`, el('h1', { text: 'Controls' }),
       el('div.ct-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...TABS.map(([n], i) => el(`span${i === ti ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: 'RB' })),
-      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), km ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
+      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), km || name === 'Phone' ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: name === 'Phone' ? 'TOUCH' : km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
       el('div.ct-list', {}, ...items),
       el('div.setup-help.pz-help', { html: '▲▼ Move &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Situation &nbsp; <b class="btn B">B</b> Back &nbsp; Settings → Button Mapping changes buttons and keys' }));
     this.nav.set(items, { columns: 1, onBack, onTab: (d) => this.controls({ onBack }, ti + d) });
@@ -1075,7 +1096,7 @@ export class Screens {
       return row;
     };
     const rows = [
-      option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller')),
+      ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
@@ -1085,6 +1106,7 @@ export class Screens {
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
       option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: 'Low (Chromebooks)' })[v]),
       option('Keep 60 FPS', [true, false], 'autoSpeed', (v) => (v ? 'On' : 'Off')),
+      ...(TOUCH ? [option('Left handed', [false, true], 'leftHanded', (v) => (v ? 'On' : 'Off'))] : []),
       option('Text size', ['normal', 'large'], 'textSize', (v) => (v === 'large' ? 'Large' : 'Normal')),
       option('High contrast', [false, true], 'contrast', (v) => (v ? 'On' : 'Off')),
       option('Camera shake', [1, 0.4, 0], 'shake', (v) => (v === 1 ? 'Full' : v ? 'A little' : 'Off')),
@@ -1097,8 +1119,7 @@ export class Screens {
       option('Master volume', VOL_STEPS, 'volume', volLabel),
       option('Crowd volume', VOL_STEPS, 'crowdVolume', volLabel),
       option('Effects volume', VOL_STEPS, 'sfxVolume', volLabel),
-      option('Menu music', VOL_STEPS, 'menuMusic', volLabel),
-      option('Band music', VOL_STEPS, 'bandMusic', volLabel),
+      ...(globalThis.g27Phone ? [] : [option('Menu music', VOL_STEPS, 'menuMusic', volLabel), option('Band music', VOL_STEPS, 'bandMusic', volLabel)]),
       option('Career camera', ['player', 'broadcast'], 'careerCam', (v) => (v === 'player' ? 'Behind your player' : 'Broadcast')),
       option('Franchise signings: jersey #', [false, true], 'autoNumbers', (v) => (v ? 'Automatic' : 'You pick')),
     ];

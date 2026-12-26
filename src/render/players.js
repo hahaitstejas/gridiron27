@@ -276,7 +276,8 @@ export class PlayerRenderer {
     this.fromPose = []; this.lastPose = []; this.lastAnim = []; this.fadeT = []; this.poseSim = null;
     this.fall = []; this.fallAnim = []; this.wrap = []; this.gang = [];
     this.limpS = []; // per-player spring state for the limp-limb layer (see limp())
-    this.rag = new Ragdolls(); loadRagdolls(); // physics falls (ragPass)
+    this.rag = new Ragdolls(); // physics falls (ragPass)
+    if (!globalThis.g27Phone) loadRagdolls(); // a phone waits for the first play: 1.6 MB off the way to the title
 
     this._m = new THREE.Matrix4();
     this._s = new THREE.Matrix4();
@@ -1480,6 +1481,7 @@ export class PlayerRenderer {
    * points) are moved by how far the doll is from the animation. Blends back out when he gets up.
    */
   ragPass(sim, p, i, w, dt) {
+    loadRagdolls();
     const d = this.boneData, rag = this.rag, o = this._v;
     const A = this.boneFrames(i, w, (this._ragA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
     (this._bw ||= [])[i] = w;
@@ -1502,10 +1504,12 @@ export class PlayerRenderer {
       const push = { x: 0, y: 0, z: 0 }, im = IMP;
       if (im && p.anim === 'falling') { // away from the hitter, harder for a harder hit; a low tackle takes the legs instead
         const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.5 + 1.5 * im.power;
-        push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' ? 1.2 : 0); // lifted off his feet
+        push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' || p.knocked ? 1.2 : 0); // lifted off his feet (shortcut: replays don't carry `knocked`, add to replay.js PF if the hop is missed there)
       }
       // He falls from where he was last seen, at the speed he was seen moving: the falling pose can hop into the other man in one frame.
-      doll = rag.spawn(i, prev.m, prev.v, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25), dt); // entities.js bulk
+      // Knocked back: the whole body leaves at the sim's speed, not the forward run it was drawn with.
+      const v = p.knocked && p.anim === 'falling' ? prev.v.map((q) => new THREE.Vector3(p.vx, q.y, p.vz)) : prev.v;
+      doll = rag.spawn(i, prev.m, v, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25), dt); // entities.js bulk
     }
     const ups = (this._rise ||= []);
     if (doll && !want) { ups[i] = this.riseFrom(i, p); rag.remove(i); doll = null; } // he starts to get up, from just how he lies

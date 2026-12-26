@@ -152,6 +152,8 @@ export function updateMoves(sim, dt) {
     }
     if (m.t >= m.dur) {
       p.move = null;
+      // A big hit that touched nobody: he swung with everything and has to catch his feet (the runner gets those yards).
+      if (m.type === 'hitstick' && !m.hit && p.state === 'active' && !p.engagement) { p.state = 'stumble'; p.stumbleT = 0.6; p.speedCap = 0.35; p.anim = 'stumble'; p.animT = 0; }
       // DH2: a human's juke / spin comes back slower when he's winded (sprint stamina, CH9) or tired.
       const winded = (m.type === 'juke' || m.type === 'spin') && sim.isHumanControlled(p) ? (sim._spr?.id === p.id && sim._spr.tired ? 1.4 : 1) + Math.max(0, 0.7 - (p.energy ?? 1)) : 1;
       p.moveCd = sim.t + (MOVES[m.type]?.cd ?? 0.5) * winded;
@@ -200,6 +202,7 @@ export function updateTackles(sim, dt) {
     if (d.engagement) reach = 0.65;
     if (d.state === 'stumble') reach = 0.6;
     if (dist > reach) continue;
+    if (d.move) d.move.hit = true;
     contactTackle(sim, d, c, air);
     if (c.state === 'tackled' || sim.state !== 'live' || sim.carrier() !== c) return;
   }
@@ -444,10 +447,12 @@ function completeTackle(sim, d, c, o) {
       }
     }
     if (!o.trip) { d.vx = c.vx * 0.9 + (c.x - d.x) * 1.5; d.vz = c.vz * 0.9 + (c.z - d.z) * 1.5; } // ...and lands on him
-    // A square big hit from a set base drives him back a yard or two (forward progress keeps the spot).
-    if (bigHit && o.set && front > 0.4 && c.tstyle !== 'lift') {
-      const dv = Math.hypot(d.vx, d.vz) || 1, k = clamp(1.4 + power * 1.6, 1.4, 3.4);
-      c.vx = (d.vx / dv) * k; c.vz = (d.vz / dv) * k;
+    // A big hit from in front knocks him back a couple of yards (forward progress keeps the spot). Along the hit line: the
+    // tackler's own velocity can be near zero when he was the one set.
+    const knocked = bigHit && front > 0.4 && c.tstyle !== 'lift';
+    if (knocked) {
+      const k = clamp(4 + power * 2, 5, 7);
+      c.vx = -rx * k; c.vz = -rz * k;
     }
     if (bigHit) sim.emit('bigHit', { player: c.id, tackler: d.id });
     // Fumble? More likely on big hits and strip attempts, less when protecting the ball.
@@ -474,6 +479,7 @@ function completeTackle(sim, d, c, o) {
       if (late) addFoul(sim, 'unr_def', late.team, late, { spotX: c.x });
     }
     sim.tackleCarrier(c, d, power);
+    if (knocked && c.state === 'tackled' && !c.slideSpot) { c.knocked = true; c.fallT = 0.55; c.fallDir = { fwd: -0.8, side: 0 }; c.reachOut = false; }
     // A3 hip drag: he's swung round toward the tackler by the hips (facing turns ~90-120 deg over the fall) and goes down on
     // that side, a little forward. fallDir is in his own frame, so the ball spot follows the turn (carrierBallPos).
     if (c.tstyle === 'hipdrag' && c.state === 'tackled' && !c.slideSpot) {

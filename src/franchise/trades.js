@@ -146,6 +146,15 @@ export function cheapestPackage(f, teams, cpu, target, me, assets = null) {
   return null;
 }
 
+/** Why cheapestPackage found nothing for `target`, in a few words. */
+export function noDealReason(f, teams, cpu, target, me, assets = null) {
+  assets ||= tradeAssets(f, teams, me);
+  if (['K', 'P', 'LS'].includes(target.pos) && teams[cpu].roster.filter((p) => p.pos === target.pos).length <= 1) return 'Their only one';
+  const best = assets.slice(-3), give = { players: best.filter((a) => a.p).map((a) => a.p), picks: best.filter((a) => a.pk).map((a) => a.pk) };
+  if (!evaluateDeal(f, teams, cpu, give, me, { players: [target], picks: [] }, Infinity).accept) return 'Costs too much';
+  return fits(teams[me], target.salary || 0, 0, f.cap) ? 'Their cap is full' : 'No cap room for him';
+}
+
 /** Carry out a deal: players change rosters, picks change owners. */
 export function executeDeal(f, teams, a, giveA, b, giveB) {
   for (const p of giveA.players) { delete p.onBlock; delete p.tradeRequest; p.morale = Math.max(p.morale ?? 70, 65); tradePlayer(teams[a], teams[b], p.id); }

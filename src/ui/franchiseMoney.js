@@ -1,6 +1,6 @@
 import { el } from './nav.js';
 import { payroll, money, marketValue } from '../franchise/contracts.js';
-import { ensurePicks, picksOf, pickLabel, pickValue, expectedSlot, evaluateDeal, executeDeal, dealText, pickKey, tradeAssets, cheapestPackage } from '../franchise/trades.js';
+import { ensurePicks, picksOf, pickLabel, pickValue, expectedSlot, evaluateDeal, executeDeal, dealText, pickKey, tradeAssets, cheapestPackage, noDealReason } from '../franchise/trades.js';
 import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
 import { logTransaction, tradeDeadlinePassed } from '../franchise/franchise.js';
 import { canExtend, extStore, talksWith, offerExtension, PATIENCE, isAdvanced, roomExtension } from '../franchise/negotiation.js';
@@ -113,9 +113,9 @@ export function tradeFinder(ui, st = null, focus = 0) {
   teams.forEach((t, ti) => { if (ti !== me) for (const p of t.roster) if (!p.career && !p.noTrade && (!want || want.includes(p.pos))) list.push({ p, t, ti }); });
   list = list.sort((a, b) => b.p.ovr - a.p.ovr).slice(0, 60);
   const assets = tradeAssets(f, teams, me);
-  for (const x of list) x.pkg = cheapestPackage(f, teams, x.ti, x.p, me, assets);
+  for (const x of list) { x.pkg = cheapestPackage(f, teams, x.ti, x.p, me, assets); if (!x.pkg) x.why = noDealReason(f, teams, x.ti, x.p, me, assets); }
   const short = (p) => `${p.pos} ${p.first ? p.first[0] + '. ' : ''}${p.last}`;
-  const pkgText = (x) => (x.pkg ? [...x.pkg.players.map(short), ...x.pkg.picks.map((pk) => `'${String(pk.year).slice(2)} Rd ${pk.round}`)].join(' + ') : 'No deal fits');
+  const pkgText = (x) => (x.pkg ? [...x.pkg.players.map(short), ...x.pkg.picks.map((pk) => `'${String(pk.year).slice(2)} Rd ${pk.round}`)].join(' + ') : x.why);
   const cols = [['TM', (x) => x.t.abbr], ['POS', (x) => x.p.pos], ['PLAYER', (x) => `${x.p.first} ${x.p.last}`, (x) => `${x.p.first} ${x.p.last}${x.p.injury ? ' (INJ)' : ''}${x.p.onBlock ? ' · BLOCK' : ''}`, 'wide'],
     ['AGE', (x) => x.p.age ?? 0], ['OVR', (x) => x.p.ovr], ['$M', (x) => x.p.salary ?? 0, (x) => (x.p.salary ?? 0).toFixed(1)], ['YRS', (x) => x.p.years ?? 0],
     ["THEY'D TAKE", (x) => x.pkg?.v ?? 1e9, pkgText, 'wide']];

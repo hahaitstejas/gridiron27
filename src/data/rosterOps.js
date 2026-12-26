@@ -16,15 +16,16 @@ function dropFromDepth(team, id, keep = () => false) {
   for (const slot of Object.keys(team.depth)) if (!keep(slot)) team.depth[slot] = team.depth[slot].filter((x) => x !== id);
 }
 
-/** Add a player to a team (end of the depth chart at his position), fixing a clashing number. */
+/** Add a player to a team (slotted by rating at his position; the others keep their order), fixing a clashing number. */
 export function addPlayer(team, p) {
   p.number = freeNumber(team, p.number, p.pos);
   p.ovr = overall(p);
   team.roster.push(p);
-  // End of his position's order, but ahead of fill-ins from other positions (a new kicker goes ahead of the punter).
-  const posOf = (id) => team.roster.find((q) => q.id === id)?.pos;
+  // Ahead of the first lower-rated man at his position and of fill-ins from other positions (a new kicker goes ahead of
+  // the punter). A job won (pinned) is not taken.
+  const passes = (q) => q?.pos !== p.pos || (!q.pinned && q.ovr < p.ovr);
   for (const slot of homeSlots(p.pos)) {
-    const list = (team.depth[slot] ||= []), at = list.findIndex((id) => posOf(id) !== p.pos);
+    const list = (team.depth[slot] ||= []), at = list.findIndex((id) => passes(team.roster.find((q) => q.id === id)));
     list.splice(at < 0 ? list.length : at, 0, p.id);
   }
   repairDepth(team);

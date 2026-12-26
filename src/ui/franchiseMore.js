@@ -127,6 +127,9 @@ export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = '
   const { screens } = ui.ctx;
   const f = ui.f, me = ui.teams[f.userTeam];
   const over = me.roster.length - limit;
+  // The offseason cut-down also has to get under the cap, and you pick who pays for it.
+  const overCap = f.phase === 'offseason' ? Math.max(0, payroll(me) - f.cap) : 0;
+  const done = over <= 0 && overCap <= 0;
   const levels = posLevels(ui.teams);
   const have = {};
   for (const p of me.roster) have[p.pos] = (have[p.pos] || 0) + 1;
@@ -174,20 +177,21 @@ export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = '
     el('span.dx-c.ovr', { text: 'OVR' }), el('span.dx-c', { text: '$M' }), el('span.dx-c', { text: 'SQUAD' }));
   screens.frame('mono-screen dx-screen',
     el('div.dx-top', {}, el('h1', { text: title }),
-      el('div.cd-count' + (over > 0 ? '.over' : '.ok'), { text: `${me.roster.length} / ${limit}` }),
-      el('div.dx-note', { text: over > 0 ? `${over} more to cut · practice squad ${(me.ps || []).length}/${PS_MAX}` : `You're at ${limit}: press X to continue` })),
+      el('div.cd-count' + (done ? '.ok' : '.over'), { text: `${me.roster.length} / ${limit}` }),
+      el('div.dx-note', { text: [overCap > 0 ? `OVER THE CAP BY ${money(overCap)}` : f.phase === 'offseason' ? `${money(f.cap - payroll(me))} under the cap` : null,
+        over > 0 ? `${over} more to cut · practice squad ${(me.ps || []).length}/${PS_MAX}` : done ? `You're at ${me.roster.length}: press X to continue` : 'release players to get under'].filter(Boolean).join(' · ') })),
     el('div.dx-main', {},
       el('div.dx-left', {}, left),
       el('div.dx-right', {}, heroBox, el('div.dx-title', { text: `${cur} · ${list.length} on the roster (typical ${ROSTER_COUNTS[cur]})` }),
         el('div.dx-table', {}, head, right.length ? right : el('div.st-empty', { text: `Nobody at ${cur}.` })))),
-    el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${side === 'left' ? 'PICK POSITION' : 'PRACTICE SQUAD / RELEASE'}</span>${over > 0 ? '<span><b class="btn Y">Y</b> AUTO-CUT THE REST</span>' : '<span><b class="btn X">X</b> CONTINUE</span>'}<span><b class="btn B">B</b> ${side === 'left' ? 'MAIN MENU' : 'POSITIONS'}</span>` }));
+    el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${side === 'left' ? 'PICK POSITION' : 'PRACTICE SQUAD / RELEASE'}</span>${done ? '<span><b class="btn X">X</b> CONTINUE</span>' : '<span><b class="btn Y">Y</b> AUTO-CUT THE REST</span>'}<span><b class="btn B">B</b> ${side === 'left' ? 'MAIN MENU' : 'POSITIONS'}</span>` }));
   const items = [...left, ...right];
   const index = side === 'left' || !right.length ? POSITIONS.indexOf(cur) : left.length + Math.min(focus, right.length - 1);
   screens.nav.set(items, { spatial: true, index,
     onBack: () => (screens.nav.index >= left.length ? cutDownScreen(ui, { onDone, onAuto, limit, title, pos: cur, side: 'left' }) : (screens.extraButtons = null, ui.ctx.onExit())) });
   screens.extraButtons = (fr) => {
-    if (fr.pressed.X && over <= 0) { screens.extraButtons = null; onDone(); }
-    else if (fr.pressed.Y && over > 0) {
+    if (fr.pressed.X && done) { screens.extraButtons = null; onDone(); }
+    else if (fr.pressed.Y && !done) {
       screens.extraButtons = null;
       if (onAuto) { onAuto(); return; }
       for (const p of cutDown(me, limit, Infinity, f).sort((a, b) => (a.age ?? 25) - (b.age ?? 25))) {
@@ -383,16 +387,16 @@ export function gamePreview(ui, g) {
  * Draft scouting all season: next year's class (generated, or imported from a CSV with Y), sorted by what your scouts
  * think. X spends a scouting point (3 a week) to see a prospect's real overall and potential.
  */
-export function scoutingScreen(ui, filter = 0, focus = 0) {
+export function scoutingScreen(ui, filter = 0, follow = null) {
   const { screens } = ui.ctx;
   const f = ui.f;
   const dc = ensureDraftClass(f);
   const [fname, positions] = POS_FILTERS[filter];
-  const list = dc.players.filter((p) => !positions || positions.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).slice(0, 80);
+  const list = dc.players.filter((p) => !positions || positions.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).filter((x, i) => i < 80 || x.p.id === follow);
   const rows = list.map(({ p, v }, i) => {
     const r = el(`div.st-row${v.scouted ? '.mine' : ''}`, {}, el('span.st-num', { text: String(i + 1) }), el('span.st-num', { text: p.pos }), el('span.st-num.wide', { text: `${p.first} ${p.last}` }),
       el('span.st-num', { text: p.college || '' }), el('span.st-num', { text: String(p.age) }), el('span.st-num', { text: v.ovr }), el('span.st-num', { text: v.pot }));
-    r.scout = () => { if (scoutInSeason(f, p.id)) { ui.save(); scoutingScreen(ui, filter, i); } };
+    r.scout = () => { if (scoutInSeason(f, p.id)) { ui.save(); scoutingScreen(ui, filter, p.id); } };
     r.activate = r.scout;
     return r;
   });
@@ -402,7 +406,8 @@ export function scoutingScreen(ui, filter = 0, focus = 0) {
     el('div.st-row.st-head', {}, ['RK', 'POS', 'PROSPECT', 'SCHOOL', 'AGE', 'OVR', 'POT'].map((h, i) => el(`span.st-num${i === 2 ? '.wide' : ''}`, { text: h }))),
     el('div.st-table', {}, rows),
     el('div.setup-help', { html: `<b class="btn A">A</b>/<b class="btn X">X</b> scout &nbsp; <b class="btn Y">Y</b> use a saved class / import a CSV / save this class &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; <b class="btn B">B</b> back` }));
-  screens.nav.set(rows, { columns: 1, index: Math.min(focus, rows.length - 1), onBack: () => ui.hub('Season'), onTab: (d) => scoutingScreen(ui, (filter + d + POS_FILTERS.length) % POS_FILTERS.length) });
+  const at = list.findIndex((x) => x.p.id === follow);
+  screens.nav.set(rows, { columns: 1, index: Math.max(0, at), exact: at >= 0, onBack: () => ui.hub('Season'), onTab: (d) => scoutingScreen(ui, (filter + d + POS_FILTERS.length) % POS_FILTERS.length) });
   screens.extraButtons = async (fr) => {
     if (fr.pressed.X) screens.nav.items[screens.nav.index]?.scout?.();
     if (fr.pressed.Y) {

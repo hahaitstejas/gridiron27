@@ -45,8 +45,8 @@ export class Nav {
       };
       el.onclick = (e) => {
         e.stopPropagation(); this.focus(i);
-        // By finger, a tap on the left half of a "◀ value ▶" row steps back.
-        const v = el.spin && document.body.classList.contains('touch') && el.querySelector('.opt-val')?.getBoundingClientRect();
+        // A click or tap on the left half of a "◀ value ▶" row steps back.
+        const v = el.spin && el.querySelector('.opt-val')?.getBoundingClientRect();
         if (v && e.clientX < v.x + v.width / 2) el.spin(-1); else this.activate();
       };
     }

@@ -343,6 +343,7 @@ export class GameRenderer {
   }
 
   warmShaders() {
+    if (window.g27Phone) return; // 24 programs nothing was using yet (43 -> 67): an iPhone needs the graphics memory more than a smooth first cut scene
     const direct = this.quality === 'low' || this.noPost || !this.composer;
     this.renderer.setRenderTarget(direct ? null : this.msaa); // the programs differ by target, so build for the one draw() uses
     this.renderer.compile(this.scene, this.rig.camera);

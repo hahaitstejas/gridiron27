@@ -480,3 +480,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 11:00 CT: fewer phone controls: no HURDLE / TRUCK / catch buttons, the receiver picks the catch.
 - 2026-12-26: rain: no water drops on the camera; puddle blobs replaced by darker wet turf with a thin sheen.
 - Dec 26 11:30 CT: phone pause menu is two columns of big buttons, only what works right now.
+- 2026-12-26: celebration close-up: every first down / stop with a celly gets one, it waits until he is up and pushes in; 1.6 s on a first down.

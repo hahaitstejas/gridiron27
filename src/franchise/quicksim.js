@@ -3,6 +3,7 @@
 // (same field names as Match stats). Pure logic, seeded.
 import { RNG } from '../core/rng.js';
 import { teamRatings } from '../data/positions.js';
+import { missingKickers } from '../data/rosterOps.js';
 import { rollSpecific, injuryWeight } from './health.js';
 import { careerStarts, spelledStarter, BACKUP_SHARE } from './career.js';
 
@@ -22,7 +23,10 @@ export function quickSim(home, away, seed, { neutral = false, noTies = false, in
   // A short week (Thursday after Sunday) costs a little: tired legs, less preparation. Morale shades it too.
   if (idx && short.length) sides.forEach((sd, i) => { if (short.includes(idx[i])) sd.hfa -= 1.2; });
   sides.forEach((sd) => { sd.hfa += moraleEdge(sd.team) - moraleEdge(sd.opp) * 0.5; });
-  const scores = sides.map((s) => scoreFor(rng, s.off - s.def + s.hfa));
+  const lacks = sides.map((s) => missingKickers(s.team));
+  // No punter: the other side keeps starting on a short field.
+  sides.forEach((sd, i) => { if (lacks[1 - i].includes('P')) sd.hfa += 2; });
+  const scores = sides.map((s, i) => botch(rng, scoreFor(rng, s.off - s.def + s.hfa), lacks[i]));
   if (scores[0].pts === scores[1].pts && (noTies || rng.chance(0.85))) {
     // Overtime: the better team usually gets the last field goal.
     const w = rng.chance(clamp(0.5 + (rh.ovr - ra.ovr) * 0.02, 0.2, 0.8)) ? 0 : 1;
@@ -45,6 +49,16 @@ export function quickSim(home, away, seed, { neutral = false, noTies = false, in
     }
   }
   return { score: [scores[0].pts, scores[1].pts], lines, injuries };
+}
+
+/** No kicker or long snapper: some field goals and extra points are thrown away (sim/kicking.js does it on the field). */
+function botch(rng, s, lacks) {
+  const noK = lacks.includes('K'), noLS = lacks.includes('LS');
+  if (!noK && !noLS) return s;
+  const keep = (n, p) => { let made = 0; for (let i = 0; i < n; i++) if (!rng.chance(p)) made++; return made; };
+  const fgs = keep(s.fgs, noK && noLS ? 0.6 : noK ? 0.45 : 0.3);
+  const xps = keep(s.tds, noK && noLS ? 0.35 : noK ? 0.25 : 0.15);
+  return { tds: s.tds, fgs, xps, missed: s.fgs - fgs, pts: s.tds * 6 + xps + fgs * 3 };
 }
 
 /** Points as touchdowns and field goals (expected ~22, better offense vs worse defense scores more). */
@@ -106,8 +120,8 @@ function teamLines(rng, side, mine, theirs, lines) {
   split(rng, runners.filter(([id]) => id !== at('WR', 0)), rushTD, (id, n) => add(id, 'rushTD', n));
   // Kicking.
   const k = at('K'), p = at('P');
-  add(k, 'xpAtt', mine.tds); add(k, 'xpMade', mine.tds);
-  add(k, 'fgMade', mine.fgs); add(k, 'fgAtt', mine.fgs + (rng.chance(0.35) ? 1 : 0));
+  add(k, 'xpAtt', mine.tds); add(k, 'xpMade', mine.xps ?? mine.tds);
+  add(k, 'fgMade', mine.fgs); add(k, 'fgAtt', mine.fgs + (mine.missed || 0) + (rng.chance(0.35) ? 1 : 0));
   add(p, 'punts', clamp(Math.round(rng.gauss(4.5 - (mine.pts - 20) * 0.08, 1.2)), 0, 9));
   const pl = lines[p];
   if (pl?.punts) pl.puntYds = (pl.puntYds || 0) + Math.round(pl.punts * rng.gauss(45, 3));

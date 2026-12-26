@@ -33,6 +33,11 @@ export function addPlayer(team, p) {
 }
 
 /** A team that has a long snapper keeps one: its last can't be cut or traded. A team with none (roster file) stays so. */
+/** The kicking specialists this team has nobody healthy at: 'K', 'P', 'LS'. */
+export const missingKickers = (team) => ['K', 'P', 'LS'].filter((pos) => !team.roster.some((p) => p.pos === pos && !(p.injury?.weeks > 0)));
+const KICK_WARNING = { K: 'No kicker: kicks will be short and wild.', P: 'No punter: punts will be short and wild.', LS: 'No long snapper: expect bad snaps.' };
+export const kickWarning = (team) => missingKickers(team).map((pos) => KICK_WARNING[pos]).join(' ');
+
 export const lastSnapper = (team, p) => p.pos === 'LS' && team.roster.filter((q) => q.pos === 'LS').length === 1;
 
 /** Remove a player from the team and every depth slot. */

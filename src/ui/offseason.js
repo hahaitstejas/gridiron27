@@ -17,7 +17,7 @@ import { POS_TABS } from './sortable.js';
 import { leaders, PLAYOFF_ROUND_NAMES } from '../franchise/season.js';
 import { startNextSeason } from '../franchise/franchise.js';
 import { followCareer } from '../franchise/career.js';
-import { progressPlayers, rookieReserve, specialistsFromPool, expiring, resign, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS, makePick, simToUserPick, finishDraft, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs } from '../franchise/offseason.js';
+import { progressPlayers, rookieReserve, expiring, resign, finishResigning, signFreeAgent, cpuFreeAgency, makeDraft, faAsk, faClock, advanceFreeAgency, FA_HOURS, makePick, simToUserPick, finishDraft, cutDownCharged, cpuCutDowns, ROSTER_LIMIT, askingSalary, projectedPayroll, fillRoster, needs } from '../franchise/offseason.js';
 import { payroll, money, MIN_SALARY } from '../franchise/contracts.js';
 import { logTransaction } from '../franchise/franchise.js';
 import { capLine } from './franchiseMoney.js';
@@ -359,8 +359,6 @@ function pickOffers(ctx, ui, f) {
 
 function cutdown(ctx, ui, f) {
   const team = ctx.teams[f.userTeam];
-  // Nobody at kicker, punter or snapper (his deal ran out): the best one left signs, and you still choose the cuts.
-  for (const p of specialistsFromPool(f, team, false)) { logTransaction(f, `${team.abbr} sign ${p.pos} ${p.first} ${p.last} (nobody else at ${p.pos})`); save(ctx); }
   const next = () => {
     // Anyone still over (and back under the cap), with dead money; the young ones go to your practice squad, the rest are free.
     const levels = posLevels(ctx.teams);

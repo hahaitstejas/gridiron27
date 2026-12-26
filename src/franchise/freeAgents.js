@@ -242,14 +242,14 @@ export function cpuSignFreeAgents(f, teams, rng, cap = f.cap) {
  * if the pool has none, a generated veteran. `teamsToCheck` = team indexes (default: the CPU teams).
  * Returns [{ team, player, released }].
  */
-export function ensureSpecialists(f, teams, rng, teamsToCheck = null) {
+export function ensureSpecialists(f, teams, rng, teamsToCheck = null, fillEmpty = false) {
   const moves = [];
   const which = teamsToCheck ?? teams.map((_, i) => i).filter((i) => i !== managed(f));
   for (const ti of which) {
     const t = teams[ti];
     for (const pos of ['K', 'P', 'LS']) {
-      // A team whose roster file had no long snapper isn't given a made-up one (another lineman snaps).
-      if (pos === 'LS' && !t.roster.some((p) => p.pos === 'LS')) continue;
+      // Nobody at the spot at all (the roster file had none): no made-up player, a stand-in does it badly (sim/kicking.js).
+      if (!t.roster.some((p) => p.pos === pos) && !(fillEmpty && teams.some((o) => o.roster.some((p) => p.pos === pos)))) continue;
       const healthy = t.roster.filter((p) => p.pos === pos && !p.injury?.ir && !(p.injury?.weeks > 0));
       if (healthy.length) {
         // Make sure the healthy one is on top of the depth chart (a hurt kicker would leave the spot to anyone).

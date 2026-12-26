@@ -5,6 +5,7 @@ import { OVERALL_WEIGHTS, RATINGS } from '../data/positions.js';
 
 const CODE = Object.fromEntries(RATINGS);
 import { DEPTH_SLOTS, eligibleForSlot, slotRating, placeInDepth, removeFromDepth, buildDepthChart } from '../data/depthChart.js';
+import { kickWarning } from '../data/rosterOps.js';
 import { confirmBox } from './dialog.js';
 
 // Per team: the depth chart before "play the backups" (to put the starters back) and how far it went.
@@ -86,7 +87,7 @@ export function depthChartScreen(screens, team, opts) {
       el('div.rt-filters', {},
         el('div.rt-chip', { html: `${teams ? `<b class="btn LB">LB</b><b class="btn RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
         el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
-        el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : `${list.length} on the depth chart · ${others.length} more can play it` })),
+        el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : kickWarning(team) || `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
         ? '<span>▲▼ MOVE PLAYER</span><span><b class="btn A">A</b> DROP HERE</span>'

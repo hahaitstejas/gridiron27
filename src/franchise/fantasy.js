@@ -94,5 +94,5 @@ export function finishFantasyDraft(f, teams) {
   f.cap = setupMoney(teams, f.seed);
   for (const p of d.pool) (f.freeAgents ||= []).push(p); // anyone undrafted is a free agent
   f.fantasy = { done: true, undrafted: d.pool.length };
-  ensureSpecialists(f, teams, new RNG(f.seed + 11), teams.map((_, i) => i)); // everyone leaves with a K and a P
+  ensureSpecialists(f, teams, new RNG(f.seed + 11), teams.map((_, i) => i), true); // a draft leaves nobody without a kicker the league has
 }

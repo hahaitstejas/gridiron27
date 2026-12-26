@@ -481,7 +481,7 @@ describe('long snappers', async () => {
     O.cutDown(t, 1, Infinity, f);
     expect(snappers(t)).toBe(1);
     expect(lastSnapper(t, t.roster.find((p) => p.pos === 'LS'))).toBe(true);
-    O.specialistsFromPool(f, lg[1], false);
+    expect(O.specialistsFromPool(f, lg[1])).toEqual([]);
     expect(snappers(lg[1])).toBe(0);
   });
 });

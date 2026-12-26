@@ -64,7 +64,7 @@ export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro
   ensureDraftClass(f);
   seedFreeAgents(f, seed * 17 + year, posLevels(teams)); // in-season free agents (freeAgents.js)
   f.faTamed = true;
-  ensureSpecialists(f, teams, new RNG(f.seed + 3), teams.map((_, i) => i)); // a league file without kickers still kicks
+  ensureSpecialists(f, teams, new RNG(f.seed + 3), teams.map((_, i) => i)); // a hurt kicker gets cover; nothing is added where the file had none
   trimRosters(f, teams);
   f.trimmed = true;
   resetDepthCharts(teams);

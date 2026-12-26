@@ -278,4 +278,11 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 - Auto cut (`keepScore`, offseason.js): rating, depth spot, age and upside, last season, years left, dead money and overpay.
 - CPU front offices (Dec 25): draft weighs how much better a prospect is than the man there (QB double); re-signing keeps starters first and 33-35 year old stars; roster room cuts use keepScore; free agency goes after a man 8+ better than anyone at the spot.
 
-**Owner (Dec 26):** `franchise/owner.js`: three goals a season (fit to the roster's strength) and job security, judged in `advance` at season end; shown in Team Status on the hub. No firing yet (owner of the game's call). Not in career or single-season mode. tests/owner.test.js.
+**Owner (Dec 26):** `franchise/owner.js`: three goals a season (fit to the roster's strength) and job security, judged in `advance` at season end; shown in Team Status on the hub. At 0% when a season is judged you're fired (`settings.noFire` turns it off: New Franchise option and the League tab's Owner tile); you pick one of the three weakest teams in the same league and start at 60%. Not in career or single-season mode. tests/owner.test.js.
+
+## Dec 26: kicking specialists
+- A team with a long snapper keeps one: no cut, trade or release of the last (`lastSnapper`, data/rosterOps.js).
+- **No player is made up where the roster file had none** (K, P or LS): `ensureSpecialists` only covers a hurt one. A stand-in does the job badly (sim/kicking.js `standIn`): K / P get capped ratings and less range; a non-LS snap is slow, 24% high or low, 6% lost (live ball). `kickWarning` says why on the Gameday tab and depth chart. quicksim.js throws away field goals and extra points to match.
+- Measured Dec 26 (300 CPU plays each): FG 42 yd 91% normal, 59% no LS, 37% no K; XP 98 / 78 / 57%; punt 45 yd, 29 yd with no P. Simmed games (4000): points 22.9 normal, 21.5 no LS, 20.7 no K, 20.0 with none of the three; no P gives the other side +1.1.
+- The kicker is claimed before his holder (sim/play.js): with no punter the holder used to take the kicker and a halfback kicked.
+- Still made up at franchise start: practice squads and the optional 800 extra free agents. CPU teams still sign a K / P in the offseason from the free agents.

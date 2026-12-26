@@ -466,3 +466,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 07:00 CT: Fast Forward in the pause menu (next play, next drive, big moment, two-minute, quarter, half, end) and Play Moments in franchise.
 - Dec 26 06:55 CT: a phone picture that stops (lost WebGL context: frozen canvas under live buttons) now reloads and resumes the quick game from its last play call.
 - Dec 26 07:05 CT: under 0.75 yd to go reads "Inches" everywhere down and distance shows (Match.toGoText).
+- Dec 26 09:00 CT: franchise: testers' seven fixes (depth slot by rating, rookie money held, over-cap cut-down, scouting cursor, Trade Finder reasons, season summary), firing at 0% job security with an off switch, last long snapper kept, and no-kicker / punter / snapper rosters kick badly instead of getting made-up players.

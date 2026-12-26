@@ -387,10 +387,10 @@ export function cpuCutDowns(f, teams) {
 }
 
 /** After cut-downs a CPU team without a kicker or punter signs the best one left in the pool (a minimum deal if need be). */
-export function specialistsFromPool(f, team, trim = true) {
+export function specialistsFromPool(f, team) {
   const added = [];
   const pool = f.offseason?.pool || [];
-  for (const pos of ['K', 'P']) { // no snapper is made up for a team whose roster file had none
+  for (const pos of ['K', 'P']) {
     if (team.roster.some((p) => p.pos === pos)) continue;
     let p = pool.filter((q) => q.pos === pos).sort((a, b) => b.ovr - a.ovr)[0];
     if (!p) { p = generatePlayer(pos, new RNG(f.seed + team.roster.length), -8, { age: 28 }); p.ovr = overall(p); pool.push(p); }
@@ -400,7 +400,7 @@ export function specialistsFromPool(f, team, trim = true) {
     addPlayer(team, p);
     team.depth[pos] = [p.id, ...(team.depth[pos] || []).filter((id) => id !== p.id)];
     added.push(p);
-    if (trim) cutDown(team, ROSTER_LIMIT, capOf(f), f); // back under 53 and the cap (a lone specialist is never the one cut)
+    cutDown(team, ROSTER_LIMIT, capOf(f), f); // back under 53 and the cap (a lone specialist is never the one cut)
   }
   return added;
 }

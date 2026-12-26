@@ -242,6 +242,9 @@ export class PlaySim {
       const id = (team.depth[s] || []).find((x) => byId.has(x) && !used.has(x) && x !== qb1);
       if (id !== undefined) { pre.set(fp, id); used.add(id); }
     }
+    // The kicker is claimed before his holder: with no punter the holder took him and a halfback attempted the field goal.
+    const foot = formation.players.find((fp) => fp.s === 'K'), footId = foot && team.depth.K?.[0];
+    if (foot && !pre.has(foot) && byId.has(footId) && !used.has(footId)) { pre.set(foot, footId); used.add(footId); }
     for (const fp of formation.players) {
       let src = fp.p === 'FB' && noFB ? fbFallback(team, used) : front?.[fp.p] || team.depth[fp.p] || byPos(fp.p);
       if (spells(fp)) src = [spelled, ...src.filter((id) => id !== spelled)];
@@ -807,7 +810,8 @@ export class PlaySim {
       const k = Math.min(1, b.t / b.T);
       b.x = b.from.x + (qb.x - b.from.x) * k;
       b.z = b.from.z + (qb.z - b.from.z) * k;
-      b.y = b.from.y + (BALL_CARRY_HEIGHT - b.from.y) * k + Math.sin(k * Math.PI) * (this.kick?.badSnap ? 1.1 : 0.3); // GH2: a bad snap sails high
+      b.y = b.from.y + (BALL_CARRY_HEIGHT - b.from.y) * k + Math.sin(k * Math.PI) * (this.kick?.lowSnap ? -0.6 : this.kick?.badSnap ? 1.1 : 0.3); // GH2: a bad snap sails high (or skips in low)
+      b.y = Math.max(0.12, b.y);
       if (k >= 1) {
         if (b.trick) { lateralArrived(this, qb); return; }
         if (b.muff) { b.muff = false; b.carrier = qb.id; this.fumble(qb); b.vy = 1.2; b.vx *= 0.5; b.vz *= 0.5; return; }

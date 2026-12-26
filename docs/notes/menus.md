@@ -121,7 +121,7 @@ CDP test touches (Playwright) are in layout px, not screen px.
 On touch: tab names tap (nav.js), LB/LT chips draw as arrows (CSS), franchise team pick shows first and takes a PICK button, rows are
 at least 58 layout px, and This Week's Games is offered only when there is a schedule.
 If the WebGL context is lost (iPhone: memory, coming back to the app) the canvas freezes under a live HUD: `render/pictureWatch.js`
-+ `reloadForPicture` (main.js) hold the game, reload and resume (quick games) or ask for a tap. Do not remove.
++ `reloadForPicture` (main.js) hold the game, reload and resume (quick games; practice and drills start over) or ask for a tap. Do not remove.
 Menus must fit ~650 px of height (the `max-height: 700px` block at the end of style.css). Tap / click passes the title; the B hint is clickable.
 
 ### Website (GitHub Pages)

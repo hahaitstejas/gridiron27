@@ -1148,7 +1148,11 @@ else if (params.has('join')) {
   onlineUp.then((b) => (b ? onlineFlow.linkJoin(code) : toMenu()));
 }
 else if (params.has('play')) startGame({ ...prefs, side: params.get('side') || 'home' }, { seed: +(params.get('seed') || Date.now() % 1e9) });
-else if (sessionStorage.getItem('g27.pictureLost')?.endsWith(' resume') && keptGame()) { sessionStorage.setItem('g27.pictureLost', String(Date.now())); resumeGame(); } // reloadForPicture
+else if (sessionStorage.getItem('g27.pictureLost')?.endsWith(' resume')) { // reloadForPicture
+  sessionStorage.setItem('g27.pictureLost', String(Date.now()));
+  const again = JSON.parse(sessionStorage.getItem('g27.pictureStart'));
+  if (again) startGame(again[0], { ...again[1], noIntro: true }); else if (keptGame()) resumeGame(); else screens.title(padName, LEAGUE.logo);
+}
 else screens.title(padName, LEAGUE.logo);
 
 /** Make it obvious who ended up with a pass: a call-out with the player and a ring flash in his team's color. */
@@ -2443,10 +2447,12 @@ let nextRun = 0;
 const picture = pictureWatch(() => renderer.renderer.getContext().isContextLost());
 const PICTURE_KEY = 'g27.pictureLost'; // when we last reloaded for it, then: 'resume' the game on the way back in
 function reloadForPicture() {
-  // A quick game resumes from its last play call. Not twice in half a minute (a loop), and never silently lose another game.
-  const back = !!session?.resumeStart && app !== 'menu' && !!keptGame();
+  // A quick game resumes from its last play call, practice and drills start over (nothing to lose). Not twice in half a
+  // minute (a loop), and never silently lose another game.
+  const again = session?.practice || session?.drill ? lastStart : null;
+  const back = app !== 'menu' && (!!again || (!!session?.resumeStart && !!keptGame()));
   const [when] = (sessionStorage.getItem(PICTURE_KEY) || '0').split(' ');
-  const reload = () => { sessionStorage.setItem(PICTURE_KEY, `${Date.now()}${back ? ' resume' : ''}`); location.reload(); };
+  const reload = () => { if (back) sessionStorage.setItem('g27.pictureStart', JSON.stringify(again)); sessionStorage.setItem(PICTURE_KEY, `${Date.now()}${back ? ' resume' : ''}`); location.reload(); };
   if (Date.now() - when > 30000 && (back || app !== 'game')) return reload();
   const box = document.createElement('button');
   box.id = 'picture-lost';

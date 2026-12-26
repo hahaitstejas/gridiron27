@@ -500,12 +500,23 @@ export class Screens {
       if (st.menu) {
         const m = st.menu;
         const items = sideMenu(m.player);
-        const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label })));
+        const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label, onclick: (e) => {
+          e.stopPropagation(); if (!TOUCH) return;
+          m.idx = i; m.sub = null;
+          if (x.label === 'READY') st.menu = null; else if (x.go) x.go(); else x.spin(1);
+          draw();
+        } })));
         if (m.sub) panel.append(el('div.ts-sub-panel', {}, m.sub));
         else if (items[m.idx]?.preview) panel.append(el('div.ts-sub-panel', {}, uniformPreview(teams, p)));
         menuHost.append(panel);
       }
+      if (TOUCH) for (const [key, node] of [['away', away], ['home', home]]) {
+        const col = key === 'away' ? 0 : 2, mine = st.cols[0] === col;
+        node.append(el('div.ts-touch', {}, tbtn('◀', () => step(key, -1)), tbtn('Random', () => random(key)), tbtn('▶', () => step(key, 1)),
+          tbtn(mine ? '✓ You play' : 'Play as', () => { st.cols[0] = mine ? 1 : col; st.menu = null; }, mine ? '.go' : '')));
+      }
     };
+    const tbtn = (text, fn, cls = '') => el(`div.tbtn${cls}`, { text, onclick: (e) => { e.stopPropagation(); fn(); if (this.custom) draw(); } });
     const step = (key, d) => {
       const i = order.indexOf(p[key]);
       p[key] = order[(i + d + order.length) % order.length]; // the same team on both sides is fine (UPDATE 5.7: Bears vs Bears)
@@ -566,6 +577,11 @@ export class Screens {
     this.frame('mono-screen ts-screen', el('h1', { text: 'Team Select' }),
       el('div.ts-row', {}, away, el('div.ts-at', { text: '@' }), home), pads, menuHost,
       el('div.setup-help', { html: '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
+    if (TOUCH) { // every choice by finger: the buttons under each team change it and pick your side
+      this.root.querySelector('.setup-help').replaceChildren(
+        tbtn('Playbook & uniform', () => { if (st.cols[0] === 1) st.cols[0] = 2; st.menu = st.menu ? null : { player: 0, idx: 1, sub: null }; }),
+        tbtn('NEXT ▶', finish, '.go'));
+    }
     this.nav.set([]);
     draw();
     this.custom = (frames) => {

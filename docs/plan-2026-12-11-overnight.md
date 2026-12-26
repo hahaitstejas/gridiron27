@@ -420,5 +420,6 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: phone move buttons, touch lessons, home screen icon, left handed, turn-the-phone cover, menus fit with browser bars, lighter load. Simulated phone (10 Mbps, 4x slower CPU): title 12.6 s to 9.0 s, 4.75 MB to 3.11 MB, 3.58M to 2.94M triangles. Real phone frame rate and heat not tried.
 - Dec 26: phone load round 2: title paints before the first 3D frame (about 7.7 s to 6.7 s on the slow fake phone). The rest is script, stadium and player-model building, about 2 s each, shared with the computer version.
 - Dec 26: phone home screen app stuck on tap to play (owner, real iPhone): the title now starts on the finger lifting, not only on a click; no music on phones. Not reproducible on a real iPhone here.
+- Dec 26: phone menus after the owner's real-phone test: Back button on every screen, hint bars are buttons, Team Select by tap, bigger play-call tabs/rows, thumbs' controls hide for penalty / injury / review boxes. Walked by taps in a fake phone, not every franchise sub-page.
 - Dec 25: big hits knock the runner off his feet and back 1-2 yds (sim/tackling.js, players.js); rotation test now counts both teams' backups.
 - Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).

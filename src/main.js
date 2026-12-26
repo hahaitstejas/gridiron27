@@ -998,7 +998,7 @@ window.addEventListener('touchend', (e) => { if (app === 'title') { e.preventDef
 window.addEventListener('click', (e) => {
   if (app === 'title') return toMenu();
   const back = e.target.closest?.('#screen .btn.B') || e.target.closest?.('#screen span')?.querySelector(':scope > .btn.B');
-  if (back && !modalOpen()) screens.nav.onBack?.();
+  if (back && !modalOpen() && !input.touch) screens.nav.onBack?.(); // on touch the letter is already a B press (touch.js)
 });
 // UPDATE 6.0: big, hard-to-undo actions ask first (in-game box, starts on No). `sure(text, yes, fn)` = a handler that confirms, then runs fn.
 const sure = (text, yes, fn) => async () => { if (await confirmBox(text, { yes, title: yes, danger: true })) fn(); };
@@ -1673,8 +1673,10 @@ function frameBody(now) {
     input.touch.passing = !!thrower;
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
-    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && pcOpenNow(), carrying());
+    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying()); // a box to answer: the thumbs' controls get out of its way
     input.touch.hint(...lessonHint());
+    const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');
+    input.touch.back(app === 'replay' || modalOpen() || menuUp);
   }
   input.poll(dt);
   input2.poll(dt);

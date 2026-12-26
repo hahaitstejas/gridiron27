@@ -32,6 +32,11 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   Home crowd (`crowdNoise(m)` in penalties.js, 0..1 when the visitors — team 1 — have the ball: 3rd/4th down, close 4th
   quarter, red zone; 0 at neutral sites `settings.neutral`): road false starts ×(1 + 1.6·noise), hard-count flinches on
   the road, a livelier crowd (main.js `excite`) and the HUD `#noise` meter at the line (teal box top-left: a display-only dB read-out over a 20-segment bar) (and the crowd audio swells with `excite`).
+  QB sneaks carry `"push": true` (Dec 26): the green-bar snap timing; CPU, career non-QB roll it.
+  Pressure moments (Dec 26, Settings on/off): `kickNerve(m)` speeds the kick needle ×1.08 on loud road kicks, ×1.12 on
+  must-makes (last 2:00 / OT, tied or down 3; PAT down 1), never past `METER_MAX` (0.79 s up). main.js adds a tiny camera
+  tremble then, and at the line when the road noise is `LOUD`+. Same-division games are ×1.25 noise (`rivals`); at `LOUD`+
+  a visitors' hot route is missed 20% of the time.
   Defensive offsides is a live foul (`offsides_live`): `rollPresnapFoul` → the session snaps anyway, puts the jumper across
   the line and flags it (`jumpOffsides`) = a free play for the offense. The scorebug shows FLAG while any foul is on the
   field (`sim.fouls`) and during the accept/decline choice. False start / delay of game still kill the play.
@@ -356,6 +361,7 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   lesson); each repeats up to 5 tries until its `goal(r, drill)` is met once (`drill.passed`), the drill bar becomes a tips card
   (`#drillbar.lesson`, keyboard keys in brackets), misses say why (`miss(r)`); passed lessons in localStorage `g27.tutorial`; Next
   Lesson chains them. The quick-start card stays off in lessons. tests/drills.test.js: the CPU passes nearly all of them.
+- Daily challenge (Dec 26): `dailyScenario(date)` builds the situation from the date; ids `daily-YYYY-MM-DD` go through `scenarioById`. main.js `startDaily` uses `quickSetup` teams and fixed settings (pro, arcade, clear day) so it is the same for everyone. No server or leaderboard; best and tries in `g27.daily`.
 - Scenarios (`game/scenarios.js`, Practice → Scenarios, `Screens.scenarios` / `scenarioResult`): `SCENARIOS` (two-minute drill,
   last gasp, goal-line stand, protect the lead, fourth and long, seventeen down, sudden pressure) with a goal (`win` | `td`
   | `stop`). `settings.scenario = { id }` → `applyScenario(match, sc)` sets quarter, clock, score, timeouts, possession and
@@ -428,6 +434,12 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 - Until the throw a man on a route stays in bounds (`PlaySim.stayIn`). Motion: at his spot he turns upfield, takes his stance, 0.4 s, then `motion.done`; a jet-style
   snap waits for that unless his first route leg carries on the way he is going (`motionEarly`).
 - Suggested plays: 15 (`SUGGESTIONS`, five pages), safe / yards / change-up in turn.
+
+## Coach mode (Dec 26)
+`settings.coach` (Play Now → Game Settings, or "How you play" when starting a franchise, kept in `f.settings.coach`):
+`session.coach` keeps the human on play calls, timeouts, flags and challenges, but the PlaySim gets no humans, so the CPU
+snaps, plays and kicks. `session.on(team)` = does the human play it on the field. Camera: the sideline cable cam, or the
+usual one with Settings → Coach camera. Not online, co-op, 2 players, career, practice or tournaments.
 
 ## CPU clock and late-game calls (Dec 25, owner's list)
 Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the last play (`drainForFG`, any down within a play clock). Before the half timeouts wait for `clock <= 30 + 15*TO`; the half-ending kneel weighs time, timeouts and field position; tied 4th-and-3+ in its own half inside 1:00 punts; onside only when a deep kick can't get the ball back; plays that aren't gaining come up less (session.callStats). No chain measurement in the last 2 minutes or OT. tests/cpuClock.test.js.

@@ -15,7 +15,7 @@ import { ROUTES } from '../data/routes.js';
 import { runOffenseAI, readCreep } from '../ai/offense.js';
 import { runDefenseAI, assignDefense, alignMan, disguiseAlign, frontAlign, blitzAlign } from '../ai/defense.js';
 import { applyHuman } from './human.js';
-import { setupSpecialSnap, updateSpecial, newMeter, kickSpot, fgCoast, fgWall, dynamicKickoff } from './kicking.js';
+import { setupSpecialSnap, updateSpecial, newMeter, METER_MAX, kickSpot, fgCoast, fgWall, dynamicKickoff } from './kicking.js';
 import { feetAt } from './contact.js';
 import { incomplete } from './passing.js';
 import { addFoul, foulRate, applyReturnFoul } from './fouls.js';
@@ -194,6 +194,7 @@ export class PlaySim {
       if (this.humanTeam === this.offIdx) {
         this.meter = newMeter(fgYards);
         if (this.cfg.iced) this.meter.fall = 1.12;
+        if (fgYards !== null) this.meter.speed = Math.min(METER_MAX, this.meter.speed * (this.cfg.nerve || 1));
         this.meter.wob = Math.min(0.014, Math.hypot(this.wind.x, this.wind.z) * 0.0015); // JG8: the needle wobbles in a strong wind
         this.kickAim = 0; this.kickLoft = 0;
         this.controlledId = this.bySlot(this.offIdx, this.offPlay.type === 'punt' ? 'P' : 'K')?.id ?? -1;
@@ -984,7 +985,8 @@ export class PlaySim {
     if (!this.offPlay.push || this.isKick) return;
     if (!this.push) this.push = { t0: this.t, quality: null };
     if (this.push.quality !== null) return;
-    const human = this.isHuman(this.offIdx);
+    // career, not the QB (or coach mode): nobody is there to time it
+    const human = this.isHuman(this.offIdx) && this.controlledId === this.bySlot(this.offIdx, 'QB')?.id;
     if (!human) { this.push.quality = this.rng.range(0.25, 0.85); return; }
     const f = input?.perTeam ? input[this.offIdx] : input;
     if (f?.pressed?.A) {

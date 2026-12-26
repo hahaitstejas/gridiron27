@@ -358,8 +358,9 @@ export class GameRenderer {
   }
   /** Break cut (E6, Dec 2026): a slow crane from a high corner of the bowl down over the field; `side` ±1 picks the end, `corner` ±1 the sideline. */
   craneShot(side = 1, corner = 1, secs = 2.5) { this.boardSide = side >= 0 ? 1 : -1; this.craneZ = corner >= 0 ? 1 : -1; this.boardT = this.boardDur = secs; this.boardKind = 'crane'; }
-  /** A sideline scene (presentation.js SCENES), one steady shot; `n` picks the side of the angle. */
+  /** A sideline scene (sceneLibrary.js), one steady shot; `n` picks the side of the angle. */
   sceneShot(team, kind, n = 0, secs = 2.2) {
+    this.presentation.castScene(team, kind);
     const men = (this.presentation.bench || []).filter((b) => b.team === team && b.scene === kind);
     if (!men.length) return false;
     const mid = (k) => men.reduce((a, b) => a + b[k], 0) / men.length, z = mid('z'), s = Math.sign(z), low = men.every((b) => b.seat);

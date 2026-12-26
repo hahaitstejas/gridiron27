@@ -26,7 +26,7 @@ import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHA
 import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
-import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise } from './penalties.js';
+import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise, LOUD } from './penalties.js';
 import { chooseOffense, chooseDefense, defenseForSpecial, cpuTempo, cpuTimeout, wantsIce, playTags, kneelKill, drainForFG, bleedForFG } from '../ai/playcaller.js';
 import { difficultyConfig, tierFor, dynamicLevel } from '../ai/difficulty.js';
 import { getOffPlay, getDefPlay, getOffFormation, mirrorDefPlay, isScrimmagePlay } from '../data/playbook.js';
@@ -107,6 +107,8 @@ export class GameSession {
       const t = teams[this.baseHumans[0]];
       this.lockPos = t?.roster.find((p) => p.id === this.lock)?.pos || null;
     }
+    // Coach mode: the human calls plays, timeouts and flags; the CPU plays every snap (his team included).
+    this.coach = !!settings.coach && this.humanTeams.length === 1 && this.lock === null && !this.practice;
     // Ability goals (data/traits.js GOALS): stars' traits come on once they meet a goal in this game. Off in practice
     // (drills / lessons keep every trait on) and when settings.abilityGoals is false.
     this.abilityGoals = !this.practice && settings.abilityGoals !== false;
@@ -146,6 +148,9 @@ export class GameSession {
     const pos = team === this.offTeam ? 'QB' : 'MLB';
     return this.lockPos === pos && (this.lockStarts(team, pos) || this.spell()?.[team] === this.lock);
   }
+
+  /** Does the human play this team on the field (controls, snap, kicks)? Never in coach mode. */
+  on(team) { return !this.coach && this.calls(team); }
 
   /** Career backup: every third drive of his side he goes in with the starters. `{ team: rid }` for that drive, else null. */
   spell() {
@@ -196,6 +201,7 @@ export class GameSession {
   setHumans(list) {
     this.humanTeams = [...list];
     this.baseHumans = [...list];
+    this.coach = !!this.settings.coach && list.length === 1 && this.lock === null && !this.practice;
     const h = list.length === 1 ? list[0] : null;
     this.diff = difficultyConfig(this.settings.difficulty, h, this.level);
     this.smart = h === null ? 0.9 : this.tier.smart;
@@ -503,8 +509,8 @@ export class GameSession {
       ...cfg,
       rng: this.rng,
       teams: this.teams,
-      humanTeam: human,
-      humanTeams: this.humanTeams,
+      humanTeam: this.coach ? null : human,
+      humanTeams: this.coach ? [] : this.humanTeams,
       camDir: m.dirOf(m.possession),
       boost: this.diff.boost,
       energy: this.energy,
@@ -556,7 +562,7 @@ export class GameSession {
     // a human receiving team changes it at the line (X / Y / B).
     if (this.sim.isKick && this.sim.offPlay.type !== 'fg') {
       const kt = this.sim.offPlay.type, recv = this.defTeam;
-      if (this.isHuman(recv)) Object.assign(this.sim, this.returnCall || {});
+      if (this.isHuman(recv) && !this.coach) Object.assign(this.sim, this.returnCall || {});
       else if (kt === 'kickoff') this.sim.returnSide = [-1, 0, 0, 1][Math.floor(this.rng.next() * 4)];
       else {
         const late = m.quarter >= 4 && m.clock < 300 && m.score[recv] < m.score[1 - recv];
@@ -606,7 +612,7 @@ export class GameSession {
     const sim = this.sim;
     if (this.jump) return;
     // Offense: a man picked with B before the snap hands control back to the QB (unless he's player-locked).
-    if (!sim.isKick && sim.lockId < 0) for (const t of this.humanTeams) if (t === this.offTeam) sim.withHuman(t, () => { const qb = sim.offense().find((p) => p.slot === 'QB'); if (qb) sim.controlledId = qb.id; });
+    if (!sim.isKick && sim.lockId < 0 && !this.coach) for (const t of this.humanTeams) if (t === this.offTeam) sim.withHuman(t, () => { const qb = sim.offense().find((p) => p.slot === 'QB'); if (qb) sim.controlledId = qb.id; });
     this.ndDef = false; // the no-huddle defense's last chance to change has passed
     if (sim.offPlay.trick || sim.offPlay.fake) { const k = `${m.possession}:${sim.offPlay.id}`; this.tricksRun[k] = (this.tricksRun[k] || 0) + 1; }
     // JH4: each defense's blitz rate this game (the CPU offense answers a blitz-heavy one with screens)
@@ -883,6 +889,12 @@ export class GameSession {
       route = Math.abs(side) < 1 || Math.sign(dz) !== Math.sign(side) ? HOT_ROUTES.in : HOT_ROUTES.out;
     }
     if (!route) return;
+    // A really loud crowd: now and then the visitors' receiver can't hear the call and runs what he had.
+    if (this.offTeam === 1 && this.settings.pressure !== false && crowdNoise(this.match) >= LOUD && this.rng.chance(0.2)) {
+      this.audible = null;
+      this.emit('audible', { label: 'Too loud, he did not hear you', play: 'Hot route', side: 'offense' });
+      return;
+    }
     this.choice.off = hotRoute(this.sim.offPlay, a.slot, route);
     this.audible = null;
     this.rebuildPresnap();
@@ -928,7 +940,7 @@ export class GameSession {
 
   /** Seconds until a CPU offense snaps (read by the renderer for the QB's cadence gestures); null if a human snaps it. */
   cpuSnapIn() {
-    if (this.state !== 'presnap' || !this.sim || this.sim.kickLook || this.calls(this.offTeam)) return null;
+    if (this.state !== 'presnap' || !this.sim || this.sim.kickLook || this.on(this.offTeam)) return null;
     const at = this.fast ? 0 : this.humanTeam !== null ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2;
     return at - this.presnapT;
   }
@@ -1074,7 +1086,7 @@ export class GameSession {
       // Hold both triggers = timeout (same as View).
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && bothTriggers(f) && this.calls(team) && this.callTimeout(team)) return;
       for (const [team, f] of [[off, offIn], [def, defIn]]) {
-        if (!f || sim.kickLook || !this.calls(team)) continue;
+        if (!f || sim.kickLook || !this.on(team)) continue;
         const scrim = this.match.phase === 'scrimmage';
         // The owner's layout. Offense: X audible, Y hot route, LT protection, LB custom adjustments, RS click pre-play menu.
         // Defense: X audible, Y coverage audibles, A hot route, LT global coverage, RB keys, LB custom adjustments, RS pre-play.
@@ -1098,7 +1110,7 @@ export class GameSession {
       }
       for (const [team, f] of [[off, offIn], [def, defIn]]) if (f?.pressed.View && this.callTimeout(team)) return; // back to the play call: there is no play at the line any more
       // Receiving a kick: pick the return.
-      if (sim.kickLook && sim.offPlay.type !== 'fg' && sim.offPlay.fake !== 'fg' && defIn && this.calls(def)) {
+      if (sim.kickLook && sim.offPlay.type !== 'fg' && sim.offPlay.fake !== 'fg' && defIn && this.on(def)) {
         const kt = sim.offPlay.fake ? 'punt' : sim.offPlay.type, cam = sim.camDir;
         let call = null;
         if (kt === 'kickoff' && sim.offPlay.kick !== 'onside') call = defIn.pressed.X ? { returnSide: -cam, label: 'Return left' } : defIn.pressed.B ? { returnSide: cam, label: 'Return right' } : defIn.pressed.Y ? { returnSide: 0, label: 'Return middle' } : null;
@@ -1110,29 +1122,29 @@ export class GameSession {
           this.emit('audible', { label, play: 'Return', side: 'defense' });
         }
       }
-      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.calls(team) && !sim.kickLook) this.presnapControls(team, f, dt);
+      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && this.on(team) && !sim.kickLook) this.presnapControls(team, f, dt);
       // holdSnap (main.js): a camera cut-away is still on screen (a face close-up, the huddle push-in...): nobody snaps into it.
       const hold = !!this.holdSnap && !this.fast;
       const lineup = hold ? Infinity : this.fast || (sim.kickLook && !this.walkKick) ? 0 : this.lineupT; // players still running to the line: wait for them
-      if (this.quickSpike && this.presnapT >= lineup && this.calls(off)) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
-      if (offIn?.pressed.RB && this.presnapT >= lineup && this.calls(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
+      if (this.quickSpike && this.presnapT >= lineup && (this.coach || this.calls(off))) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
+      if (offIn?.pressed.RB && this.presnapT >= lineup && this.on(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
-      if (sim.offPlay.push && !sim.isKick && this.calls(off) && this.isHuman(off)) {
+      if (sim.offPlay.push && !sim.isKick && this.on(off)) {
         sim.pushPre = (sim.pushPre || 0) + dt;
         if (offIn?.pressed.A && this.presnapT >= lineup) { sim.pushAtSnap(); this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       }
       // A human kick (the user's reference video): the meter runs at the line: A starts the needle up, A sets the power, A sets
       // the accuracy on the way back down, and that last press (or the needle running out) snaps the ball; the kick follows.
-      if (sim.kickLook && sim.meter && this.calls(off) && this.isHuman(off)) {
+      if (sim.kickLook && sim.meter && this.on(off)) {
         const m = sim.meter;
         if (offIn?.pressed.A && !(hold && m.phase === 'idle')) { if (m.phase === 'idle') { m.phase = 'power'; m.t = 0; m.value = 0; } else meterPress(m); }
         if (m.phase === 'power' || m.phase === 'accuracy') updateMeter(m, dt);
         if (m.phase === 'done') { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
-      } else if (offIn?.pressed.A && this.presnapT >= lineup && this.calls(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
-      if (defIn?.pressed.B && !sim.kickLook && this.lock === null) sim.withHuman(def, () => cyclePresnapDefender(sim));
-      const tapped = defIn?.pressed.A && defIn.aim && !sim.kickLook && this.lock === null && manAt(sim, sim.defIdx, defIn.aim); // touch
+      } else if (offIn?.pressed.A && this.presnapT >= lineup && this.on(off)) { this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
+      if (defIn?.pressed.B && !sim.kickLook && this.lock === null && !this.coach) sim.withHuman(def, () => cyclePresnapDefender(sim));
+      const tapped = defIn?.pressed.A && defIn.aim && !sim.kickLook && this.lock === null && !this.coach && manAt(sim, sim.defIdx, defIn.aim); // touch
       if (tapped) sim.withHuman(def, () => { sim.controlledId = tapped.id; });
-      const humanOff = this.calls(off); // career: a non-QB doesn't snap the ball, the CPU keeps the tempo
+      const humanOff = this.on(off); // coach / career: a non-QB doesn't snap the ball, the CPU keeps the tempo
       if (this.cpuMotionAt && this.presnapT >= this.cpuMotionAt && !sim.kickLook) {
         this.cpuMotionAt = 0;
         const c = sim.motionCandidates().filter((p) => p.task?.type !== 'run_path' && p.pos !== 'HB' && p.pos !== 'FB');
@@ -1154,7 +1166,7 @@ export class GameSession {
         if (this.rng.next() < 0.7) sim.creep = true;
       }
       // CPU offense snaps after a short beat at the line (instantly in fast mode).
-      if (!humanOff && !hold && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { this.cpuAudible(); this.snap(); return; }
+      if (!humanOff && !hold && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { if (!this.coach || !this.isHuman(off)) this.cpuAudible(); this.snap(); return; } // a coach's call is run as called
       sim.tick(dt, input);
       return;
     }

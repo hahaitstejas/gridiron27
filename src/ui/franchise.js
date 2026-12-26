@@ -150,6 +150,7 @@ export class FranchiseUI {
         { activate: () => this.newFranchise(mode, { ...opts, picked: false }) }),
       option('Franchise style', ['basic', 'advanced'], 'style', (v) => (v === 'basic' ? 'Basic: contracts at season end, level morale' : 'Advanced: in-season deals, personas, morale')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
+      option('How you play', [false, true], 'coach', (v) => (v ? 'Coach: call the plays, your team runs them' : 'Player: call the plays and play them')),
       mode === 'season' && option('Season length', [6, 10, 17], 'weeks', (v) => `${v} games`),
       option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Rosters', ['current', 'fantasy'], 'rosters', (v) => (v === 'fantasy' ? 'Fantasy draft: every team drafts from scratch' : 'Keep the current rosters')),

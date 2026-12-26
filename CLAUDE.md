@@ -11,7 +11,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
   the reference game. One exception (Dec 24): the GitHub page (README, repo description) and the itch page may call it a free alternative to that game. Reference pictures are called `ref04.N` / `ref16.N`. The look to aim for is a 2016-era football game (docs/research-2016-look.md).
 - Real names, logos and photos live only in `public/local/` (git-ignored). The repo is public: never commit them.
 - Animations are our own, never from outside. Other outside art or data only if public domain / CC0, listed in `src/assets/CREDITS.md` (existing CC BY assets also need their row in `Screens.credits`).
-- **Camera (Dec 25, newest): in play, no jump cuts** (it glides there, `CameraRig.glide`); **cutscenes cut straight in and out and hold still** (`rig.cuts`), no pan or zoom. A scene fits what just happened or there is none.
+- **Camera (Dec 25, newest): in play, no jump cuts** (it glides there, `CameraRig.glide`); **cutscenes cut straight in and out and hold still** (`rig.cuts`), no pan or zoom. A scene fits what just happened or there is none. **No cutscene twice in a game, at most 5 times a season (Dec 26).**
 - **After a throw the left stick does not move the receiver (Dec 24).** The person controls him from the catch on; before it only through the catch buttons (possession, run after catch...).
 - Never touch the helmet or the green of the field. No floating mid-screen callouts, commentary or quarter-end banners. Music (Dec 24): rap in menus, marching band between plays, never over a live ball. Confirm dialogs start on No.
 - Your own defender never moves by himself: no stick = he stops.

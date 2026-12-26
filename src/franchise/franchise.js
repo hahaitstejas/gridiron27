@@ -32,14 +32,14 @@ export const FRANCHISE_VERSION = 1;
 // Like the real league since the pandemic: the cap jumps 7-14% a year.
 const capGrowth = (f) => 0.07 + 0.07 * new RNG(f.seed * 31 + f.year).next();
 
-export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced' }) {
+export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced', coach = false }) {
   const f = {
     version: FRANCHISE_VERSION,
     mode, // 'franchise' (seasons go on) | 'season' (one season: ends after the championship)
     style: style === 'basic' ? 'basic' : 'advanced', // basic = mostly games, advanced = in-season deals and morale
     name: name || `${teams[userTeam].city} ${teams[userTeam].name} ${mode === 'season' ? 'season' : 'franchise'}`,
     userTeam, year, firstYear: year, weeks: 18, week: 0, phase: 'regular',
-    settings: { difficulty, quarterMinutes },
+    settings: { difficulty, quarterMinutes, coach: !!coach },
     games: (mode === 'season' || short) && weeks < 17 ? weeks : 17, // a short season (New Season, New Career: 6 / 10 games) uses a simple schedule; 17 = the NFL formula
     schedule: null,
     stats: {}, // season stats by player id
@@ -462,6 +462,7 @@ export function startNextSeason(f, teams) {
   ensurePicks(f, teams);
   ensureDraftClass(f);
   f.stats = {};
+  f.scenes = {}; // cutscenes seen this season (render/sceneLibrary.js)
   f.playoffs = null;
   resetPSSeason(teams);
   teams.forEach(offseasonHeal);

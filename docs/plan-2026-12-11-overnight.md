@@ -426,8 +426,14 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).
 - Dec 26: turnovers and mistakes (blocks flip on returns, careful scoops, missed hit stick stumbles, late middle throws jumped); CPU sneaks on 3rd / 4th and 1.
 - Dec 26: phone, from the owner's screenshot: full screen edge to edge (viewport-fit was dropped by the phone script), brighter 3D, lighter play-call dimming, no controller letters on the play menu.
+- Dec 26: no cutscene twice in a game, at most 5 times a season: 33 distinct (render/sceneLibrary.js), about 8 a franchise game; look-alikes cut.
 - Dec 26: first visit (no controls saved, tour never offered): title, then Play / Main menu. Play = random teams, 2-minute quarters, your ball 1st and 10 at your 25 (`settings.openAt`), nothing saved to Play Now; music question and tour come on the way back.
 - Dec 26: Team Select by mouse with key words; 4th down puts the coach's kick on Space, shows odds, hides hopeless field goals; Play Now quarters default 5 (saved choices kept); CPU / Suggested two-minute drill starts later in short quarters (`hurryFrom`: 0:75 at 5 min). CPU games at 5 min: 59% passes (was 64%), 8.8 pts a team (was 10.8).
 - Dec 26: beginners: How to Play has 0. The Rules (three pictures), H → Football words, and an Easy play menu (`prefs.simplePlays`, on for first visits, off in Settings → Easy play menu): three plain cards (`easyPlays`), LB / RB still reach everything.
 - Dec 26: rest of the test-player notes: no boxes over menus, AIM KICK only for your own kick, no QB READ in lessons, brighter sunset, Game Settings fits a laptop, win streak + Next Game after quick games, Color blind mode, no camera blur with reduced motion, two football stops in the tour. Not done: team logos (owner's art call), longer play names on narrow windows are still cut.
 - Dec 26: phones throw with numbered receiver buttons (drag aim is now a setting, off). Button throws are truer and an open man is harder to break up: on the same long throws to open men 68-73% caught (click-aimed 25-37%), covered men 41-47%. Catch-type chips are finger sized.
+- Dec 26: pressure kicks: needle a bit faster on loud road kicks and must-makes (never past 0.79 s up), tiny screen tremble, Settings → Pressure moments off switch.
+- Dec 26: Sneak Right now has the timed push (snap in the green).
+- Dec 26: rivals (same division) are louder; in a really loud road spot the screen trembles and a hot route can be missed.
+- Dec 26: coach mode (call plays, your team runs them; sideline view with a switch; also a franchise choice).
+- Dec 26: daily challenge (Quick Play → Daily or ?daily): everyone gets the same late situation by date; best score, tries and a share line.

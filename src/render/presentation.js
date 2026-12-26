@@ -4,6 +4,7 @@
 //    a human can snap),
 //  - a seven-man officiating crew works every play: positions by the ball, signals (touchdown, incomplete,
 //    first down, penalties) and the referee faces the camera to announce fouls.
+import { SCENES } from './sceneLibrary.js';
 import { CLIPS, FIRSTS, PICKS, SACKS, SOLO_CELS, TEAM_CELS } from './celebrations.js';
 import { LINEUP_T, MEASURE_T } from '../game/session.js';
 import { HALF_WIDTH, GOAL_X } from '../core/constants.js';
@@ -38,33 +39,20 @@ const pickStyle = (list, p, session, recent = null) => {
   return list[s % list.length];
 };
 
-// Sideline scenes (main.js sceneCut -> renderer.sceneShot): small groups that are always there, so the camera only has to fly over.
-// x along the sideline, z yards off it (8.75 = on a bench), at = who he looks at (index; default the field), staff = a man in a polo, cap = helmet off.
-export const SCENES = {
-  tablet: [{ x: -12.4, z: 8.75, act: 'sc_tablet', cap: true, qb: true }, { x: -11.45, z: 8.75, act: 'sc_point', staff: true }],
-  talk: [{ x: -0.9, z: 8.75, act: 'sc_talk', cap: true }, { x: 0.1, z: 8.75, act: 'sc_listen' }, { x: 1.15, z: 8.75, act: 'sc_listen', cap: true }],
-  coach: [{ x: 5.4, z: 6.7, act: 'sc_coach', staff: true, at: 1 }, { x: 6.3, z: 6.7, act: 'sc_nod', at: 0 }],
-  water: [{ x: 22.2, z: 7.3, act: 'drink' }, { x: 21.1, z: 7.1, act: 'sc_pour', cap: true }, { x: 20.0, z: 7.4, act: 'sc_nod', at: 1 }],
-  board: [{ x: 12.7, z: 7.3, act: 'sc_board', staff: true, at: 2 }, { x: 11.6, z: 8.75, act: 'sc_rest' }, { x: 12.65, z: 8.75, act: 'sc_rest', cap: true }, { x: 13.7, z: 8.75, act: 'sc_rest' }],
-  hype: [{ x: -21.6, z: 3, act: 'sc_hype' }, { x: -20.5, z: 3.4, act: 'sc_hype' }, { x: -19.4, z: 3, act: 'sc_hype' }],
-  // After a score: the man who scored (`star`) at his bench, teammates walking in one at a time (`mate`) for a high five and hugs.
-  dap: [{ x: -6, z: 7.2, act: 'celebrate', star: true }, { x: -6.95, z: 7.2, act: 'hi5', at: 0, mate: 0 }, { x: -5.05, z: 7.2, act: 'hug', at: 0, mate: 1 }, { x: -6, z: 6.25, act: 'clap', at: 0, mate: 2 }],
-};
+// The groups on the sideline before any scene is called for (sceneLibrary.js; `stage` re-casts them for a shot).
+const AMBIENT = ['tablet', 'talk', 'board', 'water', 'hype', 'dap'];
 
-/** The sideline scene that fits how the play ended, or null: the man who threw the pick or lost the fumble on the bench with the
- *  tablet, the head coach after a safety, a stop on fourth down or a missed kick, the punt team talking after a short drive. */
-export function momentScene(sim, possession, fumbler = null, drive = null, n = -1) {
+/** What the play that just ended calls for on the sideline, or null: { mood (sceneLibrary.js), team, blame: the man at fault,
+ *  coach: the head coach is a fair shot too }. */
+export function momentScene(sim, possession, fumbler = null) {
   const r = sim.result || {}, off = sim.offIdx, lost = possession !== off;
   if (r.touchdown != null || sim.fouls?.length || sim.injuries?.length) return null;
-  if (r.interception && lost) return { kind: 'tablet', team: off, blame: sim.players[sim.ball.thrower]?.rid };
-  if (fumbler && possession !== fumbler.team) return { kind: 'tablet', team: fumbler.team, blame: fumbler.rid };
-  if (r.safety) return { kind: 'hc', team: off };
-  if (!lost) return null;
-  if (!sim.isKick && sim.down === 4) return { kind: 'hc', team: off };
-  if (sim.kick?.type === 'fg') return { kind: 'hc', team: off };
-  if (sim.kick?.type === 'punt' && drive?.plays <= 4) return { kind: 'talk', team: off };
-  // Simulation (`n` counts scenes): every other change of possession gets a look at the bench too.
-  return n < 0 ? null : { kind: ['water', 'talk', 'board', 'water'][n % 4], team: off };
+  if (r.interception && lost) return { mood: 'bad', team: off, blame: sim.players[sim.ball.thrower]?.rid };
+  if (fumbler && possession !== fumbler.team) return { mood: 'bad', team: fumbler.team, blame: fumbler.rid };
+  if (r.safety) return { mood: 'bad', team: off, coach: true };
+  if (!lost) return r.sack ? { mood: 'good', team: 1 - off } : null;
+  if ((!sim.isKick && sim.down === 4) || sim.kick?.type === 'fg') return { mood: 'bad', team: off, coach: true };
+  return { mood: 'calm', team: off };
 }
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
@@ -160,7 +148,8 @@ export class Presentation {
       });
       // The scenes' men: reserves (from the back of the crowd) and two or three of the staff.
       const crowd = out.filter((p) => p.team === team && !p.sit).reverse(), qbs = (t.depth?.QB || []).map((rid) => t.roster.find((r) => r.id === rid)).filter(Boolean);
-      for (const [scene, men] of Object.entries(SCENES)) men.forEach((m, k) => {
+      (this.qbs ||= [])[team] = qbs.length ? qbs : null;
+      for (const scene of AMBIENT) SCENES[scene].men.forEach((m, k, men) => {
         const mz = side * (HALF_WIDTH + m.z), o = men[m.at], f = o ? Math.atan2(side * (o.z - m.z), o.x - m.x) : -side * Math.PI / 2;
         let p = m.staff ? null : crowd.shift();
         if (!p && !m.staff) return; // a very short roster
@@ -267,6 +256,27 @@ export class Presentation {
     }
   }
 
+  /** Cast `id` (sceneLibrary.js) with `team`'s sideline men, just before the camera cuts to it. */
+  castScene(team, id) {
+    const rows = SCENES[id].men, side = team === 0 ? -1 : 1;
+    const pool = (this.bench || []).filter((p) => p.team === team && p.scene !== undefined);
+    const free = (staff) => pool.filter((p) => !!p.staff === staff && !p.cast);
+    for (const p of pool) p.cast = false;
+    rows.forEach((m, k) => {
+      const own = free(!!m.staff), p = own.find((q) => q.scene === id) || own[0];
+      if (!p) return; // a very short roster
+      const z = side * (HALF_WIDTH + m.z), o = rows[m.at], f = o ? Math.atan2(side * (o.z - m.z), o.x - m.x) : -side * Math.PI / 2;
+      Object.assign(p, { cast: true, scene: id, star: m.star, mate: m.mate, act: m.act, seat: !!CLIPS[m.act]?.seat, cap: m.cap, qbs: m.qb ? this.qbs?.[team] || null : null,
+        x: m.x, z, px: m.x, pz: z, hx: m.x, hz: z, facing: f, pfacing: f, face: f, anim: m.act, animT: k * 0.7, inT: 0, who: null });
+    });
+    // The others make room: whoever stood where the scene now is (or belonged to it) goes to the back.
+    pool.forEach((p, k) => {
+      if (p.cast || !(p.scene === id || rows.some((m) => Math.abs(m.x - p.x) < 2.2 && Math.abs(side * (HALF_WIDTH + m.z) - p.z) < 2.6))) return;
+      const x = -22 + k * 2.1, z = side * (HALF_WIDTH + 6.4);
+      Object.assign(p, { scene: '', act: 'idle', anim: 'idle', seat: false, mate: null, star: false, qbs: null, x, z, px: x, pz: z, hx: x, hz: z });
+    });
+  }
+
   /** A man in a sideline scene: his part over and over; on his feet when his team does something big. */
   sceneMan(p, dt) {
     if (p.mate != null) { // he walks in from a couple of yards off, in turn
@@ -284,7 +294,7 @@ export class Presentation {
     p.live = this.scene?.team === p.team && this.scene.kind === p.scene; // drawn every frame while the camera is on him
     const anim = up ? 'celebrate' : p.act;
     if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
-    if (anim === 'drink' && p.animT > 4) p.animT = 0;
+    if (p.animT > (anim === 'drink' ? 4 : anim === 'slap' || anim === 'hi5' || anim === 'chestbump' ? 1.6 : CLIPS[anim]?.dur ?? Infinity)) p.animT = 0; // over again
   }
 
   /** Nobody stands between the camera and the men in the shot: he is simply out of the way (the camera cut hides it). */
@@ -549,6 +559,7 @@ export class Presentation {
     }
     // ---- officials, sidelines ----
     this.officials(sim, session, dir, losX, ballZ, dt);
+    if (this.scene?.kind) for (const r of this.refs) this.stepAside(r); // nor an official in front of a scene
     if (this.tossT !== null && this.tossT !== undefined) this.tossRef(sim, this.tossT, dt);
     if (!this.bench) this.bench = this.makeBench(session);
     for (const p of this.bench) if (p.star) { // the man who scored last, in his own number

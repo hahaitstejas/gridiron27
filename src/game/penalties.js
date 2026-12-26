@@ -140,8 +140,10 @@ export function enforce(m, foul, r) {
 
 /**
  * Home crowd noise when the visitors (team 1) have the ball, 0..1: third and fourth downs, a close fourth quarter and
- * the red zone get loud. Neutral sites (settings.neutral) are quiet. Road offenses false-start more in the noise.
+ * the red zone get loud, rivals (same division) more so. Neutral sites (settings.neutral) are quiet. Road offenses false-start
+ * more in the noise.
  */
+export const rivals = (t) => !!t?.[1]?.division && t[0].conference === t[1].conference && t[0].division === t[1].division;
 export function crowdNoise(m) {
   if (m.settings?.neutral || m.possession !== 1 || m.phase !== 'scrimmage') return 0;
   let n = 0.25;
@@ -149,7 +151,23 @@ export function crowdNoise(m) {
   if (m.quarter >= 4 && Math.abs(m.score[0] - m.score[1]) <= 8) n += 0.25;
   if (m.yardLine >= 80) n += 0.15;
   if (m.settings?.gameDay?.prime) n *= 1.25; // prime time: the building is louder
+  if (rivals(m.teams)) n *= 1.25;
   return Math.min(1, n);
+}
+
+export const LOUD = 0.65; // crowdNoise from here on: the screen trembles and the visitors can miss things
+
+/**
+ * How much faster this kick's needle runs (1 = normal): louder road kicks, and late kicks he must make (tied or down 3 or less
+ * in the last 2 minutes or overtime; a PAT only tied or down 1). Settings → Pressure moments turns it off.
+ */
+export function kickNerve(m) {
+  if (m.settings?.pressure === false || (m.phase !== 'scrimmage' && m.phase !== 'try')) return 1;
+  const t = m.possession, behind = m.score[1 - t] - m.score[t];
+  const late = m.quarter > 4 || (m.quarter === 4 && m.clock <= 120);
+  const must = late && behind >= 0 && behind <= (m.phase === 'try' ? 1 : 3);
+  const loud = t === 1 && crowdNoise({ ...m, phase: 'scrimmage', down: 4, yardLine: 0 }) >= LOUD;
+  return 1 + (loud ? 0.08 : 0) + (must ? 0.12 : 0);
 }
 
 /** Random pre-snap fouls (CPU-side mistakes). Returns a foul or null. */

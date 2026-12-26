@@ -432,3 +432,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: beginners: How to Play has 0. The Rules (three pictures), H → Football words, and an Easy play menu (`prefs.simplePlays`, on for first visits, off in Settings → Easy play menu): three plain cards (`easyPlays`), LB / RB still reach everything.
 - Dec 26: rest of the test-player notes: no boxes over menus, AIM KICK only for your own kick, no QB READ in lessons, brighter sunset, Game Settings fits a laptop, win streak + Next Game after quick games, Color blind mode, no camera blur with reduced motion, two football stops in the tour. Not done: team logos (owner's art call), longer play names on narrow windows are still cut.
 - Dec 26: pressure kicks: needle a bit faster on loud road kicks and must-makes (never past 0.79 s up), tiny screen tremble, Settings → Pressure moments off switch.
+- Dec 26: Sneak Right now has the timed push (snap in the green).

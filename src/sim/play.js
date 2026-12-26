@@ -985,7 +985,8 @@ export class PlaySim {
     if (!this.offPlay.push || this.isKick) return;
     if (!this.push) this.push = { t0: this.t, quality: null };
     if (this.push.quality !== null) return;
-    const human = this.isHuman(this.offIdx);
+    // career, not the QB (or coach mode): nobody is there to time it
+    const human = this.isHuman(this.offIdx) && this.controlledId === this.bySlot(this.offIdx, 'QB')?.id;
     if (!human) { this.push.quality = this.rng.range(0.25, 0.85); return; }
     const f = input?.perTeam ? input[this.offIdx] : input;
     if (f?.pressed?.A) {

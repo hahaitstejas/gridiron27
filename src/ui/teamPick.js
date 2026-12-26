@@ -1,5 +1,6 @@
 // Team pick (UPDATE 3.1 slide 6): a grid of logos on the left, the focused team on the right — banner in its
 // colors with OVR / OFF / DEF, its five best players, where it ranks in the league and a few franchise facts.
+import { TOUCH } from '../input/touch.js';
 import { el } from './nav.js';
 import { alphaOrder } from './screens.js';
 import { logoCanvas } from '../render/logo.js';
@@ -83,11 +84,16 @@ export function teamPickScreen(screens, teams, { title = 'Pick Your Team', focus
   const ranks = leagueRanks(teams);
   const order = alphaOrder(teams);
   const right = el('div.tp-right');
+  let shown = null; // by finger the first tap shows a team; PICK (or a second tap) takes it
   const cells = order.map((ti) => {
     const c = el('div.tp-cell', {}, logoCanvas(teams[ti].logo, 64));
     c.ti = ti;
-    c.onfocusitem = () => { right.innerHTML = ''; right.append(panel(teams[ti], ti, teams, ranks, info?.(ti))); };
-    c.activate = () => onPick(ti);
+    c.onfocusitem = () => {
+      right.innerHTML = '';
+      if (TOUCH) right.append(el('div.start-btn.tp-pick', { text: `Pick the ${teams[ti].name}`, onclick: () => onPick(ti) }));
+      right.append(panel(teams[ti], ti, teams, ranks, info?.(ti)));
+    };
+    c.activate = () => { if (TOUCH && shown !== c) shown = c; else onPick(ti); };
     return c;
   });
   screens.frame('tp-screen', el('div.tp-head', {}, el('h1', { text: title })),

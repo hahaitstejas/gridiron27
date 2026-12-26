@@ -461,3 +461,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 06:00 CT: phone testers, part 1. Early snap taps are kept and the first snaps say how. No double-tap wait on phone throws. TACKLE and RUSH buttons. No controller words on touch screens.
 - Dec 26 05:35 CT: sideline players have their numbers again; no snowbank behind the benches (they sat thigh-deep in it).
 - Dec 26 06:00 CT: men on the ground take a lying pose (on elbows, a knee up...) once landed, not the flat mat the physics left.
+- Dec 26 07:40 CT: phone testers, part 2 (menus). Tab names tap, side icons are named, Gameday fits, uniform panel scrolls, franchise team pick confirms, rows are bigger, settings help updates, Tournament BACK goes to Seasons & More, no dead This Week's Games tile.

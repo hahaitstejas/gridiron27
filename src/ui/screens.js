@@ -420,7 +420,7 @@ export class Screens {
     let cur = -1, cards = [];
     const body = el('div.mm2-body');
     const rail = MODES.map((m, i) => {
-      const it = el(`div.mm2-ico${m.bottom ? '.bottom' : ''}`, { html: ICONS[m.icon] || '', title: m.label });
+      const it = el(`div.mm2-ico${m.bottom ? '.bottom' : ''}`, { html: `${ICONS[m.icon] || ''}<span>${m.label}</span>`, title: m.label });
       it.activate = () => { if (cards[0]) this.nav.focus(this.nav.items.indexOf(cards[0])); };
       it.onfocusitem = () => show(i);
       return it;

@@ -84,8 +84,8 @@ export function depthChartScreen(screens, team, opts) {
     const bench = BENCH.get(team);
     screens.frame('mono-screen rt-screen dx2-screen', hero,
       el('div.rt-filters', {},
-        el('div.rt-chip', { html: `${teams ? `<b class="btn LB">${TOUCH ? '‹' : 'LB'}</b><b class="btn RB">${TOUCH ? '›' : 'RB'}</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
-        el('div.rt-chip', { html: `<b class="btn LT">${TOUCH ? '‹' : 'LT'}</b><b class="btn RT">${TOUCH ? '›' : 'RT'}</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
+        el('div.rt-chip', { html: `${teams ? `<b class="btn LB">LB</b><b class="btn RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
+        el('div.rt-chip', { html: `<b class="btn LT">LT</b><b class="btn RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
         el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding

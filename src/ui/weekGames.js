@@ -78,14 +78,7 @@ export function playNowChooser(screens, { onCustom, onWeek, onBack }) {
 /** One week's matchups as cards; LB / RB or ◀▶ change the week, A picks a game. */
 export async function weekGamesScreen(screens, teams, { onPick, onBack }, wk = null) {
   const weeks = await loadWeekSchedule(teams);
-  if (!weeks?.length) {
-    const back = screens.menuItem('Back', '', onBack);
-    screens.frame('menu-screen', el('div.logo-small', { html: "THIS WEEK'S GAMES" }),
-      el('div.league-status', { text: 'No schedule in this league yet. Put your games in the [SCHEDULE] part of league.csv (columns: week, away, home, day, date, time), then load it: Edit League → Spreadsheets → Import league.csv (or Reload league folder).' }),
-      el('div.menu-list', {}, [back]));
-    screens.nav.set([back], { onBack });
-    return;
-  }
+  if (!weeks?.length) return onBack(); // the chooser only offers this with a schedule
   const k = wk ?? currentWeek(weeks);
   const auto = wk === null ? k : currentWeek(weeks);
   try { localStorage.setItem(KEY, String(k)); } catch {}

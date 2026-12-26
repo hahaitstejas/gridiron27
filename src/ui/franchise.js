@@ -1,6 +1,5 @@
 // The offline file (opened from disk) and the public web build have no local league folder: skip those reads.
 const NO_LOCAL = typeof location !== 'undefined' && (location.protocol === 'file:' || import.meta.env?.MODE === 'web');
-import { TOUCH } from '../input/touch.js';
 import { ownerState, goalProgress, HOT_SEAT } from '../franchise/owner.js';
 import { activeCount } from '../franchise/health.js';
 import { addGeneratedFreeAgents, posLevels, topUpPool } from '../franchise/freeAgents.js';
@@ -332,8 +331,8 @@ export class FranchiseUI {
     }
     if (!TABS.some(([n]) => n === this._tab)) this._tab = 'Gameday';
     const tabName = this._tab;
-    const tabsEl = el('div.fh-tabs', {}, el('b.btn.LB', { text: TOUCH ? '‹' : 'LB' }),
-      ...TABS.map(([n]) => el(`div.fh-tab${n === tabName ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: TOUCH ? '›' : 'RB' }));
+    const tabsEl = el('div.fh-tabs', {}, el('b.btn.LB', { text: 'LB' }),
+      ...TABS.map(([n]) => el(`div.fh-tab${n === tabName ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: 'RB' }));
     const meEl = el('div.fh-me', {}, logoCanvas(me.logo, 34), el('div', {}, el('b', { text: `${me.city} ${me.name}`.toUpperCase() }), el('small', { text: `${f.year} · ${stage.toUpperCase()} · ${recText(rec)}` })));
     let body, items;
     if (tabName === 'Gameday') {
@@ -689,7 +688,7 @@ export class FranchiseUI {
     const empty = el('div.st-empty', { text: 'No stats yet this season.' });
     const go = (d) => this.teamStatsScreen((tab + d + STAT_TABS.length) % STAT_TABS.length, mine);
     screens.frame('stats-screen', el('h1', { text: `${f.year} Season Stats` }),
-      el('div.pc-tabs', {}, STAT_TABS.map((x, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: x.label, onclick: () => go(i - tab) }))),
+      el('div.pc-tabs', {}, STAT_TABS.map((x, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: x.label }))),
       el('div.st-team-filter', { text: mine ? `${teams[f.userTeam].city} ${teams[f.userTeam].name}` : 'Whole league' }),
       el('div.st-table', {}, head, rows.length ? rows : empty),
       el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀▶ column &nbsp; <b class="btn X">X</b> sort by it &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));

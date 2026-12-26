@@ -1239,6 +1239,7 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 .mm2-icons.low { margin-top: auto; margin-bottom: 18px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.18); }
 .mm2-ico { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; cursor: pointer; opacity: 0.55; transition: opacity 0.15s, background 0.15s; }
 .mm2-ico svg { width: 26px; height: 26px; stroke: #fff; }
+.mm2-ico span { display: none; }
 .mm2-ico.on { opacity: 1; background: rgba(255,255,255,0.14); }
 .screen .mm2-ico.nav-item.focused { opacity: 1; background: #fff !important; border-radius: 10px !important; }
 .screen .mm2-ico.nav-item.focused svg { stroke: #000 !important; }
@@ -2718,3 +2719,32 @@ body.cb #moveprompt .mp-bar i.tired { background: #f3d21b; }
   .screen.dr-screen .over-buttons { margin: 4px 0 48px; }
   .screen.stats-screen.dr-screen .start-btn { padding: 6px 14px; margin-top: 0; }
 }
+
+/* Phone: the main menu's rail icons are big enough to tap and say what they are. */
+body.touch .mm2-brand { display: none; }
+body.touch .mm2-rail { width: 92px; padding-top: 10px; bottom: 60px; overflow-y: auto; }
+body.touch .mm2-icons { margin-top: 0; gap: 4px; }
+body.touch .mm2-icons.low { margin: auto 0 0; padding-top: 4px; }
+body.touch .mm2-ico { width: 88px; height: auto; min-height: 58px; flex-direction: column; gap: 2px; opacity: 0.75; }
+body.touch .mm2-ico span { display: block; font: 500 11px/1.15 var(--fo); letter-spacing: 0.5px; text-align: center; text-transform: uppercase; }
+body.touch .screen .mm2-ico.nav-item.focused span { color: #000; }
+body.touch .mm2-body { left: 112px; }
+.tp-pick { margin: 0 0 8px; flex: none; }
+/* Phone: Team Select's side panel is the full height and swipes. */
+body.touch .ts-menu, body.touch .ts-menu:has(.uni-prev) { top: 92px; bottom: 8px; overflow-y: auto; touch-action: pan-y; }
+body.touch .ts-menu > * { flex: none; }
+/* Phone: franchise Gameday fits: no ticker or Tabs hint bar (the tab names tap), smaller logos, clear of BACK. */
+body.touch .fh-news, body.touch .fh-help, body.touch .gd-title { display: none; }
+body.touch .fh-top { padding-right: 200px; }
+body.touch .fh-body { padding-top: 6px; }
+body.touch .gd-logo canvas { width: 96px !important; height: 96px !important; }
+body.touch .gd-name { margin-top: 2px; }
+body.touch .gd-name b { font-size: 36px; }
+/* Phone: rows and pause items are tall enough for a finger (the lists scroll). */
+body.touch :is(.opt-row, .st-row:not(.st-head), .rt-row:not(.rt-head), .fd-row, .pz-item) { min-height: 58px; flex-shrink: 0; }
+body.touch :is(.opt-row, .pz-item) { align-content: center; align-items: center; }
+body.touch .pc-tab { padding: 10px 16px; }
+/* Phone: a shoulder button chip reads as an arrow (there is no LB or RT to press). */
+body.touch b.btn:is(.LB, .RB, .LT, .RT) { font-size: 0; }
+body.touch b.btn:is(.LB, .RB, .LT, .RT)::after { content: '‹'; font-size: 20px; }
+body.touch b.btn:is(.RB, .RT)::after { content: '›'; }

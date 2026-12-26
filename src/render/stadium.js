@@ -246,7 +246,7 @@ export function buildStadium(renderer, home, away) {
   // O14: puddles in rain. A low-res value-noise mask (4 px a yard, R = height of the water table; puddle where it passes PUD_LO..PUD_HI),
   // biased toward the middle of the field (trampled, between the hashes) and the sidelines (the crown of the field drains there).
   // The same array answers puddleAt(x, z) for the footstep splashes, so what splashes is what shows.
-  const PD_PX = 4, PD_W = Math.round(FX * 2 * PD_PX), PD_H = Math.round(FZ * 2 * PD_PX), PUD_LO = 0.625, PUD_HI = 0.67;
+  const PD_PX = 4, PD_W = Math.round(FX * 2 * PD_PX), PD_H = Math.round(FZ * 2 * PD_PX), PUD_LO = 0.52, PUD_HI = 0.82; // wide and soft: hard-edged blobs looked painted on
   const pdData = new Uint8Array(PD_W * PD_H * 4), pdVal = new Float32Array(PD_W * PD_H);
   const pdTex = new THREE.DataTexture(pdData, PD_W, PD_H, THREE.RGBAFormat);
   pdTex.magFilter = pdTex.minFilter = THREE.LinearFilter; pdTex.colorSpace = THREE.NoColorSpace; pdTex.flipY = false; pdTex.needsUpdate = true;
@@ -332,25 +332,26 @@ export function buildStadium(renderer, home, away) {
         wTint = mix(wTint, vec3(0.5, 0.4, 0.3), uWearK.z * (1.0 - uWearK.y));
         diffuseColor.rgb *= mix(vec3(1.0), wTint, clamp(wearK * 0.62 * (1.0 + 0.4 * uWearK.z), 0.0, 0.7) * grainK);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.13, 0.08) * (1.0 - 0.3 * uWearK.z), divK * 0.75 * grainK);
-        // O14 puddles: standing water is dark and still (see the normal / roughness / emissive chunks below).
+        // O14 rain: the whole turf is darker and a little shiny, with soft wetter spots (see the roughness / normal / emissive chunks).
         float pud = 0.0;
         if (uPud > 0.0) {
           float pv = texture2D(tPud, vec2(wUv.x, 1.0 - wUv.y)).r + (texture2D(tDetail, vGW.xz * 0.33).r - 0.5) * 0.07;
           pud = smoothstep(${PUD_LO.toFixed(2)}, ${PUD_HI.toFixed(2)}, pv) * uPud * step(abs(vGW.z), 26.6) * step(abs(vGW.x), 59.0);
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.4, 0.45, 0.5), pud * 0.85);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.78, 0.82), uPud) * (1.0 - 0.18 * pud);
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor * (1.0 - 0.45 * uWearK.z * wearK) + 0.06 * wearK + 0.1 * divK, 0.2, 1.0);
-        roughnessFactor = mix(roughnessFactor, 0.045, pud);`)
+        roughnessFactor = mix(roughnessFactor, 0.38 - 0.18 * pud, uPud);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(mix(normal, nonPerturbedNormal, pud * 0.92)); // the surface of the water is flat`)
+        normal = normalize(mix(normal, nonPerturbedNormal, pud * 0.5)); // water lies flatter than grass`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (pud > 0.0) {
+        if (uPud > 0.0) {
+          float wetK = uPud * 0.3 + pud * 0.4; // thin sheen everywhere, a bit more in the wetter spots
           // A fake mirror: the sky / lights show in the water more at grazing angles (the field has no environment map of its own).
           vec3 pvd = normalize(cameraPosition - vGW);
           float fres = 0.1 + 0.9 * pow(1.0 - clamp(pvd.y, 0.0, 1.0), 2.5);
           float ripple = texture2D(tDetail, vGW.xz * 0.21 + uPud * 0.0).r;
-          totalEmissiveRadiance += uPudSky * pud * fres * (0.17 + 0.12 * ripple);
+          totalEmissiveRadiance += uPudSky * wetK * fres * (0.1 + 0.08 * ripple);
           // S7: at night the banks smear into long streaks along the view direction on the wet turf (each bank's pool, stretched toward the camera).
           vec2 cdir = normalize(cameraPosition.xz - vGW.xz + 1e-4);
           float streak = 0.0;
@@ -359,7 +360,7 @@ export function buildStadium(renderer, home, away) {
             vec2 q = vGW.xz - bp; float along = dot(q, cdir), across = dot(q, vec2(-cdir.y, cdir.x));
             streak += exp(-across * across / 1.2) * exp(-abs(along) / 14.0);
           }
-          totalEmissiveRadiance += vec3(1.0, 0.97, 0.88) * pud * fres * streak * uPool * uPool * 0.12;
+          totalEmissiveRadiance += vec3(1.0, 0.97, 0.88) * wetK * fres * streak * uPool * uPool * 0.12;
         }`);
   };
   const field = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), fieldMat);

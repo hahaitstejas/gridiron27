@@ -93,8 +93,7 @@ The kick hint shows the wind (arrow from the camera's view). `npm run games -- -
   where a body lands. Cleared on `setConditions`. Uploads ~2.5x a second.
 - Clouds (F9): the sky dome shader draws a 4-octave value-noise layer (`uCover` 0.25 clear / 0.85 rain / 1 snow / 0.1 clear night, dusk lit
   orange-pink, drifting with the wind; set in `setConditions`).
-- Rain on the lens (F10): `renderer.lens` ShaderPass after OutputPass: up to 14 drops bead, refract, slide down and respawn (dark rim, a
-  small glint); `setLensRain(k)` (1 in rain games), off on 'low' quality; `renderer.lensCamera = false` mutes it.
+- No water on the lens (removed Dec 26, the owner did not like it).
 
 ### Light and crowd pass (Dec 13 2026, batch 29)
 renderer.js: a soft contact blob under each drawn body (`this.blobs`, one instanced draw, from `players.drawnAt`, lighter at night /

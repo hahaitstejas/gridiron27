@@ -370,12 +370,15 @@ export function gamePreview(ui, g) {
     statRow('POINTS / G', 'pf'), statRow('PASS YDS / G', 'passY'), statRow('RUSH YDS / G', 'rushY'), statRow('POINTS ALLOWED / G', 'pa'), statRow('SACKS / G', 'sacks'));
   const start = el('div.start-btn', { text: 'Play Game' });
   start.activate = () => ui.ctx.playGame(g);
+  // Play only the big drives (game/skip.js). A career player already skips the snaps he isn't in.
+  const moments = f.career ? null : el('div.start-btn', { text: 'Play Moments' });
+  if (moments) moments.activate = () => ui.ctx.playGame(g, { moments: true });
   screens.frame('mono-screen pv-screen', el('h1', { text: 'Game Preview' }),
     el('div.pv-top', {}, logoCanvas(teams[g.away].logo, 90), el('div.pv-vs', {}, el('b', { text: `${teams[g.away].abbr} @ ${teams[g.home].abbr}` }), el('small', { text: `${gameWhen(g)}${g.venue ? ` · ${g.venue.stadium}, ${g.venue.city}` : ''}` }),
         (g.short || []).length ? el('small', { text: `Short week: ${g.short.map((t) => teams[t].abbr).join(', ')} (tired legs)` }) : null), logoCanvas(teams[g.home].logo, 90)),
-    R.pf.some((v) => v > 0) ? matchup : null, el('div.pv-grid', {}, dc, oc, starsCard), start,
+    R.pf.some((v) => v > 0) ? matchup : null, el('div.pv-grid', {}, dc, oc, starsCard), el('div.pv-go', {}, start, moments),
     el('div.setup-help', { html: '<b class="btn A">A</b> Play &nbsp; <b class="btn B">B</b> back' }));
-  screens.nav.set([start], { onBack: () => ui.hub() });
+  screens.nav.set([start, moments].filter(Boolean), { columns: 2, onBack: () => ui.hub() });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

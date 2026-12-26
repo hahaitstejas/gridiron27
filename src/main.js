@@ -74,6 +74,7 @@ import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
 import { canClip, startClip, offerClip } from './ui/clip.js';
 import { snapshot, restore } from './game/resume.js';
+import { skipOptions, startSkip, skipDone, endSkip, momentAt, momentOver } from './game/skip.js';
 import { depthChartScreen, coachingScreen, resetBench } from './ui/depthEditor.js';
 import { playbookScreen, loadAudiblePackages } from './ui/playbookEditor.js';
 import { coverageRead } from './game/reads.js';
@@ -241,14 +242,14 @@ const tournamentUI = new TournamentUI({
 const franchiseUI = new FranchiseUI({
   teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(),
   onExit: () => toMenu(),
-  playGame: (g) => {
+  playGame: (g, { moments = false } = {}) => {
     const f = league.franchise;
     // The rest of the week is decided now (quick sims); the ticker reveals those scores quarter by quarter.
     simOthers(f, teams);
     const others = currentGames(f).filter((x) => x !== g && x.score);
     const tick = others.map((x, i) => ({ away: teams[x.away].abbr, home: teams[x.home].abbr, final: x.score, q: x.score.map((pts, k) => splitQuarters(pts, f.seed + i * 7 + k)).reverse() }));
     startGame({ home: g.home, away: g.away, side: g.home === f.userTeam ? 'home' : 'away', difficulty: f.settings.difficulty,
-      quarterMinutes: f.settings.quarterMinutes }, { franchise: g, noTies: f.phase === 'playoffs', unavailable: unavailableFor(teams, g), conditions: gameConditions(f, g), lockPlayer: f.career?.rid ?? null,
+      quarterMinutes: f.settings.quarterMinutes }, { franchise: g, noTies: f.phase === 'playoffs', unavailable: unavailableFor(teams, g), moments, conditions: gameConditions(f, g), lockPlayer: f.career?.rid ?? null,
       gameDay: { short: (g.short || []).map((ti) => (ti === g.home ? 0 : 1)), prime: /Opener|TNF|SNF|MNF|Thanksgiving|Christmas|8:\d\d PM/.test(`${g.slot || ''} ${g.time || ''}`), slot: g.slot || null } });
     if (session) session.ticker = tick;
   },
@@ -479,6 +480,7 @@ function startGame(p, opts = {}) {
     seed,
   });
   session.franchiseGame = opts.franchise || null;
+  session.moments = !!opts.moments; // only the big drives (game/skip.js)
   const oneOff = !opts.franchise && !opts.online && !opts.tournament && !opts.daily && !opts.scenario && !opts.drill && !opts.practice && cfg.side !== 'cpu';
   session.resumeStart = oneOff ? { p, opts: { quick: !!opts.quick, seed, conditions } } : null;
   if (opts.resume) restore(session, opts.resume);
@@ -766,9 +768,41 @@ function qbInfo(t) {
 let skipping = false;
 function careerAhead() {
   const s = session;
-  if (!s || app !== 'game' || s.lock === null || s.lock === undefined || s.online || s.practice || s.match.over || s.state === 'over') return false;
+  if (!s || app !== 'game' || s.skip || s.lock === null || s.lock === undefined || s.online || s.practice || s.match.over || s.state === 'over') return false;
   if (s.needsHumanCall || ['penalty', 'injury', 'review'].includes(s.state)) return false;
   return s.state === 'presnap' || s.state === 'live' || s.state === 'post' ? s.watching : true;
+}
+/** Fast Forward isn't for online games (the other side is playing), challenges (they're scored) or practice. */
+const canSkip = (s) => !!s && !s.online && !s.practice && !s.drill && !s.scenario && s.state !== 'over';
+const betweenPlays = (s) => s.state === 'playcall' || (s.state === 'presnap' && s.sim?.state === 'presnap');
+/** Start forwarding to `kind` (game/skip.js), dropping whatever shot or card the last play had queued. */
+function beginSkip(kind) {
+  if (kind === 'moments') { session.moments = true; session.momentDrive = undefined; return; } // the game loop takes it from here
+  if (kind === 'all') { session.moments = false; return; }
+  startSkip(session, kind);
+  playcall.hide(); playcall2.hide();
+  sceneCut = null; tdCut = null; breakCut = null; autoReplayPending = false; hud.pendingDrive = null; turnFreeze = null; hitSlow = null; halfWalk = 0;
+  renderer.boardT = 0; renderer.presentation.walkT = null;
+  hud.hideAll();
+}
+/** A few milliseconds of headless game a frame until the asked-for point. */
+function runSkip() {
+  const s = session, t0 = performance.now();
+  let over = false;
+  while (!over && !skipDone(s) && performance.now() - t0 < 60) {
+    for (let k = 0; k < 120 && !skipDone(s); k++) {
+      s.tick(STEP, null);
+      for (const e of s.events.splice(0)) if (e.type === 'gameOver') over = e;
+    }
+  }
+  if (!skipDone(s)) { hud.skipCard(s, 'FAST FORWARD', s.moments ? 'On to the next big moment' : 'The CPU is playing this part'); return; }
+  const kind = s.skip.kind;
+  endSkip(s);
+  hud.skipCard(null);
+  lastSim = null; snapCam = true;
+  if (over) { onSessionEvent(over); return; }
+  const why = kind === 'moment' && momentAt(s.match, s.humanTeams[0]);
+  if (why) hud.ticker(why);
 }
 function showHalftimeBoard() {
   app = 'halftime';
@@ -969,6 +1003,9 @@ function pause() {
       && (session.state === 'playcall' || (session.state === 'presnap' && session.sim?.state === 'presnap'))
       ? () => { session.callTimeout(session.humanTeam); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
     timeoutsLeft: session?.match.timeouts[session?.humanTeam] ?? 0,
+    onSkip: canSkip(session) && !session.skip && betweenPlays(session) ? () => choose('The CPU plays both teams up to the point you pick.', skipOptions(session), { title: 'Fast Forward', column: true })
+      .then((kind) => { if (!kind) return; screens.clear(); app = 'game'; beginSkip(kind); }) : null,
+    skipNote: !canSkip(session) ? 'not in this mode' : betweenPlays(session) ? '' : 'between plays',
     onHistory: session?.match.playLog?.length ? () => screens.playHistory(session.match, pause) : null,
     onStats: session ? () => statsScreen(screens, session.match, { onBack: () => { screens.extraButtons = null; pause(); } }) : null,
     onDepth: session && session.humanTeam !== null && session.lock == null ? () => coachingScreen(screens, { session, team: session.humanTeam,
@@ -1890,6 +1927,8 @@ function frameBody(now) {
   } else if (app === 'game' && session) {
     const two = session.twoPlayer;
     if (f.pressed.Menu || ((two || session.settings.coop) && input2.frame.pressed.Menu)) { pause(); input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
+    if (!session.skip && session.moments && session.humanTeams.length === 1 && momentOver(session)) beginSkip('moment');
+    if (session.skip) { runSkip(); acc = 0; input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
     // Automatic replay of a big play once the play-call screen is up.
     if (autoReplayPending && session.state === 'playcall' && session.lastReplay) {
       const kind = autoReplayPending;

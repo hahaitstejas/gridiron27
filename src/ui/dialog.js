@@ -53,12 +53,13 @@ export function confirmBox(text, { yes = 'Confirm', no = 'Cancel', title = '', d
 }
 
 /** Pick one of several options (buttons in a row). Resolves the chosen value, or null on B. */
-export function choose(text, options, { title = '' } = {}) {
+export function choose(text, options, { title = '', column = false } = {}) {
   return open((box, d, close) => {
     const btns = buttons(options.map(([label, value]) => [label, () => close(value)]));
+    if (column) btns.classList.add('col');
     box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-text', { text }), btns,
       el('div.dlg-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> cancel' }));
-    d.start = () => d.nav.set([...btns.children], { columns: options.length, onBack: () => close(null) });
+    d.start = () => d.nav.set([...btns.children], { columns: column ? 1 : options.length, onBack: () => close(null) });
   });
 }
 

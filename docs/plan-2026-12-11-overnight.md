@@ -463,3 +463,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 06:00 CT: men on the ground take a lying pose (on elbows, a knee up...) once landed, not the flat mat the physics left.
 - Dec 26 07:40 CT: phone testers, part 2 (menus). Tab names tap, side icons are named, Gameday fits, uniform panel scrolls, franchise team pick confirms, rows are bigger, settings help updates, Tournament BACK goes to Seasons & More, no dead This Week's Games tile.
 - Dec 26 06:40 CT: README shows a short clip of a catch instead of the day still.
+- Dec 26 06:55 CT: a phone picture that stops (lost WebGL context: frozen canvas under live buttons) now reloads and resumes the quick game from its last play call.

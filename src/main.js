@@ -95,7 +95,7 @@ const prefs = loadPrefs();
 SFX.setVolumes(prefs);
 if (TOUCH && prefs.controls) prefs.controls = 'pad'; // the on-screen buttons carry the controller's letters
 applyControls(prefs); // keyboard + mouse or controller, with the player's own key bindings (Settings)
-for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => SFX.unlockAudio(), { passive: true });
+for (const ev of ['pointerdown', 'keydown', 'touchstart', 'touchend']) window.addEventListener(ev, () => SFX.unlockAudio(), { passive: true });
 // A saved league (Phase 4) wins; without one, the optional spreadsheets in public/local/ apply.
 let saved = null;
 try {
@@ -333,7 +333,7 @@ function toMenu() {
   lastSim = null;
   hud.hideAll();
   hideCalls();
-  const askMusic = () => screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
+  const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
   if (!prefs.controls && TOUCH) { prefs.controls = 'pad'; savePrefs(prefs); useControls(); askMusic(); return; }
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
     screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => {
@@ -991,6 +991,9 @@ input.onConnect = (id) => {
   hud.ticker('Controller connected');
   if (app === 'title') toMenu();
 };
+// A finger lifting gets past the title by itself: iOS does not always turn a tap on plain text into a click (the owner's home
+// screen app stuck here, Dec 26). preventDefault: no second click onto the menu that appears.
+window.addEventListener('touchend', (e) => { if (app === 'title') { e.preventDefault(); toMenu(); } }, { passive: false });
 // A tap or click gets past the title too, and the B (Back) hint can be clicked: a phone has no keys.
 window.addEventListener('click', (e) => {
   if (app === 'title') return toMenu();

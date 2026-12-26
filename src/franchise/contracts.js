@@ -17,8 +17,8 @@ const round05 = (v) => Math.round(v * 20) / 20;
 let league = null;
 /** The franchise whose prices apply from here on (set wherever one is created, loaded or advanced). */
 export const useMoney = (f) => { league = f; };
-// A new deal is flat for years while the cap climbs, so it is priced a tenth ahead (keeps money tight).
-const level = () => (league?.moneyLevel > 1 ? league.moneyLevel * 1.1 : 1);
+// A new deal is flat for years while the cap climbs, so it is priced a quarter ahead (keeps money tight).
+const level = () => (league?.moneyLevel > 1 ? league.moneyLevel * 1.25 : 1);
 
 /** What a player would ask for on the open market ($M / season). */
 export function marketValue(p) {
@@ -117,7 +117,7 @@ export function tradeValue(p) {
   const ovr = p.ovr ?? overall(p);
   let v = 11 * Math.exp(0.15 * (ovr - 90)) * Math.min(1.5, Math.max(p.pos === 'K' || p.pos === 'P' || p.pos === 'LS' || p.pos === 'FB' ? 0.12 : 0.45, POS_PAY[p.pos] ?? 0.8)); // backs cheap, specialists cheaper (late picks), QBs / edges dear
   const age = (p.age || 26) - (p.pos === 'QB' ? 4 : p.pos === 'K' || p.pos === 'P' || p.pos === 'LS' ? 6 : 0); // QBs and kickers age slower
-  v *= age <= 24 ? 1.25 : age <= 27 ? 1.1 : age <= 28 ? 1 : age <= 30 ? 0.85 : 0.85 * Math.pow(0.75, age - 30);
+  v *= age <= 24 ? 1.25 : age <= 27 ? 1.1 : age <= 28 ? 1 : age <= 30 ? 0.85 : 0.85 * Math.pow(0.87, age - 30);
   v *= 1 + ((p.pot ?? 0.5) - 0.5) * (age <= 25 ? 0.5 : 0.1);
   v -= Math.max(0, (p.salary || 0) - marketValue(p)) * 0.25;
   return Math.max(0.05, v);

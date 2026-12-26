@@ -29,10 +29,11 @@ import { gmWeekly } from './gm.js';
 import { managed, protectedCareer } from './manager.js';
 
 export const FRANCHISE_VERSION = 1;
-// Like the real league since the pandemic: the cap jumps 7-14% a year.
-const capGrowth = (f) => 0.07 + 0.07 * new RNG(f.seed * 31 + f.year).next();
+// 4-6% a year: at 7-14% the flat deals already signed fell so far behind that the cap stopped mattering (tools/seasons.mjs).
+const capGrowth = (f) => 0.04 + 0.02 * new RNG(f.seed * 31 + f.year).next();
 
 export function createFranchise(teams, { userTeam, weeks = 17, difficulty = 'pro', quarterMinutes = 5, name, year = 2027, seed = 1, mode = 'franchise', short = false, style = 'advanced', coach = false }) {
+  useMoney(null); // the last franchise's inflation must not price this one
   const f = {
     version: FRANCHISE_VERSION,
     mode, // 'franchise' (seasons go on) | 'season' (one season: ends after the championship)
@@ -231,7 +232,8 @@ export function recordGame(f, teams, g, score, lines, injuries = []) {
       const name = inj.type || inj.name || 'Injury';
       if (inj.weeks > 0 || !p.injury) p.injury = { name, part: inj.part || '', weeks: Math.max(inj.weeks || 0, p.injury?.weeks || 0), total: inj.weeks || 0, severe: !!inj.severe, questionable: !(inj.weeks > 0), game: true };
       const mine = t === teams[f.userTeam];
-      if ((inj.weeks >= 2 && (mine || p.ovr >= 80)) || (mine && inj.weeks > 0)) addNews(f, `${t.abbr} ${p.pos} ${p.first} ${p.last}: ${injuryLine(p.injury)}`, 'injury');
+      // Only injuries that matter make the news (your Injury Report lists them all).
+      if ((mine && inj.weeks >= 2) || (inj.weeks >= 4 && p.ovr >= 85)) addNews(f, `${t.abbr} ${p.pos} ${p.first} ${p.last}: ${injuryLine(p.injury)}`, 'injury');
       if (mine) (f.injuryReport ||= []).unshift({ year: f.year, week: f.week + 1, rid: p.id, name: `${p.first} ${p.last}`, pos: p.pos, text: injuryLine(p.injury) });
       break;
     }
@@ -283,7 +285,7 @@ export function weekInBetween(f, teams) {
     for (const inj of weeklyHealth(t, rng, rate)) {
       const p = t.roster.find((q) => q.id === inj.rid);
       if (ti === f.userTeam && p) {
-        addNews(f, `Practice: ${t.abbr} ${p.pos} ${p.first} ${p.last}, ${injuryLine(p.injury)}`, 'injury');
+        if (p.injury.weeks >= 2) addNews(f, `Practice: ${t.abbr} ${p.pos} ${p.first} ${p.last}, ${injuryLine(p.injury)}`, 'injury');
         (f.injuryReport ||= []).unshift({ year: f.year, week: f.week + 1, rid: p.id, name: `${p.first} ${p.last}`, pos: p.pos, text: `${injuryLine(p.injury)} (practice)` });
       }
     }
@@ -432,7 +434,8 @@ function advanceWeek(f, teams) {
     if (f.mode === 'season') { f.phase = 'done'; return true; }
     f.phase = 'offseason';
     teams.forEach(offseasonHeal); // healed before re-signing / cut-downs, so those count everybody
-    f.offseason = { step: 'summary' };
+    // Next year's schedule is made now (as the real league does), so Season Complete can name the opener.
+    f.offseason = { step: 'summary', next: seasonSchedule({ ...f, year: f.year + 1 }, teams, f.seed * 31 + f.year + 1) };
     // The cap rises every year, and asking prices and rookie deals rise with it (contracts.js).
     const was = f.cap;
     f.cap = Math.round(f.cap * (1 + capGrowth(f)));
@@ -457,7 +460,7 @@ export function startNextSeason(f, teams) {
   f.year++;
   f.week = 0;
   f.phase = 'regular';
-  f.schedule = seasonSchedule(f, teams, f.seed * 31 + f.year);
+  f.schedule = f.offseason?.next || seasonSchedule(f, teams, f.seed * 31 + f.year); // older saves have no `next`
   f.weeks = f.schedule.length;
   ensurePicks(f, teams);
   ensureDraftClass(f);

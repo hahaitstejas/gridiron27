@@ -1,4 +1,5 @@
 // Franchise extras (pure logic): season awards, league records, the news feed and draft scouting.
+import { boardValue } from '../data/positions.js';
 import { standings } from './season.js';
 
 // ---------- news ----------
@@ -129,9 +130,9 @@ export function setupScouting(f, rng) {
 /** What the user sees for a prospect: { ovr: 'xx' | 'lo-hi', pot: 'High'|'Avg'|'Low'|'?' , scouted }. */
 export function scoutView(p) {
   const potText = p.pot > 0.75 ? 'High' : p.pot > 0.5 ? 'Avg' : 'Low';
-  if (p.scouted || p.scoutErr === undefined) return { ovr: String(p.ovr), pot: potText, scouted: true, sort: p.ovr };
+  if (p.scouted || p.scoutErr === undefined) return { ovr: String(p.ovr), pot: potText, scouted: true, sort: p.ovr, rank: boardValue(p) };
   const mid = p.ovr + p.scoutErr;
-  return { ovr: `${mid - 3}-${mid + 3}`, pot: '?', scouted: false, sort: mid };
+  return { ovr: `${mid - 3}-${mid + 3}`, pot: '?', scouted: false, sort: mid, rank: boardValue(p, mid) };
 }
 
 /** Spend a scouting point on a prospect. */

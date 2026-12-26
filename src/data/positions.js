@@ -65,6 +65,9 @@ export const OVERALL_WEIGHTS = {
 // Not on a pinned number (ovrAdj): that is the source's own overall.
 const SPECIALIST_TRIM = { K: 8, P: 6 };
 
+/** Where a man ranks on a board that mixes positions: kickers, punters and snappers rate high but change few games. */
+export const boardValue = (p, ovr = p.ovr) => ovr - (['K', 'P', 'LS'].includes(p.pos) ? 12 : 0);
+
 export function overall(player) {
   const w = OVERALL_WEIGHTS[player.pos];
   if (!w) return 50;

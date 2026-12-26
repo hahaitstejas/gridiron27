@@ -429,3 +429,17 @@ describe('new franchise depth charts', () => {
     expect(hb.pinned).toBeUndefined();
   });
 });
+
+describe('franchise money across saves', async () => {
+  const C = await import('../src/franchise/contracts.js');
+  it('a new franchise is not priced by the last one', () => {
+    const make = () => createFranchise(generateLeagueRosters(defaultTeams(), 7), { userTeam: 0, weeks: 6, seed: 4 }).cap;
+    const fresh = make();
+    C.useMoney({ moneyLevel: 2 }); // a long franchise was open before
+    expect(make()).toBe(fresh);
+  });
+  it('an old star still costs something', () => {
+    const v = (ovr, age, pos) => C.tradeValue({ ovr, age, pos, pot: 0.5, salary: 0 });
+    expect(v(89, 33, 'WR') * 1.08).toBeGreaterThan(v(82, 23, 'WR'));
+  });
+});

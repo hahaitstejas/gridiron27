@@ -2690,3 +2690,24 @@ body.cb #catchmeter .cm-g, body.cb #catchmeter[data-fill="g"] i { background: #3
 body.cb #catchmeter .cm-r, body.cb #catchmeter[data-fill="r"] i { background: #222; }
 body.cb #pushmeter .pm-bar { background: linear-gradient(90deg, #222 0%, #f3d21b 30%, #3aa0ff 45%, #3aa0ff 55%, #f3d21b 70%, #222 100%); }
 body.cb #moveprompt .mp-bar i.tired { background: #f3d21b; }
+
+/* Short screens (1280x720): the Gameday desk card clears the news bar, roster cards scroll above it, the draft shows more prospects. */
+.fh-body { overflow-y: auto; }
+@media (max-height: 780px) {
+  .fh-roster .fh-cards { max-height: none; overflow: visible; flex: none; }
+  .fh-roster > * { flex: none; }
+  .fh-body:has(.gd-desk) .gd-head { gap: 2px; } .fh-body:has(.gd-desk) .gd-title { display: none; }
+  .gd:has(.gd-desk) .gd-logo canvas { width: 96px !important; height: 96px !important; }
+  .gd:has(.gd-desk) .gd-name { margin-top: 2px; }
+  .gd:has(.gd-desk) .gd-name b { font-size: 34px; }
+  .gd:has(.gd-desk) .gd-desk { margin-bottom: 4px; }
+  .screen.dr-screen { padding-top: 66px !important; }
+  .screen.dr-screen .dr-clock, .screen.dr-screen .dr-head { padding-top: 4px; padding-bottom: 4px; }
+  .screen.dr-screen .dr-hname { font-size: 24px; white-space: nowrap; }
+  .screen.dr-screen .dr-body { margin-top: 6px; }
+  .screen.dr-screen .pc-tabs { gap: 2px; margin: 0 0 4px; }
+  .screen.dr-screen .pc-tab { padding: 2px 7px; font-size: 13px !important; }
+  .screen.dr-screen .dr-ticker { margin-top: 4px; }
+  .screen.dr-screen .over-buttons { margin: 4px 0 48px; }
+  .screen.stats-screen.dr-screen .start-btn { padding: 6px 14px; margin-top: 0; }
+}

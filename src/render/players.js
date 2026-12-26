@@ -276,7 +276,8 @@ export class PlayerRenderer {
     this.fromPose = []; this.lastPose = []; this.lastAnim = []; this.fadeT = []; this.poseSim = null;
     this.fall = []; this.fallAnim = []; this.wrap = []; this.gang = [];
     this.limpS = []; // per-player spring state for the limp-limb layer (see limp())
-    this.rag = new Ragdolls(); loadRagdolls(); // physics falls (ragPass)
+    this.rag = new Ragdolls(); // physics falls (ragPass)
+    if (!globalThis.g27Phone) loadRagdolls(); // a phone waits for the first play: 1.6 MB off the way to the title
 
     this._m = new THREE.Matrix4();
     this._s = new THREE.Matrix4();
@@ -1480,6 +1481,7 @@ export class PlayerRenderer {
    * points) are moved by how far the doll is from the animation. Blends back out when he gets up.
    */
   ragPass(sim, p, i, w, dt) {
+    loadRagdolls();
     const d = this.boneData, rag = this.rag, o = this._v;
     const A = this.boneFrames(i, w, (this._ragA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
     (this._bw ||= [])[i] = w;

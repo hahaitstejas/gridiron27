@@ -417,3 +417,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: Santa hat sits on top of each team logo (hud.js passes the logo's top as --lt; circle to triangle checked at two sizes).
 - Dec 26: phone controls are stick, SPRINT and pause only (owner's ask): tap to throw like the mouse, tap to snap, tap a man to switch / the runner to tackle. Fake-phone browser run. Not tried on a real phone.
 - Dec 25 (late): men walk back after kicks and out to punts / field goals, and from the line after a timeout; scorebug catches up after a chain check. Whole game stepped headless for jumps, TD scene and chain check seen in the browser.
+- Dec 26: phone move buttons, touch lessons, home screen icon, left handed, turn-the-phone cover, menus fit with browser bars, lighter load. Simulated phone (10 Mbps, 4x slower CPU): title 12.6 s to 9.0 s, 4.75 MB to 3.11 MB, 3.58M to 2.94M triangles. Real phone frame rate and heat not tried.

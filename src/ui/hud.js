@@ -342,7 +342,7 @@ export class Hud {
   quickstart(on) {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
-    if (on && TOUCH) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Stick, bottom left'], ['Sprint', 'SPRINT, or push past the stick'], ['Pick play', 'Tap a play'], ['Snap / kick', 'Tap the field'], ['Throw', 'Tap where he will be, hold = hard'],
+    if (on && TOUCH) el.innerHTML = `<b>QUICK START</b><table>${[['Move', `Stick, bottom ${document.body.classList.contains('lefty') ? 'right' : 'left'}`], ['Sprint', 'SPRINT, or push past the stick'], ['Pick play', 'Tap a play'], ['Snap / kick', 'Tap the field'], ['Throw', 'Tap where he will be, hold = hard'],
       ['Juke', 'Swipe sideways'], ['Other moves', 'Buttons show when you have the ball'], ['Defense', 'Tap a man to switch, the runner to tackle'], ['Pause', 'II']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>This card hides after a few plays</small>`;
     else if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],

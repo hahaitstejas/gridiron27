@@ -25,8 +25,13 @@ export class TouchPad {
     const root = this.root = document.createElement('div');
     root.id = 'touch';
     root.className = 'hidden';
-    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}<div class="t-hint hidden"><i></i><b></b></div><div class="t-rotate">Turn your phone sideways</div>`;
-    document.body.append(root);
+    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}<div class="t-hint hidden"><i></i><b></b></div>`;
+    // Upright shows too little field (the owner, Dec 26): a cover over everything, menus too, and a game in play pauses.
+    const turn = document.createElement('div');
+    turn.id = 'turn';
+    turn.textContent = 'Turn your phone sideways';
+    document.body.append(root, turn);
+    matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && !root.classList.contains('hidden')) this.tapped.add('Menu'); });
     this.stick = root.querySelector('.t-stick');
     addEventListener('pointerdown', (e) => this.down(e), { passive: false });
     addEventListener('pointermove', (e) => this.move(e));

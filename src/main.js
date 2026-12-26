@@ -151,6 +151,7 @@ input.onDisconnect = () => { if (app === 'game' && session && !session.online) {
 input2.claiming = true; // a second controller joins whenever its A is pressed (Team Select shows it)
 let p2Wait = null; // start callback waiting for player 2's controller
 const hud = new Hud(document.getElementById('hud'));
+import('./assets/human_b.json').catch(() => { }); // fetched alongside the fonts (loadHuman uses it)
 // Canvas text (field numbers, end zones, jerseys, logos, video boards) is painted once: wait for the font first.
 try { await Promise.all([...['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px "Saira Condensed"`)), ...['600', '700'].map((w) => document.fonts.load(`${w} 40px "Oswald"`))]); } catch { /* fall back */ }
 const renderer = new GameRenderer(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low');
@@ -289,6 +290,7 @@ const applyCamera = () => {
   renderer.autoSpeed = prefs.autoSpeed !== false;
   renderer.setQuality(prefs.graphics || 'high');
   applyReadable(prefs);
+  document.body.classList.toggle('lefty', prefs.leftHanded);
 };
 applyCamera();
 

@@ -1419,7 +1419,7 @@ const onlineFlow = new OnlineGameFlow({
   start: (setup, me, link, rematch = false) => {
     if (rematch && session?.online) { keepLink = true; leaveGame(); keepLink = false; }
     link.onBye = () => {
-      if (!session?.online || app === 'over') return;
+      if (!session?.online || (app === 'over' && !link.wantRematch)) return; // (waiting on a rematch: say they're gone)
       notice(`${link.other} left the game.`, { title: 'Online game over' }).then(() => { if (session?.online) { leaveGame(); afterOnline(); } });
     };
     // An online league game (ui/onlineLeague.js) brings its own game options: injuries, weather, playoff rules.
@@ -1433,6 +1433,7 @@ const onlineFlow = new OnlineGameFlow({
     link.onWatcher = (name) => hud.ticker(`${name} is watching this game`);
     link.onRematchAsk = () => {
       if (app !== 'over') return;
+      link.asked = link.round + 1;
       confirmBox(`${link.other} wants a rematch (same teams, sides swapped).`, { yes: 'Rematch', no: 'Not Now', title: 'Rematch?' })
         .then((yes) => { if (yes) { onlineFlow.requestRematch(); screens.frame('mono-screen rx-screen', el('h1', { text: 'Rematch' }), el('div.rx-status', { text: 'Starting…' })); } });
     };

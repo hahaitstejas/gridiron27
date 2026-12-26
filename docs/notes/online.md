@@ -102,3 +102,6 @@ Dec 25: **Quick Match** (Online → Quick Match, `OnlineGameFlow.quickMatch`): p
 A match is an 'accepted' challenge row made by `supabase/quickmatch.sql` (run on the server Dec 25; full two-account game tested there, overtime, flags, in sync), so part 6's private rooms let both in. Strangers: both computers build the game from the
 server's seed (`quickSetup`: built-in teams, fixed settings, 3 min quarters), so no custom names or pictures cross; `connect({ relay: true })` = never a direct channel; no chat.
 Part 6 is now in `supabase/part6.sql` (run on the server). The mock backend has the same matching for two tabs.
+
+Dec 25, internet cut mid-game on the real server (15 s and 75 s): both sides reconnect and stay in step; a player gone for good can be left with Menu → Leave Game.
+Rematch asked while the other side was offline got stuck: the ask is now repeated every 2 s until the rematch starts, and a side already in the new game answers a late ask (`OnlineGameFlow.onRematch`, tests/rematch.test.js).

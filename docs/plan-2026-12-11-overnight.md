@@ -424,3 +424,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: big hits knock the runner off his feet and back 1-2 yds (sim/tackling.js, players.js); rotation test now counts both teams' backups.
 - Dec 26: phone throwing (owner: tapping was awful): hold, drag to aim with the arc and landing spot, let go; LOB / BULLET button; gold rings under receivers. Sim unchanged. Fake-phone run; not tried on a real phone.
 - Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).
+- Dec 26: phone, from the owner's screenshot: full screen edge to edge (viewport-fit was dropped by the phone script), brighter 3D, lighter play-call dimming, no controller letters on the play menu.

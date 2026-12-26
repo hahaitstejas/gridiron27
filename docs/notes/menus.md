@@ -99,7 +99,8 @@ After "How are you playing?" the home menu offers a tour once (`prefs.toured`), 
 per rail entry (`STOPS`), spotlight on `.mm2-body` (gold line, his pick), last stop on the How to Play screen. A new home-menu mode needs a stop. The music choice step goes before the tour.
 
 ### Phones and short screens (Dec 25)
-A touch phone lays out 1400 px wide (`index.html`, `window.g27Phone`): large text, renderer pixel ratio 1, graphics Low by default.
+A touch phone lays out 1400 px wide (`index.html`, `window.g27Phone`): large text, renderer pixel ratio 1, graphics Low by default, exposure up 35%
+(renderer.js EXPOSURE_K). The viewport keeps `viewport-fit=cover`; `#hud`, `#touch` and menus are inset by `env(safe-area-inset-*)`.
 Touch screens (`input/touch.js`, `TOUCH` = coarse pointer): on-screen stick, SPRINT and pause only (the owner, Dec 26) while a game
 is up and no pad is connected; while the QB can throw, a finger on the field aims (arc, landing spot, rings under receivers), lifting it throws, LOB / BULLET button picks the ball; otherwise a tap is A (on defense it
 carries the spot: tap a man to switch, the runner to tackle) and a swipe is the right stick; a `b.btn` letter in a hint or panel row

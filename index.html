@@ -9,7 +9,7 @@
         // Wider when the browser bars leave a short screen, so menus still get their 650 px of height.
         const fit = () => {
           const w = innerWidth > innerHeight ? Math.max(1400, Math.ceil(650 * innerWidth / innerHeight)) : 1400;
-          const m = document.querySelector('meta[name=viewport]'), c = `width=${w}`;
+          const m = document.querySelector('meta[name=viewport]'), c = `width=${w}, viewport-fit=cover`; // cover: without it an iPhone boxes the game in with black bars
           if (m.content !== c) m.content = c;
         };
         fit();

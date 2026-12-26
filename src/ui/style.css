@@ -2592,6 +2592,19 @@ body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .
 .t-X { right: 222px; bottom: 74px; } .t-Y { right: 318px; bottom: 168px; } .t-A { right: 198px; bottom: 198px; }
 .t-truck { right: 182px; bottom: 322px; } .t-B { right: 56px; bottom: 256px; }
 #touch:not(.carry) > :is(.t-A, .t-B, .t-X, .t-Y, .t-truck) { display: none; }
+/* Before the play: SNAP (or KICK) where SPRINT will be, AUDIBLE above it. */
+.t-snap { right: 45px; bottom: 75px; width: 160px; height: 160px; font-size: 40px !important; border-color: var(--gold) !important; }
+.t-aud { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
+#touch:not(.snap) > .t-snap, #touch:not(.aud) > .t-aud, #touch.pre > .t-RT, #touch.pre:not(.kick) > .t-stick { display: none; } /* wide receivers are tapped where the stick sits */
+body.lefty .t-snap { right: auto; left: 50px; }
+body.lefty .t-aud { right: auto; left: 232px; }
+.au-tip { max-width: 330px; font-size: 18px; color: #aab3c5; }
+.au-routes { display: grid; grid-template-columns: repeat(3, 128px); gap: 10px; }
+.au-route { display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); font: 800 24px var(--fd); pointer-events: auto; cursor: pointer; }
+.au-route svg { width: 68px; height: 68px; fill: none; stroke: var(--gold); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+body.touch #audible { bottom: 40px; }
+body.touch #audible .au-row { min-height: 62px; padding: 0 6px; font-size: 24px; }
+body.touch #audible .au-foot { min-height: 56px; font-size: 22px; display: flex; align-items: center; gap: 8px; }
 /* Defense: one big button above SPRINT. */
 .t-tackle, .t-rush { right: 60px; bottom: 266px; width: 150px; height: 150px; border-color: var(--gold) !important; }
 #touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush { display: none; }
@@ -2602,6 +2615,8 @@ body.lefty .t-tackle, body.lefty .t-rush { right: auto; left: 60px; }
 .t-hint b { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); white-space: nowrap; font: 700 34px var(--fd); text-shadow: 0 2px 8px #000; }
 .t-hint.at-stick i { left: 155px; bottom: 175px; margin: 0 -45px -45px; }
 .t-hint.at-field i { left: 50%; top: 42%; }
+.t-hint.at-snap i { right: 125px; bottom: 155px; margin: 0 -45px -45px 0; }
+body.lefty .t-hint.at-snap i { right: auto; left: 125px; margin: 0 0 -45px -45px; }
 .t-hint.at-swipe i { left: 70%; top: 42%; animation: t-swipe 0.9s ease-in-out infinite alternate; }
 @keyframes t-pulse { from { transform: scale(0.7); } to { transform: scale(1.1); } }
 @keyframes t-swipe { from { transform: translateX(-70px); } to { transform: translateX(70px); } }

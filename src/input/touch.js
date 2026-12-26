@@ -1,7 +1,7 @@
-// Touch controls for phones and tablets: a stick and SPRINT, and the field itself. While the QB can throw, a numbered button
+// Touch controls for phones and tablets: a stick, SPRINT, and SNAP (or KICK) where SPRINT sits until the play starts. While the QB can throw, a numbered button
 // per receiver: tap = lob, hold = bullet (Dec 26). Settings can swap them for drag
 // to aim: a finger on the field aims, lifting it throws, the LOB / BULLET button picks the ball. Otherwise a tap is A
-// (snap, kick meter; on defense main.js sends the spot too, sim/human.js) and a swipe is the right stick. While you run with
+// (before the snap a tap picks a receiver for a new route instead; after it on defense main.js sends the spot too, sim/human.js) and a swipe is the right stick. While you run with
 // the ball the move buttons come up beside SPRINT.
 // It reads like one more controller (input.js merges it in).
 import { BUTTONS } from './actions.js';
@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button, except TRUCK: a flick of the right stick.
-const NAMES = { RT: 'SPRINT', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
@@ -68,6 +68,16 @@ export class TouchPad {
     if (key === this.quickKey) return;
     this.quickKey = key;
     for (const el of this.root.querySelectorAll('.t-quick > div')) el.classList.toggle('none', !list.includes(el.dataset.b));
+  }
+
+  /** Before the play: `snap` = 'SNAP' | 'KICK' | null (the button that starts it), `aud` = the AUDIBLE button, `hold` = a field tap must not be A. */
+  prePlay(snap, aud, hold) {
+    this.noTap = !!(snap || hold);
+    this.root.classList.toggle('snap', !!snap);
+    this.root.classList.toggle('aud', !!aud);
+    this.root.classList.toggle('pre', this.noTap); // no SPRINT before the play, nor under the audible panel
+    this.root.classList.toggle('kick', snap === 'KICK');
+    if (snap) this.root.querySelector('.t-snap').textContent = snap;
   }
 
   /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */
@@ -152,6 +162,10 @@ export class TouchPad {
     // Defense: TACKLE breaks down from range and dives from close (a controller's A and X); RUSH throws off the blocker.
     if (b === 'tackle') b = this.near ? 'X' : 'A';
     else if (b === 'rush') b = 'A';
+    // SNAP is a tap only: a thumb left on it would be a throw at the man on A.
+    else if (b === 'snap') { this.tapped.add('A'); this.snappedAt = performance.now(); return void e.preventDefault(); }
+    else if (b === 'aud') { this.tapped.add('X'); return void e.preventDefault(); }
+    if (b === 'RT' && performance.now() < (this.snappedAt ?? -1e9) + 500) return void e.preventDefault(); // SPRINT comes up under SNAP: a double tap isn't a sprint
     let p = null;
     // A second tap of the same number would be a controller's pump fake: a hurried double tap must still throw.
     if (b && b === this.lastRec && performance.now() < this.stillUntil && t.closest('#touch .t-rec')) return void e.preventDefault();
@@ -164,6 +178,7 @@ export class TouchPad {
       const r = this.stick.getBoundingClientRect();
       p = { kind: 'stick', x0: r.x + r.width / 2, y0: r.y + r.height / 2 };
     } else if (t.closest?.('#game') && !this.root.classList.contains('hidden') && !this.root.classList.contains('calls')) {
+      if (this.noTap) { this.tapAt = { x: e.clientX, y: e.clientY }; return void e.preventDefault(); }
       if (this.passing && !this.drag) return void e.preventDefault(); // the numbers throw: a stray tap on the field does nothing
       if (this.passing) { p = { kind: 'aim', x0: e.clientX, y0: e.clientY, t0: performance.now(), far: false }; this.onAim?.(e.clientX, e.clientY - LIFT); }
       else if (this.tapNow) { p = { kind: 'hold' }; this.tap(e.clientX, e.clientY); }

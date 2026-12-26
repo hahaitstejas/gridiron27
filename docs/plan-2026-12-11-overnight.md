@@ -476,3 +476,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: QB sneak is a dive into a pile: push timing sets the gain (about 1-3 yards timed, stuffed if missed), nobody runs out the back.
 - Dec 26, round two: testers' leftovers (kits, QB face, clip video, flags, Settings headings) and a short play menu in games (12 a row; Inside Runs 1,740 to 12).
 - Dec 26 10:15 CT: play menu could wait for ever in a game started after quitting another mid-huddle (reproduced on the old build). Fixed, plus a Try again box when a start fails.
+- Dec 26 10:40 CT: phones get a SNAP / KICK button, AUDIBLE, and tap-a-receiver hot routes; a field tap no longer snaps.

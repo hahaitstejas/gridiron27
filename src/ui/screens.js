@@ -1016,7 +1016,7 @@ export class Screens {
       ]],
     ];
     if (TOUCH) TABS.unshift(['Phone', [
-      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'SNAP or KICK'], ['New route', 'Before the snap, tap your receiver'], ['Change the play', 'AUDIBLE'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
       ['With the ball', 'Stiff arm, spin, hurdle, truck, dive or slide buttons'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
     ]]);
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;

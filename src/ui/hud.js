@@ -172,6 +172,10 @@ const FOUL_WHY = {
   running_into_kicker: 'A rusher bumped the kicker.', roughing_kicker: 'A rusher hit the kicker hard.', ibb: 'A blocker pushed a man in the back.', fc_interference: 'The returner was not given room to make the fair catch.',
 };
 
+// A phone's six routes, each drawn as seen by a man split to the right (up = upfield, left = inside).
+const PHONE_ROUTES = [['go', 'Go', 'M20 36V4M14 11l6-7 6 7'], ['slant', 'Slant', 'M28 36V26L9 11M10 20l-1-9 9 1'], ['quick_out', 'Out', 'M12 36V18H34M27 11l7 7-7 7'],
+  ['in', 'In', 'M28 36V14H6M13 7l-7 7 7 7'], ['curl', 'Curl', 'M22 36V8L13 19M13 11v8h8'], ['block', 'Block', 'M20 36V16M9 16h22']];
+
 export class Hud {
   constructor(root) {
     this.root = root;
@@ -896,7 +900,8 @@ export class Hud {
         if (a.mode === 'menu') {
           au.innerHTML = `<div class="au-title">${a.title || (session.humanSide === 'offense' ? 'Audible' : 'Defensive audible')}</div>` +
             a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span><small>${o.play.name}</small></div>`).join('') +
-            `<div class="au-foot"><b class="btn LB">LB</b> cancel${session.twoPlayer ? ' &nbsp; hold ▲ to see' : ''}</div>`;
+            `<div class="au-foot"><b class="btn LB">LB</b> cancel${session.twoPlayer ? ' &nbsp; hold ▲ to see' : ''}</div>` +
+            (TOUCH && session.humanSide === 'offense' ? '<div class="au-tip">New route for one man: close this and tap him.</div>' : '');
         } else if (a.mode === 'subs') {
           // Substitutions at the line: the eleven with their legs, then the bench at that spot.
           const bar = (e) => `<i class="su-leg"><i style="width:${Math.round(e * 100)}%;background:${e > 0.75 ? '#3fd07a' : e > 0.5 ? '#f2c94c' : '#f0645a'}"></i></i>`;
@@ -905,6 +910,9 @@ export class Hud {
             : a.bench.map((r, i) => `<div class="au-row su-row${i === a.idx ? ' on' : ''}"><b class="key">${r.ovr}</b><span>#${r.number} ${r.name}</span>${bar(r.energy)}</div>`);
           au.innerHTML = `<div class="au-title">${a.step === 'pick' ? 'Substitution' : `In for ${a.rows[a.pick].name}`}</div>` + rows.join('') +
             `<div class="au-foot"><b class="key">▲▼</b> pick &nbsp; <b class="btn A">A</b> ${a.step === 'pick' ? 'sub him out' : 'send him in'} &nbsp; <b class="btn B">B</b> back</div>`;
+        } else if (TOUCH && a.mode === 'hot' && a.slot) {
+          au.innerHTML = `<div class="au-title">${a.name}</div><div class="au-routes">${PHONE_ROUTES.map(([r, label, d]) => `<div class="au-route" data-route="${r}"><svg viewBox="0 0 40 40"><path d="${d}"/></svg>${label}</div>`).join('')}</div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+          for (const el of au.querySelectorAll('.au-route')) el.addEventListener('click', (e) => { e.stopPropagation(); session.hotPick = el.dataset.route; });
         } else if (a.mode === 'dhot') {
           au.innerHTML = `<div class="au-title">Hot route: ${a.name} (${a.slot})</div>` +
             a.options.map((o) => `<div class="au-row"><b class="btn ${o.btn}">${o.btn}</b><span>${o.label}</span></div>`).join('') +

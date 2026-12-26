@@ -630,7 +630,7 @@ export class Presentation {
   }
 
   /** Player spotlight (the user's gameplay 8 reference): after a big play the camera holds close on the player for a beat. */
-  spotlight(idx, secs = 2.6, from = null, first = false) { this.spot = { idx, t: 0, dur: secs, from, first }; }
+  spotlight(idx, secs = 2.6, first = false) { this.spot = { idx, t: 0, dur: secs, first }; }
 
   /** A close-up is on (main.js keeps the play-call screen away meanwhile). */
   get closeUp() { return !this.cel && !!this.spot && this.spot.t < this.spot.dur && this.mode === 'huddle'; }
@@ -644,12 +644,15 @@ export class Presentation {
         // In front of him (the way he's facing / walking), so it's his face and number, not his back.
         sp.camAt ||= { x: d.x, z: d.z, facing: d.facing };
         sp.camAt.x += (d.x - sp.camAt.x) * 0.08; sp.camAt.z += (d.z - sp.camAt.z) * 0.08; // drift with him as he walks
-        // One fixed angle, from the left or the right by turns; a team one is seen from further off.
-        const side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
+        // One fixed angle: the side with fewer men in the way (a referee and the sacked passer used to stand in the shot).
+        const turn = sp.first ? 1.1 : 0.2;
+        const inWay = (k) => { const a = sp.camAt.facing + k * turn, ux = Math.cos(a), uz = Math.sin(a);
+          return [...this.disp, ...this.refs].filter((o) => { if (!o || o === d) return false; const x = o.x - d.x, z = o.z - d.z, along = x * ux + z * uz; return along > 0.4 && along < 6 && Math.abs(x * uz - z * ux) < 1.2; }).length; };
+        const side = (sp.side ||= inWay(1) <= inWay(-1) ? 1 : -1);
         const wide = clipOf(this.moment?.style).team ? 0.4 : 0;
         // The camera pushes in on him while he celebrates (the owner, Dec 26).
-        const k = Math.min(1, sp.t / 1.2), close = 0.45 + 0.5 * k * k * (3 - 2 * k) - wide;
-        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.2), t: sp.t, close };
+        const k = Math.min(1, sp.t / 1.2), close = 0.4 + 0.4 * k * k * (3 - 2 * k) - wide;
+        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * turn, t: sp.t, close };
       }
     }
     const c = this.cel;

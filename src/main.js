@@ -1446,7 +1446,7 @@ function onSessionEvent(e) {
       // ... and so does every first down, stop and big hit with a celebration coming (presentation.js `moment`), unless in a hurry.
       const pr = renderer.presentation, mo = pr.moment, who = idx ?? (pr.rushed(session) ? null : mo?.idx);
       const plain = idx == null; // no big play: only if there was no close-up in the last two plays
-      if (who != null && session.settings.style !== 'arcade' && sim.players[who]) pr.spotlight(who, mo?.dir && plain ? 1.6 : CLIPS[mo?.style]?.team ? 4 : 2.6, renderer.rig.camera.position.clone(), !!mo?.dir); // a first down is short: it is over before the play menu
+      if (who != null && session.settings.style !== 'arcade' && sim.players[who]) pr.spotlight(who, mo?.dir && plain ? 1.6 : CLIPS[mo?.style]?.team ? 4 : 2.6, !!mo?.dir); // a first down is short: it is over before the play menu
       // X4: a player's second big play of the game: his game line in the scorebug strip.
       if (p && gfxOk()) {
         if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };

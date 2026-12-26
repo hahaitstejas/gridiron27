@@ -1,5 +1,5 @@
 import { injuryLine } from '../franchise/health.js';
-import { UNIFORM_NAMES, UNIFORM_KINDS, uniformFor, uniformsClash, isDark as uniDark } from '../data/uniforms.js';
+import { UNIFORM_NAMES, UNIFORM_KINDS, uniformFor, uniformsClash, cpuUniform, isDark as uniDark } from '../data/uniforms.js';
 import { passerRating } from '../game/boxscore.js';
 import { playerOfGame } from '../game/potg.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
@@ -265,6 +265,8 @@ function uniformFigure(t, uni, p) {
   </svg>${last ? `<div class="uni-name">${last}</div>` : ''}`;
 }
 
+const CLOSE_JERSEYS = 'Jerseys look close. The teams may be hard to tell apart.';
+
 /** Team Select: both starting QBs side by side in the chosen uniforms, and whether the jerseys clash. */
 function uniformPreview(teams, p) {
   const sides = [['away', 1], ['home', 0]].map(([key, ti]) => {
@@ -277,7 +279,7 @@ function uniformPreview(teams, p) {
       el('small', { text: `${s.key.toUpperCase()} · ${UNIFORM_NAMES[p.uniforms[s.ti]]}` }),
       el('div', { html: uniformFigure(s.t, s.uni, s.qb) }),
       el('div.uni-who', { text: s.qb ? `QB #${s.qb.number} ${s.qb.first[0]}. ${s.qb.last}` : '' })))),
-    el(`div.uni-clash${clash ? '.bad' : ''}`, { text: clash ? 'Jerseys too close: the away team switches sets at kickoff' : 'No color clash' }));
+    el(`div.uni-clash${clash ? '.bad' : ''}`, { text: clash ? CLOSE_JERSEYS : 'No color clash' }));
 }
 
 function starPanel(t) {
@@ -555,24 +557,15 @@ export class Screens {
         { label: `Playbook: ${STYLE_NAMES[p.styles[ti]]}`, spin: (d) => { p.styles[ti] = STYLES[(STYLES.indexOf(p.styles[ti]) + d + STYLES.length) % STYLES.length]; } },
         { label: `Coin toss: ${COIN[p.coin]}`, spin: (d) => { const k = Object.keys(COIN); p.coin = k[(k.indexOf(p.coin) + d + k.length) % k.length]; } },
         { label: `Uniform: ${UNI[p.uniforms[ti]]}`, preview: true, spin: (d) => {
-          // Skip any set whose jersey clashes with the other team's current one.
-          const k = UNIFORM_KINDS, other = uniformFor(teams[p[ti === 0 ? 'away' : 'home']], p.uniforms[1 - ti]);
-          let i = k.indexOf(p.uniforms[ti]);
-          for (let n = 0; n < k.length; n++) { i = (i + d + k.length) % k.length; if (!uniformsClash(uniformFor(teams[p[key]], k[i]), other)) break; }
-          p.uniforms[ti] = k[i];
+          const k = UNIFORM_KINDS; // every set, clashing or not: the preview only says so
+          p.uniforms[ti] = k[(k.indexOf(p.uniforms[ti]) + d + k.length) % k.length];
+          (st.picked ||= [])[ti] = true;
         } },
       ];
     };
-    // Never start with clashing jerseys: if they do, the away team goes to the first set that doesn't.
-    const fixClash = () => {
-      const h = teams[p.home], a = teams[p.away];
-      if (!uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1]))) return;
-      const ok = UNIFORM_KINDS.find((k) => !uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, k)));
-      if (ok) p.uniforms[1] = ok;
-    };
     const finish = () => {
-      fixClash();
       const on = players().filter((i) => st.cols[i] !== 1);
+      p.uniforms = cpuUniform(teams[p.home], teams[p.away], p.uniforms, [0, 1].map((ti) => st.picked?.[ti] || on.some((i) => sideIdx(i) === ti)));
       // Both controllers on the same side = co-op (one team, two players); on opposite sides = head to head.
       p.side = !on.length ? 'cpu' : on.length === 2 ? (st.cols[on[0]] === st.cols[on[1]] ? 'coop' : '2p') : sideKey(st.cols[on[0]]);
       if (p.side === 'coop') p.coopSide = sideKey(st.cols[on[0]]);
@@ -681,6 +674,7 @@ export class Screens {
     const a = teams[p.away], h = teams[p.home];
     this.frame('mono-screen gs-screen', el('h1', { text: 'Game Settings' }),
       el('div.gs-match', {}, logoCanvas(a.logo, 44), el('span', { text: `${a.city} ${a.name}  @  ${h.city} ${h.name}` }), logoCanvas(h.logo, 44)),
+      p.uniforms && uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1])) ? el('div.uni-clash.bad', { text: CLOSE_JERSEYS }) : null,
       el('div.gs-box', {}, ...rows), start,
       el('div.setup-help', { html: '▲▼ Move &nbsp; ◀▶ Change &nbsp; <b class="btn A">A</b> Start (on Start Game) &nbsp; <b class="btn B">B</b> Back to team select' }));
     this.nav.set([...rows, start], { columns: 1, onBack, index: rows.length });

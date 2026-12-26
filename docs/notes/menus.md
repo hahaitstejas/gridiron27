@@ -68,7 +68,7 @@ navy gradients, filled panels with no outlines, the focused item white; team col
   `prefs.autoNumbers`). Practice squad (`practiceSquadScreen`) and cut-downs (`cutDownScreen` in franchiseMore.js) use them.
 - Quick Play Team Select, pause, post-game etc. keep their layouts with the new type / panels. Team Select (UPDATE 5.7): holding ▲▼
   keeps scrolling teams (`dirOf` repeat: 380 ms, then every 110 ms); the same team may take both sides: main.js `mirrorTeam` gives
-  the away side a copy with its own player ids (+1e6) and depth chart, and `fixClash` puts it in the other uniform.
+  the away side a copy with its own player ids (+1e6) and depth chart, in whatever set was picked.
 Tiles use `Nav.set(items, { spatial: true })`: the stick moves to the nearest item in that direction by on-screen
 rectangles (any layout). Original line-art icons (`ICONS` in screens.js). The design is our own; don't copy other games'
 menus or trade dress.
@@ -139,3 +139,4 @@ bring a league over with League → Saves & Files → export / import `.g27.json
 ## Controller or keyboard (Dec 25, owner's rule)
 Any pad button or a real stick push connects the pad and switches `prefs.controls` to 'pad' (`input.onPad`). Only the K key switches back (Dec 25, owner's ask); otherwise it's the pause menu's "Switch to Keyboard" row or Settings -> How you play. A pad that disconnects mid-game pauses.
 Leaving Settings with B saves too (Dec 25: B used to drop the change and the owner read it as broken).
+- Dec 26, uniforms (owner: let people wear what they pick): Team Select no longer skips or swaps clashing sets; the preview and Game Settings warn. `cpuUniform` (data/uniforms.js) changes only a set no person picked.

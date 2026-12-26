@@ -49,3 +49,12 @@ export function colorGap(a, b) {
 }
 /** Two uniforms clash when the jerseys are too close to tell the teams apart on the field. */
 export function uniformsClash(a, b) { return colorGap(a.jersey, b.jersey) < 0.45; }
+
+/** Close jerseys and one set is the computer's own (`theirs` [home, away] = a person's): it wears another. A person's set stays. */
+export function cpuUniform(home, away, picks, theirs) {
+  const ti = !theirs[1] ? 1 : !theirs[0] ? 0 : -1, out = [...picks], teams = [home, away];
+  if (ti < 0) return out;
+  const other = uniformFor(teams[1 - ti], out[1 - ti]), close = (k) => uniformsClash(uniformFor(teams[ti], k), other);
+  if (close(out[ti])) out[ti] = UNIFORM_KINDS.find((k) => !close(k)) || out[ti];
+  return out;
+}

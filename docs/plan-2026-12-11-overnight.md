@@ -439,3 +439,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: daily challenge (Quick Play → Daily or ?daily): everyone gets the same late situation by date; best score, tries and a share line.
 - Dec 26: play by link (Online → Play by Link, ?join=code); needs supabase/linkgames.sql run once.
 - Dec 26: Make Clip on replays (upright video with the name, share or save; no sound).
+- Dec 26: the next play waits until both sides are in the huddle (was under 1 of 11 in CPU games).
+- Dec 26: any uniform can be picked; close jerseys only get a warning, the computer changes only its own.

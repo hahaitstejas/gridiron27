@@ -18,7 +18,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim', coach: false, coachCam: 'sideline',
   textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, pressure: true, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, colorBlind: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
@@ -69,6 +69,8 @@ export const OPTION_HELP = {
   'text size': 'Large makes the small words in menus and on the scorebug about a fifth bigger.',
   'high contrast': 'On: black menu backgrounds, solid white text and a yellow ring around what is picked.',
   'camera shake': 'How much the camera jolts on big hits.',
+  'coach mode': 'You pick every play, call timeouts and take or decline flags. Your team plays the snaps and kicks on its own.',
+  'coach camera': 'The view in coach mode: from the sideline, or your usual camera.',
   'pressure moments': 'Loud road games and must-make kicks: the kick needle runs a little faster and the screen trembles slightly.',
   'name tags': 'Names under the player you control and the ball carrier.',
   'post-play stat card': 'A small card after each play with the key players and their game line.',
@@ -666,6 +668,7 @@ export class Screens {
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s` : 'Off')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
+      option('Coach mode', [false, true], 'coach', (v) => (v ? 'On: you call the plays, your team runs them' : 'Off')),
       option('Stadium', ['home', 'neutral'], 'stadium', (v) => (v === 'home' ? `${teams[p.home].city} (home crowd)` : 'Neutral site')),
       option('Weather', ['random', 'clear', 'rain', 'snow', 'windy'], 'weather', cap),
       option('Game day', GAME_DAY_KEYS, 'gameDay', (k) => (GAME_DAYS[k] || GAME_DAYS.auto).label),
@@ -1158,6 +1161,7 @@ export class Screens {
       option('Text size', ['normal', 'large'], 'textSize', (v) => (v === 'large' ? 'Large' : 'Normal')),
       option('High contrast', [false, true], 'contrast', (v) => (v ? 'On' : 'Off')),
       option('Camera shake', [1, 0.4, 0], 'shake', (v) => (v === 1 ? 'Full' : v ? 'A little' : 'Off')),
+      option('Coach camera', ['sideline', 'normal'], 'coachCam', (v) => (v === 'normal' ? 'Normal' : 'Sideline')),
       option('Pressure moments', [true, false], 'pressure', (v) => (v ? 'On' : 'Off')),
       option('Name tags', [true, false], 'nameTags', (v) => (v ? 'On' : 'Off')),
       option('Post-play stat card', [true, false], 'statCard', (v) => (v ? 'On' : 'Off')),

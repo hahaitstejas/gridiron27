@@ -434,6 +434,12 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   snap waits for that unless his first route leg carries on the way he is going (`motionEarly`).
 - Suggested plays: 15 (`SUGGESTIONS`, five pages), safe / yards / change-up in turn.
 
+## Coach mode (Dec 26)
+`settings.coach` (Play Now → Game Settings, or "How you play" when starting a franchise, kept in `f.settings.coach`):
+`session.coach` keeps the human on play calls, timeouts, flags and challenges, but the PlaySim gets no humans, so the CPU
+snaps, plays and kicks. `session.on(team)` = does the human play it on the field. Camera: the sideline cable cam, or the
+usual one with Settings → Coach camera. Not online, co-op, 2 players, career, practice or tournaments.
+
 ## CPU clock and late-game calls (Dec 25, owner's list)
 Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the last play (`drainForFG`, any down within a play clock). Before the half timeouts wait for `clock <= 30 + 15*TO`; the half-ending kneel weighs time, timeouts and field position; tied 4th-and-3+ in its own half inside 1:00 punts; onside only when a deep kick can't get the ball back; plays that aren't gaining come up less (session.callStats). No chain measurement in the last 2 minutes or OT. tests/cpuClock.test.js.
 

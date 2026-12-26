@@ -450,7 +450,7 @@ function startGame(p, opts = {}) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, pressure: !!opts.online || prefs.pressure !== false, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, pressure: !!opts.online || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1664,6 +1664,7 @@ function lessonHint() {
   if (app !== 'game' || !sim || !m || !LESSONS[session.drill?.id]) return [null];
   if (session.state === 'presnap') {
     if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
+    if (session.coach) return [null];
     return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', 'Tap the field to snap'];
   }
   if (sim.state !== 'live') return [null];
@@ -2024,12 +2025,12 @@ function frameBody(now) {
     const playerCam = pc && pc.slot !== 'QB' && (sim.state === 'live' || lockedD) && prefs.careerCam !== 'broadcast';
     if (playerCam) focus = { x: pc.x, z: pc.z };
     else if (me && me.slot !== 'QB' && sim.ball.carrier !== me.id && sim.state === 'live') focus = { x: (focus.x + me.x) / 2, z: (focus.z + me.z) / 2 };
-    renderer.rig.mode = artView ? 'art' : playerCam ? 'follow' : camMode();
+    renderer.rig.mode = artView ? 'art' : playerCam ? 'follow' : session.coach && prefs.coachCam !== 'normal' ? 'cable' : camMode();
     // A human returner sees the field from behind himself, facing the coverage coming at him.
     // From the line on (not once the return starts), and the stick follows the camera (sim.camDir) so up = upfield.
     // Two players (Dec 2026, the owner's call): both share one camera, so once a kickoff / punt is away it turns around for the
     // returner (camera and stick both), so he sees what's in front of him.
-    const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.online
+    const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.coach && !session.online
       && (session.humanSide === 'defense' || (session.twoPlayer && sim.kick?.launched));
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
     // Your kick, the computer returns it: the shot stays behind your coverage, so stick forward is still toward him.

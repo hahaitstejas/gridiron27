@@ -530,7 +530,7 @@ export class Hud {
     const team = session.humanTeam;
     // Skill players and the QB (linemen bunch up and their names would pile on each other).
     // On defense the zone names fill the field, so only your own man is named (his tag, below him).
-    const mine = names && session.humanSide === 'offense' ? sim.players.filter((p) => p.team === team && p.id !== sim.controlledId && !['T', 'G', 'C'].includes(p.pos)) : [];
+    const mine = names && !session.coach && session.humanSide === 'offense' ? sim.players.filter((p) => p.team === team && p.id !== sim.controlledId && !['T', 'G', 'C'].includes(p.pos)) : [];
     while (A.names.length < mine.length) { const d = document.createElement('div'); d.className = 'art-name'; A.box.append(d); A.names.push(d); }
     const bugTop = this._bugTop || innerHeight;
     A.names.forEach((d, i) => {
@@ -847,7 +847,8 @@ export class Hud {
     const hint = this.$('hint');
     let h = '';
     const career = session.lock !== null && session.lock !== undefined && sim && sim.lockId >= 0 && !session.watching;
-    if (pre && career && !session.calls(session.humanSide === 'offense' ? session.offTeam : session.defTeam)) {
+    if (session.coach) h = pre ? 'Coach: your team runs the play &nbsp; <b class="btn view">View</b> Timeout' : '';
+    else if (pre && career && !session.calls(session.humanSide === 'offense' ? session.offTeam : session.defTeam)) {
       const me = sim.players[sim.lockId];
       h = `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.slot}) &nbsp; the CPU calls and snaps &nbsp; <b class="btn view">View</b> Timeout`;
     } else if (pre && session.humanSide === 'offense') {
@@ -1087,8 +1088,8 @@ export class Hud {
     // Tush push timing bar.
     const pm = this.$('pushmeter');
     // At the line before the snap (the reference video): over the middle of the line, the needle sweeping; the old in-play window too.
-    const pushPre = sim?.offPlay?.push && sim.state === 'presnap' && session.state === 'presnap' && !playcallOpen && session.isHuman?.(sim.offIdx) && session.calls?.(sim.offIdx) !== false;
-    const pushOn = pushPre || (sim?.offPlay?.push && sim.state === 'live' && sim.push && sim.push.quality === null && session.isHuman?.(sim.offIdx));
+    const pushPre = sim?.offPlay?.push && sim.state === 'presnap' && session.state === 'presnap' && !playcallOpen && session.isHuman?.(sim.offIdx) && session.on?.(sim.offIdx) !== false;
+    const pushOn = pushPre || (sim?.offPlay?.push && sim.state === 'live' && sim.push && sim.push.quality === null && session.isHuman?.(sim.offIdx) && !session.coach);
     pm.classList.toggle('hidden', !pushOn);
     if (pushOn) {
       pm.querySelector('.pm-needle').style.left = `${sim.pushNeedle() * 100}%`;

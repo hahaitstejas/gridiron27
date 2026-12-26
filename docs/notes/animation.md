@@ -1,5 +1,10 @@
 # Notes: Poses, celebrations, ragdoll falls, gait, ball in the hands
 
+## Blocking, standing, cuts (Dec 26)
+- Engaged men: hips lower (`crouch -0.34`), one foot staggered back and no high swing (`gait.js`, anim `block`).
+- Between plays each man picks a stance from `REST` (players.js `restPose`) and changes it about every 7 s. Film: force `anim = 'idle'` in a lined-up game.
+- Hard cut: outside foot plants wide and the hips drop; hard stop: `g.brake` drops the hips.
+
 ## Catching (Dec 26)
 `reachForBall`: elbows stay soft (reach 72% of the arm) until the ball is within ~1 yd, and the receiver sinks: hips and knees are bent *together* there
 because it runs after the gait's leg IK (changing `crouch` alone after it sinks the feet). `catchTuck` lets go of the meeting pose by 0.2 s.

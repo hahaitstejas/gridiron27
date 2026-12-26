@@ -101,11 +101,12 @@ export class Gait {
       const kr = 1 - Math.exp(-dt * 5);
       g.roll += (Math.max(-0.3, Math.min(0.3, -yawRate * sp * 0.017)) - g.roll) * kr;
       g.lead = (g.lead || 0) + (Math.max(-0.6, Math.min(0.6, yawRate * 0.1)) - (g.lead || 0)) * k; // AA5: eyes lead a cut (the head turns into it a beat before the shoulders)
+      g.brake = (g.brake || 0) + (Math.min(1, Math.max(0, -acc - 4) / 8) - (g.brake || 0)) * k; // a hard stop: sit down on it
       g.sp = sp; g.f = f; g.vx = vx; g.vz = vz;
     }
     const want = !pose.noGait && GAIT_ANIMS.has(p.anim) && Math.abs(pose.rootPitch) < 0.3 && (p.anim === 'wrap' || p.state !== 'down' && p.state !== 'tackled') ? 1 : 0;
     g.w += (want - g.w) * Math.min(1, dt * (pose.noGait ? 25 : 8)); // a kick / hold cuts the running legs off at once
-    if (want) { pose.lean += g.lean; pose.rootRoll += g.roll * Math.min(1, sp / 4); pose.crouch -= Math.min(0.1, Math.abs(g.roll) * 0.16); }
+    if (want) { pose.lean += g.lean; pose.rootRoll += g.roll * Math.min(1, sp / 4); pose.crouch -= Math.min(0.14, Math.abs(g.roll) * 0.45 + (g.brake || 0) * 0.14); }
     this.head(g, pose, x, z, f, look, dt);
     if (g.w < 0.02) return;
 
@@ -168,12 +169,14 @@ export class Gait {
       const ph = (g.ph + (s ? 0.5 : 0)) % 1;
       // Where this foot would land if it touched down now: ahead of the hip by half the stance travel, splayed a bit.
       const reach = sp > STAND ? sp * duty * cycleT * 0.5 : 0;
-      const splay = hipX * sc * (1 + (pose.legs[s].out || 0) * 2.2);
-      const landX = x + (sp > 0.01 ? (vx / sp) * reach : 0) + sin * side * splay;
-      const landZ = z + (sp > 0.01 ? (vz / sp) * reach : 0) - cos * side * splay;
+      const plant = side * g.roll < 0 ? Math.min(1, Math.abs(g.roll) * 5) : 0; // cutting: the outside foot plants wide and takes it
+      const splay = hipX * sc * (1 + (pose.legs[s].out || 0) * 2.2 + plant * 1.4);
+      let landX = x + (sp > 0.01 ? (vx / sp) * reach : 0) + sin * side * splay;
+      let landZ = z + (sp > 0.01 ? (vz / sp) * reach : 0) - cos * side * splay;
       let fy = LEG.ankleY * sc, flat = 1;
       if (sp <= STAND) {
         // Standing: a foot that's far from its spot steps there (a quick shuffle), otherwise it stays put.
+        if (p.anim === 'block') { const stag = (s ? 0.14 : -0.24) * sc; landX += cos * stag; landZ += sin * stag; } // one foot back to drive off
         if (!ft.planted || ft.over || Math.hypot(ft.x - landX, ft.z - landZ) > 0.42 * sc) { // IG1: out of the leg's reach = step, not drag
           if (ft.planted) { ft.planted = false; ft.px = ft.x; ft.pz = ft.z; ft.t = 0; }
           ft.t = Math.min(1, (ft.t || 0) + dt / 0.22);
@@ -200,7 +203,7 @@ export class Gait {
         const j = Math.max(0, (k - 0.12 * run) / (1 - 0.12 * run)), e = j * j * (3 - 2 * j);
         ft.x = ft.px + (ft.tx - ft.px) * e; ft.z = ft.pz + (ft.tz - ft.pz) * e;
         // Running, the heel kicks up behind him early in the swing and the knee drives through; a walking pace keeps it low.
-        fy += Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (1 - 0.6 * low) * sc * (k < 0.5 ? 1 : 0.7);
+        fy += Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (1 - 0.6 * low) * (p.anim === 'block' ? 0.3 : 1) * sc * (k < 0.5 ? 1 : 0.7); // a blocker's feet chop on the turf, no marching knees
         if (turf) { // ...and swings higher over him
           let up = 0;
           for (const q of turf) { const d = Math.hypot(ft.x - q.x, ft.z - q.z) / 0.5; if (d < 1) up = Math.max(up, (q.y + 0.3) * (1 - d * d)); }

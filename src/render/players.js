@@ -2755,6 +2755,30 @@ function stance2(pose, p, sim, time) {
   return false;
 }
 
+/**
+ * How a man stands around between plays (the owner, Dec 26: "mannequins"). Each picks a stance, changes it every 7 s or so, and
+ * eases into the new one. Each row: [pitch, out, elbow] right arm, left arm, then lean and a tilt of the hips. null = arms hang.
+ */
+const REST = [
+  null,
+  [[-0.15, 0.62, 1.75], [-0.15, 0.62, 1.75], 0, 0], // hands on hips
+  [[0.35, -0.12, 1.15], [0.35, -0.12, 1.15], 0, 0], // hands together at the belt
+  [[0.5, -0.28, 2.0], [0.42, -0.3, 2.1], -0.02, 0.02], // arms folded
+  [[-0.15, 0.62, 1.75], [0.04, 0.22, 0.25], 0.03, 0.06], // one hand on a hip, weight on one leg
+  [[0.62, 0.12, 0.35], [0.62, 0.12, 0.35], 0.42, 0], // bent over, hands on thighs, getting his breath
+  [[0.55, -0.35, 2.3], [0.02, 0.2, 0.3], 0, -0.04], // a hand up at his face mask, thinking
+];
+function restPose(pose, id, time) {
+  const u = time / 7 + id * 0.618, n = Math.floor(u), k = smooth01(0, 0.1, u - n);
+  const pick = (i) => REST[Math.abs((i * 7 + id * 5 + ((i * id) % 3)) % REST.length)];
+  for (const [r, w] of [[pick(n - 1), 1], [pick(n), k]]) {
+    if (w <= 0) continue;
+    const base = r || [[0, 0.24, 0.3], [0, 0.24, 0.3], 0, 0];
+    for (let s = 0; s < 2; s++) { const a = pose.arms[s], [pi, ou, el] = base[s]; a.pitch += (pi - a.pitch) * w; a.out += (ou - a.out) * w; a.elbow += (el - a.elbow) * w; }
+    pose.lean += (0.1 + base[2] - pose.lean) * w; pose.rootRoll = (pose.rootRoll || 0) + (base[3] - (pose.rootRoll || 0)) * w;
+  }
+}
+
 /** Hands never freeze at the line (the user, Dec 3): small, out-of-step movements of each forearm while waiting for the snap. */
 // Feet on the turf (Dec 3, the user: "the cleats are in the ground"): forward kinematics of each leg in the side plane (the same
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
@@ -3074,6 +3098,7 @@ function computePose(p, time, sim) {
           a.pitch = Math.sin(ph * 0.7 + k * 1.3) * 0.08;
           a.out = 0.24 + br * 0.03;
         }
+        if (p.side) restPose(pose, p.id ?? 0, time);
       }
       break;
     }
@@ -3116,7 +3141,7 @@ function computePose(p, time, sim) {
       runLegs(Math.min(0.5, run * 0.6));
       pose.legs[0].hip *= 0.6; pose.legs[1].hip *= 0.6;
       const chop = Math.sin(time * 11 + p.id) * 0.06; // short choppy steps in place
-      pose.crouch = -0.24 - 0.06 * Math.max(0, win) + 0.08 * Math.max(0, -win);
+      pose.crouch = -0.34 - 0.06 * Math.max(0, win) + 0.12 * Math.max(0, -win); // hips under the other man's: low wins
       pose.lean = 0.48 + 0.2 * win; // more and the two helmets go into each other (they stand about 0.85 yd apart)
       pose.head = -0.35 - 0.15 * win; // eyes up through the man in front
       pose.legs[0].out = pose.legs[1].out = 0.27;
@@ -3918,7 +3943,8 @@ function computePose(p, time, sim) {
       const q = t * 1.2 + (p.id ?? 0) * 1.7;
       pose.lean = 0.08 + Math.sin(q * 0.6) * 0.03; pose.head = -0.02 + Math.sin(q * 0.9) * 0.03;
       pose.rootRoll = Math.sin(q * 0.4) * 0.03;
-      for (const [k, a] of pose.arms.entries()) { a.pitch = -0.15 + Math.sin(q + k) * 0.04; a.out = 0.62; a.elbow = 1.75 + Math.sin(q * 0.8 + k * 2) * 0.08; }
+      for (const [k, a] of pose.arms.entries()) { a.pitch = -0.02 + Math.sin(q + k) * 0.04; a.out = 0.24; a.elbow = 0.3 + Math.sin(q * 0.8 + k * 2) * 0.08; }
+      restPose(pose, p.id ?? 0, time);
       break;
     }
     case 'walk_hips':

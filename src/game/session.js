@@ -114,6 +114,12 @@ export class GameSession {
     this.goalsMet = new Set(); // `${team}:${rid}:${trait}`
     // Scenario (scenarios.js): the game starts in a late situation with a goal; the human is the home team.
     this.scenario = settings.scenario ? applyScenario(this.match, scenarioById(settings.scenario.id)) : null;
+    // Quick start: no toss, no kickoff. The human gets the ball, 1st and 10 at his own `openAt`.
+    if (settings.openAt && humanTeam !== null) {
+      Object.assign(this.match, { openingReceiver: humanTeam, secondHalfReceiver: 1 - humanTeam });
+      this.match.newPossession(humanTeam, settings.openAt, 0);
+      this.match.takeMessages();
+    }
     this.enterPlaycall();
   }
 

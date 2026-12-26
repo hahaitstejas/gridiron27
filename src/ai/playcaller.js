@@ -97,12 +97,15 @@ export function badCall(m, p) {
 const clamp01 = (x) => Math.max(0.02, Math.min(0.95, x));
 
 /** Is this team in a two-minute drill (trailing late, or driving before the half)? */
+/** When the two-minute drill starts: 2:00 in full quarters, later in short ones (never under 0:40), or it is the whole half. */
+export const hurryFrom = (m) => Math.min(120, Math.max(40, (m.settings?.quarterMinutes || 15) * 15));
+
 export function hurryUp(m, team) {
   if (bleedForFG(m, team)) return false;
   const lead = m.score[team] - m.score[1 - team];
   // Trailing in the 4th: hurry once the clock is short of what the scores still needed take (~2:20 a drive).
-  if (m.quarter >= 4 && lead < 0 && m.clock < Math.ceil(-lead / 8) * 140 + 20) return true;
-  if (!m.inTwoMinutes) return false;
+  if (m.quarter >= 4 && lead < 0 && m.clock < (Math.ceil(-lead / 8) * 140 + 20) * hurryFrom(m) / 120) return true;
+  if (!m.inTwoMinutes || m.clock > hurryFrom(m)) return false;
   return m.quarter === 2 ? !(lead > 0 && m.yardLine < 20) : lead <= 0;
 }
 
@@ -277,6 +280,22 @@ const SUGGESTIONS = 15; // five pages of three cards (the owner, Dec 24)
  * team today comes back, what lost yards does not. `offPlay` = the offense's call when the defense may see its personnel
  * (2 players); `keep` = a filter on the plays (skills drills).
  */
+/** The beginner's three calls in plain words: [play, name, what it means]. The middle one (Space) is the safe one. */
+export function easyPlays(m, team, rng) {
+  if (team !== m.possession) {
+    const d = (words, f) => [pickDefense(m, rng, listDefPlays().filter((p) => !p.custom && f(p, pressureOf(p).rushers))), ...words];
+    return [d(['Guard your man', 'Every defender follows one receiver'], (p, n) => p.coverage === 'man' && n < 5),
+      d(['Play it safe', 'Defenders guard areas and stop long throws'], (p, n) => p.coverage !== 'man' && n < 5),
+      d(['Rush the QB', 'Extra men chase the thrower. Risky'], (p, n) => n >= 5)];
+  }
+  // (a run on 4th and 8 is a bad call, but the beginner still gets his three choices)
+  const o = (words, want, f) => [pickPlay(m, rng, want, f) || listOffPlays().find((p) => !p.custom && f(p)), ...words];
+  const run = o(['Run it', 'Hand off and get what you can'], { run: true }, (p) => p.type === 'run' && !p.fake);
+  const short = o(['Short pass', 'Quick throw, the safest one'], { run: false, quick: true }, (p) => p.type === 'pass' && !playTags(p).deep && !p.screen);
+  const long = o(['Long pass', 'Big gain or nothing'], { run: false, deep: true }, (p) => p.type === 'pass' && playTags(p).deep);
+  return m.toGo <= 3 && m.phase === 'scrimmage' ? [short, run, long] : [run, short, long];
+}
+
 export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep = null } = {}) {
   const offense = team === m.possession, get = offense ? getOffPlay : getDefPlay;
   if (m.phase === 'kickoff') return [];
@@ -518,7 +537,7 @@ export function cpuTempo(m, team, rng) {
   if (drain === 'fg') return Math.min(39.5, Math.max(0, m.clock - 3)); // snap the walk-off kick with ~3 s left
   if (m.phase === 'scrimmage' && m.possession === team && bleedForFG(m, team)) return 37 + rng.next() * 2;
   if (hurryUp(m, team) && (m.quarter !== 2 || lead <= 0)) return 10 + rng.next() * 5; // hurry-up: 10-15 s whistle to snap
-  if (m.quarter === 2 && m.inTwoMinutes && !hurryUp(m, team)) return 37 + rng.next() * 2; // not driving before the half: no hurry
+  if (m.quarter === 2 && m.inTwoMinutes && m.clock <= hurryFrom(m) && !hurryUp(m, team)) return 37 + rng.next() * 2; // not driving before the half: no hurry
   if (m.quarter >= 4 && m.clock < 480 && lead < -8) return 14 + rng.next() * 6; // down two scores: quicker before the two-minute warning
   if (m.quarter >= 4 && lead > 0 && m.clock < 360) return 37 + rng.next() * 2; // milk the clock
   return 31 + rng.next() * 7; // pro offenses snap with a few seconds left on the 40-second clock

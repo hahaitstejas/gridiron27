@@ -2622,6 +2622,9 @@ body.lefty .t-hint.at-stick i { left: auto; right: 155px; margin: 0 -45px -45px 
 body.touch :is(.setup-help, .hub-foot, .mm2-bar) > .tbtn { min-height: 50px; }
 .tbtn.go { background: var(--gold); color: #111; }
 .ts-touch { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.ts-screen .setup-help:has(> .tbtn) { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; pointer-events: auto; opacity: 1; }
+.ts-keys { flex-basis: 100%; text-align: center; }
+body:not(.touch) .ts-screen .tbtn { min-height: 42px; font-size: 19px; }
 body.touch .ts-screen .setup-help { display: flex; gap: 16px; align-items: center; justify-content: center; pointer-events: auto; }
 body.touch .ts-pads, body.touch .ts-show > :not(.ts-logo) { display: none; } /* controller icons and star cards don't fit a phone */
 body.touch :is(.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help):has(> .tbtn) { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; pointer-events: auto; opacity: 1; }
@@ -2645,3 +2648,14 @@ body.touch .mm2-bar { height: calc(56px + env(safe-area-inset-bottom, 0px)); pad
 body.touch #back-btn { right: calc(14px + env(safe-area-inset-right, 0px)); }
 body.touch #playcall b.btn { display: none; } /* LB / RB / X / A / Y: by finger you tap the tab or the card itself */
 body.touch #playcall { background: linear-gradient(180deg, rgba(4,7,14,0) 0, rgba(4,7,14,0.4) 44px, rgba(4,7,14,0.55) 100%); } /* the field stays visible */
+
+/* Team Select in a laptop-height window: smaller teams, so the buttons and hints don't cover each other. */
+@media (max-height: 780px) {
+  body:not(.touch) .ts-screen .ts-row { zoom: 0.72; }
+  body:not(.touch) .ts-screen .ts-pads { margin-top: 10px; }
+}
+.ct-keys.ct-words .ct-head, .ct-keys.ct-words .ct-row { grid-template-columns: 230px 1fr; }
+.rules-pics { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; width: min(1100px, 94vw); }
+.rules-pics .cc-card { width: 320px; cursor: default; }
+.rules-pics svg { width: 100%; height: auto; border-radius: 6px; }
+.rules-pics p { margin: 8px 0 0; font: 500 19px var(--fb, var(--fd)); line-height: 1.35; }

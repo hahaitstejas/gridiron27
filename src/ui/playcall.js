@@ -3,7 +3,8 @@ import { starredIds, isStarred, toggleStar } from '../data/starred.js';
 import { offenseArt, defenseArt, specialArt, formationDots } from './playart.js';
 import { bookTabs, byKind, playerRows, keyPlayers, lineup, useOf, baseId } from './playgroups.js';
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPlay, mirrorOffPlay, playFormation } from '../data/playbook.js';
-import { suggestPlays } from '../ai/playcaller.js';
+import { suggestPlays, easyPlays, fgZone, fourthDecision } from '../ai/playcaller.js';
+import { fgMake, convRate, puntResult } from '../game/winprob.js';
 import { downText, yardLineText } from '../game/match.js';
 import { fgDistance } from '../sim/kicking.js';
 import { bothTriggers, personnelOf, DEF_CALL_T } from '../game/session.js';
@@ -12,6 +13,19 @@ import { RNG } from '../core/rng.js';
 
 const PICK = ['X', 'A', 'Y'];
 const special = (p) => /^st_/.test(p.id);
+
+/** 4th down: the coach's call ('go' | 'punt' | 'fg'). Space presses A = the middle card, so the sensible play sits there. */
+export const fourthChoice = (m, team) => (m.phase === 'scrimmage' && m.down === 4 ? fourthDecision(m, team).choice : null);
+
+/** Special-team ids for this spot: no field goal (real or faked) past the kicker's range, the coach's kick in the middle. */
+export function specialIds(m, team, choice) {
+  if (m.phase === 'try') return ['st_fg'];
+  const dist = fgDistance(m.yardLine), reach = dist <= fgZone(m.teams[team], m, team).max;
+  const ids = ['st_punt', ...(reach ? ['st_fg'] : []), 'st_fake_punt', 'st_fake_punt_pass', ...(reach && dist <= 55 ? ['st_fake_fg'] : []), 'st_kneel', 'st_spike'];
+  const best = choice === 'punt' || choice === 'fg' ? `st_${choice}` : null;
+  if (best && ids.includes(best)) { ids.splice(ids.indexOf(best), 1); ids.splice(1, 0, best); }
+  return ids;
+}
 
 // The play call: tabs along the top (LB / RB), a list on the left (up / down), three play cards (left / right pages, X / A / Y
 // picks). What each tab lists is playgroups.js. RT flips (offense) or shows the pressure (defense), View = timeout.
@@ -50,10 +64,14 @@ export class PlayCallScreen {
     this.t = 0;
     this.listEl = null;
     delete this.at.Suggested; // new suggestions every time: from the top
+    // Beginners (Settings → Easy play menu): three plain-word cards first; LB / RB still reach every play.
+    const easy = this.easy?.() && !opts.full && !session.playFilter && session.match.phase === 'scrimmage' && !(!(this.side === 'offense') && session.ndDef);
+    if (easy) this.tabs.unshift(this.easyTab());
     // On 4th down / kickoffs / tries, start on special teams.
     const m = session.match;
     const st = this.tabs.findIndex((t) => t.special);
-    if (st >= 0 && (m.phase !== 'scrimmage' || (m.down === 4 && this.side === 'offense'))) { this.t = st; delete this.at[this.tabs[st].name]; }
+    const goFor = this.side === 'offense' && fourthChoice(m, this.team) === 'go'; // going for it: open on the suggested plays
+    if (st >= 0 && !goFor && !easy && (m.phase !== 'scrimmage' || (m.down === 4 && this.side === 'offense'))) { this.t = st; delete this.at[this.tabs[st].name]; }
     this.page = 0;
     this.open = true;
     this.root.classList.remove('hidden');
@@ -91,12 +109,20 @@ export class PlayCallScreen {
     if (off) tabs.splice(4, 0, { name: 'Player', rows: () => playerRows(ok(all), (id) => this.lineupOf(id)) });
     if (all.some((p) => p.custom)) tabs.push(kinds('My Plays', 'All', () => ok(all.filter((p) => p.custom)), { empty: 'None of your plays fit this drill.' }));
     if (off && !keep) {
-      const fg = fgDistance(m.yardLine);
-      const ids = m.phase === 'try' ? ['st_fg']
-        : ['st_punt', 'st_fg', 'st_fake_punt', 'st_fake_punt_pass', ...(fg <= 55 ? ['st_fake_fg'] : []), 'st_kneel', 'st_spike'];
+      const ids = specialIds(m, this.team, fourthChoice(m, this.team));
       tabs.push(kinds(m.phase === 'try' ? 'Extra Point' : 'Special Teams', 'All', () => ids.map(getOffPlay), { special: true }));
     }
     return tabs;
+  }
+
+  easyTab() {
+    const s = this.session, m = s.match, picks = easyPlays(m, this.team, this.rng).filter((x) => x[0]);
+    const kick = this.side === 'offense' && fourthChoice(m, this.team);
+    // 4th down and the coach would kick: the kick takes the middle card, Space.
+    if (kick === 'punt') picks.splice(1, 1, [getOffPlay('st_punt'), 'Punt', 'Kick it away']);
+    if (kick === 'fg') picks.splice(1, 1, [getOffPlay('st_fg'), 'Field goal', 'Kick for 3 points']);
+    const plays = picks.map((x) => x[0]);
+    return { name: 'Easy', plain: new Map(picks.map(([p, ...words]) => [p.id, words])), rows: () => [{ name: 'All', title: 'Pick one', plays }] };
   }
 
   /** Who lines up where in a formation: { slot: roster player }, worked out once per call. */
@@ -248,22 +274,36 @@ export class PlayCallScreen {
   }
 
   playCard(p0, i, cw, ch) {
-    const p = this.played(p0), off = this.side === 'offense', st = special(p), btn = PICK[i];
+    const p = this.played(p0), off = this.side === 'offense', st = special(p), btn = this.shown.length === 1 ? 'A' : PICK[i];
     const art = st && !p.fake ? specialArt(p.name, cw, ch, true) : off ? offenseArt(p, cw, ch, true) : defenseArt(p, cw, ch, true, !!this.pressure);
     const kind = !off ? (p.coverage === 'man' ? 'MAN' : 'ZONE') : p.type === 'pass' ? 'PASS' : p.type === 'run' ? 'RUN' : 'KICK';
     const use = useOf([p0], this.stats);
-    const sub = st ? (p.type === 'fg' ? `${fgDistance(this.session.match.phase === 'try' ? 85 : this.session.match.yardLine)} yd attempt` : 'Special teams')
-      : (off ? getOffFormation(p.formation) : getDefFormation(p.formation)).name;
+    const words = this.tab.plain?.get(p0.id), m4 = this.session.match.down === 4; // on 4th the odds matter more than the words
+    const sub = (words && ((off && m4 && this.risk(p)?.split(' · ')[0]) || words[1])) || (off && this.risk(p)) || (st ? 'Special teams' : (off ? getOffFormation(p.formation) : getDefFormation(p.formation)).name);
     const on = isStarred(this.side, baseId(p0));
     const card = el('div.pc2-card', { style: { width: cw + 'px' } },
       el('div.pc2-art', {}, art, this.pressure && !off && !st ? el('div.pc2-pressure', { text: pressureOf(p).label }) : null,),
-      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: p.name }), 
+      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: words?.[0] || p.name }), 
         el('div.pc2-sub', {}, el(`b.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span', { text: sub }), use ? el('i', { text: `${use.n}× · ${use.avg.toFixed(1)} YDS` }) : null)),
         st ? null : el(`span.pc2-star${on ? '.on' : ''}`, { text: on ? '★' : '☆', title: 'Favorite', onclick: (e) => { e.stopPropagation(); this.star(p0); } })));
     card.activate = () => { const cb = this.onPick; this.hide(); cb(p); };
     card.onclick = card.activate;
     card.onmouseenter = () => { if (this.focus === i || !this.headEl) return; this.focus = i; const h = this.header(); this.headEl.replaceWith(h); this.headEl = h; };
     return card;
+  }
+
+  /** What a card costs you, in numbers: the kick's distance and chance, where a punt leaves them, 4th down's odds. */
+  risk(p) {
+    const m = this.session.match, yl = m.yardLine;
+    if (p.id === 'st_fg') {
+      const d = fgDistance(m.phase === 'try' ? 85 : yl);
+      return `${d} yd kick · ${Math.round(fgMake(d, fgZone(m.teams[this.team], m, this.team).comfort) * 100)}% good`;
+    }
+    if (m.phase !== 'scrimmage') return null;
+    if (p.id === 'st_punt') return `They start near their ${Math.round(puntResult(yl))}`;
+    if (m.down !== 4) return null;
+    const odds = `${Math.round(convRate(m.toGo, yl) * 100)}% to get the ${m.toGoShown}`;
+    return p.fake ? `Trick play, risky · ${odds}` : special(p) ? null : `${odds} · miss and they get the ball`;
   }
 
   /** Star or unstar a play (the Favorites tab). */
@@ -294,7 +334,7 @@ export class PlayCallScreen {
     if (dir !== this.held) { this.held = dir; this.repT = 0.38; this.reps = 0; if (dir) this.step(dir, lt); }
     else if (dir && (this.repT -= dt) <= 0) { this.repT = ++this.reps > 8 && !lt ? 0.06 : 0.14; this.step(dir, lt); }
     for (const [i, b] of PICK.entries()) {
-      if (!f.pressed[b] || !this.cards?.[i]) continue;
+      if (!(f.pressed[b] || (b === 'X' && this.cards?.length === 1 && f.pressed.A)) || !this.cards?.[i]) continue;
       if (lt) this.star(this.shown[i]); else this.cards[i].activate(); // LT + X / A / Y: star that play
       return;
     }

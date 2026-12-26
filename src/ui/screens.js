@@ -18,8 +18,8 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 3, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
-  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
+  textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, simplePlays: false, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };
 
@@ -339,6 +339,20 @@ export class Screens {
     this.nav.clear();
   }
 
+  /** The very first visit: one button into a game, the menus beside it. */
+  firstVisit({ onPlay, onMenu }) {
+    const card = (icon, name, line, act) => {
+      const c = el('div.cc-card', {}, el('div.cc-art', { html: icon }), el('div.cc-name', { text: name }), el('div.cc-row', {}, el('span', { text: line })));
+      c.activate = act;
+      return c;
+    };
+    const cards = [card(ICONS.ball, 'Play', 'A short game, right now. You have the ball.', onPlay),
+      card(ICONS.gear, 'Main menu', 'Pick teams, learn the game, run a franchise.', onMenu)];
+    this.frame('mono-screen cc-screen', brandMark(null), el('div.cc-cards', {}, cards));
+    this.nav.set(cards, { columns: 2 });
+    this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); };
+  }
+
   /** First time in: keyboard + mouse or controller (prefs.controls; Settings → How you play). `padA()` = a controller's A is down. */
   controlChoice({ onPick, padA, pad = false }) {
     const card = (v, icon, name, rows) => {
@@ -479,6 +493,7 @@ export class Screens {
       return it;
     };
     const away = box('away', 'AWAY'), home = box('home', 'HOME');
+    const keys = prefs.controls === 'mouse', clicky = TOUCH || keys; // finger or mouse: buttons on screen
     const pads = el('div.ts-pads');
     const menuHost = el('div.ts-menuhost');
     const note = el('div.ts-padnote');
@@ -501,7 +516,7 @@ export class Screens {
         const m = st.menu;
         const items = sideMenu(m.player);
         const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label, onclick: (e) => {
-          e.stopPropagation(); if (!TOUCH) return;
+          e.stopPropagation(); if (!clicky) return;
           m.idx = i; m.sub = null;
           if (x.label === 'READY') st.menu = null; else if (x.go) x.go(); else x.spin(1);
           draw();
@@ -510,7 +525,7 @@ export class Screens {
         else if (items[m.idx]?.preview) panel.append(el('div.ts-sub-panel', {}, uniformPreview(teams, p)));
         menuHost.append(panel);
       }
-      if (TOUCH) for (const [key, node] of [['away', away], ['home', home]]) {
+      if (clicky) for (const [key, node] of [['away', away], ['home', home]]) {
         const col = key === 'away' ? 0 : 2, mine = st.cols[0] === col;
         node.append(el('div.ts-touch', {}, tbtn('◀', () => step(key, -1)), tbtn('Random', () => random(key)), tbtn('▶', () => step(key, 1)),
           tbtn(mine ? '✓ You play' : 'Play as', () => { st.cols[0] = mine ? 1 : col; st.menu = null; }, mine ? '.go' : '')));
@@ -576,11 +591,13 @@ export class Screens {
     };
     this.frame('mono-screen ts-screen', el('h1', { text: 'Team Select' }),
       el('div.ts-row', {}, away, el('div.ts-at', { text: '@' }), home), pads, menuHost,
-      el('div.setup-help', { html: '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
-    if (TOUCH) { // every choice by finger: the buttons under each team change it and pick your side
-      this.root.querySelector('.setup-help').replaceChildren(
+      el('div.setup-help', { html: keys ? '◀▶ Pick your side &nbsp; ▲▼ Change team &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' : '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
+    if (clicky) { // every choice by finger or mouse: the buttons under each team change it and pick your side
+      const help = this.root.querySelector('.setup-help'), hint = keys ? el('div.ts-keys', { html: help.innerHTML }) : null;
+      help.replaceChildren(
         tbtn('Playbook & uniform', () => { if (st.cols[0] === 1) st.cols[0] = 2; st.menu = st.menu ? null : { player: 0, idx: 1, sub: null }; }),
         tbtn('NEXT ▶', finish, '.go'));
+      if (hint) help.append(hint);
     }
     this.nav.set([]);
     draw();
@@ -748,24 +765,47 @@ export class Screens {
   }
 
   /** How to Play (UPDATE 6.1): the four lessons as tiles, ✓ on the ones you've passed. */
-  lessons(done, { onStart, onBack }, focus = null) {
+  /** Lesson 0: what you are trying to do, in three pictures. */
+  rules({ onDone, onBack }) {
+    const pic = (body) => `<svg viewBox="0 0 200 110" font-family="Oswald, sans-serif" font-weight="700" text-anchor="middle"><rect width="200" height="110" fill="#2f6b2a"/>${body}</svg>`;
+    const yards = [20, 60, 100, 140, 180].map((x) => `<path d="M${x} 0V110" stroke="#fff" stroke-opacity=".25"/>`).join('');
+    const cards = [
+      ['Four tries', pic(`${yards}<path d="M50 0V110" stroke="#2a7bff" stroke-width="5"/><path d="M150 0V110" stroke="#ffd400" stroke-width="5"/>${[1, 2, 3, 4].map((n) => `<circle cx="${30 + n * 28}" cy="${n % 2 ? 40 : 72}" r="11" fill="#fff"/><text x="${30 + n * 28}" y="${n % 2 ? 45 : 77}" font-size="13">${n}</text>`).join('')}`),
+        'You get 4 tries, called downs, to move the ball 10 yards. Make it and you get 4 new ones.'],
+      ['The two lines', pic(`${yards}<path d="M60 0V110" stroke="#2a7bff" stroke-width="6"/><path d="M140 0V110" stroke="#ffd400" stroke-width="6"/><text x="60" y="60" font-size="15" fill="#fff">START</text><text x="140" y="60" font-size="15" fill="#fff">GET HERE</text><path d="M80 80h38l-8-6m8 6l-8 6" stroke="#fff" stroke-width="3" fill="none"/>`),
+        'Blue is where the play starts. Cross the yellow one for 4 new downs.'],
+      ['Scoring', pic(`<rect x="0" width="60" height="110" fill="#1c3f7a"/><text x="30" y="52" font-size="28" fill="#fff">6</text><text x="30" y="72" font-size="11" fill="#fff">TOUCHDOWN</text><path d="M150 100V65M125 65h50M125 65V15M175 65V15" stroke="#ffd400" stroke-width="5" fill="none"/><text x="150" y="44" font-size="28" fill="#fff">3</text>`),
+        'Carry or catch it into the end zone: 6, plus a try for 1 or 2. Kick it through the posts: 3.'],
+    ].map(([name, svg, line]) => el('div.cc-card', {}, el('div', { html: svg }), el('div.cc-name', { text: name }), el('p', { text: line })));
+    const go = el('div.menu-item', {}, el('div.mi-label', { text: 'Got it' }));
+    go.activate = onDone;
+    this.frame('mono-screen cc-screen', el('h1', { text: 'The rules in a minute' }), el('div.rules-pics', {}, cards), go);
+    this.nav.set([go], { onBack });
+  }
+
+  lessons(done, { onStart, onBack, onRules }, focus = null) {
     const icons = { t_run: 'cone', t_pass: 'ball', t_tackle: 'shield', t_kick: 'trophy' };
     const help = el('div.dr-help', {});
-    const tiles = LESSON_IDS.map((id, i) => {
+    const tiles = LESSON_IDS.map((id) => {
       const L = LESSONS[id];
-      const t = el(`div.hub-tile${i === 0 ? '.feature' : ''}`, {}, el('div.ht-icon', { html: ICONS[icons[id]] || '' }),
-        el('div.ht-text', {}, el('div.ht-label', { text: `${L.lesson}. ${L.name}` }), el('div.ht-sub', { text: done[id] ? 'Passed ✓' : `Up to ${L.reps} tries` }), i === 0 ? el('div.ht-sub.dr-desc', { text: L.desc }) : null),
+      const t = el('div.hub-tile', {}, el('div.ht-icon', { html: ICONS[icons[id]] || '' }),
+        el('div.ht-text', {}, el('div.ht-label', { text: `${L.lesson}. ${L.name}` }), el('div.ht-sub', { text: done[id] ? 'Passed ✓' : `Up to ${L.reps} tries` })),
         done[id] ? el('div.dr-medal.m2', { text: '✓' }) : null);
       t.activate = () => onStart(id);
       t.onfocusitem = () => { help.innerHTML = `<b>${L.name}</b> — ${L.desc} <small>${(TOUCH ? L.touchTips : mouseMode() && L.mouseTips || L.tips).map(padText).join(' · ')}</small>`; };
       return t;
     });
     const all = LESSON_IDS.every((id) => done[id]);
-    this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'Four short lessons, about a minute each' })),
+    const rules = el('div.hub-tile.feature', {}, el('div.ht-icon', { html: ICONS.list || '' }), el('div.ht-text', {}, el('div.ht-label', { text: '0. The Rules' }), el('div.ht-sub', { text: 'What you are trying to do' })));
+    rules.activate = onRules;
+    rules.onfocusitem = () => { help.innerHTML = '<b>The Rules</b> — Four downs, the two lines and how to score, in three pictures.'; };
+    tiles.unshift(rules);
+    this.frame('drills-screen hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'HOW TO PLAY' }), el('div.ps-brand', { text: all ? 'All lessons passed: try the Skills Drills next' : 'The rules, then four short lessons of about a minute each' })),
       el('div.hub-grid.drill-grid', {}, tiles), help,
       el('div.hub-foot', { html: TOUCH ? 'Tap a lesson to start &nbsp;&nbsp; <b class="btn B">B</b> Back' : '<b class="btn A">A</b> Start lesson &nbsp;&nbsp; <b class="btn B">B</b> Back &nbsp;&nbsp; In a game: H shows every control' }));
-    const first = focus ? LESSON_IDS.indexOf(focus) : Math.max(0, LESSON_IDS.findIndex((id) => !done[id]));
-    this.nav.set(tiles, { spatial: true, index: first < 0 ? 0 : first, onBack });
+    const next = LESSON_IDS.findIndex((id) => !done[id]);
+    const first = focus ? LESSON_IDS.indexOf(focus) + 1 : LESSON_IDS.some((id) => done[id]) ? next + 1 : 0;
+    this.nav.set(tiles, { spatial: true, index: Math.max(0, first), onBack });
   }
 
   /** A lesson's result: passed → Next Lesson; not yet → Try Again. */
@@ -960,6 +1000,12 @@ export class Screens {
         ['Celebration after your touchdown', 'Right stick'], ['Menus: move · select · back', 'Left stick / A / B'],
         ['Controls panel in a game', ''], ['FPS overlay', ''],
       ]],
+      ['Football words', [
+        ['Downs', 'You get 4 tries to go 10 yards. Make it and you get 4 more'], ['1st & 10', 'First try, 10 yards to go'],
+        ['Blue line / yellow line', 'Where the play starts / where you have to get to'], ['Snap', 'The play starts'], ['Touchdown', '6 points, then a try for 1 or 2 more'],
+        ['Field goal', 'A kick through the posts, 3 points'], ['Punt', 'On 4th down, kick the ball far to the other team'], ['Interception', 'The defense catches your pass and takes the ball'],
+        ['Blitz', 'Extra defenders rush the quarterback'], ['Man / zone', 'Defenders follow one receiver / guard one area'],
+      ]],
     ];
     if (TOUCH) TABS.unshift(['Phone', [
       ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'Tap the field'], ['Throw', 'Hold, drag to aim, let go'], ['Hard throw', 'BULLET button first'],
@@ -968,14 +1014,15 @@ export class Screens {
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
     const [name, rows] = TABS[ti];
     const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };
+    const words = name === 'Football words', oneColumn = km || name === 'Phone' || words;
     const items = rows.map(([what, inp]) => {
-      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), km || name === 'Phone' ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || (name === 'Phone' ? inp : key(inp)) || '—' }));
+      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), oneColumn ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || (name === 'Phone' || words ? inp : key(inp)) || '—' }));
       r.activate = () => {};
       return r;
     });
-    this.frame(`mono-screen ct-screen${km || name === 'Phone' ? ' ct-keys' : ''}`, el('h1', { text: 'Controls' }),
+    this.frame(`mono-screen ct-screen${oneColumn ? ' ct-keys' : ''}${words ? ' ct-words' : ''}`, el('h1', { text: 'Controls' }),
       el('div.ct-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...TABS.map(([n], i) => el(`span${i === ti ? '.on' : ''}`, { text: n })), el('b.btn.RB', { text: 'RB' })),
-      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), km || name === 'Phone' ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: name === 'Phone' ? 'TOUCH' : km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
+      el('div.ct-head', {}, el('span', { text: name.toUpperCase() }), oneColumn ? null : el('span', { text: 'CONTROLLER' }), el('span', { text: words ? 'MEANS' : name === 'Phone' ? 'TOUCH' : km ? 'KEYBOARD + MOUSE' : 'KEYBOARD' })),
       el('div.ct-list', {}, ...items),
       el('div.setup-help.pz-help', { html: '▲▼ Move &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Situation &nbsp; <b class="btn B">B</b> Back &nbsp; Settings → Button Mapping changes buttons and keys' }));
     this.nav.set(items, { columns: 1, onBack, onTab: (d) => this.controls({ onBack }, ti + d) });
@@ -1115,6 +1162,7 @@ export class Screens {
       option('Auto replay big plays', [true, false], 'autoReplay', (v) => (v ? 'On' : 'Off')),
       option('Catch timing', [false, true], 'catchTiming', (v) => (v ? 'On' : 'Off')),
       option('Move prompts', [true, false], 'movePrompts', (v) => (v ? 'On' : 'Off')),
+      option('Easy play menu', [true, false], 'simplePlays', (v) => (v ? 'On: three plain choices first' : 'Off')),
       option('Pregame intro', [true, false], 'intro', (v) => (v ? 'On' : 'Off')),
       option('Master volume', VOL_STEPS, 'volume', volLabel),
       option('Crowd volume', VOL_STEPS, 'crowdVolume', volLabel),

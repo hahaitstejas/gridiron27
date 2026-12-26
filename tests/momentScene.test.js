@@ -1,23 +1,35 @@
 import { describe, it, expect } from 'vitest';
 import { momentScene } from '../src/render/presentation.js';
+import { SCENES, SEASON_MAX, sceneLedger, byMood } from '../src/render/sceneLibrary.js';
 
-const sim = (o = {}) => ({ offIdx: 0, down: 1, isKick: false, result: {}, fouls: [], players: [{ rid: 'qb' }], ball: { thrower: 0 }, ...o });
+const sim = (o) => ({ offIdx: 0, down: 2, isKick: false, result: {}, players: [{ rid: 'qb' }], ball: { thrower: 0 }, ...o });
 
-describe('the scene fits the moment', () => {
-  it('the man who gave it away gets the tablet', () => {
-    expect(momentScene(sim({ result: { interception: true } }), 1)).toEqual({ kind: 'tablet', team: 0, blame: 'qb' });
-    expect(momentScene(sim(), 1, { team: 0, rid: 'rb' })).toEqual({ kind: 'tablet', team: 0, blame: 'rb' });
-    expect(momentScene(sim(), 0, { team: 0, rid: 'rb' })).toBe(null); // his own side fell on it
-  });
-  it('the head coach after a stop on fourth down or a miss; the punt team after a short drive', () => {
-    expect(momentScene(sim({ down: 4 }), 1)).toEqual({ kind: 'hc', team: 0 });
-    expect(momentScene(sim({ isKick: true, kick: { type: 'fg' } }), 1)).toEqual({ kind: 'hc', team: 0 });
-    expect(momentScene(sim({ isKick: true, kick: { type: 'punt' } }), 1, null, { plays: 4 })).toEqual({ kind: 'talk', team: 0 });
-    expect(momentScene(sim({ isKick: true, kick: { type: 'punt' } }), 1, null, { plays: 11 })).toBe(null);
-  });
-  it('shows nothing when nothing fits', () => {
+describe('what a play calls for on the sideline', () => {
+  it('knows the mistake, the big moment and a plain change of possession', () => {
+    expect(momentScene(sim({ result: { interception: true } }), 1)).toEqual({ mood: 'bad', team: 0, blame: 'qb' });
+    expect(momentScene(sim(), 1, { team: 0, rid: 'rb' })).toEqual({ mood: 'bad', team: 0, blame: 'rb' });
+    expect(momentScene(sim({ down: 4 }), 1)).toEqual({ mood: 'bad', team: 0, coach: true });
+    expect(momentScene(sim({ isKick: true, kick: { type: 'punt' } }), 1)).toEqual({ mood: 'calm', team: 0 });
+    expect(momentScene(sim({ result: { sack: true } }), 0)).toEqual({ mood: 'good', team: 1 });
     expect(momentScene(sim(), 0)).toBe(null);
-    expect(momentScene(sim({ isKick: true, kick: { type: 'kickoff' } }), 1)).toBe(null);
-    expect(momentScene(sim({ result: { touchdown: 0, interception: true } }), 1)).toBe(null);
+    expect(momentScene(sim({ result: { touchdown: 0 } }), 1)).toBe(null);
+  });
+});
+
+describe('no cutscene twice', () => {
+  it('has something for every mood and never repeats in a game', () => {
+    for (const mood of ['calm', 'bad', 'good', 'score']) {
+      const l = sceneLedger(), ids = byMood(mood), got = ids.map(() => l.take(ids));
+      expect(ids.length).toBeGreaterThanOrEqual(5);
+      expect(new Set(got).size).toBe(ids.length);
+      expect(l.take(ids)).toBe(null);
+    }
+    for (const s of Object.values(SCENES)) expect(s.men.length).toBeGreaterThan(0);
+  });
+  it('shows none more than the season limit, least seen first', () => {
+    const season = { a: SEASON_MAX, b: 2 };
+    expect(sceneLedger(season).take(['a', 'b', 'c'])).toBe('c');
+    for (let g = 0; g < 30; g++) sceneLedger(season).take(['a', 'b', 'c']);
+    expect(Math.max(season.a, season.b, season.c)).toBe(SEASON_MAX);
   });
 });

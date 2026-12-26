@@ -56,6 +56,7 @@ import { InputManager } from './input/input.js';
 import { TOUCH } from './input/touch.js';
 import { GameRenderer } from './render/renderer.js';
 import { momentScene } from './render/presentation.js';
+import { sceneLedger, byMood } from './render/sceneLibrary.js';
 import { CLIPS } from './render/celebrations.js';
 import { GameSession } from './game/session.js';
 import { DIFFICULTY, suggestedDifficulty } from './ai/difficulty.js';
@@ -433,6 +434,8 @@ function startGame(p, opts = {}) {
     seed,
   });
   session.franchiseGame = opts.franchise || null;
+  // No cutscene twice in a game; in franchise, at most 5 times in a season (counted in the save).
+  ledger = opts.franchise && league.franchise ? sceneLedger(league.franchise.scenes ||= {}, league.franchise.games || 17) : sceneLedger();
   session.p1Team = opts.online ? opts.online.me : cfg.side === '2p' ? (cfg.p1Team ?? 0) : 0;
   session.online = opts.online ? { me: opts.online.me, other: opts.online.other, league: opts.online.league || null, watch: !!opts.online.watch } : null;
   hud.onlineTeam = opts.online ? opts.online.me : null;
@@ -886,7 +889,7 @@ let tdCut = null;
 // Break cuts (E6): the two-minute warning and the end of Q1 / Q3 cut to a slow crane over the bowl; `breakCut` waits a beat for the play to finish.
 let breakCut = null, breakN = 0;
 // Sideline scenes (`sceneCut`: presentation.js momentScene) when the play that just ended calls for one; the aerials are shown once per half (`aerialKey`).
-let sceneCut = null, sceneN = 0, aerialKey = null, thirdFor = null, bigPlays = null;
+let sceneCut = null, sceneN = 0, quiet = 0, ledger = sceneLedger(), aerialKey = null, thirdFor = null, bigPlays = null;
 /** Scorebug-strip graphics (drive summary, third-down record, second big play, two-minute warning): never in fast / watched / practice / sped-up games. */
 const gfxOk = () => !!session && !session.fast && !session.watching && !session.practice && speed <= 1.5 && app === 'game';
 // End of game (E11): a ~3 s high orbit of the lit stadium before the final screen; `finalCut` = { t, excite }.
@@ -900,11 +903,11 @@ function cutsOk() {
     && (session.humanTeams?.length || session.humanTeam !== null);
 }
 let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
-let coordN = 0, timeoutAt = -9; // coordinator in the huddle (renderer.coachShot, hud.coordCard); the play of the last timeout shot
+let timeoutAt = -9; // coordinator in the huddle (renderer.coachShot, hud.coordCard); the play of the last timeout shot
 let sideCatch = null; // the play whose pass went to the sideline (camera.js `tight`)
 let walkCut = null; // AP8 cut-away
 let closeAt = -9; // the play of the last close-up
-let sceneFor = null, fumbled = null, lastDrive = null; // momentScene's inputs
+let sceneFor = null, fumbled = null; // momentScene's inputs
 let waterCut = null; // a break: the huddle and the water, after the coach
 /** Crunch time (a half running out, or a one-score fourth quarter): with the clock still going, nothing cuts in. */
 const crunch = (m) => (m.quarter === 2 && m.clock < 120) || (m.quarter >= 4 && m.clock < 300 && Math.abs(m.score[0] - m.score[1]) <= 8);
@@ -1189,7 +1192,7 @@ function onSessionEvent(e) {
   if (prefs.autoReplay && !session?.practice && session?.humanTeam !== null && ['touchdown', 'interception', 'bigHit', 'onsideRecovered'].includes(e.type)) autoReplayPending = autoReplayPending === 'bigHit' || !autoReplayPending ? e.type : autoReplayPending;
   if (e.type === 'message') {
     hud.message(e, session);
-    if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk()) breakCut = { t: e.kind === 'twoMinute' ? 0.3 : 1.1, coach: e.kind === 'twoMinute' };
+    if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk() && ledger.take([e.kind === 'twoMinute' ? 'coachTimeout' : 'crane'])) breakCut = { t: e.kind === 'twoMinute' ? 0.3 : 1.1, coach: e.kind === 'twoMinute' };
     if (e.kind === 'half' && /half/i.test(e.text)) renderer.players.tuckAll();
     if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) {
       if (cutsOk() && !session.twoPlayer) { halfWalk = 3.4; renderer.presentation.walkT = 0; renderer.presentation.walkFrom = null; } // AF10: jog to the tunnels first
@@ -1207,7 +1210,6 @@ function onSessionEvent(e) {
     // T4: home touchdowns after dark fire the flame cannons on the end-zone wall the score came at.
     if (e.kind === 'score' && session.match.lastScore?.team === 0 && /touchdown|pick six/i.test(session.match.lastScore?.what || '') && pyroOk())
       renderer.pyro.flames(Math.sign(session.sim?.ball.x || 1) || 1);
-    if (e.kind === 'drive') lastDrive = e.drive;
     if (e.kind === 'drive' && e.drive && gfxOk()) { // X2: the drive that just ended, over its team's end of the scorebug
       const d = e.drive;
       hud.stripNote(d.team, 'DRIVE', `${d.plays} PLAY${d.plays === 1 ? '' : 'S'}   ${d.yards} YDS   ${clockText(d.secs)}   ${String(d.result).toUpperCase()}`, 6.5);
@@ -1226,8 +1228,9 @@ function onSessionEvent(e) {
       flashBoard('TIMEOUT', e.team ?? 0);
       // The head coach who called it (not in sped-up / headless-like games).
       if (cutsOk() && e.team != null && !(Math.abs(session.plays - timeoutAt) < 3)) {
-        timeoutAt = session.plays; renderer.coachShot(e.team, 2, 'hc', true);
-        if (!renderer.presentation.rushed(session)) waterCut = { t: 2.1, team: e.team };
+        timeoutAt = session.plays;
+        if (ledger.take(['coachTimeout'])) renderer.coachShot(e.team, 2, 'hc', true);
+        if (!renderer.presentation.rushed(session) && ledger.take(['waterBreak'])) waterCut = { t: 2.1, team: e.team };
       }
     }
     else if (e.kind === 'turnover') {
@@ -2066,7 +2069,7 @@ function frameBody(now) {
     else if (sim && sim.state === 'live' && sim.isKick && sim.ballLiveRun && sim.ball.carrier >= 0) gainX = 12; // a return under way
     const excite = sim && sim.state === 'live' ? Math.min(1, 0.35 + (sim.ball.state === 'air' ? 0.3 : 0) + Math.max(0, gainX - 6) / 28) : hud.bannerT > 0 || hud.tdUp || renderer.boardKind === 'crowd' && renderer.boardT > 0 ? 1 : 0.15 + noise * 0.7;
     if (tdCut && (session.state !== 'post' || app !== 'game')) tdCut = null; // skipped / moved on
-    else if (tdCut && (tdCut.t -= dt) <= 0 && !renderer.presentation.cel) { /* never in the middle of the celebration (the owner: janky) */ renderer.crowdShot(tdCut.side, 1.3); walkCut = cutsOk() && !session.twoPlayer ? { t: 0, team: m.possession } : null; tdCut = null; }
+    else if (tdCut && (tdCut.t -= dt) <= 0 && !renderer.presentation.cel) { /* never in the middle of the celebration (the owner: janky) */ if (ledger.take(['crowd'])) renderer.crowdShot(tdCut.side, 1.3); walkCut = cutsOk() && !session.twoPlayer && ledger.take(['walkOff']) ? { t: 0, team: m.possession } : null; tdCut = null; }
     // AP8: after the crowd cut, a sideline shot of the scorers walking back (camera only: the session's own timing is unchanged).
     if (walkCut && (!cutsOk() || session.state === 'presnap' || session.state === 'live')) walkCut = null;
     else if (walkCut && !(renderer.boardT > 0) && (walkCut.t -= dt) <= 0) { renderer.walkShot(walkCut.team, 1.5); walkCut = null; }
@@ -2090,13 +2093,14 @@ function frameBody(now) {
       const s = sceneCut, pr = renderer.presentation;
       sceneCut = null;
       if (!(renderer.boardT > 0) && !tdCut && !breakCut) {
-        if (s.kind === 'hc') { pr.penReact = { team: s.team, t: 0 }; renderer.coachShot(s.team, 2.2, 'hc', true); } // hands up
-        else if (s.kind === 'coord') {
-          const role = m.possession === s.team ? 'oc' : 'dc', t = session.teams[s.team], c = t.coaches?.[role];
-          const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
-          if (name && !pr.closeUp) { coordN = 0; renderer.coachShot(s.team, 1.6, role, true); hud.coordCard(t, name, role === 'oc' ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 1.6); }
-        }
-        else { if (s.blame != null) (pr.blame ||= {})[s.team] = s.blame; renderer.sceneShot(s.team, s.kind, sceneN++, s.secs); }
+        // The least seen scene that fits and hasn't been on this game; none left = no cut.
+        const oc = m.possession === s.team, t = session.teams[s.team], c = t.coaches?.[oc ? 'oc' : 'dc'];
+        const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
+        const id = ledger.take([...(s.coach ? ['coachUpset'] : []), ...byMood(s.mood), ...(s.mood === 'calm' && name && !pr.closeUp ? [oc ? 'coordOC' : 'coordDC'] : [])]);
+        if (!id) { /* seen it all */ }
+        else if (id === 'coachUpset') { pr.penReact = { team: s.team, t: 0 }; renderer.coachShot(s.team, 2.2, 'hc', true); } // hands up
+        else if (id === 'coordOC' || id === 'coordDC') { renderer.coachShot(s.team, 1.6, oc ? 'oc' : 'dc', true); hud.coordCard(t, name, oc ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 1.6); }
+        else { if (s.blame != null) (pr.blame ||= {})[s.team] = s.blame; renderer.sceneShot(s.team, id, sceneN++, s.secs); }
       }
     }
     if ((renderer.boardKind === 'scene' || (renderer.boardKind === 'coach' && renderer.boardHold)) && renderer.boardT > 0 && (session.state === 'presnap' || session.state === 'live')) renderer.boardT = 0;
@@ -2105,8 +2109,8 @@ function frameBody(now) {
       const w = session.settings.weather || {};
       if (aerialKey?.s !== session || aerialKey.q !== m.quarter) {
         aerialKey = { s: session, q: m.quarter };
-        if (m.quarter === 1 && (w.type === 'rain' || w.type === 'snow')) renderer.aerialShot(1, true, 2.2);
-        else if (w.time === 'night') renderer.aerialShot(m.quarter === 1 ? 1 : -1, false, 2.2);
+        const wet = m.quarter === 1 && (w.type === 'rain' || w.type === 'snow');
+        if ((wet || w.time === 'night') && ledger.take(['aerial'])) renderer.aerialShot(wet || m.quarter === 1 ? 1 : -1, wet, 2.2);
       }
     }
     // X3: third down, a beat after the line sets: that offense's third-down record today (and RED ZONE inside the 20) over its end of the bug.
@@ -2124,14 +2128,12 @@ function frameBody(now) {
       // Once the try is over: the man who scored, mobbed on the sideline (longer for a late score that decides it).
       const dap = cutsOk() && !session.twoPlayer && !m.over && m.phase === 'kickoff' && pr.scorer?.fresh;
       if (dap) pr.scorer.fresh = false;
-      const s = dap ? { kind: 'dap', team: pr.scorer.team, secs: m.quarter >= 4 && m.clock < 300 && m.score[pr.scorer.team] > m.score[1 - pr.scorer.team] ? 5.5 : 3.6 }
-        : calm && !pr.rushed(session) ? momentScene(sim, m.possession, fumbled?.sim === sim ? fumbled.p : null, lastDrive, sceneN) : null;
+      const s = dap ? { mood: 'score', team: pr.scorer.team, secs: m.quarter >= 4 && m.clock < 300 && m.score[pr.scorer.team] > m.score[1 - pr.scorer.team] ? 5.5 : 3.6 }
+        : calm && !pr.rushed(session) ? momentScene(sim, m.possession, fumbled?.sim === sim ? fumbled.p : null) : null;
       sceneCut = s && { t: 0.15, ...s };
-      // Nothing else to show: now and then, in the huddle, your coordinator (the OC on offense, the DC on defense): before 3rd and 5+,
-      // else every sixth play, never twice within four.
-      if (!s && calm && session.humanTeam !== null && !session.twoPlayer && m.phase === 'scrimmage' && !m.over && !pr.rushed(session) && !pr.measure && !pr.closeUp && !sim.fouls?.length && !sim.injuries?.length) {
-        coordN++;
-        if (coordN >= 6 || (coordN >= 4 && m.down === 3 && m.toGo >= 5)) sceneCut = { t: 0.15, kind: 'coord', team: session.humanTeam };
+      // Nothing else to show: every sixth quiet play, a look along your sideline.
+      if (!s && calm && session.humanTeam !== null && m.phase === 'scrimmage' && !pr.rushed(session) && !pr.closeUp && !sim.fouls?.length && !sim.injuries?.length && ++quiet >= 6) {
+        quiet = 0; sceneCut = { t: 0.15, mood: 'calm', team: session.humanTeam };
       }
     }
     boardFrame(m, dt);

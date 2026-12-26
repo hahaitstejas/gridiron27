@@ -462,6 +462,7 @@ export function startNextSeason(f, teams) {
   ensurePicks(f, teams);
   ensureDraftClass(f);
   f.stats = {};
+  f.scenes = {}; // cutscenes seen this season (render/sceneLibrary.js)
   f.playoffs = null;
   resetPSSeason(teams);
   teams.forEach(offseasonHeal);

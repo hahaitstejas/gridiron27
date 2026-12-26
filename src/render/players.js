@@ -1379,7 +1379,7 @@ export class PlayerRenderer {
       if (s === 1 && ((p.anim === 'sit' && hasTablet(p)) || p.anim === 'sc_tablet' || p.anim === 'sc_board')) {
         _shP.copy(hd[0]).add(hd[1]).multiplyScalar(0.5); _shH.setFromMatrixPosition(hg); _shUp.set(Math.cos(p.facing), 0, Math.sin(p.facing));
         P.sheet.setMatrixAt(i, _shM.lookAt(_shP, _shH, _shUp).setPosition(_shP).multiply(trans(0, 0.09, 0)).multiply(scaleM(2.4, 0.75, 1)));
-      } else if (s === 1 && (p.anim === 'drink' || p.anim === 'sc_pour')) { // from his hand toward his mouth
+      } else if (s === 1 && (p.anim === 'drink' || p.anim === 'sc_pour' || p.anim === 'sc_give')) { // from his hand toward his mouth
         _shH.setFromMatrixPosition(cl(hg).multiply(trans(0, -0.16, 0.2))).sub(hd[1]).normalize();
         _shP.copy(hd[1]).addScaledVector(_shH, 0.13); _shUp.set(0, 1, 0);
         P.sheet.setMatrixAt(i, _shM.makeRotationFromQuaternion(_shQ.setFromUnitVectors(_shUp, _shH)).setPosition(_shP).multiply(scaleM(0.55, 0.8, 9)));
@@ -2745,7 +2745,7 @@ function stance2(pose, p, sim, time) {
 // chain as drawPlayer's leg bones: hip rotX(-hip), knee rotX(knee), ankle) to the heel and the toe of the sole; the whole body
 // moves up when either is under the turf, and down a little when a standing pose floats. Not for jumps, dives, falls or kicks.
 const GROUND_SKIP = new Set(['sit', 'cel_slide', 'cel_spinball', 'falling', 'tackle', 'tackle_dive', 'down', 'dive', 'slide', 'smother', 'hurdle', 'goalleap', 'pick', 'kick', 'celebrate', 'getup', 'kneel', 'tend', 'hold', 'juke', 'spin']);
-const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'chestbump', 'slap', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
+const GROUND_PULL = new Set(['idle', 'stance2', 'stance3', 'stance_qb', 'huddle', 'huddle_stand', 'callplay', 'callsignal', 'passset', 'block', 'shuffle', 'walk_hips', 'tired', 'clap', 'helpup', 'hi5', 'hug', 'sc_give', 'chestbump', 'slap', 'frustrated', 'playsheet', 'assist', 'hobble', 'coinflip', 'coinwait']);
 function groundFeet(pose, p, sole) {
   const clip = CLIPS[p.anim];
   if (!sole || GROUND_SKIP.has(p.anim) || clip?.feet === false || Math.abs(pose.rootPitch) > 0.25 || p.state === 'down' || p.state === 'tackled') return;
@@ -3979,6 +3979,20 @@ function computePose(p, time, sim) {
       const up = Math.min(1, t / 0.22) * (t > 0.55 ? Math.max(0, 1 - (t - 0.55) / 0.25) : 1);
       pose.arms[1].pitch = 0.2 + up * 2.65; pose.arms[1].elbow = 0.5 - up * 0.3; pose.arms[1].out = 0.2;
       pose.lean = -0.05 * up;
+      break;
+    }
+    case 'sc_give': {
+      // Holding a bottle out to a player.
+      const k = Math.min(1, t / 0.4), a = pose.arms[1];
+      a.pitch = 1.25 * k; a.elbow = 0.6; a.out = 0.05;
+      pose.lean = 0.08 * k;
+      break;
+    }
+    case 'hug': {
+      // Both arms round him, two pats on the back.
+      const k = Math.min(1, t / 0.3), pat = Math.max(0, Math.sin(t * 9)) * 0.15;
+      for (const [i, a] of pose.arms.entries()) { a.pitch = 0.2 + 1.35 * k; a.elbow = 0.5 + (0.7 + (i ? pat : -pat)) * k; a.out = 0.45 - 0.4 * k; }
+      pose.lean = 0.12 * k;
       break;
     }
     case 'helpup': {

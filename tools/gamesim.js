@@ -23,7 +23,7 @@ const t0 = Date.now();
 
 for (let g = 0; g < N; g++) {
   const home = teams[(g * 5) % 32], away = teams[(g * 11 + 7) % 32];
-  const s = new GameSession({ teams: [home, away], settings: { quarterMinutes: quarter, accelClock: 20, weather: weather ? makeConditions(new RNG(seed0 + g), weather, 'night') : null }, humanTeam: null, seed: seed0 + g * 977, fast: true });
+  const s = new GameSession({ teams: [home, away], settings: { quarterMinutes: quarter, accelClock: +arg("accel", 20), weather: weather ? makeConditions(new RNG(seed0 + g), weather, 'night') : null }, humanTeam: null, seed: seed0 + g * 977, fast: true });
   const m = s.match;
   const fail = (msg) => { errors.push(`game ${g} (seed ${seed0 + g * 977}) Q${m.quarter} ${m.clock.toFixed(0)}s: ${msg}`); };
   // Track scoring independently of the match totals.

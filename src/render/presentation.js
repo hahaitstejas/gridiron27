@@ -47,20 +47,24 @@ export const SCENES = {
   water: [{ x: 22.2, z: 7.3, act: 'drink' }, { x: 21.1, z: 7.1, act: 'sc_pour', cap: true }, { x: 20.0, z: 7.4, act: 'sc_nod', at: 1 }],
   board: [{ x: 12.7, z: 7.3, act: 'sc_board', staff: true, at: 2 }, { x: 11.6, z: 8.75, act: 'sc_rest' }, { x: 12.65, z: 8.75, act: 'sc_rest', cap: true }, { x: 13.7, z: 8.75, act: 'sc_rest' }],
   hype: [{ x: -21.6, z: 3, act: 'sc_hype' }, { x: -20.5, z: 3.4, act: 'sc_hype' }, { x: -19.4, z: 3, act: 'sc_hype' }],
+  // After a score: the man who scored (`star`) at his bench, teammates walking in one at a time (`mate`) for a high five and hugs.
+  dap: [{ x: -6, z: 7.2, act: 'celebrate', star: true }, { x: -6.95, z: 7.2, act: 'hi5', at: 0, mate: 0 }, { x: -5.05, z: 7.2, act: 'hug', at: 0, mate: 1 }, { x: -6, z: 6.25, act: 'clap', at: 0, mate: 2 }],
 };
 
 /** The sideline scene that fits how the play ended, or null: the man who threw the pick or lost the fumble on the bench with the
  *  tablet, the head coach after a safety, a stop on fourth down or a missed kick, the punt team talking after a short drive. */
-export function momentScene(sim, possession, fumbler = null, drive = null) {
+export function momentScene(sim, possession, fumbler = null, drive = null, n = -1) {
   const r = sim.result || {}, off = sim.offIdx, lost = possession !== off;
   if (r.touchdown != null || sim.fouls?.length || sim.injuries?.length) return null;
   if (r.interception && lost) return { kind: 'tablet', team: off, blame: sim.players[sim.ball.thrower]?.rid };
   if (fumbler && possession !== fumbler.team) return { kind: 'tablet', team: fumbler.team, blame: fumbler.rid };
   if (r.safety) return { kind: 'hc', team: off };
   if (!lost) return null;
-  if (!sim.isKick) return sim.down === 4 ? { kind: 'hc', team: off } : null;
+  if (!sim.isKick && sim.down === 4) return { kind: 'hc', team: off };
   if (sim.kick?.type === 'fg') return { kind: 'hc', team: off };
-  return sim.kick?.type === 'punt' && drive?.plays <= 4 ? { kind: 'talk', team: off } : null;
+  if (sim.kick?.type === 'punt' && drive?.plays <= 4) return { kind: 'talk', team: off };
+  // Simulation (`n` counts scenes): every other change of possession gets a look at the bench too.
+  return n < 0 ? null : { kind: ['water', 'talk', 'board', 'water'][n % 4], team: off };
 }
 
 // Officials: [name, downfield, lateral] from the ball in the offense frame (lateral 'S' = on the sideline).
@@ -161,7 +165,7 @@ export class Presentation {
         let p = m.staff ? null : crowd.shift();
         if (!p && !m.staff) return; // a very short roster
         if (m.staff) out.push(p = { id: 200 + out.length, team, staff: true, number: 0, skin: team * 5 + k + men.length, height: 1.86, bulk: 0.25, state: 'active', move: null, vx: 0, vz: 0, cycle: 0 });
-        Object.assign(p, { scene, act: m.act, seat: !!CLIPS[m.act]?.seat, cap: m.cap, qbs: m.qb && qbs.length ? qbs : null, x: m.x, z: mz, px: m.x, pz: mz, hx: m.x, hz: mz, facing: f, pfacing: f, face: f, anim: m.act, animT: k * 1.7 });
+        Object.assign(p, { scene, star: m.star, mate: m.mate, act: m.act, seat: !!CLIPS[m.act]?.seat, cap: m.cap, qbs: m.qb && qbs.length ? qbs : null, x: m.x, z: mz, px: m.x, pz: mz, hx: m.x, hz: mz, facing: f, pfacing: f, face: f, anim: m.act, animT: k * 1.7 });
       });
       const x = 2 * side, z = side * (HALF_WIDTH + 3.4);
       out.push({ id: 200 + out.length, team, coach: true, photo: t.coaches?.hc?.face || null, number: 0, skin: team * 3 + 1, height: 1.9, bulk: 0.2, state: 'active', move: null,
@@ -214,9 +218,9 @@ export class Presentation {
     for (const p of this.bench) {
       p.px = p.x; p.pz = p.z; p.pfacing = p.facing;
       p.animT += dt;
-      if (p.crew) { this.chainMan(p, dt); continue; }
-      if (p.scene) { this.sceneMan(p); continue; }
-      if (p.trainer) { this.trainerStep(p, dt, b); continue; }
+      if (p.crew) { this.chainMan(p, dt); if (this.scene?.kind) this.stepAside(p); continue; }
+      if (p.scene) { this.sceneMan(p, dt); continue; }
+      if (p.trainer) { this.trainerStep(p, dt, b); if (this.scene) this.stepAside(p); continue; }
       // UB12: a runner who went out of bounds into them knocks the men in his way back (`stagger`, 0.9 s), pushed along his path.
       const r = sim.state === 'dead' && sim.result?.outOfBounds ? sim.players.find((q) => q.id === sim.result.carrierId) : null;
       if (r && !p.sit && !p.coach && !(p.bumpT > -2) && Math.hypot(r.x - p.x, r.z - p.z) < 1.4) {
@@ -259,12 +263,23 @@ export class Presentation {
       const anim = p.redT > 0 ? 'sig_flag' : cut ? 'readsheet' : react ? react : party ? 'celebrate' : Math.abs(v) > 0.4 ? (p.coach ? 'readsheet' : 'run') : p.coach ? (sim.state === 'live' ? 'idle' : 'playsheet') : sim.state === 'live' && (p.id % 3 === 0) ? 'clap' : sip ? 'drink' : 'idle';
       if (anim === 'run') p.cycle += dt * 3;
       if (anim !== p.anim) { p.anim = anim; p.animT = 0; }
-      if (this.scene && !p.coach) this.stepAside(p);
+      if (this.scene && (this.scene.kind || !p.coach)) this.stepAside(p); // (a coach's own shot has no kind)
     }
   }
 
   /** A man in a sideline scene: his part over and over; on his feet when his team does something big. */
-  sceneMan(p) {
+  sceneMan(p, dt) {
+    if (p.mate != null) { // he walks in from a couple of yards off, in turn
+      p.live = this.scene?.team === p.team && this.scene.kind === p.scene;
+      p.inT = p.live ? (p.inT || 0) + dt : 0;
+      const u = Math.max(0, Math.min(1, (p.inT - p.mate * 0.8) / 1.1));
+      p.x = p.hx + (1 - u) * (p.mate === 1 ? 2.4 : -2.4);
+      const a = u <= 0 ? 'idle' : u < 1 ? 'walk_hips' : p.act;
+      p.facing = u < 1 && u > 0 ? (p.mate === 1 ? Math.PI : 0) : p.face;
+      if (a !== p.anim || (u >= 1 && p.animT > 1.6)) { p.anim = a; p.animT = 0; }
+      if (a === 'walk_hips') p.cycle += dt * 4;
+      return;
+    }
     const up = !this.scene && !p.staff && ((this.cel && this.cel.team === p.team) || this.sideReact(p) === 'celebrate');
     p.live = this.scene?.team === p.team && this.scene.kind === p.scene; // drawn every frame while the camera is on him
     const anim = up ? 'celebrate' : p.act;
@@ -329,6 +344,7 @@ export class Presentation {
 
   /** Session events: officials react (TD, incomplete, flags, first downs). */
   onEvent(e, session) {
+    if (e.type === 'message' && (e.kind === 'timeout' || e.kind === 'twoMinute') && session.settings.style !== 'arcade') this.water = true;
     const sim = session?.sim;
     if (!sim) return;
     const nearest = (x, z, skip = -1) => {
@@ -337,6 +353,7 @@ export class Presentation {
       return best;
     };
     const ball = sim.ball;
+    if (e.type === 'result' && e.result?.close) return; // a measurement: nobody celebrates or signals before the chains have spoken
     // Sideline reactions to big plays (D15): a stronger one (touchdown) is never cut short by a lesser one.
     if (!session.fast) {
       const big = (team, td = false) => { if (!(this.bigPlay && this.bigPlay.td && !td && this.bigPlay.t < 2)) this.bigPlay = { team, t: 0, td }; };
@@ -459,7 +476,7 @@ export class Presentation {
     const st = session.state;
 
     // ---- players ----
-    const huddling = !sim.isKick && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && sim.state !== 'presnap';
+    const huddling = !sim.isKick && scrim && !session.fast && (st === 'post' || st === 'playcall' || st === 'penalty' || st === 'review') && (sim.state !== 'presnap' || st === 'playcall' && this.water);
     const lining = !sim.isKick && scrim && !session.fast && st === 'presnap' && sim.state === 'presnap' && session.presnapT < session.lineupT && this.spots.size;
     const mode = huddling ? 'huddle' : lining ? 'lineup' : null;
     // A play with no walk to the line (kicks, the first snap after one): the men are simply there, so the camera cuts to them.
@@ -467,6 +484,7 @@ export class Presentation {
     this.seenState = sim.state;
     if (mode !== this.mode) { this.mode = mode; this.modeT = 0; if (mode === 'huddle') { this.startHuddle(sim); this.startInjury(sim, session); } }
     if (mode !== 'huddle') this.inj = null;
+    if (mode === 'lineup' || sim.state === 'live') this.water = false;
     this.modeT += dt;
     if (this.cel && mode === 'huddle') this.cel.t += dt;
     if (this.tdBall) { if (mode === 'huddle') this.stepBall(this.tdBall, dt); else this.tdBall = null; }
@@ -529,6 +547,10 @@ export class Presentation {
     this.officials(sim, session, dir, losX, ballZ, dt);
     if (this.tossT !== null && this.tossT !== undefined) this.tossRef(sim, this.tossT, dt);
     if (!this.bench) this.bench = this.makeBench(session);
+    for (const p of this.bench) if (p.star) { // the man who scored last, in his own number
+      const q = this.scorer?.team === p.team && session.teams[p.team].roster.find((x) => x.id === this.scorer.rid);
+      if (q && p.who !== q) { p.who = q; p.number = q.number; p.skin = q.skin ?? p.skin; p.photo = q.face || null; this.benchRev = (this.benchRev || 0) + 1; }
+    }
     for (const p of this.bench) if (p.qbs) { // the starter sits there only while his offense is off the field
       const off = m.possession === p.team; // the man who just gave the ball away (`blame`), else the quarterback
       if (off && this.blame) delete this.blame[p.team];
@@ -1065,6 +1087,15 @@ export class Presentation {
   trainerStep(p, dt, ball) {
     const s = this.inj;
     if (s && s.tr.includes(p) && s.phase !== 'back') return; // on duty: injTick moves him
+    const hc = this.water && this.huddles?.[p.team];
+    p.live = !!hc; // drawn every frame while he is out there
+    if (hc) { // a break: he runs the bottles out to his team's huddle
+      const side = Math.sign(p.hz), tx = hc.x + (p.tk < -5 ? -3 : 3), tz = hc.z - side * 1.6; // in front, where the shot sees him
+      if (!p.out) { p.out = true; p.x = p.px = tx; p.z = p.pz = tz + side * 7; } // the camera is on the coach: he starts part of the way
+      if (this.stepTo(p, tx, tz, 4.5, dt, 'run', Math.atan2(hc.z - tz, hc.x - tx)) && p.anim !== 'sc_give') { p.anim = 'sc_give'; p.animT = 0; }
+      return;
+    }
+    p.out = false;
     const tx = Math.max(-22, Math.min(22, ball.x * 0.75)) + p.tk, tz = p.hz;
     const dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
     if (dist > 0.35) {
@@ -1240,7 +1271,12 @@ export class Presentation {
       const off = p.team === m.possession;
       const s = this.huddleSpot(off, k, dir, losX, ballZ, callers[p.team], sim.players.filter((q) => q.team === p.team).length);
       d.animT += dt;
-      if (this.inj && this.inj.i === i) {
+      (this.huddles ||= [])[p.team] = { x: s.cx, z: s.cz };
+      if (this.water && this.modeT > 2 && k % 3 === 1 && Math.hypot(s.x - d.x, s.z - d.z) <= 0.25) { // having a drink
+        d.vx = d.vz = 0; d.down = false;
+        d.facing = turn(d.facing, Math.atan2(s.lz - d.z, s.lx - d.x), dt * 6);
+        if (d.anim !== 'drink' || d.animT > 2.8) { d.anim = 'drink'; d.animT = 0; }
+      } else if (this.inj && this.inj.i === i) {
         // the hurt player: on the turf, then walked off by the trainers (injTick moves him)
       } else if (this.cel && d.anim !== 'down' && !(d.anim === 'getup' && d.animT < (d.upT || 0.6)) && this.celebrate(sim, i, d, dt)) {
         // celebrating

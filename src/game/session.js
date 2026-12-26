@@ -8,6 +8,7 @@ export const NO_HUDDLE_T = 12, SPIKE_T = 6, HUDDLE_2MIN_T = 22; // HUDDLE_2MIN_T
 export const LINEUP_T = 3.2; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
 export const INJURY_T = 6.5; // trainers out to a hurt player and back off with him (presentation.js startInjury)
 export const MEASURE_T = 5.4; // a measurement (render/presentation.js measure): chains out, the referee looks, the signal, chains back
+const CALL_T = 3.1; // s into it: the referee's signal, the answer is out
 export const MEASURE_YDS = 0.18; // how close to the line to gain a spot must be for a measurement (~2 a game)
 /** Both triggers held (one of them just pressed): the timeout shortcut. Bumpers page the play-call screen, so not them. */
 export const bothTriggers = (f) => f.down?.LT && f.down?.RT && (f.pressed.LT || f.pressed.RT);
@@ -292,6 +293,7 @@ export class GameSession {
 
   enterPlaycall() {
     this.jump = null;
+    this.match.measuring = false;
     this.adaptDifficulty();
     this.subs = null; // substitutions at the line last one snap
     this.audibled = false;
@@ -1186,6 +1188,7 @@ export class GameSession {
     if (this.state === 'post') {
       this.postQuick(input);
       this.wait -= dt;
+      if (this.wait <= MEASURE_T - CALL_T) this.match.measuring = false;
       if (this.celT != null && (this.celT += dt) > 1.2 && [0, 1].some((t) => this.isHuman(t) && this.inputFor(input, t)?.pressed.A)) this.wait = 0; // seen it
       if (this.wait <= 0) this.enterPlaycall();
     }
@@ -1462,11 +1465,13 @@ export class GameSession {
         cs.n++; cs.yds += r.yards || 0;
       }
     }
-    this.emit('result', { result: r, outcome, statLines, isTry });
     // A measurement (Dec 2026, render cut-scene): a spot within MEASURE_YDS of the line to gain on a play that kept the ball
     // brings the chains out (presentation.js measure); the play call waits for it. Never in fast / practice games.
     const close = !this.fast && !this.practice && !m.inTwoMinutes && !m.ot && scrimmage && !sim.isKick && !(outcome && outcome.accepted) && r.touchdown == null && !r.turnover
       && r.offTeam === m.possession && m.phase === 'scrimmage' && !r.incomplete && sim.firstDownX !== null && Math.abs(r.spotX - sim.firstDownX) < MEASURE_YDS;
+    // Until the referee signals, nothing may give the answer away (no line to gain, no new down, no FIRST DOWN).
+    r.close = m.measuring = !!close;
+    this.emit('result', { result: r, outcome, statLines, isTry });
     // in the play's own world frame (sim.dir): after a quarter break the match's xOf already faces the other way
     if (close) this.emit('measure', { x: sim.firstDownX, spot: r.spotX, z: m.ballZ, made: m.down === 1, dir: sim.dir });
     this.state = 'post';

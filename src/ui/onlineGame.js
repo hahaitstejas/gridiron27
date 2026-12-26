@@ -180,7 +180,7 @@ export class OnlineGameFlow {
           else if ((m.r || 0) > link.round) (link.early ||= []).push(m);
           return;
         }
-        if (m.t === 'rematch') { link.peerRematch = (m.r || 0); this.checkRematch(); if (link.wantRematch !== link.round + 1) link.onRematchAsk?.(); return; }
+        if (m.t === 'rematch') { this.onRematch(link, m); return; }
         if (m.t === 'ready' && host && m.v !== SIM_ID) { if (!cancelled && !started) { cancel(); notice(OTHER_VERSION, { title: 'Different versions' }); } return; }
         if (m.t === 'ready' && host) {
           // The other side reloaded mid-game: their new page has none of the game and can't catch up.
@@ -264,10 +264,24 @@ export class OnlineGameFlow {
   requestRematch() {
     const l = this.link;
     if (!l) return false;
-    l.wantRematch = l.round + 1;
-    l.conn.send({ t: 'rematch', r: l.round + 1 });
+    const r = l.wantRematch = l.round + 1;
+    l.conn.send({ t: 'rematch', r });
+    // A message sent while either internet is out is lost: keep asking until the rematch starts or the game is closed.
+    clearInterval(l.asking);
+    l.asking = setInterval(() => {
+      if (this.link !== l || l.wantRematch !== r) clearInterval(l.asking);
+      else l.conn.send({ t: 'rematch', r, again: true });
+    }, 2000);
     this.checkRematch();
     return true;
+  }
+  onRematch(link, m) {
+    // They are still asking for a round I have already started: my ask never reached them.
+    if ((m.r || 0) <= link.round) { if (!m.reply) link.conn.send({ t: 'rematch', r: m.r, reply: true }); return; }
+    link.peerRematch = m.r;
+    this.checkRematch();
+    // A repeat only asks me if the question never made it to my screen.
+    if (link.wantRematch !== link.round + 1 && (!m.again || link.asked !== m.r)) link.onRematchAsk?.();
   }
   checkRematch() {
     const l = this.link;

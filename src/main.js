@@ -1286,6 +1286,8 @@ function soundFor(e) {
 
 function onSessionEvent(e) {
   soundFor(e);
+  if (e.type === 'playcall') keepGame();
+  if (e.type === 'gameOver' && session?.resumeStart) localStorage.removeItem(RESUME_KEY);
   const tsim = session?.sim;
   if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && (!tsim.isKick || tsim.offPlay.type === 'fg') // a blocked FG run back too
       && (e.type === 'interception' || (e.type === 'recovery' && e.team !== tsim.offIdx))) {

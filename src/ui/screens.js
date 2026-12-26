@@ -493,6 +493,7 @@ export class Screens {
       return it;
     };
     const away = box('away', 'AWAY'), home = box('home', 'HOME');
+    const keys = prefs.controls === 'mouse', clicky = TOUCH || keys; // finger or mouse: buttons on screen
     const pads = el('div.ts-pads');
     const menuHost = el('div.ts-menuhost');
     const note = el('div.ts-padnote');
@@ -515,7 +516,7 @@ export class Screens {
         const m = st.menu;
         const items = sideMenu(m.player);
         const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label, onclick: (e) => {
-          e.stopPropagation(); if (!TOUCH) return;
+          e.stopPropagation(); if (!clicky) return;
           m.idx = i; m.sub = null;
           if (x.label === 'READY') st.menu = null; else if (x.go) x.go(); else x.spin(1);
           draw();
@@ -524,7 +525,7 @@ export class Screens {
         else if (items[m.idx]?.preview) panel.append(el('div.ts-sub-panel', {}, uniformPreview(teams, p)));
         menuHost.append(panel);
       }
-      if (TOUCH) for (const [key, node] of [['away', away], ['home', home]]) {
+      if (clicky) for (const [key, node] of [['away', away], ['home', home]]) {
         const col = key === 'away' ? 0 : 2, mine = st.cols[0] === col;
         node.append(el('div.ts-touch', {}, tbtn('◀', () => step(key, -1)), tbtn('Random', () => random(key)), tbtn('▶', () => step(key, 1)),
           tbtn(mine ? '✓ You play' : 'Play as', () => { st.cols[0] = mine ? 1 : col; st.menu = null; }, mine ? '.go' : '')));
@@ -590,11 +591,13 @@ export class Screens {
     };
     this.frame('mono-screen ts-screen', el('h1', { text: 'Team Select' }),
       el('div.ts-row', {}, away, el('div.ts-at', { text: '@' }), home), pads, menuHost,
-      el('div.setup-help', { html: '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
-    if (TOUCH) { // every choice by finger: the buttons under each team change it and pick your side
-      this.root.querySelector('.setup-help').replaceChildren(
+      el('div.setup-help', { html: keys ? '◀▶ Pick your side &nbsp; ▲▼ Change team &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' : '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
+    if (clicky) { // every choice by finger or mouse: the buttons under each team change it and pick your side
+      const help = this.root.querySelector('.setup-help'), hint = keys ? el('div.ts-keys', { html: help.innerHTML }) : null;
+      help.replaceChildren(
         tbtn('Playbook & uniform', () => { if (st.cols[0] === 1) st.cols[0] = 2; st.menu = st.menu ? null : { player: 0, idx: 1, sub: null }; }),
         tbtn('NEXT ▶', finish, '.go'));
+      if (hint) help.append(hint);
     }
     this.nav.set([]);
     draw();

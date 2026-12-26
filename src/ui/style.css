@@ -2793,7 +2793,14 @@ body.touch .screen.pz-screen :is(.pz-matchup, .pz-help) { display: none; }
 body.touch .pc-easy .pc2-title b { display: none; }
 body.touch .pc-easy .pc2-head { height: auto; min-height: 66px; }
 body.touch .pc-easy .pc2-title span { font-size: 24px; line-height: 1.25; }
-body.touch .pc-easy .pc2-label { height: 76px; }
+body.touch .pc-easy .pc2-label { height: 76px; margin-bottom: 8px; background: rgba(8,10,16,0.75); padding: 0 6px; }
+body.touch .pc-easy .pc2-help { margin-top: 10px; }
 body.touch .pc-easy .pc2-name { font-size: 28px; line-height: 1.1; margin-bottom: 3px; }
 body.touch .pc-easy .pc2-sub { font-size: 19px; line-height: 21px; }
 body.touch .pc-easy :is(.pc2-kind, .pc2-star) { display: none; }
+
+/* Phones: no controller chips, abbreviations or headings under the Back button. */
+body.touch :is(.ct-tabs, .rt-chip) > b.btn, body.touch .tp-card-abbr { display: none !important; }
+body.touch .hub-screen .hub-top { padding: 0 190px 0 40px; }
+body.touch .setup-screen > .tp-grid { grid-auto-rows: max-content; gap: 4px; margin: 56px auto 8px; }
+body.touch .setup-screen > .tp-grid .tp-card { padding: 4px; }

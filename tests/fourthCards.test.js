@@ -35,3 +35,8 @@ test('beginner line: what happened, then what has to happen', () => {
   expect(coachLine(m, { offTeam: 0, incomplete: true }, 0, true)).toBe('Nobody caught it, so no yards. Try 2 of 4: 10 yards to the yellow line.');
   expect(coachLine(m, { interception: true }, 1, false)).toContain('They caught your pass.');
 });
+
+test('says touchdown, not "you gained 3", after a score', () => {
+  const m = { toGoShown: 3, toGoText: '3', firstYL: 100, down: 1, toGo: 3, yardLine: 97 };
+  expect(coachLine(m, { offTeam: 0, touchdown: 0, yards: 3 }, 0, true)).toMatch(/^Touchdown! /);
+});

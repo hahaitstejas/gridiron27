@@ -487,3 +487,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: missed tackle: the beaten man grabs, slides off and drops to a knee.
 - 2026-12-26: a roster change is kept when you reload or leave the app right after it.
 - 2026-12-26: phone kickoff: no second "start kick meter" button; the hint says the stick aims.
+- 2026-12-26: phone tester run: TD note after a score, no controller chips or situations on a phone, team picker and drill screens tidied, easy card words and SNAP hint no longer cover things.

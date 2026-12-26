@@ -1847,7 +1847,7 @@ function lessonHint() {
     if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : 'Stick aims. Tap KICK'];
     if (session.coach) return [null];
     const you = session.teams[session.humanTeam]?.abbr;
-    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['snap', you ? `You're ${you}. Tap SNAP` : 'Tap SNAP'];
+    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['snap', TOUCH ? '' : you ? `You're ${you}. Tap SNAP` : 'Tap SNAP'] // (the button says SNAP: on a phone just the dot, the words covered the players);
   }
   if (sim.state !== 'live') return [null];
   if (carrying()) {

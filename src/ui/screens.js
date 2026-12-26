@@ -327,7 +327,7 @@ export class Screens {
       const side = el('div.ss-side');
       this.root.append(side);
       this.nav.onFocus = (it) => {
-        const label = (it.querySelector('.opt-label')?.textContent || it.querySelector('.mi-label')?.textContent || it.textContent || '').trim();
+        const label = (it.querySelector('.opt-label, .tp-card-name')?.textContent || it.querySelector('.mi-label')?.textContent || it.textContent || '').trim();
         const val = (it.querySelector('.opt-val')?.textContent || '').replace(/[◀▶‹›]/g, '').trim();
         const desc = it.dataset?.desc || OPTION_HELP[label.toLowerCase()] || '';
         side.innerHTML = '';
@@ -733,7 +733,7 @@ export class Screens {
         el('div.ht-text', {}, el('div.ht-label', { text: d.name }), el('div.ht-sub', { text: sub }), i === 0 ? el('div.ht-sub.dr-desc', { text: d.desc }) : null),
         medal >= 0 ? el(`div.dr-medal.m${medal}`, { text: MEDALS[medal][0] }) : null);
       t.activate = () => { this.extraButtons = null; onStart(id, { pick: pickOwn && !!d.pickable }); };
-      t.onfocusitem = () => { help.innerHTML = `<b>${d.name}</b> — ${d.desc} <small>Medals: ${d.medals.join(' / ')}${d.pickable ? ` · Play calling: ${pickOwn ? 'you pick' : 'picked for you'} (X)` : ''}</small>`; };
+      t.onfocusitem = () => { help.innerHTML = `<b>${d.name}</b> — ${d.desc} <small>Medals: ${d.medals.join(' / ')}${d.pickable ? ` · Play calling: ${pickOwn ? 'you pick' : 'picked for you'}${TOUCH ? '' : ' (X)'}` : ''}</small>`; };
       return t;
     });
     const help = el('div.dr-help', {});
@@ -749,7 +749,7 @@ export class Screens {
     };
     const picks = el('div.dr-teams', {});
     const pick = (key, label, l, r2) => {
-      const t = teams[p[key]], arrow = (b, d) => Object.assign(el('div.dr-arrow', { html: `<b class="btn ${b}">${b}</b>` }), { onclick: () => step(key, d) });
+      const t = teams[p[key]], arrow = (b, d) => Object.assign(el('div.dr-arrow', { html: `<b class="btn ${b}">${TOUCH ? (d < 0 ? '‹' : '›') : b}</b>` }), { onclick: () => step(key, d) });
       return el('div.dr-team', { style: { '--tc': t.colors?.primary || '#1a2230' } }, arrow(l, -1), logoCanvas(t.logo, 44, false), el('div.dr-tn', {}, el('small', { text: label }), el('b', { text: `${t.city} ${t.name}` })), arrow(r2, 1));
     };
     const draw = () => picks.replaceChildren(pick('home', 'Your team', 'LB', 'RB'), pick('away', 'Opponent', 'LT', 'RT'));
@@ -1019,6 +1019,7 @@ export class Screens {
       ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'SNAP or KICK'], ['New route', 'Before the snap, tap your receiver'], ['Change the play', 'AUDIBLE'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
       ['With the ball', 'Stiff arm, spin, dive or slide buttons'], ['Catches', 'Your man picks how to catch it'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
     ]]);
+    if (TOUCH) TABS.splice(1, TABS.length - 2); // the controller's situations mean nothing on a phone: Phone and Football words
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
     const [name, rows] = TABS[ti];
     const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };

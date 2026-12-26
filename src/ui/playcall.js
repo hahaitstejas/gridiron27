@@ -23,7 +23,8 @@ export const fourthChoice = (m, team) => (m.phase === 'scrimmage' && m.down === 
 export function coachLine(m, last, team, offense) {
   const n = m.toGoShown, goal = m.firstYL >= 100 ? 'the end zone' : 'the yellow line', yds = m.toGoText === 'Inches' ? 'just inches' : `${n} ${n === 1 ? 'yard' : 'yards'}`;
   let was = '';
-  if (last?.interception) was = offense ? 'You caught their pass! ' : 'They caught your pass. ';
+  if (last?.touchdown != null) was = last.touchdown === team ? 'Touchdown! ' : 'They scored. ';
+  else if (last?.interception) was = offense ? 'You caught their pass! ' : 'They caught your pass. ';
   else if (last?.turnover) was = offense ? 'You took the ball away! ' : 'They got the ball from you. ';
   else if (offense && last?.offTeam === team && !last.kickType) {
     was = last.sack ? 'Your QB was tackled with the ball. Throw sooner. ' : last.incomplete ? 'Nobody caught it, so no yards. '

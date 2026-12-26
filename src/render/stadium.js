@@ -158,7 +158,7 @@ export function buildStadium(renderer, home, away) {
     const gs = []; let k = 7;
     const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
     const lump = (x, z, rx, rz) => { const s = 0.9 + r() * 0.8; gs.push(new THREE.IcosahedronGeometry(1, 1).scale(rx * s, 0.38 * s, rz * s).translate(x, 0, z)); };
-    for (let x = -66; x <= 66; x += 1.3) for (const sg of [-1, 1]) lump(x + r(), sg * (WALL_Z - 0.9), 1.6, 1);
+    for (let x = -66; x <= 66; x += 1.3) if (Math.abs(x) > 25) for (const sg of [-1, 1]) lump(x + r(), sg * (WALL_Z - 0.9), 1.6, 1); // none behind the benches: the men sat thigh-deep in it
     for (let z = -32; z <= 32; z += 1.3) if (Math.abs(z) > 5) for (const sg of [-1, 1]) lump(sg * (WALL_X - 0.9), z + r(), 1, 1.6);
     const m = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ color: 0xcfd6de, roughness: 1 }));
     m.receiveShadow = true; m.visible = false; group.add(m); return m;

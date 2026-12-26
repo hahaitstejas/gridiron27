@@ -433,7 +433,7 @@ export class PlayerRenderer {
     };
     P.body.count = front(0, field);
     P.bodyLod.count = front(field, field + side);
-    if (P.printed) P.printed.count = P.body.count;
+    if (P.printed) P.printed.count = printed > field ? field + P.bodyLod.count : P.body.count;
     this.boneTex.image.data = out;
     this.boneTex.needsUpdate = true;
     return () => { this.boneTex.image.data = d; P.body.count = field; P.bodyLod.count = side; if (P.printed) P.printed.count = printed; };
@@ -838,7 +838,7 @@ export class PlayerRenderer {
     let nc = 0; while (refs?.[7 + nc]?.coach) nc++;
     const nMain = this.lodReady ? Math.min(n, sim.players.length + (refs ? Math.min(7, refs.length) + nc : 0)) : n;
     P.body.count = nMain; P.bodyLod.count = n - nMain; this.rowOff.value = nMain;
-    if (P.printed) P.printed.count = nMain;
+    if (P.printed) P.printed.count = this.benchNear === false ? nMain : n; // sideline close-ups need their numbers too
     this._nMain = nMain;
     P.upper.count = P.cap.count = nMain * 2; // the sideline's sleeves are too far off to look into
     P.chin.count = this.benchNear === false ? nMain : n; // the straps (2,400 triangles each) only when the camera is near a sideline

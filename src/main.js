@@ -1854,7 +1854,7 @@ function lessonHint() {
   if (!lesson && (session.state !== 'presnap' || session.coach || session.queued || session.humanSide !== 'offense' || (prefs.snapHints || 0) >= 4)) return [null];
   if (session.state === 'presnap') {
     snapHinted = !lesson && !sim.kickLook;
-    if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : 'Stick aims. Tap KICK'];
+    if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : TOUCH ? '' : 'Stick aims. Tap KICK']; // (on a phone the bar above already says the stick aims, and the words sat on the kicker)
     if (session.coach) return [null];
     const you = session.teams[session.humanTeam]?.abbr;
     return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['snap', TOUCH ? '' : you ? `You're ${you}. Tap SNAP` : 'Tap SNAP'] // (the button says SNAP: on a phone just the dot, the words covered the players);
@@ -2056,6 +2056,9 @@ function frameBody(now) {
       }
     } else {
       const opp = session.oppPhase === 1; // practice: now picking the opponent's play
+      // A phone does not choose a kickoff: it just lines one up (the menu is for a late game you're losing, where an onside kick matters).
+      const m = session.match, autoKick = TOUCH && !gathering && !opp && m.phase === 'kickoff' && session.needsHumanCall && session.calls(session.offTeam) && !(m.quarter >= 4 && m.score[session.offTeam] < m.score[1 - session.offTeam]);
+      if (autoKick) session.humanChoose(getOffPlay('st_kickoff'));
       if (!gathering && session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : {}); playcall.opp = opp; }
       if (playcall.open && !session.needsHumanCall) playcall.hide();
       if (playcall.open) playcall.update(f, dt);
@@ -2240,7 +2243,7 @@ function frameBody(now) {
     const art = showArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
       : session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
-    hud.zoneLabels(art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...)
+    hud.zoneLabels(TOUCH ? null : art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...); jargon on a phone
     hud.readout(showArt && session.humanSide === 'offense' && !LESSON_IDS.includes(session.drill?.id) ? coverageRead(sim) : null);
     artView = !!showArt;
     const b = renderer.ball.position;

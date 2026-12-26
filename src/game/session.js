@@ -1155,7 +1155,8 @@ export class GameSession {
       if (this.quickSpike && this.presnapT >= lineup && (this.coach || this.calls(off))) { this.quickSpike = false; this.snap(); if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; }
       if (offIn?.pressed.RB && this.presnapT >= lineup && this.on(off) && !this.audible) { this.hardCount(); /* RB: fake snap */ if (this.state !== 'presnap') { if (this.sim && this.state === 'live') this.sim.tick(dt, null); return; } }
       // A phone tap during the line-up is kept, and the ball goes as soon as the line is set.
-      if (this.settings.queueSnap && offIn?.pressed.A && this.presnapT < lineup && this.on(off) && !this.audible) this.queued = true;
+      // (not a kick: its meter takes the taps itself, and a queued one only took the KICK button away for good)
+      if (this.settings.queueSnap && offIn?.pressed.A && this.presnapT < lineup && this.on(off) && !this.audible && !(sim.kickLook && sim.meter)) this.queued = true;
       const snapNow = (offIn?.pressed.A || this.queued) && this.presnapT >= lineup;
       // Tush push (the user's reference video): the needle sweeps at the line; the snap press is the timing.
       if (sim.offPlay.push && !sim.isKick && this.on(off)) {

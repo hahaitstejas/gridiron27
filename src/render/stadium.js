@@ -341,12 +341,12 @@ export function buildStadium(renderer, home, away) {
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor * (1.0 - 0.45 * uWearK.z * wearK) + 0.06 * wearK + 0.1 * divK, 0.2, 1.0);
-        roughnessFactor = mix(roughnessFactor, 0.38 - 0.18 * pud, uPud);`)
+        roughnessFactor = mix(roughnessFactor, 0.5 - 0.25 * pud, uPud);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(mix(normal, nonPerturbedNormal, pud * 0.5)); // water lies flatter than grass`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (uPud > 0.0) {
-          float wetK = uPud * 0.3 + pud * 0.4; // thin sheen everywhere, a bit more in the wetter spots
+          float wetK = uPud * 0.18 + pud * 0.35; // thin sheen everywhere, a bit more in the wetter spots
           // A fake mirror: the sky / lights show in the water more at grazing angles (the field has no environment map of its own).
           vec3 pvd = normalize(cameraPosition - vGW);
           float fres = 0.1 + 0.9 * pow(1.0 - clamp(pvd.y, 0.0, 1.0), 2.5);

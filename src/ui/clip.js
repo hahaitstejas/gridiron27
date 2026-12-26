@@ -18,6 +18,10 @@ export function startClip(source, line, sound = null) {
   const chunks = [];
   rec.ondataavailable = (e) => chunks.push(e.data);
   const frame = () => {
+    draw();
+    if (rec.state === 'inactive') rec.start(); // from the first real picture: the video's thumbnail isn't black
+  };
+  const draw = () => {
     g.fillStyle = '#0b0e16'; g.fillRect(0, 0, W, H);
     const sw = Math.min(source.width, source.height * (W / VH)), sh = sw * (VH / W);
     g.drawImage(source, (source.width - sw) / 2, (source.height - sh) / 2, sw, sh, 0, (H - VH) / 2, W, VH);
@@ -26,8 +30,6 @@ export function startClip(source, line, sound = null) {
     g.font = '40px Oswald, sans-serif'; g.fillText(line, W / 2, H - 120);
     g.fillStyle = '#c9a84a'; g.fillText('gridiron27.pages.dev', W / 2, H - 55);
   };
-  frame();
-  rec.start();
   return {
     frame,
     cancel: () => { rec.stop(); sound?.stop(); },

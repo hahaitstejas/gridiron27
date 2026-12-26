@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bookTabs, byKind, keyPlayers, keySlot, lineup, playerRows, useOf } from '../src/ui/playgroups.js';
+import { bookTabs, byKind, keyPlayers, keySlot, lineup, playerRows, shortRows, useOf } from '../src/ui/playgroups.js';
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation } from '../src/data/playbook.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
@@ -47,5 +47,19 @@ describe('play-call groups', () => {
     expect(byKind('All', [run, pass]).map((r) => r.name)).toEqual(['All', 'Runs', 'Passes']);
     expect(byKind('All', [run]).length).toBe(1);
     expect(byKind('All', [])).toEqual([]);
+  });
+});
+
+describe('the short book a game shows', () => {
+  it('cuts every row to 12 different plays, keeps starred ones first and thins formations', () => {
+    const full = bookTabs('offense').Formation(), star = full[0].plays.at(-1).id;
+    const short = shortRows(full, new Set([star]));
+    expect(short.length).toBeLessThan(full.length / 4);
+    expect(short[0].plays[0].id).toBe(star);
+    for (const rows of [short, shortRows(bookTabs('offense')['Play Type']()), shortRows(bookTabs('defense').Coverage())]) {
+      for (const r of rows) { expect(r.plays.length).toBeLessThanOrEqual(12); expect(new Set(r.plays).size).toBe(r.plays.length); }
+    }
+    const inside = shortRows(bookTabs('offense')['Play Type']()).find((r) => r.name === 'Inside Runs').plays;
+    expect(new Set(inside.map((p) => p.formation)).size).toBeGreaterThan(8);
   });
 });

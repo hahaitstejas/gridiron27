@@ -339,6 +339,20 @@ export class Screens {
     this.nav.clear();
   }
 
+  /** The very first visit: one button into a game, the menus beside it. */
+  firstVisit({ onPlay, onMenu }) {
+    const card = (icon, name, line, act) => {
+      const c = el('div.cc-card', {}, el('div.cc-art', { html: icon }), el('div.cc-name', { text: name }), el('div.cc-row', {}, el('span', { text: line })));
+      c.activate = act;
+      return c;
+    };
+    const cards = [card(ICONS.ball, 'Play', 'A short game, right now. You have the ball.', onPlay),
+      card(ICONS.gear, 'Main menu', 'Pick teams, learn the game, run a franchise.', onMenu)];
+    this.frame('mono-screen cc-screen', brandMark(null), el('div.cc-cards', {}, cards));
+    this.nav.set(cards, { columns: 2 });
+    this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); };
+  }
+
   /** First time in: keyboard + mouse or controller (prefs.controls; Settings → How you play). `padA()` = a controller's A is down. */
   controlChoice({ onPick, padA, pad = false }) {
     const card = (v, icon, name, rows) => {

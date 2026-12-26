@@ -425,3 +425,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26: phone throwing (owner: tapping was awful): hold, drag to aim with the arc and landing spot, let go; LOB / BULLET button; gold rings under receivers. Sim unchanged. Fake-phone run; not tried on a real phone.
 - Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).
 - Dec 26: phone, from the owner's screenshot: full screen edge to edge (viewport-fit was dropped by the phone script), brighter 3D, lighter play-call dimming, no controller letters on the play menu.
+- Dec 26: first visit (no controls saved, tour never offered): title, then Play / Main menu. Play = random teams, 2-minute quarters, your ball 1st and 10 at your 25 (`settings.openAt`), nothing saved to Play Now; music question and tour come on the way back.

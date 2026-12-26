@@ -334,7 +334,12 @@ function toMenu() {
   lastSim = null;
   hud.hideAll();
   hideCalls();
-  const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; if (mute) { prefs.menuMusic = 0; savePrefs(prefs); } toMenu(); } });
+  const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; delete prefs.askMusic; if (mute) prefs.menuMusic = 0; savePrefs(prefs); toMenu(); } });
+  if (!prefs.controls && !prefs.toured && !pastFirstVisit) {
+    screens.firstVisit({ onPlay: quickStart, onMenu: () => { pastFirstVisit = true; screens.extraButtons = null; toMenu(); } });
+    return;
+  }
+  if (prefs.askMusic) { askMusic(); return; } // came in through Play: asked on the way back
   if (!prefs.controls && TOUCH) { prefs.controls = 'pad'; savePrefs(prefs); useControls(); askMusic(); return; }
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
     screens.controlChoice({ pad: input.connected, padA: () => input.padA, onPick: (v) => {
@@ -382,6 +387,17 @@ function toMenu() {
   if (!prefs.toured) tour();
 }
 
+let pastFirstVisit = false;
+// First visit → football: random teams, 2-minute quarters, your ball, 1st and 10. Nothing else they could pick is saved.
+function quickStart() {
+  screens.extraButtons = null;
+  prefs.controls = TOUCH || input.padA ? 'pad' : 'mouse';
+  prefs.askMusic = !window.g27Phone; savePrefs(prefs); useControls();
+  const home = Math.floor(Math.random() * teams.length);
+  const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
+  startGame({ home, away, side: 'home', quarterMinutes: 2, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
+}
+
 let lastStart = null;
 const MIRROR_ID = 1000000;
 function mirrorTeam(t) {
@@ -396,8 +412,9 @@ function startGame(p, opts = {}) {
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
   // Franchise and online games don't touch the Play Now preferences (an online game's settings come from the invite).
-  const cfg = opts.franchise || opts.online ? { ...prefs, ...p } : Object.assign(prefs, p);
-  if (!opts.franchise && !opts.online) savePrefs(prefs);
+  const keep = opts.franchise || opts.online || opts.quick;
+  const cfg = keep ? { ...prefs, ...p } : Object.assign(prefs, p);
+  if (!keep) savePrefs(prefs);
   if (opts.online) cfg.side = '2p';
   const home = opts.online ? opts.online.teams[0] : teams[cfg.home];
   // The same team on both sides (UPDATE 5.7): the away side plays a copy of it (its own player ids, so injuries, stats and
@@ -430,7 +447,7 @@ function startGame(p, opts = {}) {
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
       difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !!prefs.catchTiming, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
-      styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
+      styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
     seed,

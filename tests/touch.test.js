@@ -13,10 +13,11 @@ describe('touch controls', () => {
   it('a finger that has not moved is not yet a swipe', () => {
     expect(pad({ kind: 'swipe', x0: 0, y0: 0, x: 0, y: -20, far: false }).read()).toMatchObject({ ry: 0 });
   });
-  it('keeps a tap for one read, a swipe is the right stick, a held field touch is the mouse button', () => {
+  it('keeps a tap for one read, a swipe is the right stick, a finger aiming holds no button', () => {
     const t = pad({ kind: 'swipe', x0: 0, y0: 0, x: 0, y: -200, far: true }, { kind: 'aim' });
     t.tapped.add('A');
-    expect(t.read()).toMatchObject({ ry: -1, buttons: { A: true, ML: true } });
+    expect(t.read()).toMatchObject({ ry: -1, buttons: { A: true } });
+    expect(t.read().buttons.ML).toBeUndefined();
     expect(t.read().buttons.A).toBeUndefined();
   });
 });
@@ -29,5 +30,24 @@ describe('phone move buttons', () => {
     expect(t.read()).toMatchObject({ ry: 0 });
     t.diveUntil = performance.now() + 1000;
     expect(t.read().buttons.X).toBe(true);
+  });
+});
+
+describe('phone throwing', () => {
+  const lift = (p, bullet) => {
+    const t = Object.assign(pad({ t0: 0, far: false, kind: 'aim', ...p }), { passing: true, bullet });
+    t.up({ pointerId: 0, type: 'pointerup', clientX: 10, clientY: 20 });
+    return t;
+  };
+  it('lifting the finger throws: one frame for a lob, held on for a bullet', () => {
+    const lob = lift({ far: true }, false);
+    expect(lob.read().buttons.ML).toBe(true);
+    expect(lob.read().buttons.ML).toBeUndefined();
+    const hard = lift({ far: true }, true);
+    hard.read();
+    expect(hard.read().buttons.ML).toBe(true);
+  });
+  it('a stray quick tap throws nothing', () => {
+    expect(lift({ t0: performance.now() }, false).read().buttons.ML).toBeUndefined();
   });
 });

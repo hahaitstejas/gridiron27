@@ -69,7 +69,7 @@ export const LESSONS = {
   t_pass: {
     name: 'Throw a Pass', lesson: 2, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Drop back, find an open receiver and hit him.',
-    touchTips: ['Tap the field to snap', 'Tap where your man will be. Hold to throw it hard', 'Goal: complete a pass to an open man'],
+    touchTips: ['Tap the field to snap', 'Hold on the field, drag to where your man will be, let go. BULLET button = hard throw', 'Goal: complete a pass to an open man'],
     tips: ['Snap with A (Space). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     mouseTips: ['Snap with A (Space)', 'Point at the spot where your man will be and click: the ball goes there. Hold the click for a hard throw', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__curls-z-curl', 'gun-doubles-back-right-te-right__mesh-z-out'], passPlays()), def: firstOf(['4-3-over__cover-3-sky-right'], zoneDefs()) }),

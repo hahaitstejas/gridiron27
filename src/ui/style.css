@@ -2631,3 +2631,7 @@ body.touch #hint { zoom: 1.4; }
 body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
 body.touch .pc2-row { min-height: 54px; font-size: 20px; }
 body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }
+#touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }
+#touch.pass:not(.carry) > .t-kind { display: flex; }
+body.lefty #touch > .t-kind { right: auto; left: 60px; }
+body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */

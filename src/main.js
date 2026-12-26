@@ -66,6 +66,7 @@ import { applyReadable } from './ui/readable.js';
 import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
 import { applyControls, mouseMode } from './input/keyboard.js';
 import { canPass, mouseTarget } from './sim/human.js';
+import { flightTime } from './sim/passing.js';
 
 import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
@@ -1628,7 +1629,7 @@ function lessonHint() {
     const close = sim.players.some((p) => p.team !== m.team && p.state === 'active' && Math.hypot(p.x - m.x, p.z - m.z) < 5);
     return close ? ['swipe', 'Swipe sideways to juke, or tap a move'] : ['stick', 'Slide your thumb to run. SPRINT goes faster'];
   }
-  if (canPass(sim, m)) return ['field', 'Tap where he will be. Hold to throw it hard'];
+  if (canPass(sim, m)) return ['field', 'Hold, drag to where he will be, let go'];
   if (session.humanSide !== 'defense') return [null];
   const c = sim.carrier();
   return c && c.team !== m.team && Math.hypot(c.x - m.x, c.z - m.z) < 5 ? ['field', 'Tap the runner to tackle him'] : ['stick', 'Get to the ball'];
@@ -1670,7 +1671,7 @@ function frameBody(now) {
   const thrower = mousePasser();
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
   if (input.touch) {
-    input.touch.passing = !!thrower;
+    input.touch.pass(!!thrower);
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying()); // a box to answer: the thumbs' controls get out of its way
@@ -1681,14 +1682,18 @@ function frameBody(now) {
   input.poll(dt);
   input2.poll(dt);
   // Touch: there is no resting pointer, so a spot only while the finger is down (or just tapped).
-  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
+  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.touch.aiming || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
   // Touch: a tap that is not a throw carries its spot too (defense: tap a man to switch, the runner to tackle).
   const tap = input.touch?.tapAt;
   if (tap) { input.touch.tapAt = null; touchTap = session?.sim ? tappedSpot(session.sim, tap) : null; }
   if (!input.frame.pressed.A && !input.frame.down.A) touchTap = null; // kept until the sim has read the press
   if (!aim && touchTap) input.frame.aim = touchTap;
-  const mark = aim && mouseTarget(session.sim, thrower, aim);
-  renderer.aimMark.set(mark && { ...mark, far: Math.hypot(mark.x - thrower.x, mark.z - thrower.z) });
+  const byTouch = input.touch && !input.connected, ball = byTouch && input.touch.bullet ? 'bullet' : 'lob';
+  const mark = aim && mouseTarget(session.sim, thrower, aim, ball);
+  const far = mark && Math.hypot(mark.x - thrower.x, mark.z - thrower.z);
+  // By finger the throw's arc shows too, and a ring under every man who can catch it (receivers are tiny on a phone).
+  renderer.aimMark.set(mark && { ...mark, far, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
+  renderer.aimMark.eligible(byTouch && thrower ? Object.values(session.sim.icons).map((id) => session.sim.players[id]) : []);
   document.body.classList.toggle('aiming', !!aim);
   if (p2Wait && input2.connected) { const go = p2Wait; p2Wait = null; input2.consume(); go(); }
   const f = input.frame;

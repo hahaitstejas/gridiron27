@@ -22,8 +22,8 @@ Tick an item off (move it to Done) only when it's in the game and checked.
       PERSONNEL GROUP / FAVORITES / RECENT on LB/RB, family list with uses % and avg yds, "TRIO - 2 PLAYS" header with the
       alignment as numbered dots, KEY PLAYERS with a star, the bottom hint bar, a "SELECT A PLAY" rail. Our own styling.
 - [ ] Tackles look more real (all kinds).
-- [ ] Hit stick: a big hit you can see, knocked back a couple of yards, the hitter celebrates.
-- [ ] Players glide: running should look like running (feet plant, stride matches speed).
+- [x] Hit stick: a big hit you can see, knocked back a couple of yards, the hitter celebrates.
+- [x] Players glide: running should look like running (feet plant, stride matches speed).
 - [ ] Fumbles: a free man scoops and runs (scoop and score); nobody just stays down.
 - [ ] Ball in the hands / tucked arm for receivers, picks, backs, QBs.
 - [ ] Speed: a 97 speed WR is never run down from behind by an 80 speed LB.

@@ -32,4 +32,11 @@ describe('no cutscene twice', () => {
     for (let g = 0; g < 30; g++) sceneLedger(season).take(['a', 'b', 'c']);
     expect(Math.max(season.a, season.b, season.c)).toBe(SEASON_MAX);
   });
+  it('spreads them over the game, except the scorer on the bench', () => {
+    const l = sceneLedger({}, 17);
+    l.at = 0;
+    expect(l.take(['a'])).toBe('a');
+    expect(l.take(['b'])).toBe(null);
+    expect(l.take(['c'], true)).toBe('c');
+  });
 });

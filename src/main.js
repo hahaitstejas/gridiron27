@@ -2145,10 +2145,10 @@ function frameBody(now) {
         // The least seen scene that fits and hasn't been on this game; none left = no cut.
         const oc = m.possession === s.team, t = session.teams[s.team], c = t.coaches?.[oc ? 'oc' : 'dc'];
         const name = c && (c.name || [c.first, c.last].filter(Boolean).join(' '));
-        const id = ledger.take([...(s.coach ? ['coachUpset'] : []), ...byMood(s.mood), ...(s.mood === 'calm' && name && !pr.closeUp ? [oc ? 'coordOC' : 'coordDC'] : [])]);
+        const id = ledger.take([...(s.coach ? ['coachUpset'] : []), ...byMood(s.mood), ...(s.mood === 'calm' && name && !pr.closeUp ? ['coord'] : [])], s.mood === 'score'); // the scorer's mob doesn't wait its turn
         if (!id) { /* seen it all */ }
         else if (id === 'coachUpset') { pr.penReact = { team: s.team, t: 0 }; renderer.coachShot(s.team, 2.2, 'hc', true); } // hands up
-        else if (id === 'coordOC' || id === 'coordDC') { renderer.coachShot(s.team, 1.6, oc ? 'oc' : 'dc', true); hud.coordCard(t, name, oc ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 1.6); }
+        else if (id === 'coord') { renderer.coachShot(s.team, 1.6, oc ? 'oc' : 'dc', true); hud.coordCard(t, name, oc ? 'OFFENSIVE COORDINATOR' : 'DEFENSIVE COORDINATOR', 1.6); }
         else { if (s.blame != null) (pr.blame ||= {})[s.team] = s.blame; renderer.sceneShot(s.team, id, sceneN++, s.secs); }
       }
     }
@@ -2186,7 +2186,9 @@ function frameBody(now) {
       }
     }
     boardFrame(m, dt);
-    renderer.updateLighting(dt, (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4);
+    const played = (Math.min(m.quarter, 4) - 1 + (1 - m.clock / Math.max(1, m.periodLength()))) / 4;
+    ledger.at = played;
+    renderer.updateLighting(dt, played);
     // Wide view for a human on either side, kicks included (the kicker and the rush / coverage in frame).
     renderer.rig.hurry = Math.max(speed, session.watching && session.state !== 'playcall' ? 4 : 1, sim?.state === 'live' ? 1.4 : 1); // quicker while the play is on
     renderer.rig.wideView = !playerCam && (session.humanSide === 'defense' || session.humanSide === 'offense');

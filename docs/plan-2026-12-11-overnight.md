@@ -426,3 +426,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 25: running form (heel kick, lean, arm pump) so a run no longer looks like a glide (gait.js).
 - Dec 26: turnovers and mistakes (blocks flip on returns, careful scoops, missed hit stick stumbles, late middle throws jumped); CPU sneaks on 3rd / 4th and 1.
 - Dec 26: phone, from the owner's screenshot: full screen edge to edge (viewport-fit was dropped by the phone script), brighter 3D, lighter play-call dimming, no controller letters on the play menu.
+- Dec 26: no cutscene twice in a game, at most 5 times a season: 33 distinct (render/sceneLibrary.js), about 8 a franchise game; look-alikes cut.

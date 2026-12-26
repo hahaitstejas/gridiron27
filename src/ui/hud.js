@@ -346,7 +346,7 @@ export class Hud {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
     if (TOUCH) on = false; // unreadably small over the field on a phone; How to Play teaches instead
-    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Point where he will be, click'], ['Hard throw', 'Hold the click'],
+    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Click just ahead of a receiver'], ['Hard throw', 'Hold the click'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
     else if (on) el.innerHTML = `<b>QUICK START</b><table>
@@ -621,7 +621,7 @@ export class Hud {
     clip.classList.toggle('hidden', !r.canClip);
     clip.textContent = r.clipping ? 'Recording…' : 'Make Clip';
     el.querySelector('.rp-fill').style.width = `${(100 * r.t) / Math.max(0.01, r.duration)}%`;
-    let help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit ${r.canClip ? padText('&nbsp; <b class="btn">View</b> Make clip') : ''}`;
+    let help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit ${r.canClip ? padText('&nbsp; <b class="btn View">View</b> Make clip') : ''}`;
     if (TOUCH) help = chips(r.auto ? '<b class="btn A">A</b> Skip replay' : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} <b class="btn Y">Y</b> Restart <b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} <b class="btn B">B</b> Exit${r.canClip ? ' <b class="btn View">View</b> Make clip' : ''}`);
     const h = el.querySelector('.rp-help');
     if (h.dataset.v !== help) { h.dataset.v = help; h.innerHTML = help; }

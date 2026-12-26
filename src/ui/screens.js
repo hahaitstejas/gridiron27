@@ -276,11 +276,11 @@ function uniformPreview(teams, p) {
   });
   const clash = uniformsClash(sides[0].uni, sides[1].uni);
   return el('div.uni-prev', {},
+    el(`div.uni-clash${clash ? '.bad' : ''}`, { text: clash ? CLOSE_JERSEYS : 'No color clash' }), // on top: the bottom bar covered it
     el('div.uni-pair', {}, ...sides.map((s) => el('div.uni-side', {},
       el('small', { text: `${s.key.toUpperCase()} · ${UNIFORM_NAMES[p.uniforms[s.ti]]}` }),
       el('div', { html: uniformFigure(s.t, s.uni, s.qb) }),
-      el('div.uni-who', { text: s.qb ? `QB #${s.qb.number} ${s.qb.first[0]}. ${s.qb.last}` : '' })))),
-    el(`div.uni-clash${clash ? '.bad' : ''}`, { text: clash ? CLOSE_JERSEYS : 'No color clash' }));
+      el('div.uni-who', { text: s.qb ? `QB #${s.qb.number} ${s.qb.first[0]}. ${s.qb.last}` : '' })))));
 }
 
 function starPanel(t) {
@@ -567,7 +567,10 @@ export class Screens {
     };
     const finish = () => {
       const on = players().filter((i) => st.cols[i] !== 1);
+      const asked = [...p.uniforms];
       p.uniforms = cpuUniform(teams[p.home], teams[p.away], p.uniforms, [0, 1].map((ti) => st.picked?.[ti] || on.some((i) => sideIdx(i) === ti)));
+      const swapped = p.uniforms.findIndex((k, ti) => k !== asked[ti]); // say it on Game Settings, never swap silently
+      this.kitNote = swapped < 0 ? null : `The ${teams[[p.home, p.away][swapped]].name} changed to their ${UNIFORM_NAMES[p.uniforms[swapped]].toLowerCase()} uniforms so the colors don't match.`;
       // Both controllers on the same side = co-op (one team, two players); on opposite sides = head to head.
       p.side = !on.length ? 'cpu' : on.length === 2 ? (st.cols[on[0]] === st.cols[on[1]] ? 'coop' : '2p') : sideKey(st.cols[on[0]]);
       if (p.side === 'coop') p.coopSide = sideKey(st.cols[on[0]]);
@@ -676,7 +679,7 @@ export class Screens {
     const a = teams[p.away], h = teams[p.home];
     this.frame('mono-screen gs-screen', el('h1', { text: 'Game Settings' }),
       el('div.gs-match', {}, logoCanvas(a.logo, 44), el('span', { text: `${a.city} ${a.name}  @  ${h.city} ${h.name}` }), logoCanvas(h.logo, 44)),
-      p.uniforms && uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1])) ? el('div.uni-clash.bad', { text: CLOSE_JERSEYS }) : null,
+      p.uniforms && uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1])) ? el('div.uni-clash.bad', { text: CLOSE_JERSEYS }) : this.kitNote ? el('div.uni-clash', { text: this.kitNote }) : null,
       el('div.gs-box', {}, ...rows), start,
       el('div.setup-help', { html: '▲▼ Move &nbsp; ◀▶ Change &nbsp; <b class="btn A">A</b> Start (on Start Game) &nbsp; <b class="btn B">B</b> Back to team select' }));
     this.nav.set([...rows, start], { columns: 1, onBack, index: rows.length });
@@ -1147,13 +1150,16 @@ export class Screens {
       draw();
       return row;
     };
+    const group = (text) => el('div.opt-group', { text }); // testers: one list of 30+ rows was a wall
     const rows = [
+      group('Game'),
       ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
       option('Franchise game style', ['sim', 'arcade'], 'franchiseStyle', (v) => (v === 'arcade' ? 'Arcade' : 'Simulation')),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
+      group('Picture'),
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
       option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: 'Low (Chromebooks)' })[v]),
@@ -1163,6 +1169,7 @@ export class Screens {
       option('High contrast', [false, true], 'contrast', (v) => (v ? 'On' : 'Off')),
       option('Camera shake', [1, 0.4, 0], 'shake', (v) => (v === 1 ? 'Full' : v ? 'A little' : 'Off')),
       option('Coach camera', ['sideline', 'normal'], 'coachCam', (v) => (v === 'normal' ? 'Normal' : 'Sideline')),
+      group('On the field'),
       option('Pressure moments', [true, false], 'pressure', (v) => (v ? 'On' : 'Off')),
       option('Name tags', [true, false], 'nameTags', (v) => (v ? 'On' : 'Off')),
       option('Post-play stat card', [true, false], 'statCard', (v) => (v ? 'On' : 'Off')),
@@ -1172,10 +1179,12 @@ export class Screens {
       option('Color blind mode', [false, true], 'colorBlind', (v) => (v ? 'On: no red / green cues' : 'Off')),
       option('Easy play menu', [true, false], 'simplePlays', (v) => (v ? 'On: three plain choices first' : 'Off')),
       option('Pregame intro', [true, false], 'intro', (v) => (v ? 'On' : 'Off')),
+      group('Sound'),
       option('Master volume', VOL_STEPS, 'volume', volLabel),
       option('Crowd volume', VOL_STEPS, 'crowdVolume', volLabel),
       option('Effects volume', VOL_STEPS, 'sfxVolume', volLabel),
       ...(globalThis.g27Phone ? [] : [option('Menu music', VOL_STEPS, 'menuMusic', volLabel), option('Band music', VOL_STEPS, 'bandMusic', volLabel)]),
+      group('Career and franchise'),
       option('Career camera', ['player', 'broadcast'], 'careerCam', (v) => (v === 'player' ? 'Behind your player' : 'Broadcast')),
       option('Franchise signings: jersey #', [false, true], 'autoNumbers', (v) => (v ? 'Automatic' : 'You pick')),
     ];
@@ -1190,7 +1199,7 @@ export class Screens {
     const save = el('div.start-btn', { text: 'Save' });
     save.activate = () => onSave(p);
     this.frame('setup-screen', el('h1', { text: 'Settings' }), el('div.setup-opts', {}, ...rows, sliders, mapping, credits, tour, save));
-    this.nav.set([...rows, sliders, mapping, credits, tour, save], { onBack: () => onSave(p) });
+    this.nav.set([...rows.filter((r) => r.spin), sliders, mapping, credits, tour, save], { onBack: () => onSave(p) });
   }
 
   /**

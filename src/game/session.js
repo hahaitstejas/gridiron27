@@ -232,7 +232,7 @@ export class GameSession {
   /** Penalty frequency (Penalties off = 0; the slider scales it, 50 = normal). */
   penaltyRate() {
     if (this.settings.penalties === false) return 0;
-    return (this.settings.sliders?.penalties ?? 50) / 50;
+    return (this.settings.sliders?.penalties ?? 50) / 50 * 1.3; // testers: flags felt rare (4 a team a game)
   }
   isHuman(team) { return this.humanTeams.includes(team); }
   /**

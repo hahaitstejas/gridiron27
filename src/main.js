@@ -74,6 +74,7 @@ import { flightTime } from './sim/passing.js';
 import { PlayCallScreen } from './ui/playcall.js';
 import { ReplayPlayer } from './replay/replay.js';
 import { canClip, startClip, offerClip } from './ui/clip.js';
+import { cpuUniform } from './data/uniforms.js';
 import { snapshot, restore } from './game/resume.js';
 import { skipOptions, startSkip, skipDone, endSkip, momentAt, momentOver } from './game/skip.js';
 import { depthChartScreen, coachingScreen, resetBench } from './ui/depthEditor.js';
@@ -492,7 +493,7 @@ function startGame(p, opts = {}) {
   hud.onlineTeam = opts.online ? opts.online.me : null;
   netAcc = 0; netWaitT = 0;
   // Uniforms for this game (Team Select → side menu; franchise games: home / away).
-  renderer.players.wear = !opts.franchise && !opts.tournament && cfg.uniforms ? [...cfg.uniforms] : ['home', 'away'];
+  renderer.players.wear = !opts.franchise && !opts.tournament && cfg.uniforms ? [...cfg.uniforms] : cpuUniform(home, away, ['home', 'away'], [true, false]);
   session.drillPrefs = opts.drillPrefs || null;
   // Depth chart edits during a game (pause → Depth Chart) are for this game only: keep the saved charts to put back.
   session.depthSnapshot = session.teams.map((t) => JSON.parse(JSON.stringify(t.depth)));
@@ -942,7 +943,7 @@ function showFinal() {
     onNext: quick ? () => { // same team, a new opponent
       const [p, o] = lastStart, mine = session.teams[session.humanTeam], i = teams.indexOf(mine.mirrorOf || mine);
       const away = (i + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
-      leaveGame(); startGame({ ...p, home: i, away, side: 'home' }, { ...o, seed: undefined });
+      leaveGame(); startGame({ ...p, home: i, away, side: 'home', uniforms: null }, { ...o, seed: undefined }); // a new opponent: pick kits again
     } : null,
     onDone: done, doneLabel: 'Finish Game', restartLabel: session.online && !session.online.watch ? 'Rematch' : 'Restart',
     onStats: () => statsScreen(screens, session.match, { onBack: showFinal }),
@@ -1144,7 +1145,7 @@ function pauseInfo(s) {
     if (!p) return null;
     const st = m.stats.players[`${t}:${p.id}`] || {};
     const comp = st.passAtt ? ((100 * st.passCmp) / st.passAtt).toFixed(1) : '0.0';
-    return { first: p.first, last: p.last, number: p.number, face: p.face, comp, yds: Math.round(st.passYds || 0), td: st.passTD || 0, int: st.int || 0,
+    return { id: p.id, skin: p.skin, skinColor: p.skinColor, first: p.first, last: p.last, number: p.number, face: p.face, comp, yds: Math.round(st.passYds || 0), td: st.passTD || 0, int: st.int || 0,
       att: st.passAtt || 0, cmp: st.passCmp || 0, rating: passerRating({ passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, ...st }).toFixed(1) };
   });
   const mode = s.franchiseGame ? 'Franchise' : s.tournamentGame ? 'Tournament' : s.scenario ? 'Scenario' : s.drill ? 'Skills Drill' : 'Play Now';

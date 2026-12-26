@@ -55,6 +55,7 @@ export function cpuUniform(home, away, picks, theirs) {
   const ti = !theirs[1] ? 1 : !theirs[0] ? 0 : -1, out = [...picks], teams = [home, away];
   if (ti < 0) return out;
   const other = uniformFor(teams[1 - ti], out[1 - ti]), close = (k) => uniformsClash(uniformFor(teams[ti], k), other);
-  if (close(out[ti])) out[ti] = UNIFORM_KINDS.find((k) => !close(k)) || out[ti];
+  const legs = (k) => colorGap(uniformFor(teams[ti], k).pants, other.jersey) < 0.45; // their shirts on our legs: piles blur
+  if (close(out[ti]) || legs(out[ti])) out[ti] = UNIFORM_KINDS.find((k) => !close(k) && !legs(k)) || (close(out[ti]) && UNIFORM_KINDS.find((k) => !close(k))) || out[ti];
   return out;
 }

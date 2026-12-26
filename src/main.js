@@ -2272,10 +2272,11 @@ function frameBody(now) {
     const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.coach && !session.online
       && (session.humanSide === 'defense' || (session.twoPlayer && sim.kick?.launched));
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
-    // Your kick, the computer returns it: the shot stays behind your coverage, so stick forward is still toward him.
-    const covering = session.humanSide === 'offense' && !session.watching;
+    // Your kick, the computer returns it: once it's away the shot and the stick turn behind the returner too (the owner, Dec 26).
+    // Online stays behind the coverage: the stick there is in the shared sim, one player can't turn it.
+    const covering = session.humanSide === 'offense' && !session.watching, stayBack = covering && (session.online || session.coach);
     const flipped = sim && sim.turnCam && sim.state !== 'presnap'; // after the whistle too: stays with the team that now has the ball (the owner, Dec 15)
-    const camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
+    let camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
     // While the kick is in the air, a human returner's camera stays on him (behind him, looking at the ball coming
     // down onto the marker), so he can choose to field it, back off or let it bounce.
     let camPhase = phase;
@@ -2299,8 +2300,9 @@ function frameBody(now) {
           let bd = 1e9;
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
-        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !covering,
-          me: covering && rc ? sim.players[sim.controlledId]?.x : undefined,
+        if (covering && !stayBack && rr && sim.kick?.launched) camDir = sim.camDir = -sim.dir;
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !stayBack,
+          me: stayBack && rc ? sim.players[sim.controlledId]?.x : undefined,
           rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }
     }
@@ -2336,7 +2338,7 @@ function frameBody(now) {
       const c = sim.players[sim.ball.carrier];
       if (!retStart || retStart.sim !== sim) retStart = { sim, x: c.x };
       const up = -sim.dir; // the returner runs toward the kicking team's end
-      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && !covering && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
+      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && !stayBack && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
         && (c.x - retStart.x) * up >= 10 && !sim.players.some((d) => d.team !== c.team && d.state === 'active' && (d.x - c.x) * up > -0.5 && Math.hypot(d.x - c.x, d.z - c.z) < 5)) {
         breakaway = sim; breakSide = (c.z >= 0 ? 1 : -1) * (Math.abs(c.z) > 13 ? -1 : 1);
       }

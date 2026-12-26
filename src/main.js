@@ -2322,7 +2322,7 @@ function frameBody(now) {
     if (sim && session.state === 'presnap' && sim.state === 'presnap' && !sim.kickLook && m.phase === 'scrimmage' && m.down === 3 && thirdFor !== session.plays && session.presnapT > 0.5 && gfxOk()) {
       thirdFor = session.plays;
       const T = m.stats?.team?.[m.possession];
-      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoShown}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
+      if (T && T.thirdAtt >= 2) hud.stripNote(m.possession, `${m.yardLine >= 80 ? 'RED ZONE · ' : ''}3RD & ${m.toGoText.toUpperCase()}`, `${T.thirdConv} OF ${T.thirdAtt} ON 3RD DOWN TODAY`, 4.5);
     }
     if (!(renderer.boardT > 0 && renderer.boardKind === 'coach' && !renderer.coachHead)) hud.coordCard(null); // the card goes with its shot
     // The play just ended: does it call for a sideline scene? Right after the whistle (or the close-up), never in a hurry.

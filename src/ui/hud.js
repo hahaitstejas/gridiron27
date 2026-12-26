@@ -95,7 +95,7 @@ function primeBug(lay, pk, { m, recs, flag, stat, note, blink, hasBall, logo, st
   const spot = m.phase === 'scrimmage' && !m.over ? `<span class="pk-tri">${own ? '▲' : '▼'}</span>${Math.round(own ? yl : 100 - yl)}` : '';
   const goal = m.phase === 'scrimmage' && m.toGo >= 100 - m.yardLine - 0.01;
   const dd = m.over ? 'FINAL' : flag ? '<b class="pk-flag">FLAG</b>' : note ? `<b class="pk-note" style="--tc:${m.teams[note.team].colors.primary}">${note.text}</b>` : stat ? `<span class="pk-stat">${stat.label} <b>${stat.v[1]}</b>-<b>${stat.v[0]}</b></span>`
-    : m.measuring ? 'MEASURING' : m.phase === 'scrimmage' ? `${m.down}<i>${ORD[m.down]}</i> &amp; ${goal ? 'GOAL' : m.toGo < 0.5 ? 'INCHES' : m.toGoShown}` : m.phase === 'try' ? (m.twoPt ? '2-PT TRY' : 'PAT') : 'KICKOFF';
+    : m.measuring ? 'MEASURING' : m.phase === 'scrimmage' ? `${m.down}<i>${ORD[m.down]}</i> &amp; ${goal ? 'GOAL' : m.toGoText.toUpperCase()}` : m.phase === 'try' ? (m.twoPt ? '2-PT TRY' : 'PAT') : 'KICKOFF';
   const tos = (i, cls) => `<span class="${cls}">${[0, 1, 2].map((k) => `<i class="${k < m.timeouts[i] ? 'on' : blink === i && k === m.timeouts[i] ? 'used' : ''}"></i>`).join('')}</span>`;
   const img = (i) => `<img src="${logo(i)}" alt=""/>`;
   const rec = (i) => `(${recs[i].replace('-', ' - ')})`;
@@ -552,7 +552,7 @@ export class Hud {
     if (A.poss !== undefined && A.poss !== m.possession) A.dd.classList.add('ad-slide');
     A.poss = m.possession;
     const ord = ['', 'st', 'nd', 'rd', 'th'][m.down] || 'th';
-    const html = `<div class="ad-dd">${m.down}<sup>${ord}</sup><small>&amp;</small>${m.yardLine + m.toGo >= 100 ? 'GOAL' : m.toGoShown}</div><div class="ad-pc">:${String(Math.ceil(m.playClock)).padStart(2, '0')}</div>`;
+    const html = `<div class="ad-dd">${m.down}<sup>${ord}</sup><small>&amp;</small>${m.toGoText.toUpperCase()}</div><div class="ad-pc">:${String(Math.ceil(m.playClock)).padStart(2, '0')}</div>`;
     if (A.dd._h !== html) { A.dd._h = html; A.dd.innerHTML = html; }
     A.dd.classList.toggle('ad-red', m.yardLine >= 80); // BF2: red-zone tint
     A.dd.classList.toggle('ad-late', m.playClock <= 5); // BF8: the play clock goes red under 5

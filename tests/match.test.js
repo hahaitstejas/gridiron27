@@ -503,3 +503,12 @@ describe('delay of game', () => {
     expect(s.match.playClock).toBeGreaterThan(5);
   });
 });
+
+it('lines that nearly touch read as inches, not "1"', () => {
+  const m = newMatch();
+  toScrimmage(m, 0, 34);
+  m.toGo = 0.7; m.firstYL = 34.7;
+  expect(m.toGoText).toBe('Inches');
+  m.toGo = 0.9; m.firstYL = 34.9;
+  expect(m.toGoText).toBe('1');
+});

@@ -302,7 +302,7 @@ export class PlayCallScreen {
     if (m.phase !== 'scrimmage') return null;
     if (p.id === 'st_punt') return `They start near their ${Math.round(puntResult(yl))}`;
     if (m.down !== 4) return null;
-    const odds = `${Math.round(convRate(m.toGo, yl) * 100)}% to get the ${m.toGoShown}`;
+    const odds = `${Math.round(convRate(m.toGo, yl) * 100)}% to get ${m.toGoText === 'Inches' ? 'the inches' : `the ${m.toGoShown}`}`;
     return p.fake ? `Trick play, risky · ${odds}` : special(p) ? null : `${odds} · miss and they get the ball`;
   }
 

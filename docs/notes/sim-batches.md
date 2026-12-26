@@ -71,3 +71,7 @@ the exchange, 25%), the kicker / punter meets a returner within 12 yd, a CPU QB 
 (`session.pressBeat`), 3rd / 4th & 7+ rushers accelerate x1.12, a human hit stick from behind is a strip try, B-switch skips beaten men,
 a held stick bursts a human rusher off a shed (4.5 yd/s), high balls favor the taller man (traffic x(1 +- 0.12 per inch)), deflections
 glance away from the hitter, bad FG snaps sail high and the holder reaches up.
+
+## Pocket collapse (Dec 26)
+Pass blocks give ground at 1.2 yd/s (was 0.6, `updateEngagement`). Rushers were beating blocks about 8 yds from the QB and the ball left first.
+Over 80 games: sacks 1.6 -> 2.0 a team, points 27.0 -> 25.1, yards 364 -> 347. Faster shed rates, earlier sheds and a shed burst did not move sacks.

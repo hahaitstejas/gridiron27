@@ -174,7 +174,7 @@ function updateEngagement(sim, e, dt) {
   let speed;
   if (pass) {
     // Pocket slowly collapses when the rusher wins, holds when the blocker wins.
-    speed = Math.max(0.08, Math.min(2.2, 0.6 + e.bal * 0.04)); // blockers anchor, never drive a rusher back
+    speed = Math.max(0.08, Math.min(2.2, 1.2 + e.bal * 0.04)); // blockers give ground: at 0.6 a beaten block was still 8 yds from the QB and the ball was gone first
   } else {
     // Run blocking drives the defender toward the blocker's drive direction.
     const drive = b.task?.drive || { x: sim.dir, z: 0 };

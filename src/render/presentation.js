@@ -645,7 +645,9 @@ export class Presentation {
         // One fixed angle, from the left or the right by turns; a team one is seen from further off.
         const side = (sp.side ||= sp.first && sp.from ? Math.sign(Math.sin(Math.atan2(sp.from.z - d.z, sp.from.x - d.x) - d.facing)) || 1 : (this.spotN = -(this.spotN || 1)));
         const wide = clipOf(this.moment?.style).team ? 0.4 : 0;
-        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.2), t: sp.t, close: 0.7 - wide };
+        // The camera pushes in on him while he celebrates (the owner, Dec 26).
+        const k = Math.min(1, sp.t / 1.2), close = 0.45 + 0.5 * k * k * (3 - 2 * k) - wide;
+        return { x: sp.camAt.x, z: sp.camAt.z, facing: sp.camAt.facing + side * (sp.first ? 1.1 : 0.2), t: sp.t, close };
       }
     }
     const c = this.cel;

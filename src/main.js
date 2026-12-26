@@ -1074,7 +1074,6 @@ let camSettle = 9; // seconds since the last camera cut-away ended (snap hold)
 let timeoutAt = -9; // coordinator in the huddle (renderer.coachShot, hud.coordCard); the play of the last timeout shot
 let sideCatch = null; // the play whose pass went to the sideline (camera.js `tight`)
 let walkCut = null; // AP8 cut-away
-let closeAt = -9; // the play of the last close-up
 let sceneFor = null, fumbled = null; // momentScene's inputs
 let waterCut = null; // a break: the huddle and the water, after the coach
 /** Crunch time (a half running out, or a one-score fourth quarter): with the clock still going, nothing cuts in. */
@@ -1444,10 +1443,10 @@ function onSessionEvent(e) {
     if (r && !r.close && sim && !session.fast && !session.practice && !session.watching && speed <= 1.5 && !r.touchdown && !r.kickType && !r.penalty) {
       const idx = r.interception ? r.intBy : r.sack ? r.tackler : (r.yards || 0) >= 20 && !r.turnover ? r.carrierId : null;
       const p = idx != null ? sim.players[idx] : null;
-      // ... and so do first downs, stops and big hits when nobody is in a hurry: whoever has a celebration coming (presentation.js `moment`).
+      // ... and so does every first down, stop and big hit with a celebration coming (presentation.js `moment`), unless in a hurry.
       const pr = renderer.presentation, mo = pr.moment, who = idx ?? (pr.rushed(session) ? null : mo?.idx);
       const plain = idx == null; // no big play: only if there was no close-up in the last two plays
-      if (who != null && session.settings.style !== 'arcade' && sim.players[who] && !(plain && Math.abs(session.plays - closeAt) < 3)) { closeAt = session.plays; pr.spotlight(who, !mo?.dir && CLIPS[mo?.style]?.team ? 4 : 2.6, renderer.rig.camera.position.clone(), !!mo?.dir); }
+      if (who != null && session.settings.style !== 'arcade' && sim.players[who]) pr.spotlight(who, mo?.dir && plain ? 1.6 : CLIPS[mo?.style]?.team ? 4 : 2.6, renderer.rig.camera.position.clone(), !!mo?.dir); // a first down is short: it is over before the play menu
       // X4: a player's second big play of the game: his game line in the scorebug strip.
       if (p && gfxOk()) {
         if (bigPlays?.m !== session.match) bigPlays = { m: session.match, n: new Map() };

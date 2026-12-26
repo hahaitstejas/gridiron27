@@ -45,7 +45,7 @@ export function playTags(p) {
  */
 export function fgZone(team, m = null, kickTeam = null) {
   const k = team.roster.find((p) => p.id === team.depth.K?.[0]);
-  const real = !k || k.pos === 'K'; // a stand-in is only trusted from short range (sim/kicking.js)
+  const real = !k?.pos || k.pos === 'K'; // a stand-in is only trusted from short range (sim/kicking.js)
   const kpw = real ? k?.ratings.kickPower ?? 80 : 50, kac = real ? k?.ratings.kickAccuracy ?? 78 : 45;
   let comfort = 53 + (kpw - 85) * 0.4 + (kac - 80) * 0.1;
   const w = m?.settings?.weather;

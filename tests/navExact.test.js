@@ -12,3 +12,13 @@ describe('menu lists', () => {
     nav.set(rows, { index: 0, exact: true }); expect(nav.index).toBe(0);
   });
 });
+
+// Depth chart (Dec 26): a held man follows the stick or keys, never a pointer that is only passing over.
+describe('pointer or stick', () => {
+  it('a click marks the focus as pointer-made, a step clears it', () => {
+    const nav = new Nav(), rows = ['a', 'b'].map(row);
+    nav.set(rows, { exact: true });
+    rows[1].onclick({ stopPropagation() {} }); expect(nav.pointer).toBe(true);
+    nav.step('up'); expect(nav.pointer).toBe(false);
+  });
+});

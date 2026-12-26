@@ -7,7 +7,7 @@ download or sign up for, and no ads. Play with a controller or a keyboard. All t
 
 Desktop Chrome, Edge or Safari.
 
-![A snap in the afternoon sun](docs/screens/day.jpg)
+![A receiver catches a pass and runs](docs/screens/catch.gif)
 
 | Snow | Night |
 |---|---|

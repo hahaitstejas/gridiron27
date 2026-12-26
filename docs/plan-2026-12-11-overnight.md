@@ -460,3 +460,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 05:05 CT: no motion blur while the camera flies back between plays (it smeared the whole screen).
 - Dec 26 05:35 CT: sideline players have their numbers again; no snowbank behind the benches (they sat thigh-deep in it).
 - Dec 26 06:00 CT: men on the ground take a lying pose (on elbows, a knee up...) once landed, not the flat mat the physics left.
+- Dec 26 06:40 CT: README shows a short clip of a catch instead of the day still.

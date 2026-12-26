@@ -2588,10 +2588,10 @@ body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .
 .t-RT { right: 60px; bottom: 90px; width: 150px; height: 150px; }
 .t-Menu { right: 18px; top: 14px; width: 66px; height: 66px; font-size: 22px !important; }
 /* Move buttons, in an arc round SPRINT, only while you have the ball. */
-.t-A, .t-B, .t-X, .t-Y, .t-truck { width: 112px; height: 112px; font-size: 22px !important; text-align: center; }
-.t-X { right: 222px; bottom: 74px; } .t-Y { right: 318px; bottom: 168px; } .t-A { right: 198px; bottom: 198px; }
-.t-truck { right: 182px; bottom: 322px; } .t-B { right: 56px; bottom: 256px; }
-#touch:not(.carry) > :is(.t-A, .t-B, .t-X, .t-Y, .t-truck) { display: none; }
+.t-A, .t-B, .t-X { width: 112px; height: 112px; font-size: 22px !important; text-align: center; }
+.t-X { right: 222px; bottom: 74px; } .t-A { right: 198px; bottom: 198px; }
+.t-B { right: 56px; bottom: 256px; }
+#touch:not(.carry) > :is(.t-A, .t-B, .t-X) { display: none; }
 /* Before the play: SNAP (or KICK) where SPRINT will be, AUDIBLE above it. */
 .t-snap { right: 45px; bottom: 75px; width: 160px; height: 160px; font-size: 40px !important; border-color: var(--gold) !important; }
 .t-aud { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
@@ -2632,8 +2632,8 @@ body.touch #drillbar button { pointer-events: auto; }
 body.coach #touch > .t-stick, body.coach #touch > .t-btn:not(.t-Menu) { display: none; }
 body.lefty .t-stick { left: auto; right: 50px; }
 body.lefty .t-RT { right: auto; left: 60px; }
-body.lefty .t-X { right: auto; left: 222px; } body.lefty .t-Y { right: auto; left: 318px; } body.lefty .t-A { right: auto; left: 198px; }
-body.lefty .t-truck { right: auto; left: 182px; } body.lefty .t-B { right: auto; left: 56px; }
+body.lefty .t-X { right: auto; left: 222px; } body.lefty .t-A { right: auto; left: 198px; }
+body.lefty .t-B { right: auto; left: 56px; }
 body.lefty .t-hint.at-stick i { left: auto; right: 155px; margin: 0 -45px -45px 0; }
 
 /* Touch menus: one Back button in the same corner of every screen, finger-sized rows. */

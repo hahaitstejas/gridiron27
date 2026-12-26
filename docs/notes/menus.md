@@ -152,3 +152,5 @@ Leaving Settings with B saves too (Dec 25: B used to drop the change and the own
 **Phone, before the play (Dec 26):** SNAP (KICK for kicks) sits where SPRINT will be and a field tap never snaps. SNAP is a tap only (a held A would
 throw). AUDIBLE beside it opens the pad's audible menu. Tapping a receiver opens six route buttons (`session.hotTap` / `hotPick`, hud `PHONE_ROUTES`); not online
 or in drills. The stick is hidden until the snap (not for kicks) so wide receivers can be tapped.
+Cut on purpose on a phone (bring back if asked): HURDLE and TRUCK buttons, catch-type choice (`sim.cfg.phone` picks: a defender within 1.5 yd aggressive,
+open by 3 yd run after catch, else possession), catch timing, the over-the-runner move prompt, defense ball-in-air hints, punt styles and return calls.

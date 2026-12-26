@@ -371,7 +371,7 @@ export class Hud {
    */
   movePrompt(sim, renderer) {
     const el = this.$('moveprompt'), c = sim?.players[sim.controlledId], b = sim?.ball;
-    const on = this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
+    const on = !TOUCH && this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
     if (!on) { el.classList.add('hidden'); this._mp = null; return; }
     const now = performance.now();
     if (!this._mp || now > this._mp.until) {
@@ -871,19 +871,19 @@ export class Hud {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : '<b class="btn A">A</b> Set accuracy at the mark &nbsp; (the snap follows)';
-      else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀▶' : `landing spot${spotText(sim)}`}${sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt' ? ` &nbsp; <b class="btn Up">▲</b>${TOUCH ? '' : '<b class="btn Down">▼</b>'} Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
+      else h = kickLook ? `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀▶' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : ''; // no button row at the line (the owner): H and Settings show the controls
       if (!h && session.scenario) h = `Goal: ${scenarioById(session.scenario.id).desc}`;
     } else if (pre && session.humanSide === 'defense' && !sim.kickLook && this.prefs?.simplePlays && session.plays < 20 && sim.players[sim.controlledId]) {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring. Tackle whoever gets the ball.`;
-    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
+    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
     else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
-    else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
+    else if (!TOUCH && sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
       const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;
       h = `${o('A', 'possession', 'Possession')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('LB', 'spectacular', 'Spectacular')}`;
-    } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
+    } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = TOUCH ? '' : '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
     if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.

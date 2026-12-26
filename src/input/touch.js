@@ -9,8 +9,8 @@ import { BUTTONS } from './actions.js';
 export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
-// Each is a controller button, except TRUCK: a flick of the right stick.
-const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', truck: 'TRUCK', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
+// Each is a controller button. Fewer than a pad has on purpose (the owner, Dec 26: nothing too complex).
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
@@ -254,13 +254,13 @@ export class TouchPad {
   read() {
     const buttons = {};
     const out = { lx: 0, ly: 0, rx: 0, ry: 0, buttons };
-    for (const b of this.tapped) if (b === 'truck') out.ry = -1; else buttons[b] = true; // up and let go next frame = a flick
+    for (const b of this.tapped) buttons[b] = true;
     this.tapped.clear();
     if (performance.now() < this.diveUntil) buttons.X = true;
     if (performance.now() < this.mlUntil) buttons.ML = true;
     let far = false;
     for (const p of this.held.values()) {
-      if (p.kind === 'btn') { if (p.b !== 'truck' && !(p.b === 'X' && this.carry === 'run')) buttons[p.b] = true; }
+      if (p.kind === 'btn') { if (!(p.b === 'X' && this.carry === 'run')) buttons[p.b] = true; }
       else if (p.kind === 'aim') continue;
       else if (p.kind === 'hold') buttons.A = true; // held: a rush move's disengage times the hold
       else if (p.kind === 'swipe' && !p.far) continue;

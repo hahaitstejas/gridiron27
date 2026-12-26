@@ -18,7 +18,7 @@ import { SCENARIOS } from '../game/scenarios.js';
 
 const SETTINGS_KEY = 'g27.settings';
 const ACCEL_VALUES = [0, ...Array.from({ length: 35 }, (_, i) => i + 1)]; // off, or run the play clock down to any second 1-35
-export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 3, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
+export const DEFAULT_PREFS = { home: 20, away: 28, side: 'home', controls: null, difficulty: 'dynamic', dynLevel: 1, dynAsked: false, quarterMinutes: 5, accelClock: 20, penalties: true, weather: 'random', time: 'random', gameDay: 'auto', gameStyle: 'sim', franchiseStyle: 'sim',
   textSize: globalThis.g27Phone ? 'large' : 'normal', contrast: false, shake: 1, nameTags: true, abilityGoals: true, catchTiming: false, movePrompts: true, statCard: true, autoReplay: true, autoSpeed: true, intro: true, careerCam: 'player', camera: 'standard', camZoom: 1, graphics: globalThis.g27Phone || /CrOS/.test(globalThis.navigator?.userAgent || '') ? 'low' : 'high', sliders: null, leftHanded: false,
   practiceSide: 'offense', practiceYL: 25, practiceSit: '1-10', practiceAfter: 'reset', practiceBoth: false, autoNumbers: false,
   volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8, menuMusic: 0.7, bandMusic: 0.7 };

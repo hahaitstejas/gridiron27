@@ -1904,7 +1904,9 @@ body:has(.pz-screen:not(.hidden)) #scorebug, body:has(.pz-screen:not(.hidden)) #
 .hb-nums { display: flex; margin-top: auto; } .hb-nums div { flex: 1; text-align: center; padding: 10px 0; color: #fff; }
 .hb-nums b { display: block; font: 700 24px/1 var(--fo, var(--fd)); } .hb-nums small { font: 600 11px var(--fb, var(--fd)); letter-spacing: 0.2em; opacity: 0.6; }
 .hb-go .pz-item { padding: 10px 34px; }
-body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #scoreticker, body:has(.hb-screen:not(.hidden)) #quickstart { display: none !important; }
+body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #scoreticker, body:has(.hb-screen:not(.hidden)) #quickstart, body:has(.hb-screen:not(.hidden)) #back-btn { display: none !important; } /* Back does nothing here */
+/* a short screen (a phone on its side): everything shrinks so the title is not pushed off the top */
+@media (max-height: 700px) { body.touch .hb-screen { padding: 1vh 3vw; gap: 1vh; } body.touch .hb-title b { font-size: 40px; } body.touch .hb-line { padding: 3px 16px; } body.touch .hb-photo { width: 48px; height: 48px; } body.touch .hb-head { padding: 6px 16px; } body.touch .hb-nums div { padding: 4px 0; } body.touch .hb-go .pz-item { padding: 6px 34px; } }
 /* Pregame coach / starting QB cards (hud.introCard): take the matchup lower third's place for their shot. */
 #intro.carded .in-top, #intro.carded .in-row, #intro.carded .in-sub { display: none; }
 #intro .in-card { display: none; align-items: stretch; transform: skewX(var(--skew)); background: rgba(6, 10, 22, 0.95); border-bottom: 4px solid var(--gold, #ffd34d); box-shadow: 0 16px 40px rgba(0,0,0,0.6); overflow: hidden; animation: fbIn 0.45s ease-out; }

@@ -496,3 +496,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: tester leftovers: TD card leaves with the scorer shot, officials walk round huddles, camera looks over a sneak pile.
 - 2026-12-26: phone: KICK tapped while a camera cut was up no longer leaves the game stuck without a button; penalty and injury choices look like buttons.
 - Dec 26, phone, first-game round: a phone lines up its own kickoff (play menu only when losing late, for onside), no zone labels or second kick hint on touch, halftime board fits a short screen and has no dead Back button. A whole game played through on an emulated phone; no real iPhone.
+- 2026-12-26: kick returns are filmed from behind the returner on both sides and the stick turns with it; jersey numbers ride above the cloth.

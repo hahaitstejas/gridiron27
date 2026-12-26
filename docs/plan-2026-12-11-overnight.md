@@ -467,3 +467,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26 06:55 CT: a phone picture that stops (lost WebGL context: frozen canvas under live buttons) now reloads and resumes the quick game from its last play call.
 - Dec 26 07:05 CT: under 0.75 yd to go reads "Inches" everywhere down and distance shows (Match.toGoText).
 - Dec 26 08:30 CT: huddle. When a person called the offense the next play never waited (null < 20), practice never did, and a screen tap cancelled it. All 22 are in before the line-up now (counted on touch, game and practice).
+- Dec 26 09:00 CT: phone. NO HUDDLE / SPIKE / TIMEOUT from the whistle; stick and buttons hidden during celebrations and cut scenes.

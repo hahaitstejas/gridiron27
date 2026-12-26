@@ -118,6 +118,8 @@ stick and buttons. Held upright, `#turn` covers everything and a game pauses. Th
 a short screen (keeps 650 px). Phones also: title paints before the first 3D frame, ragdoll engine loads at the first play, crowd 35%, 14 sideline reserves. Home screen
 icon 27-on-football: `site/` + manifest (tab icon stays plain 27); iOS keeps that app's saves apart from Safari's.
 CDP test touches (Playwright) are in layout px, not screen px.
+From the whistle to the play screen a phone shows NO HUDDLE / SPIKE / TIMEOUT (`quickCalls`); the play screen's hint bar has
+no huddle, spike and timeout too. During celebrations and cut scenes (`onShow`) only pause stays; a tap still skips.
 On touch: tab names tap (nav.js), LB/LT chips draw as arrows (CSS), franchise team pick shows first and takes a PICK button, rows are
 at least 58 layout px, and This Week's Games is offered only when there is a schedule.
 If the WebGL context is lost (iPhone: memory, coming back to the app) the canvas freezes under a live HUD: `render/pictureWatch.js`

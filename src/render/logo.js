@@ -113,6 +113,13 @@ function glossOver(g, size) {
   g.restore();
 }
 
+/** Where the logo's highest paint is in its square picture (0 = the top edge): shapes and uploaded images all differ. */
+export function logoTop(logo, size = 64) {
+  const c = logoCanvas(logo, size, false), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 128) return Math.floor(i / 4 / c.width) / c.height;
+  return 0;
+}
+
 export function logoDataURL(logo, size = 128, gloss = true) {
   return logoCanvas(logo, size, gloss).toDataURL();
 }

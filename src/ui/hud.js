@@ -4,7 +4,7 @@ import { drillDef } from '../game/drills.js';
 import { crowdNoise } from '../game/penalties.js';
 import { TOUCH } from '../input/touch.js';
 import { keyHelp, keysFor, mouseMode, padText } from '../input/keyboard.js';
-import { logoDataURL } from '../render/logo.js';
+import { logoDataURL, logoTop } from '../render/logo.js';
 import { LEAGUE } from '../data/leagueInfo.js';
 import { downText, clockText } from '../game/match.js';
 import { clamp } from '../core/math.js';
@@ -221,6 +221,7 @@ export class Hud {
     this.fpsAcc = 0; this.fpsN = 0; this.fpsShow = false;
     this.bannerT = 0; this.flagT = 0; this.statT = 0;
     this._logos = new Map();
+    this._tops = new Map();
   }
 
   /** The help panel for the controls in use (main.js calls it again when they change). */
@@ -412,6 +413,12 @@ export class Hud {
     const key = [team.id, l.shape, l.text, l.bg, l.fg, l.border, l._img ? l._img.src.length + l._img.src.slice(-16) : ''].join('|');
     if (!this._logos.has(key)) this._logos.set(key, logoDataURL(team.logo, 64));
     return this._logos.get(key);
+  }
+
+  logoTopFor(team) {
+    const url = this.logoFor(team);
+    if (!this._tops.has(url)) this._tops.set(url, logoTop(team.logo));
+    return this._tops.get(url);
   }
 
   /** Show a match/session message as banner, flag, or ticker line. */
@@ -1239,7 +1246,7 @@ export class Hud {
     this._bugKey = key;
     // Full-width bar: brand | away logo | (rec) AWY • 0 × 0 HOM (rec) | home logo | quarter, clock, play clock | down & distance.
     const hasBall = (i) => (m.phase === 'kickoff' ? m.kicker !== i : m.possession === i) && !m.over;
-    const logo = (i) => `<div class="sb3-logo" style="--tc:${m.teams[i].colors.primary};--tc2:${m.teams[i].colors.secondary}"><img src="${this.logoFor(m.teams[i])}" alt=""/></div>`;
+    const logo = (i) => `<div class="sb3-logo" style="--tc:${m.teams[i].colors.primary};--tc2:${m.teams[i].colors.secondary}${this.holiday === 'christmas' ? `;--lt:${this.logoTopFor(m.teams[i])}` : ''}"><img src="${this.logoFor(m.teams[i])}" alt=""/></div>`;
     const name = (i, side) => {
       // The bar that was just used blinks for a few seconds after a timeout.
       const bars = [0, 1, 2].map((k) => `<i class="${k < m.timeouts[i] ? 'on' : blink === i && k === m.timeouts[i] ? 'used' : ''}"></i>`).join('');

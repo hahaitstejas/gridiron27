@@ -102,3 +102,6 @@ see the IP rule at the top.**
   24-hour kickoff times (`20:20` → `8:20 PM`), duplicate numbers across offense / defense. Exports write salaries in dollars
   and team stadiums with kind `home`.
 Home team priority: `?home=<index|abbr>` > `play_as` > the single team in a partial roster file > default.
+
+## Depth chart: one starting spot a man (Dec 26)
+`buildDepthChart` ends with `distinctStarters`: LG/C, FS/SS and LOLB/MLB draw on the same men, so a man off his own position gives way to the next one.

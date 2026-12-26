@@ -22,6 +22,7 @@ export const fourthChoice = (m, team) => (m.phase === 'scrimmage' && m.down === 
 /** The beginner's line over the three cards: what just happened, then what has to happen now. */
 export function coachLine(m, last, team, offense) {
   const n = m.toGoShown, goal = m.firstYL >= 100 ? 'the end zone' : 'the yellow line', yds = m.toGoText === 'Inches' ? 'just inches' : `${n} ${n === 1 ? 'yard' : 'yards'}`;
+  if (m.phase === 'try' && offense) return 'Touchdown! Kick for 1 point, or go for 2.';
   let was = '';
   if (last?.touchdown != null) was = last.touchdown === team ? 'Touchdown! ' : 'They scored. ';
   else if (last?.interception) was = offense ? 'You caught their pass! ' : 'They caught your pass. ';

@@ -277,3 +277,9 @@ second big play (X4), timeouts left at the two-minute warning (X10). Halftime in
 
 ### Share a clip (Dec 26)
 `ui/clip.js`: Make Clip (button on the replay, or View) restarts the replay and records the game canvas into a 720x1280 MediaRecorder video (mp4, else webm), then Share (phones) or Save. `clip.frame()` must run in the same task as the draw. Picture only, no sound. Not in highlight reels.
+
+## Dec 26: tester run fixes
+- No mid-screen banner on any score; the scorebug's bar says it (PAT and 2-point included). The TD lower third stays.
+- Receiving a dynamic kickoff, the line-up camera aims 22 yards downfield of the tee (main.js), or only the kicker shows.
+- Name tags hide from the whistle: the men drawn walk away from the sim's spots.
+- Celebration close-up looks from whichever side has fewer men in the sight line.

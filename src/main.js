@@ -410,7 +410,7 @@ function toMenu() {
     resume: keptGame()?.label,
   });
   menuFocus = 0;
-  if (!prefs.toured) tour();
+  if (!prefs.toured && !(TOUCH && keptGame())) tour(); // a phone coming back mid-game wants RESUME, not a tour
 }
 
 let pastFirstVisit = false;
@@ -1830,7 +1830,8 @@ function lessonHint() {
     snapHinted = !lesson && !sim.kickLook;
     if (sim.kickLook) return ['field', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap again to stop the needle' : 'Tap the field to start the kick'];
     if (session.coach) return [null];
-    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', 'Tap the field to snap'];
+    const you = session.teams[session.humanTeam]?.abbr;
+    return session.humanSide === 'defense' ? ['stick', 'Run at the ball carrier after the snap'] : ['field', you ? `You're ${you}. Tap the field to snap` : 'Tap the field to snap'];
   }
   if (sim.state !== 'live') return [null];
   if (carrying()) {

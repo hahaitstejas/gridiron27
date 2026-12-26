@@ -817,6 +817,7 @@ export class Hud {
       dc.classList.remove('hidden'); this.driveT = 5;
     }
     if (this.driveT > 0 && (this.driveT -= dt) <= 0) dc.classList.add('hidden');
+    dc.classList.toggle('under-calls', TOUCH && playcallOpen); // on a phone it covered the kickoff card and TIMEOUT
     // Milestone watch over the scorebug: at the line on every fourth play (6 s), never with a kick or in practice.
     const ms = this.$('milestone');
     const msOn = session.state === 'presnap' && sim?.state === 'presnap' && !sim.kickLook && !session.practice && !playcallOpen

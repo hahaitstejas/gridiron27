@@ -402,7 +402,7 @@ export class Screens {
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', 'Two Players'],
         blurb: 'Pick any two teams and kick it off: alone, against a friend or side by side. Sharpen up first in practice, skills drills and late-game scenarios.',
-        cards: [[info.resume ? `Resume · ${info.resume}` : 'Resume', 'play', onResume], ['Play Now', 'play', onPlayNow], ['Daily', 'clock', onDaily], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
+        cards: [[info.resume ? `Resume · ${info.resume}` : 'Resume', 'play', onResume], [info.streak ? `Play · ${info.streak} won` : 'Play Now', 'play', onPlayNow], [info.daily || 'Daily', 'calendar', onDaily], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
       { label: 'Franchise', icon: 'star', crumbs: ['Franchise', 'Season', 'Career', 'Tournament'],
         blurb: 'Run a team year after year: the schedule, trades, free agency, the draft and the playoffs. Or one season, a career as one player, or a tournament.',
         cards: [[fr ? `Continue · ${fr.team}` : 'Create / Load', 'trophy', onFranchise]] },
@@ -833,7 +833,7 @@ export class Screens {
       t.onfocusitem = () => { help.innerHTML = `<b>${sc.name}</b> — ${sc.desc}`; };
       return t;
     });
-    const daily = el('div.hub-tile', {}, el('div.ht-icon', { html: ICONS.clock }), el('div.ht-text', {}, el('div.ht-label', { text: 'Daily Challenge' }), el('div.ht-sub', { text: 'New one every day' })));
+    const daily = el('div.hub-tile', {}, el('div.ht-icon', { html: ICONS.calendar }), el('div.ht-text', {}, el('div.ht-label', { text: 'Daily Challenge' }), el('div.ht-sub', { text: 'New one every day' })));
     daily.activate = onDaily;
     daily.onfocusitem = () => { help.innerHTML = '<b>Daily Challenge</b> — the same late situation for everyone today. Beat it and share your score.'; };
     tiles.push(daily);

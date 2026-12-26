@@ -32,6 +32,15 @@ export const scenarioById = (id) => (id.startsWith('daily-') ? dailyScenario(id.
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const daySeed = (date) => +date.replaceAll('-', '');
 
+/** The stored daily record after one try: best and tries for the day, days in a row played, and every day's best. */
+export function recordDaily(prev, date, pts, won) {
+  const day = (k) => Date.parse(k) / 864e5, same = prev?.date === date;
+  const d = { date, best: same ? Math.max(prev.best, pts) : pts, tries: same ? prev.tries + 1 : 1, won: won || (same && !!prev.won),
+    streak: same ? prev.streak || 1 : prev && day(date) - day(prev.date) === 1 ? (prev.streak || 1) + 1 : 1 };
+  d.bests = Object.fromEntries(Object.entries({ ...prev?.bests, ...(prev?.date ? { [prev.date]: prev.best } : {}), [date]: d.best }).slice(-60));
+  return d;
+}
+
 /** The daily challenge: one late situation built from the date alone, so everyone gets the same one. Always your ball. */
 export function dailyScenario(date) {
   const rng = new RNG(daySeed(date));

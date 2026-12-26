@@ -86,7 +86,7 @@ import { statsScreen } from './ui/statsScreen.js';
 import { energyOf } from './game/fatigue.js';
 import { playArt, userArt } from './game/playArt.js';
 import { playerOfGame } from './game/potg.js';
-import { scenarioById, scenarioFinal, dayKey, daySeed } from './game/scenarios.js';
+import { scenarioById, recordDaily, scenarioFinal, dayKey, daySeed } from './game/scenarios.js';
 import { shareText, SITE } from './ui/share.js';
 import { LESSONS, LESSON_IDS } from './game/drills.js';
 import { crowdNoise, LOUD } from './game/penalties.js';
@@ -408,7 +408,7 @@ function toMenu() {
     user: currentUser()?.username,
     focus: menuFocus, home: teams[prefs.home], away: teams[prefs.away], mine: teams[prefs.home], leagueName: league.slot ? league.name : null, teams, leagueLogo: LEAGUE.logo,
     franchise: league.franchise ? { team: teams[league.franchise.userTeam]?.name, year: league.franchise.year } : null,
-    resume: keptGame()?.label,
+    resume: keptGame()?.label, daily: dailyLabel(), streak: prefs.streak || 0,
   });
   menuFocus = 0;
   if (!prefs.toured && !(TOUCH && keptGame())) tour(); // a phone coming back mid-game wants RESUME, not a tour
@@ -884,17 +884,25 @@ function startDaily(date = dayKey()) {
   startGame({ ...setup.p, side: 'home', quarterMinutes: 15, difficulty: 'pro', weather: 'clear', time: 'day' },
     { scenario: { id: `daily-${date}` }, daily: { date, teams: teamsFromWire(setup.teams) }, seed: daySeed(date), noIntro: true });
 }
+/** The home card: done today, or the streak that is waiting for today. */
+function dailyLabel() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem('g27.daily')); } catch { /* no storage */ }
+  if (d?.date === dayKey()) return 'Daily · done ✓';
+  const alive = d && Date.parse(dayKey()) - Date.parse(d.date) === 864e5;
+  return alive ? `Daily · ${d.streak || 1} days` : 'Daily';
+}
 function showDailyResult() {
   const sc = scenarioById(session.scenario.id), date = sc.id.slice(6);
   const verdict = session.scenario.result || scenarioFinal(session.match);
   const pts = verdict.success ? scenarioPoints(session.match) : 0, [us, them] = session.match.score;
   let d = null;
   try { d = JSON.parse(localStorage.getItem('g27.daily')); } catch { /* no storage */ }
-  d = d?.date === date ? { date, best: Math.max(d.best, pts), tries: d.tries + 1 } : { date, best: pts, tries: 1 };
+  d = recordDaily(d, date, pts, verdict.success);
   try { localStorage.setItem('g27.daily', JSON.stringify(d)); } catch { /* no storage */ }
   leaveGame();
   const text = `Gridiron 27 daily ${date}\n${sc.desc}\n${verdict.success ? 'Won' : 'Lost'} ${us}-${them}. Score ${pts}, best ${d.best}, try ${d.tries}.\n${SITE}?daily`;
-  screens.scenarioResult(sc, { ...verdict, text: `${verdict.text} Score ${pts} · best today ${d.best} · try ${d.tries}` },
+  screens.scenarioResult(sc, { ...verdict, text: `${verdict.text} Score ${pts} · best today ${d.best} · try ${d.tries} · ${d.streak} day streak` },
     { onRetry: () => startDaily(date), onDone: toMenu, doneLabel: 'Menu', onShare: (btn) => shareText(text, btn) });
 }
 
@@ -919,7 +927,7 @@ function showFinal() {
       : session.online?.watch ? () => { session.watchLink?.room.close(); toMenu(); } : toMenu;
   const hl = session.highlights || [];
   // Quick games count toward a win streak, so there is a next thing to play for.
-  const quick = !g && !tg && !session.online && !session.practice && !session.scenario && !session.drill && !session.twoPlayer && session.humanTeam !== null && !!lastStart;
+  const quick = quickGame();
   if (quick && !session.streakCounted) {
     session.streakCounted = true;
     const me = session.humanTeam, sc = session.match.score;
@@ -975,6 +983,16 @@ function restoreDepth() {
   resetBench();
 }
 
+/** A one-off game against the CPU: the kind a win streak counts. */
+const quickGame = () => !!session && !session.franchiseGame && !session.tournamentGame && !session.online && !session.practice && !session.scenario && !session.drill && !session.twoPlayer && session.humanTeam !== null && !!lastStart;
+/** Walking out on a game you are losing ends the streak, the same as losing it. */
+// shortcut: closing the tab still keeps the streak (the game can be resumed); count it at the next start if that gets abused.
+function forfeit() {
+  if (!quickGame() || session.streakCounted) return;
+  const me = session.humanTeam, sc = session.match.score;
+  if (sc[me] < sc[1 - me]) { prefs.streak = 0; savePrefs(prefs); }
+}
+
 function leaveGame() {
   if (session?.online) { if (!keepLink) onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
   restoreDepth();
@@ -1024,11 +1042,11 @@ function pause() {
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
       ? () => controllerSelect() : null,
     onRestart: lastStart && session && !session.drill ? sure('Restart this game from the opening kickoff? This game\'s score and stats are lost.', 'Restart',
-      () => { const [lp, lo] = lastStart; leaveGame(); startGame(lp, { ...lo, noIntro: true }); }) : null,
+      () => { const [lp, lo] = lastStart; forfeit(); leaveGame(); startGame(lp, { ...lo, noIntro: true }); }) : null,
     // Quitting a franchise game goes back to the hub (the game isn't recorded: play or sim it again).
     onQuit: sure(session?.practice ? 'Quit practice?' : session?.franchiseGame ? 'Quit this game? It won\'t count: you can play or sim it again from the hub.'
       : 'Quit this game? The score and stats are lost.', 'Quit',
-      session?.franchiseGame ? () => { leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : toMenu),
+      session?.franchiseGame ? () => { leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : () => { forfeit(); toMenu(); }),
     game: session ? pauseInfo(session) : null,
   });
 }

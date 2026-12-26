@@ -11,6 +11,7 @@ import { fgDistance } from '../sim/kicking.js';
 import { bothTriggers, personnelOf, DEF_CALL_T } from '../game/session.js';
 import { pressureOf } from '../data/pressure.js';
 import { RNG } from '../core/rng.js';
+import { scenarioById } from '../game/scenarios.js';
 
 const PICK = ['X', 'A', 'Y'];
 const special = (p) => /^st_/.test(p.id);
@@ -180,7 +181,8 @@ export class PlayCallScreen {
     // Sit on whichever scorebug is up (--bug). The everyday bar's logos stick out of it, so that one is measured by itself.
     this.hud?.placeTd?.(this.root);
     const bar = document.querySelector('#scorebug:not(.hidden) .sb3')?.getBoundingClientRect();
-    if (bar?.height) this.root.style.setProperty('--bug', `${Math.round(window.innerHeight - bar.top)}px`);
+    // (the bar is not up yet on a game's very first call: leave its room anyway, or the cards cover the score)
+    this.root.style.setProperty('--bug', bar?.height ? `${Math.round(window.innerHeight - bar.top)}px` : '58px');
     // Card size: what the window leaves next to the list, and under the quick-start card when it's up.
     const W = this.root.clientWidth || window.innerWidth, H = window.innerHeight || 720;
     const listW = Math.round(Math.max(210, Math.min(380, W * 0.2)));
@@ -274,7 +276,7 @@ export class PlayCallScreen {
     const men = keyPlayers(side, this.shown, (id) => this.lineupOf(id));
     const title = row.title || (row.name === 'All' ? this.tab.name : row.name), form = f?.name.replace(' (Flip)', '');
     return el('div.pc2-head', {},
-      el('div.pc2-title', {}, el('b', { text: title }), el('span', { text: row.note || `${n} ${n === 1 ? 'PLAY' : 'PLAYS'}${this.fourthOdds()}` })),
+      el('div.pc2-title', {}, el('b', { text: title }), el('span', { text: (this.session.scenario && `Goal: ${scenarioById(this.session.scenario.id).desc}`) || row.note || `${n} ${n === 1 ? 'PLAY' : 'PLAYS'}${this.fourthOdds()}` })),
       row.note ? null : f ? el('div.pc2-form', {}, el('span', { html: formationDots(f, at, keyPlayers(side, [p], (id) => this.lineupOf(id)), !off) }), form === title ? null : el('small', { text: form })) : el('i'),
       men.length && !row.note ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
   }

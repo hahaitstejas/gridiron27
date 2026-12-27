@@ -101,7 +101,7 @@ export class FranchiseUI {
       const cur = s.slot === league.slot && this.f;
       const t = byAbbr(s.franchise.team);
       const art = t ? el('div.fr-save-logo', { style: { '--tc': t.colors.primary } }, logoCanvas(t.logo, 72)) : el('div.ht-icon', { html: ICONS.trophy });
-      const kind = s.franchise.mode === 'season' ? 'Season' : 'Franchise';
+      const kind = { season: 'Season', career: 'Career' }[s.franchise.mode] || 'Franchise';
       const it = tile(cur ? 'feature' : '', cur ? `Continue` : s.franchise.team, `${cur ? `${s.franchise.team} · ` : ''}${kind} · ${s.franchise.year} · ${s.franchise.when}`, async () => {
         if (!cur) {
           const L = deserializeLeague(await readSave(s.slot));

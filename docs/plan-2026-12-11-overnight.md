@@ -561,3 +561,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~4:30 AM: third tester round: the sideways cover sits over BACK, side tab names are bigger. Timeout, practice and ticker finds went to the other thread.
 - Dec 27, ~4:40 AM: career backup now goes in on his side's second drive (then every third). With 2 minute quarters a backup could sit out the whole game and watch it fast-forward.
 - Dec 27, ~4:55 AM: a career running back holding the stick at the snap walked past the handoff; the stick now waits until the ball is in his arms. The result line says 'You ran for' again.
+- Dec 27, ~5:05 AM: a saved career is labelled Career, not Franchise. Played full phone career games (WR, HB, QB, linebacker), week 2, leaving and continuing.

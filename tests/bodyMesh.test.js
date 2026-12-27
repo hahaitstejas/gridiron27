@@ -13,3 +13,13 @@ it('no triangle of the player mesh ties one foot to the other, and feet bones mo
   expect(ties).toBe(0);
   expect(high).toBe(0);
 });
+
+// A bent lineman's number was pulled to twice its height: the back print hung 80% on the hips.
+it('the printed numbers ride the pads, not the waist', async () => {
+  const { buildDecalGeometry, BONE } = await import('../src/render/body.js');
+  const g = buildDecalGeometry(h);
+  const p = g.attributes.position.array, idx = g.attributes.aIdx.array, wt = g.attributes.aWt.array;
+  let waist = 0;
+  for (let i = 0; i < p.length / 3; i++) for (let j = 0; j < 4; j++) if (p[i * 3 + 1] > 1.34 && (idx[i * 4 + j] === BONE.hips || idx[i * 4 + j] === BONE.spine)) waist = Math.max(waist, wt[i * 4 + j]);
+  expect(waist).toBeLessThan(0.05);
+});

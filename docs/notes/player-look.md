@@ -161,3 +161,6 @@ as the arm comes past level. Plain sleeve color, no stripes. Radius 0.128 yd: th
 ## Number outline (Dec 26)
 `uni.outline` reaches the lettering shader as `COL_OUTLINE`. The number atlas has a black rim (8px) inside a blue one (22px): the blue one is
 drawn only when the outline differs from jersey and number (`twoTone`, render/body.js), else the look is the old one (trim or dark edge).
+
+## Numbers in a stance (Dec 27)
+The exported model hung the back numbers 80% on the hips, so a bent lineman's number stretched to nearly twice its height. `ridePads` (body.js) moves hip / spine weight to the chest from the waist up, on the body, shell and printed patches. Don't narrow the 1.0 to 1.33 band: a short band squeezes all the bend into the belt and it draws three times as tall.

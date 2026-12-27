@@ -1061,6 +1061,26 @@ export function fabricNormal() {
 }
 
 /** The MakeHuman body (tools/buildhuman.mjs → src/assets/human.json) as a BufferGeometry in our bind pose. */
+/**
+ * The upper back and chest sit on shoulder pads, which don't stretch: from the ribs up, weight that hung on the hips / spine
+ * moves to the chest. Without it a lineman in his stance had a number pulled to nearly twice its height.
+ */
+function ridePads(g) {
+  const p = g.attributes.position.array, idx = g.attributes.aIdx.array, wt = g.attributes.aWt.array;
+  for (let i = 0; i < p.length / 3; i++) {
+    const u = Math.min(1, (p[i * 3 + 1] - 1.0) / 0.33);
+    if (u <= 0) continue;
+    const k = u * u * (3 - 2 * u), o = i * 4;
+    let c = -1, free = -1;
+    for (let j = 0; j < 4; j++) { if (wt[o + j] <= 0) free = j; else if (idx[o + j] === BONE.chest) c = j; }
+    if (c < 0 && free >= 0) { c = free; idx[o + c] = BONE.chest; }
+    for (let j = 0; j < 4; j++) {
+      if (j === c || (idx[o + j] !== BONE.hips && idx[o + j] !== BONE.spine) || wt[o + j] <= 0) continue;
+      if (c < 0) { if (k > 0.5) idx[o + j] = BONE.chest; } else { wt[o + c] += wt[o + j] * k; wt[o + j] *= 1 - k; }
+    }
+  }
+}
+
 export function buildHumanGeometry(h) {
   const dec = (b64, T) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
   const g = new THREE.BufferGeometry();
@@ -1080,6 +1100,7 @@ export function buildHumanGeometry(h) {
   for (let i = 0; i < n; i++) { uv[i * 2] = Math.atan2(p[i * 3], p[i * 3 + 2]) * 1.6; uv[i * 2 + 1] = p[i * 3 + 1] * 9; }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(new THREE.BufferAttribute(dec(h.index, Uint16Array), 1));
+  ridePads(g);
   // Normals from the dressed shape (pads x 1.3, the default), not the bare MakeHuman body: those carried its pecs and abs
   // into the lighting through a smooth jersey (two round lumps on the chest from the front three-quarter view).
   {
@@ -1132,6 +1153,7 @@ export function buildDecalGeometry(h) {
   // aPart: the prints ride on the jersey shell's layer (0 torso, 1 sleeve: kinds 5 / 6), so they get the same cloth offset.
   g.setAttribute('aPart', new THREE.BufferAttribute(Float32Array.from(dec(d.kind, Uint8Array), (k) => (k === 5 || k === 6 ? 1 : 0)), 1));
   g.setIndex(new THREE.BufferAttribute(dec(d.index, Uint16Array), 1));
+  ridePads(g);
   g.computeVertexNormals();
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
   return g;

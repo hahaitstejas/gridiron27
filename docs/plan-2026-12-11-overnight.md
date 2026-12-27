@@ -519,3 +519,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Dec 27: phone screens no longer name controller buttons (saves, audibles, draft classes, friends; bumper chips are arrows).
 - 2026-12-27: ball carriers lean into the run, pump the free arm and bank harder on sharp cuts.
+- 2026-12-27: jersey numbers no longer warp when a player bends into his stance.

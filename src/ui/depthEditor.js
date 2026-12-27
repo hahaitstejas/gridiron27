@@ -101,7 +101,7 @@ export function depthChartScreen(screens, team, opts) {
       el('div.rt-filters', {},
         el('div.rt-chip', { html: `${teams ? `<b class="btn LB" data-b="LB">LB</b><b class="btn RB" data-b="RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
         el('div.rt-chip.slot-chip', { html: `<b class="btn LT" data-b="LT">LT</b><b class="btn RT" data-b="RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
-        el('div.rt-count', { text: inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : kickWarning(team) || `${list.length} on the depth chart · ${others.length} more can play it` })),
+        el('div.rt-count', { text: inGame ? (TOUCH ? 'Tap a player, then tap the spot to move them to. This game only.' : 'Changes last for this game only. Players marked OUT are skipped.') : kickWarning(team) || `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
         ? `<span>▲▼ MOVE PLAYER</span>${key('A', 'DROP HERE')}${key('X', 'REMOVE')}${key('B', 'CANCEL')}`
@@ -121,6 +121,7 @@ export function depthChartScreen(screens, team, opts) {
     const at = screens.root.querySelector('.rt-body');
     if (at) { at.scrollTop = scroll || 0; screens.nav.current?.scrollIntoView({ block: 'nearest' }); }
     // Mouse: the button hints and chips are clickable (a phone turns the bar into its own buttons).
+    if (TOUCH) screens.root.querySelector('.slot-chip').onclick = () => { if (!holding) slotList(); }; // every position, by finger
     if (!TOUCH) screens.root.querySelector('.mm2-bar').onclick = screens.root.querySelector('.rt-filters').onclick = (e) => {
       const b = e.target.closest('[data-b]')?.dataset.b;
       if (b === 'B') back();

@@ -80,7 +80,7 @@ import { canClip, startClip, offerClip } from './ui/clip.js';
 import { cpuUniform } from './data/uniforms.js';
 import { snapshot, restore } from './game/resume.js';
 import { skipOptions, startSkip, skipDone, endSkip, momentAt, momentOver } from './game/skip.js';
-import { depthChartScreen, coachingScreen, resetBench } from './ui/depthEditor.js';
+import { depthChartScreen, coachingScreen, gameStatus, resetBench } from './ui/depthEditor.js';
 import { playbookScreen, loadAudiblePackages } from './ui/playbookEditor.js';
 import { coverageRead } from './game/reads.js';
 import { registerCustomRoutes, loadRoutes, registerCustomDefPlays, loadDefSpecs } from './data/customDesign.js';
@@ -1100,8 +1100,10 @@ function pause() {
     skipNote: !canSkip(session) ? 'not in this mode' : betweenPlays(session) ? '' : 'between plays',
     onHistory: session?.match.playLog?.length ? () => screens.playHistory(session.match, pause) : null,
     onStats: session ? () => statsScreen(screens, session.match, { onBack: () => { screens.extraButtons = null; pause(); } }) : null,
-    onDepth: session && session.humanTeam !== null && session.lock == null ? () => coachingScreen(screens, { session, team: session.humanTeam,
-      energy: (id) => energyOf(session.energy, session.humanTeam, id), onDone: pause }) : null,
+    onDepth: session && session.humanTeam !== null && session.lock == null ? () => (TOUCH // a phone goes straight to the chart
+      ? depthChartScreen(screens, session.teams[session.humanTeam], { energy: (id) => energyOf(session.energy, session.humanTeam, id), onDone: pause, inGame: true, status: gameStatus(session, session.humanTeam) })
+      : coachingScreen(screens, { session, team: session.humanTeam,
+      energy: (id) => energyOf(session.energy, session.humanTeam, id), onDone: pause })) : null,
     onControls: () => screens.controls({ onBack: pause }),
     playWith: prefs.controls === 'mouse' ? 'pad' : 'mouse', // fixed now: the pad press that picks the row switches by itself first
     onPlayWith: (v) => { prefs.controls = v; savePrefs(prefs); useControls(); pause(); },

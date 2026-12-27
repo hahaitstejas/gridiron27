@@ -1236,7 +1236,8 @@ export class Screens {
     add('Fast Forward', onSkip, skipNote);
     add('Challenge Play', onChallenge, onChallenge ? '' : 'nothing to challenge');
     add('Stats', onStats);
-    // A phone gets a short list of big buttons: no history, depth chart or controller sides.
+    // A phone gets a short list of big buttons: no history or controller sides.
+    if (TOUCH && onDepth) add('Depth Chart', onDepth);
     if (!TOUCH) add('Play History', onHistory, onHistory ? '' : 'no plays yet');
     if (!TOUCH) add('Coaching', onDepth, onDepth ? 'depth chart · injuries' : 'your coach runs the team');
     add('Instant Replay', onReplay);

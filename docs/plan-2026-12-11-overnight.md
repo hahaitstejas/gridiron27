@@ -546,3 +546,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: every tab (career hub, play call) was dead on iPhone: Safari sends no click from a plain div to the window. Empty listener on body in nav.js. Text fields are big enough that Safari does not zoom in; the skill points screen has a Continue button. menuwalk walks a career into a game.
 
 - Dec 27: phone home, Game Settings and Practice screens: no Saves/Controls bar (it covered the Settings tab), open modes listed first, two columns of thumb-sized rows, Practice no longer offers Drills/Scenarios when closed.
+
+- Dec 27: phone pause has Depth Chart (Quick Play and Practice); tap the position chip for any position, tap a player then the spot.

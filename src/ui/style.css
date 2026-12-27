@@ -2773,7 +2773,7 @@ body.cb #moveprompt .mp-bar i.tired { background: #f3d21b; }
 
 /* Phone: the main menu's rail icons are big enough to tap and say what they are. */
 body.touch .mm2-brand { display: none; }
-body.touch .screen .mm2-bar, body.touch .mm2-bar { display: none !important; } /* Controls is a Settings card; Saves waits for its phone screen */
+body.touch .screen.mm2-screen .mm2-bar { display: none !important; } /* Controls is a Settings card; Saves waits for its phone screen */
 body.touch .mm2-rail { width: 92px; padding-top: 10px; bottom: 8px; overflow-y: auto; }
 body.touch .mm2-icons { margin-top: 0; gap: 4px; }
 body.touch .mm2-icons.low { margin: auto 0 0; padding-top: 4px; }
@@ -2886,3 +2886,7 @@ body.touch .screen.practice-screen .setup-opts .opt-row { flex: 0 0 calc(50% - 4
 body.touch .screen.practice-screen .start-btn { flex: 1; min-height: 68px; }
 
 body.touch .pg-tabs span { padding: 16px 12px; } /* the final score tabs, thumb high */
+
+/* Depth chart on a phone: position list rows a thumb can hit. */
+body.touch .rx-poslist { top: 12px; max-height: calc(100vh - 100px); width: 300px; }
+body.touch .rx-pos { height: 56px; font-size: 22px; }

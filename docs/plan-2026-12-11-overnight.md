@@ -535,3 +535,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: a tackled runner gets up to his hands and knees instead of lying frozen.
 - 2026-12-27: grass texture shows through end zones and the two field lines.
 - 2026-12-27: Keep 60 FPS drops several steps at once on a slow machine and can go to 0.625 pixels.
+- 2026-12-27: tester round 3 fixes: lesson Exit/Skip take mouse clicks, Back to the Hub and Game Settings fit short windows, Resume tile wraps, Quick Start names the play art key, no "0 REC" strip.

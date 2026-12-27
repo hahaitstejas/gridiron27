@@ -351,7 +351,7 @@ export class Hud {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
     if (TOUCH) on = false; // unreadably small over the field on a phone; How to Play teaches instead
-    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', "His number (1-5), or click it"], ['Hard throw', 'Hold it'],
+    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Show routes', `Hold ${k('RT')} at the line`], ['Pick play / snap', k('A')], ['Throw', "His number (1-5), or click it"], ['Hard throw', 'Hold it'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
     else if (on) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Left stick'], ['Sprint', padText('press RT')], ['Pick play / snap', padText('press A')], ['Throw', "Receiver's button"], ['Pause', padText('press Menu')]]

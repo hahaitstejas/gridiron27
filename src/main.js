@@ -1330,8 +1330,10 @@ function carrierStat(e) {
   const sim = session.sim, p = sim.players[e.type === 'handoff' ? e.to : e.player];
   if (!p || p.team !== sim.offIdx || p.slot === 'QB' || session.humanTeam !== p.team) return;
   const s = session.match.stats.players[`${p.team}:${p.rid}`];
-  const run = e.type === 'handoff', yds = Math.round(run ? s?.rushYds || 0 : s?.recYds || 0);
-  hud.bugTake = { text: `${run ? `${s?.rushAtt || 0} CAR` : `${s?.rec || 0} REC`} · ${yds} ${run ? 'RUSHING' : 'REC'} YDS`, team: p.team, until: performance.now() + 2500 };
+  const run = e.type === 'handoff';
+  if (!(run ? s?.rushAtt : s?.rec)) return; // nothing yet: "0 REC" over a catch read as if it didn't count
+  const yds = Math.round(run ? s?.rushYds || 0 : s?.recYds || 0);
+  hud.bugTake = { text: `${run ? `${s.rushAtt} CAR` : `${s.rec + 1} REC`} · ${yds} ${run ? 'RUSHING' : 'REC'} YDS`, team: p.team, until: performance.now() + 2500 };
   hud._bugKey = null;
 }
 

@@ -3,9 +3,9 @@ import { manAt } from '../sim/human.js';
 import { RNG } from '../core/rng.js';
 
 /** Seconds after a play is set for the players to break the huddle and line up (the renderer animates it). */
-// Game seconds from the whistle to the snap with a running clock (real football): a no-huddle snap ~10-15 s, a spike ~5-8 s.
-// A human's between-plays runoff never goes under these (the real time he takes at the line counts on top once they're used).
-export const NO_HUDDLE_T = 12, SPIKE_T = 6, HUDDLE_2MIN_T = 22; // HUDDLE_2MIN_T: a huddle in the two-minute drill (accelerated clock suspended)
+// Game seconds from the whistle to the snap with a running clock. Real late-half averages, snap to snap: no-huddle 19 s, spike 16 s,
+// less ~5 s of play. In full quarters a human never burns less (longer at the line counts too).
+export const NO_HUDDLE_T = 12, SPIKE_T = 11, HUDDLE_2MIN_T = 22; // HUDDLE_2MIN_T: a huddle in the two-minute drill (accelerated clock suspended)
 export const LINEUP_T = 3.2; // the huddle break (render/presentation.js lineup): a clap, then everyone jogs out to his spot
 export const INJURY_T = 6.5; // trainers out to a hurt player and back off with him (presentation.js startInjury)
 export const MEASURE_T = 5.4; // a measurement (render/presentation.js measure): chains out, the referee looks, the signal, chains back
@@ -334,7 +334,7 @@ export class GameSession {
     if (this.drill) { const d = drillPlays(this.drill); this.choice = { off: this.drill.pick ? null : d.off, def: d.def }; this.flushMessages(); this.emit('playcall', { human: this.humanSide }); return; }
     if (!this.calls(off)) {
       this.choice.off = chooseOffense(m, off, this.rng, this.smart, this.callStats?.[`${off}:offense`]);
-      this.tempoTarget = this.choice.off?.id === 'st_spike' ? SPIKE_T - 1 + this.rng.next() * 2 : cpuTempo(m, off, this.rng);
+      this.tempoTarget = this.choice.off?.id === 'st_spike' ? Math.min(SPIKE_T - 1 + this.rng.next() * 2, Math.max(0, m.clock - 2)) : cpuTempo(m, off, this.rng); // frantic when time is nearly gone
       // A human on defense gets time to look at the formation, switch players and audible (hurry-up: a quick snap).
       const hurry = this.tempoTarget < 20;
       this.cpuSnapAt = hurry ? 2.6 + this.rng.next() * 0.8 : 5 + this.rng.next() * 2.5;
@@ -1299,8 +1299,8 @@ export class GameSession {
 
   /**
    * Game seconds that run between the whistle and the snap while the clock is running: the CPU offense's tempo, or
-   * for a human offense the accelerated-clock runoff, at least NO_HUDDLE_T (none for a no-huddle / spike: that clock runs 1:1; a huddle in the
-   * two-minute drill HUDDLE_2MIN_T); real time past it counts too.
+   * for a human offense the accelerated-clock runoff, at least NO_HUDDLE_T (a no-huddle NO_HUDDLE_T, a spike SPIKE_T; a huddle in the
+   * two-minute drill HUDDLE_2MIN_T); real time past it counts too. Short quarters: nothing is added for you.
    */
   runoffBudget() {
     const m = this.match;
@@ -1313,7 +1313,9 @@ export class GameSession {
       if (short && t < 37) return Math.min(t, NO_HUDDLE_T);
       return accel && t >= 25 ? Math.max(t, 40 - m.settings.accelClock) : t; // a CPU offense at its normal pace keeps to the accelerated clock too
     }
-    if (short || this.hurry) return 0; // short quarters, or no-huddle / spike: only the time it really takes to get to the line and snap it (noHuddleSet)
+    if (short) return 0; // only the time it really takes to get to the line and snap it (noHuddleSet)
+    // Never more than is left less 2 s (clock + presnapUsed = the clock at the whistle): a late spike still gets off.
+    if (this.hurry) return Math.min(this.hurry === 'spike' ? SPIKE_T : NO_HUDDLE_T, m.clock + this.presnapUsed - 2);
     // A huddle never takes less than hustling to the line; in the two-minute drill (accelerated clock suspended) it costs a real huddle.
     return Math.max(NO_HUDDLE_T, accel ? 40 - m.settings.accelClock : m.settings.accelClock > 0 ? HUDDLE_2MIN_T : 0);
   }
@@ -1377,6 +1379,8 @@ export class GameSession {
       const used = sim.fgClock0 - m.clock, want = 4 + this.rng.next() * 0.8;
       if (used < want) m.tickClock(Math.min(m.clock, want - used));
     }
+    // A spike takes about a second off (the sim's is over in 0.3).
+    if (r.stats?.spike && !this.practice) m.tickClock(Math.min(0.7, Math.max(0, m.clock - 0.1)));
     let outcome = null;
     const fouls = (sim.fouls || []).filter((f) => (!sim.isKick || KICK_FOULS.has(f.type)) && m.phase === 'scrimmage');
     if (fouls.length) {

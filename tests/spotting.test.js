@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Match, ydLine, downText } from '../src/game/match.js';
 import { enforce } from '../src/game/penalties.js';
-import { GameSession } from '../src/game/session.js';
+import { GameSession, SPIKE_T } from '../src/game/session.js';
 import { PlaySim } from '../src/sim/play.js';
 import { RNG } from '../src/core/rng.js';
 import { STEP, HALF_WIDTH } from '../src/core/constants.js';
@@ -61,7 +61,7 @@ describe('no huddle and spike', () => {
     s.match.newPossession(0, 30, 0);
     s.quick = { kind: 'spike' }; s.enterPlaycall();
     expect(s.choice.def).toBeTruthy();
-    expect(s.runoffBudget()).toBe(0);
+    expect(s.runoffBudget()).toBe(SPIKE_T); // the spike's own time, no huddle on top
   });
 });
 

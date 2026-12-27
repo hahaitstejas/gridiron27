@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GameSession, LINEUP_T, NO_HUDDLE_T, noHuddleSet } from '../src/game/session.js';
+import { GameSession, LINEUP_T, NO_HUDDLE_T, SPIKE_T, noHuddleSet } from '../src/game/session.js';
 import { STEP } from '../src/core/constants.js';
 import { getOffPlay, getDefPlay } from '../src/data/playbook.js';
 import { defaultTeams } from '../src/data/teams.js';
@@ -8,10 +8,10 @@ import { generateLeagueRosters } from '../src/data/generator.js';
 const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
 
 // Game seconds burned from the play call to the snap for a human offense, the clock running (or not) after the last play.
-function burned(mode, { accel = 20, running = true } = {}) {
-  const s = new GameSession({ teams, settings: { quarterMinutes: 15, penalties: false, accelClock: accel }, humanTeam: 0, seed: 5 });
+function burned(mode, { accel = 20, running = true, qm = 15 } = {}) {
+  const s = new GameSession({ teams, settings: { quarterMinutes: qm, penalties: false, accelClock: accel }, humanTeam: 0, seed: 5 });
   const m = s.match;
-  m.newPossession(0, 30, 0); m.quarter = 1; m.clock = 600;
+  m.newPossession(0, 30, 0); m.quarter = 1; m.clock = Math.min(600, qm * 60);
   s.lastOffPlay = getOffPlay('gun-doubles-back-right-te-right__mesh-z-out');
   m.clockRunning = running;
   s.enterPlaycall();
@@ -27,8 +27,10 @@ function burned(mode, { accel = 20, running = true } = {}) {
 describe('tempo: game clock per snap', () => {
   it('huddle > no-huddle > spike with a running clock; nothing runs off a stopped clock', () => {
     expect(burned('huddle')).toBeCloseTo(20, 1); // 40 - accelerated clock 20
-    // No-huddle and spike: the clock just runs while they really line up (nothing is chopped off or skipped).
-    for (const o of [{}, { accel: 0 }]) for (const m of ['nohuddle', 'spike']) { expect(burned(m, o)).toBeGreaterThan(3); expect(burned(m, o)).toBeLessThan(NO_HUDDLE_T); }
+    // Full quarters: a real no-huddle / spike, whatever the accelerated clock says.
+    for (const o of [{}, { accel: 0 }]) { expect(burned('nohuddle', o)).toBeCloseTo(NO_HUDDLE_T, 1); expect(burned('spike', o)).toBeCloseTo(SPIKE_T, 1); }
+    // Short quarters: only the time it really takes to line up.
+    for (const m of ['nohuddle', 'spike']) { expect(burned(m, { qm: 2 })).toBeGreaterThan(3); expect(burned(m, { qm: 2 })).toBeLessThan(SPIKE_T + 0.1); }
     expect(burned('huddle', { accel: 0 })).toBeGreaterThanOrEqual(NO_HUDDLE_T - 0.01); // a huddle never beats the no-huddle
     expect(burned('nohuddle', { running: false })).toBe(0); // after an incompletion the clock waits for the snap
   }, 180000);

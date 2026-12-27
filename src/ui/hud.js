@@ -882,11 +882,12 @@ export class Hud {
     }
     const hint = this.$('hint');
     let h = '';
+    const timeout = session.match.phase === 'kickoff' ? '' : '<b class="btn view">View</b> Timeout'; // a kickoff refuses one (match.js)
     const career = session.lock !== null && session.lock !== undefined && sim && sim.lockId >= 0 && !session.watching;
-    if (session.coach) h = pre ? 'Coach: your team runs the play &nbsp; <b class="btn view">View</b> Timeout' : '';
+    if (session.coach) h = pre ? `Coach: your team runs the play &nbsp; ${timeout}` : '';
     else if (pre && career && !session.calls(session.humanSide === 'offense' ? session.offTeam : session.defTeam)) {
       const me = sim.players[sim.lockId];
-      h = TOUCH ? '<b class="btn view">View</b> Timeout' : `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.pos}) &nbsp; the CPU calls and snaps &nbsp; <b class="btn view">View</b> Timeout`;
+      h = TOUCH ? timeout : `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.pos}) &nbsp; the CPU calls and snaps &nbsp; ${timeout}`;
     } else if (pre && session.humanSide === 'offense') {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;

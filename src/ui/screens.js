@@ -304,6 +304,8 @@ function openRating() {
   try { localStorage.setItem('g27.rated', '1'); } catch { /* no storage */ }
 }
 
+export const computerOnly = (title) => notice('The phone version is in very early testing. Play this one on a computer.', { title });
+
 export class Screens {
   constructor(root, nav) {
     this.root = root;
@@ -343,7 +345,7 @@ export class Screens {
     this.frame('t31-screen',
       brandMark(leagueLogo, 'big'),
       el('div.t31-press', { text: TOUCH ? 'TAP TO PLAY' : 'PRESS ANY BUTTON' }),
-      TOUCH && el('div.t31-early', { html: '<b>The phone version is in very early testing.</b><br>Things will break. For the real game, play on a computer.<br>Found a problem? Settings, then Send Feedback.' }),
+      TOUCH && el('div.t31-early', { html: '<b>The phone version is in very early testing.</b><br>Things will break, and only Quick Play and Practice are open. For the real game, play on a computer.<br>Found a problem? Settings, then Send Feedback.' }),
       el('div.t31-pad#padname', { text: padName ? `Connected: ${padName}` : '' }));
     this.nav.clear();
   }
@@ -387,6 +389,8 @@ export class Screens {
     // and a black hint bar along the bottom. Black / white / gray.
     const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily, onLink, onResume } = acts;
     const fr = info.franchise;
+    // Phones: until a mode's touch menus are redone, only these open (the owner, Dec 26).
+    const OPEN = new Set([onResume, onPlayNow, onPractice, onAccount, onSettings, onControls, onCredits, onFeedback]);
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', ...(globalThis.g27Phone ? [] : ['Two Players'])],
@@ -424,6 +428,11 @@ export class Screens {
           testing && el('div.testing-tag', { text: testing === true ? 'Still in testing' : testing }));
         if (typeof testing === 'string') c.style.opacity = 0.45; // off: looks it
         c.activate = act;
+        if (info.locked && !OPEN.has(act)) {
+          if (typeof testing !== 'string') c.append(el('div.testing-tag', { text: 'Computer only' }));
+          c.style.opacity = 0.45;
+          c.activate = () => computerOnly(label.split(' · ')[0]);
+        }
         return c;
       });
       if (cards[0]) cards[0].navTo = { left: rail[i] };

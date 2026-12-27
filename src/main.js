@@ -41,7 +41,7 @@ import { stateHash, decodeFrame } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
 import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
-import { installPlayStats } from './online/playStats.js';
+import { counted, installPlayStats } from './online/playStats.js';
 import { GAME_VERSION } from './online/bugReports.js';
 import { initOnline, sendFeedback, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying, COMMUNITY } from './online/backend.js';
 import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
@@ -69,7 +69,7 @@ import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
 import { applyReadable } from './ui/readable.js';
-import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
+import { computerOnly, Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
 import { applyControls, mouseMode, setPad } from './input/keyboard.js';
 import { canPass, mouseTarget } from './sim/human.js';
 import { flightTime } from './sim/passing.js';
@@ -222,7 +222,7 @@ league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
     onPick: () => leagueEditor({ ...teamCtx, onBack: () => league.onTeams(-1) }) },
 });
 // Online (UPDATE 6.0): Community Files, Cloud Saves, Account. B goes back to the home menu's Online mode.
-const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; toMenu(); },
+const onlineUI = new OnlineUI({ screens, league, locked: () => phoneClosed(), onExit: () => { menuFocus = 3; toMenu(); },
   onChallenge: (user) => onlineFlow.challenge(user), onJoinGame: (c) => onlineFlow.join(c), onLeagues: () => onlineLeagues.list(), onWatch: (game, name) => onlineFlow.watch(game, name), onQuickMatch: () => onlineFlow.quickMatch(), onLink: () => onlineFlow.linkHost() });
 // Online franchise with friends (UPDATE 7.0): Online → Leagues.
 const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
@@ -352,7 +352,7 @@ let menuFocus = 0; // which home-menu mode to open on (set just before toMenu by
 // The guided tour of the home menu (ui/tour.js): offered once, and again from Settings.
 function tour() {
   prefs.toured = true; savePrefs(prefs);
-  runTour({ show: (i) => screens.nav.focus(i), lessons: showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
+  runTour({ show: (i) => screens.nav.focus(i), lessons: () => (phoneClosed() ? computerOnly('How to Play') : showLessons()), menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
 // Resume (the owner's report: a closed tab lost the game): quick and franchise games are kept at every play call and dropped at the final.
@@ -368,6 +368,7 @@ async function resumeGame() {
   if (!k) return;
   const extra = { ...k.opts, resume: k.snap, noIntro: true };
   if (!k.franchise) { startGame(k.p, extra); return; }
+  if (phoneClosed()) { computerOnly('Franchise'); return; } // the save stays as it is
   const { slot, home, away, moments } = k.franchise;
   if (league.slot !== slot || !league.franchise) await league.loadSlot(slot).catch(() => {});
   const g = league.franchise && userGame(league.franchise);
@@ -375,6 +376,9 @@ async function resumeGame() {
   if (!g || g.score || g.home !== home || g.away !== away) { localStorage.removeItem(RESUME_KEY); toMenu(); return; }
   franchiseUI.ctx.playGame(g, { ...extra, moments });
 }
+
+// The owner's own phone has "Count my visits" off, and keeps every mode open to test them.
+const phoneClosed = () => !!window.g27Phone && counted();
 
 function toMenu() {
   restoreDepth();
@@ -438,7 +442,7 @@ function toMenu() {
     user: currentUser()?.username,
     focus: menuFocus, home: teams[prefs.home], away: teams[prefs.away], mine: teams[prefs.home], leagueName: league.slot ? league.name : null, teams, leagueLogo: LEAGUE.logo,
     franchise: league.franchise ? { team: teams[league.franchise.userTeam]?.name, year: league.franchise.year } : null,
-    resume: keptGame()?.label, daily: dailyLabel(), streak: prefs.streak || 0,
+    resume: keptGame()?.label, daily: dailyLabel(), streak: prefs.streak || 0, locked: phoneClosed(),
   });
   menuFocus = 0;
   if (!prefs.toured && !(TOUCH && keptGame())) tour(); // a phone coming back mid-game wants RESUME, not a tour
@@ -477,6 +481,7 @@ async function afterFirst() {
     sendFeedback({ kind: 'other', message: `First game fun: ${fun}. ${why || ''}`, version: GAME_VERSION, build: import.meta.env?.MODE || 'web', context: { screen: 'first game' } }).catch(() => {});
     if (fun === 'no') return;
   }
+  if (phoneClosed()) return;
   if (await confirmBox(`Take the ${teams[firstTeam].city} ${teams[firstTeam].name} into a franchise? Your own seasons, the draft and free agency.`, { yes: 'Start franchise', no: 'Not now' })) franchiseUI.quickFranchise(firstTeam);
 }
 
@@ -1271,6 +1276,7 @@ if (params.has('home')) prefs.home = teamArg(params.get('home'));
 if (params.has('away')) prefs.away = teamArg(params.get('away'));
 document.getElementById('boot')?.remove(); // P3: the loading screen from index.html
 if (params.has('auto')) startGame({ ...prefs, side: 'cpu', quarterMinutes: +(params.get('q') || prefs.quarterMinutes) }, { speed: Math.max(1, +(params.get('speed') || 1)), seed: +(params.get('seed') || 1) });
+else if (phoneClosed() && (params.has('daily') || params.has('join'))) { history.replaceState(null, '', location.pathname); toMenu(); computerOnly(params.has('daily') ? 'Daily' : 'Play by Link'); }
 else if (params.has('daily')) startDaily();
 else if (params.has('join')) {
   const code = params.get('join');

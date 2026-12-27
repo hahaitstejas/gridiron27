@@ -8,6 +8,9 @@ export class Nav {
       Nav.tracking = true;
       window.addEventListener('mousemove', (e) => { Nav.mouse = { x: e.clientX, y: e.clientY }; });
       // A tab's name opens it: the same as stepping there with LB / RB.
+      // The empty one on body is for iPhone Safari, which gives a tap on a plain div no click unless something
+      // below the window listens: without it no tab in the game answered a finger.
+      document.body?.addEventListener('click', () => {});
       window.addEventListener('click', (e) => {
         const t = e.target.closest?.('.pc-tab, .fh-tab, .pcd-tab, .ct-tabs span, .pg-tabs span');
         const tabs = t && [...t.parentNode.children].filter((c) => c.tagName === t.tagName && !c.classList.contains('btn'));

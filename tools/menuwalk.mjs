@@ -19,6 +19,7 @@ async function walk(name, type, opts) {
   // A kept game is the longest first tab (the one that once made Quick Play open Online).
   await p.addInitScript(() => {
     localStorage.setItem('g27.settings', JSON.stringify({ toured: true, controls: 'pad' }));
+    localStorage.setItem('g27.notme', '1'); // the owner's switch: every mode open, so every screen gets walked
     localStorage.setItem('g27.resume', JSON.stringify({ label: 'Q2', opts: {}, snap: {} }));
   });
   const cdp = name === 'chromium' ? await ctx.newCDPSession(p) : null;
@@ -90,6 +91,42 @@ async function walk(name, type, opts) {
       await tabTo(t, `after "${label}", `);
     }
   }
+  // A career from nothing to the field, typing a name: the hub's tabs, and a main button on screen at every step.
+  const press = async (loc) => {
+    await loc.scrollIntoViewIfNeeded();
+    const r = await loc.boundingBox();
+    const k = cdp ? 1 : await p.evaluate(() => visualViewport.scale);
+    await p.touchscreen.tap((r.x + r.width / 2) * k, (r.y + r.height / 2) * k);
+    await p.waitForTimeout(1500);
+  };
+  const mainButton = async (step) => {
+    const seen = await p.locator('.start-btn').last().evaluate((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }).catch(() => false);
+    if (!seen) bad.push(`${name}: career, ${step}: the main button is not on screen`);
+  };
+  await menu();
+  await tabTo(1, 'career: ');
+  await press(p.locator('.mm2-card').first());
+  await press(p.getByText('New Career').first());
+  await mainButton('new player');
+  await press(p.locator('.opt-row').first());
+  await p.locator('.dlg-input').fill('Testname');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(1500);
+  await mainButton('after typing');
+  await press(p.locator('.start-btn').first());
+  await p.waitForTimeout(3000);
+  await mainButton('skill points');
+  await press(p.locator('.start-btn').first());
+  const tabs = await p.locator('.fh-tab').count();
+  for (const i of [...Array(tabs).keys()].reverse()) {
+    await press(p.locator('.fh-tab').nth(i));
+    const on = await p.evaluate(() => [...document.querySelectorAll('.fh-tab')].findIndex((e) => e.classList.contains('on')));
+    if (on !== i) bad.push(`${name}: career hub, tap on tab ${i} shows tab ${on}`);
+  }
+  await press(p.locator('.fh-tab').first());
+  await press(p.getByText('Play Game').first());
+  await p.waitForTimeout(6000);
+  if (!(await p.locator('#touch:not(.hidden)').count())) bad.push(`${name}: career, Play Game did not start a game`);
   console.log(`${name}: done`);
   await browser.close();
 }

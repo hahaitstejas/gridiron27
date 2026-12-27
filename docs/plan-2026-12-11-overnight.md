@@ -545,3 +545,12 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Dec 27: every tab (career hub, play call) was dead on iPhone: Safari sends no click from a plain div to the window. Empty listener on body in nav.js. Text fields are big enough that Safari does not zoom in; the skill points screen has a Continue button. menuwalk walks a career into a game.
 - 2026-12-27 (phone): routes are drawn at the line without holding anything; short "what to do" lines for the first plays; the top hint chips sit over the crowd.
+
+- Dec 27: phone home, Game Settings and Practice screens: no Saves/Controls bar (it covered the Settings tab), open modes listed first, two columns of thumb-sized rows, Practice no longer offers Drills/Scenarios when closed.
+
+- Dec 27: phone pause has Depth Chart (Quick Play and Practice); tap the position chip for any position, tap a player then the spot.
+
+- Dec 27: phone final score is score, four stats, Play Again / Home / Stats (full screen behind Stats); home has a big Play Now; game settings show three rows and More; quarters default to 2 min on phones unless he picked one.
+
+- Dec 27: tester round on phone menus: help panel hidden (it ate taps), BACK above message boxes, phone keyboard for typing, full width Settings, Stats from the final screen has BACK, Star Players shows.
+- Dec 27, ~2 AM: New Career on a phone is two across with the long explanation hidden; skill-points Continue is wider. Menu walk green (Chromium, WebKit).

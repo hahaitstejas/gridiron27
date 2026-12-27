@@ -1958,7 +1958,7 @@ let nums = null, numsFor = null;
 function receiverNums() {
   const sim = session?.sim;
   // (the keyboard's number keys use the same numbers)
-  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch || !session.calls(session.offTeam)) return null;
+  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || !(app === 'game' || app === 'paused') || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch || !session.calls(session.offTeam)) return null;
   if (sim.state === 'presnap' || numsFor !== sim) {
     numsFor = sim;
     const order = Object.entries(sim.icons).sort(([, a], [, b]) => (sim.players[a].z - sim.players[b].z) * sim.camDir);
@@ -2749,6 +2749,7 @@ function reloadForPicture() {
   box.onclick = reload;
   document.body.append(box);
 }
+const upright = matchMedia('(orientation: portrait)');
 function frame(now) {
   const seen = picture(now);
   if (seen !== 'ok') { // the play must not go on where nobody can see it
@@ -2764,6 +2765,8 @@ function frame(now) {
   nextRun = Math.max(nextRun + step, now - step); // never builds a backlog after a stall
   try {
     frameBody(now);
+    // Held upright nobody can see the play; a replay only closes on the turn, so pause once it is back in the game.
+    if (TOUCH && app === 'game' && session && !session.online && upright.matches && !modalOpen()) pause();
   } catch (err) {
     reportCrash(err);
     last = now;

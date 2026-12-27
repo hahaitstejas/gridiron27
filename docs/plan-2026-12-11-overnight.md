@@ -567,3 +567,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~6:00 AM: checked small, big and Android phone sizes; NEXT on team select is now thumb size.
 - Dec 27, ~6:40 AM: New Franchise and New Season on a phone use the two across layout; sound comes back after a call or locked screen on iPhone.
 - Dec 27, ~6:50 AM: phone career finds: numbered routes no longer read as Block, Resume keeps the sim to your next snap, no one-tap timeout or coach panel for a player who calls no plays, phone pick boxes have Cancel, sideline card says you are the backup, defenders get a result line.
+- Dec 27, ~7:10 AM: phone: a replay turned upright pauses, the passing lesson shows its own card, no A B X Y behind the pause screen, no Chromebook wording.

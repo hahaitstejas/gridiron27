@@ -1190,7 +1190,7 @@ export class Screens {
       group('Picture'),
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
-      option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: 'Low (Chromebooks)' })[v]),
+      option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: TOUCH ? 'Low' : 'Low (Chromebooks)' })[v]),
       option('Keep 60 FPS', [true, false], 'autoSpeed', (v) => (v ? 'On' : 'Off')),
       ...(TOUCH ? [option('Left handed', [false, true], 'leftHanded', (v) => (v ? 'On' : 'Off')), option('Throwing', [false, true], 'dragThrow', (v) => (v ? 'Drag to aim' : 'Receiver buttons'))] : []),
       option('Text size', ['normal', 'large'], 'textSize', (v) => (v === 'large' ? 'Large' : 'Normal')),

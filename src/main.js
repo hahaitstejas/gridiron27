@@ -1072,6 +1072,9 @@ function pause() {
   });
 }
 
+// Leaving the app or the tab pauses: coming back to a live play meant a sack before your thumbs were there (tester, Dec 27).
+document.addEventListener('visibilitychange', () => { if (document.hidden && app === 'game' && session && !session.online && !session.watching && !modalOpen()) pause(); });
+
 /** The stadium video boards: the live score, or a flash after a score or a takeaway. */
 let boardFlash = null;
 // Touchdown sequence (the user's reference clips): ribbon / video board flash -> the scorer close-up -> a cut-away to the fans
@@ -1293,6 +1296,13 @@ function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
   const p = sim.players[e.player];
+  // Phone defense: the scorebug says when the play was yours (testers: your tackle looked like anyone's).
+  const me = TOUCH && myMan();
+  if (me && me.team !== sim.offIdx) {
+    const did = e.type === 'interception' && e.player === me.id ? 'YOUR INTERCEPTION' : e.type === 'deflection' && e.player === me.id ? 'YOU BROKE IT UP'
+      : e.type === 'tackle' && e.tackler === me.id ? (p?.slot === 'QB' && (p.x - sim.losX) * sim.dir < 0 ? 'YOUR SACK' : 'YOUR TACKLE') : null;
+    if (did) hud.note(did, me.team, 3);
+  }
   if (e.type === 'catch') carrierStat(e);
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
@@ -1849,6 +1859,14 @@ function defending() {
   return m.engagement?.d === m ? 'rush' : 'hit';
 }
 
+/** The button lights when a tap is worth most: PICK in the last half second of a throw, RUSH just after the blocker gets hands on you. */
+function tapNow(what) {
+  const sim = session?.sim, m = myMan();
+  if (what === 'pick') return sim.ball.T - sim.ball.t <= 0.5 && !sim.ball.pickT?.has(m.id);
+  if (what === 'rush') return m.engagement.t >= 0.2 && m.engagement.t <= 0.7 && m.goRush !== m.engagement;
+  return false;
+}
+
 /** Phone receiver buttons: sim button -> 0..4 from the offense's left, fixed at the snap, so a number is always the same place. */
 let nums = null, numsFor = null;
 function receiverNums() {
@@ -1956,6 +1974,8 @@ function frameBody(now) {
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending()); // a box to answer: the thumbs' controls get out of its way
+    const def = defending();
+    input.touch.root.classList.toggle('lit', !!def && tapNow(def));
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());

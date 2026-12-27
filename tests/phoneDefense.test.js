@@ -36,4 +36,24 @@ describe('phone defense button', () => {
     }
     expect(tried).toBeGreaterThan(0);
   });
+
+  it('keeps your man at the snap', () => {
+    for (let s = 1; s <= 10; s++) {
+      const sim = make(s), mine = sim.controlledId, auto = () => { const f = emptyFrame(); f.down.AUTO = true; return f; };
+      for (let i = 0; i < 40 && sim.ball.state !== 'air'; i++) sim.tick(STEP, auto());
+      if (sim.ball.state !== 'air') expect(sim.controlledId).toBe(mine);
+    }
+  });
+
+  it('an early tap swats, it is not wasted', () => {
+    for (let s = 1; s <= 40; s++) {
+      const sim = make(s);
+      for (let i = 0; i < 600 && sim.state === 'live' && sim.ball.state !== 'air'; i++) sim.tick(STEP, emptyFrame());
+      if (sim.ball.state !== 'air' || sim.ball.T - sim.ball.t < 0.8) continue;
+      sim.tick(STEP, press());
+      expect(sim.ball.swatT.get(sim.controlledId)).toBeGreaterThan(sim.t);
+      return;
+    }
+    throw new Error('no long throw found');
+  });
 });

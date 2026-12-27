@@ -2626,6 +2626,7 @@ body.touch #audible .au-foot { min-height: 56px; font-size: 22px; display: flex;
 #touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush, #touch:not(.def):not(.rush) > .t-sw { display: none; }
 .t-sw { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
 body.lefty .t-sw { right: auto; left: 232px; }
+#touch.lit > :is(.t-tackle, .t-rush) { background: var(--gold); color: #111; box-shadow: 0 0 36px var(--gold); } /* tap now */
 body.lefty .t-tackle, body.lefty .t-rush { right: auto; left: 60px; }
 /* A lesson's thumb hint: a pulsing dot where to put it, the words under the middle of the screen. */
 #touch > .t-hint { inset: 0; pointer-events: none; }

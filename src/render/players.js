@@ -1237,6 +1237,7 @@ export class PlayerRenderer {
       f += angDiff(Math.atan2(oz - z, ox - x), f) * Math.min(0.8, 0.05 + Math.min(p.animT || 0, eg.t ?? 9) * 4); // squares up over ~0.2 s (a snap turn swung the hands a yard in one frame)
     }
     if (!official) defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time);
+    const snapping = !official && centerSnap(p, sim, pose); // after the block hands, which would swallow the snap
     if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)
     if (this.onPose) this.onPose(i, p, pose); // dev / measurement hook (tools/shots/arm-motion.mjs)
     { // FG6: the trunk can't snap either (run -> block flipped lean / twist and the hands rode along: the worst pops left)
@@ -1347,7 +1348,7 @@ export class PlayerRenderer {
     // on or off used to pop the arm half a yard in one frame). Fresh after a new play, a gap in frames or a replay seek.
     {
       const ap = (this._armPrev ||= [])[i], live = ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0;
-      const step = Math.max(dt, 1 / 60), lim = (fastArms(p) ? ARM_RATE_FAST : ARM_RATE * armK(p)) * step, capped = live && !fastArms(p) && (p.anim === 'swat' || !REACH_ANIMS.has(p.anim)), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
+      const step = Math.max(dt, 1 / 60), lim = (fastArms(p) || snapping ? ARM_RATE_FAST : ARM_RATE * armK(p)) * step, capped = live && !fastArms(p) && !snapping && (p.anim === 'swat' || !REACH_ANIMS.has(p.anim)), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
       for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; a.curl ||= h[2] || 0; } }
       for (let s = 0, k = 0; s < 2; s++) {
         const a = pose.arms[s];
@@ -2654,13 +2655,24 @@ function snapperPose(p, sim, pose) {
   const b = sim.ball;
   const snapping = b.state === 'snap' && b.from && Math.hypot(b.from.x - p.x, b.from.z - p.z) < 1.2 && b.t < 0.5;
   if (!(sim.state === 'presnap' || snapping)) return false;
-  pose.crouch = -0.34; pose.lean = 1.28; pose.head = 0.95; // eyes down and back, between the knees
-  pose.legs[0].hip = pose.legs[1].hip = 0.95; pose.legs[0].knee = pose.legs[1].knee = 1.4; pose.legs[0].out = pose.legs[1].out = 0.34;
+  pose.crouch = -0.74; pose.lean = 1.3; pose.head = 0.95; // eyes down and back, between the knees; both hands on the ball
+  pose.legs[0].hip = pose.legs[1].hip = 1.25; pose.legs[0].knee = pose.legs[1].knee = 1.95; pose.legs[0].out = pose.legs[1].out = 0.4;
   pose.noGait = true;
   const u = snapping ? Math.min(1, b.t / 0.28) : 0, up = snapping ? Math.max(0, (b.t - 0.28) / 0.22) : 0, e = u * u * (3 - 2 * u);
   for (const a of pose.arms) { a.pitch = 1.5 - 1.55 * e + 1.0 * up; a.elbow = 0.1 + 0.15 * e; a.out = 0.08; }
   pose.head += -0.25 * up; pose.lean -= 0.4 * up;
   return true;
+}
+
+/** Every other snap: in the first beat the center's right hand drives the ball back between his legs before he fires out. */
+function centerSnap(p, sim, pose) {
+  const t = sim?.offPlay?.type;
+  if (p.team !== sim?.offIdx || p.slot !== 'C' || t === 'punt' || t === 'fg' || p.state !== 'active' || sim.state !== 'live' || sim.t > 0.32) return false;
+  const back = smooth01(0, 0.14, sim.t), w = 1 - smooth01(0.18, 0.32, sim.t), mix = (o, k, v) => { o[k] += (v - o[k]) * w; };
+  mix(pose, 'crouch', -0.75 + 0.4 * back); mix(pose, 'lean', 1.3 - 0.45 * back); mix(pose, 'head', -0.7);
+  const a = pose.arms[0];
+  mix(a, 'pitch', 1.5 - 1.9 * back); mix(a, 'elbow', 0.05 + 0.3 * back); mix(a, 'out', -0.2);
+  return true; // his legs and the other arm carry on into the block
 }
 
 /** The holder on a field goal / PAT kneels from the set until the kick (render-only; standing still, so not while jogging to the line). */
@@ -2696,14 +2708,14 @@ function stance3(pose, p, sim, time) {
   const front = L.lat > 0 ? 1 : 0, back = 1 - front; // the outside foot is back (a right tackle drops his right foot)
   const hand = back; // the down hand is on the side of the back foot
   if (p.pos === 'C' || p.slot === 'C') {
-    // Center: feet square and wide, hips high, both hands on the ball (the snap hand reaching furthest).
-    pose.crouch = -0.36; pose.lean = 1.2; pose.head = -0.75;
-    pose.legs[0].hip = pose.legs[1].hip = 0.95; pose.legs[0].knee = pose.legs[1].knee = 1.45;
-    pose.legs[0].out = pose.legs[1].out = 0.32;
-    pose.arms[1].pitch = 1.5; pose.arms[1].elbow = 0.05; pose.arms[1].out = 0.02;
-    pose.arms[0].pitch = 1.3; pose.arms[0].elbow = 0.5; pose.arms[0].out = 0.08;
-    pose.arms[1].twist = 0.5; pose.arms[0].twist = -0.25; // AB10: snap hand turned over the laces, the off hand along the side (fingers are part of the rigid glove)
-    pose.rootY = breathe(time, p);
+    // Center: feet square and wide, sunk low enough that his right hand is ON the ball (measured: hips at -0.65), the other
+    // forearm resting on his thigh.
+    pose.crouch = -0.75; pose.lean = 1.3; pose.head = -0.8;
+    pose.legs[0].hip = pose.legs[1].hip = 1.25; pose.legs[0].knee = pose.legs[1].knee = 1.95;
+    pose.legs[0].out = pose.legs[1].out = 0.4;
+    pose.arms[0].pitch = 1.5; pose.arms[0].elbow = 0.02; pose.arms[0].out = -0.2; pose.arms[0].twist = 0.5; // AB10: snap hand turned over the laces
+    pose.arms[1].pitch = 0.85; pose.arms[1].elbow = 0.9; pose.arms[1].out = 0.1; pose.arms[1].twist = -0.25;
+    pose.rootY = breathe(time, p) * 0.3;
     return;
   }
   const dl = p.side === 'D';

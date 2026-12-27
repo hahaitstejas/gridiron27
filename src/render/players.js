@@ -1543,6 +1543,12 @@ export class PlayerRenderer {
       rag.remove(i); doll = null;
     }
     if (!rise && !doll && this.lie) this.lie[i] = null;
+    // Resting up high with nothing under him (put to rest in mid-air, or the man under him got up): he comes down.
+    if (rise?.rest && rise.at.y > 0.3 && !this._ragPrev.some((o, j) => {
+      if (j === i || !o || o.f < this.frameNo - 1) return false;
+      const e = o.m[BONE.hips].elements;
+      return e[13] < rise.at.y - 0.1 && Math.hypot(e[12] - rise.at.x, e[14] - rise.at.z) < 0.8;
+    })) rise.at.y = Math.max(0.3, rise.at.y - 2 * dt);
     if (rise) { this.riseStep(rise, A); this.riseClear(rise, i); }
     if (!doll) { // on his feet beside a pile: something solid for the falling men to bump into
       const near = fresh && [...rag.dolls.values()].some((d) => { const t = d.bodies[0].translation(); return Math.hypot(t.x - e0[12], t.z - e0[14]) < 2.5; });

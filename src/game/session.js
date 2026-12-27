@@ -1101,6 +1101,8 @@ export class GameSession {
       const off = this.offTeam, def = this.defTeam;
       const offIn = this.inputFor(input, off), defIn = this.inputFor(input, def);
       if (this.hotTap != null) { this.openHot(this.hotTap); this.hotTap = null; }
+      // A CPU offense doesn't wait on the defender's open menu forever: it closes late in the play clock and the CPU snaps.
+      if (this.audible && !this.on(off) && this.match.playClock <= 5) this.audible = null;
       if (this.audible) {
         // Audible / hot-route menus are modal: the play waits (the play clock doesn't).
         const f = this.inputFor(input, this.audible.team);

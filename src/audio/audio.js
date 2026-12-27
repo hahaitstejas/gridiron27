@@ -32,7 +32,7 @@ export function unlockAudio() {
     brownBuf = makeNoise(3.5, true);
     applyVolumes();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume(); // iOS says 'interrupted' after a call or a locked screen
   unlocked = true;
 }
 

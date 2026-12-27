@@ -167,7 +167,7 @@ export class FranchiseUI {
     ].filter(Boolean);
     const start = el('div.start-btn', { text: mode === 'season' ? 'Start Season' : 'Start Franchise' });
     start.activate = () => this.startFranchise(mode, opts);
-    screens.frame('setup-screen', el('h1', { text: mode === 'season' ? 'New Season' : 'New Franchise' }),
+    screens.frame('setup-screen career-new', el('h1', { text: mode === 'season' ? 'New Season' : 'New Franchise' }),
       el('div.league-status', { text: mode === 'season' ? 'One season with your current league: the schedule, the playoffs and a champion. No offseason.' : 'Starts from your current league (rosters, teams, logos) in a new save slot.' }),
       el('div.setup-opts', {}, ...rows, start),
       el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));

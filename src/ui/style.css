@@ -2964,7 +2964,7 @@ body.touch .screen.settings-screen { padding-top: 124px; }
 /* Star Players: the panel takes the menu's place so more than one player shows. */
 body.touch .ts-menu:has(.ts-stars) > .ts-mi:not(.on) { display: none; }
 /* New Career on a phone: two across so the whole form is near the top; the long explanation stays on computers. */
-body.touch .screen.career-new > .league-status:nth-of-type(2) { display: none; }
+body.touch .screen.career-new > .league-status:nth-of-type(2) { display: none; } /* franchise/season setup shares this layout */
 body.touch .screen.career-new .setup-opts { flex-flow: row wrap; gap: 8px; width: min(1240px, 94vw); align-content: start; }
 body.touch .screen.career-new .setup-opts > .opt-row:not(.pc-car) { flex: 0 0 calc(50% - 4px); box-sizing: border-box; height: 66px; }
 body.touch .screen.career-new .setup-opts > :is(.pc-car, .start-btn) { flex: 0 0 100%; }

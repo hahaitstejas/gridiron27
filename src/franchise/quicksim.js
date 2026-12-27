@@ -148,7 +148,7 @@ function teamLines(rng, side, mine, theirs, lines) {
   split(rng, [...runners, ...targets.map(([id, w]) => [id, w * 0.4])], fum, (id, n) => { add(id, 'fum', n); if (rng.chance(0.5)) add(id, 'fumLost', n); });
 }
 
-/** A career player on the bench still gets his drives: a third of the last starter's numbers are his. */
+/** A career player on the bench still gets his drives: half of the last starter's numbers are his. */
 function spellBackup(t, lines) {
   const p = t.roster.find((q) => q.career);
   if (!p || !healthy(t, p.id) || careerStarts(t, p)) return;

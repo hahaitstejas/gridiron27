@@ -303,12 +303,12 @@ describe('career backup', () => {
     return { teams, f, p };
   };
 
-  it("plays every third drive, from the second on", () => {
+  it("plays every other drive, from the second on", () => {
     const { teams, p } = setup();
     expect(careerStarts(teams[0], p)).toBe(false);
     const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 2, lockPlayer: p.id }, humanTeam: 0, seed: 9 });
     s.match.possession = 0;
-    for (const [drives, on] of [[0, false], [1, true], [2, false], [4, true]]) {
+    for (const [drives, on] of [[0, false], [1, true], [2, false], [3, true]]) {
       s.match.drives = Array.from({ length: drives }, () => ({ team: 0 }));
       expect(!!s.spell()).toBe(on);
     }

@@ -67,8 +67,8 @@ const STARTERS = { WR: 3, CB: 2 }; // per depth spot; everyone else: one
 // The every-down spots (not the situational ones like a third-down back).
 const SPOTS = { DE: ['LE', 'RE'], OLB: ['LOLB', 'ROLB'] };
 const spots = (pos) => SPOTS[pos] || [pos];
-/** A backup plays one drive in three, so his game counts for three of them when it's graded. */
-export const BACKUP_SHARE = 1 / 3;
+/** A backup plays every other drive, so his game counts twice when it's graded. */
+export const BACKUP_SHARE = 1 / 2;
 
 /** Does he have a starting spot? `out` = ids who can't play today (the next man up starts). */
 export function careerStarts(team, p, out = null) {

@@ -144,7 +144,7 @@ export function careerScreen(ui, focus = 0) {
       el('div.cr-pts', {}, el('small', { text: 'SKILL POINTS' }), el('b', { text: String(c.points) }), el('div.cr-xp', {}, el('i', { style: { width: `${(100 * c.xp) / XP_PER_POINT}%` } })))),
     traitBox,
     el('div.cr-body', {}, el('div.cr-ratings', {}, rows), el('div.cr-log', {}, el('h3', { text: 'Game log' }),
-      ...(team && !careerStarts(team, p) ? [el('div.cr-game', { text: 'You are the backup and play every third drive. Average a B over three games to win the job.' })] : []), ...(log.length ? log : [el('div.cr-game', { text: 'No games yet: play (or sim) your first game from the hub.' })]))),
+      ...(team && !careerStarts(team, p) ? [el('div.cr-game', { text: 'You are the backup and play every other drive. Average a B over three games to win the job.' })] : []), ...(log.length ? log : [el('div.cr-game', { text: 'No games yet: play (or sim) your first game from the hub.' })]))),
     back,
     el('div.setup-help', { html: `<b class="btn A">A</b> train the rating (+1) &nbsp; <b class="btn B">B</b> back &nbsp; · XP comes from every game, played or simmed (${XP_PER_POINT} XP = 1 point)` }));
   screens.nav.set([...rows, back], { columns: 1, onBack: () => ui.hub(), index: Math.min(focus, rows.length) });

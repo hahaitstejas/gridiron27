@@ -583,3 +583,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~9:45 AM (work branch): phone: bigger words on franchise and career screens.
 - Dec 27: overtime now ends when the second team's try leaves the score uneven (checkOT ran while the try was still pending).
 - Dec 27, 10 AM: phone franchise and career fixes merged to main (all checks passed); both modes still closed to strangers. Work window over.
+- Dec 27: career backup plays every other drive, from the second on (was every third); same B average wins the job.

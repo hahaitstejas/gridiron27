@@ -886,6 +886,8 @@ export class Hud {
       else h = kickLook ? `${fgTag(session, sim)}${TOUCH ? 'Tap KICK 3 times: start, power, then on the line.' : '<b class="btn A">A</b> Start kick meter'} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀︎▶︎' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : ''; // no button row at the line (the owner): H and Settings show the controls
       if (!h && session.scenario) h = `Goal: ${scenarioById(session.scenario.id).desc}`;
+      // A phone player reads nothing else: say what to do for the first few plays.
+      if (!h && TOUCH && !kickLook && !sim.offPlay.fake && session.plays < 20 && !session.drill) h = sim.offPlay.type === 'run' ? 'Tap SNAP, then steer your runner with your left thumb' : 'Tap SNAP, then tap a number to throw to him';
     } else if (pre && session.humanSide === 'defense' && !sim.kickLook && this.prefs?.simplePlays && session.plays < 20 && sim.players[sim.controlledId]) {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring. Tackle whoever gets the ball.`;
     } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
@@ -897,6 +899,7 @@ export class Hud {
       h = `${o('A', 'possession', 'Possession')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('LB', 'spectacular', 'Spectacular')}`;
     } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = TOUCH ? '' : '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
+    else if (TOUCH && sim && sim.state === 'live' && session.plays < 20 && session.humanSide === 'offense' && sim.offPlay.type === 'pass' && !sim.kick && !sim.passThrown && sim.ball.state === 'held' && sim.players[sim.ball.carrier]?.slot === 'QB' && !session.drill) h = 'Tap a number to throw. Hold it for a harder throw';
     if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');

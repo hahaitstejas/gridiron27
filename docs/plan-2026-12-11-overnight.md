@@ -544,6 +544,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: on phones only Quick Play and Practice are open (sign-in, settings, feedback too); the rest says to use a computer. Open again per mode after its phone redo. "Count my visits" off keeps all open.
 
 - Dec 27: every tab (career hub, play call) was dead on iPhone: Safari sends no click from a plain div to the window. Empty listener on body in nav.js. Text fields are big enough that Safari does not zoom in; the skill points screen has a Continue button. menuwalk walks a career into a game.
+- 2026-12-27 (phone): routes are drawn at the line without holding anything; short "what to do" lines for the first plays; the top hint chips sit over the crowd.
 
 - Dec 27: phone home, Game Settings and Practice screens: no Saves/Controls bar (it covered the Settings tab), open modes listed first, two columns of thumb-sized rows, Practice no longer offers Drills/Scenarios when closed.
 

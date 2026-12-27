@@ -29,5 +29,10 @@ describe('career receiver', () => {
     const x = me.x, z = me.z;
     for (let i = 0; i < 60; i++) s.tick(STEP, idle());
     expect(Math.hypot(me.x - x, me.z - z)).toBeLessThan(2); // nobody runs it for you
+    for (let i = 0; i < 600 && s.sim.ball.state !== 'air'; i++) s.tick(STEP, idle());
+    s.sim.ball.intended = me.id;
+    const grab = emptyFrame(); grab.pressed.A = true; // the phone's CATCH button
+    s.tick(STEP, grab);
+    expect(s.sim.ball.catchType).toBe('possession');
   });
 });

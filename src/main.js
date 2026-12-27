@@ -544,7 +544,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', readyUp: !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', readyUp: TOUCH && !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1999,7 +1999,7 @@ function mousePasser() {
 /** The man under a finger (on screen; the runner wins a pile), else the spot on the field. */
 let touchTap = null;
 /** Career: your own man on the field (null between your snaps and outside career). */
-const careerMan = () => (session?.sim && session.lock !== null && !session.watching ? session.sim.players.find((p) => p.rid === session.lock && p.team === session.humanTeam) || null : null);
+const careerMan = () => (TOUCH && session?.sim && session.lock !== null && !session.watching ? session.sim.players.find((p) => p.rid === session.lock && p.team === session.humanTeam) || null : null);
 const ballToMe = (sim, me) => sim.ball.state === 'air' && sim.ball.intended === me.id && me.team === sim.offIdx;
 /** The one line at the top of a career snap: your job, the ball coming, then how you did. */
 function careerLine(sim, me) {
@@ -2009,7 +2009,7 @@ function careerLine(sim, me) {
   const r = sim.result, st = sim.stats, yds = `${Math.round(r?.yards || 0)} ${Math.abs(Math.round(r?.yards || 0)) === 1 ? 'yard' : 'yards'}`;
   if (!r) return null;
   return st.receiver === me.id ? `You caught it: ${yds}` : st.rusher === me.id ? `You ran for ${yds}` : st.target === me.id ? 'It came your way: no catch'
-    : st.tackler === me.id ? 'You made the tackle' : st.passer === me.id ? (r.incomplete ? 'Your pass fell short' : `Your pass: ${yds}`) : 'The ball went somewhere else';
+    : st.tackler === me.id ? 'You made the tackle' : st.passer === me.id ? (r.incomplete ? 'Your pass fell short' : `Your pass: ${yds}`) : me.team === sim.offIdx ? 'The ball went somewhere else' : null;
 }
 let careerGuide = null; // your route as it was drawn before the snap, kept up while you run it
 /** The phone's controls before a play: [SNAP / KICK / null, AUDIBLE, field taps held back]. */

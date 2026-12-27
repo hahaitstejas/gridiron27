@@ -557,3 +557,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27 phone: every keyboard call has a phone button (Pre-play panel, throw away, pitch, tappable celebrations).
 - Dec 27, ~3:30 AM: second phone tester round: Daily can't be started from Post Game while closed, a double tap no longer skips both lessons or answers the box it just opened, three open cards share one row when a game is kept. Vitest 513, menu walk green.
 - Dec 27, ~4:15 AM: stat tables on phones use bigger text and rows (were near 7px on screen).
+- Dec 27, ~4:30 AM: phone career stops before each snap with your job and route, you run it with the stick, CATCH when the ball is yours. Computer career unchanged.

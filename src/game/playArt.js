@@ -143,6 +143,6 @@ export function jobLine(sim, p) {
   const play = sim.offPlay, a = (play.routes?.[p.slot] || '').replace(/_(l|r)$/, '').replace(/\d+$/, '');
   if (play.type === 'run' && play.run?.carrier === p.slot) return 'Take the ball and follow the red line';
   if (p.slot === 'QB') return play.type === 'run' ? 'Hand it off' : 'Snap it, then throw to an open man';
-  if (play.type !== 'run' && ROUTES[a]) return `Run your line (${a.replace(/_/g, ' ')}), then watch for the ball`;
+  if (play.type !== 'run' && ROUTES[a]) return `Run your line (${a.replace(/_/g, ' ')}) with the stick, then watch for the ball`;
   return 'Block the man in front of you';
 }

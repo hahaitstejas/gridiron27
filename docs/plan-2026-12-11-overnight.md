@@ -534,3 +534,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone is said to be in very early testing on the website and the title screen.
 - 2026-12-27: a tackled runner gets up to his hands and knees instead of lying frozen.
 - 2026-12-27: grass texture shows through end zones and the two field lines.
+- 2026-12-27: Keep 60 FPS drops several steps at once on a slow machine and can go to 0.625 pixels.

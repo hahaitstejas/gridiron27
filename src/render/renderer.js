@@ -653,7 +653,10 @@ export class GameRenderer {
     // One step a time, and never back up: going to and fro is worse than either picture. So it takes two slow checks in a
     // row: one rough patch (another app, a hiccup) mustn't cost a look for the rest of the game.
     if (!(avg > Math.max(1000 / 55, (this.refresh ?? 0) * 1.1))) this.slowChecks = 0;
-    else if ((this.slowChecks = (this.slowChecks || 0) + 1) >= 2) { this.slowChecks = 0; this.shedStep(performance.now()); }
+    else if ((this.slowChecks = (this.slowChecks || 0) + 1) >= 2) {
+      this.slowChecks = 0; // a weak machine takes several steps at once, or it is still slow plays later
+      for (let n = avg > 32 ? 3 : avg > 25 ? 2 : 1; n > 0; n--) this.shedStep(performance.now());
+    }
   }
 
   /** One step down, least visible first and sharpness (names and numbers) last; false when there is nothing left. */
@@ -667,7 +670,7 @@ export class GameRenderer {
       if (!this.noPost && this.composer) { this.noPost = true; return true; }
       if (!this.lite) { this.setLite(true); return true; }
     }
-    return this.pixelRatio > 0.75 && this.dropPixels(now);
+    return this.pixelRatio > 0.625 && this.dropPixels(now);
   }
 
   setSamples(n) {
@@ -676,7 +679,7 @@ export class GameRenderer {
   }
 
   dropPixels() {
-    this.pixelRatio = Math.max(0.75, this.pixelRatio - (this.pixelRatio > 1 ? 0.25 : 0.125));
+    this.pixelRatio = Math.max(0.625, this.pixelRatio - (this.pixelRatio > 1 ? 0.25 : 0.125));
     this.renderer.setPixelRatio(this.pixelRatio);
     this.resize();
     return true;

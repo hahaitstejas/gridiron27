@@ -7,10 +7,10 @@ const fake = (over = {}) => ({ quality: 'high', pixelRatio: 1.5, key: { shadow: 
   dropPixels: proto.dropPixels, setSamples: proto.setSamples, setLite(on) { this.lite = on; }, ...over });
 
 describe('quality ladder', () => {
-  it('Low drops pixels to 0.75 and stops', () => {
+  it('Low drops pixels to 0.625 and stops', () => {
     const f = fake({ quality: 'low', lite: true, pixelRatio: 1 });
-    expect([proto.shedStep.call(f), proto.shedStep.call(f), proto.shedStep.call(f)]).toEqual([true, true, false]);
-    expect(f.pixelRatio).toBe(0.75);
+    expect([proto.shedStep.call(f), proto.shedStep.call(f), proto.shedStep.call(f), proto.shedStep.call(f)]).toEqual([true, true, true, false]);
+    expect(f.pixelRatio).toBe(0.625);
   });
   it('High keeps every pixel until everything else is gone', () => {
     const msaa = { samples: 4, dispose() {} }, f = fake({ msaa, bloom: { enabled: true }, composer: {} });
@@ -30,6 +30,9 @@ describe('when it steps down', () => {
   it('notices 40 fps, not one hitch', () => {
     expect([run(at40), run((i) => (i === 5 ? 400 : 16.7))]).toEqual([1, 0]);
     expect(run((i) => (i < 90 ? 33.3 : 16.7))).toBe(0); // one rough patch costs nothing
+  });
+  it('takes several steps at once on a very slow machine', () => {
+    expect(run(slow)).toBe(3);
   });
   it('waits for the whistle, can be switched off, and leaves a 30 Hz screen alone', () => {
     expect([run(slow, {}, true), run(slow, { autoSpeed: false }), run(slow, { refresh: 33.3 })]).toEqual([0, 0, 0]);

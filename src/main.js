@@ -2433,9 +2433,10 @@ function frameBody(now) {
     // Career camera: behind your player during live snaps (Settings → Career camera), or the broadcast view kept
     // between him and the ball. QBs always get the broadcast view.
     // A defender's stick is flipped for this camera (session.lockOn), so he gets it before the snap too.
-    const lockedD = sim && !session.watching && sim.lockId >= 0 && sim.state === 'presnap' && sim.players[sim.lockId]?.team !== sim.offIdx ? sim.players[sim.lockId] : null;
-    const pc = me || lockedD;
-    const playerCam = pc && pc.slot !== 'QB' && (sim.state === 'live' || lockedD) && prefs.careerCam !== 'broadcast';
+    // A phone gets a receiver's too: split wide he sat at the screen's edge, under the thumb on the stick.
+    const lockedPre = sim && !session.watching && sim.lockId >= 0 && sim.state === 'presnap' && (TOUCH || sim.players[sim.lockId]?.team !== sim.offIdx) ? sim.players[sim.lockId] : null;
+    const pc = me || lockedPre;
+    const playerCam = pc && pc.slot !== 'QB' && (sim.state === 'live' || lockedPre) && prefs.careerCam !== 'broadcast';
     if (playerCam) focus = { x: pc.x, z: pc.z };
     else if (me && me.slot !== 'QB' && sim.ball.carrier !== me.id && sim.state === 'live') focus = { x: (focus.x + me.x) / 2, z: (focus.z + me.z) / 2 };
     renderer.rig.mode = artView ? 'art' : playerCam ? 'follow' : session.coach && prefs.coachCam !== 'normal' ? 'cable' : camMode();

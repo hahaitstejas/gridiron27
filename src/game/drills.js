@@ -79,7 +79,7 @@ export const LESSONS = {
   t_tackle: {
     name: 'Make a Tackle', lesson: 3, side: 'defense', reps: 5, yardLine: 35, tutorial: true, control: ['MLB'], medals: [1, 1, 1],
     desc: 'Play middle linebacker: read the run and bring the ball carrier down.',
-    touchTips: ['You are the linebacker with the ring under him', 'Tap the runner to tackle him', 'Goal: stop the run under 4 yards'],
+    touchTips: ['You are the linebacker with the ring under him', 'Tap HIT to go get him', 'Goal: stop the run under 4 yards'],
     tips: ['You are the linebacker with the ring under him', 'Left stick to move, RT (Shift) to sprint at the ball carrier', 'Run through him to tackle; A (Space) breaks down under control, X (C) dives. Goal: stop the run under 4 yards'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__duo-right', 'gun-doubles-back-right-te-right__inside-zone-left'], runPlays()), def: firstOf(['4-3-over__cover-2'], baseDefs()) }),
     goal: (r, drill) => r.tackler === drill.me || ((r.yards || 0) < 4 && (r.touchdown === null || r.touchdown === undefined)),

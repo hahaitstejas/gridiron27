@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button. Fewer than a pad has on purpose (the owner, Dec 26: nothing too complex).
-const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', tackle: 'TACKLE', rush: 'RUSH', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
@@ -30,7 +30,6 @@ export class TouchPad {
     this.drag = false; // main.js: Settings → Throwing = drag to aim
     this.stillUntil = 0; // a throw by button: the stick under the other thumb must not push the ball off its man
     this.carry = null; // 'run' | 'qb' while the human has the ball and isn't looking to throw
-    this.near = false; // main.js: the ball carrier is within a dive of my defender
     this.diveUntil = 0; // DIVE is X held (a tap of X gives himself up), so a press holds it for a moment
     const root = this.root = document.createElement('div');
     root.id = 'touch';
@@ -82,7 +81,8 @@ export class TouchPad {
 
   /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */
   set(show, calls, carry = null, defend = null) {
-    this.root.classList.toggle('def', defend === 'def');
+    this.root.classList.toggle('def', defend === 'hit' || defend === 'pick');
+    if (defend === 'hit' || defend === 'pick') this.root.querySelector('.t-tackle').textContent = defend.toUpperCase();
     this.root.classList.toggle('rush', defend === 'rush');
     if (!show && !this.root.classList.contains('hidden')) this.clear();
     this.root.classList.toggle('hidden', !show);
@@ -161,9 +161,9 @@ export class TouchPad {
     }
     if (t.closest?.('#touch .t-kind')) { this.kind(!this.bullet); e.preventDefault(); return; }
     let b = t.closest?.('#touch .t-btn')?.dataset.b;
-    // Defense: TACKLE breaks down from range and dives from close (a controller's A and X); RUSH throws off the blocker.
-    if (b === 'tackle') b = this.near ? 'X' : 'A';
-    else if (b === 'rush') b = 'A';
+    // Defense: one button, go get the ball (sim/human.js GO): HIT, PICK while it is in the air, RUSH off a blocker.
+    if (b === 'tackle' || b === 'rush') b = 'GO';
+    else if (b === 'sw') b = 'B';
     // SNAP is a tap only: a thumb left on it would be a throw at the man on A.
     else if (b === 'snap') { this.tapped.add('A'); this.snappedAt = performance.now(); return void e.preventDefault(); }
     else if (b === 'aud') { this.tapped.add('X'); return void e.preventDefault(); }
@@ -258,6 +258,7 @@ export class TouchPad {
     const out = { lx: 0, ly: 0, rx: 0, ry: 0, buttons };
     for (const b of this.tapped) buttons[b] = true;
     this.tapped.clear();
+    if (this.root?.classList.contains('def') || this.root?.classList.contains('rush')) buttons.AUTO = true;
     if (performance.now() < this.diveUntil) buttons.X = true;
     if (performance.now() < this.mlUntil) buttons.ML = true;
     let far = false;

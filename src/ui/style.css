@@ -2614,7 +2614,9 @@ body.touch #audible .au-row { min-height: 62px; padding: 0 6px; font-size: 24px;
 body.touch #audible .au-foot { min-height: 56px; font-size: 22px; display: flex; align-items: center; gap: 8px; }
 /* Defense: one big button above SPRINT. */
 .t-tackle, .t-rush { right: 60px; bottom: 266px; width: 150px; height: 150px; border-color: var(--gold) !important; }
-#touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush { display: none; }
+#touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush, #touch:not(.def):not(.rush) > .t-sw { display: none; }
+.t-sw { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
+body.lefty .t-sw { right: auto; left: 232px; }
 body.lefty .t-tackle, body.lefty .t-rush { right: auto; left: 60px; }
 /* A lesson's thumb hint: a pulsing dot where to put it, the words under the middle of the screen. */
 #touch > .t-hint { inset: 0; pointer-events: none; }

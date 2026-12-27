@@ -114,7 +114,9 @@ carries the spot: tap a man to switch, the runner to tackle) and a swipe is the 
 can be tapped. No keyboard/pad choice on first run. Menus: one `#back-btn` (a B press) top right; controller hint bars are rewritten into
 tap buttons (`TouchPad.footers`); Team Select has its own touch buttons; no quick-start card. Phones have no recorded music at all (music.js, no mp3 fetched). The title
 also starts on `touchend`, not only on click (home screen app, iOS). Offline on touch, a snap tap during the line-up is kept (`queueSnap`), the first four snaps say "Tap SNAP", and
-defense shows TACKLE (tackle when close, otherwise a dive/switch press) or RUSH when a blocker has you. No controller or
+on defense one button (virtual `GO`, sim/human.js) says HIT, PICK (ball in the air) or RUSH (blocked): it takes
+the man best placed and sends him (`chaseT`); PICK counts only in the last 0.5 s of the throw, RUSH once a block. Players switch by themselves on a throw / catch /
+handoff (virtual `AUTO`, held on defense), never while the stick steers one; such a man keeps his CPU job until the stick is touched (`sim._auto`). SWITCH = B. No controller or
 stick words on touch (hud.js `chips`). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
 beside SPRINT. Lessons show a thumb hint (`touch.hint`) and Exit / Skip. Settings → Left handed (`body.lefty`, CSS only) swaps
 stick and buttons. Held upright, `#turn` covers everything and a game pauses. The viewport widens past 1400 when browser bars leave

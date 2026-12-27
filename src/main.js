@@ -1825,15 +1825,14 @@ function quickCalls() {
   return out;
 }
 
-/** Phone defense: which button my man gets, and whether the carrier is in diving range. */
+/** Phone defense: what the one button says ('hit', 'pick' while the ball is in the air, 'rush' when blocked). */
 function defending() {
   const sim = session?.sim, m = myMan();
   if (app !== 'game' || sim?.state !== 'live' || !m || session.watching || session.coach || session.online?.watch) return null;
-  const c = sim.ball.state === 'held' ? sim.carrier() : null; // someone to tackle (or a loose ball to dive on)
-  if (c ? c.team === m.team : sim.ball.state !== 'loose') return null;
-  if (m.engagement?.d === m) return 'rush';
-  input.touch.near = !!c && Math.hypot(c.x - m.x, c.z - m.z) < 3;
-  return 'def';
+  if (m.team === sim.possTeam) return null;
+  if (sim.ball.state === 'air') return 'pick';
+  if (sim.ball.state !== 'held' && sim.ball.state !== 'loose') return null;
+  return m.engagement?.d === m ? 'rush' : 'hit';
 }
 
 /** Phone receiver buttons: sim button -> 0..4 from the offense's left, fixed at the snap, so a number is always the same place. */
@@ -1871,7 +1870,7 @@ function lessonHint() {
   if (canPass(sim, m)) return prefs.dragThrow ? ['field', 'Hold, drag to where he will be, let go'] : ['recs', 'Tap the number of an open man. Hold it for a hard throw'];
   if (session.humanSide !== 'defense') return [null];
   const c = sim.carrier();
-  return c && c.team !== m.team && Math.hypot(c.x - m.x, c.z - m.z) < 5 ? ['field', 'Tap the runner to tackle him'] : ['stick', 'Get to the ball'];
+  return c && c.team !== m.team && Math.hypot(c.x - m.x, c.z - m.z) < 5 ? ['field', 'Tap HIT to tackle him'] : ['stick', 'Get to the ball'];
 }
 
 /** Keyboard + mouse: the player's quarterback while he can throw (or an RPO he can still pull), else null. */

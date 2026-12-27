@@ -16,9 +16,24 @@ describe('CPU clock', () => {
     expect(shouldKneel(at({ quarter: 2, yardLine: 15, timeouts: [0, 3] }), 0)).toBe(true);
     expect(shouldKneel(at({ quarter: 2, clock: 20, yardLine: 48, score: [4, 0] }), 0)).toBe(false);
   });
+  it('goes for points down 15 with 21 s and three timeouts from its own 35', () => {
+    const m = at({ quarter: 2, clock: 21, yardLine: 34.6, score: [6, 21] });
+    expect(shouldKneel(m, 0)).toBe(false);
+    expect(chooseOffense(m, 0, new RNG(1)).type).not.toBe('kneel');
+    expect(cpuTempo(m, 0, new RNG(1))).toBeLessThan(20);
+    expect(cpuTimeout(m, 0)).toBe(true);
+    expect(shouldKneel(at({ quarter: 2, clock: 5, yardLine: 34.6, score: [6, 21], timeouts: [0, 3] }), 0)).toBe(true);
+  });
   it('keeps its timeouts at 1:55 before the half', () => {
     expect(cpuTimeout(at({ quarter: 2, clock: 115, yardLine: 60 }), 0)).toBe(false);
     expect(cpuTimeout(at({ quarter: 2, clock: 50, yardLine: 60 }), 0)).toBe(true);
+  });
+  it('kicks on 4th and 9 when the field goal changes what it needs, late', () => {
+    for (const lead of [-11, -10, -9, -3, -1]) for (const clock of [420, 222, 60]) {
+      expect(fourthDecision(at({ down: 4, toGo: 9, yardLine: 85, clock, score: [24 + lead, 24] }), 0).choice).toBe('fg');
+    }
+    expect(fourthDecision(at({ down: 4, toGo: 9, yardLine: 85, clock: 100, score: [17, 24] }), 0).choice).toBe('go');
+    for (const clock of [300, 150]) expect(fourthDecision(at({ down: 4, toGo: 9, yardLine: 85, clock, score: [16, 24] }), 0).choice).toBe('go');
   });
   it('punts 4th and 6 at its own 40, tied with 40 s', () => {
     expect(fourthDecision(at({ down: 4, toGo: 6, yardLine: 40 }), 0).choice).toBe('punt');

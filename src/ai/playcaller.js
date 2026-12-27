@@ -356,8 +356,10 @@ export function shouldKneel(m, team) {
   const lead = m.score[team] - m.score[1 - team];
   if (m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
   // End of the half in its own end with no realistic way to kicking range (about their 38): nothing to gain, a turnover to lose.
+  // Past its own 25, a team that isn't ahead needs points and counts on far more yards out of the same seconds and timeouts.
+  const reach = m.clock * (lead <= 0 && m.yardLine >= 25 ? 0.75 + 0.5 * m.timeouts[team] : 0.5 + 0.25 * m.timeouts[team]);
   if (m.quarter === 2 && m.clock <= 40 && (m.down < 4 || m.clock <= 2)
-    && (m.yardLine < 12 || (m.yardLine < 35 && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine))) return true;
+    && (m.yardLine < 12 || (m.yardLine < 35 && reach < 62 - m.yardLine))) return true;
   if (lead <= 0) return false;
   if (m.quarter >= 4 && m.clock <= kneelKill(m.down, m.timeouts[1 - team])) return true;
   if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2) && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine) return true; // near midfield with time and timeouts: keep playing
@@ -435,6 +437,10 @@ export function fourthDecision(m, team, aggr = 0) {
   }
   // Trailing in overtime this is the only possession left: a punt loses.
   if (m.ot && lead < 0) return { choice: v.fg !== null && lead >= -3 ? 'fg' : 'go', values: v };
+  // Down 9-11 a field goal makes it one score; down 1-3 it ties or leads. Take it unless the distance is short.
+  if (m.quarter >= 4 && ((lead >= -3 && lead < 0) || (lead >= -11 && lead <= -9)) && toGo >= 4 && fgDist <= z.comfort) return { choice: 'fg', values: v };
+  // Down 8 a field goal still leaves a touchdown to get: go for it from here, late.
+  if (m.quarter >= 4 && m.clock <= 300 && lead === -8 && toGo <= 9 && yl >= 67) return { choice: 'go', values: v };
   // Trailing late: if a punt lets them run the clock out (kneels; our timeouts each save one), the game is over anyway.
   if (m.quarter >= 4 && lead < 0) {
     const need = Math.ceil(-lead / 8); // scores still needed
@@ -581,7 +587,7 @@ export function cpuTimeout(m, team) {
     }
     // Before the half: hurry to the line first, and spend timeouts only once the time gets short (more of them, sooner).
     if (m.clock > 20 + 12 * m.timeouts[team] || shouldKneel(m, team)) return false;
-    return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 25 && m.clock >= 30); // a leader only stops the clock once a field goal is in reach
+    return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 25); // a leader only stops the clock once a field goal is in reach
   }
   if (q4) return lead <= 0;
   return lead <= 0 && m.yardLine < 30 && m.clock < 60 && !shouldKneel(m, 1 - team); // never when ahead, or vs a kneel

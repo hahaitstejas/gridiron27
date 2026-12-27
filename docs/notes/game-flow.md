@@ -444,7 +444,7 @@ snaps, plays and kicks. `session.on(team)` = does the human play it on the field
 usual one with Settings → Coach camera. Not online, co-op, 2 players, career, practice or tournaments.
 
 ## CPU clock and late-game calls (Dec 25, owner's list)
-Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the last play (`drainForFG`, any down within a play clock). Before the half timeouts wait for `clock <= 30 + 15*TO`; the half-ending kneel weighs time, timeouts and field position; tied 4th-and-3+ in its own half inside 1:00 punts; onside only when a deep kick can't get the ball back; plays that aren't gaining come up less (session.callStats). No chain measurement in the last 2 minutes or OT. tests/cpuClock.test.js.
+Tied late with the kick in range (`bleedForFG`): run, no timeouts, kick as the last play (`drainForFG`, any down within a play clock). Before the half timeouts wait for `clock <= 30 + 15*TO`; the half-ending kneel weighs time, timeouts and field position (Dec 27: a team that isn't ahead counts on far more reach, so 21 s with 3 timeouts from its 35 is played, and it uses them past its 25); tied 4th-and-3+ in its own half inside 1:00 punts; Q4 4th-and-4+ in comfortable range kicks when down 1-3 or 9-11 and goes when down 8 inside 5:00 (the win model has no two-point try); onside only when a deep kick can't get the ball back; plays that aren't gaining come up less (session.callStats). No chain measurement in the last 2 minutes or OT. tests/cpuClock.test.js.
 
 Dec 25 (owner: CPU still stepped out too early): carriers head out only within 10 yds of the sideline with a free man within 4.5 yds in front, never a step short of the sticks. Tied with the kick in range (`bleedForFG`) they stay in bounds. tests/outOfBounds.test.js.
 

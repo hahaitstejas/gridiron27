@@ -890,7 +890,7 @@ function showHalftime() {
 }
 
 function showPractice() {
-  screens.practice(teams, prefs, { onStart: (p, practice) => startGame({ ...p, side: 'home' }, { practice }), onDrills: showDrills, onScenarios: showScenarios, onBack: toMenu });
+  screens.practice(teams, prefs, { onStart: (p, practice) => startGame({ ...p, side: 'home' }, { practice }), onDrills: phoneClosed() ? null : showDrills, onScenarios: phoneClosed() ? null : showScenarios, onBack: toMenu });
 }
 
 // Skills drills: best scores per browser (localStorage g27.drills).

@@ -2987,3 +2987,11 @@ body.touch .ts-screen .setup-help > .go { min-width: 300px; justify-content: cen
 #touch.solo > .t-sw { display: none; } /* career: one man, nobody to switch to */
 body.touch .rt-row.dx2.holding { outline: 4px solid #ffd23f; outline-offset: -4px; } /* the one being moved: a plain highlight looked like any tap */
 body.touch #audible .au-row small, body.touch #audible .au-foot { font-size: 20px; } /* 12px was 6 on a phone */
+/* A small iPhone draws these at under half size: the menu's words were 5 to 8 px on the glass. */
+body.touch .mm2-ico span { font-size: 18px; }
+body.touch .mm2-crumbs { font-size: 22px; }
+body.touch .mm2-blurb { font-size: 26px; margin-bottom: 18px; }
+body.touch .mm2-cards .mm2-card:not(.locked):not(:first-child) .mm2-lbl { font-size: 26px; height: 56px; }
+body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:first-child { height: 76px; }
+body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
+body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }

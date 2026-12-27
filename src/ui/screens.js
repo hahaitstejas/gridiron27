@@ -1,3 +1,4 @@
+import { counted, setCounted } from '../online/playStats.js';
 import { injuryLine } from '../franchise/health.js';
 import { UNIFORM_NAMES, UNIFORM_KINDS, uniformFor, uniformsClash, cpuUniform, isDark as uniDark } from '../data/uniforms.js';
 import { passerRating } from '../game/boxscore.js';
@@ -1141,6 +1142,14 @@ export class Screens {
       return row;
     };
     const group = (text) => el('div.opt-group', { text }); // testers: one list of 30+ rows was a wall
+    const countRow = () => { // saved at once, outside prefs: the website's counter reads the same flag
+      const row = el('div.opt-row');
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: 'Count my visits' }), el('span.opt-val', { html: `◀︎ ${counted() ? 'On' : 'Off'} ▶︎` })); };
+      row.spin = () => { setCounted(!counted()); draw(); };
+      row.activate = () => row.spin(1);
+      draw();
+      return row;
+    };
     const rows = [
       group('Game'),
       ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
@@ -1149,6 +1158,7 @@ export class Screens {
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
       option('Franchise game style', ['sim', 'arcade'], 'franchiseStyle', (v) => (v === 'arcade' ? 'Arcade' : 'Simulation')),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
+      ...(import.meta.env?.MODE === 'web' ? [countRow()] : []), // only the website counts visits
       group('Picture'),
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),

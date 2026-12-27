@@ -1,3 +1,4 @@
+import { TOUCH } from '../input/touch.js';
 import { el } from './nav.js';
 import { ICONS } from './screens.js';
 import { serializeLeague, deserializeLeague } from '../data/league.js';
@@ -203,7 +204,7 @@ export class LeagueUI {
     });
     for (const s of list) {
       const active = s.slot === this.slot;
-      const it = add(`${active ? '● ' : ''}${s.name}`, `${active ? 'Current league · ' : 'A to load · '}X to delete · saved ${s.savedAt ? new Date(s.savedAt).toLocaleString() : '?'}`, async () => {
+      const it = add(`${active ? '● ' : ''}${s.name}`, `${active ? 'Current league · ' : TOUCH ? 'Tap to load · ' : 'A to load · X to delete · '}saved ${s.savedAt ? new Date(s.savedAt).toLocaleString() : '?'}`, async () => {
         if (active) return;
         if (!await confirmBox(`Load "${s.name}"? Unsaved changes to the current league are already autosaved.`)) return;
         try { await this.loadSlot(s.slot); } catch (e) { notice(`Couldn't load that save: ${e.message}`); }

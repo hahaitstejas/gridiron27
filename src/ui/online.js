@@ -402,7 +402,7 @@ export class OnlineUI {
     const items = rows.filter((r) => !r.skip);
     S.frame('mono-screen rt-screen fr-screen',
       el('div.cf-head', {}, el('div.cf-title', { text: 'Friends' }), el('div.cf-by', { text: `Signed in as ${currentUser().username}` }),
-        el('div.cf-desc', { text: mates.length ? 'Challenge a friend to an online game: they get it right away if they are in the game.' : 'Add a friend by their username (Menu). Once they accept, you can see when they are online and challenge them.' })),
+        el('div.cf-desc', { text: mates.length ? 'Challenge a friend to an online game: they get it right away if they are in the game.' : 'Add a friend by their username. Once they accept, you can see when they are online and challenge them.' })),
       el('div.rt-table', {}, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'No friends yet.' }))),
       el('div.mm2-bar', { html: '<span><b class="btn A">A</b> OPTIONS</span><span><b class="btn Menu">☰</b> ADD FRIEND</span><span><b class="btn Y">Y</b> REFRESH</span><span><b class="btn B">B</b> BACK</span>' }));
     S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: out });

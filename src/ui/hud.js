@@ -249,9 +249,10 @@ export class Hud {
       ['Instant replay', 'RS click between plays (or pause menu) · A play/pause · X slow-mo · left stick scrub · right stick camera · LT/RT zoom · B exit'],
     ];
     this.$('help').innerHTML = `<h2>Controls</h2>
-      ${mouseMode() ? '' : `<table>${pad.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`}
+      ${mouseMode() ? '' : `<table>${pad.map(([a, b]) => `<tr><th>${a}</th><td>${padText(b.replace('A B X Y RB', 'A / B / X / Y / RB'))}</td></tr>`).join('')}</table>`}
       <h3>Keyboard</h3><table>${keyHelp().map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>
       <p class="tiny">H toggles this panel · \` toggles FPS</p>`;
+    if (this.$('quickstart') && !this.$('quickstart').classList.contains('hidden')) this.quickstart(true); // the player changed device under it
   }
 
   /** Halftime: the two teams side by side (yards, passing, rushing, first downs, third downs, turnovers, possession). */
@@ -350,16 +351,11 @@ export class Hud {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
     if (TOUCH) on = false; // unreadably small over the field on a phone; How to Play teaches instead
-    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', 'Click just ahead of a receiver'], ['Hard throw', 'Hold the click'],
+    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', "His number (1-5), or click it"], ['Hard throw', 'Hold it'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
-    else if (on) el.innerHTML = `<b>QUICK START</b><table>
-      <tr><th></th><th>Controller</th><th>Keyboard</th></tr>
-      <tr><td>Move</td><td>Left stick</td><td>WASD / arrows</td></tr>
-      <tr><td>Sprint</td><td>RT</td><td>Shift</td></tr>
-      <tr><td>Pick play / snap</td><td>A</td><td>Space</td></tr>
-      <tr><td>Throw</td><td>receiver's button</td><td>mouse click</td></tr>
-      <tr><td>Pause</td><td>Menu</td><td>Esc</td></tr></table>
+    else if (on) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Left stick'], ['Sprint', padText('press RT')], ['Pick play / snap', padText('press A')], ['Throw', "Receiver's button"], ['Pause', padText('press Menu')]]
+      .map(([a, b]) => `<tr><td>${a}</td><td>${b.replace('press ', '')}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
     el.classList.toggle('hidden', !on);
   }
@@ -1099,7 +1095,7 @@ export class Hud {
     // UB8: catch-timing bar over the human's receiver (Settings → Catch timing), the reference: yellow | green | red, the needle
     // sweeping to the ball's arrival; a press fills the bar with the zone it hit, then it fades. Zones match passing.js grades.
     const cmEl = this.$('catchmeter'), b = sim?.ball;
-    if (sim?.cfg.catchTiming && b.state === 'air' && b.intended >= 0 && b.kind !== 'pitch' && b.kind !== 'throwaway' && sim.humanTeam === sim.offIdx) {
+    if (sim?.cfg.catchTiming && !mouseMode() && b.state === 'air' && b.intended >= 0 && b.kind !== 'pitch' && b.kind !== 'throwaway' && sim.humanTeam === sim.offIdx) {
       const left = b.T - b.t, early = b.ctAt != null ? b.T - b.ctAt : null;
       if (left < CM_SPAN) this._cm = { id: b.intended, x: 1 - (left + CM_LATE) / (CM_SPAN + CM_LATE), fill: early == null ? null : early < 0.2 ? 'g' : early < 0.45 ? 'y' : 'r', fade: 0 };
     } else if (this._cm && !this._cm.fade) this._cm.fade = performance.now();

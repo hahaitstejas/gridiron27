@@ -258,6 +258,7 @@ export class TouchPad {
     const out = { lx: 0, ly: 0, rx: 0, ry: 0, buttons };
     for (const b of this.tapped) buttons[b] = true;
     this.tapped.clear();
+    if (!this.root?.classList.contains('hidden')) buttons.SIMPLE = true;
     if (this.root?.classList.contains('def') || this.root?.classList.contains('rush')) buttons.AUTO = true;
     if (performance.now() < this.diveUntil) buttons.X = true;
     if (performance.now() < this.mlUntil) buttons.ML = true;

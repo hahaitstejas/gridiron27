@@ -68,7 +68,7 @@ import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
 import { applyReadable } from './ui/readable.js';
 import { Screens, loadPrefs, savePrefs, ICONS, GAME_DAYS } from './ui/screens.js';
-import { applyControls, mouseMode } from './input/keyboard.js';
+import { applyControls, mouseMode, setPad } from './input/keyboard.js';
 import { canPass, mouseTarget } from './sim/human.js';
 import { flightTime } from './sim/passing.js';
 
@@ -156,7 +156,8 @@ input2 = new InputManager({ keyboard: false, other: () => input.padIndex }); // 
 if (input.touch) input.touch.onAim = (x, y) => { Nav.mouse = { x, y }; };
 document.body.classList.toggle('touch', TOUCH);
 // Touching a pad switches to Controller by itself. Never the other way: back to keys is picked in the pause menu or Settings.
-input.onPad = () => { if (prefs.controls === 'mouse') { prefs.controls = 'pad'; savePrefs(prefs); useControls(); } };
+// Only a pad that is being used counts, not one that is just plugged in. Which kind it is picks Xbox or PlayStation names.
+input.onPad = () => { setPad(input.padId); if (prefs.controls === 'mouse') { prefs.controls = 'pad'; savePrefs(prefs); useControls(); } };
 input.onDisconnect = () => { if (app === 'game' && session && !session.online) { pause(); hud.ticker('Controller disconnected'); } };
 input2.claiming = true; // a second controller joins whenever its A is pressed (Team Select shows it)
 let p2Wait = null; // start callback waiting for player 2's controller
@@ -477,7 +478,7 @@ function buildGame(p, opts) {
   if ((cfg.side === '2p' || cfg.side === 'coop') && !input2.connected && !opts.online) {
     input2.claiming = true;
     screens.frame('mono-screen', el('h1', { text: '2 Players' }),
-      el('div.league-status', { text: 'Player 2: press A on the second controller' }));
+      el('div.league-status', { text: 'Player 2: press the bottom face button on the second controller' }));
     screens.nav.set([], { onBack: () => { p2Wait = null; toMenu(); } });
     p2Wait = () => startGame(p, opts);
     return;
@@ -500,7 +501,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && TOUCH && !prefs.dragThrow, phone: !opts.online && TOUCH, queueSnap: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1163,7 +1164,7 @@ function pauseInfo(s) {
 }
 
 input.onConnect = (id) => {
-  padName = id;
+  setPad(padName = id);
   hud.ticker('Controller connected');
   if (app === 'title') toMenu();
 };
@@ -1179,12 +1180,17 @@ window.addEventListener('click', (e) => {
 // UPDATE 6.0: big, hard-to-undo actions ask first (in-game box, starts on No). `sure(text, yes, fn)` = a handler that confirms, then runs fn.
 const sure = (text, yes, fn) => async () => { if (await confirmBox(text, { yes, title: yes, danger: true })) fn(); };
 let helpFromKey = false;
+function useKeys() {
+  if (TOUCH || prefs.controls !== 'pad') return;
+  prefs.controls = 'mouse'; savePrefs(prefs); useControls();
+  if (app === 'paused') pause(); // its "Switch to ..." row is stale
+}
+window.addEventListener('mousedown', useKeys);
 window.addEventListener('keydown', (e) => {
-  // K switches from the controller to keyboard + mouse (the owner, Dec 25). In mouse mode it stays a receiver key.
-  if (e.code === 'KeyK' && !e.repeat && prefs.controls === 'pad' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) {
-    input.keyboard.tapped.delete(e.code); input.keyboard.keys.delete(e.code); // this press doesn't also act as A
-    prefs.controls = 'mouse'; savePrefs(prefs); useControls();
-    if (app === 'paused') pause(); // its "Switch to ..." row is stale
+  // Any key: the player is on the keyboard now, so hints show keys (the owner, Dec 27). K is only the switch (Dec 25), not also an A.
+  if (!e.repeat && prefs.controls === 'pad' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) {
+    if (e.code === 'KeyK') { input.keyboard.tapped.delete(e.code); input.keyboard.keys.delete(e.code); }
+    useKeys();
   }
   if (app === 'title' && !e.repeat && !['ShiftLeft', 'ShiftRight', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'Backquote'].includes(e.code)) { // press any button
     input.keyboard.tapped.delete(e.code); input.keyboard.keys.delete(e.code); toMenu(); return; }
@@ -1839,7 +1845,8 @@ function defending() {
 let nums = null, numsFor = null;
 function receiverNums() {
   const sim = session?.sim;
-  if (!input.touch || input.connected || prefs.dragThrow || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch) return null;
+  // (the keyboard's number keys use the same numbers)
+  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch) return null;
   if (sim.state === 'presnap' || numsFor !== sim) {
     numsFor = sim;
     const order = Object.entries(sim.icons).sort(([, a], [, b]) => (sim.players[a].z - sim.players[b].z) * sim.camDir);
@@ -1932,8 +1939,9 @@ function frameBody(now) {
   input.state.remap = remap; input2.state.remap = remap;
   const thrower = mousePasser();
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
+  const n = hud.nums = receiverNums();
+  input.keyboard.nums = mouseMode() && (thrower || session?.audible) ? n : null;
   if (input.touch) {
-    const n = hud.nums = receiverNums();
     input.touch.drag = prefs.dragThrow;
     input.touch.pass(!!thrower);
     input.touch.receivers(thrower ? n : null);
@@ -1953,7 +1961,7 @@ function frameBody(now) {
   input.poll(dt);
   input2.poll(dt);
   // Touch: there is no resting pointer, so a spot only while the finger is down (or just tapped).
-  const aim = input.frame.aim = thrower && Nav.mouse.x >= 0 && (!input.touch || input.connected || input.touch.aiming || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
+  const aim = input.frame.aim = thrower && input.touch && Nav.mouse.x >= 0 && (input.touch.aiming || input.frame.down.ML || input.frame.pressed.ML || input.frame.released.ML) ? renderer.toField(Nav.mouse.x, Nav.mouse.y) : null; // (-1 = the mouse hasn't moved yet)
   // Touch: a tap that is not a throw carries its spot too (defense: tap a man to switch, the runner to tackle).
   const tap = input.touch?.tapAt;
   if (tap) {

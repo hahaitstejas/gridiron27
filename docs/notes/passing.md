@@ -167,3 +167,8 @@ Boot passes were sacked 21% of the time (the QB stopped dead at the end of the r
 boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the boot-side end / OLB crashes on the run fake for
 0.35-1.25 s by awareness (defense.js `rush`), and a pressured boot QB reads on the move after 1.1 s (qb.js). Scratch check: count
 `result.sack` over 600 boot plays (~10%). Reverses / boots: an aware backside edge man stays home for 1.6 s (defense.js `pursue`, DB8).
+
+## Keyboard and phone (Dec 27)
+Both hold virtual `SIMPLE` in their input frame (sim/human.js): no catch types (the receiver picks by who is near), a throw goes on release, the
+receiver-button help applies. Keyboard: keys 1-5 (input/keyboard.js `nums`, set by main.js) or a click on the number; right-click pump fake is gone.
+`mouseTarget` / `mouseThrow` are only the phone's drag-to-aim now. Words about buttons go through `padText` (keys or PlayStation names).

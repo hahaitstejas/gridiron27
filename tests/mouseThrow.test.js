@@ -62,14 +62,10 @@ describe('mouse throw', () => {
     expect(on / n).toBeGreaterThan(6);
   });
 
-  it('a held click is a bullet, out of bounds throws it away, a right click pumps', () => {
+  it('a held click is a bullet, out of bounds throws it away', () => {
     const s = pocket(3), r = goMan(s);
     expect(click(s, predictPos(s, r, 1), 0.3).kind).toBe('bullet');
     expect(click(pocket(3), { x: 0, z: 40 }).kind).toBe('throwaway');
-    const p = pocket(3), f = emptyFrame(); f.aim = { x: 0, z: 0 }; f.pressed.MR = true;
-    p.tick(STEP, f);
-    expect(p.events.some((e) => e.type === 'pumpFake')).toBe(true);
-    expect(p.pendingThrow).toBeFalsy();
   });
 
   it('picks the man who gets to the spot, helps a close click and leaves a long lead alone', () => {

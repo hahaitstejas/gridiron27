@@ -16,6 +16,7 @@ const thrown = (throwHelp) => {
   sim.snap();
   for (let i = 0; i < 200 && sim.ball.state !== 'air'; i++) {
     const f = emptyFrame();
+    f.down.SIMPLE = true; // the phone or keyboard
     if (i === 60) f.pressed.X = f.down.X = true;
     sim.tick(STEP, f);
   }

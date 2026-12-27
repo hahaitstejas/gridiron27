@@ -781,6 +781,73 @@ export function cloudAutoBackup(league) {
 }
 
 /**
+ * Your roster follows your account (the owner, Dec 27): the current league (not a franchise) is kept in the hidden cloud
+ * save "_roster", private like every cloud save, and another device signed in to the account picks it up. `stamp` is what
+ * the two sides looked like at the last sync ({ l: this device, r: the account }), so only the side that changed is copied.
+ */
+export function rosterMove(local, remote, stamp) {
+  if (!remote) return local ? 'push' : 'none';
+  if (!local) return 'pull';
+  if (local === remote) return 'same';
+  const mine = !stamp || local !== stamp.l, theirs = !stamp || remote !== stamp.r;
+  return mine && theirs ? 'ask' : theirs ? 'pull' : mine ? 'push' : 'same';
+}
+// What makes two rosters the same one: the teams, names, logos and the league file extras (not when it was saved).
+const rosterHash = (d) => {
+  if (!d) return null;
+  const s = JSON.stringify([d.name, d.teams, d.info, d.book]);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return `${s.length}.${h}`;
+};
+const ROSTER_MAX = 15 * 1024 * 1024; // the private bucket takes 20 MB
+/** `canAsk()`: true while the home menus are up (a roster never changes under a game). `onTaken()`: redraw after one arrives. */
+export function rosterSync(league, { canAsk, onTaken }) {
+  let due = null, busy = false, warned = false;
+  const later = (ms = 5000) => { if (!currentUser()) return; clearTimeout(due); due = setTimeout(run, ms); };
+  async function run() {
+    const u = currentUser();
+    if (!u || league.franchise) return;
+    if (busy || !canAsk()) return later(20000);
+    busy = true;
+    try {
+      const key = `g27.rosterSync.${u.id}`;
+      let stamp = null;
+      try { stamp = JSON.parse(localStorage.getItem(key)); } catch { /* first time */ }
+      // A list first: "no roster yet" and "couldn't reach the account" must not look the same.
+      const has = (await listCloudSaves()).some((c) => c.slot === '_roster');
+      const remote = has ? await pullCloudSave('_roster') : null;
+      let local = league.slot ? league.snapshot() : null; // an untouched default league is nobody's roster
+      let move = rosterMove(rosterHash(local), rosterHash(remote), stamp);
+      if (move === 'ask') {
+        const pick = await choose('Your account has a different roster from this device. Which one do you want to use?',
+          [['Account roster', 'pull'], ['This device', 'push']], { title: 'Two rosters', column: true });
+        if (!pick) return; // ask again next time
+        move = pick;
+      }
+      if (move === 'pull') {
+        const L = deserializeLeague(remote);
+        // Unchanged here: update the same save. Otherwise a new one, so the roster on this device is kept.
+        if (stamp && local && rosterHash(local) === stamp.l) await league.takeLeague(L); else await league.adoptLeague(L, L.name);
+        local = league.snapshot();
+        onTaken();
+      }
+      if (move === 'push') {
+        if (JSON.stringify(local).length > ROSTER_MAX) {
+          if (!warned) { warned = true; await notice('This roster is too big to keep in your account, mostly because of its photos. It stays on this device.', { title: 'Roster not synced' }); }
+          return;
+        }
+        await pushCloudSave('_roster', 'My roster', local);
+      }
+      if (move !== 'none') localStorage.setItem(key, JSON.stringify({ l: rosterHash(local), r: rosterHash(move === 'push' ? local : remote) }));
+    } catch (e) { console.warn('roster sync:', e.message); } finally { busy = false; }
+  }
+  const saved = league.onSaved;
+  league.onSaved = (...a) => { saved?.(...a); later(); };
+  onUserChange(() => later(500));
+}
+
+/**
  * Send feedback (pause menu, home → Settings): kind, then the message with the on-screen keyboard. Goes to the Supabase
  * `feedback` table (read in the dashboard). `context` = a small snapshot (screen, game situation). Resolves when done.
  */

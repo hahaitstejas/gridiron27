@@ -107,3 +107,6 @@ Part 6 is now in `supabase/part6.sql` (run on the server). The mock backend has 
 
 Dec 25, internet cut mid-game on the real server (15 s and 75 s): both sides reconnect and stay in step; a player gone for good can be left with Menu → Leave Game.
 Rematch asked while the other side was offline got stuck: the ask is now repeated every 2 s until the rematch starts, and a side already in the new game answers a late ask (`OnlineGameFlow.onRematch`, tests/rematch.test.js).
+
+## Roster follows the account (Dec 27)
+`rosterSync` (ui/online.js) keeps the current non-franchise league in the hidden cloud save `_roster` (no new SQL). It copies only the side that changed since the last sync (`g27.rosterSync.<user id>`), asks when both did, and only acts on the home menus. Logos that are file paths in `public/local/` cannot travel to another device; pictures stored in the save do.

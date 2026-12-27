@@ -112,6 +112,13 @@ export class LeagueUI {
     this.status = `Now playing "${this.name}"`;
   }
 
+  /** The same league, newer (another device changed it): it replaces this one in its own save slot. */
+  async takeLeague(L) {
+    await this.replaceLeague(L.teams, L.name);
+    setBook(L.book);
+    await this.saveNow();
+  }
+
   async newSlotName() {
     const taken = new Set((await listSaves()).map((s) => s.slot));
     let i = 1;

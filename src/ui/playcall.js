@@ -110,7 +110,7 @@ export class PlayCallScreen {
     const s = this.session, m = s.match, off = this.side === 'offense';
     const keep = off ? s.playFilter : null; // skills drills you call yourself: only runs / only passes
     const kinds = (name, title, plays, more = {}) => ({ name, rows: () => byKind(title, plays()), ...more });
-    if (off && !keep && m.phase === 'kickoff') return [kinds('Kickoff', 'Kickoff', () => ['st_kickoff', 'st_squib', 'st_onside'].map(getOffPlay), { special: true })];
+    if (off && !keep && m.phase === 'kickoff') return [kinds('Kickoff', 'Kickoff', () => ['st_squib', 'st_kickoff', 'st_onside'].map(getOffPlay), { special: true })];
     if (!off && s.ndDef && s.choice?.def) {
       // No-huddle: no substitutions, so only calls from the same defensive formation (personnel).
       const f = s.choice.def.formation;

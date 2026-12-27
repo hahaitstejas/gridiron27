@@ -139,7 +139,12 @@ function splitQuarters(pts, seed) {
   const q = [0, 0, 0, 0];
   let left = pts, k = seed;
   const rnd = () => { k = (k * 16807 + 11) % 2147483647; return k / 2147483647; };
-  while (left > 0) { const v = left >= 7 && rnd() < 0.7 ? 7 : left >= 3 ? 3 : left; q[Math.floor(rnd() * 4)] += v; left -= v; }
+  while (left > 0) {
+    const v = left >= 7 && rnd() < 0.7 ? 7 : left >= 3 ? 3 : left;
+    // A leftover 1 or 2 joins a quarter that already scored: nobody has a 1-point quarter.
+    const at = left >= 3 ? Math.floor(rnd() * 4) : Math.max(0, q.findIndex((x) => x > 0));
+    q[at] += v; left -= v;
+  }
   return q;
 }
 /** Either controller's input as one frame (menus in a 2-player game: whoever paused can work them). */

@@ -1280,12 +1280,12 @@ export class Screens {
     const m = session.match;
     const ps = Object.values(m.stats.players);
     const pl = (team, rid) => m.teams[team].roster.find((x) => x.id === rid);
-    const best = (team, k) => ps.filter((x) => x.team === team && x[k] > 0).sort((x, y) => y[k] - x[k])[0];
+    const best = (team, k, n = k) => ps.filter((x) => x.team === team && x[n] > 0).sort((x, y) => y[k] - x[k])[0];
     const r = Math.round;
     const lines = (team) => [
       ['PASSING', best(team, 'passAtt'), (x) => `${x.passCmp}/${x.passAtt} · ${r(x.passYds)} YDS · ${x.passTD} TD · ${x.int} INT`],
-      ['RUSHING', best(team, 'rushYds'), (x) => `${x.rushAtt} CAR · ${r(x.rushYds)} YDS${x.rushTD ? ` · ${x.rushTD} TD` : ''}`],
-      ['RECEIVING', best(team, 'recYds'), (x) => `${x.rec} REC · ${r(x.recYds)} YDS${x.recTD ? ` · ${x.recTD} TD` : ''}`],
+      ['RUSHING', best(team, 'rushYds', 'rushAtt'), (x) => `${x.rushAtt} CAR · ${r(x.rushYds)} YDS${x.rushTD ? ` · ${x.rushTD} TD` : ''}`],
+      ['RECEIVING', best(team, 'recYds', 'rec'), (x) => `${x.rec} REC · ${r(x.recYds)} YDS${x.recTD ? ` · ${x.recTD} TD` : ''}`],
     ].map(([k, st, f]) => {
       const p = st && pl(team, st.rid);
       return el('div.hb-line', {}, el('div.hb-photo', {}, ...[p && faceImg(p, 'hb-face')].filter(Boolean)),

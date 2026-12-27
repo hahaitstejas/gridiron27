@@ -99,8 +99,10 @@ function positionCarousel(o) {
     const i = Math.max(0, list.indexOf(o.pos));
     row.innerHTML = '';
     const strip = el('div.pcar-strip');
-    for (let k = -2; k <= 2; k++) strip.append(card(list[(i + k + list.length) % list.length], Math.abs(k)));
-    row.append(el('span.opt-label', { text: 'Position' }), el('span.pcar-arrow', { text: '◀︎' }), strip, el('span.pcar-arrow', { text: '▶︎' }));
+    // A click goes where it points: a card to the middle, an arrow one step its own way.
+    const go = (node, d) => { node.onclick = (e) => { e.stopPropagation(); row.spin(d); }; return node; };
+    for (let k = -2; k <= 2; k++) strip.append(go(card(list[(i + k + list.length) % list.length], Math.abs(k)), k));
+    row.append(el('span.opt-label', { text: 'Position' }), go(el('span.pcar-arrow', { text: '◀︎' }), -1), strip, go(el('span.pcar-arrow', { text: '▶︎' }), 1));
   };
   row.spin = (d) => { const i = Math.max(0, list.indexOf(o.pos)); o.pos = list[(i + d + list.length) % list.length]; draw(); };
   row.activate = () => row.spin(1);

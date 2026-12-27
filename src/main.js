@@ -260,10 +260,10 @@ const tournamentUI = new TournamentUI({
 const franchiseUI = new FranchiseUI({
   teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(),
   onExit: () => toMenu(),
+  halfPlayed: (g) => halfPlayed(g),
   playGame: async (g, { moments = false, ...extra } = {}) => {
-    const f = league.franchise, k = keptGame(), kf = k?.franchise;
-    // A phone reloads tabs on its own: this same game may be sitting half played, and a fresh kickoff would write over it.
-    if (!extra.resume && kf && kf.slot === league.slot && kf.home === g.home && kf.away === g.away) {
+    const f = league.franchise, k = !extra.resume && halfPlayed(g);
+    if (k) { // a fresh kickoff would write over it
       const pick = await choose(`You have this game in progress (${k.label}).`, [['Resume', 'go'], ['Start over', 'new'], ['Not now', null]]);
       if (pick === 'go') resumeGame();
       if (pick !== 'new') return;
@@ -368,6 +368,8 @@ function keepGame() {
   const m = session.match, [h, a] = session.teams;
   try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}` })); } catch { /* storage full or blocked */ }
 }
+/** A franchise game left half played (a phone reloads tabs on its own). */
+const halfPlayed = (g) => { const k = keptGame(), f = k?.franchise; return f && f.slot === league.slot && f.home === g.home && f.away === g.away ? k : null; };
 function keptGame() { try { return JSON.parse(localStorage.getItem(RESUME_KEY)); } catch { return null; } }
 async function resumeGame() {
   const k = keptGame();

@@ -3002,3 +3002,7 @@ body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
 body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }
 body.touch #drillbar.lesson.live { visibility: hidden; }
 .pgm-note { text-align: center; font: 500 26px var(--fo); color: var(--gold); margin: 6px 0; }
+/* Contract talks on a phone: too short for it all, and the INTEREST meter was cut off under the move cards. It scrolls. */
+body.touch .screen.dr-screen { overflow-y: auto; touch-action: pan-y; }
+body.touch .dr-screen > * { flex-shrink: 0; }
+body.touch .dr-screen > .dr-talk { flex: 0 0 auto; overflow: visible; }

@@ -421,7 +421,10 @@ export class FranchiseUI {
       const me = teams[f.userTeam];
       btn(f.phase === 'playoffs' ? 'Play Playoff Game' : 'Play Game', 'main', () => this.ctx.playGame(g), logoCanvas(me.logo, 34));
       if (!f.career) btn('Play Moments', '', () => this.ctx.playGame(g, { moments: true }));
-      btn('Sim Game', '', () => { simGame(f, teams, g); this.afterUserGame(); });
+      btn('Sim Game', '', async () => {
+        if (this.ctx.halfPlayed(g) && !await confirmBox('You have this game half played. Simming it throws that away.', { yes: 'Sim it', danger: true })) return;
+        simGame(f, teams, g); this.afterUserGame();
+      });
       btn('Game Preview', '', () => gamePreview(this, g));
     } else {
       const bye = !g && (f.phase === 'regular' || (f.phase === 'playoffs' && f.playoffs.rounds.length === 1 && f.playoffs.seeds.some((s) => s[0] === f.userTeam))); // the top seed sits out round one

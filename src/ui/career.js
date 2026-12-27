@@ -10,7 +10,7 @@ import { createFranchise } from '../franchise/franchise.js';
 import { SEASON_LENGTHS } from '../franchise/season.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
 import { CAREER_POSITIONS, createCareerPlayer, startCareer, careerPlayer, careerKeys, upgradeCost, trainRating, lineText, gradeLetter, careerStarts, XP_PER_POINT } from '../franchise/career.js';
-import { ask } from './dialog.js';
+import { ask, confirmBox } from './dialog.js';
 
 const POS_NAMES = { QB: 'Quarterback (calls the offense)', HB: 'Running back', WR: 'Wide receiver', TE: 'Tight end', DE: 'Defensive end', OLB: 'Outside linebacker',
   MLB: 'Middle linebacker (calls the defense)', CB: 'Cornerback', SS: 'Strong safety' };
@@ -120,7 +120,11 @@ export function careerScreen(ui, focus = 0) {
     const v = p.ratings[k] ?? 40, cost = upgradeCost(v);
     const row = el(`div.cr-row${c.points >= cost && v < 99 ? '' : '.dim'}`, {},
       el('span.cr-k', { text: label(k) }), el('span.cr-bar', {}, el('i', { style: { width: `${v}%` } })), el('b', { text: String(v) }), el('small', { text: v >= 99 ? 'MAX' : `+1 · ${cost} pt${cost > 1 ? 's' : ''}` }));
-    row.activate = () => { if (trainRating(f, p, k, ui.teams.find((t) => t.roster.includes(p)))) { ui.save(); careerScreen(ui, rows.indexOf(row)); } };
+    row.activate = async () => {
+      // By finger the rows are small and a point can't be taken back.
+      if (TOUCH && c.points >= cost && v < 99 && !await confirmBox(`Spend ${cost} point${cost > 1 ? 's' : ''} on ${label(k)}?`, { yes: 'Spend' })) return;
+      if (trainRating(f, p, k, ui.teams.find((t) => t.roster.includes(p)))) { ui.save(); careerScreen(ui, rows.indexOf(row)); }
+    };
     return row;
   });
   // Traits: the ones he has, and what the others at his position need (a goal for the skill points).

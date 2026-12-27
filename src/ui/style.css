@@ -2590,6 +2590,13 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
   .screen.gs-screen .start-btn { height: 44px; flex: none; }
 }
 
+/* Small windows on a computer: all 17 pause rows stay on screen and the quarterback panel shrinks out of their way. */
+@media (max-height: 800px) {
+  body:not(.touch) .screen.pz-screen { padding-top: 62px; }
+  body:not(.touch) .screen.pz-screen .pz-item { height: min(31px, calc((100vh - 125px) / 17 - 3px)) !important; padding-top: 0; padding-bottom: 0; align-items: center; font-size: min(18px, 3vh) !important; }
+}
+@media (max-width: 1350px), (max-height: 700px) { body:not(.touch) .pz-matchup { zoom: 0.72; min-width: 0; } }
+
 /* Touch controls (input/touch.js). Sizes are layout px: a phone lays out 1400 wide, so 96 px is about 58 on the glass. */
 body.touch { touch-action: manipulation; -webkit-touch-callout: none; }
 body.touch #screen { cursor: pointer; } /* iOS only sends clicks up to the window from things that look clickable */

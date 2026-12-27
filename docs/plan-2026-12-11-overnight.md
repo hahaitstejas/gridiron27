@@ -529,3 +529,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: the roster on your device now follows your account to your other devices.
 
 - Dec 27: Career is labelled early testing (New Career tile and screen, README).
+- 2026-12-27: the pause menu fits small computer windows.

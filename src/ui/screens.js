@@ -434,7 +434,8 @@ export class Screens {
       body.classList.remove('mm2-in'); void body.offsetWidth; body.classList.add('mm2-in');
       const keep = this.nav.items[this.nav.index];
       const items = [...rail, ...cards];
-      this.nav.set(items, { spatial: true, index: Math.max(0, items.indexOf(keep)), onBack: () => { if (this.nav.index >= rail.length) this.nav.focus(cur); } });
+      // exact: the first tab is index 0, which set() reads as "no row asked for" and jumped to the last one picked (Online).
+      this.nav.set(items, { spatial: true, exact: true, index: Math.max(0, items.indexOf(keep)), onBack: () => { if (this.nav.index >= rail.length) this.nav.focus(cur); } });
     };
     this.frame('mm2-screen',
       el('div.mm2-rail', {}, el('div.mm2-brand', {}, brandMark(info.leagueLogo, 'side')), el('div.mm2-icons', {}, rail.filter((_, i) => !MODES[i].bottom)),

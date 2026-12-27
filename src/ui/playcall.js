@@ -284,7 +284,7 @@ export class PlayCallScreen {
     return el('div.pc2-head', {},
       el('div.pc2-title', {}, el('b', { text: title }), el('span', { text: (this.session.scenario && `Goal: ${scenarioById(this.session.scenario.id).desc}`) || row.note || `${n} ${n === 1 ? 'PLAY' : 'PLAYS'}${this.fourthOdds()}` })),
       row.note ? null : f ? el('div.pc2-form', {}, el('span', { html: formationDots(f, at, keyPlayers(side, [p], (id) => this.lineupOf(id)), !off) }), form === title ? null : el('small', { text: form })) : el('i'),
-      men.length && !row.note ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
+      this.opts.onSkipDefense && !off ? el('button.pc2-skip', { onclick: () => this.opts.onSkipDefense() }, el('b', { text: 'SKIP TO MY OFFENSE' }), el('small', { text: 'Defense is still being worked on' })) : men.length && !row.note ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
   }
 
   hints() {

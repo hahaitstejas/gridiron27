@@ -507,3 +507,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: phone picture showing only sky (canvas left too big after the page re-laid out): size now follows the game box (ResizeObserver). Down marker stays on the offense's left, clear of SNAP.
 - 2026-12-27: no emoji look: arrows, triangles and hearts in on-screen text are forced to plain text style (U+FE0E).
 - 2026-12-27: line blocks no longer look frozen.
+- 2026-12-27: one-tap draft, free agent sign and Sim to Playoffs now ask first; scenarios and drills no longer save their 15 min quarters; phone defense play menu has "Skip to my offense" (CPU plays on to your next drive).

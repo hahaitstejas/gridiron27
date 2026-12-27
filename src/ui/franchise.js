@@ -417,7 +417,8 @@ export class FranchiseUI {
       center = el('div.gd-match.empty', {}, el('div.gd-done', { text: done }), el('div.gd-when', { text: stage }));
       btn(f.phase === 'regular' ? 'Advance Week' : 'Finish the Round', 'main', advance1);
     }
-    if (f.phase === 'regular') btn('Sim to Playoffs', '', () => {
+    if (f.phase === 'regular') btn('Sim to Playoffs', '', async () => {
+      if (!await confirmBox('The CPU plays every game left in your season.', { title: 'Sim to Playoffs?', yes: 'Sim the season', danger: true })) return;
       while (f.phase === 'regular') { simOthers(f, teams); const ug = userGame(f); if (ug && !ug.score) simGame(f, teams, ug); advance(f, teams); }
       this.save(); this.hub('Play Playoff Game'); // or the cursor lands on a GM card
     });

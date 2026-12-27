@@ -466,7 +466,7 @@ function buildGame(p, opts) {
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
   // Franchise and online games don't touch the Play Now preferences (an online game's settings come from the invite).
-  const keep = opts.franchise || opts.online || opts.quick || opts.daily;
+  const keep = opts.franchise || opts.online || opts.quick || opts.daily || opts.scenario || opts.drill; // their forced settings (15 min quarters) stay theirs
   const cfg = keep ? { ...prefs, ...p } : Object.assign(prefs, p);
   if (!keep) savePrefs(prefs);
   if (opts.online) cfg.side = '2p';
@@ -2078,7 +2078,7 @@ function frameBody(now) {
       // A phone does not choose a kickoff: it just lines one up (the menu is for a late game you're losing, where an onside kick matters).
       const m = session.match, autoKick = TOUCH && !gathering && !opp && m.phase === 'kickoff' && session.needsHumanCall && session.calls(session.offTeam) && !(m.quarter >= 4 && m.score[session.offTeam] < m.score[1 - session.offTeam]);
       if (autoKick) session.humanChoose(getOffPlay('st_kickoff'));
-      if (!gathering && session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : {}); playcall.opp = opp; }
+      if (!gathering && session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : { onSkipDefense: TOUCH && canSkip(session) && m.phase === 'scrimmage' ? () => beginSkip('offense') : null }); playcall.opp = opp; }
       if (playcall.open && !session.needsHumanCall) playcall.hide();
       if (playcall.open) playcall.update(f, dt);
     }

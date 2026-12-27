@@ -1,3 +1,4 @@
+import { confirmBox } from './dialog.js';
 import { POS_TABS } from './sortable.js';
 // Franchise → Free Agents: sign players without a team during the season (franchise/freeAgents.js). A full roster
 // picks someone to release first. X imports a CSV of the current free agents (roster.csv format, team column ignored).
@@ -26,7 +27,7 @@ export function freeAgentsScreen(ui, filter = 0, note = '') {
     const r = el(`div.fd-row${ask > space ? '.dim' : ''}`, {},
       el('b.fd-ovr', { text: String(p.ovr) }), el('span.fd-pos', { text: p.pos }), el('span.fd-name', { text: `${p.first} ${p.last}` }),
       el('span.fd-age', { text: `${p.age} yrs` }), el('span.fd-full', { text: money(ask) }));
-    r.activate = () => trySign(ui, p, filter);
+    r.activate = async () => { if (await confirmBox(`Sign ${p.pos} ${p.first} ${p.last} for ${money(ask)}, one year?`, { yes: 'Sign' })) trySign(ui, p, filter); };
     return r;
   });
   const empty = el('div.st-empty', { text: pool.length ? '' : 'No free agents here. X imports a CSV of free agents.' });

@@ -212,11 +212,13 @@ function freeagency(ctx, ui, f, filter = 0, focus = 0) {
     const ask = faAsk(f, p), full = askingSalary(p);
     const r = row([el('span.dc-pos', { text: p.pos }), el('span.st-name', { text: who(p) }), el('span.st-num', { text: `age ${p.age}` }), el('span.st-num', { text: String(p.ovr) }),
       el(`span.st-num${payroll(team) + ask > f.cap ? '.down' : ask < full ? '.up' : ''}`, { text: money(ask) })]);
-    r.activate = () => {
+    r.activate = async () => {
       if (team.roster.length >= ROSTER_LIMIT + 8) { notice('Your roster is full: release someone in the Roster screen first.'); return; }
       // Money for the rookies is held back; a minimum-deal body can still be signed.
       const hold = ask > MIN_SALARY * 2 ? rookieReserve(f, f.userTeam) : 0;
-      if (payroll(team) + ask > f.cap - hold || !signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}${hold ? ` and ${money(hold)} is held for your draft picks` : ''}.`); return; }
+      const short = payroll(team) + ask > f.cap - hold;
+      if (!short && !await confirmBox(`Sign ${p.pos} ${who(p)} for ${money(ask)}?`, { yes: 'Sign' })) return; // one tap only looks (testers, Dec 26)
+      if (short || !signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}${hold ? ` and ${money(hold)} is held for your draft picks` : ''}.`); return; }
       if (p.ovr >= 72) logTransaction(f, `${team.abbr} signs free agent ${p.pos} ${who(p)} (${money(ask)})`);
       save(ctx);
       const at = ctx.screens.nav.index; // before the number picker takes the cursor
@@ -285,7 +287,7 @@ function draft(ctx, ui, f, focus = 0, filter = 0, follow = null) {
         el(`span.st-num${v.scouted ? '.up' : ''}`, { text: v.ovr }), el('span.st-num', { text: v.pot }),
         el(`span.st-num.dr-lg.g-${grade[0]}`, { text: v.scouted ? grade : `${grade}?` }), el(`span.st-num.dr-fit${need[p.pos] > 0 ? '.on' : ''}`, { text: need[p.pos] > 0 ? 'NEED' : '' })]);
       r._pv = { p, v };
-      r.activate = () => { makePick(f, teams, p.id); save(ctx); draft(ctx, ui, f); };
+      r.activate = async () => { if (!await confirmBox(`Draft ${p.pos} ${who(p)}?`, { yes: 'Draft him' })) return; makePick(f, teams, p.id); save(ctx); draft(ctx, ui, f); };
       r.scout = () => { if (scoutProspect(f, p.id)) { save(ctx); draft(ctx, ui, f, 0, filter, p.id); } };
       return r;
     });

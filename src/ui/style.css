@@ -134,7 +134,7 @@ body.touch #ticker { right: 104px; } /* clear of pause */
 @media (max-width: 900px) { #statcard { bottom: 96px; left: 12px; } }
 #tags .tag, #artlayer .art-name { position: absolute; left: 0; top: 0; font: 600 17px/1 var(--fo); letter-spacing: 0.5px; color: #fff; text-transform: uppercase; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.9); white-space: nowrap; pointer-events: none; }
 #tags .tag { display: none; }
-#audible { position: absolute; right: 24px; bottom: 96px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 240px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: slidein 0.2s ease-out; }
+#audible { z-index: 6; position: absolute; right: 24px; bottom: 96px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 240px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: slidein 0.2s ease-out; }
 #audible .au-title { color: var(--gold); font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; font-size: 13px; margin-bottom: 6px; }
 #audible .au-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 #audible .au-row span { font-weight: 700; }

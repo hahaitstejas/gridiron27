@@ -441,7 +441,7 @@ export class Hud {
       // The scorebug's middle turns into the scoring team's TOUCHDOWN / FIELD GOAL bar for a few seconds (slide 6).
       const st = session.match.lastScore?.team;
       if (st !== undefined) { this.bugTake = { text: big.replace(/!$/, ''), team: st, until: performance.now() + 5000 }; this._bugKey = null; }
-    } else if (k === 'turnover' && /downs/.test(msg.text)) this.banner('TURNOVER ON DOWNS', msg.text, 2.4, 'turnover'); // picks / fumbles: the freeze, camera swing and crowd show it
+    } else if (k === 'turnover' && /downs/.test(msg.text)) this.banner('TURNOVER ON DOWNS', '', 2.4, 'turnover'); // picks / fumbles: the freeze, camera swing and crowd show it
     else if (k === 'penalty') this.flag(msg.text);
     else if (k === 'miss') this.banner('NO GOOD', msg.text, 2, 'miss');
     else if (k === 'timeout') {
@@ -894,7 +894,7 @@ export class Hud {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = TOUCH ? '' : mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : `<b class="btn A">A</b> Set accuracy at the mark${sim.offPlay.type === 'kickoff' ? '' : ' &nbsp; (the snap follows)'}`;
-      else h = kickLook ? `${TOUCH ? 'Tap KICK 3 times: start, power, aim.' : `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter`} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀︎▶︎' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
+      else h = kickLook ? `${TOUCH ? 'Tap KICK 3 times: start, power, aim.' : `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter`} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀︎▶︎' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''}${timeout ? ` &nbsp; ${timeout}` : ''}${windTag(sim)}`
         : ''; // no button row at the line (the owner): H and Settings show the controls
       if (!h && session.scenario) h = `Goal: ${scenarioById(session.scenario.id).desc}`;
       // A phone player reads nothing else: say what to do for the first few plays.

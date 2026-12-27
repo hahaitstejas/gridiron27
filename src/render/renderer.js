@@ -450,6 +450,7 @@ export class GameRenderer {
     // smoothing: together about 2 ms a frame on the owner's MacBook, no visible change. Old devices keep the 8 bytes.
     const hdr = r.extensions.has('EXT_color_buffer_float') ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : { type: THREE.HalfFloatType };
     this.msaa = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { ...hdr, samples: 4, resolveDepthBuffer: false, resolveStencilBuffer: false });
+    this.msaa.depthTexture = new THREE.DepthTexture(w * this.pixelRatio, h * this.pixelRatio); // read only for a replay's depth of field
     const rt = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { ...hdr, depthBuffer: false });
     const c = new EffectComposer(r, rt);
     c.setPixelRatio(this.pixelRatio);
@@ -458,13 +459,20 @@ export class GameRenderer {
     // blur mips into a big black block for that frame. Clear them (and cap wild highlights) before the bloom.
     // A bit test on the float, not isnan(): fast-math GPU compilers may fold isnan() away.
     this.scrub = new ShaderPass({
-      uniforms: { tDiffuse: { value: null } },
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uDof: { value: 0 }, uFocus: { value: 20 }, uLens: { value: new THREE.Vector3(0.1, 1000, 1.78) } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform float uDof, uFocus; uniform vec3 uLens; varying vec2 vUv;
         bool bad(float x){ return (floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u; }
         void main(){
           vec4 c = texture2D(tDiffuse, vUv);
           if (bad(c.r) || bad(c.g) || bad(c.b) || bad(c.a)) c = vec4(0.0, 0.0, 0.0, 1.0);
+          if (uDof > 0.0) { // replay depth of field: the farther from what the camera looks at, the softer
+            float d = texture2D(tDepth, vUv).x, z = 2.0 * uLens.x * uLens.y / (uLens.y + uLens.x - (2.0 * d - 1.0) * (uLens.y - uLens.x));
+            float r = uDof * 0.018 * clamp((abs(z - uFocus) / z - 0.08) * 1.6, 0.0, 1.0);
+            if (r > 0.0) { vec3 sum = c.rgb; float n = 1.0;
+              for (int i = 1; i <= 24; i++) { float a = float(i) * 2.39996, q = sqrt(float(i) / 24.0) * r; vec3 t = texture2D(tDiffuse, vUv + vec2(cos(a) * q / uLens.z, sin(a) * q)).rgb; if (!bad(t.r) && !bad(t.g) && !bad(t.b)) { sum += t; n += 1.0; } }
+              c.rgb = sum / n; }
+          }
           gl_FragColor = vec4(min(c.rgb, vec3(256.0)), c.a);
         }`,
     }, 'none');
@@ -472,8 +480,12 @@ export class GameRenderer {
     const scrubQuad = this.scrub.render.bind(this.scrub);
     this.scrub.render = (gl, write) => {
       gl.setRenderTarget(this.msaa);
+      this.msaa.resolveDepthBuffer = this._dof > 0;
       gl.render(this.scene, this.viewCam);
-      this.scrub.uniforms.tDiffuse.value = this.msaa.texture;
+      const u = this.scrub.uniforms;
+      u.tDiffuse.value = this.msaa.texture; u.tDepth.value = this.msaa.depthTexture;
+      u.uDof.value = this._dof || 0; u.uFocus.value = this._focus || 20; u.uLens.value.set(this.viewCam.near, this.viewCam.far, this.viewCam.aspect);
+      this._dof = 0; // one frame's worth: the next replay frame asks again
       scrubQuad(gl, write, this.msaa);
     };
     c.addPass(this.scrub);
@@ -931,7 +943,10 @@ export class GameRenderer {
   }
 
   /** Replay camera: orbit (yaw/pitch/dist) around a focus point that it eases toward. */
-  renderReplay(dt, focus, yaw, pitch, dist, snap = false) {
+  /** Depth of field needs the post chain (not on Low). */
+  hasDof() { return !!this.composer && this.quality !== 'low' && !this.noPost; }
+
+  renderReplay(dt, focus, yaw, pitch, dist, snap = false, dof = 0) {
     this.precip.update(dt, this.rig.camera.position);
     this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, 0.4);
     const cam = this.rig.camera;
@@ -950,6 +965,7 @@ export class GameRenderer {
     if (snap) this.rig.shown = null; // a new replay angle is a cut
     this.rig.cuts = true; // and so is the way back to the game
     this._ca = true; // S9
+    this._dof = dof; this._focus = Math.hypot(cam.position.x - f.x, cam.position.y - f.y, cam.position.z - f.z);
     this.draw(cam, dt);
   }
 

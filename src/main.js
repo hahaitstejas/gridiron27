@@ -1980,7 +1980,7 @@ function mousePasser() {
 /** The man under a finger (on screen; the runner wins a pile), else the spot on the field. */
 let touchTap = null;
 /** Career: your own man on the field (null between your snaps and outside career). */
-const myMan = () => (session?.sim && session.lock !== null && !session.watching ? session.sim.players.find((p) => p.rid === session.lock && p.team === session.humanTeam) || null : null);
+const careerMan = () => (session?.sim && session.lock !== null && !session.watching ? session.sim.players.find((p) => p.rid === session.lock && p.team === session.humanTeam) || null : null);
 const ballToMe = (sim, me) => sim.ball.state === 'air' && sim.ball.intended === me.id && me.team === sim.offIdx;
 /** The one line at the top of a career snap: your job, the ball coming, then how you did. */
 function careerLine(sim, me) {
@@ -1997,7 +1997,7 @@ let careerGuide = null; // your route as it was drawn before the snap, kept up w
 function prePlay() {
   const s = session, sim = s?.sim;
   if (app !== 'game' || !sim || s.watching || s.coach || s.online?.watch) return [null, false, false];
-  const me = myMan();
+  const me = careerMan();
   if (me && sim.state === 'live' && ballToMe(sim, me)) return ['CATCH', false, true];
   const offense = s.humanSide === 'offense' && s.calls(s.offTeam); // a career receiver doesn't snap
   const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
@@ -2005,7 +2005,7 @@ function prePlay() {
   if (!before && !meter) return [null, false, false];
   const art = before && !sim.kickLook && !s.audible && !SPECIAL_ART.has(sim.offPlay.type); // SHOW PLAY, career too
   const snap = s.waitingReady && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
-  const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage';
+  const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage' && (s.lock === null || offense || s.humanSide === 'defense'); // a career receiver changes no plays
   return [snap, aud, offense || !!s.audible, art, coachVision];
 }
 if (input.touch) input.touch.onArt = () => { coachVision = !coachVision; };
@@ -2370,7 +2370,7 @@ function frameBody(now) {
     // Playing a defender: his own man / zone / rush stays drawn until the ball is out (no RT needed).
     // Two players on one screen: the defender's job shows only once the ball is snapped (nothing gives a call away at the line).
     // Career: your own man's job is drawn and said without asking (a new player didn't know what to do).
-    const mine = sim && !pcOpenNow() ? myMan() : null;
+    const mine = sim && !pcOpenNow() ? careerMan() : null;
     hud.job(mine ? careerLine(sim, mine) : null);
     if (mine && sim.state === 'presnap') careerGuide = userArt(sim, mine);
     else if (!mine || sim.passThrown || sim.state !== 'live') careerGuide = null;

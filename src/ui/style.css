@@ -2957,3 +2957,5 @@ body.touch .screen.stats-screen .st-row.st-head { font-size: 17px !important; mi
 body.touch .screen.stats-screen :is(.st-team-filter, .league-status, .pp-tag, .st-empty) { font-size: 21px !important; }
 body.touch .screen.stats-screen .pc-tab { font-size: 20px; min-height: 48px; }
 #job { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 8px 18px; background: rgba(0,0,0,0.78); border-left: 3px solid #fff; font: 600 20px var(--fb); color: #fff; white-space: nowrap; z-index: 6; }
+body.touch #job { font-size: 30px; padding: 10px 24px; }
+body.touch :has(> #job:not(.hidden)) > #hint { top: 72px; } /* TIMEOUT sits under your job, not on it */

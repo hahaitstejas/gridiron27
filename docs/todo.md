@@ -45,7 +45,6 @@ Tick an item off (move it to Done) only when it's in the game and checked.
 - Dec 25: Quick Match: a game against a random player, 30 second search, username only, through the server. quickmatch.sql run; tested on the real server.
 
 ## Left from the Dec 27 phone sweep (small)
-- [ ] Extra point card says "Field goal"; with Easy play menu off, Suggested shows no go-for-2 play.
-- [ ] Draft list shows under two rows on a phone; school names run into the Age column on Draft Scouting.
-- [ ] Skills Drills / Scenarios from the main menu: BACK lands on Practice setup. Lesson pause menu is titled Practice.
 - [ ] DELETE / SHARE CODE / DECLINE buttons show with nothing to act on; "Flip play" opens a panel with one row.
+- [ ] Offseason free agency: the "Your roster" boxes are cut off at the bottom. Lesson 4 card covers the start of the kick hint.
+- [ ] Career games log "NaN pose fixed" in the console (repaired on the spot, nothing seen on screen).

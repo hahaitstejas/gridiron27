@@ -425,9 +425,9 @@ function toMenu() {
       if (week) chooser(); else custom();
     },
     onPractice: showPractice,
-    onDrills: showDrills,
+    onDrills: (p) => showDrills(p, toMenu), // BACK returns where you came from
     onLessons: () => showLessons(),
-    onScenarios: showScenarios,
+    onScenarios: (p) => showScenarios(p, toMenu),
     onDaily: () => startDaily(),
     onResume: keptGame() ? resumeGame : null,
     onLeague: () => league.menu(),
@@ -845,7 +845,7 @@ let skipScore = null; // the score when a skip began, to say what it brought
 function careerAhead() {
   const s = session;
   if (!s || app !== 'game' || s.skip || s.lock === null || s.lock === undefined || s.online || s.practice || s.match.over || s.state === 'over') return false;
-  if (s.needsHumanCall || ['penalty', 'injury', 'review'].includes(s.state)) return false;
+  if (halfWalk > 0 || s.needsHumanCall || ['penalty', 'injury', 'review'].includes(s.state)) return false; // the jog to the halftime board is not skippable time
   return s.state === 'presnap' || s.state === 'live' || s.state === 'post' ? s.watching : true;
 }
 /** Fast Forward isn't for online games (the other side is playing), challenges (they're scored) or practice. */
@@ -907,10 +907,10 @@ function showPractice() {
 const drillBests = () => { try { return JSON.parse(localStorage.getItem('g27.drills') || '{}'); } catch { return {}; } };
 // The home-menu cards call these without settings (the Practice screen passes its own): fall back to the saved prefs.
 const practicePrefs = (p) => { const q = p || { ...prefs }; if (q.home === q.away) q.away = (q.home + 1) % teams.length; return q; };
-function showDrills(p) {
+function showDrills(p, back = showPractice) {
   p = practicePrefs(p || { ...prefs, home: teams[prefs.drillHome] ? prefs.drillHome : prefs.home, away: teams[prefs.drillAway] ? prefs.drillAway : prefs.away });
   app = 'menu';
-  screens.drills(drillBests(), teams, p, { onTeams: (q) => { prefs.drillHome = q.home; prefs.drillAway = q.away; savePrefs(prefs); }, onStart: (id, o = {}) => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id, pick: !!o.pick }, drillPrefs: p }), onBack: showPractice });
+  screens.drills(drillBests(), teams, p, { onTeams: (q) => { prefs.drillHome = q.home; prefs.drillAway = q.away; savePrefs(prefs); }, onStart: (id, o = {}) => startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id, pick: !!o.pick }, drillPrefs: p }), onBack: back });
 }
 // How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
 const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };
@@ -956,11 +956,11 @@ function showDrillResult() {
 
 // Scenarios: beaten ones per browser (localStorage g27.scenarios).
 const scenariosDone = () => { try { return JSON.parse(localStorage.getItem('g27.scenarios') || '{}'); } catch { return {}; } };
-function showScenarios(p) {
+function showScenarios(p, back = showPractice) {
   p = practicePrefs(p);
   app = 'menu';
   const startScenario = (id) => startGame({ ...p, side: 'home', quarterMinutes: 15 }, { scenario: { id }, scenarioPrefs: p, noIntro: true });
-  screens.scenarios(scenariosDone(), `${teams[p.home].abbr} vs ${teams[p.away].abbr}`, { onStart: startScenario, onBack: showPractice, onDaily: () => startDaily() });
+  screens.scenarios(scenariosDone(), `${teams[p.home].abbr} vs ${teams[p.away].abbr}`, { onStart: startScenario, onBack: back, onDaily: () => startDaily() });
 }
 // Daily challenge: same teams, seed, settings and situation for everyone that day. Best score and tries kept per browser.
 function startDaily(date = dayKey()) {
@@ -1130,7 +1130,7 @@ function pause() {
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
       ? () => controllerSelect() : null,
-    onRestart: lastStart && session && !session.drill ? sure('Restart this game from the opening kickoff? This game\'s score and stats are lost.', 'Restart',
+    onRestart: lastStart && session && !session.drill ? sure(session.scenario ? 'Start this scenario again?' : 'Restart this game from the opening kickoff? This game\'s score and stats are lost.', 'Restart',
       () => { const [lp, lo] = lastStart; forfeit(); leaveGame(); startGame(lp, { ...lo, noIntro: true }); }) : null,
     // Quitting a franchise game goes back to the hub (the game isn't recorded: play or sim it again).
     onQuit: sure(session?.practice ? 'Quit practice?' : session?.franchiseGame ? 'Quit this game? It won\'t count: you can play or sim it again from the hub.'
@@ -1225,6 +1225,7 @@ function pauseInfo(s) {
   const ord = (q) => q > 4 ? 'OT' : ['1st', '2nd', '3rd', '4th'][q - 1];
   const down = m.phase === 'scrimmage' ? `${downText(m)} · ${m.teams[m.possession].abbr} ball on the ${yardLineText(m)}` : m.phase === 'try' ? 'Extra point try' : 'Kickoff';
   const mine = s.humanTeam !== null ? m.teams[s.humanTeam] : home;
+  const lesson = !!s.drill?.id.startsWith('t_');
   // Each side's quarterback in this game and his line so far (the pause screen's matchup): whoever has thrown the
   // most, else the first healthy QB on the depth chart (a starter hurt before the game isn't the one playing).
   const qbs = [0, 1].map((t) => {
@@ -1239,7 +1240,7 @@ function pauseInfo(s) {
       att: st.passAtt || 0, cmp: st.passCmp || 0, rating: passerRating({ passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, ...st }).toFixed(1) };
   });
   const mode = s.franchiseGame ? (s.lock === null ? 'Franchise' : 'Career') : s.tournamentGame ? 'Tournament' : s.scenario ? (s.scenario.id.startsWith('daily-') ? 'Daily' : 'Scenario') : s.drill ? 'Skills Drill' : 'Play Now';
-  return { home, away, score: m.score, quarter: ord(m.quarter), clock: clockText(m.clock), down, practice: !!s.practice, accent: mine.colors.primary, qbs, mode };
+  return { home, away, score: m.score, quarter: ord(m.quarter), clock: clockText(m.clock), down, practice: !!s.practice, lesson, accent: mine.colors.primary, qbs, mode };
 }
 
 input.onConnect = (id) => {

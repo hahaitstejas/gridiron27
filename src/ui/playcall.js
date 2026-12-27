@@ -127,7 +127,7 @@ export class PlayCallScreen {
       kinds('Suggested', 'All', () => sugg, { empty: 'Nothing to suggest here. Try another tab.' }),
       ...Object.entries(bookTabs(this.side, keep)).map(([name, rows]) => ({ name, rows: () => cut(rows()) })),
       kinds('Favorites', 'All', () => { const by = new Map(all.map((p) => [p.id, p])); return ok(starredIds(this.side).map((id) => by.get(id)).filter(Boolean)); },
-        { empty: 'No favorites yet. Hold <b class="btn LT">LT</b> and press a play\'s button to star it.' }),
+        { empty: TOUCH ? 'No favorites yet. Tap the ☆ on a play to star it.' : 'No favorites yet. Hold <b class="btn LT">LT</b> and press a play\'s button to star it.' }),
       kinds('Recent', 'All', () => ok(((off ? s.recentOff : s.recentDef)?.[this.team] || []).filter((p) => p && !special(p))), { empty: 'The plays you call this game show up here.' }),
     ];
     if (off) tabs.splice(4, 0, { name: 'Player', rows: () => cut(playerRows(ok(all), (id) => this.lineupOf(id))) });
@@ -315,7 +315,7 @@ export class PlayCallScreen {
     const on = isStarred(this.side, baseId(p0));
     const card = el(`div.pc2-card${this.tab.pick === p0.id ? '.pick' : ''}`, { style: { width: cw + 'px' } },
       el('div.pc2-art', {}, art, this.pressure && !off && !st ? el('div.pc2-pressure', { text: pressureOf(p).label }) : null,),
-      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: words?.[0] || p.name }), 
+      el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: words?.[0] || (p.id === 'st_fg' && this.session.match.phase === 'try' ? 'Extra point' : p.name) }), 
         el('div.pc2-sub', {}, el(`b.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span', { text: sub }), use ? el('i', { text: `${use.n}× · ${use.avg.toFixed(1)} YDS` }) : null)),
         st ? null : el(`span.pc2-star${on ? '.on' : ''}`, { text: on ? '★' : '☆', title: 'Favorite', onclick: (e) => { e.stopPropagation(); this.star(p0); } })));
     card.activate = () => { const cb = this.onPick; this.hide(); cb(p); };

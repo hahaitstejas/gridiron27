@@ -3027,3 +3027,11 @@ body:has(#drillbar.lesson:not(.hidden)) #kickchip { display: none !important; }
 /* A phone hides the A / X chips on the injury card: the words slid into their 44px column and printed over the names. */
 body.touch #injurybox { top: 4%; }
 body.touch #injurybox .ib-opt { grid-template-columns: 1.1fr 2fr 44px; }
+
+.st-row .st-num.sc-school { width: 150px; overflow: hidden; text-overflow: ellipsis; } /* school names ran into Age */
+/* The draft on a phone showed under two prospects: the list keeps about five and the screen scrolls. */
+body.touch .screen.dr-screen > .dr-body { flex: 0 0 auto; }
+body.touch .dr-screen .dr-board .st-table { flex: none; height: 240px; }
+/* A long last name squeezed the leader's numbers into one word a line. */
+.screen.pg-screen .pg-lead { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.pg-lead b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pg-lead span { white-space: nowrap; }

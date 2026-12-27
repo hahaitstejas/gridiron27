@@ -400,7 +400,7 @@ export function scoutingScreen(ui, filter = 0, follow = null) {
   const list = dc.players.filter((p) => !positions || positions.includes(p.pos)).map((p) => ({ p, v: scoutView(p) })).sort((a, b) => b.v.rank - a.v.rank).filter((x, i) => i < 80 || x.p.id === follow);
   const rows = list.map(({ p, v }, i) => {
     const r = el(`div.st-row${v.scouted ? '.mine' : ''}`, {}, el('span.st-num', { text: String(i + 1) }), el('span.st-num', { text: p.pos }), el('span.st-num.wide', { text: `${p.first} ${p.last}` }),
-      el('span.st-num', { text: p.college || '' }), el('span.st-num', { text: String(p.age) }), el('span.st-num', { text: v.ovr }), el('span.st-num', { text: v.pot }));
+      el('span.st-num.sc-school', { text: p.college || '' }), el('span.st-num', { text: String(p.age) }), el('span.st-num', { text: v.ovr }), el('span.st-num', { text: v.pot }));
     r.scout = () => { if (scoutInSeason(f, p.id)) { ui.save(); scoutingScreen(ui, filter, p.id); } };
     r.activate = r.scout;
     return r;
@@ -408,7 +408,7 @@ export function scoutingScreen(ui, filter = 0, follow = null) {
   screens.frame('stats-screen', el('h1', { text: `${dc.year} Draft Class` }),
     el('div.pc-tabs', {}, POS_FILTERS.map(([n], i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: n }))),
     el('div.st-team-filter', { text: `${f.scoutPoints ?? 0} scouting points (3 more each week; the rest carry into the draft) · ${dc.name ? `"${dc.name}"` : dc.imported ? 'imported class' : 'generated class'}` }),
-    el('div.st-row.st-head', {}, ['RK', 'POS', 'PROSPECT', 'SCHOOL', 'AGE', 'OVR', 'POT'].map((h, i) => el(`span.st-num${i === 2 ? '.wide' : ''}`, { text: h }))),
+    el('div.st-row.st-head', {}, ['RK', 'POS', 'PROSPECT', 'SCHOOL', 'AGE', 'OVR', 'POT'].map((h, i) => el(`span.st-num${i === 2 ? '.wide' : i === 3 ? '.sc-school' : ''}`, { text: h }))),
     el('div.st-table', {}, rows),
     el('div.setup-help', { html: `<b class="btn A">A</b>/<b class="btn X">X</b> scout &nbsp; <b class="btn Y">Y</b> use a saved class / import a CSV / save this class &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; <b class="btn B">B</b> back` }));
   const at = list.findIndex((x) => x.p.id === follow);

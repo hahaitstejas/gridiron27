@@ -1267,7 +1267,7 @@ export class Screens {
     if (!TOUCH) add('Controller Select', onController);
     add('Send Feedback', onFeedback);
     add('Restart', onRestart);
-    add(game?.practice ? 'Quit Practice' : 'Quit', onQuit);
+    add(game?.lesson ? 'Quit Lesson' : game?.practice ? 'Quit Practice' : 'Quit', onQuit);
     const qb = (q, t, right) => el(`div.pz-qb${right ? '.right' : ''}`, {},
       el('div.pz-head', {}, ...[q && faceImg(q, 'pz-face')].filter(Boolean), el('div.pz-name', {}, el('small', { text: q ? `#${q.number}` : '' }), el('b', { html: q ? `${q.first.toUpperCase()}<br>${q.last.toUpperCase()}` : '' })),
         el('div.pz-logo', {}, logoCanvas(t.logo, 110))),
@@ -1275,7 +1275,7 @@ export class Screens {
         el('div.pz-nums', {}, ...[['YDS', q?.yds ?? 0], ['TD', q?.td ?? 0], ['INT', q?.int ?? 0], ['RATING', q?.rating ?? '0.0']]
           .map(([k, v]) => el('div.pz-num', {}, el('b', { text: String(v) }), el('small', { text: k }))))),
       el('div.pz-line', { text: q ? `${q.cmp}/${q.att} passing` : '' }));
-    const title = game?.practice ? 'Practice' : game?.mode || 'Play Now';
+    const title = game?.lesson ? 'How to Play' : game?.practice ? 'Practice' : game?.mode || 'Play Now';
     this.frame('mono-screen pz-screen', el('h1', { text: title }),
       el('div.pz-main', {}, el('div.pz-list', {}, items),
         game?.home ? el('div.pz-matchup', {}, qb(game.qbs?.[1], game.away, false), qb(game.qbs?.[0], game.home, true)) : el('div')),

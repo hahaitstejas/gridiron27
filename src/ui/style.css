@@ -2980,3 +2980,7 @@ body.touch :has(> #job:not(.hidden)) > #hint { top: 72px; } /* TIMEOUT sits unde
 #turn { z-index: 9100; } /* over BACK: a tap on the cover must not go back */
 body.touch .mm2-ico { width: 92px; }
 body.touch .mm2-ico span { font-size: 15px; letter-spacing: 0; white-space: normal; line-height: 1.1; }
+/* Team select: NEXT is the way forward, so a thumb has to find it. */
+body.touch .ts-screen .setup-help { min-height: 92px; bottom: 0; }
+body.touch .ts-screen .setup-help > * { font-size: 28px !important; min-height: 68px; display: flex; align-items: center; padding: 0 30px; }
+body.touch .ts-screen .setup-help > .go { min-width: 300px; justify-content: center; }

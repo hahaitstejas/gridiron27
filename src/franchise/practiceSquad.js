@@ -7,6 +7,7 @@
 //  - Waivers: a released player with fewer than 4 pro seasons goes on waivers for a week; teams claim in reverse
 //    order of the standings (worst first). Vested veterans become free agents right away.
 import { addPlayer, releasePlayer } from '../data/rosterOps.js';
+import { freeNumber } from '../data/league.js';
 import { DEPTH_SLOTS } from '../data/depthChart.js';
 import { marketValue, fits, MIN_SALARY } from './contracts.js';
 import { managed } from './manager.js';
@@ -74,6 +75,7 @@ export function elevate(team, p) {
   if (team.roster.filter((q) => q.elevated).length >= ELEVATE_PER_GAME) return false;
   p.elevated = true;
   p.elevations = (p.elevations || 0) + 1;
+  p.number = freeNumber(team, p.number || undefined, p.pos);
   team.roster.push(p);
   // He goes to the bottom of every depth slot his position fits (the coaching staff's chart stays as it was).
   for (const [slot, pos] of Object.entries(DEPTH_SLOTS)) if (pos.includes(p.pos)) (team.depth[slot] ||= []).push(p.id);

@@ -68,6 +68,7 @@ describe('roster edits', () => {
     expect(new Set(b.roster.map((p) => p.number)).size).toBe(b.roster.length);
     const p = generatePlayer('CB', new RNG(3));
     addPlayer(b, p);
+    expect(p.number).toBeGreaterThan(0); // a generated man (number 0) gets one
     expect(b.depth.CB).toContain(p.id);
     changePosition(b, p, 'FS');
     expect(b.depth.CB).toContain(p.id); // a safety can still play corner

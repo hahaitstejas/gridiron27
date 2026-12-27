@@ -219,7 +219,8 @@ function freeagency(ctx, ui, f, filter = 0, focus = 0) {
       if (payroll(team) + ask > f.cap - hold || !signFreeAgent(f, team, p.id)) { notice(`Not enough cap space: he wants ${money(ask)}${hold ? ` and ${money(hold)} is held for your draft picks` : ''}.`); return; }
       if (p.ovr >= 72) logTransaction(f, `${team.abbr} signs free agent ${p.pos} ${who(p)} (${money(ask)})`);
       save(ctx);
-      const after = () => { save(ctx); redo(); };
+      const at = ctx.screens.nav.index; // before the number picker takes the cursor
+      const after = () => { save(ctx); redo(at); };
       if (ui.ctx?.prefs?.autoNumbers) after(); else numberPicker(ctx.screens, team, p, after); // you pick his number
     };
     return r;

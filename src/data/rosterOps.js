@@ -18,7 +18,7 @@ function dropFromDepth(team, id, keep = () => false) {
 
 /** Add a player to a team (slotted by rating at his position; the others keep their order), fixing a clashing number. */
 export function addPlayer(team, p) {
-  p.number = freeNumber(team, p.number, p.pos);
+  p.number = freeNumber(team, p.number || undefined, p.pos); // 0 = never numbered (generated man)
   p.ovr = overall(p);
   team.roster.push(p);
   // Ahead of the first lower-rated man at his position and of fill-ins from other positions (a new kicker goes ahead of

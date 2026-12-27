@@ -261,7 +261,11 @@ const franchiseUI = new FranchiseUI({
   rosterScreen: (ti, back) => rosterScreen({ ...rosterCtx, onBack: back, locked: (t, p) => league.franchise && lastSnapper(t, p), onRelease: (p) => league.franchise && releasedPlayer(league.franchise, teams, teams[ti], p), deadMoney: (p) => (league.franchise ? deadMoney(league.franchise, p) : 0),
     onTrade: (p, from) => (from === league.franchise.userTeam ? tradeScreen(franchiseUI, { give: [p.id] }) : tradeScreen(franchiseUI, { team: from, get: [p.id] })) }, ti),
   depthScreen: (ti, back) => depthChartScreen(screens, teams[ti], { onDone: back, onChange: () => league.changed() }),
-  offseason: (ui) => offseasonScreen({ screens, teams, league, onExit: () => toMenu() }, ui),
+  offseason: (ui) => offseasonScreen({ screens, teams, league, onExit: async () => {
+    if (!await confirmBox('Leave the franchise for the main menu? Everything is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Franchise' })) return;
+    screens.extraButtons = null; // or free agency's Y / X keep working on the main menu
+    toMenu();
+  } }, ui),
 
 });
 league.onPlaybook = () => playbookScreen({ screens, teams, onBack: () => league.menu(3) });
@@ -1493,7 +1497,7 @@ function onSessionEvent(e) {
     hud.note(e.booth ? 'UNDER REVIEW' : '⚑ CHALLENGE', e.booth ? session.match.possession : e.by, 6); // X9: on the scorebug while it's reviewed
     renderer.challengeFlag?.(e); // R6: the coach's red flag on the turf
   }
-  else if (e.type === 'reviewDone') hud.banner(e.reversed ? 'REVERSED' : 'CALL STANDS', e.text.replace(/^After review, /, ''), 2.6, e.reversed ? 'score' : 'miss');
+  else if (e.type === 'reviewDone') { hud.note(e.reversed ? 'REVERSED' : 'CALL STANDS', session.match.possession, 3.5); hud.ticker(e.text); } // rulings ride the scorebug, never mid-screen
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text, e.foul?.type); if (cutsOk() && !session.twoPlayer) renderer.refShot(3.4); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
@@ -1501,7 +1505,7 @@ function onSessionEvent(e) {
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
-  else if (e.type === 'iced') hud.banner('TIMEOUT', `${session.teams[e.team].name} ice the kicker`, 2, 'miss');
+  else if (e.type === 'iced') hud.note('ICING THE KICKER', e.team, 2.4);
   else if (e.type === 'drillRep') {
     if (LESSONS[session?.drill?.id]) hud.banner(e.pts ? 'NICE!' : 'TRY AGAIN', e.text, e.pts ? 1.6 : 2.6, e.pts ? 'score' : 'miss');
     else hud.banner(`${e.pts > 0 ? '+' : ''}${e.pts}`, e.text, 1.6, e.pts > 0 ? 'score' : 'miss');
@@ -1512,7 +1516,7 @@ function onSessionEvent(e) {
   else if (e.type === 'kickStyle') hud.ticker(`Punt: ${{ normal: 'normal', coffin: 'coffin corner (out of bounds deep)', pooch: 'pooch (high and short)' }[e.style]}`);
   else if (e.type === 'rpoPull' && session?.humanTeam !== null) hud.ticker('RPO: pulled it, throwing');
   else if (e.type === 'fakeSpike' && session?.humanTeam !== null) hud.ticker('Fake spike!');
-  else if (e.type === 'fairCatchSignal') hud.banner('FAIR CATCH', 'The returner waves for a fair catch', 1.6, 'info');
+  else if (e.type === 'fairCatchSignal') hud.note('FAIR CATCH', session.sim.defIdx, 1.6);
   else if (e.type === 'juked' && session.isHuman?.(session.sim?.players[e.by]?.team)) hud.ticker('Juked him!');
   else if (e.type === 'downed' && session?.sim?.kick?.type === 'punt') { // NI8: pinned deep: the cover man who downed it points at the ball
     const sm = session.sim, b = sm.ball;
@@ -1523,8 +1527,8 @@ function onSessionEvent(e) {
     }
   }
   else if (e.type === 'kickBlocked') {
-    hud.banner('BLOCKED!', e.kind === 'punt' ? 'Punt blocked' : 'Kick blocked', 2.4, 'turnover');
     const sm = session?.sim, bl = sm?.players[e.player]; // MI4: the blocker's teammates nearby celebrate with him
+    hud.note(e.kind === 'punt' ? 'PUNT BLOCKED' : 'KICK BLOCKED', bl?.team ?? session.match.possession, 2.4);
     if (bl) for (const q of sm.players) if (q !== bl && q.team === bl.team && q.state === 'active' && Math.hypot(q.x - bl.x, q.z - bl.z) < 4) renderer.players.gesture(q.id, 'cheer', sm, 0.4 + (q.id % 4) * 0.1, 1.1);
   }
   else if (e.type === 'gameOver') {
@@ -2274,10 +2278,11 @@ function frameBody(now) {
     const humanReturn = sim && sim.isKick && sim.offPlay.type !== 'fg' && !session.watching && !session.coach && !session.online
       && (session.humanSide === 'defense' || (session.twoPlayer && sim.kick?.launched));
     if (humanReturn && sim.camDir !== -sim.dir) sim.camDir = -sim.dir;
-    // Your kick, the computer returns it: the shot stays behind your coverage, so stick forward is still toward him.
-    const covering = session.humanSide === 'offense' && !session.watching;
+    // Your kick, the computer returns it: once it's away the shot and the stick turn behind the returner too (the owner, Dec 26).
+    // Online stays behind the coverage: the stick there is in the shared sim, one player can't turn it.
+    const covering = session.humanSide === 'offense' && !session.watching, stayBack = covering && (session.online || session.coach);
     const flipped = sim && sim.turnCam && sim.state !== 'presnap'; // after the whistle too: stays with the team that now has the ball (the owner, Dec 15)
-    const camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
+    let camDir = flipped ? -sim.dir : playerCam ? (pc.team === sim.offIdx ? sim.dir : -sim.dir) : humanReturn ? -sim.dir : m.dirOf(m.possession);
     // While the kick is in the air, a human returner's camera stays on him (behind him, looking at the ball coming
     // down onto the marker), so he can choose to field it, back off or let it bounce.
     let camPhase = phase;
@@ -2301,8 +2306,9 @@ function frameBody(now) {
           let bd = 1e9;
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
-        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !covering,
-          me: covering && rc ? sim.players[sim.controlledId]?.x : undefined,
+        if (covering && !stayBack && rr && sim.kick?.launched) camDir = sim.camDir = -sim.dir;
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !stayBack,
+          me: stayBack && rc ? sim.players[sim.controlledId]?.x : undefined,
           rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }
     }
@@ -2338,7 +2344,7 @@ function frameBody(now) {
       const c = sim.players[sim.ball.carrier];
       if (!retStart || retStart.sim !== sim) retStart = { sim, x: c.x };
       const up = -sim.dir; // the returner runs toward the kicking team's end
-      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && !covering && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
+      if (breakaway !== sim && cutsOk() && !session.twoPlayer && !session.watching && !stayBack && renderer.rig.mode === 'broadcast' && c.team !== sim.offIdx && c.state === 'active'
         && (c.x - retStart.x) * up >= 10 && !sim.players.some((d) => d.team !== c.team && d.state === 'active' && (d.x - c.x) * up > -0.5 && Math.hypot(d.x - c.x, d.z - c.z) < 5)) {
         breakaway = sim; breakSide = (c.z >= 0 ? 1 : -1) * (Math.abs(c.z) > 13 ? -1 : 1);
       }

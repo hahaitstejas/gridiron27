@@ -32,17 +32,16 @@ const state = (page) => page.evaluate(() => {
 
 // 1) Menus -> Play Now -> a stretch of a human game.
 let page = await open('');
-// Title, then the first-visit screen: Play must land in a game at 1st and 10. Then go the long way round.
-await page.keyboard.press('Enter'); await page.waitForTimeout(1500); // title
+// A first visit goes straight from the title into the running lesson. Then go the long way round, as somebody who has been here.
+await page.keyboard.press('Enter'); await page.waitForTimeout(4000); // title
 await page.screenshot({ path: `${out}/first-visit.png` });
-await page.keyboard.press('Enter'); await page.waitForTimeout(2500); // Play
-const quick = await page.evaluate(() => { const g = window.__g27, m = g.session?.match; return { app: g.app, down: m?.down, yl: m?.yardLine, phase: m?.phase }; });
-console.log('quick start:', JSON.stringify(quick));
-if (quick.app !== 'game' || quick.down !== 1 || quick.yl !== 25 || quick.phase !== 'scrimmage') errors.push('first-visit Play did not start a game at 1st and 10');
+const lesson = await page.evaluate(() => window.__g27.session?.drill?.id);
+console.log('first visit:', lesson);
+if (lesson !== 't_run') errors.push('a first visit did not start the running lesson');
+await page.evaluate(() => localStorage.setItem(Object.keys(localStorage).find((k) => /settings|prefs/i.test(k)), JSON.stringify({ toured: true })));
 await page.close();
 page = await open('');
 await page.keyboard.press('Enter'); await page.waitForTimeout(1500); // title
-await page.keyboard.press('ArrowRight'); await page.waitForTimeout(600); await page.keyboard.press('Enter'); await page.waitForTimeout(800); // Main menu
 await page.keyboard.press('KeyK'); await page.waitForTimeout(800); // keyboard + mouse
 await page.screenshot({ path: `${out}/menu.png` });
 await page.keyboard.press('KeyK'); await page.waitForTimeout(800); // menu music

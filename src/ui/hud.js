@@ -1039,7 +1039,7 @@ export class Hud {
           const tips = (TOUCH ? D.touchTips.slice(-1) : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
           db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
-            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
+            (TOUCH || this.firstRun ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
           db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');

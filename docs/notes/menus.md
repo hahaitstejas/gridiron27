@@ -160,3 +160,8 @@ or in drills. The stick is hidden until the snap (not for kicks) so wide receive
 Cut on purpose on a phone (bring back if asked): HURDLE and TRUCK buttons, catch-type choice (`sim.cfg.phone` picks: a defender within 1.5 yd aggressive,
 open by 3 yd run after catch, else possession), catch timing, the over-the-runner move prompt, defense ball-in-air hints, punt styles and return calls.
 Phone play call: no Flip / Pressure buttons; the Easy cards have big words. Phone pause: only the rows that work now, two columns.
+
+## First visit (Dec 27, 2026)
+No save and no tour seen: `startFirst` (main.js) goes from the title straight into the running then passing lesson (Exit / Skip on the card, computer too),
+then a 3-minute-quarter game. After your first possession it asks once whether to play on; then "Was that fun? why" (to the `feedback` table) and one tap
+into a franchise with that team (`franchiseUI.quickFranchise`). Leaving a lesson goes to the menu. The old two-card first screen is gone.

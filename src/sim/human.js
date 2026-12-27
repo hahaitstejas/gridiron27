@@ -299,6 +299,7 @@ function handlePassing(sim, qb, inp) {
   const st = sim._passBtn || (sim._passBtn = { btn: null, t0: 0, tap: null, tapT: 0 });
   if (inp.pressed.RS) { startThrow(sim, qb, null, 'throwaway'); return; }
   const cam = sim.camDir;
+  if (inp.pressed.PUMP) { pumpFake(sim, qb); return; } // phone: no double tap there
   // LT + RS flick: playmaker (the receivers break toward that side while he extends the play). RT + RS: QB special moves.
   const fl = inp.flick;
   if (inp.lt > 0.5 && (fl.left || fl.right || fl.up || fl.down || fl.upLeft || fl.upRight || fl.downLeft || fl.downRight)) {

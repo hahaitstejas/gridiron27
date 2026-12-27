@@ -58,7 +58,7 @@ calls, snaps, kicks), the pause menu and a full 1-minute-quarter CPU game; fails
 Credits (`Screens.credits`: Settings → Credits…, and the home screen's Settings cards; UPDATE 6.0: the Controls screen look, `.cr-*`, rows grouped by `GROUP`) show the attribution CC BY assets require; add a row there for any new asset that asks for credit.
 
 In-game: `H` pauses and opens the controls screen, `` ` `` toggles the FPS / draw-call overlay.
-Phone (Dec 27): PRE-PLAY button = every call at the line in one panel (`preCalls` in main.js presses the controller button for him, `touch.pre`); THROW AWAY / PITCH only while they work (`ctxButton`); celebration rows are tappable. Keep new pad calls on that list.
+Phone (Dec 27): PRE-PLAY button = every call at the line in one panel (`preCalls` in main.js presses the controller button for him, `touch.pre`); THROW AWAY / PITCH only while they work (`ctxButton`); celebration rows are tappable. Keep new pad calls on that list. PUMP FAKE is its own button while passing (touch throws on lift, so no double tap).
 
 Controller layout (Dec 14 2026, the owner's list, matched exactly; older notes below that name other buttons for these are out of date):
 at the line on offense A snap, B switch player (QB → receivers / backs; back to the QB at the snap unless locked), X audible, Y hot route,

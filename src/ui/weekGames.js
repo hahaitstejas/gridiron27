@@ -94,7 +94,7 @@ export async function weekGamesScreen(screens, teams, { onPick, onBack }, wk = n
     return c;
   }).filter(Boolean);
   screens.frame('menu-screen wg-screen', el('div.logo-small', { html: "THIS WEEK'S GAMES" }),
-    el('div.wg-week', {}, el('span', { text: '◀' }), el('b', { text: `WEEK ${k + 1}` }), el('span', { text: '▶' }),
+    el('div.wg-week', {}, el('span', { text: '◀︎' }), el('b', { text: `WEEK ${k + 1}` }), el('span', { text: '▶︎' }),
       el('small', { text: k === auto ? 'this week' : `this week is week ${auto + 1} · Y goes back` })),
     el('div.wg-grid', {}, cards.length ? cards : el('div.st-empty', { text: 'No games this week (a bye week).' })),
     el('div.setup-help', { html: '<b class="btn A">A</b> play this game &nbsp; <b class="btn LB">LB</b> <b class="btn RB">RB</b> change week &nbsp; <b class="btn Y">Y</b> this week &nbsp; <b class="btn B">B</b> back' }));

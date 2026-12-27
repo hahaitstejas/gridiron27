@@ -142,7 +142,7 @@ export class FranchiseUI {
     }
     const option = (label, values, key, fmt) => {
       const row = el('div.opt-row');
-      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ ${fmt(opts[key])} ▶` })); };
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ ${fmt(opts[key])} ▶︎` })); };
       row.spin = (d) => { const i = Math.max(0, values.indexOf(opts[key])); opts[key] = values[(i + d + values.length) % values.length]; draw(); };
       row.activate = () => row.spin(1);
       draw();
@@ -163,37 +163,46 @@ export class FranchiseUI {
       mode !== 'season' && option('First draft class', ['generated', ...loadDraftLibrary().map((c) => c.id)], 'draftClass', (v) => { const c = v && v !== 'generated' && draftClassById(v); return c ? `${c.pack.name} (${c.pack.players.length})` : 'Generated'; }),
     ].filter(Boolean);
     const start = el('div.start-btn', { text: mode === 'season' ? 'Start Season' : 'Start Franchise' });
-    start.activate = async () => {
-      const L = this.ctx.league;
-      // A franchise gets its own save slot (a copy of the current league), so the league itself stays as is;
-      // remember that league so leaving the franchise goes back to it (LeagueUI.leaveFranchise).
-      if (L.slot && !L.franchise) await L.saveNow();
-      const baseSlot = L.franchise ? L.franchise.baseSlot ?? null : L.slot ?? null;
-      const seed = (Date.now() % 100000) + 1;
-      L.franchise = createFranchise(this.teams, { ...opts, mode, seed });
-      L.franchise.baseSlot = baseSlot;
-      // Fantasy draft: the franchise (its own save slot) empties every roster into one pool; the hub runs the draft.
-      if (opts.rosters === 'fantasy') startFantasyDraft(L.franchise, this.teams, seed);
-      // A draft class from My Draft Classes (Community Files / CSV) for the first draft.
-      const dcPick = opts.draftClass && opts.draftClass !== 'generated' && draftClassById(opts.draftClass);
-      if (dcPick) useDraftPack(L.franchise, dcPick.pack);
-      // Your own list of current free agents (public/local/free_agents.csv, roster format) replaces the generated pool.
-      await loadLocalFreeAgents(L.franchise);
-      await loadLocalSchedule(L.franchise, this.teams);
-      // Depth for everyone: 800 created (mostly fringe) players on top of the free-agent list, and practice squads.
-      if (opts.extraFA !== false) addGeneratedFreeAgents(L.franchise, 800, seed * 3, { levels: posLevels(this.teams) });
-      { const lv = posLevels(this.teams); for (const t of this.teams) cpuFillPS(t, L.franchise.freeAgents, lv); }
-      if (opts.extraFA !== false) topUpPool(L.franchise, posLevels(this.teams), seed * 5); // every position keeps a real pool
-      L.name = L.franchise.name;
-      L.slot = null;
-      await L.saveNow();
-      this.hub();
-    };
+    start.activate = () => this.startFranchise(mode, opts);
     screens.frame('setup-screen', el('h1', { text: mode === 'season' ? 'New Season' : 'New Franchise' }),
       el('div.league-status', { text: mode === 'season' ? 'One season with your current league: the schedule, the playoffs and a champion. No offseason.' : 'Starts from your current league (rosters, teams, logos) in a new save slot.' }),
       el('div.setup-opts', {}, ...rows, start),
-      el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set([...rows, start], { columns: 1, onBack: () => this.newFranchise(mode, { ...opts, picked: false }), index: rows.length });
+  }
+
+  /** One tap from a first game: the same team, every default. */
+  quickFranchise(userTeam) {
+    const { prefs } = this.ctx;
+    return this.startFranchise('franchise', { userTeam, weeks: 17, style: 'basic', difficulty: prefs.difficulty, quarterMinutes: prefs.quarterMinutes, rosters: 'current', extraFA: true, draftClass: 'generated' });
+  }
+
+  /** Make the franchise (its own save slot) and open its hub. */
+  async startFranchise(mode, opts) {
+    const L = this.ctx.league;
+    // A franchise gets its own save slot (a copy of the current league), so the league itself stays as is;
+    // remember that league so leaving the franchise goes back to it (LeagueUI.leaveFranchise).
+    if (L.slot && !L.franchise) await L.saveNow();
+    const baseSlot = L.franchise ? L.franchise.baseSlot ?? null : L.slot ?? null;
+    const seed = (Date.now() % 100000) + 1;
+    L.franchise = createFranchise(this.teams, { ...opts, mode, seed });
+    L.franchise.baseSlot = baseSlot;
+    // Fantasy draft: the franchise (its own save slot) empties every roster into one pool; the hub runs the draft.
+    if (opts.rosters === 'fantasy') startFantasyDraft(L.franchise, this.teams, seed);
+    // A draft class from My Draft Classes (Community Files / CSV) for the first draft.
+    const dcPick = opts.draftClass && opts.draftClass !== 'generated' && draftClassById(opts.draftClass);
+    if (dcPick) useDraftPack(L.franchise, dcPick.pack);
+    // Your own list of current free agents (public/local/free_agents.csv, roster format) replaces the generated pool.
+    await loadLocalFreeAgents(L.franchise);
+    await loadLocalSchedule(L.franchise, this.teams);
+    // Depth for everyone: 800 created (mostly fringe) players on top of the free-agent list, and practice squads.
+    if (opts.extraFA !== false) addGeneratedFreeAgents(L.franchise, 800, seed * 3, { levels: posLevels(this.teams) });
+    { const lv = posLevels(this.teams); for (const t of this.teams) cpuFillPS(t, L.franchise.freeAgents, lv); }
+    if (opts.extraFA !== false) topUpPool(L.franchise, posLevels(this.teams), seed * 5); // every position keeps a real pool
+    L.name = L.franchise.name;
+    L.slot = null;
+    await L.saveNow();
+    this.hub();
   }
 
   /** Basic or Advanced: two big cards, each listing what the style has. */
@@ -417,7 +426,8 @@ export class FranchiseUI {
       center = el('div.gd-match.empty', {}, el('div.gd-done', { text: done }), el('div.gd-when', { text: stage }));
       btn(f.phase === 'regular' ? 'Advance Week' : 'Finish the Round', 'main', advance1);
     }
-    if (f.phase === 'regular') btn('Sim to Playoffs', '', () => {
+    if (f.phase === 'regular') btn('Sim to Playoffs', '', async () => {
+      if (!await confirmBox('The CPU plays every game left in your season.', { title: 'Sim to Playoffs?', yes: 'Sim the season', danger: true })) return;
       while (f.phase === 'regular') { simOthers(f, teams); const ug = userGame(f); if (ug && !ug.score) simGame(f, teams, ug); advance(f, teams); }
       this.save(); this.hub('Play Playoff Game'); // or the cursor lands on a GM card
     });
@@ -677,7 +687,7 @@ export class FranchiseUI {
       el('div.pc-tabs', {}, STAT_TABS.map((x, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: x.label }))),
       el('div.st-team-filter', { text: mine ? `${teams[f.userTeam].city} ${teams[f.userTeam].name}` : 'Whole league' }),
       el('div.st-table', {}, head, rows.length ? rows : empty),
-      el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀▶ column &nbsp; <b class="btn X">X</b> sort by it &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀︎▶︎ column &nbsp; <b class="btn X">X</b> sort by it &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set(rows.length ? rows : [empty], { columns: 1, onBack: () => this.hub(), onTab: go });
     screens.extraButtons = (fr) => {
       if (sortKeys(fr, sort, t.cols.length + 1, () => this.teamStatsScreen(tab, mine, sort))) return;

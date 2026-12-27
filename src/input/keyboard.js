@@ -41,7 +41,7 @@ export function padText(t) {
   const key = (b) => keysFor(b)[0] || '—';
   if (/^[ABXY]$|^[LR][BT]$/.test(t)) return key(t);
   return t.replace(/left stick( \(WASD\))?/gi, 'W A S D').replace(/right stick/gi, 'Q E R F').replace(/\b([ABXY]|[LR][BT]) \([A-Za-z]+\)/g, (_, b) => key(b)).replace('LT/RT', () => `${key('LT')}/${key('RT')}`)
-    .replace('Rotate RS', 'Q R E').replace('RS ←→', 'Q / E').replace('RS ↗', 'R + E').replace('RS ↘', 'F + E').replace('RS ↑', 'R').replace('RS ↓', 'F');
+    .replace('Rotate RS', 'Q R E').replace('RS ←→', 'Q / E').replace('RS ↗︎', 'R + E').replace('RS ↘︎', 'F + E').replace('RS ↑', 'R').replace('RS ↓', 'F');
 }
 
 // Every button hint (<b class="btn A">) shows its key with the mouse layout: style.css prints these variables over the letter.

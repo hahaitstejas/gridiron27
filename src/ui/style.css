@@ -2626,10 +2626,11 @@ body.touch #audible .au-foot { min-height: 56px; font-size: 22px; display: flex;
 #touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush, #touch:not(.def):not(.rush) > .t-sw { display: none; }
 .t-sw { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
 body.lefty .t-sw { right: auto; left: 232px; }
+#touch.lit > :is(.t-tackle, .t-rush) { background: var(--gold); color: #111; box-shadow: 0 0 36px var(--gold); } /* tap now */
 body.lefty .t-tackle, body.lefty .t-rush { right: auto; left: 60px; }
 /* A lesson's thumb hint: a pulsing dot where to put it, the words under the middle of the screen. */
 #touch > .t-hint { inset: 0; pointer-events: none; }
-.t-hint i { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; background: var(--gold); opacity: 0.8; animation: t-pulse 0.9s ease-in-out infinite alternate; }
+.t-hint i { position: absolute; width: 90px; height: 90px; margin: -45px; box-sizing: border-box; border-radius: 50%; border: 8px solid var(--gold); opacity: 0.85; animation: t-pulse 0.9s ease-in-out infinite alternate; }
 .t-hint b { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); white-space: nowrap; font: 700 34px var(--fd); text-shadow: 0 2px 8px #000; }
 .t-hint.at-stick i { left: 155px; bottom: 175px; margin: 0 -45px -45px; }
 .t-hint.at-field i { left: 50%; top: 42%; }
@@ -2657,6 +2658,7 @@ body.lefty .t-hint.at-stick i { left: auto; right: 155px; margin: 0 -45px -45px 
 /* Touch menus: one Back button in the same corner of every screen, finger-sized rows. */
 #back-btn { position: fixed; top: 12px; right: 14px; z-index: 40; min-width: 170px; height: 70px; display: flex; align-items: center; justify-content: center; font: 800 30px var(--fd); color: #111; background: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.6); }
 #back-btn.hidden { display: none; }
+body:has(.pg-screen:not(.hidden)) #back-btn { display: none; } /* it covered the tabs; Finish Game is the way out */
 .tbtn { display: flex; align-items: center; justify-content: center; min-height: 62px; min-width: 70px; padding: 0 18px; font: 800 24px var(--fd); color: #fff; background: rgba(0,0,0,0.7); border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; cursor: pointer; }
 body.touch :is(.setup-help, .hub-foot, .mm2-bar) > .tbtn { min-height: 50px; }
 .tbtn.go { background: var(--gold); color: #111; }
@@ -2681,6 +2683,8 @@ body.touch .tap-opt { display: inline-block; pointer-events: auto; padding: 10px
 body.touch #hud b.btn, body.touch .km-btn, body.touch .kc-aim, body.touch #moveprompt .mp-btn { display: none; }
 body.touch .pb-opt > .tap-opt { display: flex; align-items: center; }
 body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
+.pc2-skip { grid-column: -2; justify-self: end; font: inherit; color: #fff; background: #2b6cb0; border: 0; border-radius: 4px; padding: 8px 18px; text-align: center; }
+.pc2-skip b { display: block; font-size: 22px; } .pc2-skip small { font-size: 14px; opacity: 0.85; }
 body.touch .pc2-row { min-height: 54px; font-size: 20px; }
 body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }
 #touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }
@@ -2698,7 +2702,8 @@ body.lefty #touch > .t-kind { right: auto; left: 60px; }
 body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */
 /* The picture runs to the glass's edges (viewport-fit=cover); only controls, scores and text stay clear of the notch and home bar. */
 body.touch :is(#hud, #touch) { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); }
-body.touch .screen { padding-left: max(env(safe-area-inset-left, 0px), 0px); padding-right: env(safe-area-inset-right, 0px); }
+body.touch .screen { padding-left: max(env(safe-area-inset-left, 0px), 2vw); padding-right: max(env(safe-area-inset-right, 0px), 2vw); } /* text ran into the glass (testers) */
+body.touch .mm2-lbl { padding: 0 8px; font-size: 15px; line-height: 1.15; } /* "Resume · score" in two lines, not cut */
 body.touch .mm2-rail { left: env(safe-area-inset-left, 0px); }
 body.touch .mm2-body { margin-left: env(safe-area-inset-left, 0px); top: 28%; } /* clear of the bottom bar */
 body.touch .mm2-bar { height: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }

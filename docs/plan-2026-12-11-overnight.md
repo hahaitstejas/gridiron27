@@ -504,5 +504,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, instant replay: the owner's button set and a two-row bar; new depth of field and camera slide. Checked in headless Chromium with keys; no real pad, no real iPhone.
 - 2026-12-27: punt and kickoff returns keep the ball in the picture.
 - 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.
+- 2026-12-27: phone picture showing only sky (canvas left too big after the page re-laid out): size now follows the game box (ResizeObserver). Down marker stays on the offense's left, clear of SNAP.
+- 2026-12-27: no emoji look: arrows, triangles and hearts in on-screen text are forced to plain text style (U+FE0E).
 - 2026-12-27: line blocks no longer look frozen.
 - 2026-12-27: the center's hand is on the ball and he swings it back at the snap.
+- 2026-12-27: one-tap draft, free agent sign and Sim to Playoffs now ask first; scenarios and drills no longer save their 15 min quarters; phone defense play menu has "Skip to my offense" (CPU plays on to your next drive).
+- 2026-12-27: phone defense: your man stays yours at the snap, an early PICK tap swats, the button lights when a tap counts, the scorebug says when the play was yours. Leaving the app pauses the game.
+- 2026-12-27: first visit goes straight into run and pass lessons, then one drive, then "Fun?" and a one-tap franchise; Daily Challenge on the post game screen; lessons in clear weather; Resume holds a live play one second.
+- 2026-12-27: phone text no longer runs off the edges; main menu card names fit; no Two Players heading or "timeout (0)" button on a phone; plainer empty free agents line.

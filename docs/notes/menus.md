@@ -115,7 +115,7 @@ can be tapped. No keyboard/pad choice on first run. Menus: one `#back-btn` (a B 
 tap buttons (`TouchPad.footers`); Team Select has its own touch buttons; no quick-start card. Phones have no recorded music at all (music.js, no mp3 fetched). The title
 also starts on `touchend`, not only on click (home screen app, iOS). Offline on touch, a snap tap during the line-up is kept (`queueSnap`), the first four snaps say "Tap SNAP", and
 on defense one button (virtual `GO`, sim/human.js) says HIT, PICK (ball in the air) or RUSH (blocked): it takes
-the man best placed and sends him (`chaseT`); PICK counts only in the last 0.5 s of the throw, RUSH once a block. Players switch by themselves on a throw / catch /
+the man best placed and sends him (`chaseT`); PICK tapped in the last 0.5 s of the throw goes for the interception, tapped earlier it knocks the ball down; RUSH is one try a block; the button turns gold when a tap is worth most (main.js tapNow). Players switch by themselves on a throw / catch /
 handoff (virtual `AUTO`, held on defense), never while the stick steers one; such a man keeps his CPU job until the stick is touched (`sim._auto`). SWITCH = B. No controller or
 stick words on touch (hud.js `chips`). With the ball, move buttons (hurdle, truck, stiff arm, spin, dive/slide) sit
 beside SPRINT. Lessons show a thumb hint (`touch.hint`) and Exit / Skip. Settings → Left handed (`body.lefty`, CSS only) swaps
@@ -160,3 +160,8 @@ or in drills. The stick is hidden until the snap (not for kicks) so wide receive
 Cut on purpose on a phone (bring back if asked): HURDLE and TRUCK buttons, catch-type choice (`sim.cfg.phone` picks: a defender within 1.5 yd aggressive,
 open by 3 yd run after catch, else possession), catch timing, the over-the-runner move prompt, defense ball-in-air hints, punt styles and return calls.
 Phone play call: no Flip / Pressure buttons; the Easy cards have big words. Phone pause: only the rows that work now, two columns.
+
+## First visit (Dec 27, 2026)
+No save and no tour seen: `startFirst` (main.js) goes from the title straight into the running then passing lesson (Exit / Skip on the card, computer too),
+then a 3-minute-quarter game. After your first possession it asks once whether to play on; then "Was that fun? why" (to the `feedback` table) and one tap
+into a franchise with that team (`franchiseUI.quickFranchise`). Leaving a lesson goes to the menu. The old two-card first screen is gone.

@@ -41,7 +41,8 @@ import { stateHash, decodeFrame } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
 import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
-import { initOnline, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying, COMMUNITY } from './online/backend.js';
+import { GAME_VERSION } from './online/bugReports.js';
+import { initOnline, sendFeedback, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying, COMMUNITY } from './online/backend.js';
 import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
 import { FranchiseUI } from './ui/franchise.js';
 import { offseasonScreen } from './ui/offseason.js';
@@ -375,10 +376,10 @@ function toMenu() {
   hud.hideAll();
   hideCalls();
   const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; delete prefs.askMusic; if (mute) prefs.menuMusic = 0; savePrefs(prefs); toMenu(); } });
-  if (!prefs.controls && !prefs.toured && !pastFirstVisit) {
-    screens.firstVisit({ onPlay: quickStart, onMenu: () => { pastFirstVisit = true; prefs.simplePlays = true; screens.extraButtons = null; toMenu(); } });
-    return;
-  }
+  const stage = first; first = null; hud.firstRun = false;
+  // A first visit (no save): straight into the running and passing lessons, both skippable, then one drive.
+  if (!prefs.controls && !prefs.toured) { startFirst(); return; }
+  if (stage === 'full' && firstOver) setTimeout(afterFirst, 0);
   if (prefs.askMusic) { askMusic(); return; } // came in through Play: asked on the way back
   if (!prefs.controls && TOUCH) { prefs.controls = 'pad'; savePrefs(prefs); useControls(); askMusic(); return; }
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
@@ -431,15 +432,38 @@ function toMenu() {
   if (!prefs.toured && !(TOUCH && keptGame())) tour(); // a phone coming back mid-game wants RESUME, not a tour
 }
 
-let pastFirstVisit = false;
-// First visit → football: random teams, 3-minute quarters, your ball, 1st and 10. Nothing else they could pick is saved.
-function quickStart() {
+let first = null; // the first visit: 'lesson' → 'drive' (one possession) → 'full' (he chose to play on)
+let firstTeam = 0, firstHad = false, firstOver = false;
+function startFirst() {
   screens.extraButtons = null;
   prefs.controls = TOUCH || input.padA ? 'pad' : 'mouse';
-  prefs.askMusic = !window.g27Phone; prefs.simplePlays = true; savePrefs(prefs); useControls();
-  const home = Math.floor(Math.random() * teams.length);
+  Object.assign(prefs, { askMusic: !window.g27Phone, simplePlays: true, toured: true }); savePrefs(prefs); useControls();
+  first = 'lesson'; hud.firstRun = true; startLesson(LESSON_IDS[0]);
+}
+function nextFirst(id) {
+  if (id === LESSON_IDS[0]) { startLesson(LESSON_IDS[1]); return; } // run, then pass
+  const home = firstTeam = Math.floor(Math.random() * teams.length);
   const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
+  first = 'drive'; firstHad = firstOver = false; hud.firstRun = false;
   startGame({ home, away, side: 'home', quarterMinutes: 3, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
+}
+/** The first game is one drive: then ask, once, whether to play it out. */
+async function endFirstDrive() {
+  first = 'full'; app = 'paused';
+  const stop = (await choose('That was your first drive. Play the rest of the game?', [['Keep playing', 'on'], ['Stop here', 'stop']], { title: 'Nice start' })) === 'stop';
+  app = 'game';
+  if (stop) { leaveGame(); first = null; toMenu(); afterFirst(); }
+}
+/** "Fun? Yes or no, and why" (it reaches the owner's feedback table), then one tap into a franchise with that team. */
+async function afterFirst() {
+  if (onlineReady()) {
+    const fun = await choose('Was that fun?', [['Yes', 'yes'], ['No', 'no']], { title: 'One question' });
+    if (!fun) return;
+    const why = await ask('Why? (a few words)', '', { max: 300 });
+    sendFeedback({ kind: 'other', message: `First game fun: ${fun}. ${why || ''}`, version: GAME_VERSION, build: import.meta.env?.MODE || 'web', context: { screen: 'first game' } }).catch(() => {});
+    if (fun === 'no') return;
+  }
+  if (await confirmBox(`Take the ${teams[firstTeam].city} ${teams[firstTeam].name} into a franchise? Your own seasons, the draft and free agency.`, { yes: 'Start franchise', no: 'Not now' })) franchiseUI.quickFranchise(firstTeam);
 }
 
 let lastStart = null;
@@ -466,7 +490,7 @@ function buildGame(p, opts) {
   hud.pendingDrive = null; // never carry a SCORING DRIVE card into a new game
   // Franchise games don't touch the Play Now preferences.
   // Franchise and online games don't touch the Play Now preferences (an online game's settings come from the invite).
-  const keep = opts.franchise || opts.online || opts.quick || opts.daily;
+  const keep = opts.franchise || opts.online || opts.quick || opts.daily || opts.scenario || opts.drill; // their forced settings (15 min quarters) stay theirs
   const cfg = keep ? { ...prefs, ...p } : Object.assign(prefs, p);
   if (!keep) savePrefs(prefs);
   if (opts.online) cfg.side = '2p';
@@ -856,7 +880,7 @@ function showDrills(p) {
 }
 // How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
 const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };
-function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true }); }
+function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home', weather: 'clear', time: 'day' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true }); }
 const showRules = (next) => { app = 'menu'; screens.rules({ onDone: next, onBack: () => showLessons() }); };
 function showLessons(focus = null) {
   app = 'menu';
@@ -866,12 +890,14 @@ function showLessons(focus = null) {
 hud.onLesson = (go) => {
   const id = session?.drill?.id, p = session?.drillPrefs || practicePrefs(), next = go === 'skip' && LESSON_IDS[LESSON_IDS.indexOf(id) + 1];
   leaveGame();
-  if (next) startLesson(next, p); else showLessons(id);
+  if (first === 'lesson') { if (go === 'skip') nextFirst(id); else toMenu(); }
+  else if (next) startLesson(next, p); else showLessons(id);
 };
 function showLessonResult() {
   const drill = session.drill, p = session.drillPrefs;
   if (drill.passed) { const d = lessonsDone(); d[drill.id] = true; try { localStorage.setItem('g27.tutorial', JSON.stringify(d)); } catch { /* no storage */ } }
   leaveGame();
+  if (first === 'lesson') { nextFirst(drill.id); return; }
   const next = LESSON_IDS[LESSON_IDS.indexOf(drill.id) + 1] || null;
   screens.lessonResult(drill, { next, onNext: next ? () => startLesson(next, p) : null, onRetry: () => startLesson(drill.id, p), onDone: () => showLessons(drill.id) });
 }
@@ -911,7 +937,7 @@ function dailyLabel() {
   try { d = JSON.parse(localStorage.getItem('g27.daily')); } catch { /* no storage */ }
   if (d?.date === dayKey()) return 'Daily · played ✓';
   const alive = d && Date.parse(dayKey()) - Date.parse(d.date) === 864e5;
-  return alive ? `Daily · ${d.streak || 1} days` : 'Daily';
+  return alive ? `Daily · ${d.streak || 1} day${d.streak > 1 ? 's' : ''}` : 'Daily';
 }
 function showDailyResult() {
   const sc = scenarioById(session.scenario.id), date = sc.id.slice(6);
@@ -960,6 +986,7 @@ function showFinal() {
     : `Win the next one to start a streak${prefs.bestStreak ? ` (your best is ${prefs.bestStreak})` : ''}.`;
   screens.gameOver(session, {
     note,
+    onDaily: quick && !session.online ? () => { leaveGame(); startDaily(); } : null,
     onNext: quick ? () => { // same team, a new opponent
       const [p, o] = lastStart, mine = session.teams[session.humanTeam], i = teams.indexOf(mine.mirrorOf || mine);
       const away = (i + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
@@ -1037,7 +1064,8 @@ function pause() {
   }), 300);
   helpFromKey = false;
   screens.pause({
-    onResume: () => { screens.clear(); app = 'game'; },
+    // Back into a live play: it holds still for a second, so the rush isn't on you before your thumbs are (tester, Dec 27).
+    onResume: () => { screens.clear(); app = 'game'; if (session?.sim?.state === 'live' && !session.online) turnFreeze = { sim: session.sim, t: 1 }; },
     // Timeouts can be called between plays (play call or at the line before the snap), not in practice.
     onTimeout: session && session.humanTeam !== null && !session.practice && session.match.timeouts[session.humanTeam] > 0 && !session.match.toBreak?.[session.humanTeam]
       && (session.state === 'playcall' || (session.state === 'presnap' && session.sim?.state === 'presnap'))
@@ -1066,11 +1094,14 @@ function pause() {
       () => { const [lp, lo] = lastStart; forfeit(); leaveGame(); startGame(lp, { ...lo, noIntro: true }); }) : null,
     // Quitting a franchise game goes back to the hub (the game isn't recorded: play or sim it again).
     onQuit: sure(session?.practice ? 'Quit practice?' : session?.franchiseGame ? 'Quit this game? It won\'t count: you can play or sim it again from the hub.'
-      : 'Quit this game? The score and stats are lost.', 'Quit',
+      : session?.resumeStart && keptGame() ? 'Quit this game? Resume on the main menu brings it back at the last play call.' : 'Quit this game? The score and stats are lost.', 'Quit',
       session?.franchiseGame ? () => { localStorage.removeItem(RESUME_KEY); leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : () => { forfeit(); toMenu(); }),
     game: session ? pauseInfo(session) : null,
   });
 }
+
+// Leaving the app or the tab pauses: coming back to a live play meant a sack before your thumbs were there (tester, Dec 27).
+document.addEventListener('visibilitychange', () => { if (document.hidden && app === 'game' && session && !session.online && !session.watching && !modalOpen()) pause(); });
 
 /** The stadium video boards: the live score, or a flash after a score or a takeaway. */
 let boardFlash = null;
@@ -1130,7 +1161,7 @@ function controllerSelect() {
     el('div.ts-row.small', {}, el('div.ts-team', {}, el('div.ts-side', { text: 'AWAY' }), el('div.ts-logo', {}, logoCanvas(a.logo, 140)), el('div.ts-card', {}, el('div.ts-name', {}, el('small', { text: a.city.toUpperCase() }), el('b', { text: a.name.toUpperCase() })))),
       el('div.ts-at', { text: '@' }),
       el('div.ts-team', {}, el('div.ts-side', { text: 'HOME' }), el('div.ts-logo', {}, logoCanvas(h.logo, 140)), el('div.ts-card', {}, el('div.ts-name', {}, el('small', { text: h.city.toUpperCase() }), el('b', { text: h.name.toUpperCase() }))))),
-    row, el('div.setup-help', { html: '◀▶ Move your controller &nbsp; <b class="btn A">A</b> Confirm &nbsp; <b class="btn B">B</b> Back' }));
+    row, el('div.setup-help', { html: '◀︎▶︎ Move your controller &nbsp; <b class="btn A">A</b> Confirm &nbsp; <b class="btn B">B</b> Back' }));
   screens.nav.set([row], { onBack: pause });
 }
 
@@ -1293,6 +1324,13 @@ function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
   const p = sim.players[e.player];
+  // Phone defense: the scorebug says when the play was yours (testers: your tackle looked like anyone's).
+  const me = TOUCH && myMan();
+  if (me && me.team !== sim.offIdx) {
+    const did = e.type === 'interception' && e.player === me.id ? 'YOUR INTERCEPTION' : e.type === 'deflection' && e.player === me.id ? 'YOU BROKE IT UP'
+      : e.type === 'tackle' && e.tackler === me.id ? (p?.slot === 'QB' && (p.x - sim.losX) * sim.dir < 0 ? 'YOUR SACK' : 'YOUR TACKLE') : null;
+    if (did) hud.note(did, me.team, 3);
+  }
   if (e.type === 'catch') carrierStat(e);
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
@@ -1546,6 +1584,7 @@ function onSessionEvent(e) {
     if (bl) for (const q of sm.players) if (q !== bl && q.team === bl.team && q.state === 'active' && Math.hypot(q.x - bl.x, q.z - bl.z) < 4) renderer.players.gesture(q.id, 'cheer', sm, 0.4 + (q.id % 4) * 0.1, 1.1);
   }
   else if (e.type === 'gameOver') {
+    firstOver = true;
     if (session?.online && !session.online.watch && !onlineFlow.byLink) recordHeadToHead(session.online.other, session.match.score, session.online.me);
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     finalCut = null;
@@ -1849,12 +1888,20 @@ function defending() {
   return m.engagement?.d === m ? 'rush' : 'hit';
 }
 
+/** The button lights when a tap is worth most: PICK in the last half second of a throw, RUSH just after the blocker gets hands on you. */
+function tapNow(what) {
+  const sim = session?.sim, m = myMan();
+  if (what === 'pick') return sim.ball.T - sim.ball.t <= 0.5 && !sim.ball.pickT?.has(m.id);
+  if (what === 'rush') return m.engagement.t >= 0.2 && m.engagement.t <= 0.7 && m.goRush !== m.engagement;
+  return false;
+}
+
 /** Phone receiver buttons: sim button -> 0..4 from the offense's left, fixed at the snap, so a number is always the same place. */
 let nums = null, numsFor = null;
 function receiverNums() {
   const sim = session?.sim;
   // (the keyboard's number keys use the same numbers)
-  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch) return null;
+  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch || !session.calls(session.offTeam)) return null;
   if (sim.state === 'presnap' || numsFor !== sim) {
     numsFor = sim;
     const order = Object.entries(sim.icons).sort(([, a], [, b]) => (sim.players[a].z - sim.players[b].z) * sim.camDir);
@@ -1902,7 +1949,7 @@ let touchTap = null;
 function prePlay() {
   const s = session, sim = s?.sim;
   if (app !== 'game' || !sim || s.watching || s.coach || s.online?.watch) return [null, false, false];
-  const offense = s.humanSide === 'offense';
+  const offense = s.humanSide === 'offense' && s.calls(s.offTeam); // a career receiver doesn't snap
   const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];
@@ -1956,6 +2003,8 @@ function frameBody(now) {
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending()); // a box to answer: the thumbs' controls get out of its way
+    const def = defending();
+    input.touch.root.classList.toggle('lit', !!def && tapNow(def));
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
@@ -2026,6 +2075,11 @@ function frameBody(now) {
     const two = session.twoPlayer;
     if (f.pressed.Menu || ((two || session.settings.coop) && input2.frame.pressed.Menu)) { pause(); input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
     if (!session.skip && session.moments && session.humanTeams.length === 1 && momentOver(session)) beginSkip('moment');
+    if (first === 'drive' && app === 'game' && session.state === 'playcall') {
+      const m = session.match;
+      if (m.possession === session.humanTeam && m.phase === 'scrimmage') firstHad = true;
+      else if (firstHad && m.phase !== 'try') endFirstDrive();
+    }
     if (session.skip) { runSkip(); acc = 0; input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
     // Automatic replay of a big play once the play-call screen is up.
     if (autoReplayPending && session.state === 'playcall' && session.lastReplay) {
@@ -2078,7 +2132,7 @@ function frameBody(now) {
       // A phone does not choose a kickoff: it just lines one up (the menu is for a late game you're losing, where an onside kick matters).
       const m = session.match, autoKick = TOUCH && !gathering && !opp && m.phase === 'kickoff' && session.needsHumanCall && session.calls(session.offTeam) && !(m.quarter >= 4 && m.score[session.offTeam] < m.score[1 - session.offTeam]);
       if (autoKick) session.humanChoose(getOffPlay('st_kickoff'));
-      if (!gathering && session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : {}); playcall.opp = opp; }
+      if (!gathering && session.needsHumanCall && (!playcall.open || playcall.opp !== opp)) { playcall.show(session, (play) => session.humanChoose(play), opp ? 1 - session.humanTeam : null, opp ? { full: true } : { onSkipDefense: TOUCH && canSkip(session) && m.phase === 'scrimmage' ? () => beginSkip('offense') : null }); playcall.opp = opp; }
       if (playcall.open && !session.needsHumanCall) playcall.hide();
       if (playcall.open) playcall.update(f, dt);
     }

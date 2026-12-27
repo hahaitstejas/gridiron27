@@ -67,7 +67,7 @@ function editor(ctx, spec, index, focus = 0) {
   const option = (name, values, get, set, fmt = (v) => String(v)) => {
     const row = el('div.opt-row');
     const i = Math.max(0, values.indexOf(get()));
-    row.append(el('span.opt-label', { text: name }), el('span.opt-val', { html: `◀ ${fmt(values[i])} ▶` }));
+    row.append(el('span.opt-label', { text: name }), el('span.opt-val', { html: `◀︎ ${fmt(values[i])} ▶︎` }));
     row.spin = (d) => { set(values[(i + d + values.length) % values.length]); redraw(rows.indexOf(row)); };
     row.activate = () => row.spin(1);
     rows.push(row);
@@ -117,7 +117,7 @@ function editor(ctx, spec, index, focus = 0) {
   screens.frame('setup-screen', el('h1', { text: index >= 0 ? 'Edit Play' : 'New Play' }),
     el('div.pb-edit', {}, el('div.pb-art', {}, art, result), el('div.setup-opts.pb-opts', {}, ...rows)),
     el('div.over-buttons', {}, save, test, cancel),
-    el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> cancel' }));
+    el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> cancel' }));
   screens.nav.set([...rows, save, test, cancel], { columns: 1, onBack: () => playbookScreen(ctx), index: Math.min(focus, rows.length + 2) });
 }
 
@@ -146,7 +146,7 @@ function audibleScreen(ctx, side = 'off', fi = 0, focus = 0) {
   const set = (btn, id) => { pk[form] = { ...cur, [btn]: id }; saveAudiblePackages(); };
   const rows = ['A', 'B', 'X', 'Y'].map((btn, i) => {
     const p = inForm.find((x) => x.id === cur[btn]);
-    const r = screens.menuItem(`${btn}  ·  ${p ? p.name : '—'}`, p ? `${p.type || p.coverage || ''}${p.concept ? ' · ' + p.concept : ''} · ◀▶ change` : '◀▶ choose a play', () => {});
+    const r = screens.menuItem(`${btn}  ·  ${p ? p.name : '—'}`, p ? `${p.type || p.coverage || ''}${p.concept ? ' · ' + p.concept : ''} · ◀︎▶︎ change` : '◀︎▶︎ choose a play', () => {});
     r.spin = (d) => {
       const k = inForm.findIndex((x) => x.id === cur[btn]);
       const next = inForm[(k + d + inForm.length) % inForm.length];
@@ -158,7 +158,7 @@ function audibleScreen(ctx, side = 'off', fi = 0, focus = 0) {
   screens.frame('menu-screen', el('div.logo-small', { html: 'AUDIBLES' }),
     el('div.league-status', { text: `${side === 'off' ? 'Offense' : 'Defense'} · ${fname} (${fi + 1}/${forms.length})${pk[form] ? ' · your package' : ' · default picks'}` }),
     el('div.menu-list', {}, rows),
-    el('div.setup-help', { html: '◀▶ change the play &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; <b class="btn X">X</b> offense / defense &nbsp; <b class="btn Y">Y</b> back to the default &nbsp; <b class="btn B">B</b> back' }));
+    el('div.setup-help', { html: '◀︎▶︎ change the play &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> formation &nbsp; <b class="btn X">X</b> offense / defense &nbsp; <b class="btn Y">Y</b> back to the default &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(rows, { index: focus, onBack: () => playbookScreen(ctx), onTab: (d) => audibleScreen(ctx, side, fi + d, focus) });
   screens.extraButtons = (fr) => {
     if (fr.pressed.X) audibleScreen(ctx, side === 'off' ? 'def' : 'off', 0, 0);
@@ -319,7 +319,7 @@ function defEditor(ctx, spec, index, focus = 0) {
   const option = (name, values, get, set, fmt = (v) => String(v)) => {
     const row = el('div.opt-row');
     const i = Math.max(0, values.indexOf(get()));
-    row.append(el('span.opt-label', { text: name }), el('span.opt-val', { html: `◀ ${fmt(values[i])} ▶` }));
+    row.append(el('span.opt-label', { text: name }), el('span.opt-val', { html: `◀︎ ${fmt(values[i])} ▶︎` }));
     row.spin = (d) => { set(values[(i + d + values.length) % values.length]); redraw(rows.indexOf(row)); };
     row.activate = () => row.spin(1);
     rows.push(row);
@@ -346,7 +346,7 @@ function defEditor(ctx, spec, index, focus = 0) {
     el('div.pb-edit', {}, el('div.pb-art', {}, defenseArt(play, 460, 260), el('div.pb-test', { text: `${play.coverage === 'man' ? 'Man' : 'Zone'} coverage · ${rushers} rusher${rushers === 1 ? '' : 's'}` })),
       el('div.setup-opts.pb-opts', {}, ...rows)),
     el('div.over-buttons', {}, save, cancel),
-    el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> cancel' }));
+    el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> cancel' }));
   screens.nav.set([...rows, save, cancel], { columns: 1, onBack: () => defList(ctx), index: Math.min(focus, rows.length + 1) });
 }
 

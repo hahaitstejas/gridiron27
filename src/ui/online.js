@@ -309,7 +309,7 @@ export class OnlineUI {
         el('div.cf-stats', {}, el('span', { html: `<b>${f.downloads}</b> downloads` }), el('span', { html: `<b>${f.likes}</b> ${f.liked ? 'likes · you like it' : 'likes'}` })));
     };
     const items = files.map((f) => {
-      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, TYPE_NAME[f.kind] || 'Roster', f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
+      const it = el(`div.rt-row${f.mine ? '.mine' : ''}`, {}, [f.title, TYPE_NAME[f.kind] || 'Roster', f.username, dateOf(f.created_at), f.downloads, `${f.liked ? '♥︎ ' : ''}${f.likes}`, size(f.size)].map((c, i) => el(`span.rt-c${i === 0 ? '.name' : ''}`, { text: String(c) })));
       it.onfocusitem = () => show(f);
       it.activate = () => this.fileActions(f, files.indexOf(f));
       return it;
@@ -321,7 +321,7 @@ export class OnlineUI {
         el('div.rt-count', { text: `${files.length} file${files.length === 1 ? '' : 's'}` })),
       el('div.rt-table', {}, el('div.rt-row.rt-head', {}, sortHead(COLS, this.colSort, 'span.rt-c').map((h, i) => { if (i === 0) h.classList.add('name'); return h; })),
         el('div.rt-body', {}, items.length ? items : el('div.rt-empty', { text: 'No files.' }))),
-      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> TYPE</span><span>◀▶ <b class="btn X">X</b> SORT</span><span><b class="btn Menu">☰</b> SHARE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
+      el('div.mm2-bar', { html: `<span><b class="btn A">A</b> OPEN</span><span><b class="btn LB">LB</b><b class="btn RB">RB</b> TYPE</span><span>◀︎▶︎ <b class="btn X">X</b> SORT</span><span><b class="btn Menu">☰</b> SHARE</span><span><b class="btn Y">Y</b> SEARCH</span><span><b class="btn B">B</b> BACK</span>` }));
     S.nav.set(items.length ? items : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, items.length - 1)), onBack: () => { S.extraButtons = null; this.hub(0); },
       onTab: (d) => { this.sort = (this.sort + d + SORTS.length) % SORTS.length; this.community(0); } });
     if (!items.length) show(null);

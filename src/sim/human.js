@@ -52,12 +52,13 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     // one, mid-move or on top of the ball. Until you touch the stick he keeps doing his job (sim._auto), so a switch never freezes anyone.
     if (inp.down.AUTO && sim.state === 'live' && sim.lockId < 0) {
       const b = sim.ball, key = b.state === 'held' ? b.carrier : b.state;
-      if (sim._ballKey !== key) {
-        const first = sim._ballKey === undefined, picked = first && p.id !== sim.defaultDefender(); // chosen before the snap: leave it
+      // At the snap you stay the man you were (testers, Dec 27: it jumped to a lineman); he does his job unless you chose him yourself.
+      if (sim._ballKey === undefined) { sim._ballKey = 'snap'; if (p.id === sim.defaultDefender()) sim._auto = p.id; }
+      if (b.state === 'held') sim._had = true; // the snap itself flies loose for a moment before anyone has it
+      if (sim._had && sim.players[key]?.slot !== 'QB' && sim._ballKey !== key) {
         sim._ballKey = key;
-        if (first && !picked) sim._auto = p.id;
         const at = b.state === 'air' && b.target ? b.target : sim.carrier() || b;
-        if (!picked && mag <= 0.2 && !p.move && !(p.chaseT > sim.t) && Math.hypot(at.x - p.x, at.z - p.z) > 3) {
+        if (mag <= 0.2 && !p.move && !(p.chaseT > sim.t) && Math.hypot(at.x - p.x, at.z - p.z) > 3) {
           const best = byBall(sim, p.team)[0]?.q;
           if (best && best !== p) { sim.controlledId = best.id; p = best; sim._auto = p.id; sim.emit('switch', { player: p.id }); }
         }
@@ -449,12 +450,13 @@ function handleDefense(sim, p, inp) {
     // The press commits him: Y goes to where the ball comes down, X / A to the man it is thrown to, from up to 4 yd away.
     const pick = b.pickT?.get(p.id) !== undefined, rec = sim.players[b.intended], at = pick ? b.target : rec;
     if (at && !p.move && (pick || b.swatT?.get(p.id) !== undefined) && Math.hypot(at.x - p.x, at.z - p.z) < 4) seek(p, at.x, at.z, 1, 0.05);
-    // PICK: one jump a throw. Pressed as the ball arrives it goes for the interception; pressed early it is wasted (he still runs there).
+    // PICK: one try a throw. Tapped as the ball arrives it goes for the interception; tapped early he knocks it down when it gets there.
     if (inp.pressed.GO) {
       if (b.pickT && !b.pickT.has(p.id)) {
         const good = b.T - b.t <= PICK_WINDOW;
         b.pickT.set(p.id, good ? sim.t : -9);
         if (good) { p.anim = 'swat'; p.animT = 0; }
+        else b.swatT?.set(p.id, sim.t + Math.max(0, b.T - b.t - 0.25)); // timed for him
       }
     }
     else if (inp.pressed.X || inp.pressed.A) { b.swatT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }

@@ -231,7 +231,7 @@ export class PlayCallScreen {
 
     this.root.classList.toggle('pc-easy', !!this.tab.plain);
     const tabs = (this.tab.plain ? this.tabs.slice(0, 2) : this.tabs).map((t, i) => el(`div.pc2-tab${i === this.t ? '.on' : ''}`, { text: this.tab.plain && i ? 'All plays' : t.name, onclick: () => this.goTab(i) }));
-    const pager = el('div.pc2-pager', {}, pages > 1 ? [el('i', { text: '◀', onclick: () => this.goPage(-1) }), `${this.page + 1} / ${pages}`, el('i', { text: '▶', onclick: () => this.goPage(1) })] : '');
+    const pager = el('div.pc2-pager', {}, pages > 1 ? [el('i', { text: '◀︎', onclick: () => this.goPage(-1) }), `${this.page + 1} / ${pages}`, el('i', { text: '▶︎', onclick: () => this.goPage(1) })] : '');
     this.headEl = split ? null : this.header();
     const main = el('div.pc2-main', { style: { minHeight: `${ch + (split ? 52 : 126)}px` } }, this.headEl,
       this.cards.length ? el('div.pc2-cards', {}, this.cards) : el('div.pc2-empty', { html: this.tab.empty || '' }));
@@ -284,7 +284,7 @@ export class PlayCallScreen {
     return el('div.pc2-head', {},
       el('div.pc2-title', {}, el('b', { text: title }), el('span', { text: (this.session.scenario && `Goal: ${scenarioById(this.session.scenario.id).desc}`) || row.note || `${n} ${n === 1 ? 'PLAY' : 'PLAYS'}${this.fourthOdds()}` })),
       row.note ? null : f ? el('div.pc2-form', {}, el('span', { html: formationDots(f, at, keyPlayers(side, [p], (id) => this.lineupOf(id)), !off) }), form === title ? null : el('small', { text: form })) : el('i'),
-      men.length && !row.note ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
+      this.opts.onSkipDefense && !off ? el('button.pc2-skip', { onclick: () => this.opts.onSkipDefense() }, el('b', { text: 'SKIP TO MY OFFENSE' }), el('small', { text: 'Defense is still being worked on' })) : men.length && !row.note ? el('div.pc2-men', {}, el('small', { text: 'KEY PLAYERS' }), el('div', {}, men.map((x, i) => el('span.pc2-man', {}, i ? null : el('i', { text: '★' }), el('b', { text: `#${x.number}` }), `${x.first[0]}. ${x.last}`, el('em', { text: x.ovr }))))) : null);
   }
 
   hints() {
@@ -292,13 +292,13 @@ export class PlayCallScreen {
     const b = (...k) => k.map((x) => `<b class="btn ${x}">${x}</b>`).join('');
     const plays = this.shown.some((p) => !special(p)); // kicks can't be starred or flipped
     const parts = [this.tabs.length > 1 && `${b('LB')}/${b('RB')} tab`, this.rows.length > 1 && '▲▼ list',
-      this.rows.some((r) => r.head) && `${b('LT')}+▲▼ next group`, this.row.plays.length > 3 && '◀▶ more plays', `${b(...PICK)} call play`,
+      this.rows.some((r) => r.head) && `${b('LT')}+▲▼ next group`, this.row.plays.length > 3 && '◀︎▶︎ more plays', `${b(...PICK)} call play`,
       plays && `${b('LT')}+${b('A')} star`, plays && (off ? `${b('RT')} flip${this.flipped ? ' (on)' : ''}` : `hold ${b('RT')} pressure`)].filter(Boolean);
     if (off && s.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned) {
       parts.push('<b class="btn L3 LS">LS</b> no huddle');
       if (TOUCH && !s.practice && !s.online) parts.push('<b class="btn RS">RS</b> spike'); // a phone has no B to hit in the second before this screen
     }
-    parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
+    if (m.timeouts[this.team] > 0) parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
     return el('div.pc2-help', { html: parts.map((t) => `<span>${t}</span>`).join('') });
   }
 

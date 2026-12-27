@@ -107,14 +107,14 @@ function primeBug(lay, pk, { m, recs, flag, stat, note, blink, hasBall, logo, st
     const side = (i, right) => `<div class="bx-team${right ? ' right' : ''}" style="${tc(i)}"><div class="bx-logo">${img(i)}</div>
       ${tos(i, 'bx-to')}<b class="bx-ab">${T[i].abbr}</b><div class="bx-sc">${m.score[i]}</div></div>`;
     return `<div class="pk pk-box" style="--pk:${pk.color}">${strips.L}${side(1, false)}
-      <div class="bx-mid"><div class="bx-dd">${ball >= 0 ? `<span class="bx-arrow">${ball === 1 ? '◀' : '▶'}</span>` : ''}<span>${dd}</span></div>
+      <div class="bx-mid"><div class="bx-dd">${ball >= 0 ? `<span class="bx-arrow">${ball === 1 ? '◀︎' : '▶︎'}</span>` : ''}<span>${dd}</span></div>
       <div class="bx-row"><span class="bx-q">${q}</span><b>${clk}</b><span class="bx-pc${low}">${pc}</span><span>${spot}</span></div></div>${side(0, true)}${strips.R}</div>`;
   }
   if (lay === 'slim') {
     const band = (i, right) => `<div class="sl-band${right ? ' right' : ''}" style="${tc(i)}"><div class="sl-logo">${img(i)}</div>
       <span class="sl-rec"><small>${rec(i)}</small>${tos(i, 'sl-to')}</span><b class="sl-ab">${T[i].abbr}</b></div>`;
     return `<div class="pk pk-slim" style="--pk:${pk.color}"><div class="sl-mark">${mark}</div>${strips.L}${band(1, false)}
-      <div class="sl-sc"><b>${m.score[1]}</b></div><div class="sl-pos"${ball >= 0 ? ` style="${tc(ball)}"` : ''}>${ball === 1 ? '◀' : ball === 0 ? '▶' : ''}</div><div class="sl-sc right"><b>${m.score[0]}</b></div>
+      <div class="sl-sc"><b>${m.score[1]}</b></div><div class="sl-pos"${ball >= 0 ? ` style="${tc(ball)}"` : ''}>${ball === 1 ? '◀︎' : ball === 0 ? '▶︎' : ''}</div><div class="sl-sc right"><b>${m.score[0]}</b></div>
       ${band(0, true)}${strips.R}<div class="sl-clock"><span class="sl-q">${q}</span><b>${clk}</b>${pc ? `<span class="sl-pc${low}">${pc}</span>` : ''}</div>
       <div class="sl-cut"></div><div class="sl-dd">${dd}</div><div class="sl-cut"></div><div class="sl-spot">${spot}</div></div>`;
   }
@@ -234,14 +234,14 @@ export class Hud {
   /** The help panel for the controls in use (main.js calls it again when they change). */
   buildHelp() {
     const pad = [
-      ['Preplay offense', 'A snap · B switch player · X audible · Y hot route · RB fake snap · LB custom adjustments · LT pass protection · RT play art · hold LS motion · LS twice player lock · RS click pre-play menu (spike) · D-pad ▲▼ zoom, ◀ coach vision, ▶ subs · View timeout'],
+      ['Preplay offense', 'A snap · B switch player · X audible · Y hot route · RB fake snap · LB custom adjustments · LT pass protection · RT play art · hold LS motion · LS twice player lock · RS click pre-play menu (spike) · D-pad ▲▼ zoom, ◀︎ coach vision, ▶︎ subs · View timeout'],
       ['Play call', 'LB/RB tabs · A select · B back · X flip play · View timeout'],
       ['Passing', 'Receivers A B X Y RB · tap = lob, hold = bullet · double tap = pump fake · LB high · LT + LS free form · LS + RT scramble · LT + RS playmaker · RT + RS QB moves · RS click throw away'],
       ['Ball in air', 'A possession / play receiver · X RAC / swat · Y aggressive / ball hawk · LB spectacular / defensive assist · B switch · LT strafe · RT sprint'],
       ['Running', 'RT sprint · A stiff arm · B spin · X slide / give up (tap), dive (hold; inside the 4 any X dives) · Y hurdle · LB pitch · RB protect · RS ↑ truck · RS ↓ dead leg · RS ←→ juke · rotate RS spin · LT + RS ↑ effort reach · LT + RT + A celebrate'],
       ['Blocking', 'LS move / block on collision · B switch · RT effort · RS ↑ impact block · RS ↓ cut block'],
-      ['Preplay defense', 'A hot route · B switch · X audible · Y coverage audibles · RB defensive keys · LB custom adjustments · LT global coverage · RT play art · RS ←→ DL / LB shift · RS click pre-play menu · D-pad ▲▼ zoom, ◀ coach vision, ▶ subs'],
-      ['Defense engaged', 'A disengage · Y swat · RS ↑ bull rush · RS ↑◀▶ club · RS ←→ rip · rotate RS spin · RS ↓◀▶ swim · RS ↓ long arm'],
+      ['Preplay defense', 'A hot route · B switch · X audible · Y coverage audibles · RB defensive keys · LB custom adjustments · LT global coverage · RT play art · RS ←→ DL / LB shift · RS click pre-play menu · D-pad ▲▼ zoom, ◀︎ coach vision, ▶︎ subs'],
+      ['Defense engaged', 'A disengage · Y swat · RS ↑ bull rush · RS ↑◀︎▶︎ club · RS ←→ rip · rotate RS spin · RS ↓◀︎▶︎ swim · RS ↓ long arm'],
       ['Defense pursuit', 'RT sprint · LT strafe · LB assist · RB strip · X dive tackle · A breakdown tackle · RS ↑ hit stick · RS ↓ cut stick · RS flick blow up blocker · coverage: Y swat / pick, A + LS chuck'],
       ['Kicking', 'A start meter · A set power · A set accuracy (near the line) · left stick aims'],
       ['Kick block', 'Beat the protection to a spot just in front of the holder (punter), then A jump / X lay out as the ball comes off the foot'],
@@ -400,7 +400,7 @@ export class Hud {
     el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
   }
 
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'moveprompt', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); this.zoneLabels(null); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'moveprompt', 'celwheel', 'kickchip', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); this.zoneLabels(null); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -556,7 +556,7 @@ export class Hud {
     if (A.dd._h !== html) { A.dd._h = html; A.dd.innerHTML = html; }
     A.dd.classList.toggle('ad-red', m.yardLine >= 80); // BF2: red-zone tint
     A.dd.classList.toggle('ad-late', m.playClock <= 5); // BF8: the play clock goes red under 5
-    const s = renderer.project(sim.losX - sim.dir * 4.5, 0, sim.ballZ - 6);
+    const s = renderer.project(sim.losX - sim.dir * 4.5, 0, sim.ballZ - sim.dir * 6);
     A.dd.style.display = s.visible ? 'block' : 'none';
     A.dd.style.transform = `translate(${Math.round(Math.max(s.x, 92))}px, ${Math.round(Math.min(s.y, bugTop - 90))}px) translate(-100%, -50%) skewX(-12deg)`;
     this.abilityPanel(names ? sim : null, session);
@@ -789,7 +789,7 @@ export class Hud {
     if (this.tdUp && !(this._tgPlace > performance.now())) { this._tgPlace = performance.now() + 250; this.placeTd(); }
     // Catch-type / go-for-the-pick confirmation pill (top right).
     const bl = session.sim?.ball;
-    const ct = bl && bl.state === 'air' ? (bl.catchType || (bl.pickT?.size ? 'pick' : null)) : null;
+    const ct = bl && bl.state === 'air' ? (bl.catchType || ([...(bl.pickT?.values() || [])].some((t) => t > 0) ? 'pick' : null)) : null;
     if (ct && ct !== this._ct) {
       const P = { aggressive: ['AGGRESSIVE CATCH!', 'Y', '#e0a01a'], rac: ['RUN AFTER CATCH!', 'X', '#2a7bff'], possession: ['POSSESSION CATCH!', 'A', '#2fbf5a'], spectacular: ['SPECTACULAR CATCH!', 'LB', '#c050e0'], pick: ['GOING FOR THE PICK!', 'Y', '#e04a3a'] }[ct];
       if (P) this.pill(P[0], P[1], P[2]);
@@ -882,14 +882,14 @@ export class Hud {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
       if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : `<b class="btn A">A</b> Set accuracy at the mark${sim.offPlay.type === 'kickoff' ? '' : ' &nbsp; (the snap follows)'}`;
-      else h = kickLook ? `${fgTag(session, sim)}${TOUCH ? '' : '<b class="btn A">A</b> Start kick meter'} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀▶' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
+      else h = kickLook ? `${fgTag(session, sim)}${TOUCH ? '' : '<b class="btn A">A</b> Start kick meter'} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀︎▶︎' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : ''; // no button row at the line (the owner): H and Settings show the controls
       if (!h && session.scenario) h = `Goal: ${scenarioById(session.scenario.id).desc}`;
     } else if (pre && session.humanSide === 'defense' && !sim.kickLook && this.prefs?.simplePlays && session.plays < 20 && sim.players[sim.controlledId]) {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring. Tackle whoever gets the ball.`;
     } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
-    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗ Club &nbsp; RS ↘ Swim &nbsp; Rotate RS Spin';
+    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗︎ Club &nbsp; RS ↘︎ Swim &nbsp; Rotate RS Spin';
     else if (!TOUCH && sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
       const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;
@@ -935,12 +935,12 @@ export class Hud {
         } else if (a.mode === 'motion' && !a.slot) {
           au.innerHTML = `<div class="au-title">Motion</div><div class="au-row"><span>${TOUCH ? "Tap a receiver's number" : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'motion') {
-          au.innerHTML = `<div class="au-title">Motion: ${a.slot}</div><div class="au-row"><b class="key">◀▶</b><span>Toward the ball: across · away: wider</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+          au.innerHTML = `<div class="au-title">Motion: ${a.slot}</div><div class="au-row"><b class="key">◀︎▶︎</b><span>Toward the ball: across · away: wider</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (!a.slot) {
           au.innerHTML = `<div class="au-title">Hot route</div><div class="au-row"><span>${TOUCH ? "Tap a receiver's number" : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else {
           au.innerHTML = `<div class="au-title">Hot route: ${a.slot}</div>` +
-            [['▲', 'Go'], ['▼', 'Hitch'], ['◀▶ in', 'Slant'], ['◀▶ out', 'Quick out']].map(([k, v]) => `<div class="au-row"><b class="key">${k}</b><span>${v}</span></div>`).join('') +
+            [['▲', 'Go'], ['▼', 'Hitch'], ['◀︎▶︎ in', 'Slant'], ['◀︎▶︎ out', 'Quick out']].map(([k, v]) => `<div class="au-row"><b class="key">${k}</b><span>${v}</span></div>`).join('') +
             `<div class="au-row"><b class="btn A">A</b><span>Block</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         }
       }
@@ -1039,7 +1039,7 @@ export class Hud {
           const tips = (TOUCH ? D.touchTips.slice(-1) : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
           db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
-            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
+            (TOUCH || this.firstRun ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
           db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');
@@ -1085,7 +1085,7 @@ export class Hud {
     // look like passes); the buttons are the same ones a pass play gives (sim.computeIcons, 2P).
     const qbHas = sim && sim.ball.carrier >= 0 && sim.players[sim.ball.carrier]?.slot === 'QB' && sim.ball.state === 'held';
     const two = session.twoPlayer && sim && !sim.isKick && !sim.offPlay.fake && (sim.state === 'presnap' || (sim.offPlay.type !== 'pass' && qbHas && sim.t < 2.5));
-    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && (sim.offPlay.type === 'pass' || (sim.offPlay.rpo && !sim.handedOff)) && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
+    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && session.calls(session.offTeam) && (sim.offPlay.type === 'pass' || (sim.offPlay.rpo && !sim.handedOff)) && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
     if (two && (!sim._allIcons || sim._allIconsKey !== sim.offPlay)) { sim._allIcons = sim.iconMap(true); sim._allIconsKey = sim.offPlay; }
     const iconSet = two ? sim._allIcons : sim?.icons;
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).
@@ -1196,8 +1196,8 @@ export class Hud {
     const key = String(picked);
     if (el.dataset.key !== key) {
       el.dataset.key = key;
-      const rows = [['dance', '▲', 'Dance'], ['flex', '◀', 'Flex'], ['spike', '▶', 'Spike'], ['team', '▼', 'Team celebration']];
-      const keys = mouseMode() ? { '▲': 'R', '◀': 'Q', '▶': 'E', '▼': 'F' } : null; // the right stick's keys (padText)
+      const rows = [['dance', '▲', 'Dance'], ['flex', '◀︎', 'Flex'], ['spike', '▶︎', 'Spike'], ['team', '▼', 'Team celebration']];
+      const keys = mouseMode() ? { '▲': 'R', '◀︎': 'Q', '▶︎': 'E', '▼': 'F' } : null; // the right stick's keys (padText)
       el.innerHTML = `<div class="cl-head"><span>CELEBRATE</span>${keys ? '' : '<b class="btn RS">RS</b>'}</div>
         ${rows.map(([k, a, n]) => `<div class="cl-row${picked === k ? ' on' : picked ? ' off' : ''}"><i>${keys?.[a] || a}</i><span>${n}</span></div>`).join('')}
         <div class="cl-time"><i></i></div>`;
@@ -1356,7 +1356,7 @@ function windTag(sim) {
   const mph = Math.round(Math.hypot(w.x, w.z) * 2.045);
   if (mph < 3) return '';
   const right = w.z * sim.camDir, up = w.x * sim.camDir;
-  const arrows = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
+  const arrows = ['→', '↗︎', '↑', '↖︎', '←', '↙︎', '↓', '↘︎'];
   const a = arrows[(Math.round(Math.atan2(up, right) / (Math.PI / 4)) + 8) % 8];
   return ` &nbsp; <b class="key" style="font-size:${(0.9 + Math.min(1, mph / 25) * 0.7).toFixed(2)}em">${a}</b> Wind ${mph} mph`; // II8: a stronger wind draws a bigger arrow
 }

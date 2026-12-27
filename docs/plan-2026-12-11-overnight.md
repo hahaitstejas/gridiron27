@@ -577,3 +577,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~7:50 AM: phone: lesson card steps aside during the play, the throw hint sits above the number buttons, more room for the defense cards' words.
 - Dec 27, ~8:12 AM: phone team select: the side menu stops above the bottom bar, Star Players closes on a second tap.
 - Dec 27: overtime now ends when the second team's try leaves the score uneven (checkOT ran while the try was still pending).
+- Dec 27: overtime: a leading touchdown ends it with no try; a playoff first drive that eats the period carries on.

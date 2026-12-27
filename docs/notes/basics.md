@@ -219,6 +219,6 @@ The page is one screen, picked piece by piece by the owner: a night shot of our 
 Play button, small text in Zilla Slab, white and black only, no feature list, no video, no player (he finds the models not good enough up close). `site/hero.webp` is for wide
 screens, `site/hero-phone.webp` for tall ones. Everything is placed in `--u` (1% of the picture's shown width), so the name stays clear of
 the floodlights on any screen: a new picture needs the same light positions or new numbers.
-Visits are counted by Cloudflare Web Analytics (no cookies; tools/site.mjs adds the snippet): `/tt`, `/ig`, `/yt` are the bio
+Visits are counted by Cloudflare Web Analytics (no cookies; site/visits.js, added by tools/site.mjs; `?me=1` once stops a browser counting, `?me=0` undoes it, automated browsers never count): `/tt`, `/ig`, `/yt` are the bio
 links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
 script or server must be listed there. Text from other players goes through `online/clean.js`.

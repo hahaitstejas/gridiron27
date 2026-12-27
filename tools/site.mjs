@@ -13,6 +13,6 @@ for (const [from, to] of [['graduate/files/graduate-latin-400', 'graduate'], ['z
 // Add to Home Screen from the game's own page too: the icon, and full screen. Only the website: not itch, not a local copy.
 const home = `<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="manifest" href="/manifest.webmanifest">\n<meta name="apple-mobile-web-app-capable" content="yes">`;
 writeFileSync('dist-site/play/index.html', readFileSync('dist-site/play/index.html', 'utf8').replace('</head>', `${home}\n</head>`));
-// Cloudflare Web Analytics, no cookies (the token is public). Only the website counts visits: not itch, not a local copy.
-const beacon = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "eda00b4d160942df91f29cabfe13ad58"}'></script>`;
+// The visit counter (site/visits.js). Only the website counts visits: not itch, not a local copy.
+const beacon = '<script src="/visits.js"></script>';
 for (const f of ['index.html', 'tt.html', 'ig.html', 'yt.html', 'play/index.html']) writeFileSync(`dist-site/${f}`, readFileSync(`dist-site/${f}`, 'utf8').replace('</body>', `${beacon}\n</body>`));

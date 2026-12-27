@@ -539,3 +539,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Dec 27: phone Quick Play tab opened Online (the remembered row was read on the first tab); fixed. `tools/menuwalk.mjs` taps every menu in Chromium and WebKit; run it before pushing phone screens.
 - 2026-12-27: a held runner drags his tackler longer before going down.
+- 2026-12-27: blocked 87 more real first+last pairs from generated rosters (tester found real names in the default league).

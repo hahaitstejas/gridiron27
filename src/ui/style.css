@@ -2853,7 +2853,7 @@ body.touch .screen.career-new { align-items: center; }
 body.touch .screen.career-new .setup-opts { width: min(900px, 90vw); }
 body.touch .screen.career-new > .league-status { width: min(900px, 90vw); padding: 0; }
 body.touch .screen.career-screen .start-btn { display: none; } /* BACK does it */
-/* A phone page never pans, bounces or zooms: only the lists inside it scroll (input/touch.js stops the rest). */
+/* A phone page never pans, bounces or zooms: only the lists inside it scroll. CSS only: cancelling touches in script lost taps on iPhone. */
 body.touch .screen { overflow-x: hidden; }
 body.touch { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
 body.touch * { overscroll-behavior: contain; touch-action: pan-x pan-y; }

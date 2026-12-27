@@ -21,10 +21,6 @@ const AIM_MS = 200; // a touch shorter than this that didn't move throws nothing
 
 export class TouchPad {
   constructor() {
-    // A drag that isn't on a list that scrolls moves nothing: iOS otherwise slides the whole page about.
-    const scrolls = (n) => { for (; n && n !== document.body; n = n.parentElement) { if (/auto|scroll/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight + 1) return true; if (/auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth + 1) return true; } return false; };
-    addEventListener('touchmove', (e) => { if (e.cancelable && !scrolls(e.target.nodeType === 1 ? e.target : e.target.parentElement)) e.preventDefault(); }, { passive: false });
-    addEventListener('gesturestart', (e) => e.preventDefault()); // Safari's pinch
     this.held = new Map(); // pointerId -> { kind: 'btn' | 'stick' | 'swipe' | 'aim', ... }
     this.tapped = new Set(); // as in keyboard.js: a tap shorter than a frame still counts
     this.passing = false; // main.js: the human QB can throw right now

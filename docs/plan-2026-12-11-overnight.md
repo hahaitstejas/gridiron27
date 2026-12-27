@@ -580,3 +580,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~8:30 AM (work branch only, not live): phone franchise: Play Game asks to resume a half played game, game preview before week 1 says there is nothing to scout, sign to the 53 says why it cannot.
 - Dec 27, ~8:55 AM (work branch only, not live): phone contract talks scroll so INTEREST shows, spending a skill point asks first, simming a half played franchise game asks first.
 - Dec 27, ~9:35 AM (work branch): phone: franchise content starts under BACK; a career receiver gets the camera behind him before the snap, clear of the stick.
+- Dec 27, ~9:45 AM (work branch): phone: bigger words on franchise and career screens.

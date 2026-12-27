@@ -260,8 +260,14 @@ const tournamentUI = new TournamentUI({
 const franchiseUI = new FranchiseUI({
   teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(),
   onExit: () => toMenu(),
-  playGame: (g, { moments = false, ...extra } = {}) => {
-    const f = league.franchise;
+  playGame: async (g, { moments = false, ...extra } = {}) => {
+    const f = league.franchise, k = keptGame(), kf = k?.franchise;
+    // A phone reloads tabs on its own: this same game may be sitting half played, and a fresh kickoff would write over it.
+    if (!extra.resume && kf && kf.slot === league.slot && kf.home === g.home && kf.away === g.away) {
+      const pick = await choose(`You have this game in progress (${k.label}).`, [['Resume', 'go'], ['Start over', 'new'], ['Not now', null]]);
+      if (pick === 'go') resumeGame();
+      if (pick !== 'new') return;
+    }
     // The rest of the week is decided now (quick sims); the ticker reveals those scores quarter by quarter.
     simOthers(f, teams);
     const others = currentGames(f).filter((x) => x !== g && x.score);

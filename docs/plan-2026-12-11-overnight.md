@@ -577,3 +577,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~7:50 AM: phone: lesson card steps aside during the play, the throw hint sits above the number buttons, more room for the defense cards' words.
 - Dec 27, ~8:12 AM: phone team select: the side menu stops above the bottom bar, Star Players closes on a second tap.
 - Dec 27, ~8:20 AM (work branch only, not live): phone career: final screen shows the skill points line, New Career says how it works, the job line no longer stays on the main menu.
+- Dec 27, ~8:30 AM (work branch only, not live): phone franchise: Play Game asks to resume a half played game, game preview before week 1 says there is nothing to scout, sign to the 53 says why it cannot.

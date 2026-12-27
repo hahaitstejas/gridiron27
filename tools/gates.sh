@@ -1,5 +1,5 @@
 #!/bin/bash
-# Every check before a push, in 10-15 minutes (4 cores; run it in the background): vitest (3 parts), random-input games, the human bots, the browser smoke test.
+# Every check before a push, in 10-15 minutes (4 cores; run it in the background): vitest (3 parts), random-input games, the human bots, the browser smoke test, the phone menu walk.
 # bash tools/gates.sh [folder for the logs]   exit 0 = all passed. Don't edit files in this checkout while it runs (use a second git worktree).
 cd "$(dirname "$0")/.." || exit 1
 O=${1:-/tmp/g27-gates}; mkdir -p "$O"; bad=0
@@ -10,6 +10,7 @@ npm run -s bot >"$O/bot" 2>&1 & B=$!
 npx vite --port 5175 --strictPort --host 127.0.0.1 >/dev/null 2>&1 & V=$!
 sleep 4
 timeout 900 node tools/smoke.mjs http://127.0.0.1:5175/ "$O/smoke-shots" >"$O/smoke" 2>&1 || { bad=1; echo "FAILED: smoke"; }
+timeout 900 node tools/menuwalk.mjs http://127.0.0.1:5175/ >"$O/menus" 2>&1 || { bad=1; echo "FAILED: phone menu walk"; }
 kill $V; wait $B || { bad=1; echo "FAILED: bot"; }
 grep -h "Tests \|FAIL\|AssertionError" "$O"/v?; tail -28 "$O/bot" | cut -c1-140
 [ $bad = 0 ] && echo "ALL PASSED"

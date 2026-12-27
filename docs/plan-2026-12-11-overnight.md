@@ -531,3 +531,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: Career is labelled early testing (New Career tile and screen, README).
 
 - Dec 27: phone is said to be in very early testing on the website and the title screen.
+
+- Dec 27: phone Quick Play tab opened Online (the remembered row was read on the first tab); fixed. `tools/menuwalk.mjs` taps every menu in Chromium and WebKit; run it before pushing phone screens.

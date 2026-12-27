@@ -553,3 +553,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone final score is score, four stats, Play Again / Home / Stats (full screen behind Stats); home has a big Play Now; game settings show three rows and More; quarters default to 2 min on phones unless he picked one.
 
 - Dec 27: tester round on phone menus: help panel hidden (it ate taps), BACK above message boxes, phone keyboard for typing, full width Settings, Stats from the final screen has BACK, Star Players shows.
+- Dec 27, ~2 AM: New Career on a phone is two across with the long explanation hidden; skill-points Continue is wider. Menu walk green (Chromium, WebKit).

@@ -246,7 +246,7 @@ export class Hud {
       ['Kicking', 'A start meter · A set power · A set accuracy (near the line) · left stick aims'],
       ['Kick block', 'Beat the protection to a spot just in front of the holder (punter), then A jump / X lay out as the ball comes off the foot'],
       ['Returns', 'Y fair catch (punts) · X kneel in the end zone'],
-      ['Instant replay', 'RS click between plays (or pause menu) · A play/pause · X slow-mo · left stick scrub · right stick camera · LT/RT zoom · B exit'],
+      ['Instant replay', 'RS click between plays (or pause menu) · LT rewind · A play/pause · RT forward · left stick move · right stick rotate · X / Y zoom · D-pad camera · LB / RB depth of field · RS click hide the bar · B exit'],
     ];
     this.$('help').innerHTML = `<h2>Controls</h2>
       ${mouseMode() ? '' : `<table>${pad.map(([a, b]) => `<tr><th>${a}</th><td>${padText(b.replace('A B X Y RB', 'A / B / X / Y / RB'))}</td></tr>`).join('')}</table>`}
@@ -620,8 +620,21 @@ export class Hud {
     clip.classList.toggle('hidden', !r.canClip);
     clip.textContent = r.clipping ? 'Recording…' : 'Make Clip';
     el.querySelector('.rp-fill').style.width = `${(100 * r.t) / Math.max(0.01, r.duration)}%`;
-    let help = r.auto ? `<b class="btn A">A</b> / <b class="btn B">B</b> Skip replay` : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} &nbsp; <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} &nbsp; <b class="btn Y">Y</b> Restart &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} &nbsp; ${padText('Left stick ◀▶ scrub &nbsp; Right stick camera &nbsp; LT/RT zoom')} &nbsp; <b class="btn B">B</b> Exit ${r.canClip ? padText('&nbsp; <b class="btn View">View</b> Make clip') : ''}`;
-    if (TOUCH) help = chips(r.auto ? '<b class="btn A">A</b> Skip replay' : `<b class="btn A">A</b> ${r.playing ? 'Pause' : 'Play'} <b class="btn X">X</b> ${r.speed < 1 ? 'Normal speed' : 'Slow-mo'} <b class="btn Y">Y</b> Restart <b class="btn RB">RB</b> Angle: ${r.angle || 'Broadcast'} <b class="btn B">B</b> Exit${r.canClip ? ' <b class="btn View">View</b> Make clip' : ''}`);
+    // One slim bar, two rows: what it does over its button (the owner's picture, Dec 27).
+    const icon = (d) => `<svg viewBox="0 0 30 16" aria-hidden="true"><path d="${d}"/></svg>`;
+    const cell = (what, ...keys) => `<span class="rp-cell"><em>${what}</em><i>${keys.map(([cls, text = cls]) => `<b class="btn ${cls}" data-b="${cls === 'R3' ? 'RS' : cls === 'dpad' ? 'Right' : cls}">${text}</b>`).join('')}</i></span>`;
+    let cells;
+    if (r.reel) cells = [cell('Next', ['A']), cell('Exit', ['B'])];
+    else if (r.auto) cells = [cell('Skip replay', ['B'])];
+    else {
+      const rew = icon('M14 1 1 8l13 7zM29 1 16 8l13 7z'), ffw = icon('M1 1l13 7-13 7zM16 1l13 7-13 7z'), play = icon('M3 1l13 7-13 7zM19 1h3v14h-3zM25 1h3v14h-3z');
+      cells = [cell(rew, ['LT']), cell(play, ['A']), cell(ffw, ['RT']),
+        ...(TOUCH ? [cell('Camera', ['dpad', '✛'])] : [cell('Move', ['LS']), cell('Rotate', ['RS']), cell('+', ['X']), cell('−', ['Y']), cell('Camera', ['dpad', '✛']),
+          ...(r.dof ? [cell('DOF +', ['LB']), cell('DOF −', ['RB'])] : []), cell('Hide', ['R3'])]),
+        cell('Exit', ['B'])];
+    }
+    el.classList.toggle('bare', !!r.hide);
+    const help = cells.join('');
     const h = el.querySelector('.rp-help');
     if (h.dataset.v !== help) { h.dataset.v = help; h.innerHTML = help; }
   }

@@ -148,7 +148,7 @@ export class TouchPad {
     if (e.pointerType !== 'touch') return;
     const t = e.target;
     // A letter in a hint or over a receiver's head, or a row of a panel with one letter, presses that button.
-    let hint = t.closest?.('b.btn, #icons .icon, .tap-opt, .au-row, .au-foot, .pb-opt, .ib-opt');
+    let hint = t.closest?.('b.btn, #icons .icon, .tap-opt, .au-row, .au-foot, .pb-opt, .ib-opt, .rp-cell');
     // A receiver's number is a button only while you can throw (or set a hot route): before the snap it must not call anything.
     if (hint?.matches('.icon.num') && !this.passing && !document.querySelector('#audible:not(.hidden)')) hint = null;
     if (hint && !hint.closest('.nav-item, .pc2-row, .pc2-card')) {

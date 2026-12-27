@@ -717,26 +717,30 @@ function updateReplay(f, dt) {
   if (r.reel && (f.pressed.B || f.pressed.Menu)) { endReplay(true); return; } // leave the highlight reel
   if (r.reel && f.pressed.A) { endReplay(); return; } // next highlight
   if (f.pressed.B || f.pressed.Menu || (r.auto && (f.pressed.A || f.pressed.X || f.pressed.Y))) { endReplay(); return; }
+  // The bar (the owner's picture, Dec 27): LT rewind, A play / pause, RT forward, left stick move, right stick rotate, X / Y zoom
+  // in / out, d-pad camera, LB / RB depth of field, right stick click hides the bar, B exit.
   if (f.pressed.View) makeClip();
   if (r.clip && r.player.t >= r.player.duration && (r.endT += dt) > 1) {
     const { clip } = r; r.clip = null; r.endT = 0;
     clip.finish().then(offerClip);
   }
-  if (f.pressed.A) r.playing = !r.playing;
-  if (f.pressed.X) r.speed = r.speed < 1 ? 1 : 0.25;
-  if (f.pressed.Y) { r.player.seek(0); r.playing = true; }
-  // LB / RB: preset camera angles (the right stick still orbits from there).
-  if (f.pressed.LB || f.pressed.RB) {
-    r.angle = (r.angle + (f.pressed.RB ? 1 : -1) + REPLAY_ANGLES.length) % REPLAY_ANGLES.length;
+  if (f.pressed.A) { r.playing = !r.playing; if (r.playing && r.player.t >= r.player.duration) r.player.seek(0); }
+  if (f.pressed.RS) r.hide = !r.hide;
+  r.dof = Math.min(1, Math.max(0, (r.dof || 0) + (f.pressed.LB ? 0.25 : 0) - (f.pressed.RB ? 0.25 : 0)));
+  const turn = (f.pressed.Right || f.pressed.Up ? 1 : 0) - (f.pressed.Left || f.pressed.Down ? 1 : 0);
+  if (turn) {
+    r.angle = (r.angle + turn + REPLAY_ANGLES.length) % REPLAY_ANGLES.length;
     const a = REPLAY_ANGLES[r.angle], behind = r.dir > 0 ? Math.PI : 0;
     if (!a.pylon) { r.yaw = behind + a.yaw * (r.dir > 0 ? 1 : -1); r.pitch = a.pitch; r.dist = a.dist; }
-    r.fresh = true;
+    r.fresh = true; r.pan = null;
   }
   let t = r.player.t;
   // N1: the last second or so (the catch / tackle) slows down and the camera pushes in.
   const left = r.player.duration - t;
   r.push = r.playing ? Math.max(0, Math.min(1, (1.4 - left) / 1.4)) : r.push || 0;
-  if (Math.abs(f.lx) > 0.2) { t += f.lx * dt * 3; r.playing = false; }
+  // LT / RT: a tap steps half a second, holding it runs.
+  const scrub = (f.rt || 0) - (f.lt || 0) || (f.pressed.RT ? 10 : 0) - (f.pressed.LT ? 10 : 0);
+  if (!r.auto && scrub) { t = Math.max(0, t + scrub * dt * 3); r.playing = false; }
   else if (r.hold > 0) r.hold -= dt; // freeze frame (AF1)
   else if (r.playing && !(t === 0 && renderer.rig.flying)) /* the play starts once the camera is there */ t += dt * r.speed * (1 - 0.55 * r.push);
   if (r.freezeAt != null && t >= r.freezeAt && r.playing) { t = r.freezeAt; r.freezeAt = null; r.hold = 0.7; }
@@ -752,7 +756,11 @@ function updateReplay(f, dt) {
   r.alpha = r.player.seek(t);
   r.yaw += (f.rx || 0) * dt * 2;
   r.pitch = Math.min(1.35, Math.max(0.08, r.pitch - (f.ry || 0) * dt * 1.5));
-  r.dist = Math.min(60, Math.max(6, r.dist + ((f.lt || 0) - (f.rt || 0)) * dt * 25));
+  r.dist = Math.min(60, Math.max(6, r.dist + ((f.down.Y ? 1 : 0) - (f.down.X ? 1 : 0)) * dt * 25));
+  if (Math.hypot(f.lx || 0, f.ly || 0) > 0.2) { // left stick: slide the view over the field, up = away from the camera
+    const pan = r.pan || (r.pan = { x: 0, z: 0 }), k = dt * 12, c = Math.cos(r.yaw), n = Math.sin(r.yaw);
+    pan.x += (n * f.lx + c * f.ly) * k; pan.z += (n * f.ly - c * f.lx) * k;
+  }
 }
 
 /** Halftime: the game stops on a full-screen report until the player starts the second half. */
@@ -1956,7 +1964,7 @@ function frameBody(now) {
     input.touch.root.classList.toggle('dead', app === 'game' && (session?.state === 'post' || session?.sim?.state === 'dead')); // nothing to steer once the whistle goes
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');
-    input.touch.back(app === 'replay' || modalOpen() || menuUp);
+    input.touch.back(modalOpen() || menuUp); // (a replay has its own Exit on the bar)
   }
   input.poll(dt);
   input2.poll(dt);
@@ -2228,9 +2236,13 @@ function frameBody(now) {
     const tp = replay.path?.filter((q) => q.t <= replay.player.t); if (tp?.length) tp.push(replay.player.focus()); // ends at the ball
     renderer.playArt.update(tp?.length > 1 ? { lines: [{ pts: tp, color: '#ffd23a', head: true, width: 0.45 }], zones: [] } : null, tp?.length > 1 ? dt : 1);
     if (REPLAY_ANGLES[replay.angle].pylon) renderer.renderPylon(dt, replay.player.focus(), replay.pylon, replay.fresh);
-    else renderer.renderReplay(dt, replay.player.focus(), replay.yaw, replay.pitch, replay.dist * (1 - 0.3 * (replay.push || 0)), replay.fresh);
+    else {
+      const at = replay.player.focus();
+      if (replay.pan) { at.x += replay.pan.x; at.z += replay.pan.z; }
+      renderer.renderReplay(dt, at, replay.yaw, replay.pitch, replay.dist * (1 - 0.3 * (replay.push || 0)), replay.fresh, replay.dof);
+    }
     replay.fresh = false;
-    hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name, canClip: !replay.reel && canClip(), clipping: !!replay.clip });
+    hud.replayView({ t: replay.player.t, duration: replay.player.duration, playing: replay.playing, speed: replay.speed, auto: replay.auto, angle: REPLAY_ANGLES[replay.angle].name, hide: replay.hide, reel: !!replay.reel, dof: renderer.hasDof(), canClip: !replay.reel && canClip(), clipping: !!replay.clip });
     replay.clip?.frame(); // right after the draw: the WebGL picture is only there until the browser shows it
   } else if (session && app !== 'menu' && !(app === 'over' && finalCut)) { // the final cut draws in the branch below
     const m = session.match;

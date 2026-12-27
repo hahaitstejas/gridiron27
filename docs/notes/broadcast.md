@@ -285,3 +285,8 @@ second big play (X4), timeouts left at the two-minute warning (X10). Halftime in
 - Celebration close-up looks from whichever side has fewer men in the sight line.
 - The TD lower third leaves with the scorer's shot (a short celebration ended under it, over the other team).
 - Between plays officials walk round a huddle (2.6 yd), not through it. On a QB sneak the camera rises 3.5 yd (`focus.over`) to see into the pile.
+
+## Replay bar (Dec 27, the owner's picture)
+`hud.replayView` draws one bar, label over button; `updateReplay` (main.js): LT / RT rewind / forward, A play, left stick pans, right stick rotates, X / Y zoom,
+d-pad camera presets, LB / RB depth of field (a blur in renderer.js's first pass, off on Low, so those two leave the bar there), RS click hides, B exits.
+Slow-mo and restart are gone. Phone: rewind, play, forward, camera, exit.

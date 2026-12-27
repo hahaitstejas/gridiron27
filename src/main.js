@@ -2346,7 +2346,9 @@ function frameBody(now) {
       && session.humanTeam !== null && session.humanTeam !== undefined && ((input.frame.rt || 0) > 0.5 || coachVision) && !SPECIAL_ART.has(sim.offPlay.type);
     // Playing a defender: his own man / zone / rush stays drawn until the ball is out (no RT needed).
     // Two players on one screen: the defender's job shows only once the ball is snapped (nothing gives a call away at the line).
-    const art = showArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
+    // A phone has no trigger to hold: your routes are drawn at the line, the camera stays where it is.
+    const phoneArt = TOUCH && sim && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap' && session.humanSide === 'offense' && !SPECIAL_ART.has(sim.offPlay.type);
+    const art = showArt || phoneArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
       : session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
     hud.zoneLabels(TOUCH ? null : art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...); jargon on a phone

@@ -1534,7 +1534,7 @@ export class PlayerRenderer {
     if (rise?.rest) { // lying in a set pose: stays until he moves; getting up starts from just how he lies
       if (!fresh || jump > 1.5) rise = null;
       else if (!want) rise = this.riseFrom(i, p, (b, m) => m.copy(rise.now[b]));
-      else rise.t = Math.min(rise.T, rise.t + dt);
+      else { rise.t = Math.min(rise.T, rise.t + dt); rise.rest.age = (rise.rest.age || 0) + dt; }
       ups[i] = rise;
     } else if (rise && (want || !fresh || jump > 1.5 || (rise.t += dt) >= rise.T)) rise = ups[i] = null;
     // Landed: the doll left alone ends flat as a mat, so from here a lying pose (LIE_POSES) takes him over, where he lies.
@@ -2553,6 +2553,12 @@ function liePose(pose, rest, t, ballArm) {
   pose.lean = q.lean + breath; pose.head = q.head;
   q.arms.forEach(([pitch, out, elbow], k) => { const a = pose.arms[k], tuck = k === ballArm; a.pitch = tuck ? 0.9 : pitch; a.out = tuck ? -0.1 : out; a.elbow = tuck ? 1.9 : elbow; a.twist = 0; });
   q.legs.forEach(([hip, knee, out], k) => { const l = pose.legs[k]; l.hip = hip; l.knee = knee; l.out = out; });
+  // The runner doesn't lie there: face down, a second after landing he pushes up to hands and knees, ball still tucked.
+  if (ballArm < 0 || rest.back) return;
+  const u = smooth01(0.8, 1.7, rest.age || 0), to = (o, k, v) => { o[k] = (o[k] || 0) + (v - (o[k] || 0)) * u; };
+  to(pose, 'rootPitch', 1.3); to(pose, 'rootRoll', 0); to(pose, 'rootY', 0.5); to(pose, 'lean', 0.1); to(pose, 'head', -0.6);
+  pose.arms.forEach((a, k) => { const tuck = k === ballArm; to(a, 'pitch', tuck ? 0.9 : 1.45); to(a, 'out', tuck ? -0.1 : 0.15); to(a, 'elbow', tuck ? 1.9 : 0.1); });
+  pose.legs.forEach((l) => { to(l, 'hip', 1.35); to(l, 'knee', 1.6); to(l, 'out', 0.15); });
 }
 
 let LIE = null; // true / false: the player being posed really lies on his back / face down (ragPass), null = not known

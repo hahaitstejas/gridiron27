@@ -532,3 +532,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: the pause menu fits small computer windows.
 
 - Dec 27: phone is said to be in very early testing on the website and the title screen.
+- 2026-12-27: a tackled runner gets up to his hands and knees instead of lying frozen.

@@ -3001,3 +3001,4 @@ body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:f
 body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
 body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }
 body.touch #drillbar.lesson.live { visibility: hidden; }
+.pgm-note { text-align: center; font: 500 26px var(--fo); color: var(--gold); margin: 6px 0; }

@@ -1460,6 +1460,7 @@ export class Screens {
       this.frame('mono-screen pgm-screen', el('h1', { text: halftime ? 'Halftime' : m.ot ? 'Final / OT' : 'Final' }),
         el('div.pgm-score', {}, ...[a, h].map((t, n) => el('div.pgm-team', { style: { '--tc': t.colors.primary } }, logoCanvas(t.logo, 88), el('small', { text: t.name.toUpperCase() }), el('b', { text: String(m.score[n ? 0 : 1]) })))),
         el('div.pgm-stats', {}, row('Total yards', (x) => Math.round(x.yards)), row('Passing', (x) => Math.round(x.passYds)), row('Rushing', (x) => Math.round(x.rushYds)), row('Turnovers', (x) => x.turnovers)),
+        note ? el('div.pgm-note', { text: note }) : null, // a career's only pointer to its skill points
         el('div.pgm-buttons', {}, buttons));
       this.nav.set(buttons, { columns: buttons.length, exact: true });
       return;

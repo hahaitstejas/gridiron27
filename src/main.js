@@ -1072,7 +1072,7 @@ function forfeit() {
 function leaveGame() {
   if (session?.online) { if (!keepLink) onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
   restoreDepth();
-  firstHelp = 0; hud.quickstart(false);
+  firstHelp = 0; hud.quickstart(false); hud.job(null); // or the career line stays over the main menu
   app = 'menu';
   session = null;
   lastSim = null;

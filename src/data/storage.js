@@ -60,7 +60,7 @@ function franchiseInfo(v) {
   const t = v.teams?.[f.userTeam];
   const when = f.phase === 'regular' ? `Week ${f.week + 1}` : f.phase === 'playoffs' ? 'Playoffs' : f.phase === 'done' ? 'Season over' : 'Offseason';
   const draft = f.fantasy && !f.fantasy.done ? ' · fantasy draft' : '';
-  return { team: t ? `${t.city} ${t.name}` : '?', year: f.year, when: when + draft, mode: f.mode || 'franchise' };
+  return { team: t ? `${t.city} ${t.name}` : '?', year: f.year, when: when + draft, mode: f.career ? 'career' : f.mode || 'franchise' };
 }
 
 /** [{ slot, name, savedAt, franchise }] newest first. */

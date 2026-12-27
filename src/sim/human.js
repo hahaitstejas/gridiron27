@@ -105,6 +105,10 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     if (next && next !== p && next.team === p.team && !(b.state === 'held' && b.carrier === next.id && next.slot === 'QB' && !sim.passThrown)) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
   }
   p.userActive = mag > 0.2;
+  // Career: a throw in the air takes the stick away from your own man too (the owner, Dec 24), or a held stick runs him off the ball.
+  if (sim.lockId === p.id && p.team === sim.offIdx && sim.passThrown && sim.ball.state === 'air') { sx = sz = mag = 0; p.userActive = false; }
+  // Career back: until the ball is in his arms he runs to it himself; a stick held at the snap walked him past the handoff.
+  if (sim.lockId === p.id && !sim.handedOff && sim.ball.carrier !== p.id && p.slot !== 'QB' && sim.offPlay.type === 'run' && sim.offPlay.run?.carrier === p.slot) { sx = sz = mag = 0; p.userActive = false; }
   // Career receiver: before the throw he goes only where your stick says; once it's up the stick no longer moves him (the owner, Dec 24).
   if (sim.manual === p.id && p.task?.type === 'route') {
     if (sim.passThrown) { sx = sz = mag = 0; p.userActive = false; }

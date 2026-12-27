@@ -2011,7 +2011,7 @@ function careerLine(sim, me) {
   if (sim.state === 'live') return ballToMe(sim, me) ? 'The ball is coming to you!' : jobLine(sim, me);
   const r = sim.result, st = sim.stats, yds = `${Math.round(r?.yards || 0)} ${Math.abs(Math.round(r?.yards || 0)) === 1 ? 'yard' : 'yards'}`;
   if (!r) return null;
-  return st.receiver === me.id ? `You caught it: ${yds}` : st.rusher === me.id ? `You ran for ${yds}` : st.target === me.id ? 'It came your way: no catch'
+  return st.receiver === me.id ? `You caught it: ${yds}` : sim.ball.carrier === me.id && !sim.passThrown ? `You ran for ${yds}` : st.target === me.id ? 'It came your way: no catch'
     : st.tackler === me.id ? 'You made the tackle' : st.passer === me.id ? (r.incomplete ? 'Your pass fell short' : `Your pass: ${yds}`) : me.team === sim.offIdx ? 'The ball went somewhere else' : null;
 }
 let careerGuide = null; // your route as it was drawn before the snap, kept up while you run it

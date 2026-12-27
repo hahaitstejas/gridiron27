@@ -384,7 +384,8 @@ function toMenu() {
   const stage = first; first = null; hud.firstRun = false;
   // A first visit (no save): straight into the running and passing lessons, both skippable, then one drive.
   if (!prefs.controls && !prefs.toured) { startFirst(); return; }
-  if (stage === 'full' && firstOver) setTimeout(afterFirst, 0);
+  // A reload forgot `first`: the saved choice of team asks the question after that game ends.
+  if ((stage === 'full' || (!stage && prefs.askFun != null)) && firstOver) { firstTeam = prefs.askFun ?? firstTeam; firstOver = false; setTimeout(afterFirst, 0); }
   if (prefs.askMusic) { askMusic(); return; } // came in through Play: asked on the way back
   if (!prefs.controls && TOUCH) { prefs.controls = 'pad'; savePrefs(prefs); useControls(); askMusic(); return; }
   if (!prefs.controls) { // first time in: keyboard + mouse or controller
@@ -451,16 +452,18 @@ function nextFirst(id) {
   const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
   first = 'drive'; firstHad = firstOver = false; hud.firstRun = false;
   startGame({ home, away, side: 'home', quarterMinutes: 3, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
+  Object.assign(prefs, { askFun: home }); savePrefs(prefs); // still asked if the page reloads before the game ends
 }
 /** The first game is one drive: then ask, once, whether to play it out. */
 async function endFirstDrive() {
   first = 'full'; app = 'paused';
-  const stop = (await choose('That was your first drive. Play the rest of the game?', [['Keep playing', 'on'], ['Stop here', 'stop']], { title: 'Nice start' })) === 'stop';
+  const stop = (await choose('That was your first drive. Play the rest of the game?', [['Keep playing', 'on'], ['Stop here', 'stop']], { title: 'First drive done' })) === 'stop';
   app = 'game';
   if (stop) { leaveGame(); first = null; toMenu(); afterFirst(); }
 }
 /** "Fun? Yes or no, and why" (it reaches the owner's feedback table), then one tap into a franchise with that team. */
 async function afterFirst() {
+  delete prefs.askFun; savePrefs(prefs);
   if (onlineReady()) {
     const fun = await choose('Was that fun?', [['Yes', 'yes'], ['No', 'no']], { title: 'One question' });
     if (!fun) return;
@@ -530,7 +533,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -817,6 +820,7 @@ function qbInfo(t) {
 }
 /** Career: is the game in a stretch the player sits out (CPU calls, he's not on the field), so it can be simmed ahead? */
 let skipping = false;
+let skipScore = null; // the score when a skip began, to say what it brought
 function careerAhead() {
   const s = session;
   if (!s || app !== 'game' || s.skip || s.lock === null || s.lock === undefined || s.online || s.practice || s.match.over || s.state === 'over') return false;
@@ -830,7 +834,7 @@ const betweenPlays = (s) => s.state === 'playcall' || (s.state === 'presnap' && 
 function beginSkip(kind) {
   if (kind === 'moments') { session.moments = true; session.momentDrive = undefined; return; } // the game loop takes it from here
   if (kind === 'all') { session.moments = false; return; }
-  startSkip(session, kind);
+  startSkip(session, kind); skipScore = [...session.match.score];
   playcall.hide(); playcall2.hide();
   sceneCut = null; tdCut = null; breakCut = null; autoReplayPending = false; hud.pendingDrive = null; turnFreeze = null; hitSlow = null; halfWalk = 0;
   renderer.boardT = 0; renderer.presentation.walkT = null;
@@ -854,6 +858,10 @@ function runSkip() {
   if (over) { onSessionEvent(over); return; }
   const why = kind === 'moment' && momentAt(s.match, s.humanTeams[0]);
   if (why) hud.ticker(why);
+  if (kind === 'offense') {
+    const them = 1 - s.humanTeams[0], got = s.match.score[them] - skipScore[them];
+    hud.note(got ? `THEY SCORED ${got}` : 'THEY GOT NOTHING', them, 5);
+  }
 }
 function showHalftimeBoard() {
   app = 'halftime';
@@ -1365,6 +1373,7 @@ function passCallout(e) {
   if (e.type === 'tackle' && p && p.team === sim.offIdx && sim.down >= 3 && GOAL_X - p.x * sim.dir < 2 && (sim.firstDownX == null || (sim.firstDownX - p.x) * sim.dir > 0)) // NI4: a goal-line stand
     for (const q of sim.players) if (q.team !== p.team && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 6) renderer.players.gesture(q.id, 'cheer', sim, 0.5 + (q.id % 5) * 0.08, 1.6);
   if (e.type === 'dropInt' && p) renderer.players.gesture(p.id, 'hands', sim, 0.45, 1.4); // MI2: a dropped pick
+  if (e.type === 'safety') hud.note('SAFETY: 2 POINTS', 1 - sim.offIdx, 5);
   if (e.type === 'safety') for (const q of sim.players) if (q.team !== sim.offIdx && q.state === 'active' && Math.hypot(q.x - sim.ball.x, q.z - sim.ball.z) < 12) renderer.players.gesture(q.id, 'cheer', sim, 0.4 + (q.id % 5) * 0.07, 1.8); // LI6
   if (e.type === 'catch' && p && p.team === sim.offIdx && (p.x - sim.losX) * sim.dir > 20) { const qb = sim.players.find((q) => q.slot === 'QB' && q.team === sim.offIdx && q.state === 'active'); if (qb) renderer.players.gesture(qb.id, 'point', sim, 0.2, 1.2, Math.atan2(p.z - qb.z, p.x - qb.x)); } // MI9
   if (e.type === 'gangPush') renderer.players.gesture(e.by, 'shove', sim, 0, 0.5, 0, e.player); // KA9: the second man's late shove shows

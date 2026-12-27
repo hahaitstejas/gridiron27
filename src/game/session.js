@@ -1317,7 +1317,7 @@ export class GameSession {
     // The two-minute warning works like a timeout (UPDATE 5.6): new play call for both teams, fresh play clock.
     if (m.warnedNow) { m.warnedNow = false; if (this.state === 'presnap' && !this.drill) { this.audible = null; this.enterPlaycall(); return; } }
     // Delay of game on the human offense.
-    if (m.playClock <= 0 && this.calls(this.offTeam) && m.phase === 'scrimmage') {
+    if (m.playClock <= 0 && this.calls(this.offTeam) && m.phase === 'scrimmage' && !this.settings.noDelay) { // noDelay: a new player's first drive, while he reads the cards
       const foul = { type: 'delay_of_game', team: this.offTeam };
       const out = enforce(m, foul, null);
       const ran = m.clockRunning;

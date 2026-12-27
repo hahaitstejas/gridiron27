@@ -33,7 +33,7 @@ export function coachLine(m, last, team, offense) {
   }
   if (!offense) return `${was}Stop them before ${goal}: try ${m.down} of 4, ${yds} to go. Your man has the ring.`;
   if (m.down === 4) return `${was}Last try: ${yds} to ${goal}. About ${Math.round(convRate(m.toGo, m.yardLine) * 100)}% make it.`;
-  return `${was}Try ${m.down} of 4: ${yds} to ${goal}${last ? '' : '. The blue line is where you start'}.`;
+  return `${was || (last ? '' : `You are the ${m.teams[team].name}. `)}Try ${m.down} of 4: ${yds} to ${goal}${last ? '' : '. The blue line is where you start'}.`;
 }
 
 /** Special-team ids for this spot: no field goal (real or faked) past the kicker's range, the coach's kick in the middle. */

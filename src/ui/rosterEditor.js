@@ -125,7 +125,7 @@ export function rosterScreen(ctx, ti, focus = 0) {
     el('div.rt-filters', {}, el('div.rt-chip', { html: `<b class="btn LT">LT</b> ${teamLabel}` }),
       el('div.rt-chip', { html: `<b class="btn RT">RT</b> ${v.pos === 'ALL' ? 'ALL POSITIONS' : v.pos}` }),
       el('div.rt-count', { text: ctx.trading ? `TRADE PLAYERS · ${count}` : count })),
-    el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: ctx.fa ? 'No free agents. Add a [FREE_AGENTS] part to league.csv (Spreadsheets), or release players: they land here.' : 'No players.' }))),
+    el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: ctx.fa ? 'No free agents yet. Players you release land here.' : 'No players.' }))),
     el('div.mm2-bar', { html: `<span><b class="btn A">A</b> ${ctx.trading ? 'TRADE' : 'ACTIONS'}</span><span>◀︎▶︎ COLUMN</span><span><b class="btn X">X</b> SORT</span>${ti >= 0 && !ctx.fa ? '<span><b class="btn Y">Y</b> CREATE PLAYER</span>' : ''}<span><b class="btn B">B</b> BACK</span>` }));
   const go = (d) => { const i = ti < 0 ? -1 : order.indexOf(ti); const n = i + d; rosterScreen(ctx, n < -1 ? order[order.length - 1] : n >= order.length ? -1 : n < 0 ? -1 : order[n]); };
   screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.min(v.focus, Math.max(0, rows.length - 1)), onBack: ctx.onBack, onTab: go });

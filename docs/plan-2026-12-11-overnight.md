@@ -510,3 +510,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: one-tap draft, free agent sign and Sim to Playoffs now ask first; scenarios and drills no longer save their 15 min quarters; phone defense play menu has "Skip to my offense" (CPU plays on to your next drive).
 - 2026-12-27: phone defense: your man stays yours at the snap, an early PICK tap swats, the button lights when a tap counts, the scorebug says when the play was yours. Leaving the app pauses the game.
 - 2026-12-27: first visit goes straight into run and pass lessons, then one drive, then "Fun?" and a one-tap franchise; Daily Challenge on the post game screen; lessons in clear weather; Resume holds a live play one second.
+- 2026-12-27: phone text no longer runs off the edges; main menu card names fit; no Two Players heading or "timeout (0)" button on a phone; plainer empty free agents line.

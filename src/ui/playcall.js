@@ -298,7 +298,7 @@ export class PlayCallScreen {
       parts.push('<b class="btn L3 LS">LS</b> no huddle');
       if (TOUCH && !s.practice && !s.online) parts.push('<b class="btn RS">RS</b> spike'); // a phone has no B to hit in the second before this screen
     }
-    parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
+    if (m.timeouts[this.team] > 0) parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
     return el('div.pc2-help', { html: parts.map((t) => `<span>${t}</span>`).join('') });
   }
 

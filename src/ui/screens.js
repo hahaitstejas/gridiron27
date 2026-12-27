@@ -387,7 +387,7 @@ export class Screens {
     const fr = info.franchise;
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
-      { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', 'Two Players'],
+      { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', ...(globalThis.g27Phone ? [] : ['Two Players'])],
         blurb: 'Pick any two teams and kick it off: alone, against a friend or side by side. Sharpen up first in practice, skills drills and late-game scenarios.',
         cards: [[info.resume ? `Resume · ${info.resume}` : 'Resume', 'play', onResume], [info.streak ? `Play · ${info.streak} won` : 'Play Now', 'play', onPlayNow], [info.daily || 'Daily', 'calendar', onDaily], ['How to Play', 'ball', onLessons], ['Practice', 'cone', onPractice], ['Skills Drills', 'clock', onDrills], ['Scenarios', 'clipboard', onScenarios]] },
       { label: 'Franchise', icon: 'star', crumbs: ['Franchise', 'Season', 'Career', 'Tournament'],

@@ -92,6 +92,9 @@ export class PlayCallScreen {
     const goFor = this.side === 'offense' && fourthChoice(m, this.team) === 'go'; // going for it: open on the suggested plays
     if (st >= 0 && !goFor && !easy && (m.phase !== 'scrimmage' || (m.down === 4 && this.side === 'offense'))) { this.t = st; delete this.at[this.tabs[st].name]; }
     this.page = 0;
+    // The second tap of a double tap (Start Practice) landed on a card and called it (phone tester, Dec 27).
+    this.openedAt = performance.now();
+    if (!this.tapGuard) this.root.addEventListener('click', this.tapGuard = (e) => { if (performance.now() - this.openedAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
     this.open = true;
     this.root.classList.remove('hidden');
     this.render();
@@ -298,7 +301,7 @@ export class PlayCallScreen {
       parts.push('<b class="btn L3 LS">LS</b> no huddle');
       if (TOUCH && !s.practice && !s.online) parts.push('<b class="btn RS">RS</b> spike'); // a phone has no B to hit in the second before this screen
     }
-    if (m.timeouts[this.team] > 0) parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
+    if (m.timeouts[this.team] > 0 && m.phase !== 'kickoff' && !s.practice) parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
     return el('div.pc2-help', { html: parts.map((t) => `<span>${t}</span>`).join('') });
   }
 

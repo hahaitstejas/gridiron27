@@ -911,7 +911,7 @@ function dailyLabel() {
   try { d = JSON.parse(localStorage.getItem('g27.daily')); } catch { /* no storage */ }
   if (d?.date === dayKey()) return 'Daily · played ✓';
   const alive = d && Date.parse(dayKey()) - Date.parse(d.date) === 864e5;
-  return alive ? `Daily · ${d.streak || 1} days` : 'Daily';
+  return alive ? `Daily · ${d.streak || 1} day${d.streak > 1 ? 's' : ''}` : 'Daily';
 }
 function showDailyResult() {
   const sc = scenarioById(session.scenario.id), date = sc.id.slice(6);
@@ -1066,7 +1066,7 @@ function pause() {
       () => { const [lp, lo] = lastStart; forfeit(); leaveGame(); startGame(lp, { ...lo, noIntro: true }); }) : null,
     // Quitting a franchise game goes back to the hub (the game isn't recorded: play or sim it again).
     onQuit: sure(session?.practice ? 'Quit practice?' : session?.franchiseGame ? 'Quit this game? It won\'t count: you can play or sim it again from the hub.'
-      : 'Quit this game? The score and stats are lost.', 'Quit',
+      : session?.resumeStart && keptGame() ? 'Quit this game? Resume on the main menu brings it back at the last play call.' : 'Quit this game? The score and stats are lost.', 'Quit',
       session?.franchiseGame ? () => { localStorage.removeItem(RESUME_KEY); leaveGame(); franchiseUI.hub(); } : session?.tournamentGame ? () => { leaveGame(); tournamentUI.open(); } : () => { forfeit(); toMenu(); }),
     game: session ? pauseInfo(session) : null,
   });
@@ -1854,7 +1854,7 @@ let nums = null, numsFor = null;
 function receiverNums() {
   const sim = session?.sim;
   // (the keyboard's number keys use the same numbers)
-  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch) return null;
+  if (!(mouseMode() || (input.touch && !input.connected && !prefs.dragThrow)) || app !== 'game' || !sim || sim.humanTeam !== sim.offIdx || session.watching || session.online?.watch || !session.calls(session.offTeam)) return null;
   if (sim.state === 'presnap' || numsFor !== sim) {
     numsFor = sim;
     const order = Object.entries(sim.icons).sort(([, a], [, b]) => (sim.players[a].z - sim.players[b].z) * sim.camDir);
@@ -1902,7 +1902,7 @@ let touchTap = null;
 function prePlay() {
   const s = session, sim = s?.sim;
   if (app !== 'game' || !sim || s.watching || s.coach || s.online?.watch) return [null, false, false];
-  const offense = s.humanSide === 'offense';
+  const offense = s.humanSide === 'offense' && s.calls(s.offTeam); // a career receiver doesn't snap
   const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];

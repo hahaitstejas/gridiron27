@@ -1,3 +1,4 @@
+import { freeNumber } from '../data/league.js';
 // Career mode (pure logic): one created player, played as himself inside a franchise.
 // The franchise state carries f.career = { rid, xp, points, spent, games: [] }; the player is a normal
 // roster player flagged `career: true` (never retired, cut or traded by the CPU). Games he plays lock the
@@ -37,6 +38,8 @@ export function createCareerPlayer(team, { first, last, pos, number }, rng) {
   p.number = number || 0;
   p.career = true;
   p.potential = 90;
+  const owner = team.roster.find((q) => q.number === p.number);
+  if (p.number && owner) owner.number = freeNumber(team, undefined, owner.pos); // you wear the number you picked
   addPlayer(team, p);
   p.ovr = overall(p);
   slotCareer(team, p);

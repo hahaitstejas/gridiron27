@@ -400,7 +400,7 @@ export class Hud {
     el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
   }
 
-  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'moveprompt', 'celwheel', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); this.zoneLabels(null); }
+  hideAll() { for (const id of ['scorebug', 'playname', 'hint', 'banner', 'flagbox', 'intro', 'pbp', 'halfcard', 'kickmeter', 'pushmeter', 'catchmeter', 'moveprompt', 'celwheel', 'kickchip', 'statcard', 'audible', 'penaltybox', 'penaltyfoul', 'reviewbox', 'injurybox', 'drillbar', 'noise', 'milestone', 'spotlight', 'drivecard', 'scoreticker']) this.$(id).classList.add('hidden'); for (const i of Object.values(this.icons)) i.style.display = 'none'; for (const t of this.root.querySelectorAll('.tag')) t.style.display = 'none'; this.$('ticker').innerHTML = ''; for (const e of [this._tdg, this._lc, this._sbn, this._crd, this._lu]) e?.classList.add('hidden'); this.abilityPanel(null); this.skipCard(null); if (this._art) this._art.box.style.display = 'none'; clearTimeout(this._hcT); this.zoneLabels(null); }
 
   leagueLogo() {
     const l = LEAGUE.logo;
@@ -1085,7 +1085,7 @@ export class Hud {
     // look like passes); the buttons are the same ones a pass play gives (sim.computeIcons, 2P).
     const qbHas = sim && sim.ball.carrier >= 0 && sim.players[sim.ball.carrier]?.slot === 'QB' && sim.ball.state === 'held';
     const two = session.twoPlayer && sim && !sim.isKick && !sim.offPlay.fake && (sim.state === 'presnap' || (sim.offPlay.type !== 'pass' && qbHas && sim.t < 2.5));
-    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && (sim.offPlay.type === 'pass' || (sim.offPlay.rpo && !sim.handedOff)) && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
+    const showIcons = sim && !playcallOpen && (two || (sim.humanTeam === sim.offIdx && session.calls(session.offTeam) && (sim.offPlay.type === 'pass' || (sim.offPlay.rpo && !sim.handedOff)) && !sim.kickLook)) && !sim.passThrown && !sim.qbCrossed && sim.state !== 'dead';
     if (two && (!sim._allIcons || sim._allIconsKey !== sim.offPlay)) { sim._allIcons = sim.iconMap(true); sim._allIconsKey = sim.offPlay; }
     const iconSet = two ? sim._allIcons : sim?.icons;
     // While a human's pass is in the air the target keeps his button, smaller (the reference: you see who it's going to).

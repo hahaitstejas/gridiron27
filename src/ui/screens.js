@@ -1408,7 +1408,7 @@ export class Screens {
     const PANELS = [['quarters', 'Quarters', quarters], ['wp', 'Win %', winPanel], ['team', 'Team', teamStats], ['summary', 'Scoring', summary], ['injuries', 'Injuries', injuries]];
     const pi = Math.max(0, PANELS.findIndex(([k]) => k === panel));
     const right = el('div.pg-side', {},
-      el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([k, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label })), el('b.btn.RB', { text: 'RB' })),
+      el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([k, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label, onclick: () => redo(k, this.nav.index) })), el('b.btn.RB', { text: 'RB' })),
       PANELS[pi][2]());
     const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, onNext, note, doneLabel, halftime, restartLabel }, p, at);
     const item = (label, act) => { const it = el(`div.pz-item${act ? '' : '.disabled'}`, {}, el('span', { text: label })); it.activate = act || (() => {}); return it; };

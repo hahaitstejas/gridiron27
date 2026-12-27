@@ -28,7 +28,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   const lk = sim._stickLock, bs = sim.ball.state;
   if (lk && lk.id === p.id) {
     const l = Math.hypot(sx, sz) || 1;
-    if (!lk.on && bs === 'air' && (inp.pressed.A || inp.pressed.X)) { lk.on = true; lk.x = sx / l; lk.z = sz / l; }
+    if (!lk.on && bs === 'air' && !inp.down.SIMPLE && (inp.pressed.A || inp.pressed.X)) { lk.on = true; lk.x = sx / l; lk.z = sz / l; }
     const coming = bs === 'air' || (bs === 'held' && sim.ball.carrier !== p.id); // (the windup counts)
     if (!coming || (lk.on && (mag < 0.25 || (sx * lk.x + sz * lk.z) / l < 0.5))) sim._stickLock = null;
     else { sx = sz = mag = 0; inp = { ...inp, lx: 0, ly: 0 }; }
@@ -205,13 +205,13 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     return;
   }
   if (onOffense) {
-    // A phone has no catch buttons: as the ball arrives the man picks by who is near him.
-    if (sim.cfg.phone && b.state === 'air' && b.intended === p.id && !b.catchType && b.T - b.t < 0.5) {
+    // Phone and keyboard have no catch buttons: as the ball arrives the man picks by who is near him.
+    if (inp.down.SIMPLE && b.state === 'air' && b.intended === p.id && !b.catchType && b.T - b.t < 0.5) {
       const near = Math.min(...sim.players.filter((q) => q.team !== p.team && q.state !== 'down').map((q) => Math.hypot(q.x - p.x, q.z - p.z)));
       b.catchType = near < 1.5 ? 'aggressive' : near > 3 ? 'rac' : 'possession';
     }
     // Ball in the air to my receiver: pick a catch type (A possession, X run after catch, Y aggressive, LB spectacular).
-    if (b.state === 'air' && b.intended === p.id) {
+    if (b.state === 'air' && b.intended === p.id && !inp.down.SIMPLE) {
       const type = inp.pressed.Y ? 'aggressive' : inp.pressed.X ? 'rac' : inp.pressed.A ? 'possession' : inp.pressed.LB ? 'spectacular' : null;
       if (type) b.ctAt = b.t; // II2: when it was pressed (a press in the last half second is timed)
       if (type && b.catchType !== type) { b.catchType = type; sim.emit('catchType', { player: p.id, kind: type }); }
@@ -297,8 +297,7 @@ function handlePassing(sim, qb, inp) {
     sim.playmaker = { x: -sy * cam / n, z: sx * cam / n, t: sim.t };
     sim.emit('playmaker', { qb: qb.id });
   } else if (inp.rt > 0.5) stickMove(sim, qb, inp, cam);
-  // Mouse: right click pump fakes, left click throws at the spot that was clicked (let go = lob, held = bullet).
-  if (inp.pressed.MR) { st.btn = null; pumpFake(sim, qb); return; }
+  // Phone, "drag to aim": thrown at the spot the finger let go of (let go = lob, held = bullet).
   if (inp.pressed.ML && inp.aim && !st.btn && !st.tap) { st.btn = 'ML'; st.t0 = sim.t; st.aim = inp.aim; }
   if (st.btn === 'ML') {
     const aim = st.aim || inp.aim; // (an RPO pulled with a click has no saved spot)
@@ -321,7 +320,7 @@ function handlePassing(sim, qb, inp) {
   const held = sim.t - st.t0;
   if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet'); st.btn = null; }
   else if (!inp.down[st.btn]) {
-    if (sim.cfg.phone) throwTo(sim, qb, inp, st.btn, 'lob'); // touch has no double-tap fake: throw on the lift
+    if (inp.down.SIMPLE) throwTo(sim, qb, inp, st.btn, 'lob'); // phone and keyboard have no double-tap fake: throw on the lift
     else { st.tap = st.btn; st.tapT = sim.t; }
     st.btn = null;
   }
@@ -337,7 +336,7 @@ function throwTo(sim, qb, inp, btn, kind) {
   const reach = inp.lt > 0.5 ? 5 : 3;
   const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
-  if (startThrow(sim, qb, rec, kind, lead, place)) { sim.pendingThrow.help = !!sim.cfg.throwHelp; followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
+  if (startThrow(sim, qb, rec, kind, lead, place)) { sim.pendingThrow.help = !!sim.cfg.throwHelp && !!inp.down.SIMPLE; followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
 }
 
 function mouseThrow(sim, qb, inp, aim, kind) {

@@ -499,6 +499,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 26, phone defense: one button (HIT / PICK / RUSH), auto player switch, SWITCH button. Headless, 1500 plays: the person's man made the play on ~45% with taps (13% before, stick and TACKLE), idle stays level with CPU v CPU (sacks 13.5 vs 13.9%, 3.83 vs 3.78 yds/play), tapping fast sacks 22%, well-timed PICK intercepts 9%. CPU games untouched. No real iPhone.
 - 2026-12-26: kick returns are filmed from behind the returner on both sides and the stick turns with it; jersey numbers ride above the cloth.
 - 2026-12-26: tester round 2 batch 1: pause-then-fast-forward freeze, leaving the offseason asks first, generated players get numbers, sacks count as tackles, rulings moved to the scorebug, Owner tile asks first, free agency keeps its row.
+- Dec 27, buttons: hints follow the device in use (keys, touch, Xbox, PlayStation; unknown pad = Xbox). Keyboard throws by number 1-5 or a click on the number, mouse aiming gone, no catch types on keyboard (phone drag-to-aim still uses the point code). 30 real key-press throws: 17 complete, 4 picked. Not tried with a real PlayStation pad.
 - 2026-12-27: tester round 2 batch 2: season mode trimmed, trade can't pass 53, scout range holds the truth, confirms before wiping a bracket, button text, overprinted and cut-off screen text.
 - 2026-12-27: punt and kickoff returns keep the ball in the picture.
 - 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.

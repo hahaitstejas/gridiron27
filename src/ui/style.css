@@ -2515,6 +2515,8 @@ body.km .btn.Menu::after { content: var(--k-Menu); }
 body.km .btn.L3::after { content: var(--k-LS); }
 body.km .btn.LS::after { content: 'W A S D'; } body.km .btn.RS::after { content: 'Q E R F'; }
 body.km #playcall2 .btn::after { content: none; }
+body.ps .btn.LS::after { content: 'L3'; } body.ps .btn.RS::after { content: 'R3'; }
+body.km #icons .icon.num { pointer-events: auto; cursor: pointer; }
 body.km .km-btn { visibility: hidden; }
 body.km #icons .icon { width: auto; min-width: 28px; padding: 0 6px; border-radius: 6px; }
 body.aiming #game { cursor: crosshair; }

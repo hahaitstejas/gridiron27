@@ -26,8 +26,8 @@ describe("a phone's hot route: tap a receiver, tap a route", () => {
 
 describe('a phone has no catch buttons', () => {
   it('the receiver picks how to catch it as the ball arrives', () => {
-    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 5, phone: true, practice: { side: 'offense', yardLine: 25, down: 1, toGo: 10, after: 'reset' } }, humanTeam: 0, seed: 3 });
-    const frame = (b) => ({ down: b ? { [b]: true } : {}, pressed: b ? { [b]: true } : {}, released: {}, flick: {}, lx: 0, ly: 0, rx: 0, ry: 0 });
+    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 5, practice: { side: 'offense', yardLine: 25, down: 1, toGo: 10, after: 'reset' } }, humanTeam: 0, seed: 3 });
+    const frame = (b) => ({ down: b ? { [b]: true, SIMPLE: true } : { SIMPLE: true }, pressed: b ? { [b]: true } : {}, released: {}, flick: {}, lx: 0, ly: 0, rx: 0, ry: 0 });
     s.humanChoose(getOffPlay('gun-doubles-back-right__z-go-h-go'));
     for (let i = 0; i < 600 && s.state !== 'presnap'; i++) s.tick(STEP, null);
     for (let i = 0; i < 600 && s.state === 'presnap'; i++) s.tick(STEP, frame(i % 60 === 59 ? 'A' : null));
@@ -43,7 +43,7 @@ describe('a phone has no catch buttons', () => {
 // A KICK tap while a cut-away was on screen was "queued" like a snap: the button left and nothing ever kicked.
 describe('a phone kick tapped too early', () => {
   it('is not queued, and the next tap starts the needle', () => {
-    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 5, phone: true, queueSnap: true }, humanTeam: 0, coinTeam: 0, seed: 3 });
+    const s = new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 5, queueSnap: true }, humanTeam: 0, coinTeam: 0, seed: 3 });
     const frame = (a) => ({ down: a ? { A: true } : {}, pressed: a ? { A: true } : {}, released: {}, held: {}, flick: {}, lx: 0, ly: 0, rx: 0, ry: 0 });
     s.match.setupKickoff(0, 35);
     s.enterPlaycall();

@@ -1,7 +1,7 @@
 import { BUTTONS } from './actions.js';
 
-// One key layout (the owner, Dec 25): WASD or arrows move, Shift sprints, Space is A, the mouse throws. The other moves sit
-// around the left hand; I J K L O stay as receiver keys.
+// One key layout (the owner, Dec 25): WASD or arrows move, Shift sprints, Space is A. The other moves sit around the left
+// hand. Passes go by number, as on the phone (the owner, Dec 27): 1-5, or a click on a man's number. I J K L O also throw.
 export const DEFAULT_KEYMAP = {
   Space: 'A', KeyV: 'B', KeyC: 'X', KeyX: 'Y', Tab: 'LB', KeyB: 'RB', KeyZ: 'LT', ShiftLeft: 'RT', ShiftRight: 'RT',
   KeyG: 'View', Escape: 'Menu', Enter: 'Menu', KeyT: 'RS', KeyN: 'LS', Digit1: 'Up', Digit2: 'Down', Digit3: 'Left', Digit4: 'Right',
@@ -18,15 +18,26 @@ let KEYMAP = { ...DEFAULT_KEYMAP };
 export function setKeymap(map) { KEYMAP = map && Object.keys(map).length ? { ...map } : { ...DEFAULT_KEYMAP }; showKeys(); }
 export const keymap = () => KEYMAP;
 export const mouseMode = () => MOUSE;
-/** Use the controls the player picked (prefs.controls: 'mouse' = key names in hints and mouse throwing). `mouseKeys` = bindings saved before there was one layout. */
+// The pad in use. A PlayStation pad gets its own names; a pad the browser can't place gets the Xbox ones (the same positions).
+let PS = false;
+export const isPS = (id) => /054c|dualsense|dualshock|playstation/i.test(id) || /^wireless controller/i.test(id);
+export function setPad(id) { PS = isPS(id); showKeys(); }
+const PS_NAMES = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', LS: 'L3', RS: 'R3', View: 'Create', Menu: 'Options' };
+/** Use the controls the player picked (prefs.controls: 'mouse' = key names in hints and number throwing). `mouseKeys` = bindings saved before there was one layout. */
 export function applyControls(prefs) { MOUSE = prefs.controls === 'mouse'; setKeymap(prefs.mouseKeys || prefs.keys); }
 export const keyName = (code) => code.replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'R-Shift').replace('Escape', 'Esc');
 /** The key(s) bound to a button, for help text ("J / Space"). With the mouse layout only the main one. */
 export function keysFor(button) { const k = Object.entries(KEYMAP).filter(([, b]) => b === button).map(([c]) => keyName(c)); return MOUSE ? k.slice(0, 1) : k; }
 
-/** Controller words in a hint → the keys, with the mouse layout ("RS ↑ Bull" → "R Bull"); unchanged otherwise. */
+/** Words about buttons → what the player holds: the keys ("RS ↑ Bull" → "R Bull"), or PlayStation names. Only for text about controls. */
 export function padText(t) {
-  if (!MOUSE) return t;
+  if (!MOUSE) {
+    t = t.replace(/ \((Space|Shift|WASD|C)\)/g, ''); // key names mean nothing to a pad
+    if (!PS) return t;
+    return t.replace(/\bRS click\b/g, 'R3').replace(/\bLS( click)?(?= |$)(?! dir)/g, (m, click) => (click || /twice/.test(t) ? 'L3' : 'left stick')).replace(/\bRS\b/g, 'right stick')
+      .replace(/\b(LB|RB|LT|RT|View|Menu)\b/g, (b) => PS_NAMES[b])
+      .replace(/(^|· |\+ |\/ |\b[Pp]ress |\b[Hh]old |\b[Tt]ap |\bthen )([ABXY])(?=$| |,|\))/g, (_, pre, b) => pre + PS_NAMES[b]);
+  }
   const key = (b) => keysFor(b)[0] || '—';
   if (/^[ABXY]$|^[LR][BT]$/.test(t)) return key(t);
   return t.replace(/left stick( \(WASD\))?/gi, 'W A S D').replace(/right stick/gi, 'Q E R F').replace(/\b([ABXY]|[LR][BT]) \([A-Za-z]+\)/g, (_, b) => key(b)).replace('LT/RT', () => `${key('LT')}/${key('RT')}`)
@@ -36,8 +47,10 @@ export function padText(t) {
 // Every button hint (<b class="btn A">) shows its key with the mouse layout: style.css prints these variables over the letter.
 function showKeys() {
   if (typeof document === 'undefined') return;
-  document.body.classList.toggle('km', MOUSE);
-  for (const b of BUTTONS) document.body.style.setProperty(`--k-${b}`, JSON.stringify(keysFor(b)[0] || '—'));
+  const ps = PS && !MOUSE;
+  document.body.classList.toggle('km', MOUSE || ps); // the same swap of the letter on every button hint
+  document.body.classList.toggle('ps', ps);
+  for (const b of BUTTONS) document.body.style.setProperty(`--k-${b}`, JSON.stringify((ps ? PS_NAMES[b] : keysFor(b)[0]) || '—'));
 }
 
 /** What each button does, in the words of someone who has never held the controller (mouse layout: help panel, Button Mapping). */
@@ -46,7 +59,7 @@ export const KEY_ACTIONS = { A: 'Snap / pick / stiff arm', B: 'Spin / switch pla
 
 /** The help panel's key list. */
 export const keyHelp = () => [
-  ['Move', 'W A S D or arrows'], ['Sprint', keysFor('RT')[0] || '—'], ['Throw (click = lob, hold = bullet)', 'Left click'], ['Pump fake', 'Right click'], ['Juke', 'Q / E'], ['Truck', 'R'], ['Dead leg', 'F'],
+  ['Move', 'W A S D or arrows'], ['Sprint', keysFor('RT')[0] || '—'], ['Throw (tap = lob, hold = bullet)', '1-5 or click his number'], ['Juke', 'Q / E'], ['Truck', 'R'], ['Dead leg', 'F'],
   ...Object.entries(KEY_ACTIONS).filter(([b]) => b !== 'RT').map(([b, t]) => [t, keysFor(b)[0] || '—']),
 ];
 
@@ -57,6 +70,8 @@ export class Keyboard {
     this.any = false;
     this.passing = false; // main.js: the human QB can throw right now
     this.menu = false; // main.js: a menu is up
+    this.nums = null; // main.js: { button: 0..4 } while receivers carry numbers
+    this.thrown = new Set();
     const typing = (e) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName);
     const press = (k) => { this.keys.add(k); this.tapped.add(k); this.any = true; };
     window.addEventListener('keydown', (e) => {
@@ -67,9 +82,12 @@ export class Keyboard {
     });
     window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'Escape') this.keys.delete('menuBack'); if (e.code === 'Enter') this.keys.delete('menuPick'); });
     window.addEventListener('blur', () => this.keys.clear());
-    window.addEventListener('mousedown', (e) => { if (!typing(e)) press(`Mouse${e.button}`); });
-    window.addEventListener('mouseup', (e) => this.keys.delete(`Mouse${e.button}`));
-    window.addEventListener('contextmenu', (e) => { if (MOUSE && !typing(e)) e.preventDefault(); }); // right click = pump fake
+    // A click on a receiver's number is that number's key, held as long as the mouse is.
+    window.addEventListener('mousedown', (e) => {
+      const n = e.button === 0 && e.target.closest?.('#icons .icon.num');
+      if (n) press(`Digit${n.textContent}`);
+    });
+    window.addEventListener('mouseup', () => { for (let i = 1; i <= 5; i++) this.keys.delete(`Digit${i}`); });
   }
   read() {
     const k = new Set([...this.keys, ...this.tapped]);
@@ -79,10 +97,15 @@ export class Keyboard {
     lx = lx || ax(WASD, 'left', 'right'); ly = ly || ax(WASD, 'up', 'down');
     const m = Math.hypot(lx, ly);
     if (m > 1) { lx /= m; ly /= m; }
-        const buttons = { ML: k.has('Mouse0'), MR: k.has('Mouse2') };
+        const buttons = { SIMPLE: MOUSE };
+    const taken = new Set(); // number keys that are throws right now, not zoom / coach vision
+    if (MOUSE && this.nums) for (const [b, n] of Object.entries(this.nums)) { taken.add(`Digit${n + 1}`); if (k.has(`Digit${n + 1}`)) buttons[b] = true; }
+    for (const c of this.thrown) if (k.has(c)) taken.add(c); else this.thrown.delete(c); // still held after the throw: not a zoom yet
+    for (const c of taken) if (k.has(c)) this.thrown.add(c);
     if (k.has('menuPick')) buttons.A = true;
     if (k.has('menuBack')) buttons.B = true;
     for (const [code, b] of Object.entries(KEYMAP)) {
+      if (taken.has(code)) continue;
       // The action keys are receiver buttons to a QB: a nervous second tap of Space at the snap must not throw blind. The right-hand letters still do.
       if (MOUSE && this.passing && THROW.includes(b) && !/^Key[IJKLO]$/.test(code)) continue;
       if (k.has(code)) buttons[b] = true;

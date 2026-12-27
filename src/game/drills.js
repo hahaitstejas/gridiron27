@@ -71,7 +71,7 @@ export const LESSONS = {
     desc: 'Drop back, find an open receiver and hit him.',
     touchTips: ['Tap SNAP to start the play', 'Tap the number of an open man. Hold it for a hard throw', 'Goal: complete a pass to an open man'],
     tips: ['Snap with A (Space). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
-    mouseTips: ['Snap with A (Space)', 'Point at the spot where your man will be and click: the ball goes there. Hold the click for a hard throw', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    mouseTips: ['Snap with A (Space). Every receiver has a number over him', 'Press his number, or click it: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__curls-z-curl', 'gun-doubles-back-right-te-right__mesh-z-out'], passPlays()), def: firstOf(['4-3-over__cover-3-sky-right'], zoneDefs()) }),
     goal: (r) => !!r.complete && !r.interception,
     miss: (r) => (r.interception ? 'Intercepted: throw to the man with space around him' : r.sack ? 'Sacked: throw sooner' : 'Incomplete: try the short receiver first'),

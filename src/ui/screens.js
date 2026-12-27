@@ -43,9 +43,9 @@ export const GAME_DAYS = {
 };
 export const GAME_DAY_KEYS = Object.keys(GAME_DAYS);
 export const OPTION_HELP = {
-  'how you play': 'Keyboard + mouse: point at the spot where your receiver will be and click to throw. Controller: every receiver has a button. Each has its own keys.',
+  'how you play': 'Keyboard + mouse: throw by pressing your receiver’s number, or click it. Controller: every receiver has a button. The game also switches by itself when you pick up the other one.',
   'move prompts': 'On: while you carry the ball, the move that fits shows over your runner for a moment (SPRINT in the open, JUKE or TRUCK at a tackler in front, SPIN from the side, STIFF ARM up close, HURDLE over a diving tackler, DIVE inside the 4) with its button, and a small bar under it for your sprint. Off: nothing over him.',
-  'catch timing': 'On: when you press a catch button (A / X / Y / LB) matters. Right as the ball gets there is a much surer catch, a press way too early makes it harder. Off: the press only picks the kind of catch.',
+  'catch timing': 'On: when you press a catch button matters. Right as the ball gets there is a much surer catch, a press way too early makes it harder. Off: the press only picks the kind of catch.',
   'ability goals': 'On: a star\'s trait (Sure Hands, Lockdown, Cannon...) starts each game switched off and comes on once he meets its goal, like two catches or a pass defended. Hold RT at the line to see your stars\' progress. Off: traits work from the first snap.',
   'game style': 'Simulation plays like a TV game: timeouts with water on the field, the scorer mobbed on the sideline, bench shots. Arcade skips the cut scenes. Quick Match is always Arcade.',
   'franchise game style': 'For franchise games. Simulation plays like a TV game; Arcade skips the cut scenes.',
@@ -63,7 +63,7 @@ export const OPTION_HELP = {
   'opponent difficulty': 'How good the CPU is in practice reps: reactions, accuracy, tackling and play calling.',
   'penalties': 'Flags on or off. With them on, holding, offsides, interference and the rest are called and enforced.',
   'camera distance': 'Moves the game camera closer (under 100%) or farther back and higher (over 100%), on top of the camera package.',
-  'camera': 'The broadcast angle during plays. D-pad left / right cycles cameras in a game.',
+  'camera': 'The broadcast angle during plays. You can also switch cameras during a game.',
   'autoSpeed': 'When the game runs slow it turns extras off to keep 60 frames a second: softer shadows, then no glow and rougher edges. Off keeps the full look.',
   'graphics': 'High adds bloom and color grading; Low is for Chromebooks and older computers: no shadows, simpler players, a thinner crowd.',
   'left handed': 'Puts the stick on the right and the buttons on the left.',
@@ -367,7 +367,7 @@ export class Screens {
       c.activate = () => onPick(padA() ? 'pad' : v); // A on a controller is the answer, whichever card is lit
       return c;
     };
-    const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'WASD or arrows'], ['Sprint', 'Shift'], ['Snap', 'Space'], ['Throw', 'Point and click']]),
+    const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'WASD or arrows'], ['Sprint', 'Shift'], ['Snap', 'Space'], ['Throw', "Receiver's number"]]),
       card('pad', ICONS.pad, 'Controller', [['Move', 'Left stick'], ['Throw', "Receiver's button"], ['Snap', 'A']])];
     this.frame('mono-screen cc-screen', el('h1', { text: 'How are you playing?' }), el('div.cc-cards', {}, cards),
       el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
@@ -517,7 +517,7 @@ export class Screens {
         })));
       }
       const onSide = players().filter((i) => st.cols[i] !== 1);
-      note.textContent = (players().length < 2 && !online ? 'P2: press A on a second controller to join · ' : '') + (!onSide.length ? (online ? 'You play the home team' : 'Watch: CPU vs CPU') : onSide.length === 2 ? (st.cols[onSide[0]] === st.cols[onSide[1]] ? `Co-op: both players on the ${sideKey(st.cols[onSide[0]])} team (P2 runs a receiver / a defender)` : 'Two players, head to head') : `P${onSide[0] + 1} plays the ${sideKey(st.cols[onSide[0]])} team`);
+      note.textContent = (players().length < 2 && !online ? 'P2: press the bottom face button on a second controller to join · ' : '') + (!onSide.length ? (online ? 'You play the home team' : 'Watch: CPU vs CPU') : onSide.length === 2 ? (st.cols[onSide[0]] === st.cols[onSide[1]] ? `Co-op: both players on the ${sideKey(st.cols[onSide[0]])} team (P2 runs a receiver / a defender)` : 'Two players, head to head') : `P${onSide[0] + 1} plays the ${sideKey(st.cols[onSide[0]])} team`);
       pads.append(note);
       menuHost.innerHTML = '';
       if (st.menu) {
@@ -939,7 +939,7 @@ export class Screens {
     const km = mouseMode();
     const STICK = { LS: 'W A S D', RSdir: 'Q E R F' };
     const RS = { '←': 'Q', '→': 'E', '↑': 'R', '↓': 'F' };
-    const key = (inp) => inp.split(/\s*\+\s*|\s*\/\s*/).map((t) => {
+    const key = (inp) => /^[1-9]/.test(inp) ? inp : inp.split(/\s*\+\s*|\s*\/\s*/).map((t) => {
       const b = t.replace(/^(tap|hold|click|double tap)\s+/i, '').replace(/\s+(click )?twice$/, '').trim();
       if (/click$/.test(b) && !/^[LR]S/.test(b)) return b; // the mouse
       if (/^(Left stick|LS dir)/i.test(b)) return STICK.LS;
@@ -962,13 +962,15 @@ export class Screens {
         ['Call timeout', 'View'],
       ]],
       ['Passing', [
-        ...(km ? [['Throw to the spot you point at (click = lob, hold = bullet)', 'Left click'], ['Pump fake', 'Right click']]
+        ...(km ? [['Throw: press his number, or click it (tap = lob, hold = bullet)', '1-5']]
           : [['Throw to receivers 1-5 (tap = lob, hold = bullet)', 'A / B / X / Y / RB'], ['Pump fake', 'double tap Receiver button']]),
         ['High pass modifier', 'LB'], ...(km ? [] : [['Free form placement', 'LT + Left stick']]), ['Scramble', 'Left stick + RT'],
         ['Playmaker', 'LT + Right stick'], ['QB special moves', 'RT + Right stick'], ['Throw ball away', 'RS click'],
         ['Zone read: keep it · RPO: pull and throw', 'hold LT'], ['Option pitch', 'LB'],
       ]],
-      ['Ball in air', [
+      ['Ball in air', km ? [ // the keyboard has no catch types: the receiver picks by who is near him
+        ['DEF play receiver', 'A'], ['DEF swat', 'X'], ['DEF ball hawk', 'Y'], ['DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
+      ] : [
         ['OFF possession catch · DEF play receiver', 'A'], ['OFF RAC catch · DEF swat', 'X'], ['OFF aggressive catch · DEF ball hawk', 'Y'],
         ['OFF spectacular catch · DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
       ]],
@@ -1026,7 +1028,7 @@ export class Screens {
     const extraKeys = { 'Help (pause + controls) in a game': 'H', 'FPS overlay': '`' };
     const words = name === 'Football words', oneColumn = km || name === 'Phone' || words;
     const items = rows.map(([what, inp]) => {
-      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), oneColumn ? null : el('span.ct-pad', { text: inp || '—' }), el('span.ct-key', { text: extraKeys[what] || (name === 'Phone' || words ? inp : key(inp)) || '—' }));
+      const r = el('div.ct-row', {}, el('span.ct-what', { text: what }), oneColumn ? null : el('span.ct-pad', { text: padText(inp) || '—' }), el('span.ct-key', { text: extraKeys[what] || (name === 'Phone' || words ? inp : key(inp)) || '—' }));
       r.activate = () => {};
       return r;
     });
@@ -1051,8 +1053,8 @@ export class Screens {
     const head = (t) => el('div.bm-head', { text: t });
     // Controller: logical button -> the physical one that does it.
     const padRows = REMAPPABLE.map((b) => {
-      const r = el('div.opt-row', {}, ...label(`${b} action`, `press ${p.remap[b] || b}`));
-      r.dataset.desc = `Which button does what ${b} normally does in a game. Press A, then the button you want: the two swap.`;
+      const r = el('div.opt-row', {}, ...label(`${padText(b)} action`, `press ${padText(p.remap[b] || b)}`));
+      r.dataset.desc = `Which button does what ${padText(b)} normally does in a game. ${padText('Press A')}, then the button you want: the two swap.`;
       r.activate = () => {
         r.lastChild.textContent = 'press a button…';
         this.extraButtons = (fr) => {
@@ -1070,10 +1072,10 @@ export class Screens {
       return r;
     });
     // Keyboard: every button, the keys that press it; A rebinds (the next key pressed).
-    const kbRows = BUTTONS.filter((b) => b !== 'ML' && b !== 'MR' && b !== 'GO' && b !== 'AUTO').map((b) => {
+    const kbRows = BUTTONS.filter((b) => !['ML', 'GO', 'AUTO', 'SIMPLE'].includes(b)).map((b) => {
       const keys = Object.entries(keymap()).filter(([, x]) => x === b).map(([c]) => keyName(c));
       const r = el('div.opt-row', {}, ...label(mouseMode() ? KEY_ACTIONS[b] : `Key for ${b}`, keys.join(' / ') || '—'));
-      r.dataset.desc = `The keyboard key for ${mouseMode() ? `this (${b} on a controller)` : b}. Pick it, then press any key. Esc cancels. The key stops doing anything else.`;
+      r.dataset.desc = `The keyboard key for ${mouseMode() ? 'this' : padText(b)}. Pick it, then press any key. Esc cancels. The key stops doing anything else.`;
       r.activate = () => {
         r.lastChild.textContent = 'press a key…';
         const onKey = (e) => {
@@ -1095,8 +1097,8 @@ export class Screens {
     const done = el('div.start-btn', { text: 'Done' });
     done.activate = back;
     const pad = [head('Controller (in games · menus keep A select / B back)'), ...padRows];
-    const kb = [head(mouseMode() ? 'Keyboard + mouse (left click throws, right click pump fakes)' : 'Keyboard'), ...kbRows];
-    const list = mouseMode() ? [...kb, ...pad] : [...pad, ...kb]; // the controls in use first
+    const kb = [head(mouseMode() ? 'Keyboard + mouse (1-5 or a click on his number throws)' : 'Keyboard'), ...kbRows];
+    const list = mouseMode() ? kb : [...pad, ...kb]; // no controller talk for a keyboard player
     rows.push(...list.filter((r) => r.activate), reset, done);
     this.frame('setup-screen bm-screen', el('h1', { text: 'Button Mapping' }),
       el('div.setup-opts', {}, ...list, reset, done));
@@ -1176,7 +1178,7 @@ export class Screens {
       option('Name tags', [true, false], 'nameTags', (v) => (v ? 'On' : 'Off')),
       option('Post-play stat card', [true, false], 'statCard', (v) => (v ? 'On' : 'Off')),
       option('Auto replay big plays', [true, false], 'autoReplay', (v) => (v ? 'On' : 'Off')),
-      ...(TOUCH ? [] : [option('Catch timing', [false, true], 'catchTiming', (v) => (v ? 'On' : 'Off')),
+      ...(TOUCH || mouseMode() ? [] : [option('Catch timing', [false, true], 'catchTiming', (v) => (v ? 'On' : 'Off')),
         option('Move prompts', [true, false], 'movePrompts', (v) => (v ? 'On' : 'Off'))]),
       option('Color blind mode', [false, true], 'colorBlind', (v) => (v ? 'On: no red / green cues' : 'Off')),
       option('Easy play menu', [true, false], 'simplePlays', (v) => (v ? 'On: three plain choices first' : 'Off')),

@@ -62,7 +62,7 @@ export function newCareer(ui) {
     await L.saveNow();
     careerScreen(ui);
   };
-  screens.frame('setup-screen', el('h1', { text: 'New Career' }),
+  screens.frame('setup-screen career-new', el('h1', { text: 'New Career' }),
     el('div.league-status', { text: 'Create a rookie and play only as him: games lock the controls to your player; the snaps he sits out play themselves. Earn XP every game and spend it on his ratings.' }),
     el('div.setup-opts', {}, ...rows, start),
     el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));

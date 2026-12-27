@@ -2026,14 +2026,14 @@ body:has(.hb-screen:not(.hidden)) #scorebug, body:has(.hb-screen:not(.hidden)) #
 
 /* UPDATE 6.0: Credits in the Controls screen's look (grouped rows, focused row white, stick scrolls). */
 .screen.cr-screen { display: flex; flex-direction: column; align-items: center; padding: 4vh 4vw 70px; gap: 1.2vh; }
-.cr-title { font: 700 44px/1 var(--fo); letter-spacing: 2px; text-transform: uppercase; margin: 0; }
-.cr-sub { font: 400 17px var(--fb, sans-serif); color: rgba(255,255,255,0.65); margin-bottom: 1vh; }
-.cr-list { display: flex; flex-direction: column; gap: 4px; width: min(1100px, 92vw); overflow-y: auto; max-height: 70vh; padding-right: 4px; }
-.cr-group { font: 600 12px var(--fb, var(--fd)); letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255,255,255,0.5); padding: 14px 18px 4px; }
-.cr-row { display: grid; grid-template-columns: 240px 1fr; gap: 20px; padding: 12px 18px; background: rgba(255,255,255,0.06); color: #fff; align-items: baseline; }
-.cr-k { font: 600 17px var(--fo, var(--fd)); letter-spacing: 0.04em; text-transform: uppercase; }
-.cr-v { font: 400 16px/1.4 var(--fb, var(--fd)); color: rgba(255,255,255,0.82); }
-.cr-row.focused { background: #fff; color: #000; }
+.cr-screen .cr-title { font: 700 44px/1 var(--fo); letter-spacing: 2px; text-transform: uppercase; margin: 0; }
+.cr-screen .cr-sub { font: 400 17px var(--fb, sans-serif); color: rgba(255,255,255,0.65); margin-bottom: 1vh; }
+.cr-screen .cr-list { display: flex; flex-direction: column; gap: 4px; width: min(1100px, 92vw); overflow-y: auto; max-height: 70vh; padding-right: 4px; }
+.cr-screen .cr-group { font: 600 12px var(--fb, var(--fd)); letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255,255,255,0.5); padding: 14px 18px 4px; }
+.cr-screen .cr-row { display: grid; grid-template-columns: 240px 1fr; gap: 20px; padding: 12px 18px; background: rgba(255,255,255,0.06); color: #fff; align-items: baseline; }
+.cr-screen .cr-k { font: 600 17px var(--fo, var(--fd)); letter-spacing: 0.04em; text-transform: uppercase; }
+.cr-screen .cr-v { font: 400 16px/1.4 var(--fb, var(--fd)); color: rgba(255,255,255,0.82); }
+.cr-screen .cr-row.focused { background: #fff; color: #000; }
 .cr-row.focused .cr-v { color: #222; }
 
 /* UPDATE 6.0 overlap fix: the field goal chip / panel sits just above whichever scorebug layout is up (and the league ticker),
@@ -2839,3 +2839,24 @@ body:has(.dx2-screen) #hint { display: none; }
 body.touch .screen b.btn.LB, body.touch .screen b.btn.RB { font-size: 0 !important; }
 body.touch .screen b.btn.LB::after { content: '\2039'; font-size: 22px; }
 body.touch .screen b.btn.RB::after { content: '\203A'; font-size: 22px; }
+
+/* Forms sit on a plain background: the field behind them read as noise (a player, Dec 27). */
+.screen.setup-screen { background: #0b0e15 !important; }
+/* Full width, so no field shows beside it, and nothing inside is wider than the screen. */
+.screen.career-screen { max-width: none; margin: 0; align-items: center; overflow-x: hidden; }
+.screen.career-screen > :is(.cr-head, .cr-traits, .cr-body) { width: 100%; max-width: 1100px; box-sizing: border-box; flex: none; }
+body.touch .screen.career-screen .cr-head { transform: none; }
+body.touch .screen.career-screen .cr-head > * { transform: none; }
+body.touch .screen.career-screen .cr-row { min-height: 46px; font-size: 18px; }
+.screen.career-screen .ss-side, .screen.career-new .ss-side { display: none; }
+body.touch .screen.career-new { align-items: center; }
+body.touch .screen.career-new .setup-opts { width: min(900px, 90vw); }
+body.touch .screen.career-new > .league-status { width: min(900px, 90vw); padding: 0; }
+body.touch .screen.career-screen .start-btn { display: none; } /* BACK does it */
+/* A phone page never pans, bounces or zooms: only the lists inside it scroll (input/touch.js stops the rest). */
+body.touch .screen { overflow-x: hidden; }
+body.touch { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
+body.touch * { overscroll-behavior: contain; touch-action: pan-x pan-y; }
+body.touch #game, body.touch #game *, body.touch #touch, body.touch #touch * { touch-action: none; }
+body.touch .setup-help:empty { display: none; }
+body.touch .screen.setup-screen .start-btn:not(.focused) { background: #3a4254 !important; } /* opaque: rows scroll under it */

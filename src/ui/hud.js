@@ -503,7 +503,8 @@ export class Hud {
   placeTag(el, p, renderer, session) {
     if (!p) { el.style.display = 'none'; return; }
     const s = renderer.project(p.x, 0, p.z);
-    if (!s.visible) { el.style.display = 'none'; return; }
+    // A man off screen has no tag (it sat stuck on the edge).
+    if (!s.visible || s.x < 0 || s.x > innerWidth || s.y > innerHeight) { el.style.display = 'none'; return; }
     const text = lastName(p);
     if (el.textContent !== text) el.textContent = text;
     el.style.display = 'block';
@@ -1102,6 +1103,9 @@ export class Hud {
       elx.style.background = REC_COLORS[n] || ICON_COLORS[btn]; elx.style.setProperty('--c', REC_COLORS[n] || ICON_COLORS[btn]);
       const p = sim.players[id];
       const s = renderer.project(p.x, p.height + 0.25, p.z);
+      // The back stands behind the quarterback: his button moves aside, or the passer reads as a receiver.
+      const qb = sim.players.find((q) => q.slot === 'QB' && q.team === p.team);
+      if (qb && qb !== p && sim.state === 'presnap') { const q = renderer.project(qb.x, qb.height + 0.25, qb.z); if (Math.hypot(s.x - q.x, s.y - q.y) < 60) s.x = q.x + (s.x < q.x ? -60 : 60); }
       elx.style.display = s.visible ? 'flex' : 'none';
       elx.style.transform = n !== undefined ? `translate(${s.x - 24}px, ${s.y - 50}px)` : `translate(${s.x - 14}px, ${s.y - 30}px)`;
     }

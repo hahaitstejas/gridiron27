@@ -128,3 +128,5 @@ Owner: nothing on the field or stadium; only the scorebug. `hud.holiday` (from `
 - Dec 25, more cuts with no visible change (MacBook, full High): men outside the picture are not drawn (`players.packed(draw, cam)`: gear by
   its own position, bodies by moving the visible rows to the front of a copy of the bone texture, `cullBodies`; about 7 in 8 sideline men are
   off screen in a normal view), and the bloom works at half size (0.8 ms; 0.1% of pixels differ slightly).
+
+- 2026-12-27: paint keeps the grass texture (owner: end zones and the first-down / scrimmage lines looked flat). The field shader gives painted pixels stronger blades and the mown patchiness; render/lines.js samples the same blade tile. The turf green is unchanged.

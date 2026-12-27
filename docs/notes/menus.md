@@ -167,3 +167,5 @@ then a 3-minute-quarter game. After your first possession it asks once whether t
 into a franchise with that team (`franchiseUI.quickFranchise`). Leaving a lesson goes to the menu. The old two-card first screen is gone.
 
 Phone defense audible (Dec 27): settings.bets (phones, not online) makes AUDIBLE on defense offer three bets, Blitz / Tight / Deep (audibles.js `defenseBets`).
+
+- 2026-12-27: small computer windows (under 800 px tall): pause rows shrink to fit and the quarterback panel zooms to 0.72 (style.css). Phones have their own rules.

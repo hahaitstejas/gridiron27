@@ -504,3 +504,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, instant replay: the owner's button set and a two-row bar; new depth of field and camera slide. Checked in headless Chromium with keys; no real pad, no real iPhone.
 - 2026-12-27: punt and kickoff returns keep the ball in the picture.
 - 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.
+- 2026-12-27: phone picture showing only sky (canvas left too big after the page re-laid out): size now follows the game box (ResizeObserver). Down marker stays on the offense's left, clear of SNAP.

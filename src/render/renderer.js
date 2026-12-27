@@ -185,7 +185,9 @@ export class GameRenderer {
     this.rig = new CameraRig(container.clientWidth / container.clientHeight);
     this.container = container;
     this.setupPost();
-    window.addEventListener('resize', () => this.resize());
+    // The box, not the window: a phone re-lays the page out (our viewport meta, its own bars) with no resize event after, and a
+    // canvas left too big showed only the sky in its top corner (the owner, Dec 26).
+    new ResizeObserver(() => this.resize()).observe(container);
     this.frameTimes = [];
     this._v = new THREE.Vector3();
     this._q = new THREE.Quaternion();

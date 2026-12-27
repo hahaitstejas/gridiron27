@@ -2608,7 +2608,7 @@ body.aiming #quickstart { visibility: hidden; } /* it covers the right sideline,
 body.touch { touch-action: manipulation; -webkit-touch-callout: none; }
 body.touch #screen { cursor: pointer; } /* iOS only sends clicks up to the window from things that look clickable */
 body.touch #game, #touch { touch-action: none; }
-body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .pb-opt, body.touch .ib-opt { pointer-events: auto; }
+body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .au-foot, body.touch .pb-opt, body.touch .ib-opt { pointer-events: auto; }
 #touch { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
 #touch > div { position: absolute; pointer-events: auto; }
 .t-stick { left: 50px; bottom: 70px; width: 210px; height: 210px; border-radius: 50%; background: rgba(0,0,0,0.28); border: 3px solid rgba(255,255,255,0.35); }
@@ -2634,12 +2634,27 @@ body.lefty .t-aud { right: auto; left: 232px; }
 .au-route svg { width: 68px; height: 68px; fill: none; stroke: var(--gold); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 body.touch #audible { bottom: 40px; }
 body.touch #audible .au-row { min-height: 62px; padding: 0 6px; font-size: 24px; }
-body.touch #audible .au-foot { min-height: 56px; font-size: 22px; display: flex; align-items: center; gap: 8px; }
+body.touch #audible .au-foot { min-height: 56px; font-size: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; text-transform: uppercase; }
+body.touch #audible:has(.su-row) { display: grid; grid-template-columns: repeat(2, 330px); width: auto; column-gap: 10px; } /* eleven men in one column ran off the top */
+body.touch #audible:has(.su-row) > :not(.su-row) { grid-column: 1 / -1; }
 /* Defense: one big button above SPRINT. */
 .t-tackle, .t-rush { right: 60px; bottom: 266px; width: 150px; height: 150px; border-color: var(--gold) !important; }
 #touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush, #touch:not(.def):not(.rush) > .t-sw { display: none; }
 .t-sw { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
 body.lefty .t-sw { right: auto; left: 232px; }
+.t-ctx { right: 60px; bottom: 266px; width: 150px; height: 150px; font-size: 24px !important; text-align: center; }
+#touch > .t-ctx:not(.on-now) { display: none; }
+#touch.pass.drag > .t-ctx { right: 232px; } /* LOB / BULLET has the corner */
+#touch.carry > .t-ctx { right: 340px; bottom: 170px; } /* clear of the move buttons */
+body.lefty .t-ctx { right: auto; left: 60px; }
+body.lefty #touch.carry > .t-ctx { left: 340px; }
+#celwheel .cl-row { pointer-events: auto; }
+body.touch #celwheel { zoom: 1.5; }
+#touch > .t-pre { left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(4, 210px); gap: 12px; padding: 16px; border-radius: 16px; background: rgba(6,10,22,0.94); border: 2px solid rgba(255,255,255,0.3); z-index: 2; }
+#touch > .t-pre.hidden { display: none; }
+.t-pre > div, .t-pre header div { display: flex; align-items: center; justify-content: center; min-height: 80px; border-radius: 10px; font: 800 28px var(--fd); background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.35); }
+.t-pre header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font: 900 30px var(--fd); letter-spacing: 3px; }
+.t-pre header div { min-height: 76px; padding: 0 40px; background: #fff; color: #111; letter-spacing: 0; }
 #touch.lit > :is(.t-tackle, .t-rush) { background: var(--gold); color: #111; box-shadow: 0 0 36px var(--gold); } /* tap now */
 body.lefty .t-tackle, body.lefty .t-rush { right: auto; left: 60px; }
 /* A lesson's thumb hint: a pulsing dot where to put it, the words under the middle of the screen. */

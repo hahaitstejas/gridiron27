@@ -554,3 +554,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Dec 27: tester round on phone menus: help panel hidden (it ate taps), BACK above message boxes, phone keyboard for typing, full width Settings, Stats from the final screen has BACK, Star Players shows.
 - Dec 27, ~2 AM: New Career on a phone is two across with the long explanation hidden; skill-points Continue is wider. Menu walk green (Chromium, WebKit).
+- Dec 27 phone: every keyboard call has a phone button (Pre-play panel, throw away, pitch, tappable celebrations).

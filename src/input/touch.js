@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button. Fewer than a pad has on purpose (the owner, Dec 26: nothing too complex).
-const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'PRE-PLAY', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', ctx: '', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
@@ -34,7 +34,7 @@ export class TouchPad {
     const root = this.root = document.createElement('div');
     root.id = 'touch';
     root.className = 'hidden';
-    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}${REC_COLORS.map((c, i) => `<div class="t-btn t-rec" style="--i:${i};--c:${c}">${i + 1}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-quick">${Object.entries(QUICK).map(([b, t]) => `<div class="t-btn" data-b="${b}">${t}</div>`).join('')}</div><div class="t-hint hidden"><i></i><b></b></div>`;
+    root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}${REC_COLORS.map((c, i) => `<div class="t-btn t-rec" style="--i:${i};--c:${c}">${i + 1}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-quick">${Object.entries(QUICK).map(([b, t]) => `<div class="t-btn" data-b="${b}">${t}</div>`).join('')}</div><div class="t-hint hidden"><i></i><b></b></div><div class="t-pre hidden"></div>`;
     // Upright shows too little field (the owner, Dec 26): a cover over everything, menus too, and a game in play pauses.
     const turn = document.createElement('div');
     turn.id = 'turn';
@@ -69,11 +69,37 @@ export class TouchPad {
     for (const el of this.root.querySelectorAll('.t-quick > div')) el.classList.toggle('none', !list.includes(el.dataset.b));
   }
 
+  /** PRE-PLAY: every call at the line in one panel. `list` = [[controller button | 'shiftL' | 'shiftR' | 'motion', words]], main.js preCalls. */
+  preList(list) {
+    const el = this.root.querySelector('.t-pre');
+    el.innerHTML = `<header>PRE-PLAY<div data-pre="close">CLOSE</div></header>${list.map(([b, t]) => `<div data-pre="${b}">${t}</div>`).join('')}`;
+    el.classList.remove('hidden');
+  }
+
+  preClose() { this.root.querySelector('.t-pre').classList.add('hidden'); }
+
+  pre(key) {
+    this.preClose();
+    if (key === 'motion') this.onMotion?.();
+    else if (key.startsWith('shift')) { this.flickX = key === 'shiftL' ? -1 : 1; this.flickUntil = performance.now() + 60; } // a right-stick flick
+    else if (key !== 'close') this.tapped.add(key);
+  }
+
+  /** The one extra button, up only while its call can be made: [controller button, words] or null (main.js ctxButton). */
+  ctx(c) {
+    const el = this.root.querySelector('.t-ctx'), key = String(c);
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.classList.toggle('on-now', !!c);
+    if (c) { el.dataset.b = c[0]; el.innerHTML = c[1]; }
+  }
+
   /** Before the play: `snap` = 'SNAP' | 'KICK' | null (the button that starts it), `aud` = the AUDIBLE button, `hold` = a field tap must not be A. */
   prePlay(snap, aud, hold) {
     this.noTap = !!(snap || hold);
     this.root.classList.toggle('snap', !!snap);
     this.root.classList.toggle('aud', !!aud);
+    if (!aud) this.preClose(); // the snap (or a menu it opened) shuts the panel
     this.root.classList.toggle('pre', this.noTap); // no SPRINT before the play, nor under the audible panel
     this.root.classList.toggle('kick', snap === 'KICK');
     if (snap) this.root.querySelector('.t-snap').textContent = snap;
@@ -147,11 +173,17 @@ export class TouchPad {
   down(e) {
     if (e.pointerType !== 'touch') return;
     const t = e.target;
+    // The celebration list: a tap on a row picks it (it used to fall through to the field and skip the celebration).
+    const row = t.closest?.('#celwheel .cl-row');
+    if (row) { this.celPick = row.dataset.pick; return void e.preventDefault(); }
+    const call = t.closest?.('#touch .t-pre');
+    if (call) { const k = t.closest('[data-pre]')?.dataset.pre; if (k) this.pre(k); return void e.preventDefault(); }
     // A letter in a hint or over a receiver's head, or a row of a panel with one letter, presses that button.
     let hint = t.closest?.('b.btn, #icons .icon, .tap-opt, .au-row, .au-foot, .pb-opt, .ib-opt, .rp-cell');
     // A receiver's number is a button only while you can throw (or set a hot route): before the snap it must not call anything.
     if (hint?.matches('.icon.num') && !this.passing && !document.querySelector('#audible:not(.hidden)')) hint = null;
     if (hint && !hint.closest('.nav-item, .pc2-row, .pc2-card')) {
+      if (hint.matches('.au-row[data-b]')) { this.tapped.add(hint.dataset.b); return void e.preventDefault(); } // arrow rows have no letter chip
       const all = hint.matches('b.btn, .icon') ? [hint] : hint.querySelectorAll('b.btn');
       const el = all.length === 1 ? all[0] : null;
       const b = el && (el.dataset.b || (BUTTONS.includes(el.textContent) ? el.textContent : BUTTONS.find((n) => el.classList.contains(n))));
@@ -166,7 +198,7 @@ export class TouchPad {
     else if (b === 'sw') b = 'B';
     // SNAP is a tap only: a thumb left on it would be a throw at the man on A.
     else if (b === 'snap') { this.tapped.add('A'); this.snappedAt = performance.now(); return void e.preventDefault(); }
-    else if (b === 'aud') { this.tapped.add('X'); return void e.preventDefault(); }
+    else if (b === 'aud') { this.onPrePlay?.(); return void e.preventDefault(); }
     if (b === 'RT' && performance.now() < (this.snappedAt ?? -1e9) + 500) return void e.preventDefault(); // SPRINT comes up under SNAP: a double tap isn't a sprint
     let p = null;
     // A second tap of the same number would be a controller's pump fake: a hurried double tap must still throw.
@@ -275,6 +307,7 @@ export class TouchPad {
       }
     }
     if (far) buttons.RT = true; // the thumb pushed well past the stick sprints too: two thumbs can't hold SPRINT and press a move
+    if (performance.now() < this.flickUntil) out.rx = this.flickX;
     if (performance.now() < this.stillUntil) out.lx = out.ly = 0;
     out.lt = buttons.LT ? 1 : 0; out.rt = buttons.RT ? 1 : 0;
     return out;

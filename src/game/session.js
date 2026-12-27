@@ -877,10 +877,11 @@ export class GameSession {
         }
         return;
       }
-      if (Math.abs(input.lx) < 0.6) return;
+      const lx = input.pressed.Left ? -1 : input.pressed.Right ? 1 : input.lx;
+      if (Math.abs(lx) < 0.6) return;
       const rec = this.sim.players[a.id];
       const side = rec.z - this.sim.ballZ;
-      const across = Math.abs(side) < 1 || Math.sign(input.lx * this.sim.camDir) !== Math.sign(side);
+      const across = Math.abs(side) < 1 || Math.sign(lx * this.sim.camDir) !== Math.sign(side);
       this.closeAudible();
       if (this.sim.startMotion(a.id, across)) this.emit('motion', { slot: a.slot, player: rec.name });
       return;
@@ -1101,7 +1102,12 @@ export class GameSession {
       }
       const off = this.offTeam, def = this.defTeam;
       const offIn = this.inputFor(input, off), defIn = this.inputFor(input, def);
-      if (this.hotTap != null) { this.openHot(this.hotTap); this.hotTap = null; }
+      if (this.hotTap != null) {
+        const a = this.audible; // a phone's tap on a man: motion picks him, otherwise it's his new route
+        if (a?.mode === 'motion' && !a.slot && this.sim.motionCandidates().some((p) => p.id === this.hotTap)) Object.assign(a, { id: this.hotTap, slot: this.sim.players[this.hotTap].slot });
+        else this.openHot(this.hotTap);
+        this.hotTap = null;
+      }
       // A CPU offense doesn't wait on the defender's open menu forever: it closes late in the play clock and the CPU snaps.
       if (this.audible && !this.on(off) && this.match.playClock <= 5) this.audible = null;
       if (this.audible) {

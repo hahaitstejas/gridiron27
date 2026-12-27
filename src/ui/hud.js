@@ -882,8 +882,8 @@ export class Hud {
     } else if (pre && session.humanSide === 'offense') {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
-      if (kickLook && (mp === 'power' || mp === 'accuracy')) h = mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : `<b class="btn A">A</b> Set accuracy at the mark${sim.offPlay.type === 'kickoff' ? '' : ' &nbsp; (the snap follows)'}`;
-      else h = kickLook ? `${fgTag(session, sim)}${TOUCH ? 'Tap KICK 3 times: start, power, then on the line.' : '<b class="btn A">A</b> Start kick meter'} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀︎▶︎' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
+      if (kickLook && (mp === 'power' || mp === 'accuracy')) h = TOUCH ? '' : mp === 'power' ? '<b class="btn A">A</b> Set power at the 100 line' : `<b class="btn A">A</b> Set accuracy at the mark${sim.offPlay.type === 'kickoff' ? '' : ' &nbsp; (the snap follows)'}`;
+      else h = kickLook ? `${TOUCH ? 'Tap KICK 3 times: start, power, aim.' : `${fgTag(session, sim)}<b class="btn A">A</b> Start kick meter`} &nbsp; ${TOUCH ? 'Stick' : 'Left stick'}: ${sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'aim (▲▼ height)' : sim.offPlay.kick === 'onside' ? 'aim ◀︎▶︎' : `landing spot${spotText(sim)}`}${!TOUCH && (sim.offPlay.type === 'punt' || sim.offPlay.fake === 'punt') ? ` &nbsp; <b class="btn Up">▲</b><b class="btn Down">▼</b> Punt: <b>${{ normal: 'Normal', coffin: 'Coffin corner', pooch: 'Pooch' }[sim.kickStyle || 'normal']}</b>` : ''} &nbsp; <b class="btn view">View</b> Timeout${windTag(sim)}`
         : ''; // no button row at the line (the owner): H and Settings show the controls
       if (!h && session.scenario) h = `Goal: ${scenarioById(session.scenario.id).desc}`;
       // A phone player reads nothing else: say what to do for the first few plays.
@@ -900,6 +900,7 @@ export class Hud {
     } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = TOUCH ? '' : '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
     else if (TOUCH && sim && sim.state === 'live' && session.plays < 20 && session.humanSide === 'offense' && sim.offPlay.type === 'pass' && !sim.kick && !sim.passThrown && sim.ball.state === 'held' && sim.players[sim.ball.carrier]?.slot === 'QB' && !session.drill) h = 'Tap a number to throw. Hold it for a harder throw';
+    if (TOUCH && !h && sim?.state === 'live' && (sim.offPlay.type === 'kickoff' || sim.offPlay.type === 'punt') && sim.ball.carrier === sim.controlledId && session.plays < 20) h = 'Run it back: left thumb steers, SPRINT goes faster';
     if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');

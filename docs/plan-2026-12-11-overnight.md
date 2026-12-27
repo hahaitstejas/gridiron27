@@ -521,6 +521,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Dec 27: phone defense bets are always three, Tight is never an all-out blitz (cover-0 ids were missed), the CPU waits while you read them, and the scorebug says your guess.
 - 2026-12-27: ball carriers lean into the run, pump the free arm and bank harder on sharp cuts.
+- 2026-12-27: jersey numbers no longer warp when a player bends into his stance.
 
 - Dec 27: Settings, Count my visits on/off (works inside the home screen app).
 

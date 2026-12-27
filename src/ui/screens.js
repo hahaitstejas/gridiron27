@@ -423,7 +423,8 @@ export class Screens {
       cur = i;
       const m = MODES[i];
       rail.forEach((it, j) => it.classList.toggle('on', j === i));
-      cards = m.cards.filter((c) => c[2]).map(([label, icon, act, testing]) => {
+      // A phone with closed modes lists what opens first.
+      cards = m.cards.filter((c) => c[2]).sort((a, b) => !!(info.locked && !OPEN.has(a[2])) - !!(info.locked && !OPEN.has(b[2]))).map(([label, icon, act, testing]) => {
         const c = el('div.mm2-card', {}, el('div.mm2-art', { html: ICONS[icon] || '' }), el('div.mm2-lbl', { text: label }),
           testing && el('div.testing-tag', { text: testing === true ? 'Still in testing' : testing }));
         if (typeof testing === 'string') c.style.opacity = 0.45; // off: looks it
@@ -439,7 +440,7 @@ export class Screens {
       rail[i].navTo = { right: cards[0] };
       body.innerHTML = '';
       body.append(el('div.mm2-crumbs', {}, m.crumbs.map((c) => el('span', { text: c }))), el('div.mm2-title', { text: m.label }),
-        el('div.mm2-blurb', { text: m.blurb }), el('div.mm2-cards', {}, cards));
+        el('div.mm2-blurb', { text: info.locked && !i ? 'Pick two teams and kick it off, or warm up in practice.' : m.blurb }), el('div.mm2-cards', {}, cards));
       body.classList.remove('mm2-in'); void body.offsetWidth; body.classList.add('mm2-in');
       const keep = this.nav.items[this.nav.index];
       const items = [...rail, ...cards];
@@ -663,12 +664,12 @@ export class Screens {
     const rows = [
       option('Game style', ['sim', 'arcade'], 'gameStyle', (v) => (v === 'arcade' ? 'Arcade: quick, no cut scenes' : 'Simulation: like a TV game')),
       option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
-      option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s (quarters over 5 min)` : 'Off')),
+      !TOUCH && option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s (quarters over 5 min)` : 'Off')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Coach mode', [false, true], 'coach', (v) => (v ? 'On: you call the plays, your team runs them' : 'Off')),
       option('Stadium', ['home', 'neutral'], 'stadium', (v) => (v === 'home' ? `${teams[p.home].city} (home crowd)` : 'Neutral site')),
       option('Weather', ['random', 'clear', 'rain', 'snow', 'windy'], 'weather', cap),
-      option('Game day', GAME_DAY_KEYS, 'gameDay', (k) => (GAME_DAYS[k] || GAME_DAYS.auto).label),
+      !TOUCH && option('Game day', GAME_DAY_KEYS, 'gameDay', (k) => (GAME_DAYS[k] || GAME_DAYS.auto).label),
       option('Time of day', ['random', 'day', 'dusk', 'night'], 'time', cap),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
       option('Ability goals', [true, false], 'abilityGoals', (v) => (v ? 'On: stars earn their trait in each game' : 'Off: traits always on')),
@@ -679,9 +680,9 @@ export class Screens {
     this.frame('mono-screen gs-screen', el('h1', { text: 'Game Settings' }),
       el('div.gs-match', {}, logoCanvas(a.logo, 44), el('span', { text: `${a.city} ${a.name}  @  ${h.city} ${h.name}` }), logoCanvas(h.logo, 44)),
       p.uniforms && uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1])) ? el('div.uni-clash.bad', { text: CLOSE_JERSEYS }) : this.kitNote ? el('div.uni-clash', { text: this.kitNote }) : null,
-      el('div.gs-box', {}, ...rows), start,
+      el('div.gs-box', {}, ...rows.filter(Boolean)), start,
       el('div.setup-help', { html: '▲▼ Move &nbsp; ◀︎▶︎ Change &nbsp; <b class="btn A">A</b> Start (on Start Game) &nbsp; <b class="btn B">B</b> Back to team select' }));
-    this.nav.set([...rows, start], { columns: 1, onBack, index: rows.length });
+    this.nav.set([...rows.filter(Boolean), start], { columns: 1, onBack, index: rows.filter(Boolean).length });
   }
 
   practice(teams, prefs, { onStart, onDrills, onScenarios, onBack }) {
@@ -712,13 +713,13 @@ export class Screens {
       const [down, toGo] = p.practiceSit.split('-').map(Number);
       onStart(p, { side: p.practiceSide, yardLine: p.practiceYL, down, toGo, after: p.practiceAfter, pickOpp: !!p.practiceBoth });
     };
-    const drills = el('div.start-btn', { text: 'Skills Drills' });
-    drills.activate = () => { if (p.home === p.away) p.away = (p.home + 1) % teams.length; onDrills(p); };
-    const scen = el('div.start-btn', { text: 'Scenarios' });
-    scen.activate = () => { if (p.home === p.away) p.away = (p.home + 1) % teams.length; onScenarios(p); };
-    this.frame('setup-screen', el('h1', { text: 'Practice' }), el('div.setup-opts', {}, ...rows, start, drills, scen),
+    const drills = onDrills && el('div.start-btn', { text: 'Skills Drills' });
+    if (drills) drills.activate = () => { if (p.home === p.away) p.away = (p.home + 1) % teams.length; onDrills(p); };
+    const scen = onScenarios && el('div.start-btn', { text: 'Scenarios' });
+    if (scen) scen.activate = () => { if (p.home === p.away) p.away = (p.home + 1) % teams.length; onScenarios(p); };
+    this.frame('setup-screen practice-screen', el('h1', { text: 'Practice' }), el('div.setup-opts', {}, ...[...rows, start, drills, scen].filter(Boolean)),
       el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> back' }));
-    this.nav.set([...rows, start, drills, scen], { columns: 1, onBack, index: rows.length });
+    this.nav.set([...rows, start, drills, scen].filter(Boolean), { columns: 1, onBack, index: rows.length });
   }
 
   /** Skills drills: one tile per drill with your best score and medal. bests = { id: score }. LB / RB pick your team, LT / RT the opponent (`p.home` / `p.away`, onTeams saves them). */

@@ -130,6 +130,7 @@ export class OnlineUI {
 
   /** Online hub: Account, Cloud Saves, friends and leagues. */
   hub(focus = 0) {
+    if (this.ctx.locked?.()) { this.ctx.onExit(); return; } // phones: only sign-in is open
     const S = this.screens;
     S.extraButtons = null;
     if (!onlineReady()) {

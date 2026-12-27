@@ -534,3 +534,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone is said to be in very early testing on the website and the title screen.
 
 - Dec 27: phone Quick Play tab opened Online (the remembered row was read on the first tab); fixed. `tools/menuwalk.mjs` taps every menu in Chromium and WebKit; run it before pushing phone screens.
+
+- Dec 27: on phones only Quick Play and Practice are open (sign-in, settings, feedback too); the rest says to use a computer. Open again per mode after its phone redo. "Count my visits" off keeps all open.

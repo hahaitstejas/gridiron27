@@ -19,6 +19,7 @@ async function walk(name, type, opts) {
   // A kept game is the longest first tab (the one that once made Quick Play open Online).
   await p.addInitScript(() => {
     localStorage.setItem('g27.settings', JSON.stringify({ toured: true, controls: 'pad' }));
+    localStorage.setItem('g27.notme', '1'); // the owner's switch: every mode open, so every screen gets walked
     localStorage.setItem('g27.resume', JSON.stringify({ label: 'Q2', opts: {}, snap: {} }));
   });
   const cdp = name === 'chromium' ? await ctx.newCDPSession(p) : null;

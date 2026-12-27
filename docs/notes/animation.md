@@ -1,5 +1,10 @@
 # Notes: Poses, celebrations, ragdoll falls, gait, ball in the hands
 
+## Center snap (Dec 27)
+- The center's stance in `stance3` (and `snapperPose`) is tuned so his right hand sits on the ball (`hands[id]` measured: y about 0.28 over a ball at 0.12). Change hips / lean / arm together and re-measure.
+- `centerSnap` swings that hand back for 0.32 s. It runs after the block hands (they overwrite arms) and lifts the arm speed limit, or the swing never shows.
+- A shotgun / kick snap ball starts from the presnap spot (`renderer.js`, `_snapFrom`) and blends onto the sim's path over 0.12 s. Under center keeps the K14 hand-up.
+
 ## Blocking, standing, cuts (Dec 26)
 - Engaged men: hips lower (`crouch -0.34`), one foot staggered back and no high swing (`gait.js`, anim `block`).
 - Between plays each man picks a stance from `REST` (players.js `restPose`) and changes it about every 7 s. Film: force `anim = 'idle'` in a lined-up game.

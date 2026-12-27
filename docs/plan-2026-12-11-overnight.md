@@ -505,3 +505,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: punt and kickoff returns keep the ball in the picture.
 - 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.
 - 2026-12-27: line blocks no longer look frozen.
+- 2026-12-27: the center's hand is on the ball and he swings it back at the snap.

@@ -813,6 +813,9 @@ export class GameRenderer {
           bm.rotation.set(b.t * 26, Math.atan2(-dz, dx), Math.atan2(0.9 * (1 - 2 * Math.min(1, b.t / (b.T || 0.3))), Math.hypot(dx, dz) || 1) * 0.5, 'YZX');
         }
       }
+      // A shotgun / punt / kick snap leaves from where the ball lay under the center's hand, not from his middle.
+      const sf = this._snapFrom;
+      if (b.state === 'snap' && sf && sf.sim === sim && b.t < 0.12) { const k = 1 - Math.max(0, b.t) / 0.12; bm.position.x += (sf.x - bm.position.x) * k; bm.position.y += (sf.y - bm.position.y) * k; bm.position.z += (sf.z - bm.position.z) * k; }
     }
     // Kickoff tee: the ball stands on it (tilted back a touch), and it stays where it was after the kick until the next play.
     if (b.state === 'tee') {

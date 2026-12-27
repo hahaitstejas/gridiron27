@@ -3002,3 +3002,22 @@ body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:f
 body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
 body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }
 body.touch #drillbar.lesson.live { visibility: hidden; }
+.pgm-note { text-align: center; font: 500 26px var(--fo); color: var(--gold); margin: 6px 0; }
+/* Contract talks on a phone: too short for it all, and the INTEREST meter was cut off under the move cards. It scrolls. */
+body.touch .screen.dr-screen { overflow-y: auto; touch-action: pan-y; }
+body.touch .dr-screen > * { flex-shrink: 0; }
+body.touch .dr-screen > .dr-talk { flex: 0 0 auto; overflow: visible; }
+/* A phone's BACK button sits top right: the content under it starts lower, or it covers cards and the cap space. */
+body.touch .screen.fh-screen .fh-top { min-height: 88px; box-sizing: border-box; }
+body.touch .screen.dr-screen { padding-top: 90px !important; }
+/* Franchise and career on a phone: the page is drawn at half size, so 12-19px words were 6-9 on the glass. */
+body.touch .fh-screen .fh-tabs .fh-tab { font-size: 22px; }
+body.touch .fh-screen .ht-text .ht-sub { font-size: 22px; line-height: 1.25; }
+body.touch .fh-screen .gd-wk small { font-size: 17px; }
+body.touch .fh-screen .gd-badge small { font-size: 15px; }
+body.touch .fh-screen :is(.gd-when, .gd-venue, .gd-wx, .gd-name small, .gd-name span) { font-size: 21px; }
+body.touch .fh-screen :is(.gd-plan b, .gd-plan span, .gd-desk-h, .gd-card b, .gd-card span, .gd-card small) { font-size: 20px; }
+body.touch .fh-screen :is(.ts-status, .ts-owner) .ts-line :is(span, b) { font-size: 21px; }
+body.touch .screen.fd-screen :is(.fd-age, .fd-full) { font-size: 21px; }
+body.touch .screen .pc-tabs .pc-tab { font-size: 20px; }
+body.touch .career-screen :is(.cr-sub, .cr-ovr small, .cr-pts small, .cr-traits small, .cr-row small, .cr-log h3, .cr-game) { font-size: 21px; }

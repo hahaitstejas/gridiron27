@@ -260,8 +260,14 @@ const tournamentUI = new TournamentUI({
 const franchiseUI = new FranchiseUI({
   teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(),
   onExit: () => toMenu(),
-  playGame: (g, { moments = false, ...extra } = {}) => {
-    const f = league.franchise;
+  halfPlayed: (g) => halfPlayed(g),
+  playGame: async (g, { moments = false, ...extra } = {}) => {
+    const f = league.franchise, k = !extra.resume && halfPlayed(g);
+    if (k) { // a fresh kickoff would write over it
+      const pick = await choose(`You have this game in progress (${k.label}).`, [['Resume', 'go'], ['Start over', 'new'], ['Not now', null]]);
+      if (pick === 'go') resumeGame();
+      if (pick !== 'new') return;
+    }
     // The rest of the week is decided now (quick sims); the ticker reveals those scores quarter by quarter.
     simOthers(f, teams);
     const others = currentGames(f).filter((x) => x !== g && x.score);
@@ -362,6 +368,8 @@ function keepGame() {
   const m = session.match, [h, a] = session.teams;
   try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}` })); } catch { /* storage full or blocked */ }
 }
+/** A franchise game left half played (a phone reloads tabs on its own). */
+const halfPlayed = (g) => { const k = keptGame(), f = k?.franchise; return f && f.slot === league.slot && f.home === g.home && f.away === g.away ? k : null; };
 function keptGame() { try { return JSON.parse(localStorage.getItem(RESUME_KEY)); } catch { return null; } }
 async function resumeGame() {
   const k = keptGame();
@@ -1072,7 +1080,7 @@ function forfeit() {
 function leaveGame() {
   if (session?.online) { if (!keepLink) onlineFlow.close(); hud.onlineTeam = null; netNote(false); }
   restoreDepth();
-  firstHelp = 0; hud.quickstart(false);
+  firstHelp = 0; hud.quickstart(false); hud.job(null); // or the career line stays over the main menu
   app = 'menu';
   session = null;
   lastSim = null;
@@ -2425,9 +2433,10 @@ function frameBody(now) {
     // Career camera: behind your player during live snaps (Settings → Career camera), or the broadcast view kept
     // between him and the ball. QBs always get the broadcast view.
     // A defender's stick is flipped for this camera (session.lockOn), so he gets it before the snap too.
-    const lockedD = sim && !session.watching && sim.lockId >= 0 && sim.state === 'presnap' && sim.players[sim.lockId]?.team !== sim.offIdx ? sim.players[sim.lockId] : null;
-    const pc = me || lockedD;
-    const playerCam = pc && pc.slot !== 'QB' && (sim.state === 'live' || lockedD) && prefs.careerCam !== 'broadcast';
+    // A phone gets a receiver's too: split wide he sat at the screen's edge, under the thumb on the stick.
+    const lockedPre = sim && !session.watching && sim.lockId >= 0 && sim.state === 'presnap' && (TOUCH || sim.players[sim.lockId]?.team !== sim.offIdx) ? sim.players[sim.lockId] : null;
+    const pc = me || lockedPre;
+    const playerCam = pc && pc.slot !== 'QB' && (sim.state === 'live' || lockedPre) && prefs.careerCam !== 'broadcast';
     if (playerCam) focus = { x: pc.x, z: pc.z };
     else if (me && me.slot !== 'QB' && sim.ball.carrier !== me.id && sim.state === 'live') focus = { x: (focus.x + me.x) / 2, z: (focus.z + me.z) / 2 };
     renderer.rig.mode = artView ? 'art' : playerCam ? 'follow' : session.coach && prefs.coachCam !== 'normal' ? 'cable' : camMode();

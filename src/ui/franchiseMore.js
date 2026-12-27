@@ -109,6 +109,7 @@ export function practiceSquadScreen(ui, mode = 'squad', filter = 0, focus = 0) {
       if (fr.pressed.Y) {
         const p = screens.nav.current?.player;
         if (p && promoteFromPS(me, p, f.cap)) { logTransaction(f, `${me.abbr} sign ${p.pos} ${p.first} ${p.last} off the practice squad (${money(p.salary)})`); ui.save(); }
+        else if (p) { notice('No room: your roster is full or the salary cap is. Release someone first.').then(again); return; }
         again();
       }
     },
@@ -350,11 +351,11 @@ export function gamePreview(ui, g) {
   const ord = (k) => { const r = R.r[k][oi]; return `${r}${r % 10 === 1 && r !== 11 ? 'st' : r % 10 === 2 && r !== 12 ? 'nd' : r % 10 === 3 && r !== 13 ? 'rd' : 'th'}`; };
   const passD = lead(oi, 'passYds'), rushD = lead(oi, 'rushYds'), recD = lead(oi, 'recYds'), sackD = lead(oi, 'sacks'), intD = lead(oi, 'defInt');
   const dc = el('div.pv-card', {}, el('div.pg-ptitle', { text: `${myDC.toUpperCase()}: THEIR OFFENSE` }),
-    el('p', { text: `${opp.name} average ${R.pf[oi].toFixed(1)} points (${ord('pf')}), ${R.passY[oi].toFixed(0)} passing yards (${ord('passY')}) and ${R.rushY[oi].toFixed(0)} rushing yards (${ord('rushY')}) a game.` }),
+    el('p', { text: !R.pf.some(Boolean) ? 'No games played yet, so there is nothing to scout.' : `${opp.name} average ${R.pf[oi].toFixed(1)} points (${ord('pf')}), ${R.passY[oi].toFixed(0)} passing yards (${ord('passY')}) and ${R.rushY[oi].toFixed(0)} rushing yards (${ord('rushY')}) a game.` }),
     leaderRow('PASS', passD, 'passYds', 'yds'), leaderRow('RUSH', rushD, 'rushYds', 'yds'), leaderRow('REC', recD, 'recYds', 'yds'),
     el('p.pv-key', { text: rushD && R.r.rushY[oi] <= 8 ? `Stop the run: ${rushD.p.last} is the key.` : passD ? `Keep ${passD.p.last} uncomfortable: pressure and disguise.` : 'Play sound, assignment football.' }));
   const oc = el('div.pv-card', {}, el('div.pg-ptitle', { text: `${myOC.toUpperCase()}: THEIR DEFENSE` }),
-    el('p', { text: `${opp.name} allow ${R.pa[oi].toFixed(1)} points a game (${ord('pa')}) and get ${R.sacks[oi].toFixed(1)} sacks a game (${ord('sacks')}).` }),
+    el('p', { text: !R.pf.some(Boolean) ? 'No games played yet.' : `${opp.name} allow ${R.pa[oi].toFixed(1)} points a game (${ord('pa')}) and get ${R.sacks[oi].toFixed(1)} sacks a game (${ord('sacks')}).` }),
     leaderRow('SACKS', sackD, 'sacks', ''), leaderRow('INT', intD, 'defInt', ''),
     el('p.pv-key', { text: sackD && sackD.s.sacks >= 4 ? `Account for ${sackD.p.last} on every pass: slide protection his way.` : intD ? `${intD.p.last} has a nose for the ball: don't stare down your first read.` : 'Take what the coverage gives you.' }));
   const starsCard = el('div.pv-card', {}, el('div.pg-ptitle', { text: 'PLAYERS TO WATCH' }),

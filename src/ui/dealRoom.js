@@ -65,4 +65,5 @@ export function dealRoomScreen(screens, opts, focus = 0) {
     return;
   }
   screens.nav.set(cards, { spatial: true, index: Math.min(focus, cards.length - 1), onBack: opts.onBack });
+  screens.root.scrollTop = 0; // a phone scrolls here: open on the offer, not on the focused card
 }

@@ -576,5 +576,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: overtime no longer ends when the other team receives the kickoff after a first-possession score; CPU never punts when trailing in overtime.
 - Dec 27, ~7:50 AM: phone: lesson card steps aside during the play, the throw hint sits above the number buttons, more room for the defense cards' words.
 - Dec 27, ~8:12 AM: phone team select: the side menu stops above the bottom bar, Star Players closes on a second tap.
+- Dec 27, ~8:20 AM (work branch only, not live): phone career: final screen shows the skill points line, New Career says how it works, the job line no longer stays on the main menu.
+- Dec 27, ~8:30 AM (work branch only, not live): phone franchise: Play Game asks to resume a half played game, game preview before week 1 says there is nothing to scout, sign to the 53 says why it cannot.
+- Dec 27, ~8:55 AM (work branch only, not live): phone contract talks scroll so INTEREST shows, spending a skill point asks first, simming a half played franchise game asks first.
+- Dec 27, ~9:35 AM (work branch): phone: franchise content starts under BACK; a career receiver gets the camera behind him before the snap, clear of the stick.
+- Dec 27, ~9:45 AM (work branch): phone: bigger words on franchise and career screens.
 - Dec 27: overtime now ends when the second team's try leaves the score uneven (checkOT ran while the try was still pending).
 - Dec 27: overtime: a leading touchdown ends it with no try; a playoff first drive that eats the period carries on.
+- Dec 27, 10 AM: phone franchise and career fixes merged to main (all checks passed); both modes still closed to strangers. Work window over.

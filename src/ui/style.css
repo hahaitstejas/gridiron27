@@ -134,7 +134,7 @@ body.touch #ticker { right: 104px; } /* clear of pause */
 @media (max-width: 900px) { #statcard { bottom: 96px; left: 12px; } }
 #tags .tag, #artlayer .art-name { position: absolute; left: 0; top: 0; font: 600 17px/1 var(--fo); letter-spacing: 0.5px; color: #fff; text-transform: uppercase; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.9); white-space: nowrap; pointer-events: none; }
 #tags .tag { display: none; }
-#audible { position: absolute; right: 24px; bottom: 96px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 240px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: slidein 0.2s ease-out; }
+#audible { z-index: 6; position: absolute; right: 24px; bottom: 96px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 240px; box-shadow: 0 8px 30px rgba(0,0,0,0.5); animation: slidein 0.2s ease-out; }
 #audible .au-title { color: var(--gold); font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; font-size: 13px; margin-bottom: 6px; }
 #audible .au-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 #audible .au-row span { font-weight: 700; }
@@ -2658,7 +2658,8 @@ body.lefty #touch.drag > .t-PUMP { left: 404px; }
 body.lefty .t-ctx { right: auto; left: 60px; }
 body.lefty #touch.carry > .t-ctx { left: 204px; }
 #celwheel .cl-row { pointer-events: auto; }
-body.touch #celwheel { zoom: 1.5; }
+body.touch #celwheel { zoom: 1.5; bottom: 128px; } /* clear of the TOUCHDOWN letters */
+body.touch #flagbox { top: 3%; } /* clear of the foul card under it */
 #touch > .t-pre { left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(4, 210px); gap: 12px; padding: 16px; border-radius: 16px; background: rgba(6,10,22,0.94); border: 2px solid rgba(255,255,255,0.3); z-index: 2; }
 #touch > .t-pre.hidden { display: none; }
 .t-pre > div, .t-pre header div { display: flex; align-items: center; justify-content: center; min-height: 80px; border-radius: 10px; font: 800 28px var(--fd); background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.35); }
@@ -2828,7 +2829,7 @@ body.touch b.btn:is(.LB, .RB, .LT, .RT)::after { content: '‹'; font-size: 20px
 body.touch b.btn:is(.RB, .RT)::after { content: '›'; }
 #picture-lost { position: fixed; inset: 0; z-index: 2000; border: 0; background: #05070d; color: #fff; font: 700 36px var(--fd); }
 /* Phone: the quick calls sit where the receiver buttons do, between the stick and SPRINT. */
-#touch > .t-quick { left: 0; right: 0; bottom: 118px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
+#touch > .t-quick { left: 0; right: 0; bottom: 140px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
 .t-quick > .t-btn { pointer-events: auto; width: 190px; height: 84px; border-radius: 20px; font-size: 28px; }
 .t-quick > .none { display: none; }
 #touch.show > :is(.t-stick, .t-btn:not(.t-Menu), .t-kind, .t-quick, .t-hint) { display: none !important; }

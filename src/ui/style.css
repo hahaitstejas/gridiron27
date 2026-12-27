@@ -3006,3 +3006,6 @@ body.touch #drillbar.lesson.live { visibility: hidden; }
 body.touch .screen.dr-screen { overflow-y: auto; touch-action: pan-y; }
 body.touch .dr-screen > * { flex-shrink: 0; }
 body.touch .dr-screen > .dr-talk { flex: 0 0 auto; overflow: visible; }
+/* A phone's BACK button sits top right: the content under it starts lower, or it covers cards and the cap space. */
+body.touch .screen.fh-screen .fh-top { min-height: 88px; box-sizing: border-box; }
+body.touch .screen.dr-screen { padding-top: 90px !important; }

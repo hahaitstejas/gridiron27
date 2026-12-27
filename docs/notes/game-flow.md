@@ -311,10 +311,11 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
 - Tempo: on the play-call screen LS click = no-huddle (`session.noHuddle()` reruns `lastOffPlay`, no accelerated-clock
   runoff); at the line B = spike (`session.spike()` swaps in `st_spike` and snaps). View (or the Share button,
   gamepad button 17) calls a timeout between plays; the pause menu has Call Timeout too.
-  Clock per snap (session.js): a huddle burns 40 - the accelerated clock, never under `NO_HUDDLE_T` 12. A human no-huddle or spike has no extra
-  runoff: the clock runs in real time while the men line up, and `noHuddleSet(last, sim)` says how long that takes (each man from where he ended
+  Clock per snap (session.js): a huddle burns 40 - the accelerated clock, never under `NO_HUDDLE_T` 12. Full quarters (Dec 27, over 5 min): a no-huddle
+  burns at least `NO_HUDDLE_T` 12 and a spike `SPIKE_T` 11 (real averages: 19 / 16 s snap to snap), capped at the clock less 2 s; the spike play
+  itself costs 1 s. Short quarters add nothing: the clock runs while the men line up, and `noHuddleSet(last, sim)` says how long that takes (each man from where he ended
   up: distance / a jog from his speed and energy, + 0.9 s if he is on the ground; 4.5-11 s). `session.lineupT` is that time; presentation.js
-  `lineup` runs them over it. CPU no-huddle 10-15 s, CPU spike 5-7. tests/tempo.test.js.
+  `lineup` runs them over it. CPU no-huddle 10-15 s, CPU spike 10-12. tests/tempo.test.js.
   How it shows (Dec 15, the owner: "accelerated clock doesn't look like it's working"): a human offense's play call runs in real
   time; reaching the line takes the rest of the budget at once less the line-up (`realtimePresnap`), so the play clock reads the setting
   (:20) when the team is set, then counts 1:1 to the snap (it used to run 4x / 2.5x and dump the leftover ~15-20 s at the snap).

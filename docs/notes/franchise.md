@@ -295,4 +295,4 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 - Quick-sim games tie about once a season.
 
 ## Phone career: your own player (Dec 27)
-Phones only (`settings.readyUp`): every snap your player is on waits for READY with one line saying his job (`jobLine` in game/playArt.js). A route runner is moved by the stick only (`sim.manual`); after the throw the stick does nothing; CATCH (a possession catch underneath) is the one button while the ball is yours. Computers play career as before.
+Phones only (`settings.readyUp`): every snap your player is on waits for READY with one line saying his job (`jobLine` in game/playArt.js). A route runner is moved by the stick only (`sim.manual`); after the throw the stick does nothing; CATCH (a possession catch underneath) is the one button while the ball is yours. Computers play career as before. A backup goes in on his side's 2nd, 5th, 8th drive.

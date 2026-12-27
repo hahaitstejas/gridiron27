@@ -559,3 +559,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~4:15 AM: stat tables on phones use bigger text and rows (were near 7px on screen).
 - Dec 27, ~4:30 AM: phone career stops before each snap with your job and route, you run it with the stick, CATCH when the ball is yours. Computer career unchanged.
 - Dec 27, ~4:30 AM: third tester round: the sideways cover sits over BACK, side tab names are bigger. Timeout, practice and ticker finds went to the other thread.
+- Dec 27, ~4:40 AM: career backup now goes in on his side's second drive (then every third). With 2 minute quarters a backup could sit out the whole game and watch it fast-forward.

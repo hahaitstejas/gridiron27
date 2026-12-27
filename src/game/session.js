@@ -152,13 +152,13 @@ export class GameSession {
   /** Does the human play this team on the field (controls, snap, kicks)? Never in coach mode. */
   on(team) { return !this.coach && this.calls(team); }
 
-  /** Career backup: every third drive of his side he goes in with the starters. `{ team: rid }` for that drive, else null. */
+  /** Career backup: every third drive of his side, from the second on, he goes in with the starters (short games have few drives). `{ team: rid }` for that drive, else null. */
   spell() {
     if (this.lock === null || !this.lockPos) return null;
     const m = this.match, team = this.teams.findIndex((t) => t.roster.some((p) => p.id === this.lock));
     const p = this.teams[team]?.roster.find((q) => q.id === this.lock);
     if (!p || (m.possession === team) !== ['QB', 'HB', 'WR', 'TE'].includes(p.pos) || careerStarts(this.teams[team], p, this.outOf(team))) return null;
-    return (m.drives || []).filter((d) => d.team === m.possession).length % 3 === 2 ? { [team]: p.id } : null;
+    return (m.drives || []).filter((d) => d.team === m.possession).length % 3 === 1 ? { [team]: p.id } : null;
   }
 
   /** Career: is the player the first healthy man at his spot on the depth chart (a backup QB doesn't call plays)? */

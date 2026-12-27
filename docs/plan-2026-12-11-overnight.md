@@ -555,3 +555,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: tester round on phone menus: help panel hidden (it ate taps), BACK above message boxes, phone keyboard for typing, full width Settings, Stats from the final screen has BACK, Star Players shows.
 - Dec 27, ~2 AM: New Career on a phone is two across with the long explanation hidden; skill-points Continue is wider. Menu walk green (Chromium, WebKit).
 - Dec 27, ~3:30 AM: second phone tester round: Daily can't be started from Post Game while closed, a double tap no longer skips both lessons or answers the box it just opened, three open cards share one row when a game is kept. Vitest 513, menu walk green.
+- Dec 27, ~4:15 AM: stat tables on phones use bigger text and rows (were near 7px on screen).

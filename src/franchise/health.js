@@ -145,3 +145,6 @@ export function offseasonHeal(team) {
   team.ir = 0;
   team.irReturns = 0;
 }
+
+/** In season a trade may not push the active roster over 53 (it may stay where it is). */
+export const tradeFits = (team, out, inn) => inn <= out || activeCount(team) - out + inn <= 53;

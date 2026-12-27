@@ -27,7 +27,7 @@ export function quickSim(home, away, seed, { neutral = false, noTies = false, in
   // No punter: the other side keeps starting on a short field.
   sides.forEach((sd, i) => { if (lacks[1 - i].includes('P')) sd.hfa += 2; });
   const scores = sides.map((s, i) => botch(rng, scoreFor(rng, s.off - s.def + s.hfa), lacks[i]));
-  if (scores[0].pts === scores[1].pts && (noTies || rng.chance(0.85))) {
+  if (scores[0].pts === scores[1].pts && (noTies || rng.chance(0.96))) { // overtime nearly always settles it (about one tie a season)
     // Overtime: the better team usually gets the last field goal.
     const w = rng.chance(clamp(0.5 + (rh.ovr - ra.ovr) * 0.02, 0.2, 0.8)) ? 0 : 1;
     scores[w].fgs++; scores[w].pts += 3;

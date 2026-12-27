@@ -1,6 +1,7 @@
 // Tournament screens: setup, the bracket (logos, scores, your path) and the champion. State lives in localStorage
 // `g27.tournament` (franchise/tournament.js is the logic).
 import { el } from './nav.js';
+import { confirmBox } from './dialog.js';
 import { ICONS, alphaOrder } from './screens.js';
 import { logoCanvas } from '../render/logo.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
@@ -44,7 +45,7 @@ export class TournamentUI {
       this.bracket();
     };
     screens.frame('setup-screen', el('h1', { text: 'Tournament' }),
-      el('div.league-status', { text: 'Single elimination at neutral sites: your team and the best of the rest, seeded by team rating. Win every game.' }),
+      el('div.league-status', { text: 'Single elimination: your team and the best of the rest, seeded by team rating. Win every game.' }),
       el('div.setup-opts', {}, ...rows, start),
       el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set([...rows, start], { columns: 1, onBack: this.ctx.onExit, index: rows.length });
@@ -82,7 +83,7 @@ export class TournamentUI {
     } else {
       tiles.push(tile('feature', 'fast', roundDone ? 'Next Round' : 'Finish the Round', out ? 'You\'re out: watch the rest of the bracket' : `${roundName(t)}: quick-sim the other games`, () => { advanceTournament(t, teams); save(); }));
     }
-    tiles.push(tile('', 'calendar', 'New Tournament', 'Start over', () => { store(null); this.setup(); }));
+    tiles.push(tile('', 'calendar', 'New Tournament', 'Start over', async () => { if (!await confirmBox('Throw this bracket away and start a new tournament?', { yes: 'New Tournament', title: 'Tournament', danger: true })) return; store(null); this.setup(); }));
     tiles.push(tile('', 'exit', 'Main Menu', 'The bracket is saved', this.ctx.onExit));
 
     // The bracket: one column per round (later rounds filled as they're set).

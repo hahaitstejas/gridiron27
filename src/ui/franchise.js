@@ -132,6 +132,8 @@ export class FranchiseUI {
     opts.extraFA ??= true;
     opts.draftClass ??= 'generated';
     // First the style (Basic / Advanced: the owner's call, Dec 2026), then the team (slide 6: logo grid + team card), then the settings.
+    // One season has no offseason or contracts to run, so it asks no style.
+    if (mode === 'season') opts.style ||= 'basic';
     if (!opts.style) { this.styleChooser(mode, opts); return; }
     if (!opts.picked) {
       teamPickScreen(screens, this.teams, { title: mode === 'season' ? 'New Season: Pick Your Team' : 'New Franchise: Pick Your Team', focus: opts.userTeam,
@@ -150,7 +152,7 @@ export class FranchiseUI {
     const rows = [
       Object.assign(el('div.opt-row.action', {}, el('span.opt-label', { text: 'Your team' }), el('span.opt-val', { text: `${this.teams[opts.userTeam].city} ${this.teams[opts.userTeam].name} (change…)` })),
         { activate: () => this.newFranchise(mode, { ...opts, picked: false }) }),
-      option('Franchise style', ['basic', 'advanced'], 'style', (v) => (v === 'basic' ? 'Basic: contracts at season end, level morale' : 'Advanced: in-season deals, personas, morale')),
+      mode !== 'season' && option('Franchise style', ['basic', 'advanced'], 'style', (v) => (v === 'basic' ? 'Basic: contracts at season end, level morale' : 'Advanced: in-season deals, personas, morale')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       mode !== 'season' && option('Owner', [false, true], 'noFire', (v) => (v ? 'Can\'t fire you' : 'Can fire you if job security hits 0%')),
       option('How you play', [false, true], 'coach', (v) => (v ? 'Coach: call the plays, your team runs them' : 'Player: call the plays and play them')),
@@ -264,7 +266,7 @@ export class FranchiseUI {
       f.phase === 'playoffs' ? tile('', 'bracket', 'Bracket', 'Seeds and results', () => this.bracketScreen()) : null,
       tile('', 'chart', 'Team Stats', 'Season totals, sortable', () => this.teamStatsScreen()),
       tile('', 'trophy', 'League Leaders', 'Your players highlighted', () => this.leadersScreen()),
-      f.career ? null : tile('', 'star', 'Draft Scouting', `${f.year + 1} class · ${f.scoutPoints ?? 0} points`, () => scoutingScreen(this)),
+      f.career || f.mode === 'season' ? null : tile('', 'star', 'Draft Scouting', `${f.year + 1} class · ${f.scoutPoints ?? 0} points`, () => scoutingScreen(this)),
     ].filter(Boolean);
     // Career (the owner's call): the club runs itself, so no roster, depth chart, contract, signing or trade screens.
     const gm = !f.career;
@@ -275,7 +277,7 @@ export class FranchiseUI {
       tile('', 'medkit', 'Injury Report', hurt ? `${hurt} out · ${ir} on IR` : 'All healthy', () => injuryReport(this)),
       gm && tile('', 'people', 'Practice Squad', `${(me.ps || []).length}/16 · elevate, sign or release`, () => practiceSquadScreen(this)),
       tile('', 'chart', 'Player Development', f.devReport?.length ? `${f.devReport.length} improved recently` : 'Growth every two weeks', () => this.devScreen()),
-      gm && tile('', 'money', 'Contracts & Cap', capLine(f, me), () => contractsScreen(this)),
+      gm && f.mode !== 'season' && tile('', 'money', 'Contracts & Cap', capLine(f, me), () => contractsScreen(this)),
     ].filter(Boolean);
     const officeTiles = () => [
       gm && tile('', 'user', 'Free Agents', `${(f.freeAgents || []).length} available`, () => freeAgentsScreen(this)),
@@ -290,7 +292,7 @@ export class FranchiseUI {
     const leagueTiles = () => [
       tile('', 'news', 'News', latestHeadline(f), () => newsScreen(this)),
       tile('', 'star', 'Awards & Records', 'MVP, All-Pro, records, champions', () => awardsScreen(this)),
-      tile('', 'trophy', 'Hall of Fame', `${(f.hof || []).length} inducted · your history`, () => hallScreen(this)),
+      f.mode === 'season' ? null : tile('', 'trophy', 'Hall of Fame', `${(f.hof || []).length} inducted · your history`, () => hallScreen(this)),
       f.career || f.mode === 'season' ? null : tile('', 'user', 'Owner', f.settings.noFire ? 'Can\'t fire you' : 'Can fire you if job security hits 0%', async () => { if (!await confirmBox(f.settings.noFire ? 'Let the owner fire you if job security hits 0%?' : 'Turn firing off for this franchise?', { title: 'Owner' })) return; f.settings.noFire = !f.settings.noFire; this.save(); this.hub('Owner'); }),
       tile('', 'exit', 'Main Menu', 'Autosaved', async () => { if (await confirmBox('Leave the franchise for the main menu? Everything is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Franchise' })) this.ctx.onExit(); }),
     ].filter(Boolean);
@@ -417,7 +419,7 @@ export class FranchiseUI {
     }
     if (f.phase === 'regular') btn('Sim to Playoffs', '', () => {
       while (f.phase === 'regular') { simOthers(f, teams); const ug = userGame(f); if (ug && !ug.score) simGame(f, teams, ug); advance(f, teams); }
-      this.save(); this.hub();
+      this.save(); this.hub('Play Playoff Game'); // or the cursor lands on a GM card
     });
     // Front office desk (gm.js): this week's story cards; A = hand it to the GM, do it yourself, or not now.
     const btnCount = items.length;
@@ -459,7 +461,7 @@ export class FranchiseUI {
     screens.extraButtons = null;
     const rows = Object.entries(GM_KINDS).map(([k, v]) => {
       const on = !!f.gmAuto?.[k];
-      const r = el(`div.st-row${on ? '.mine' : ''}`, {}, el('span.st-name', {}, el('b', { text: v.label }), el('small', { text: ` ${v.desc}` })), el('span.st-num.wide', { text: on ? 'GM HANDLES IT' : 'YOU' }));
+      const r = el(`div.st-row.gm-kind${on ? '.mine' : ''}`, {}, el('span.st-name', {}, el('b', { text: v.label }), el('small', { text: ` ${v.desc}` })), el('span.st-num.wide', { text: on ? 'GM HANDLES IT' : 'YOU' }));
       r.activate = () => { (f.gmAuto ||= {})[k] = !on; this.save(); this.gmScreen(screens.nav.index); };
       return r;
     });
@@ -523,7 +525,6 @@ export class FranchiseUI {
       tile('', 'bracket', 'Playoff Bracket', 'How it played out', () => this.bracketScreen()),
       tile('', 'trophy', 'Leaders', 'Season stat leaders', () => this.leadersScreen()),
       tile('', 'star', 'Awards', 'MVP and more', () => awardsScreen(this)),
-      tile('', 'trophy', 'Hall of Fame', 'Career history', () => hallScreen(this)),
       tile('', 'exit', 'Main Menu', 'The season is saved', async () => { if (await confirmBox('Leave the season for the main menu? It is saved: Franchise → Continue picks it up again.', { yes: 'Main Menu', title: 'Leave Season' })) this.ctx.onExit(); }),
     ];
     screens.frame('hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: `${f.year} <span>SEASON</span>` })),

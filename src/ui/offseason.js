@@ -88,12 +88,12 @@ function progression(ctx, ui, f) {
   const rows = (f.offseason.report || []).map((r) => {
     const d = r.retired ? 'Retired' : `${r.after - r.before >= 0 ? '+' : ''}${r.after - r.before}`;
     return row([el('span.dc-pos', { text: r.pos }), el('span.st-name', { text: r.name }), el('span.st-num', { text: String(r.age) }),
-      el('span.st-num', { text: `${r.before} → ${r.after ?? '—'}` }), el(`span.st-num${r.retired || r.after < r.before ? '.down' : '.up'}`, { text: d })]);
+      el('span.st-num', { text: `${r.before} → ${r.after ?? '—'}` }), el(`span.st-num${r.retired || r.after < r.before ? '.down' : r.after > r.before ? '.up' : ''}`, { text: d })]);
   });
   frame(ctx, 'Player Progression', `Your players a year older · ${f.offseason.retired} players retired around the league${f.offseason.hof?.length ? ` · Hall of Fame class: ${f.offseason.hof.map((h) => `${h.name} (${h.pos})`).join(', ')}` : ''}`,
     el('div.st-table', {}, row([el('span.dc-pos', { text: 'POS' }), el('span.st-name', { text: 'Player' }), el('span.st-num', { text: 'AGE' }), el('span.st-num', { text: 'OVR' }), el('span.st-num', { text: '+/-' })], '.st-head'), rows),
     [f.career ? button('Continue: the front office handles the rest', () => { careerOffseason(f, ctx.teams); save(ctx); ui.hub(); })
-      : button('Contracts', () => { f.offseason.step = 'resign'; save(ctx); offseasonScreen(ctx, ui); })], '▲▼ scroll', { rows });
+      : button('Contracts', () => { f.offseason.step = 'resign'; save(ctx); offseasonScreen(ctx, ui); })], '▲▼ scroll', { rows, index: rows.length }); // start on the button, not 54 presses above it
 }
 
 /**
@@ -148,7 +148,7 @@ function resignStep(ctx, ui, f, focus = 0, note = null) {
     count: note ? `${note} · ${head}` : head,
     chips: [...(empty().length ? [`<b style="color:#ff6b5e">WARNING: NO ${empty().join(', NO ')}</b>`] : []), (() => { const sh = rosterShort(team.roster.filter((p) => p.years > 0 || keep[p.id])); return sh.length ? `NEEDS ${sh.map(([pos, h, n]) => `${pos} ${h}/${n}`).join(' · ')}` : 'ROSTER SHAPE OK'; })()],
     bar: '<span><b class="btn A">A</b> NEGOTIATE</span><span><b class="btn Y">Y</b> FRANCHISE TAG</span><span><b class="btn X">X</b> DONE: FREE AGENCY</span><span><b class="btn B">B</b> MAIN MENU</span>',
-    empty: 'No expiring contracts. X goes on to free agency.', focus, onBack: ctx.onExit,
+    empty: 'No expiring contracts. Go on to free agency.', focus, onBack: ctx.onExit,
     extra: async (fr) => {
       if (fr.pressed.X) { finish(); return; }
       if (!fr.pressed.Y) return;
@@ -246,7 +246,7 @@ function freeagency(ctx, ui, f, filter = 0, focus = 0) {
     el('div.fa-clock', {}, el('b', { text: left > 0 ? `HOUR ${fa.hour} OF ${FA_HOURS}` : 'FREE AGENCY IS OVER' }),
       el('i', {}, el('u', { style: { width: `${(100 * fa.hour) / FA_HOURS}%` } })),
       el('span', { text: left > 0 ? `Prices drop every hour (now ${Math.round(100 - (30 * fa.hour) / FA_HOURS)}% of the ask) · other teams sign the players they need while you wait` : 'The clock has run out: sign who is left, then on to the draft' })),
-    el('div.league-status', { text: `Your roster: ${team.roster.length} players · ${capLine(f, team)} · ${money(rookieReserve(f, f.userTeam))} held for draft picks · A signs a player at his price` }),
+    el('div.league-status', { text: `Your roster: ${team.roster.length} players · ${capLine(f, team)} · ${money(rookieReserve(f, f.userTeam))} held for draft picks · pick a player to sign him at his price` }),
     el('div.pc-tabs', {}, tabs.map((t, i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: t }))),
     el('div.fr-sched', {}, el('div.st-table', {}, rows.length ? rows : el('div.st-empty', { text: 'Nobody available at this position.' })),
       el('div.fr-week', {}, el('div.dc-head', { text: 'Latest signings' }), el('div.fa-feed', {}, feed.length ? feed : el('div.st-empty', { text: 'Nobody has signed yet.' })),

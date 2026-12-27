@@ -180,7 +180,7 @@ export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = '
     el('div.dx-top', {}, el('h1', { text: title }),
       el('div.cd-count' + (done ? '.ok' : '.over'), { text: `${me.roster.length} / ${limit}` }),
       el('div.dx-note', { text: [overCap > 0 ? `OVER THE CAP BY ${money(overCap)}` : f.phase === 'offseason' ? `${money(f.cap - payroll(me))} under the cap` : null,
-        over > 0 ? `${over} more to cut · practice squad ${(me.ps || []).length}/${PS_MAX}` : done ? `You're at ${me.roster.length}: press X to continue` : 'release players to get under'].filter(Boolean).join(' · ') })),
+        over > 0 ? `${over} more to cut · practice squad ${(me.ps || []).length}/${PS_MAX}` : done ? `You're at ${me.roster.length}: continue when ready` : 'release players to get under'].filter(Boolean).join(' · ') })),
     el('div.dx-main', {},
       el('div.dx-left', {}, left),
       el('div.dx-right', {}, heroBox, el('div.dx-title', { text: `${cur} · ${list.length} on the roster (typical ${ROSTER_COUNTS[cur]})` }),
@@ -189,7 +189,7 @@ export function cutDownScreen(ui, { onDone, onAuto = null, limit = 53, title = '
   const items = [...left, ...right];
   const index = side === 'left' || !right.length ? POSITIONS.indexOf(cur) : left.length + Math.min(focus, right.length - 1);
   screens.nav.set(items, { spatial: true, index,
-    onBack: () => (screens.nav.index >= left.length ? cutDownScreen(ui, { onDone, onAuto, limit, title, pos: cur, side: 'left' }) : (screens.extraButtons = null, ui.ctx.onExit())) });
+    onBack: () => (screens.nav.index >= left.length ? cutDownScreen(ui, { onDone, onAuto, limit, title, pos: cur, side: 'left' }) : confirmBox('Leave the franchise for the main menu? It is saved.', { yes: 'Main Menu', title: 'Leave Franchise' }).then((ok) => { if (ok) { screens.extraButtons = null; ui.ctx.onExit(); } })) });
   screens.extraButtons = (fr) => {
     if (fr.pressed.X && done) { screens.extraButtons = null; onDone(); }
     else if (fr.pressed.Y && !done) {
@@ -286,7 +286,7 @@ export function playerSearch(ui, state = null) {
   });
   const teamLabel = st.team === null ? 'Whole league + free agents' : `${teams[st.team].city} ${teams[st.team].name}`;
   // The search box: every keystroke filters (the game's keyboard controls ignore a focused text field).
-  const box = el('input.ps-search', { type: 'text', placeholder: 'Type a name to search (Menu)…', spellcheck: 'false' });
+  const box = el('input.ps-search', { type: 'text', placeholder: 'Type a name to search…', spellcheck: 'false' });
   box.value = st.q || '';
   const refocus = st.typing; // read before the re-render: the old box losing focus clears st.typing
   box.addEventListener('input', () => { st.q = box.value; st.typing = true; playerSearch(ui, st); });
@@ -420,7 +420,7 @@ export function scoutingScreen(ui, filter = 0, follow = null) {
         [['Use a Saved Class', 'saved'], ['Import a CSV', 'csv'], ['Save This Class', 'save']], { title: 'Draft Class' });
       if (how === 'saved') {
         draftClassesScreen(screens, {
-          title: 'USE A DRAFT CLASS', note: `Pick a class for the ${dc.year} draft (A).`,
+          title: 'USE A DRAFT CLASS', note: `Pick a class for the ${dc.year} draft.`,
           onBack: () => scoutingScreen(ui, filter),
           onPick: async (c) => {
             if (await confirmBox(`Use "${c.pack.name}" (${c.pack.players.length} prospects) as the ${dc.year} draft class? The current class and its scouting are replaced.`, { yes: 'Use It' })) {

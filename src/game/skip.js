@@ -30,6 +30,7 @@ export function startSkip(s, kind) {
   const m = s.match, humans = [...s.humanTeams];
   s.skip = { kind, humans, quarter: m.quarter, plays: s.plays, drive: m.driveStart, inMoment: !!momentAt(m, humans[0]) && m.driveStart };
   s.fast = true;
+  s.skippedPlays = true; // main.js: no difficulty suggestion off a game the CPU mostly played
   s.watching = false;
   s.holdHuddle = false; // nobody draws the huddle now, so main.js never lets go of a snap it was holding
   s.lastReplay = null;

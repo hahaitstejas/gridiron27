@@ -974,7 +974,7 @@ function showFinal() {
 
 /** Once, after the first finished Dynamic game: offer the fixed level it settled near. */
 function suggestDifficulty() {
-  if (prefs.dynAsked || session.settings.difficulty !== 'dynamic' || session.humanTeam === null) return;
+  if (prefs.dynAsked || session.skippedPlays || session.settings.difficulty !== 'dynamic' || session.humanTeam === null) return;
   prefs.dynAsked = true; savePrefs(prefs);
   const key = suggestedDifficulty(prefs.dynLevel), name = DIFFICULTY[key].label;
   const fr = session.franchiseGame && league.franchise, tn = session.tournamentGame && tournamentUI.t;

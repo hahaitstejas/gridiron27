@@ -331,6 +331,7 @@ export class Screens {
         const val = (it.querySelector('.opt-val')?.textContent || '').replace(/[◀▶‹›]/g, '').trim();
         const desc = it.dataset?.desc || OPTION_HELP[label.toLowerCase()] || '';
         side.innerHTML = '';
+        if (it.classList.contains('start-btn')) return; // or its own label floats beside it
         side.append(...[el('div.ss-title', { text: label }), val ? el('div.ss-val', { text: val }) : null, desc ? el('div.ss-desc', { text: desc }) : null].filter(Boolean));
       };
     }

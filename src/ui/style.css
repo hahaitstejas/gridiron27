@@ -101,6 +101,7 @@ ul.leaders { background: var(--panel); border-radius: 10px; padding: 14px 18px 1
 #flagbox.declined .flagtext { color: #c9cfdc; }
 @keyframes fbIn { from { opacity: 0; transform: translateX(-50%) skewX(var(--skew, -8deg)) translateY(24px); } to { opacity: 1; transform: translateX(-50%) skewX(var(--skew, -8deg)); } }
 #ticker { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+body.touch #ticker { right: 104px; } /* clear of pause */
 #ticker .tick { background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; border-radius: 6px; font-size: 14px; animation: pop 0.2s ease-out; }
 
 /* Kick meter */

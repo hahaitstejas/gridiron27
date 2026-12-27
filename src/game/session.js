@@ -480,7 +480,7 @@ export class GameSession {
   }
 
   callTimeout(team = this.humanTeam) {
-    if (this.jump) return false;
+    if (this.jump || this.practice) return false;
     if (this.state !== 'playcall' && !(this.state === 'presnap' && this.sim?.state === 'presnap')) return false;
     const ok = this.match.callTimeout(team);
     if (ok) restAll(this.energy, 0.06);

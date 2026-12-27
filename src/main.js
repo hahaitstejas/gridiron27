@@ -1094,7 +1094,7 @@ function pause() {
     // Back into a live play: it holds still for a second, so the rush isn't on you before your thumbs are (tester, Dec 27).
     onResume: () => { screens.clear(); app = 'game'; if (session?.sim?.state === 'live' && !session.online) turnFreeze = { sim: session.sim, t: 1 }; },
     // Timeouts can be called between plays (play call or at the line before the snap), not in practice.
-    onTimeout: session && session.humanTeam !== null && !session.practice && session.match.timeouts[session.humanTeam] > 0 && !session.match.toBreak?.[session.humanTeam]
+    onTimeout: session && session.humanTeam !== null && !session.practice && session.match.phase !== 'kickoff' && session.match.timeouts[session.humanTeam] > 0 && !session.match.toBreak?.[session.humanTeam]
       && (session.state === 'playcall' || (session.state === 'presnap' && session.sim?.state === 'presnap'))
       ? () => { session.callTimeout(session.humanTeam); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
     timeoutsLeft: session?.match.timeouts[session?.humanTeam] ?? 0,
@@ -1908,7 +1908,7 @@ function quickCalls() {
   const m = s.match, q = s.quick || {}, me = s.humanTeam, off = s.offTeam;
   const out = [];
   if (s.isHuman(off) && s.calls(off) && m.phase === 'scrimmage' && s.lastOffPlay && !m.justWarned && !q.kind) out.push('Y', 'B');
-  if (me !== null && q.timeout == null && m.timeouts[me] > 0) out.push('View');
+  if (me !== null && q.timeout == null && m.phase !== 'kickoff' && m.timeouts[me] > 0) out.push('View');
   return out;
 }
 

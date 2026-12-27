@@ -467,6 +467,14 @@ export class Hud {
   }
 
   /** Pre-snap read (offense, while RT play art is up): the QB's guess at the coverage and how sure he is. */
+  /** Career: your own job before the snap, one line at the top. */
+  job(text) {
+    let e = this._job;
+    if (!e) { if (!text) return; e = this._job = document.createElement('div'); e.id = 'job'; this.$('hint').parentNode.appendChild(e); }
+    if (e.textContent !== (text || '')) e.textContent = text || '';
+    e.classList.toggle('hidden', !text);
+  }
+
   readout(read) {
     let e = this._read;
     if (!e) { e = this._read = document.createElement('div'); e.id = 'readout'; this.$('hint').parentNode.appendChild(e); }
@@ -878,7 +886,7 @@ export class Hud {
     if (session.coach) h = pre ? 'Coach: your team runs the play &nbsp; <b class="btn view">View</b> Timeout' : '';
     else if (pre && career && !session.calls(session.humanSide === 'offense' ? session.offTeam : session.defTeam)) {
       const me = sim.players[sim.lockId];
-      h = `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.pos}) &nbsp; the CPU calls and snaps &nbsp; <b class="btn view">View</b> Timeout`;
+      h = TOUCH ? '<b class="btn view">View</b> Timeout' : `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.pos}) &nbsp; the CPU calls and snaps &nbsp; <b class="btn view">View</b> Timeout`;
     } else if (pre && session.humanSide === 'offense') {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;

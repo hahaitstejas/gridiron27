@@ -47,6 +47,7 @@ export class PlaySim {
     this.defPlay = cfg.defPlay;
     this.humanTeam = cfg.humanTeam ?? null;
     this.lockId = -1; // career mode: the human's one player (set by the session), no switching
+    this.manual = -1; // ...and a route of his that only the stick runs
     // Local 2-player: every human team has its own controlled player (controlled[team]); `humanTeam`
     // is the team whose context the human-control code is running in (see withHuman()).
     this.humanTeams = cfg.humanTeams || (this.humanTeam !== null ? [this.humanTeam] : []);

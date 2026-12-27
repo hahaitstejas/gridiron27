@@ -105,6 +105,11 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     if (next && next !== p && next.team === p.team && !(b.state === 'held' && b.carrier === next.id && next.slot === 'QB' && !sim.passThrown)) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
   }
   p.userActive = mag > 0.2;
+  // Career receiver: before the throw he goes only where your stick says; once it's up the stick no longer moves him (the owner, Dec 24).
+  if (sim.manual === p.id && p.task?.type === 'route') {
+    if (sim.passThrown) { sx = sz = mag = 0; p.userActive = false; }
+    else p.userActive = true;
+  }
   if (p.state !== 'active') return;
   // Handoffs are automatic (no QB keepers on straight runs): the QB is locked until the mesh.
   if (p.task?.type === 'qb_handoff') {

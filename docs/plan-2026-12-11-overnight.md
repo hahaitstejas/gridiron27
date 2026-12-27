@@ -518,5 +518,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: new-player finds: no delay of game on the first drive, the first card line names your team, kick tip on phones, skip says what they scored, safety note, the fun question survives a reload.
 
 - Dec 27: phone screens no longer name controller buttons (saves, audibles, draft classes, friends; bumper chips are arrows).
+
+- Dec 27: phone defense bets are always three, Tight is never an all-out blitz (cover-0 ids were missed), the CPU waits while you read them, and the scorebug says your guess.
 - 2026-12-27: ball carriers lean into the run, pump the free arm and bank harder on sharp cuts.
 - 2026-12-27: jersey numbers no longer warp when a player bends into his stance.

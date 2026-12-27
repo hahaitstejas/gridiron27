@@ -6,6 +6,7 @@ import { STEP } from '../src/core/constants.js';
 import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
+import { pressureOf } from '../src/data/pressure.js';
 import { defenseBets } from '../src/game/audibles.js';
 import { emptyFrame } from '../src/input/actions.js';
 
@@ -60,8 +61,11 @@ describe('phone defense button', () => {
 });
 
 describe('phone defense bets', () => {
-  it('offers blitz, tight and deep in plain words', () => {
-    const labels = listDefPlays().slice(0, 40).map((d) => defenseBets(d).map((o) => o.label)).find((l) => l.length === 3);
-    expect(labels.map((l) => l.split(':')[0])).toEqual(['Blitz', 'Tight', 'Deep']);
+  it('always offers blitz, tight and deep, and tight is never an all-out blitz', () => {
+    for (const d of listDefPlays()) {
+      const bets = defenseBets(d);
+      expect(bets.map((o) => o.label.split(':')[0])).toEqual(['Blitz', 'Tight', 'Deep']);
+      expect(pressureOf(bets[1].play).rushers).toBeLessThanOrEqual(4);
+    }
   });
 });

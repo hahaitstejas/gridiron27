@@ -14,7 +14,8 @@ describe('career receiver', () => {
     const idle = () => emptyFrame();
     let me = null;
     for (let i = 0; i < 60 * 900 && !me; i++) {
-      s.tick(STEP, idle());
+      const f = idle(); if (!me && s.waitingReady && s.sim.offPlay.type !== 'pass') f.pressed.A = true; // runs: just get on with it
+      s.tick(STEP, f);
       if (s.state === 'playcall' && s.needsHumanCall) s.humanChoose(null);
       if (s.waitingReady && s.offTeam === 0 && s.sim.offPlay.type === 'pass') me = s.sim.players.find((p) => p.rid === wr);
     }

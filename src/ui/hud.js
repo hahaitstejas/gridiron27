@@ -296,7 +296,7 @@ export class Hud {
       <text x="60" y="${words.length > 1 ? 66 : 78}" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${words[0]?.length > 8 ? 15 : 19}" fill="#fff" letter-spacing="1">${words[0] || ''}</text>
       ${words.length > 1 ? `<text x="60" y="92" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${words.slice(1).join(' ').length > 8 ? 15 : 19}" fill="#fff" letter-spacing="1">${words.slice(1).join(' ')}</text>` : ''}</svg>` : '';
     el.innerHTML = `${shield}<div class="in-top">${info.title}</div><div class="in-row">${team(info.away, info.recs?.[1])}<div class="in-at">AT</div>${team(info.home, info.recs?.[0])}</div>
-      <div class="in-sub">${info.sub}</div><div class="in-skip"><b class="btn A">A</b> Skip</div>`;
+      <div class="in-sub">${info.sub}</div><div class="in-skip">${TOUCH ? 'Tap to skip' : '<b class="btn A">A</b> Skip'}</div>`;
     el.classList.remove('hidden');
   }
 
@@ -934,6 +934,10 @@ export class Hud {
             : a.bench.map((r, i) => `<div class="au-row su-row${i === a.idx ? ' on' : ''}"><b class="key">${r.ovr}</b><span>#${r.number} ${r.name}</span>${bar(r.energy)}</div>`);
           au.innerHTML = `<div class="au-title">${a.step === 'pick' ? 'Substitution' : `In for ${a.rows[a.pick].name}`}</div>` + rows.join('') +
             `<div class="au-foot"><b class="key">▲▼</b> pick &nbsp; <b class="btn A">A</b> ${a.step === 'pick' ? 'sub him out' : 'send him in'} &nbsp; <b class="btn B">B</b> back</div>`;
+          if (TOUCH) {
+            au.querySelector('.au-foot').outerHTML = '<div class="au-row" data-b="B"><span>Back</span></div>';
+            au.querySelectorAll('.su-row').forEach((el, i) => el.addEventListener('click', () => { a.idx = i; session.subsInput(a, { pressed: { A: true } }); }));
+          }
         } else if (TOUCH && a.mode === 'hot' && a.slot) {
           au.innerHTML = `<div class="au-title">${a.name}</div><div class="au-routes">${PHONE_ROUTES.map(([r, label, d]) => `<div class="au-route" data-route="${r}"><svg viewBox="0 0 40 40"><path d="${d}"/></svg>${label}</div>`).join('')}</div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
           for (const el of au.querySelectorAll('.au-route')) el.addEventListener('click', (e) => { e.stopPropagation(); session.hotPick = el.dataset.route; });
@@ -943,14 +947,16 @@ export class Hud {
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'adjust' || a.mode === 'protect' || a.mode === 'preplay') {
           au.innerHTML = `<div class="au-title">${a.mode === 'protect' ? 'Protection' : a.title || 'Coverage'}</div>` +
-            a.options.map((o) => `<div class="au-row"><b class="${o.glyph ? 'key' : `btn ${o.btn}`}">${o.glyph || o.btn}</b><span>${o.label}</span></div>`).join('') +
+            a.options.map((o) => `<div class="au-row" data-b="${o.btn}"><b class="${o.glyph ? 'key' : `btn ${o.btn}`}">${o.glyph || o.btn}</b><span>${o.label}</span></div>`).join('') +
             `<div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'motion' && !a.slot) {
-          au.innerHTML = `<div class="au-title">Motion</div><div class="au-row"><span>${TOUCH ? "Tap a receiver's number" : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+          au.innerHTML = `<div class="au-title">Motion</div><div class="au-row"><span>${TOUCH ? 'Tap the man on the field' : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+        } else if (TOUCH && a.mode === 'motion') {
+          au.innerHTML = `<div class="au-title">Motion: ${a.slot}</div><div class="au-row" data-b="Left"><span>Send him left</span></div><div class="au-row" data-b="Right"><span>Send him right</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (a.mode === 'motion') {
           au.innerHTML = `<div class="au-title">Motion: ${a.slot}</div><div class="au-row"><b class="key">◀︎▶︎</b><span>Toward the ball: across · away: wider</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else if (!a.slot) {
-          au.innerHTML = `<div class="au-title">Hot route</div><div class="au-row"><span>${TOUCH ? "Tap a receiver's number" : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
+          au.innerHTML = `<div class="au-title">Hot route</div><div class="au-row"><span>${TOUCH ? 'Tap the receiver on the field' : "Press a receiver's button"}</span></div><div class="au-foot"><b class="btn LB">LB</b> cancel</div>`;
         } else {
           au.innerHTML = `<div class="au-title">Hot route: ${a.slot}</div>` +
             [['▲', 'Go'], ['▼', 'Hitch'], ['◀︎▶︎ in', 'Slant'], ['◀︎▶︎ out', 'Quick out']].map(([k, v]) => `<div class="au-row"><b class="key">${k}</b><span>${v}</span></div>`).join('') +
@@ -1214,8 +1220,8 @@ export class Hud {
       el.dataset.key = key;
       const rows = [['dance', '▲', 'Dance'], ['flex', '◀︎', 'Flex'], ['spike', '▶︎', 'Spike'], ['team', '▼', 'Team celebration']];
       const keys = mouseMode() ? { '▲': 'R', '◀︎': 'Q', '▶︎': 'E', '▼': 'F' } : null; // the right stick's keys (padText)
-      el.innerHTML = `<div class="cl-head"><span>CELEBRATE</span>${keys ? '' : '<b class="btn RS">RS</b>'}</div>
-        ${rows.map(([k, a, n]) => `<div class="cl-row${picked === k ? ' on' : picked ? ' off' : ''}"><i>${keys?.[a] || a}</i><span>${n}</span></div>`).join('')}
+      el.innerHTML = `<div class="cl-head"><span>CELEBRATE</span>${keys || TOUCH ? '' : '<b class="btn RS">RS</b>'}</div>
+        ${rows.map(([k, a, n]) => `<div class="cl-row${picked === k ? ' on' : picked ? ' off' : ''}" data-pick="${k}"><i>${TOUCH ? '' : keys?.[a] || a}</i><span>${n}</span></div>`).join('')}
         <div class="cl-time"><i></i></div>`;
     }
     el.querySelector('.cl-time i').style.width = `${Math.max(0, left) * 100}%`;

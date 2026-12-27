@@ -1472,7 +1472,7 @@ function onSessionEvent(e) {
   // Your touchdown: the celebration wheel (RS: up Dance, left Flex, right Spike, down Team) for a couple of seconds.
   if (e.type === 'touchdown' && session && !session.fast && speed <= 1) {
     const sc = session.sim?.players[session.sim.ball.carrier];
-    if (sc && session.isHuman(sc.team) && renderer.presentation.cel) { celWheel = { t: 0, team: sc.team }; hud.celWheel(true); }
+    if (sc && session.isHuman(sc.team) && renderer.presentation.cel) { celWheel = { t: 0, team: sc.team }; if (input.touch) input.touch.celPick = null; hud.celWheel(true); }
   }
   if (prefs.autoReplay && !session?.practice && session?.humanTeam !== null && ['touchdown', 'interception', 'bigHit', 'onsideRecovered'].includes(e.type)) autoReplayPending = autoReplayPending === 'bigHit' || !autoReplayPending ? e.type : autoReplayPending;
   if (e.type === 'message') {
@@ -1902,14 +1902,33 @@ function onShow() {
 
 /** Phone: NO HUDDLE / SPIKE / TIMEOUT, up from the whistle until the play screen (which has its own). */
 function quickCalls() {
-  const s = session, pr = renderer.presentation;
-  if (app !== 'game' || !s || s.online || s.watching || s.drill || s.practice || s.match.over || pcOpenNow() || (s.state !== 'post' && s.state !== 'playcall')) return [];
-  if (onShow()) return [];
+  const s = session;
+  if (app !== 'game' || !s || s.online || s.watching || s.drill || s.practice || s.match.over || pcOpenNow() || onShow()) return [];
+  if (s.state !== 'post' && s.state !== 'playcall') return [];
   const m = s.match, q = s.quick || {}, me = s.humanTeam, off = s.offTeam;
   const out = [];
   if (s.isHuman(off) && s.calls(off) && m.phase === 'scrimmage' && s.lastOffPlay && !m.justWarned && !q.kind) out.push('Y', 'B');
   if (me !== null && q.timeout == null && m.timeouts[me] > 0) out.push('View');
   return out;
+}
+
+/** Phone: PRE-PLAY's list, what a controller's buttons do at the line (session.js presnapControls). */
+function preCalls() {
+  const s = session, sim = s.sim, off = s.humanSide === 'offense';
+  const time = s.match.timeouts[s.humanTeam] > 0 && !s.online ? [['View', 'Timeout']] : [];
+  const camera = [['Up', 'Zoom in'], ['Down', 'Zoom out'], ['Left', 'Coach view']];
+  return off ? [['X', 'Audible'], ['Y', 'Hot route'], ['motion', 'Motion'], ...(sim.offPlay.type === 'pass' ? [['LT', 'Protection']] : []), ['LB', 'Flip play'], ['RB', 'Fake snap'],
+    ['RS', 'Spike'], ['Right', 'Subs'], ['B', 'Next player'], ...time, ...camera]
+    : [['Y', 'Coverage'], ['X', s.settings.bets ? 'Guess play' : 'Other plays'], ['A', 'Hot route'], ['LT', 'All coverage'], ['RB', 'Keys'], ['LB', 'Adjust'], ['shiftL', 'Shift left'], ['shiftR', 'Shift right'],
+      ['RS', 'Reset'], ['Right', 'Subs'], ['B', 'Next player'], ...time, ...camera];
+}
+
+/** Phone: the calls with no button of their own, shown only while they work: throw it away, pitch (fair catch and the knee are chips, ui/hud.js). */
+function ctxButton() {
+  const sim = session?.sim, m = myMan();
+  if (app !== 'game' || sim?.state !== 'live' || !m || session.watching || session.coach || session.online?.watch) return null;
+  if (canPass(sim, m) && !sim.pendingThrow) return ['RS', 'THROW<br>AWAY'];
+  return carrying() === 'qb' && m.task?.option ? ['LB', 'PITCH'] : null;
 }
 
 /** Phone defense: what the one button says ('hit', 'pick' while the ball is in the air, 'rush' when blocked). */
@@ -1998,17 +2017,15 @@ function prePlay() {
   const s = session, sim = s?.sim;
   if (app !== 'game' || !sim || s.watching || s.coach || s.online?.watch) return [null, false, false];
   const me = careerMan();
-  if (me && sim.state === 'live' && ballToMe(sim, me)) return ['CATCH', false, true];
+  if (me && sim.state === 'live' && ballToMe(sim, me)) return ['CATCH', false, true]; // one button, no catch types (the owner, Dec 26)
   const offense = s.humanSide === 'offense' && s.calls(s.offTeam); // a career receiver doesn't snap
   const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];
-  const art = before && !sim.kickLook && !s.audible && !SPECIAL_ART.has(sim.offPlay.type); // SHOW PLAY, career too
   const snap = s.waitingReady && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
   const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage' && (s.lock === null || offense || s.humanSide === 'defense'); // a career receiver changes no plays
-  return [snap, aud, offense || !!s.audible, art, coachVision];
+  return [snap, aud, offense || !!s.audible];
 }
-if (input.touch) input.touch.onArt = () => { coachVision = !coachVision; };
 const hotAllowed = () => session?.state === 'presnap' && session.humanSide === 'offense' && !session.drill && !session.online && !session.coach;
 /** The id of the man tapped on or near, or null (session.openHot checks he can run a route). */
 function tappedReceiver(sim, { x, y }) {
@@ -2049,6 +2066,8 @@ function frameBody(now) {
   const n = hud.nums = receiverNums();
   input.keyboard.nums = mouseMode() && (thrower || session?.audible) ? n : null;
   if (input.touch) {
+    input.touch.onPrePlay ||= () => input.touch.preList(preCalls());
+    input.touch.onMotion ||= () => session.openAudible('motion', session.offTeam);
     input.touch.drag = prefs.dragThrow;
     input.touch.pass(!!thrower);
     input.touch.receivers(thrower ? n : null);
@@ -2060,6 +2079,7 @@ function frameBody(now) {
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
+    input.touch.ctx(ctxButton());
     input.touch.prePlay(...prePlay());
     input.touch.root.classList.toggle('watching', app === 'replay'); // a replay: nothing to sprint
     input.touch.root.classList.toggle('dead', app === 'game' && (session?.state === 'post' || session?.sim?.state === 'dead')); // nothing to steer once the whistle goes
@@ -2255,10 +2275,12 @@ function frameBody(now) {
     if (celWheel) {
       const cf = two ? (celWheel.team === p1 ? f : input2.frame) : f;
       celWheel.t += dt;
-      const pick = celWheel.picked ? null : cf.ry < -0.6 ? 'dance' : cf.rx < -0.6 ? 'flex' : cf.rx > 0.6 ? 'spike' : cf.ry > 0.6 ? 'team' : null;
-      if (pick) { renderer.presentation.pickCelebration(pick); celWheel.picked = pick; celWheel.t = Math.max(celWheel.t, 2.4 - 0.6); } // lit for 0.6 s
-      hud.celWheel(true, 1 - celWheel.t / 2.4, celWheel.picked);
-      if (celWheel.t > 2.4 || !renderer.presentation.cel) { celWheel = null; hud.celWheel(false); }
+      const tapped = input.touch?.celPick;
+      if (tapped) input.touch.celPick = null;
+      const pick = celWheel.picked ? null : tapped ? tapped : cf.ry < -0.6 ? 'dance' : cf.rx < -0.6 ? 'flex' : cf.rx > 0.6 ? 'spike' : cf.ry > 0.6 ? 'team' : null;
+      if (pick) { renderer.presentation.pickCelebration(pick); celWheel.picked = pick; celWheel.t = Math.max(celWheel.t, (input.touch ? 4 : 2.4) - 0.6); } // lit for 0.6 s
+      hud.celWheel(true, 1 - celWheel.t / (input.touch ? 4 : 2.4), celWheel.picked);
+      if (celWheel.t > (input.touch ? 4 : 2.4) || !renderer.presentation.cel) { celWheel = null; hud.celWheel(false); }
     }
     consumed = pcOpen;
   }

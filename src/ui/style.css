@@ -2733,8 +2733,8 @@ body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 2
 #touch > .t-rec.on { background: #fff; color: #000; }
 body.lefty #touch > .t-rec { right: auto; left: calc(240px + var(--i) * 138px); }
 #icons .icon.num { width: 48px; height: 48px; font-size: 28px; border-width: 3px; }
-.t-hint.at-recs i { left: auto; right: 515px; bottom: 126px; margin: 0 -45px -45px 0; }
-.t-hint.at-recs b { bottom: 210px; }
+.t-hint.at-recs i { left: auto; right: 515px; bottom: 176px; margin: 0 -45px -45px 0; }
+.t-hint.at-recs b { bottom: 254px; } /* above the number buttons, not across them */
 body.lefty .t-hint.at-recs i { right: auto; left: 515px; margin: 0 0 -45px -45px; }
 body.lefty #touch > .t-kind { right: auto; left: 60px; }
 body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */
@@ -2859,10 +2859,10 @@ body.touch .screen.pz-screen :is(.pz-matchup, .pz-help) { display: none; }
 body.touch .pc-easy .pc2-title b { display: none; }
 body.touch .pc-easy .pc2-head { height: auto; min-height: 66px; }
 body.touch .pc-easy .pc2-title span { font-size: 24px; line-height: 1.25; }
-body.touch .pc-easy .pc2-label { height: 76px; margin-bottom: 8px; background: rgba(8,10,16,0.75); padding: 0 6px; }
+body.touch .pc-easy .pc2-label { height: 84px; margin-bottom: 0; background: rgba(8,10,16,0.75); padding: 0 6px; }
 body.touch .pc-easy .pc2-help { margin-top: 10px; }
-body.touch .pc-easy .pc2-name { font-size: 28px; line-height: 1.1; margin-bottom: 3px; }
-body.touch .pc-easy .pc2-sub { font-size: 19px; line-height: 21px; }
+body.touch .pc-easy .pc2-name { font-size: 26px; line-height: 1.1; margin-bottom: 3px; }
+body.touch .pc-easy .pc2-sub { font-size: 19px; line-height: 23px; }
 body.touch .pc-easy :is(.pc2-kind, .pc2-star) { display: none; }
 
 /* Phones: no controller chips, abbreviations or headings under the Back button. */
@@ -3000,3 +3000,4 @@ body.touch .mm2-cards .mm2-card:not(.locked):not(:first-child) .mm2-lbl { font-s
 body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:first-child { height: 76px; }
 body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
 body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }
+body.touch #drillbar.lesson.live { visibility: hidden; }

@@ -573,3 +573,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~7:25 AM: phone menu words bigger (rail, headings, Quick Play tiles).
 - Dec 27, ~7:40 AM: live site walked website to final score on an emulated iPhone, clean; phone pick boxes with two answers no longer add Cancel.
 - Dec 27: phone has a PUMP FAKE button while passing (a double tap can't pump there: touch throws on lift).
+- Dec 27, ~7:50 AM: phone: lesson card steps aside during the play, the throw hint sits above the number buttons, more room for the defense cards' words.

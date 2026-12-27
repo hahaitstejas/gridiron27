@@ -538,3 +538,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: tester round 3 fixes: lesson Exit/Skip take mouse clicks, Back to the Hub and Game Settings fit short windows, Resume tile wraps, Quick Start names the play art key, no "0 REC" strip.
 
 - Dec 27: phone Quick Play tab opened Online (the remembered row was read on the first tab); fixed. `tools/menuwalk.mjs` taps every menu in Chromium and WebKit; run it before pushing phone screens.
+- 2026-12-27: a held runner drags his tackler longer before going down.

@@ -104,8 +104,8 @@ export function stepHold(sim, c, grips, helpers, dt) {
     const { d } = g;
     pull += g.grip * (sim.R(d, 'strength') * 0.5 + sim.R(d, 'tackling') * 0.5) / 75 * (lbs(d) / 215);
     // His legs work the hands loose; a sure tackler re-grips. Spent legs stop pulling free.
-    g.grip = clamp(g.grip - dt * (0.3 * legs - 0.0022 * (sim.R(d, 'tackling') - 40) - (grips.length > 1 ? 0.08 : 0)), 0, 1);
+    g.grip = clamp(g.grip - dt * (0.16 * legs - 0.0022 * (sim.R(d, 'tackling') - 40) - (grips.length > 1 ? 0.08 : 0)), 0, 1);
   }
-  c.bal = (c.bal ?? 1) - dt * (0.45 + 1.9 * pull) / stability(sim, c);
+  c.bal = (c.bal ?? 1) - dt * (0.22 + 0.8 * pull) / stability(sim, c);
   return clamp(1.6 + 2.2 * legs - 3.4 * pull + 0.7 * helpers, -1.4, 3.4);
 }

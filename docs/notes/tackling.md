@@ -172,3 +172,6 @@ backward, spot kept by forward progress. players.js gives the doll that velocity
 - A hit stick that touches nobody ends in a 0.6 s stumble (`move.hit`). Late over the middle (in / dig / post / slant, 5+ yds past the break, |z| < 12) counts as `b.late` like a late out, and defenders break 40% sooner on any late ball. Same rules for CPU and user.
 - Bad pursuit angle: nothing added; your defender has no assist, so it already gets beat.
 - Measured (20,000 CPU plays): INT return mean 22 -> 18 yds, blockers on a return 3.5 -> 6.6, lost fumbles returned 46% -> 53%.
+
+## Longer holds (Dec 27, owner's reference clips)
+`stepHold`: balance drains at (0.22 + 0.8*pull) (was 0.45 + 1.9) and legs wear grips at 0.16 (was 0.3), so a held runner is dragged before he goes down: median hold 0.18 -> 0.32 s, p75 0.42 -> 0.75 (CPU games). 3000-play sims on seeds 3, 7, 11 stayed near the healthy numbers.

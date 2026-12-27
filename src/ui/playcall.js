@@ -231,7 +231,7 @@ export class PlayCallScreen {
 
     this.root.classList.toggle('pc-easy', !!this.tab.plain);
     const tabs = (this.tab.plain ? this.tabs.slice(0, 2) : this.tabs).map((t, i) => el(`div.pc2-tab${i === this.t ? '.on' : ''}`, { text: this.tab.plain && i ? 'All plays' : t.name, onclick: () => this.goTab(i) }));
-    const pager = el('div.pc2-pager', {}, pages > 1 ? [el('i', { text: '◀', onclick: () => this.goPage(-1) }), `${this.page + 1} / ${pages}`, el('i', { text: '▶', onclick: () => this.goPage(1) })] : '');
+    const pager = el('div.pc2-pager', {}, pages > 1 ? [el('i', { text: '◀︎', onclick: () => this.goPage(-1) }), `${this.page + 1} / ${pages}`, el('i', { text: '▶︎', onclick: () => this.goPage(1) })] : '');
     this.headEl = split ? null : this.header();
     const main = el('div.pc2-main', { style: { minHeight: `${ch + (split ? 52 : 126)}px` } }, this.headEl,
       this.cards.length ? el('div.pc2-cards', {}, this.cards) : el('div.pc2-empty', { html: this.tab.empty || '' }));
@@ -292,7 +292,7 @@ export class PlayCallScreen {
     const b = (...k) => k.map((x) => `<b class="btn ${x}">${x}</b>`).join('');
     const plays = this.shown.some((p) => !special(p)); // kicks can't be starred or flipped
     const parts = [this.tabs.length > 1 && `${b('LB')}/${b('RB')} tab`, this.rows.length > 1 && '▲▼ list',
-      this.rows.some((r) => r.head) && `${b('LT')}+▲▼ next group`, this.row.plays.length > 3 && '◀▶ more plays', `${b(...PICK)} call play`,
+      this.rows.some((r) => r.head) && `${b('LT')}+▲▼ next group`, this.row.plays.length > 3 && '◀︎▶︎ more plays', `${b(...PICK)} call play`,
       plays && `${b('LT')}+${b('A')} star`, plays && (off ? `${b('RT')} flip${this.flipped ? ' (on)' : ''}` : `hold ${b('RT')} pressure`)].filter(Boolean);
     if (off && s.lastOffPlay && m.phase === 'scrimmage' && !m.justWarned) {
       parts.push('<b class="btn L3 LS">LS</b> no huddle');

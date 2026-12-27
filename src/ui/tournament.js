@@ -26,7 +26,7 @@ export class TournamentUI {
     const o = { userTeam: prefs.home, size: 8, difficulty: prefs.difficulty, quarterMinutes: prefs.quarterMinutes };
     const option = (label, values, key, fmt) => {
       const row = el('div.opt-row');
-      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ ${fmt(o[key])} ▶` })); };
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ ${fmt(o[key])} ▶︎` })); };
       row.spin = (d) => { const i = Math.max(0, values.indexOf(o[key])); o[key] = values[(i + d + values.length) % values.length]; draw(); };
       row.activate = () => row.spin(1);
       draw();
@@ -47,7 +47,7 @@ export class TournamentUI {
     screens.frame('setup-screen', el('h1', { text: 'Tournament' }),
       el('div.league-status', { text: 'Single elimination: your team and the best of the rest, seeded by team rating. Win every game.' }),
       el('div.setup-opts', {}, ...rows, start),
-      el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set([...rows, start], { columns: 1, onBack: this.ctx.onExit, index: rows.length });
   }
 

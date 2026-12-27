@@ -111,7 +111,7 @@ export class TouchPad {
       };
       bar.childNodes.forEach(read);
       bar.replaceChildren(...parts.flatMap((p) => p.codes.filter((c) => !skip.includes(c)).map((c, i, all) => {
-        const label = p.text.split(/[·▲▼◀▶]/)[0].replace(/^[\s/]+|[\s/]+$/g, '') || c;
+        const label = p.text.split(/[·▲▼◀︎▶︎]/)[0].replace(/^[\s/]+|[\s/]+$/g, '') || c;
         const el = document.createElement('div');
         el.className = 'tbtn';
         el.textContent = all.length > 1 ? (i ? `${label} ›` : `‹ ${label}`) : label;

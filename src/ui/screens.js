@@ -328,7 +328,7 @@ export class Screens {
       this.root.append(side);
       this.nav.onFocus = (it) => {
         const label = (it.querySelector('.opt-label, .tp-card-name')?.textContent || it.querySelector('.mi-label')?.textContent || it.textContent || '').trim();
-        const val = (it.querySelector('.opt-val')?.textContent || '').replace(/[◀▶‹›]/g, '').trim();
+        const val = (it.querySelector('.opt-val')?.textContent || '').replace(/[◀︎▶︎‹›]/g, '').trim();
         const desc = it.dataset?.desc || OPTION_HELP[label.toLowerCase()] || '';
         side.innerHTML = '';
         if (it.classList.contains('start-btn')) return; // or its own label floats beside it
@@ -370,7 +370,7 @@ export class Screens {
     const cards = [card('mouse', ICONS.mouse, 'Keyboard + mouse', [['Move', 'WASD or arrows'], ['Sprint', 'Shift'], ['Snap', 'Space'], ['Throw', "Receiver's number"]]),
       card('pad', ICONS.pad, 'Controller', [['Move', 'Left stick'], ['Throw', "Receiver's button"], ['Snap', 'A']])];
     this.frame('mono-screen cc-screen', el('h1', { text: 'How are you playing?' }), el('div.cc-cards', {}, cards),
-      el('div.cc-foot', { text: 'Click one, or use ◀ ▶ and Enter. You can change it in Settings.' }));
+      el('div.cc-foot', { text: 'Click one, or use ◀︎ ▶︎ and Enter. You can change it in Settings.' }));
     this.nav.set(cards, { columns: 2, index: pad ? 1 : 0 });
     this.extraButtons = (f) => { if (f.pressed.Menu) this.nav.activate(); }; // Enter
   }
@@ -535,7 +535,7 @@ export class Screens {
       }
       if (clicky) for (const [key, node] of [['away', away], ['home', home]]) {
         const col = key === 'away' ? 0 : 2, mine = st.cols[0] === col;
-        node.append(el('div.ts-touch', {}, tbtn('◀', () => step(key, -1)), tbtn('Random', () => random(key)), tbtn('▶', () => step(key, 1)),
+        node.append(el('div.ts-touch', {}, tbtn('◀︎', () => step(key, -1)), tbtn('Random', () => random(key)), tbtn('▶︎', () => step(key, 1)),
           tbtn(mine ? '✓ You play' : 'Play as', () => { st.cols[0] = mine ? 1 : col; st.menu = null; }, mine ? '.go' : '')));
       }
     };
@@ -593,12 +593,12 @@ export class Screens {
     };
     this.frame('mono-screen ts-screen', el('h1', { text: 'Team Select' }),
       el('div.ts-row', {}, away, el('div.ts-at', { text: '@' }), home), pads, menuHost,
-      el('div.setup-help', { html: keys ? '◀▶ Pick your side &nbsp; ▲▼ Change team &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' : '◀▶ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
+      el('div.setup-help', { html: keys ? '◀︎▶︎ Pick your side &nbsp; ▲▼ Change team &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' : '◀︎▶︎ Move your controller &nbsp; ▲▼ Change team (in the middle: away · <b class="btn LB">LB</b><b class="btn RB">RB</b> home) &nbsp; <b class="btn LT">LT</b> Random team &nbsp; <b class="btn A">A</b> Side menu / Ready &nbsp; <b class="btn B">B</b> Back' }));
     if (clicky) { // every choice by finger or mouse: the buttons under each team change it and pick your side
       const help = this.root.querySelector('.setup-help'), hint = keys ? el('div.ts-keys', { html: help.innerHTML }) : null;
       help.replaceChildren(
         tbtn('Playbook & uniform', () => { if (st.cols[0] === 1) st.cols[0] = 2; st.menu = st.menu ? null : { player: 0, idx: 1, sub: null }; }),
-        tbtn('NEXT ▶', finish, '.go'));
+        tbtn('NEXT ▶︎', finish, '.go'));
       if (hint) help.append(hint);
     }
     this.nav.set([]);
@@ -654,7 +654,7 @@ export class Screens {
   gameSettings(teams, p, { onStart, onBack }) {
     const option = (label, values, key, fmt = (v) => v) => {
       const row = el('div.opt-row');
-      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ ${fmt(p[key])} ▶` })); };
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ ${fmt(p[key])} ▶︎` })); };
       row.spin = (d) => { const i = Math.max(0, values.indexOf(p[key])); p[key] = values[(i + d + values.length) % values.length]; draw(); };
       row.activate = () => row.spin(1);
       draw();
@@ -682,7 +682,7 @@ export class Screens {
       el('div.gs-match', {}, logoCanvas(a.logo, 44), el('span', { text: `${a.city} ${a.name}  @  ${h.city} ${h.name}` }), logoCanvas(h.logo, 44)),
       p.uniforms && uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1])) ? el('div.uni-clash.bad', { text: CLOSE_JERSEYS }) : this.kitNote ? el('div.uni-clash', { text: this.kitNote }) : null,
       el('div.gs-box', {}, ...rows), start,
-      el('div.setup-help', { html: '▲▼ Move &nbsp; ◀▶ Change &nbsp; <b class="btn A">A</b> Start (on Start Game) &nbsp; <b class="btn B">B</b> Back to team select' }));
+      el('div.setup-help', { html: '▲▼ Move &nbsp; ◀︎▶︎ Change &nbsp; <b class="btn A">A</b> Start (on Start Game) &nbsp; <b class="btn B">B</b> Back to team select' }));
     this.nav.set([...rows, start], { columns: 1, onBack, index: rows.length });
   }
 
@@ -690,7 +690,7 @@ export class Screens {
     const p = { ...prefs };
     const option = (label, values, key, fmt = (v) => v) => {
       const row = el('div.opt-row');
-      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ ${fmt(p[key])} ▶` })); };
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ ${fmt(p[key])} ▶︎` })); };
       row.spin = (dd) => { const i = Math.max(0, values.indexOf(p[key])); p[key] = values[(i + dd + values.length) % values.length]; draw(); };
       row.activate = () => row.spin(1);
       draw();
@@ -719,7 +719,7 @@ export class Screens {
     const scen = el('div.start-btn', { text: 'Scenarios' });
     scen.activate = () => { if (p.home === p.away) p.away = (p.home + 1) % teams.length; onScenarios(p); };
     this.frame('setup-screen', el('h1', { text: 'Practice' }), el('div.setup-opts', {}, ...rows, start, drills, scen),
-      el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; ▲▼ move &nbsp; <b class="btn B">B</b> back' }));
     this.nav.set([...rows, start, drills, scen], { columns: 1, onBack, index: rows.length });
   }
 
@@ -885,7 +885,7 @@ export class Screens {
     const tabs = ['User', 'CPU', 'League'];
     const row = (label, get, set) => {
       const r = el('div.opt-row');
-      const draw = () => { const v = get(); r.innerHTML = ''; r.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ <span class="sl-bar"><i style="width:${v}%"></i></span> ${v} ▶` })); };
+      const draw = () => { const v = get(); r.innerHTML = ''; r.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ <span class="sl-bar"><i style="width:${v}%"></i></span> ${v} ▶︎` })); };
       r.spin = (d) => { set(Math.max(0, Math.min(100, get() + d * 5))); draw(); };
       r.activate = () => r.spin(1);
       draw();
@@ -903,7 +903,7 @@ export class Screens {
       el('div.pc-tabs', {}, tabs.map((t, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: t }))),
       el('div.league-status', { text: tab === 0 ? 'Your team (higher = better for you)' : tab === 1 ? 'CPU teams (higher = better for the CPU)' : 'Both teams' }),
       el('div.setup-opts.card-opts', {}, ...rows, reset, save),
-      el('div.setup-help', { html: '◀▶ change &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> User / CPU / League &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '◀︎▶︎ change &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> User / CPU / League &nbsp; <b class="btn B">B</b> back' }));
     this.nav.set([...rows, reset, save], { columns: 1, onBack, onTab: (d) => this.sliders(prefs, { onSave, onBack }, (tab + d + 3) % 3, s) });
   }
 
@@ -958,7 +958,7 @@ export class Screens {
       ['Preplay offense', [
         ['Snap ball', 'A'], ['Switch player', 'B'], ['Audible', 'X'], ['Hot route', 'Y'], ['Fake snap', 'RB'], ['Custom adjustments', 'LB'],
         ['Pass protection', 'LT'], ['Show play art', 'RT'], ['Motion player', 'hold Left stick'], ['Player lock', 'LS click twice'],
-        ['Pre-play menu (spike)', 'RS click'], ['Zoom camera in / out', 'D-pad ▲ / D-pad ▼'], ['Coach vision', 'D-pad ◀'], ['Pre-play subs', 'D-pad ▶'],
+        ['Pre-play menu (spike)', 'RS click'], ['Zoom camera in / out', 'D-pad ▲ / D-pad ▼'], ['Coach vision', 'D-pad ◀︎'], ['Pre-play subs', 'D-pad ▶︎'],
         ['Call timeout', 'View'],
       ]],
       ['Passing', [
@@ -988,7 +988,7 @@ export class Screens {
         ['Defensive hot route', 'A'], ['Switch player', 'B'], ['Audible', 'X'], ['Coverage audibles', 'Y'], ['Defensive keys', 'RB'],
         ['Custom adjustments', 'LB'], ['Global coverage', 'LT'], ['X-Factor vision (play art)', 'RT'], ['Move your player', 'Left stick'],
         ['DL shift / LB shift', 'RS ←/→'], ['Player lock', 'LS click twice'], ['Pre-play menu', 'RS click'],
-        ['Zoom camera in / out', 'D-pad ▲ / D-pad ▼'], ['Coach vision', 'D-pad ◀'], ['Pre-play subs', 'D-pad ▶'], ['Call timeout', 'View'],
+        ['Zoom camera in / out', 'D-pad ▲ / D-pad ▼'], ['Coach vision', 'D-pad ◀︎'], ['Pre-play subs', 'D-pad ▶︎'], ['Call timeout', 'View'],
       ]],
       ['Defense engaged', [
         ['Player movement', 'Left stick'], ['Block steer / effort', 'RT'], ['Disengage', 'A'], ['Swat', 'Y'], ['Switch player', 'B'],
@@ -1148,7 +1148,7 @@ export class Screens {
     const p = { ...prefs };
     const option = (label, values, key, fmt = (v) => v) => {
       const row = el('div.opt-row');
-      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ ${fmt(p[key])} ▶` })); };
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ ${fmt(p[key])} ▶︎` })); };
       row.spin = (dd) => { const i = values.indexOf(p[key]); p[key] = values[(i + dd + values.length) % values.length]; draw(); };
       row.activate = () => row.spin(1);
       draw();

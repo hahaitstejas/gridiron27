@@ -63,7 +63,7 @@ export function injuryReport(ui, mine = true, sort = { col: null, asc: false, cu
   screens.frame('stats-screen wide-table', el('h1', { text: 'Injury Report' }),
     el('div.st-team-filter', { text: mine ? `${me.city} ${me.name} · ${activeCount(me)}/53 active · ${irCount} on IR · ${IR_RETURNS - (me.irReturns || 0)} IR returns left` : 'Whole league' }),
     el('div.st-table', {}, head, rows.length ? rows : empty),
-    el('div.setup-help', { html: `<b class="btn A">A</b> ${mine ? 'IR: place (out 4+ weeks) / activate · questionable: play or sit' : ''} &nbsp; ◀▶ column <b class="btn X">X</b> sort &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; <b class="btn B">B</b> back` }));
+    el('div.setup-help', { html: `<b class="btn A">A</b> ${mine ? 'IR: place (out 4+ weeks) / activate · questionable: play or sit' : ''} &nbsp; ◀︎▶︎ column <b class="btn X">X</b> sort &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; <b class="btn B">B</b> back` }));
   screens.nav.set(rows.length ? rows : [empty], { columns: 1, onBack: () => ui.hub('Team') });
   screens.extraButtons = (fr) => {
     if (sortKeys(fr, sort, cols.length, () => injuryReport(ui, mine, sort))) return;
@@ -297,7 +297,7 @@ export function playerSearch(ui, state = null) {
     el('div.pc-tabs', {}, POS_FILTERS.map(([n], i) => el(`div.pc-tab${i === st.filter ? '.on' : ''}`, { text: n }))),
     el('div.st-team-filter', { text: `${words.length ? `"${st.q.trim()}" · ` : 'Top players · '}${teamLabel} · ${list.length} players${list.length > 150 ? ' (top 150 shown)' : ''}` }),
     el('div.st-table', {}, head, rows.length ? rows : el('div.st-empty', { text: 'Nobody.' })),
-    el('div.setup-help', { html: `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; ◀▶ column <b class="btn X">X</b> sort &nbsp; <b class="btn Y">Y</b> team &nbsp; <b class="btn A">A</b> open roster &nbsp; <b class="btn Menu">☰</b> search &nbsp; <b class="btn B">B</b> back` }));
+    el('div.setup-help', { html: `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; ◀︎▶︎ column <b class="btn X">X</b> sort &nbsp; <b class="btn Y">Y</b> team &nbsp; <b class="btn A">A</b> open roster &nbsp; <b class="btn Menu">☰</b> search &nbsp; <b class="btn B">B</b> back` }));
   screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, onBack: () => ui.hub('Front Office'), onTab: (d) => playerSearch(ui, { ...st, filter: (st.filter + d + POS_FILTERS.length) % POS_FILTERS.length }) });
   if (refocus) { st.typing = true; box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
   screens.extraButtons = (fr) => {

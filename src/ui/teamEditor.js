@@ -170,7 +170,7 @@ export function teamEditor(ctx, ti, focus = 0) {
   redraw();
   screens.frame('depth-screen', title,
     el('div.te-layout', {}, el('div.te-preview', {}, preview, bugPreview, altPreview), el('div.setup-opts.card-opts', {}, rows, done)),
-    el('div.setup-help', { html: '◀▶ change &nbsp; <b class="btn A">A</b> type / choose &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> team &nbsp; <b class="btn B">B</b> back' }));
+    el('div.setup-help', { html: '◀︎▶︎ change &nbsp; <b class="btn A">A</b> type / choose &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> team &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(items, { columns: 1, index: Math.min(focus, items.length - 1), onBack: leave, onTab: (d) => { dropSnap(`team:${ti}`); teamEditor(ctx, (ti + d + teams.length) % teams.length); } });
 }
 
@@ -259,7 +259,7 @@ export function leagueEditor(ctx, focus = 0) {
   redraw();
   screens.frame('depth-screen', title,
     el('div.te-layout', {}, el('div.te-preview', {}, preview, el('div', { style: { display: 'flex', gap: '10px', justifyContent: 'center' } }, ...confPrev)), el('div.setup-opts.card-opts', {}, rows, done)),
-    el('div.setup-help', { html: '◀▶ change &nbsp; <b class="btn A">A</b> type / choose &nbsp; <b class="btn B">B</b> back' }));
+    el('div.setup-help', { html: '◀︎▶︎ change &nbsp; <b class="btn A">A</b> type / choose &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(items, { columns: 1, index: Math.min(focus, items.length - 1), onBack: ctx.onBack });
 }
 
@@ -276,7 +276,7 @@ function rowKit(changed) {
   const row = (label, get, spin, onType) => {
     const val = el('span.opt-val');
     const r = el('div.opt-row', {}, el('span.opt-label', { text: label }), val);
-    const draw = () => { val.innerHTML = `◀ ${get()} ▶`; };
+    const draw = () => { val.innerHTML = `◀︎ ${get()} ▶︎`; };
     r.spin = (d) => { spin(d); draw(); changed(); };
     r.activate = async () => { if (await onType()) { draw(); changed(); } };
     draw();

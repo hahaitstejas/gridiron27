@@ -23,7 +23,7 @@ export function newCareer(ui) {
   const rows = [];
   const option = (lab, values, key, fmt) => {
     const row = el('div.opt-row');
-    const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: lab }), el('span.opt-val', { html: `◀ ${fmt(o[key])} ▶` })); };
+    const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: lab }), el('span.opt-val', { html: `◀︎ ${fmt(o[key])} ▶︎` })); };
     row.spin = (d) => { const i = Math.max(0, values.indexOf(o[key])); o[key] = values[(i + d + values.length) % values.length]; draw(); };
     row.activate = () => row.spin(1);
     draw();
@@ -65,7 +65,7 @@ export function newCareer(ui) {
   screens.frame('setup-screen', el('h1', { text: 'New Career' }),
     el('div.league-status', { text: 'Create a rookie and play only as him: games lock the controls to your player; the snaps he sits out play themselves. Earn XP every game and spend it on his ratings.' }),
     el('div.setup-opts', {}, ...rows, start),
-    el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
+    el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set([...rows, start], { columns: 1, onBack: () => ui.open(), index: TOUCH ? 0 : rows.length }); // a phone opens at the top
 }
 
@@ -86,7 +86,7 @@ const POS_SIDE = { QB: 'OFFENSE', HB: 'OFFENSE', WR: 'OFFENSE', TE: 'OFFENSE', D
 /** New Career's position picker: a carousel of position cards (◀▶), the picked one big in the middle. */
 function positionCarousel(o) {
   const row = el('div.opt-row.pc-car');
-  row.dataset.desc = 'Your player\'s position (◀▶). A quarterback calls the plays on offense, a middle linebacker on defense; everyone else plays only his own snaps.';
+  row.dataset.desc = 'Your player\'s position (◀︎▶︎). A quarterback calls the plays on offense, a middle linebacker on defense; everyone else plays only his own snaps.';
   const list = CAREER_POSITIONS;
   const card = (pos, k) => {
     const keys = Object.entries(OVERALL_WEIGHTS[pos] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key]) => label(key));
@@ -99,7 +99,7 @@ function positionCarousel(o) {
     row.innerHTML = '';
     const strip = el('div.pcar-strip');
     for (let k = -2; k <= 2; k++) strip.append(card(list[(i + k + list.length) % list.length], Math.abs(k)));
-    row.append(el('span.opt-label', { text: 'Position' }), el('span.pcar-arrow', { text: '◀' }), strip, el('span.pcar-arrow', { text: '▶' }));
+    row.append(el('span.opt-label', { text: 'Position' }), el('span.pcar-arrow', { text: '◀︎' }), strip, el('span.pcar-arrow', { text: '▶︎' }));
   };
   row.spin = (d) => { const i = Math.max(0, list.indexOf(o.pos)); o.pos = list[(i + d + list.length) % list.length]; draw(); };
   row.activate = () => row.spin(1);

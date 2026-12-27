@@ -142,7 +142,7 @@ export class FranchiseUI {
     }
     const option = (label, values, key, fmt) => {
       const row = el('div.opt-row');
-      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀ ${fmt(opts[key])} ▶` })); };
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: label }), el('span.opt-val', { html: `◀︎ ${fmt(opts[key])} ▶︎` })); };
       row.spin = (d) => { const i = Math.max(0, values.indexOf(opts[key])); opts[key] = values[(i + d + values.length) % values.length]; draw(); };
       row.activate = () => row.spin(1);
       draw();
@@ -192,7 +192,7 @@ export class FranchiseUI {
     screens.frame('setup-screen', el('h1', { text: mode === 'season' ? 'New Season' : 'New Franchise' }),
       el('div.league-status', { text: mode === 'season' ? 'One season with your current league: the schedule, the playoffs and a champion. No offseason.' : 'Starts from your current league (rosters, teams, logos) in a new save slot.' }),
       el('div.setup-opts', {}, ...rows, start),
-      el('div.setup-help', { html: '<b class="btn A">A</b>/◀▶ change &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set([...rows, start], { columns: 1, onBack: () => this.newFranchise(mode, { ...opts, picked: false }), index: rows.length });
   }
 
@@ -677,7 +677,7 @@ export class FranchiseUI {
       el('div.pc-tabs', {}, STAT_TABS.map((x, i) => el(`div.pc-tab${i === tab ? '.on' : ''}`, { text: x.label }))),
       el('div.st-team-filter', { text: mine ? `${teams[f.userTeam].city} ${teams[f.userTeam].name}` : 'Whole league' }),
       el('div.st-table', {}, head, rows.length ? rows : empty),
-      el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀▶ column &nbsp; <b class="btn X">X</b> sort by it &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));
+      el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀︎▶︎ column &nbsp; <b class="btn X">X</b> sort by it &nbsp; <b class="btn Y">Y</b> my team / league &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));
     screens.nav.set(rows.length ? rows : [empty], { columns: 1, onBack: () => this.hub(), onTab: go });
     screens.extraButtons = (fr) => {
       if (sortKeys(fr, sort, t.cols.length + 1, () => this.teamStatsScreen(tab, mine, sort))) return;

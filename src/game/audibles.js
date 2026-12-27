@@ -126,8 +126,8 @@ export const COVERAGE_CALLS = [
   // Global coverage depth / attitude on the D-pad (Dec 2026, the owner's reference): defense.js zone / man / reactionDelay.
   { btn: 'Up', glyph: '▲', key: 'over', label: 'Play over the top (deeper, give up short)', set: { depth: 'over' } },
   { btn: 'Down', glyph: '▼', key: 'under', label: 'Sit underneath (tighter, risk deep)', set: { depth: 'under' } },
-  { btn: 'Right', glyph: '▶', key: 'aggressive', label: 'Aggressive (jump throws, bite on fakes)', set: { aggr: 'aggressive' } },
-  { btn: 'Left', glyph: '◀', key: 'conservative', label: 'Conservative (keep it in front)', set: { aggr: 'conservative' } },
+  { btn: 'Right', glyph: '▶︎', key: 'aggressive', label: 'Aggressive (jump throws, bite on fakes)', set: { aggr: 'aggressive' } },
+  { btn: 'Left', glyph: '◀︎', key: 'conservative', label: 'Conservative (keep it in front)', set: { aggr: 'conservative' } },
   { btn: 'LT', key: 'reset', label: 'Reset', set: null },
 ];
 
@@ -145,8 +145,8 @@ export const FRONT_CALLS = [
   // Tell the defense what to expect (Dec 2026, the owner's reference): defense.js assignDefense `defAdj.expect`.
   { btn: 'Up', glyph: '▲', key: 'scramble', label: 'Expect a scramble (a backer spies the QB)', set: { expect: 'scramble', spy: true } },
   { btn: 'Down', glyph: '▼', key: 'screen', label: 'Expect a screen (backers on the backs, ends stay home)', set: { expect: 'screen' } },
-  { btn: 'Left', glyph: '◀', key: 'short', label: 'Expect short passes (sit underneath, jump routes)', set: { expect: 'short', depth: 'under', aggr: 'aggressive' } },
-  { btn: 'Right', glyph: '▶', key: 'house', label: 'Bring the house (every backer blitzes)', set: { expect: 'house' } },
+  { btn: 'Left', glyph: '◀︎', key: 'short', label: 'Expect short passes (sit underneath, jump routes)', set: { expect: 'short', depth: 'under', aggr: 'aggressive' } },
+  { btn: 'Right', glyph: '▶︎', key: 'house', label: 'Bring the house (every backer blitzes)', set: { expect: 'house' } },
   { btn: 'LT', key: 'reset', label: 'Reset front', set: { front: null, show: null, expect: null, spy: null } },
 ];
 

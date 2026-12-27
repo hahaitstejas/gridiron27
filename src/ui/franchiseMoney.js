@@ -135,7 +135,7 @@ export function tradeFinder(ui, st = null, focus = 0) {
     el('div.league-status', { text: `${capLine(f, teams[me])} · pick the position you want; each row shows the cheapest deal that team would take.` }),
     el('div.pc-tabs', {}, POS_TABS.map(([n], i) => el(`div.pc-tab${i === st.filter ? '.on' : ''}`, { text: n }))),
     el('div.st-table', {}, head, rows.length ? rows : el('div.st-empty', { text: 'Nobody.' })),
-    el('div.setup-help', { html: `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; ◀▶ column <b class="btn X">X</b> sort &nbsp; <b class="btn A">A</b> load the deal &nbsp; <b class="btn Y">Y</b> pick a team &nbsp; <b class="btn B">B</b> back` }));
+    el('div.setup-help', { html: `<b class="btn LB">LB</b>/<b class="btn RB">RB</b> ${fname} &nbsp; ◀︎▶︎ column <b class="btn X">X</b> sort &nbsp; <b class="btn A">A</b> load the deal &nbsp; <b class="btn Y">Y</b> pick a team &nbsp; <b class="btn B">B</b> back` }));
   screens.nav.set(rows.length ? rows : [el('div')], { columns: 1, index: Math.min(focus, Math.max(0, rows.length - 1)), onBack: () => ui.hub('Front Office'),
     onTab: (d) => tradeFinder(ui, { ...st, filter: (st.filter + d + POS_TABS.length) % POS_TABS.length }) });
   screens.extraButtons = (fr) => {

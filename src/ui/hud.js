@@ -900,6 +900,7 @@ export class Hud {
     } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = TOUCH ? '' : '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
     else if (TOUCH && sim && sim.state === 'live' && session.plays < 20 && session.humanSide === 'offense' && sim.offPlay.type === 'pass' && !sim.kick && !sim.passThrown && sim.ball.state === 'held' && sim.players[sim.ball.carrier]?.slot === 'QB' && !session.drill) h = 'Tap a number to throw. Hold it for a harder throw';
+    if (TOUCH && !h && sim?.state === 'live' && (sim.offPlay.type === 'kickoff' || sim.offPlay.type === 'punt') && sim.ball.carrier === sim.controlledId && session.plays < 20) h = 'Run it back: left thumb steers, SPRINT goes faster';
     if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');

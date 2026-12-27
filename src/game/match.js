@@ -306,6 +306,7 @@ export class Match {
       } else if (r.touchdown === off) this.addScore(off, 2, '2-point conversion');
       else if (r.touchdown === def) this.addScore(def, 2, 'Defensive 2-point return');
       else this.say('2-point try fails', 'miss');
+      this.phase = 'kickoff'; // the try is over: overtime can be decided on it (checkOT waits while one is pending)
       this.afterScore(off);
       return this.afterPlay(true);
     }

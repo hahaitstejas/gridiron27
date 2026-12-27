@@ -175,6 +175,15 @@ describe('Match rules', () => {
     expect(m.winner).toBe(0);
   });
 
+  it('overtime: the second team\'s touchdown and extra point end the game', () => {
+    const m = newMatch();
+    m.quarter = 5; m.ot = { poss: [1, 1], suddenDeath: false }; m.clock = 300;
+    m.possession = 0; m.score = [9, 3]; m.setupTry(0);
+    m.applyResult({ ...res(m, { yl: 85 }), kickType: 'fg', fgGood: true });
+    expect(m.over).toBe(true);
+    expect(m.winner).toBe(0);
+  });
+
   it('penalties: half the distance and automatic first downs', () => {
     const m = newMatch();
     toScrimmage(m, 0, 6);

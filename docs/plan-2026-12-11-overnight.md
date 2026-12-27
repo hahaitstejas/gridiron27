@@ -506,3 +506,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.
 - 2026-12-27: phone picture showing only sky (canvas left too big after the page re-laid out): size now follows the game box (ResizeObserver). Down marker stays on the offense's left, clear of SNAP.
 - 2026-12-27: no emoji look: arrows, triangles and hearts in on-screen text are forced to plain text style (U+FE0E).
+- 2026-12-27: line blocks no longer look frozen.

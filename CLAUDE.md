@@ -13,6 +13,7 @@ Keep this file short (under 2,500 words): when a system changes, edit or replace
 - **Outside motion, art and sound are fine if we may legally ship them in this public repo (Dec 26, newest; replaces "animations are our own")**: public domain, CC0, CC BY, CMU mocap. List each in `src/assets/CREDITS.md`; CC BY and CMU also get a row in `Screens.credits`. No non-commercial or no-redistribution licenses. Still no real or other-game IP.
 - **Camera (Dec 25, newest): in play, no jump cuts** (it glides there, `CameraRig.glide`); **cutscenes cut straight in and out and hold still** (`rig.cuts`), no pan or zoom (one exception, Dec 26: the close-up of a man celebrating pushes in on him). A scene fits what just happened or there is none. **No cutscene twice in a game, at most 5 times a season (Dec 26).**
 - **After a throw the left stick does not move the receiver (Dec 24).** The person controls him from the catch on; before it only through the catch buttons (possession, run after catch...).
+- **No emojis on anything players see (Dec 27)**: game, website, GitHub and itch pages. It feels cheap.
 - Never touch the helmet or the green of the field. No floating mid-screen callouts, commentary or quarter-end banners. Music (Dec 24): rap in menus, marching band between plays, never over a live ball. Confirm dialogs start on No.
 - Your own defender never moves by himself: no stick = he stops.
 - Field goal needle: never faster than 0.79 s up. Nobody goes down without contact.

@@ -192,3 +192,5 @@ Before, a 14 mph runner looked like he was power walking (the owner: "players gl
 A broken tackle without a dive sets anim `slipoff` (tackling.js `missTackle`, pose in players.js): the arms clamp where the runner was,
 slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for bumps and dead legs.
 
+
+- Dec 27: engaged blocks keep moving (render only): feet step, each man in turn gives ground with elbows in and fires back (`players.js` `case 'block'` and the hands-on block after it).

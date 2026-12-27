@@ -32,7 +32,7 @@ import { spreadsheetScreen } from './ui/spreadsheets.js';
 import { TournamentUI } from './ui/tournament.js';
 import { modalUpdate, modalOpen, ask, confirmBox, notice, choose } from './ui/dialog.js';
 import { runTour } from './ui/tour.js';
-import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead } from './ui/online.js';
+import { OnlineUI, cloudAutoBackup, feedbackFlow, postScoreLine, BOARDS, scenarioPoints, starSync, startSocial, h2hSync, noteHeadToHead, rosterSync } from './ui/online.js';
 import { pictureWatch } from './render/pictureWatch.js';
 import { playNowChooser, weekGamesScreen, loadWeekSchedule } from './ui/weekGames.js';
 import { OnlineGameFlow, teamsFromWire, packLog, quickSetup } from './ui/onlineGame.js';
@@ -223,6 +223,7 @@ const onlineUI = new OnlineUI({ screens, league, onExit: () => { menuFocus = 3; 
 const onlineLeagues = new OnlineLeagueUI({ screens, teams, onExit: () => onlineUI.hub(),
   challengeWith: (user, setup, back) => onlineFlow.challengeWith(user, setup, back), joinGame: (c) => onlineFlow.join(c) });
 cloudAutoBackup(league);
+rosterSync(league, { canAsk: () => app === 'menu' && !modalOpen(), onTaken: () => toMenu() });
 starSync();
 h2hSync();
 // A friend challenges you: a pop-up in the menus (Friends shows it too), a ticker line in a game.

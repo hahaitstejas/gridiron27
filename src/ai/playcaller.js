@@ -433,6 +433,8 @@ export function fourthDecision(m, team, aggr = 0) {
   } else if (m.quarter === 2 && m.clock < 40 && v.fg !== null) {
     v.go -= 1; // end of the half: take the points
   }
+  // Trailing in overtime this is the only possession left: a punt loses.
+  if (m.ot && lead < 0) return { choice: v.fg !== null && lead >= -3 ? 'fg' : 'go', values: v };
   // Trailing late: if a punt lets them run the clock out (kneels; our timeouts each save one), the game is over anyway.
   if (m.quarter >= 4 && lead < 0) {
     const need = Math.ceil(-lead / 8); // scores still needed

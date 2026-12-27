@@ -572,3 +572,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~7:15 AM: phone: quick calls and receiver buttons sit above the scorebug, bigger audible panel text, 4th down says 1 yard.
 - Dec 27, ~7:25 AM: phone menu words bigger (rail, headings, Quick Play tiles).
 - Dec 27: phone has a PUMP FAKE button while passing (a double tap can't pump there: touch throws on lift).
+- Dec 27: overtime no longer ends when the other team receives the kickoff after a first-possession score; CPU never punts when trailing in overtime.

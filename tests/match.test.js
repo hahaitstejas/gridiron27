@@ -163,6 +163,18 @@ describe('Match rules', () => {
     expect(m.winner).toBe(0);
   });
 
+  it('overtime: a score on the first possession still leaves the other team its turn', () => {
+    const m = newMatch();
+    m.quarter = 5; m.ot = { poss: [0, 0], suddenDeath: false }; m.clock = 600;
+    m.newPossession(0, 25);
+    m.addScore(0, 7, 'Touchdown');
+    m.changePossession(1, 25, 0, true); // team 1 receives the kickoff
+    expect(m.over).toBe(false);
+    m.changePossession(0, 25, 0, true); // and gives it back without scoring
+    expect(m.over).toBe(true);
+    expect(m.winner).toBe(0);
+  });
+
   it('penalties: half the distance and automatic first downs', () => {
     const m = newMatch();
     toScrimmage(m, 0, 6);

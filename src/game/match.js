@@ -499,16 +499,18 @@ export class Match {
   changePossession(team, yl, z = 0, countsOT = false) {
     this.newPossession(team, yl, z);
     this.clockRunning = false;
-    if (this.ot && countsOT !== null) this.checkOT();
+    if (this.ot && countsOT !== null) this.checkOT(team);
   }
 
   possessionChangedForOT(team) {
     if (this.ot) this.ot.poss[team]++;
   }
 
-  checkOT() {
+  /** `starting`: the team that has just been handed the ball. Behind on its first possession, it still gets to play it. */
+  checkOT(starting) {
     if (!this.ot || this.over) return false;
     const [a, b] = this.ot.poss;
+    if (starting !== undefined && this.ot.poss[starting] === 1 && this.score[starting] < this.score[1 - starting]) return false;
     if (a >= 1 && b >= 1 && this.phase !== 'try') {
       if (this.score[0] !== this.score[1]) { this.endGame('OT'); return true; }
       this.ot.suddenDeath = true;

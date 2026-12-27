@@ -518,3 +518,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: new-player finds: no delay of game on the first drive, the first card line names your team, kick tip on phones, skip says what they scored, safety note, the fun question survives a reload.
 
 - Dec 27: phone screens no longer name controller buttons (saves, audibles, draft classes, friends; bumper chips are arrows).
+- 2026-12-27: ball carriers lean into the run, pump the free arm and bank harder on sharp cuts.

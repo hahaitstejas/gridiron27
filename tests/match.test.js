@@ -184,6 +184,25 @@ describe('Match rules', () => {
     expect(m.winner).toBe(0);
   });
 
+  it('overtime: the second team\'s leading touchdown ends it, no try', () => {
+    const m = newMatch();
+    m.quarter = 5; m.ot = { poss: [1, 0], suddenDeath: false }; m.clock = 300; m.score = [3, 0];
+    m.newPossession(1, 25);
+    toScrimmage(m, 1, 80);
+    m.ot.poss = [1, 1];
+    m.applyResult(res(m, { yl: 100, td: 1 }));
+    expect(m.over).toBe(true);
+    expect(m.phase).not.toBe('try');
+  });
+
+  it('overtime: a playoff first drive that eats the period carries on', () => {
+    const m = newMatch(1, { noTies: true });
+    m.quarter = 5; m.ot = { poss: [1, 0], suddenDeath: false }; m.clock = 0; m.score = [3, 0];
+    m.endPeriod();
+    expect(m.over).toBe(false);
+    expect(m.quarter).toBe(6);
+  });
+
   it('penalties: half the distance and automatic first downs', () => {
     const m = newMatch();
     toScrimmage(m, 0, 6);

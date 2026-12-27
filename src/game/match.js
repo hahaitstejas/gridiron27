@@ -105,6 +105,7 @@ export class Match {
   }
 
   setupTry(team) {
+    if (this.over) return; // an overtime touchdown that won it has no try
     this.phase = 'try';
     this.possession = team;
     this.yardLine = PAT_YL;
@@ -379,7 +380,7 @@ export class Match {
     if (r.touchdown !== null) {
       if (r.touchdown === off && this.down === 3 && this.phase === 'scrimmage') this.stats.team[off].thirdConv++; // a TD on 3rd down converts it
       this.addScore(r.touchdown, 6, r.touchdown === off ? 'Touchdown' : (r.interception ? 'Pick six' : 'Fumble return touchdown'));
-      if (this.ot && this.ot.suddenDeath) return this.endGame('OT');
+      if (this.ot && this.ot.suddenDeath && !this.over) return this.endGame('OT');
       this.setupTry(r.touchdown);
       if (r.touchdown !== off) this.possessionChangedForOT(r.touchdown);
       return this.afterPlay(true);
@@ -488,6 +489,8 @@ export class Match {
     this.say(`${what}, ${this.teams[team].name}! ${this.teams[0].abbr} ${this.score[0]} – ${this.teams[1].abbr} ${this.score[1]}`, 'score');
     this.lastScore = { team, pts, what };
     if (this.ot && this.ot.suddenDeath && pts !== 6) this.endGame('OT');
+    // A touchdown that leads once the other side has had the ball wins on the spot: no try.
+    else if (this.ot && pts === 6 && this.ot.poss[1 - team] && this.score[team] > this.score[1 - team]) this.endGame('OT');
   }
 
   /** After a touchdown try or field goal, the scoring team kicks off (or OT resolution). */
@@ -546,7 +549,9 @@ export class Match {
       this.setupKickoff(1 - recv2, KICKOFF_YL);
       return;
     }
-    if (q === 4 || q >= 5) {
+    // Playoffs: a first drive that eats the whole period carries on into the next, so the other side still gets the ball.
+    const unanswered = q >= 5 && this.settings.noTies && this.ot && !(this.ot.poss[0] && this.ot.poss[1]);
+    if ((q === 4 || q >= 5) && !unanswered) {
       if (this.score[0] !== this.score[1]) return this.endGame('regulation');
       if (q >= 5 && !this.settings.noTies) return this.endGame('tie');
       if (q >= 5) {
@@ -573,7 +578,7 @@ export class Match {
       return;
     }
     // End of Q1/Q3: teams switch ends; the drive continues.
-    this.say(`End of the ${['1st', '2nd', '3rd'][q - 1]} quarter`, 'quarter');
+    this.say(q >= 5 ? 'End of the overtime period' : `End of the ${['1st', '2nd', '3rd'][q - 1]} quarter`, 'quarter');
     this.quarter++;
     this.ballZ = -this.ballZ; // the field turns round: the same hash as the offense sees it
     this.clock = this.periodLength();

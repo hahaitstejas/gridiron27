@@ -2922,3 +2922,21 @@ body.touch .screen.gs-screen .gs-box .gs-more { justify-content: center; }
 body.touch .screen.practice-screen { padding-top: 124px; }
 body.touch .mm2-body:has(.locked) { top: 18%; }
 body.touch .screen.gs-screen .gs-box.open .gs-more, body.touch .screen.gs-screen .ss-side { display: none; }
+
+/* Phone dialogs and panels (tester, Dec 27): no floating help text over rows, BACK above a message box, the phone's own keyboard. */
+body.touch .ss-side { display: none; }
+#back-btn { z-index: 9001; }
+body:has(.pgm-screen:not(.hidden)) #back-btn { display: none; }
+body.touch:has(.pg-screen:not(.hidden)) #back-btn { display: flex; }
+body.touch:has(.pg-screen:not(.hidden)) #back-btn.hidden { display: none; }
+body.touch .pg-side { margin-top: 36px; }
+body.touch .dlg-keys, body.touch .dlg-wide .dlg-help { display: none; }
+body.touch .dlg-done { min-height: 72px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+/* Settings on a phone: full width, finger rows, no Save bar floating over them (BACK saves). */
+body.touch .screen.settings-screen .setup-opts { width: 94vw; max-width: 1240px; gap: 8px; }
+body.touch .screen.settings-screen .setup-opts > .opt-row { flex: 0 0 calc(50% - 4px); height: 66px; font-size: 20px; box-sizing: border-box; }
+body.touch .screen.settings-screen .setup-opts > :not(.opt-row) { flex: 0 0 100%; }
+body.touch .screen.settings-screen .setup-opts > .start-btn:last-child { display: none; }
+body.touch .screen.settings-screen { padding-top: 124px; }
+/* Star Players: the panel takes the menu's place so more than one player shows. */
+body.touch .ts-menu:has(.ts-stars) > .ts-mi:not(.on) { display: none; }

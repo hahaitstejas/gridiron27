@@ -2,6 +2,7 @@
 // controller like every other menu. They replace the browser's prompt / confirm / alert, which need a mouse and a
 // keyboard (no good on a TV across the room). Each call returns a Promise; main.js feeds input to `modalUpdate`
 // before the screen's own Nav while one is open.
+import { TOUCH } from '../input/touch.js';
 import { Nav, el } from './nav.js';
 import { uiTick } from '../audio/audio.js';
 
@@ -122,7 +123,9 @@ export function ask(label, value = '', { type = 'text', max = 60, title = '', se
       else if (e.key === 'Escape') { e.preventDefault(); close(null); }
     });
     box.classList.add('dlg-wide');
-    box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-label', { text: label }), input, grid,
+    // A phone types on its own keyboard: a Done button, not the grid of little keys.
+    const phoneDone = TOUCH && el('div.dlg-key.go.dlg-done', { text: 'Done', onclick: done });
+    box.append(...(title ? [el('div.dlg-title', { text: title })] : []), el('div.dlg-label', { text: label }), input, grid, ...(phoneDone ? [phoneDone] : []),
       el('div.dlg-help', { html: `<b class="btn A">A</b> type &nbsp; <b class="btn X">X</b> delete &nbsp;${num ? '' : ' <b class="btn Y">Y</b> space &nbsp;'} <b class="btn Menu">☰</b> done &nbsp; <b class="btn B">B</b> cancel &nbsp; · keyboard: just type, Enter` }));
     d.extra = (f) => {
       if (f.pressed.X) { uiTick('back'); del(); return true; }

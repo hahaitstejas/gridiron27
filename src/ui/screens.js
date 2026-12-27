@@ -1227,7 +1227,7 @@ export class Screens {
     tour.activate = () => onTour(p);
     const save = el('div.start-btn', { text: 'Save' });
     save.activate = () => onSave(p);
-    this.frame('setup-screen', el('h1', { text: 'Settings' }), el('div.setup-opts', {}, ...rows, sliders, mapping, credits, tour, save));
+    this.frame('setup-screen settings-screen', el('h1', { text: 'Settings' }), el('div.setup-opts', {}, ...rows, sliders, mapping, credits, tour, save));
     this.nav.set([...rows.filter((r) => r.spin), sliders, mapping, credits, tour, save], { onBack: () => onSave(p) });
   }
 

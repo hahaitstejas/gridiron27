@@ -99,7 +99,9 @@ export class Gait {
       // eased in slower than the other terms: the whole body banks as one piece, and the old 31 degrees made returners on a long
       // curve look like a motorcycle tipping over.
       const kr = 1 - Math.exp(-dt * 5);
-      g.roll += (Math.max(-0.3, Math.min(0.3, -yawRate * sp * 0.017)) - g.roll) * kr;
+      // A hard cut (not a long curve: those stay mild) banks further, up to 25 degrees.
+      const hard = Math.max(0, Math.min(1, (Math.abs(yawRate) - 1) / 1.5)), top = 0.3 + 0.14 * hard;
+      g.roll += (Math.max(-top, Math.min(top, -yawRate * sp * (0.017 + 0.012 * hard))) - g.roll) * kr;
       g.lead = (g.lead || 0) + (Math.max(-0.6, Math.min(0.6, yawRate * 0.1)) - (g.lead || 0)) * k; // AA5: eyes lead a cut (the head turns into it a beat before the shoulders)
       g.brake = (g.brake || 0) + (Math.min(1, Math.max(0, -acc - 4) / 8) - (g.brake || 0)) * k; // a hard stop: sit down on it
       g.sp = sp; g.f = f; g.vx = vx; g.vz = vz;
@@ -136,8 +138,9 @@ export class Gait {
       for (let s2 = 0; s2 < 2; s2++) {
         if (carry === s2 || carry === 2) continue;
         const a = pose.arms[s2], o = 4 + s2 * 4;
-        a.pitch = mix(a.pitch, m[o] * 1.3); a.out = mix(a.out, m[o + 1]); a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // the clip's upper-arm roll wrings the skinned arm: keep it square
+        a.pitch = mix(a.pitch, m[o] * 1.3); a.out = mix(a.out, m[o + 1] + (carry === 0 || carry === 1 ? 0.18 : 0)); // ball carrier: the free arm pumps wider a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // the clip's upper-arm roll wrings the skinned arm: keep it square
       }
+      if (carry === 0 || carry === 1) pose.lean += 0.14 * k; // and drives forward over the ball
       for (let s2 = 0; s2 < 2; s2++) { const l = pose.legs[s2], o = 12 + s2 * 3; l.hip = mix(l.hip, m[o]); l.knee = mix(l.knee, m[o + 1]); l.out = mix(l.out || 0, m[o + 2]); }
     }
     const dc = DIR[DIR_ANIMS[p.anim]];

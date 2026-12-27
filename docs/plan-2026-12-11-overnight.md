@@ -512,6 +512,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: phone defense: your man stays yours at the snap, an early PICK tap swats, the button lights when a tap counts, the scorebug says when the play was yours. Leaving the app pauses the game.
 - 2026-12-27: first visit goes straight into run and pass lessons, then one drive, then "Fun?" and a one-tap franchise; Daily Challenge on the post game screen; lessons in clear weather; Resume holds a live play one second.
 - 2026-12-27: phone text no longer runs off the edges; main menu card names fit; no Two Players heading or "timeout (0)" button on a phone; plainer empty free agents line.
+- 2026-12-27: no more players hanging in the air after the whistle; a menu left open on defense no longer freezes the CPU.
 - Dec 27: website play counts (play_visits, website build only) and three defensive bets on the phone's AUDIBLE.
 
 - Dec 27: new-player finds: no delay of game on the first drive, the first card line names your team, kick tip on phones, skip says what they scored, safety note, the fun question survives a reload.
@@ -519,3 +520,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone screens no longer name controller buttons (saves, audibles, draft classes, friends; bumper chips are arrows).
 
 - Dec 27: phone defense bets are always three, Tight is never an all-out blitz (cover-0 ids were missed), the CPU waits while you read them, and the scorebug says your guess.
+- 2026-12-27: ball carriers lean into the run, pump the free arm and bank harder on sharp cuts.

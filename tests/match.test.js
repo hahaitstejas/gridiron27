@@ -230,11 +230,11 @@ describe('fatigue and rotation', () => {
 });
 
 describe('audibles and hot routes', () => {
-  async function presnapOffense() {
+  async function presnapOffense(humanTeam = 0) {
     const { GameSession } = await import('../src/game/session.js');
     const { STEP } = await import('../src/core/constants.js');
     const { getOffPlay, getDefPlay } = await import('../src/data/playbook.js');
-    const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeam: 0, seed: 2, fast: false });
+    const s = new GameSession({ teams, settings: { quarterMinutes: 15 }, humanTeam, seed: 2, fast: false });
     s.match.newPossession(0, 30, 0);
     s.choice = { off: getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'), def: getDefPlay('4-3-over__cover-3-sky-right') };
     s.state = 'playcall';
@@ -247,6 +247,13 @@ describe('audibles and hot routes', () => {
     if (btn) f.pressed[btn] = true;
     return Object.assign(f, extra);
   };
+
+  it('a menu left open on defense does not freeze the CPU offense', async () => {
+    const { s, STEP } = await presnapOffense(1); // the person plays defense
+    s.audible = { mode: 'dhot', team: 1 };
+    for (let i = 0; i < 60 * 45 && s.state === 'presnap'; i++) s.tick(STEP, null);
+    expect(s.state).not.toBe('presnap');
+  }, 180000);
 
   it('audibles to a play in the same formation', async () => {
     const { s, STEP } = await presnapOffense();

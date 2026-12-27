@@ -5,6 +5,12 @@
 - `centerSnap` swings that hand back for 0.32 s. It runs after the block hands (they overwrite arms) and lifts the arm speed limit, or the swing never shows.
 - A shotgun / kick snap ball starts from the presnap spot (`renderer.js`, `_snapFrom`) and blends onto the sim's path over 0.12 s. Under center keeps the K14 hand-up.
 
+## Bodies at rest come down (Dec 27)
+- A man put to rest up high (in mid-air, or on a man who has since got up) drops until something is under him (`players.js`, beside `riseStep`). Scan for it by head height near hip height with hips over 0.8 yd after the whistle.
+
+## Running weight (Dec 27)
+- From the owner's running clip (learn the motion only): a ball carrier leans 0.14 rad further forward and pumps the free arm wider; a hard cut (turn over 1 rad/s) banks up to 25 degrees, long curves stay mild (`gait.js`).
+
 ## Blocking, standing, cuts (Dec 26)
 - Engaged men: hips lower (`crouch -0.34`), one foot staggered back and no high swing (`gait.js`, anim `block`).
 - Between plays each man picks a stance from `REST` (players.js `restPose`) and changes it about every 7 s. Film: force `anim = 'idle'` in a lined-up game.

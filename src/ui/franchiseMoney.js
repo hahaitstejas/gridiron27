@@ -1,4 +1,5 @@
 import { el } from './nav.js';
+import { tradeFits } from '../franchise/health.js';
 import { lastSnapper } from '../data/rosterOps.js';
 import { payroll, money, marketValue } from '../franchise/contracts.js';
 import { ensurePicks, picksOf, pickLabel, pickValue, expectedSlot, evaluateDeal, executeDeal, dealText, pickKey, tradeAssets, cheapestPackage, noDealReason } from '../franchise/trades.js';
@@ -31,7 +32,7 @@ export function contractsScreen(ui, sortBy = 0, focus = 0, note = null) {
     ...['AGE', 'OVR', 'SALARY', 'YRS', 'VALUE'].map((c) => el('span.st-num', { text: c })));
   const rows = list.map((p, i) => {
     const mv = marketValue(p);
-    const r = el('div.st-row', {}, el('span.dc-pos', { text: p.pos }), el('span.st-name', {}, el('b', { text: who(p) }), canExtend(f, p) ? el('small', { text: '  EXTEND (A)' }) : null),
+    const r = el('div.st-row', {}, el('span.dc-pos', { text: p.pos }), el('span.st-name', {}, el('b', { text: who(p) }), canExtend(f, p) ? el('small', { text: '  EXTEND' }) : null),
       el('span.st-num', { text: String(p.age) }), el('span.st-num', { text: String(p.ovr) }), el('span.st-num', { text: money(p.salary || 0) }),
       el(`span.st-num${p.ext ? '.up' : ''}`, { text: p.ext ? `${Math.max(0, p.years ?? 0)}+${p.ext.years}` : String(Math.max(0, p.years ?? 0)) }),
       el(`span.st-num${mv > (p.salary || 0) * 1.15 ? '.up' : mv < (p.salary || 0) * 0.85 ? '.down' : ''}`, { text: money(mv) }));
@@ -42,7 +43,7 @@ export function contractsScreen(ui, sortBy = 0, focus = 0, note = null) {
     el('div.league-status', { text: note || capLine(f, team) }),
     el('div.pc-tabs', {}, sorts.map(([l], i) => el(`div.pc-tab${i === sortBy ? '.on' : ''}`, { text: `By ${l.toLowerCase()}` }))),
     el('div.st-table', {}, head, rows),
-    el('div.setup-help', { html: 'VALUE = what he\'d get on the open market (green: a bargain, red: overpaid). Expiring deals come up in the offseason; <b class="btn A">A</b> on a player in his last year opens extension talks (YRS 1+N = extended). &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> sort &nbsp; <b class="btn B">B</b> back' }));
+    el('div.setup-help', { html: 'VALUE: open-market price (green cheap, red overpaid) &nbsp; <b class="btn A">A</b> extend &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> sort &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(rows, { columns: 1, index: focus, onBack: () => ui.hub(), onTab: (d) => contractsScreen(ui, (sortBy + d + sorts.length) % sorts.length) });
 }
 
@@ -193,6 +194,7 @@ export function tradeBuilder(ui, ti, st, focus = 0, backTo = null) {
   propose.activate = () => {
     // Nothing for nothing: a deal needs something going each way.
     if (!evaluateDeal(f, teams, ti, give, f.userTeam, get).accept) { notice(`${them.city} ${them.name} turned it down.`); return; }
+    if (f.phase === 'regular' && !tradeFits(me, give.players.length, get.players.length)) { notice(`You'd have more than 53 players. Release someone first.`); return; }
     executeDeal(f, teams, f.userTeam, give, ti, get);
     logTransaction(f, `${me.abbr} trade ${dealText(teams, give)} to ${them.abbr} for ${dealText(teams, get)}`);
     ui.save();
@@ -239,6 +241,7 @@ export function offersScreen(ui) {
     const r = el('div.st-row', {}, el('span.st-team', { text: teams[o.from].abbr }), el('span.st-name', {}, el('b', { text: `${p.pos} ${who(p)} (${p.ovr})` }), el('small', { text: `  for ${dealText(teams, give)}${o.unsolicited ? ' · unsolicited' : ''}` })));
     r.activate = async () => {
       if (!await confirmBox(`Trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}?`)) return;
+      if (!tradeFits(me, 1, give.players.length)) { notice(`You'd have more than 53 players. Release someone first.`); return; }
       executeDeal(f, teams, f.userTeam, { players: [p], picks: [] }, o.from, give);
       logTransaction(f, `${me.abbr} trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}`);
       f.offers = f.offers.filter((x) => x.player !== o.player);

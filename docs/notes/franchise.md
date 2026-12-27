@@ -286,3 +286,10 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 - Measured Dec 26 (300 CPU plays each): FG 42 yd 91% normal, 59% no LS, 37% no K; XP 98 / 78 / 57%; punt 45 yd, 29 yd with no P. Simmed games (4000): points 22.9 normal, 21.5 no LS, 20.7 no K, 20.0 with none of the three; no P gives the other side +1.1.
 - The kicker is claimed before his holder (sim/play.js): with no punter the holder used to take the kicker and a halfback kicked.
 - Still made up at franchise start: practice squads and the optional 800 extra free agents. CPU teams still sign a K / P in the offseason from the free agents.
+
+## Dec 26, tester round 2
+- One season (`mode === 'season'`) asks no franchise style (basic) and its hub has no scouting, contracts, cap or Hall of Fame.
+- In season a trade may not push the active roster past 53 (`health.tradeFits`).
+- A scout's shown range is ±4 and always holds the real overall.
+- Leaving the franchise from an offseason screen asks first and clears `screens.extraButtons`.
+- Quick-sim games tie about once a season.

@@ -260,7 +260,7 @@ function routeDrawer(ctx, route, index) {
   };
   const save = el('div.start-btn', { text: 'Save route' });
   save.activate = async () => {
-    if (!route.pts.length) { notice('Drop at least one point (A).'); return; }
+    if (!route.pts.length) { notice('Drop at least one point.'); return; }
     if (index < 0) { const v = await ask('Route name:', route.name); if (v && v.trim()) route.name = v.trim().slice(0, 20); }
     const list = loadRoutes();
     if (index >= 0) list[index] = route; else list.push(route);

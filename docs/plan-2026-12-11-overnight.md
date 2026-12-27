@@ -525,3 +525,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: Settings, Count my visits on/off (works inside the home screen app).
 
 - Dec 27: phone career: plain full-width background, one line per skill (the credits screen's .cr- rules had leaked in), nothing wider than the screen, the page no longer pans or pinch-zooms, no empty help bar.
+
+- Dec 27: Career is labelled early testing (New Career tile and screen, README).

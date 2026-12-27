@@ -18,7 +18,7 @@ Desktop Chrome, Edge or Safari.
 The playbook has about 8,700 offense plays and 1,400 defense plays, and you can add your own. Tackled players fall with
 real physics, runners fight through wraps and piles get pushed.
 
-You can run a whole franchise, with the draft, trades and the salary cap, or follow one player's career. Friends can play
+You can run a whole franchise, with the draft, trades and the salary cap, or follow one player's career (still in early testing). Friends can play
 you on the same screen or online. You can also edit the teams, rosters, uniforms and stadiums, since the whole league
 fits in one spreadsheet.
 
@@ -63,7 +63,7 @@ Settings → Controls (every control, by situation).
   (mostly games) or **Advanced**: player personas, a deal room for contracts (signing bonus, no-trade clause, incentives,
   dealbreakers), a 48-hour free agent frenzy, and a front office desk where you can hand jobs to your GM. Also a single
   season, a tournament and a fantasy draft.
-- Career: one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
+- Career (early testing): one player, earn your way up. The club runs itself (it can trade or release you); when you're on the
   sideline the game sims ahead to your next snap.
 - Practice: any play from any spot, skills drills with medals, late-game scenarios.
 - Edit League: rosters, ratings (set any player's or team's overall), teams, logos, uniforms, stadiums, depth charts,

@@ -8,6 +8,7 @@ import { dynamicKickoff } from './kicking.js';
 
 const BULLET_HOLD = 0.17; // seconds held before a press becomes a bullet pass
 const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
+const PICK_WINDOW = 0.5; // s before the ball arrives in which the phone's PICK counts
 const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = pump fake
 
 /**
@@ -47,27 +48,51 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       }
       inp = { ...inp, pressed: { ...inp.pressed, A, X } };
     }
+    // Auto switch (phone; the owner, Dec 26): a throw, a catch or a handoff gives you the man best placed, never while you are steering
+    // one, mid-move or on top of the ball. Until you touch the stick he keeps doing his job (sim._auto), so a switch never freezes anyone.
+    if (inp.down.AUTO && sim.state === 'live' && sim.lockId < 0) {
+      const b = sim.ball, key = b.state === 'held' ? b.carrier : b.state;
+      if (sim._ballKey !== key) {
+        const first = sim._ballKey === undefined, picked = first && p.id !== sim.defaultDefender(); // chosen before the snap: leave it
+        sim._ballKey = key;
+        if (first && !picked) sim._auto = p.id;
+        const at = b.state === 'air' && b.target ? b.target : sim.carrier() || b;
+        if (!picked && mag <= 0.2 && !p.move && !(p.chaseT > sim.t) && Math.hypot(at.x - p.x, at.z - p.z) > 3) {
+          const best = byBall(sim, p.team)[0]?.q;
+          if (best && best !== p) { sim.controlledId = best.id; p = best; sim._auto = p.id; sim.emit('switch', { player: p.id }); }
+        }
+      }
+    }
     if (inp.pressed.B && sim.lockId < 0) {
       // Switch to the defender nearest the ball (or the next nearest if that's me).
-      // CH6: aim at where the play is going (a pass's landing spot, a runner 0.4 s ahead), and a blocked man counts as farther.
-      const b = sim.ball, c = sim.carrier();
-      const at = b.state === 'air' && b.target ? b.target : c ? { x: c.x + c.vx * 0.4, z: c.z + c.vz * 0.4 } : b;
-      // GI4: a man the runner has already gone by (behind him, running away from him) counts as farther too.
-      const cs = c ? Math.hypot(c.vx, c.vz) : 0;
-      const beaten = (q) => c && c.team !== q.team && cs > 3 && ((q.x - c.x) * c.vx + (q.z - c.z) * c.vz) / cs < -1;
-      const cands = sim.players.filter((q) => q.team === p.team && q.state !== 'down')
-        .map((q) => ({ q, d: Math.hypot(q.x - at.x, q.z - at.z) + (q.engagement ? 3 : 0) + (beaten(q) ? 3 : 0) + (q.state === 'stumble' ? 3 : 0) })).sort((a, c) => a.d - c.d);
+      const cands = byBall(sim, p.team);
       const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
-      if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); }
+      if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); if (inp.down.AUTO) sim._auto = p.id; }
     }
     // Switch stick: before the throw a man in coverage flicks the right stick at a teammate in coverage and becomes him. (With the ball out, or
     // right on the passer, the same flick is the hit stick.)
     const to = sim.lockId < 0 ? switchStick(sim, p, inp.flick, cam) : null;
     if (to) { sim.controlledId = to.id; p = to; sim.emit('switch', { player: p.id }); inp = { ...inp, flick: {} }; }
+    // GO (the phone's one button: go get the ball). Blocked, it is the rush move (handleDefense). Otherwise it takes the man best placed
+    // and sends him: after the ball in the air, or at the man who has it (close enough, he dives). One press is never wasted.
+    if (inp.pressed.GO && sim.state === 'live' && p.engagement?.d !== p) {
+      const b = sim.ball, c = sim.carrier(), at = b.state === 'air' && b.target ? b.target : c || b;
+      const best = sim.lockId < 0 && (p.state !== 'active' || p.engagement || Math.hypot(at.x - p.x, at.z - p.z) > 4) && byBall(sim, p.team)[0]?.q;
+      if (best && best !== p) { sim.controlledId = best.id; p = best; sim.emit('switch', { player: p.id }); }
+      p.chaseT = sim.t + (b.state === 'air' ? 3 : 1.5);
+      sim._auto = null;
+    }
+    if (mag > 0.2) sim._auto = null;
     if (sim._swId !== p.id) { if (sim._swId !== undefined) sim._swT = sim.t; sim._swId = p.id; }
     // LB: defensive assist (the AI plays him while it's held). Without it he does nothing by himself (the owner, Dec 23): no stick, he stops.
     if (inp.down.LB && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) { sx = sz = mag = 0; }
-    else if (mag <= 0.2 && p.state === 'active' && !p.move && !(sim.t - (sim._swT ?? -9) < SWITCH_CARRY)) { p.desired.x = 0; p.desired.z = 0; }
+    // Sent by GO and no stick: it runs him, for that long and no longer.
+    else if (mag <= 0.2 && p.chaseT > sim.t && p.state === 'active' && !p.engagement) { // (blocked, it must not count as a thumb on the stick: that sheds blocks)
+      const b = sim.ball, c = sim.carrier(), at = b.state === 'air' && b.target ? b.target : c && c.team !== p.team ? c : b.state === 'loose' ? b : null;
+      const d = at ? Math.hypot(at.x - p.x, at.z - p.z) : 0;
+      if (d > 0.4) { sx = (at.x - p.x) / d; sz = (at.z - p.z) / d; mag = 1; } else { p.desired.x = 0; p.desired.z = 0; }
+    }
+    else if (mag <= 0.2 && sim._auto !== p.id && p.state === 'active' && !p.move && !(sim.t - (sim._swT ?? -9) < SWITCH_CARRY)) { p.desired.x = 0; p.desired.z = 0; }
   } else if (inp.pressed.B && sim.lockId < 0 && sim.state === 'live' && !(sim.ball.state === 'held' && sim.ball.carrier === p.id)) {
     // Offense B (not the ball carrier): switch to the man with the ball, or the one the pass is going to / nearest the ball.
     const b = sim.ball, held = b.state === 'held' ? sim.players[b.carrier] : null;
@@ -197,6 +222,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
 }
 
 /** The man of `team` standing at a tapped spot, or null. */
+/** My defenders, best placed for the ball first. CH6: where the play is going (a pass's landing spot, a runner 0.4 s ahead); blocked counts as farther. */
+function byBall(sim, team) {
+  const b = sim.ball, c = sim.carrier();
+  const at = b.state === 'air' && b.target ? b.target : c ? { x: c.x + c.vx * 0.4, z: c.z + c.vz * 0.4 } : b;
+  // GI4: a man the runner has already gone by (behind him, running away from him) counts as farther too.
+  const cs = c ? Math.hypot(c.vx, c.vz) : 0;
+  const beaten = (q) => c && c.team !== q.team && cs > 3 && ((q.x - c.x) * c.vx + (q.z - c.z) * c.vz) / cs < -1;
+  return sim.players.filter((q) => q.team === team && q.state !== 'down')
+    .map((q) => ({ q, d: Math.hypot(q.x - at.x, q.z - at.z) + (q.engagement ? 3 : 0) + (beaten(q) ? 3 : 0) + (q.state === 'stumble' ? 3 : 0) })).sort((a, c) => a.d - c.d);
+}
+
 export function manAt(sim, team, spot) {
   return sim.players.find((q) => q.team === team && Math.hypot(q.x - spot.x, q.z - spot.z) < 0.5) || null;
 }
@@ -393,6 +429,10 @@ function handleDefense(sim, p, inp) {
     // Engaged: A disengage (on release, or charged +0.08 once held 0.4 s), Y hands up to bat the throw, and the right stick:
     // up bull rush, up-left / up-right club, left / right rip, a half turn spin, down-left / down-right swim, down long arm.
     if (inp.pressed.Y) { p.batHands = sim.t; }
+    const go = inp.pressed.GO && p.goRush !== p.engagement; // the phone's RUSH: one try a block, hammering it buys nothing
+    if (go) p.goRush = p.engagement;
+    // Good timing is just after contact (the get-off); any other moment is a long shot.
+    if (go) passRushMove(sim, p, 'disengage', p.engagement.t >= 0.2 && p.engagement.t <= 0.7 ? -0.1 : -0.3);
     if (inp.pressed.A) p._rh = { k: 'A', t: sim.t };
     const h = p._rh;
     if (h && (inp.released.A || !inp.down.A || sim.t - h.t >= 0.4)) { p._rh = null; passRushMove(sim, p, 'disengage', sim.t - h.t >= 0.4 ? 0.08 : 0); }
@@ -410,7 +450,15 @@ function handleDefense(sim, p, inp) {
     // The press commits him: Y goes to where the ball comes down, X / A to the man it is thrown to, from up to 4 yd away.
     const pick = b.pickT?.get(p.id) !== undefined, rec = sim.players[b.intended], at = pick ? b.target : rec;
     if (at && !p.move && (pick || b.swatT?.get(p.id) !== undefined) && Math.hypot(at.x - p.x, at.z - p.z) < 4) seek(p, at.x, at.z, 1, 0.05);
-    if (inp.pressed.X || inp.pressed.A) { b.swatT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
+    // PICK: one jump a throw. Pressed as the ball arrives it goes for the interception; pressed early it is wasted (he still runs there).
+    if (inp.pressed.GO) {
+      if (b.pickT && !b.pickT.has(p.id)) {
+        const good = b.T - b.t <= PICK_WINDOW;
+        b.pickT.set(p.id, good ? sim.t : -9);
+        if (good) { p.anim = 'swat'; p.animT = 0; }
+      }
+    }
+    else if (inp.pressed.X || inp.pressed.A) { b.swatT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
     else if (inp.pressed.Y) { b.pickT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
     return;
   }
@@ -421,7 +469,13 @@ function handleDefense(sim, p, inp) {
     if (bl && Math.hypot(bl.x - p.x, bl.z - p.z) < 4) p.facing = Math.atan2(bl.z - p.z, bl.x - p.x);
     else if (c && Math.hypot(c.x - p.x, c.z - p.z) < 5) p.facing = Math.atan2(c.z - p.z, c.x - p.x);
   };
-  if (inp.pressed.A) {
+  // GO on a runner: within reach he dives (the window is wider than the X button's: a thumb on glass), farther off he breaks down and keeps coming.
+  const gap = c ? Math.hypot(c.x - p.x, c.z - p.z) : 99, go = inp.pressed.GO && c && c.team !== p.team;
+  if (go && gap <= 2.2) {
+    faceCarrier();
+    if (startMove(sim, p, 'tackle_dive')) p.move.timed = gap >= 0.6 && gap <= 2 && Math.cos(p.facing) * (c.x - p.x) + Math.sin(p.facing) * (c.z - p.z) > 0;
+  } else if (go) { if (runner) { p.breakdownT = sim.t; sim.emit('breakdown', { player: p.id }); } }
+  else if (inp.pressed.A) {
     // A: breakdown tackle on a runner (under control, surer); before the throw, A (with the stick) chucks the receiver in front of him.
     if (runner) { p.breakdownT = sim.t; sim.emit('breakdown', { player: p.id }); }
     else if (!sim.passThrown) chuck(sim, p);

@@ -1,0 +1,39 @@
+// The phone's one defense button (GO): it takes the man best placed and sends him, and the stick can stay alone.
+import { describe, it, expect } from 'vitest';
+import { PlaySim } from '../src/sim/play.js';
+import { RNG } from '../src/core/rng.js';
+import { STEP } from '../src/core/constants.js';
+import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
+import { defaultTeams } from '../src/data/teams.js';
+import { generateLeagueRosters } from '../src/data/generator.js';
+import { emptyFrame } from '../src/input/actions.js';
+
+const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
+const pass = listOffPlays().find((p) => p.type === 'pass' && !p.trick);
+const make = (seed) => {
+  const sim = new PlaySim({ rng: new RNG(seed), teams, offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: pass, defPlay: listDefPlays()[0], humanTeam: 1, camDir: 1 });
+  sim.snap();
+  return sim;
+};
+const press = () => { const f = emptyFrame(); f.pressed.GO = true; return f; };
+
+describe('phone defense button', () => {
+  it('switches to a man near the ball in the air and runs him at it with the stick idle', () => {
+    let tried = 0;
+    for (let s = 1; s <= 40 && tried < 5; s++) {
+      const sim = make(s);
+      for (let i = 0; i < 600 && sim.state === 'live' && sim.ball.state !== 'air'; i++) sim.tick(STEP, emptyFrame());
+      if (sim.ball.state !== 'air') continue;
+      const at = sim.ball.target, far = sim.players.filter((p) => p.team === 1).sort((a, b) => Math.hypot(b.x - at.x, b.z - at.z) - Math.hypot(a.x - at.x, a.z - at.z))[0];
+      sim.controlledId = far.id;
+      sim.tick(STEP, press());
+      const me = sim.players[sim.controlledId], d0 = Math.hypot(me.x - at.x, me.z - at.z);
+      expect(me.id).not.toBe(far.id);
+      expect(sim.ball.pickT.has(me.id)).toBe(true);
+      for (let i = 0; i < 10 && sim.ball.state === 'air'; i++) sim.tick(STEP, emptyFrame());
+      const dx = at.x - me.x, dz = at.z - me.z, d = Math.hypot(dx, dz), v = Math.hypot(me.desired.x, me.desired.z);
+      if (d0 > 2 && d > 1 && me.state === 'active' && !me.engagement && sim.ball.state === 'air') { expect((dx * me.desired.x + dz * me.desired.z) / (d * v)).toBeGreaterThan(0.9); tried++; }
+    }
+    expect(tried).toBeGreaterThan(0);
+  });
+});

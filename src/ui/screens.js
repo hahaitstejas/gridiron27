@@ -1017,7 +1017,7 @@ export class Screens {
     ];
     if (TOUCH) TABS.unshift(['Phone', [
       ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'SNAP or KICK'], ['New route', 'Before the snap, tap your receiver'], ['Change the play', 'AUDIBLE'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
-      ['With the ball', 'Stiff arm, spin, dive or slide buttons'], ['Catches', 'Your man picks how to catch it'], ['Juke', 'Swipe sideways'], ['Switch defender', 'Tap him'], ['Tackle', 'Tap the runner'], ['Hit stick', 'Swipe up'], ['Pause', 'II'],
+      ['With the ball', 'Stiff arm, spin, dive or slide buttons'], ['Catches', 'Your man picks how to catch it'], ['Juke', 'Swipe sideways'], ['Defense', 'One button: HIT the runner, PICK the pass as it arrives, RUSH a block'], ['Switch defender', 'Automatic; SWITCH or tap a man to choose'], ['Pause', 'II'],
     ]]);
     if (TOUCH) TABS.splice(1, TABS.length - 2); // the controller's situations mean nothing on a phone: Phone and Football words
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;
@@ -1069,7 +1069,7 @@ export class Screens {
       return r;
     });
     // Keyboard: every button, the keys that press it; A rebinds (the next key pressed).
-    const kbRows = BUTTONS.filter((b) => b !== 'ML' && b !== 'MR').map((b) => {
+    const kbRows = BUTTONS.filter((b) => b !== 'ML' && b !== 'MR' && b !== 'GO' && b !== 'AUTO').map((b) => {
       const keys = Object.entries(keymap()).filter(([, x]) => x === b).map(([c]) => keyName(c));
       const r = el('div.opt-row', {}, ...label(mouseMode() ? KEY_ACTIONS[b] : `Key for ${b}`, keys.join(' / ') || '—'));
       r.dataset.desc = `The keyboard key for ${mouseMode() ? `this (${b} on a controller)` : b}. Pick it, then press any key. Esc cancels. The key stops doing anything else.`;

@@ -1054,8 +1054,8 @@ export class Hud {
         const last = dr.log[dr.log.length - 1];
         if (D.tutorial) {
           db.classList.add('lesson');
-          // A phone gets the goal, Exit and Skip; the thumb hint (input/touch.js) does the teaching.
-          const tips = (TOUCH ? D.touchTips.slice(-1) : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
+          // A phone gets the same short tips: the thumb hint alone never said tap SNAP or use the stick.
+          const tips = (TOUCH ? D.touchTips : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
           db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
             (TOUCH || this.firstRun ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');

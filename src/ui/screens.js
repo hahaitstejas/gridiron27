@@ -1034,8 +1034,8 @@ export class Screens {
       ]],
     ];
     if (TOUCH) TABS.unshift(['Phone', [
-      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'SNAP or KICK'], ['New route', 'Before the snap, tap your receiver'], ['Change the play', 'AUDIBLE'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
-      ['With the ball', 'Stiff arm, spin, dive or slide buttons'], ['Catches', 'Your man picks how to catch it'], ['Juke', 'Swipe sideways'], ['Defense', 'One button: HIT the runner, PICK the pass as it arrives, RUSH a block'], ['Switch defender', 'Automatic; SWITCH or tap a man to choose'], ['Pause', 'II'],
+      ['Move', 'Stick'], ['Sprint', 'SPRINT, or push past the stick'], ['Snap and kick', 'SNAP or KICK'], ['New route', 'Before the snap, tap your receiver'], ['Change the play', 'PRE-PLAY, before the snap'], ['Throw', 'Tap the number of your man'], ['Hard throw', 'Hold the number'],
+      ['With the ball', 'Stiff arm, spin, hurdle, cover the ball, dive or slide'], ['Throw it away', 'THROW AWAY'], ['Option pitch', 'PITCH'], ['Show off on a long run', 'TAUNT'], ['Catches', 'Your man picks how to catch it'], ['Juke', 'Swipe sideways'], ['Defense', 'One button: HIT the runner, PICK the pass as it arrives, RUSH a block'], ['Switch defender', 'Automatic; SWITCH or tap a man to choose'], ['Pause', 'II'],
     ]]);
     if (TOUCH) TABS.splice(1, TABS.length - 2); // the controller's situations mean nothing on a phone: Phone and Football words
     const ti = ((tab % TABS.length) + TABS.length) % TABS.length;

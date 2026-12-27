@@ -2864,7 +2864,10 @@ body.touch .screen.career-screen .cr-row { min-height: 46px; font-size: 18px; }
 body.touch .screen.career-new { align-items: center; }
 body.touch .screen.career-new .setup-opts { width: min(900px, 90vw); }
 body.touch .screen.career-new > .league-status { width: min(900px, 90vw); padding: 0; }
-body.touch .screen.career-screen .start-btn { display: none; } /* BACK does it */
+/* iPhone Safari gives a plain div's tap no click that reaches the window (nav.js opens tabs there) unless it looks pressable. */
+.pc-tab, .fh-tab, .pcd-tab, .ct-tabs span, .pg-tabs span { cursor: pointer; }
+/* Safari zooms in on a text field smaller than 16 screen px, and the phone layout is drawn at about half size. */
+body.touch input, body.touch textarea { font-size: 34px !important; }
 /* A phone page never pans, bounces or zooms: only the lists inside it scroll. CSS only: cancelling touches in script lost taps on iPhone. */
 body.touch .screen { overflow-x: hidden; }
 body.touch { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }

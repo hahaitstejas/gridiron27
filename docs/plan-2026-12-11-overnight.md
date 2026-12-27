@@ -540,3 +540,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone Quick Play tab opened Online (the remembered row was read on the first tab); fixed. `tools/menuwalk.mjs` taps every menu in Chromium and WebKit; run it before pushing phone screens.
 
 - Dec 27: on phones only Quick Play and Practice are open (sign-in, settings, feedback too); the rest says to use a computer. Open again per mode after its phone redo. "Count my visits" off keeps all open.
+
+- Dec 27: every tab (career hub, play call) was dead on iPhone: Safari sends no click from a plain div to the window. Empty listener on body in nav.js. Text fields are big enough that Safari does not zoom in; the skill points screen has a Continue button. menuwalk walks a career into a game.

@@ -126,7 +126,7 @@ export function careerScreen(ui, focus = 0) {
   const goals = Object.entries(TRAITS).filter(([id, t]) => t.pos.includes(p.pos) && !have.includes(id))
     .map(([, t]) => `${t.name}: ${Object.entries(t.need).map(([k, v]) => `${label(k)} ${p.ratings[k] ?? 0}/${v}`).join(', ')}`);
   const traitBox = el('div.cr-traits', { html: `${have.map((t) => `<i>★ ${TRAITS[t].name}</i>`).join('')}${goals.length ? `<small>To unlock · ${goals.join(' · ')}</small>` : ''}` });
-  const back = el('div.start-btn', { text: 'Back to the Hub' });
+  const back = el('div.start-btn', { text: TOUCH ? 'Continue' : 'Back to the Hub' });
   back.activate = () => ui.hub();
   const log = c.games.slice(0, 8).map((g) => el('div.cr-game', {}, el('b', { text: `${g.year}${g.week ? ` · Wk ${g.week}` : ' · Playoffs'} vs ${ui.teams[g.opp]?.abbr || '?'}` }),
     el('span', { text: lineText(g.line) }), el('em', { text: `${gradeLetter(p.pos, g.line, g.backup)} · +${g.xp} XP` })));

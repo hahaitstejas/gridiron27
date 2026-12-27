@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button. Fewer than a pad has on purpose (the owner, Dec 26: nothing too complex).
-const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'AUDIBLE', art: 'SHOW<br>PLAY', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
@@ -70,7 +70,9 @@ export class TouchPad {
   }
 
   /** Before the play: `snap` = 'SNAP' | 'KICK' | null (the button that starts it), `aud` = the AUDIBLE button, `hold` = a field tap must not be A. */
-  prePlay(snap, aud, hold) {
+  prePlay(snap, aud, hold, art = false, artOn = false) {
+    this.root.classList.toggle('art', !!art);
+    if (art) { const b = this.root.querySelector('.t-art'); const t = artOn ? 'HIDE<br>PLAY' : 'SHOW<br>PLAY'; if (b.innerHTML !== t) b.innerHTML = t; }
     this.noTap = !!(snap || hold);
     this.root.classList.toggle('snap', !!snap);
     this.root.classList.toggle('aud', !!aud);
@@ -167,6 +169,7 @@ export class TouchPad {
     // SNAP is a tap only: a thumb left on it would be a throw at the man on A.
     else if (b === 'snap') { this.tapped.add('A'); this.snappedAt = performance.now(); return void e.preventDefault(); }
     else if (b === 'aud') { this.tapped.add('X'); return void e.preventDefault(); }
+    else if (b === 'art') { this.onArt?.(); return void e.preventDefault(); }
     if (b === 'RT' && performance.now() < (this.snappedAt ?? -1e9) + 500) return void e.preventDefault(); // SPRINT comes up under SNAP: a double tap isn't a sprint
     let p = null;
     // A second tap of the same number would be a controller's pump fake: a hurried double tap must still throw.

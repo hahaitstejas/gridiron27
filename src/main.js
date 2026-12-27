@@ -88,7 +88,7 @@ import { loadEnabledMods } from './data/mods.js';
 import { registerCustomPlays, loadSpecs } from './data/customPlays.js';
 import { statsScreen } from './ui/statsScreen.js';
 import { energyOf } from './game/fatigue.js';
-import { playArt, userArt } from './game/playArt.js';
+import { playArt, userArt, jobLine } from './game/playArt.js';
 import { playerOfGame } from './game/potg.js';
 import { scenarioById, recordDaily, scenarioFinal, dayKey, daySeed } from './game/scenarios.js';
 import { shareText, SITE } from './ui/share.js';
@@ -544,7 +544,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', readyUp: !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -1979,18 +1979,36 @@ function mousePasser() {
 
 /** The man under a finger (on screen; the runner wins a pile), else the spot on the field. */
 let touchTap = null;
+/** Career: your own man on the field (null between your snaps and outside career). */
+const myMan = () => (session?.sim && session.lock !== null && !session.watching ? session.sim.players.find((p) => p.rid === session.lock && p.team === session.humanTeam) || null : null);
+const ballToMe = (sim, me) => sim.ball.state === 'air' && sim.ball.intended === me.id && me.team === sim.offIdx;
+/** The one line at the top of a career snap: your job, the ball coming, then how you did. */
+function careerLine(sim, me) {
+  if (!me || sim.isKick || session.state === 'playcall') return null;
+  if (session.state === 'presnap') return `${jobLine(sim, me)}${session.waitingReady ? (TOUCH ? '. Tap READY' : '. Press A when ready') : ''}`;
+  if (sim.state === 'live') return ballToMe(sim, me) ? 'The ball is coming to you!' : jobLine(sim, me);
+  const r = sim.result, st = sim.stats, yds = `${Math.round(r?.yards || 0)} ${Math.abs(Math.round(r?.yards || 0)) === 1 ? 'yard' : 'yards'}`;
+  if (!r) return null;
+  return st.receiver === me.id ? `You caught it: ${yds}` : st.rusher === me.id ? `You ran for ${yds}` : st.target === me.id ? 'It came your way: no catch'
+    : st.tackler === me.id ? 'You made the tackle' : st.passer === me.id ? (r.incomplete ? 'Your pass fell short' : `Your pass: ${yds}`) : 'The ball went somewhere else';
+}
+let careerGuide = null; // your route as it was drawn before the snap, kept up while you run it
 /** The phone's controls before a play: [SNAP / KICK / null, AUDIBLE, field taps held back]. */
 function prePlay() {
   const s = session, sim = s?.sim;
   if (app !== 'game' || !sim || s.watching || s.coach || s.online?.watch) return [null, false, false];
+  const me = myMan();
+  if (me && sim.state === 'live' && ballToMe(sim, me)) return ['CATCH', false, true];
   const offense = s.humanSide === 'offense' && s.calls(s.offTeam); // a career receiver doesn't snap
   const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];
-  const snap = offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
+  const art = before && !sim.kickLook && !s.audible && !SPECIAL_ART.has(sim.offPlay.type); // SHOW PLAY, career too
+  const snap = s.waitingReady && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
   const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage';
-  return [snap, aud, offense || !!s.audible];
+  return [snap, aud, offense || !!s.audible, art, coachVision];
 }
+if (input.touch) input.touch.onArt = () => { coachVision = !coachVision; };
 const hotAllowed = () => session?.state === 'presnap' && session.humanSide === 'offense' && !session.drill && !session.online && !session.coach;
 /** The id of the man tapped on or near, or null (session.openHot checks he can run a route). */
 function tappedReceiver(sim, { x, y }) {
@@ -2351,9 +2369,14 @@ function frameBody(now) {
       && session.humanTeam !== null && session.humanTeam !== undefined && ((input.frame.rt || 0) > 0.5 || coachVision) && !SPECIAL_ART.has(sim.offPlay.type);
     // Playing a defender: his own man / zone / rush stays drawn until the ball is out (no RT needed).
     // Two players on one screen: the defender's job shows only once the ball is snapped (nothing gives a call away at the line).
+    // Career: your own man's job is drawn and said without asking (a new player didn't know what to do).
+    const mine = sim && !pcOpenNow() ? myMan() : null;
+    hud.job(mine ? careerLine(sim, mine) : null);
+    if (mine && sim.state === 'presnap') careerGuide = userArt(sim, mine);
+    else if (!mine || sim.passThrown || sim.state !== 'live') careerGuide = null;
     // A phone has no trigger to hold: your routes are drawn at the line, the camera stays where it is.
-    const phoneArt = TOUCH && sim && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap' && session.humanSide === 'offense' && !SPECIAL_ART.has(sim.offPlay.type);
-    const art = showArt || phoneArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
+    const phoneArt = TOUCH && sim && !session.twoPlayer && !session.watching && session.lock === null && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap' && session.humanSide === 'offense' && !SPECIAL_ART.has(sim.offPlay.type);
+    const art = mine && careerGuide && mine.team === sim.offIdx ? careerGuide : showArt || phoneArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
       : session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
     hud.zoneLabels(TOUCH ? null : art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...); jargon on a phone

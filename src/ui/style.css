@@ -2623,8 +2623,11 @@ body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .
 /* Before the play: SNAP (or KICK) where SPRINT will be, AUDIBLE above it. */
 .t-snap { right: 45px; bottom: 75px; width: 160px; height: 160px; font-size: 40px !important; border-color: var(--gold) !important; }
 .t-aud { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
-#touch:not(.snap) > .t-snap, #touch:not(.aud) > .t-aud, #touch.dead > :is(.t-stick, .t-RT), #touch.pre > .t-RT, #touch.pre:not(.kick) > .t-stick { display: none; } /* wide receivers are tapped where the stick sits */
+#touch:not(.snap) > .t-snap, #touch:not(.aud) > .t-aud, #touch:not(.art) > .t-art, #touch.dead > :is(.t-stick, .t-RT), #touch.pre > .t-RT, #touch.pre:not(.kick) > .t-stick { display: none; } /* wide receivers are tapped where the stick sits */
 body.lefty .t-snap { right: auto; left: 50px; }
+/* SHOW PLAY sits above SNAP, clear of AUDIBLE and the field. */
+.t-art { right: 55px; bottom: 260px; width: 140px; height: 90px; border-radius: 48px; font-size: 20px !important; line-height: 1.1; }
+body.lefty .t-art { right: auto; left: 60px; }
 body.lefty .t-aud { right: auto; left: 232px; }
 .au-tip { max-width: 330px; font-size: 18px; color: #aab3c5; }
 .au-routes { display: grid; grid-template-columns: repeat(3, 128px); gap: 10px; }
@@ -2953,3 +2956,4 @@ body.touch .screen.stats-screen .st-row { font-size: 21px; min-height: 52px; }
 body.touch .screen.stats-screen .st-row.st-head { font-size: 17px !important; min-height: 40px; }
 body.touch .screen.stats-screen :is(.st-team-filter, .league-status, .pp-tag, .st-empty) { font-size: 21px !important; }
 body.touch .screen.stats-screen .pc-tab { font-size: 20px; min-height: 48px; }
+#job { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 8px 18px; background: rgba(0,0,0,0.78); border-left: 3px solid #fff; font: 600 20px var(--fb); color: #fff; white-space: nowrap; z-index: 6; }

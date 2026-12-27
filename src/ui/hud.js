@@ -467,6 +467,14 @@ export class Hud {
   }
 
   /** Pre-snap read (offense, while RT play art is up): the QB's guess at the coverage and how sure he is. */
+  /** Career: your own job before the snap, one line at the top. */
+  job(text) {
+    let e = this._job;
+    if (!e) { if (!text) return; e = this._job = document.createElement('div'); e.id = 'job'; this.$('hint').parentNode.appendChild(e); }
+    if (e.textContent !== (text || '')) e.textContent = text || '';
+    e.classList.toggle('hidden', !text);
+  }
+
   readout(read) {
     let e = this._read;
     if (!e) { e = this._read = document.createElement('div'); e.id = 'readout'; this.$('hint').parentNode.appendChild(e); }

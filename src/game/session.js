@@ -584,6 +584,7 @@ export class GameSession {
       }
     }
     this.state = 'presnap';
+    this.ready = false;
     m.twoPt = m.phase === 'try' && this.sim.offPlay.type !== 'fg'; // BF1: the scorebug says 2-PT TRY
     this.presnapT = 0;
     this.queued = false;
@@ -591,6 +592,11 @@ export class GameSession {
     this.jetWait = false;
     this.hardCounted = false;
     this.emit('presnap', { sim: this.sim });
+  }
+
+  /** Career, playing anyone who doesn't snap it: the CPU holds the ball until you say you're ready (settings.readyUp). */
+  get waitingReady() {
+    return !!this.settings.readyUp && this.lock !== null && !this.watching && !this.fast && !this.ready && this.state === 'presnap' && !this.sim.isKick && !this.on(this.offTeam);
   }
 
   /** Career: control locks to the player when he's on the field; otherwise this snap is CPU vs CPU. */
@@ -607,6 +613,7 @@ export class GameSession {
       return;
     }
     sim.lockId = me.id;
+    sim.manual = this.settings.readyUp ? me.id : -1; // you run your own route: it's drawn, not run for you
     sim.withHuman(team, () => { sim.controlledId = me.id; });
     // The behind-the-player camera looks the other way for a defender: the stick follows the camera.
     if (this.settings.playerCam && me.team !== sim.offIdx) sim.camDir = -sim.dir;
@@ -1083,6 +1090,7 @@ export class GameSession {
     if (this.state === 'presnap') {
       const sim = this.sim;
       if (this.jump) { this.tickJump(dt); if (this.state === 'live') this.sim.tick(dt, null); return; }
+      if (this.waitingReady && input?.pressed?.A) this.ready = true;
       if (humanInvolved && !this.fast) this.realtimePresnap(dt);
       if (this.state !== 'presnap') return;
       this.presnapT += dt;
@@ -1201,7 +1209,7 @@ export class GameSession {
       // CPU offense snaps after a short beat at the line (instantly in fast mode).
       // A phone player reading the three bets gets a few more seconds before the CPU snaps.
       const reading = this.audible?.title === 'Guess their play' && this.presnapT < (this.cpuSnapAt ?? 5) + 6;
-      if (!humanOff && !hold && !reading && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { if (!this.coach || !this.isHuman(off)) this.cpuAudible(); this.snap(); return; } // a coach's call is run as called
+      if (!humanOff && !hold && !reading && !this.waitingReady && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { if (!this.coach || !this.isHuman(off)) this.cpuAudible(); this.snap(); return; } // a coach's call is run as called
       sim.tick(dt, input);
       return;
     }
@@ -1297,6 +1305,7 @@ export class GameSession {
     if (this.practice) { this.presnapUsed += dt; return; } // no clocks in practice
     // The clock keeps moving where you can see it: the between-plays runoff is spread over the play call and the
     // time at the line (fast-forwarded), instead of jumping 12 seconds at the snap.
+    if (this.state === 'presnap' && this.waitingReady && this.presnapT > (this.cpuSnapAt ?? 0)) return; // no clock runs while you read your job
     let gdt = dt;
     const running = m.clockRunning && m.phase === 'scrimmage';
     if (running) {

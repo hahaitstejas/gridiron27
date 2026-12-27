@@ -22,7 +22,7 @@ export function playArt(sim, team) {
   return out;
 }
 
-function offenseArt(sim, out) {
+function offenseArt(sim, out, only = null) {
   const play = sim.offPlay;
   const routes = play.routes || {};
   const fwd = (p, d, lat = 0) => sim.toWorld(sim.toLocal(p.x, p.z).down + d, sim.toLocal(p.x, p.z).lat + lat);
@@ -30,8 +30,9 @@ function offenseArt(sim, out) {
   const mo = play.motion, live = sim.motion && !sim.motion.done ? sim.players[sim.motion.id] : null;
   const mman = live || (mo && sim.state === 'presnap' && !sim.motion ? sim.offense().find((q) => q.slot === mo.slot) : null);
   const mEnd = live ? sim.motion.to : mman ? sim.motionTarget(mman, mo.across !== false, { depth: mo.depth ?? null, to: mo.to ?? null }) : null;
-  if (mman) out.lines.push({ pts: [{ x: mman.x, z: mman.z }, ...(live ? sim.motion.path.slice(0, -1) : sim.motionVia(mman, mEnd)), mEnd], color: ART_COLORS.motion, head: !(routes[mman.slot] && ROUTES[routes[mman.slot].replace(/_(l|r)$/, '')]) && play.run?.carrier !== mman.slot, width: 0.4 });
+  if (mman && (!only || mman.id === only.id)) out.lines.push({ pts: [{ x: mman.x, z: mman.z }, ...(live ? sim.motion.path.slice(0, -1) : sim.motionVia(mman, mEnd)), mEnd], color: ART_COLORS.motion, head: !(routes[mman.slot] && ROUTES[routes[mman.slot].replace(/_(l|r)$/, '')]) && play.run?.carrier !== mman.slot, width: 0.4 });
   for (const p0 of sim.offense()) {
+    if (only && p0 !== only) continue;
     // The motion man's art starts where the motion ends (makeRoute reads his spot).
     const p = p0 === mman ? Object.assign(Object.create(Object.getPrototypeOf(p0)), p0, mEnd) : p0;
     const a = routes[p.slot];
@@ -81,6 +82,12 @@ function trimTail(pts) {
  * covers, his zone, or his rush. Null when there is nothing left to show.
  */
 export function userArt(sim, p) {
+  if (p && p.team === sim.offIdx) { // before the snap only: a route is measured from where he stands
+    if (sim.isKick || sim.state !== 'presnap') return null;
+    const mine = { lines: [], zones: [], live: true };
+    offenseArt(sim, mine, p);
+    return mine.lines.length ? mine : null;
+  }
   if (!p || p.team !== sim.defIdx || sim.isKick || sim.passThrown || sim.handedOff || sim.qbCrossed || sim.possTeam === sim.defIdx || !['presnap', 'live'].includes(sim.state)) return null;
   const out = { lines: [], zones: [], live: true }, t = p.task;
   if (sim.state === 'live' && t?.target !== undefined && ['man', 'bracket'].includes(t.type)) manLine(out, p, sim.players[t.target]);
@@ -125,4 +132,17 @@ function defenseArt(sim, out, only = null) {
       out.lines.push({ pts: [from, sim.toWorld(3, sim.toLocal(qbAt.x, qbAt.z).lat)], color: ART_COLORS.spy, dashed: true, head: true, width: 0.35 });
     }
   }
+}
+
+/** One line that says what this man does on this play (career, where you play only him). */
+export function jobLine(sim, p) {
+  if (p.team === sim.defIdx) {
+    const a = sim.defPlay.assign?.[p.slot] || '';
+    return a.startsWith('zone:') ? 'Guard your zone, then go to the ball' : a.startsWith('man:') ? 'Stay with your man' : a === 'spy' ? 'Watch the quarterback' : 'Get to the quarterback';
+  }
+  const play = sim.offPlay, a = (play.routes?.[p.slot] || '').replace(/_(l|r)$/, '').replace(/\d+$/, '');
+  if (play.type === 'run' && play.run?.carrier === p.slot) return 'Take the ball and follow the red line';
+  if (p.slot === 'QB') return play.type === 'run' ? 'Hand it off' : 'Snap it, then throw to an open man';
+  if (play.type !== 'run' && ROUTES[a]) return `Run your line (${a.replace(/_/g, ' ')}), then watch for the ball`;
+  return 'Block the man in front of you';
 }

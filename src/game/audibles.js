@@ -1,5 +1,6 @@
 // Pre-snap audibles and hot routes. Pure logic: the session asks for the options and swaps plays;
 // the HUD only draws them.
+import { pressureOf } from '../data/pressure.js';
 import { listOffPlays, listDefPlays, mirrorOffPlay, getOffFormation, playId, formationId } from '../data/playbook.js';
 import { playTags } from '../ai/playcaller.js';
 
@@ -60,7 +61,7 @@ export function defenseAudibles(play) {
   const mine = packageOptions('def', play.formation, play, (p) => p, listDefPlays());
   if (mine) return mine;
   const same = listDefPlays().filter((p) => !p.custom && p.formation === play.formation && p.id !== play.id);
-  const blitz = (p) => /blitz|fire|cover0|double_a/i.test(p.id);
+  const blitz = (p) => /blitz|fire|cover-?0|double_a/i.test(p.id);
   const deep = (p) => /cover4|quarters|cover6|prevent|tampa|cover2(?!_man)/i.test(p.id);
   const taken = new Set();
   const take = (list) => { const p = list.find((x) => !taken.has(x.id)); if (p) taken.add(p.id); return p; };
@@ -73,10 +74,18 @@ export function defenseAudibles(play) {
   return out.filter((o) => o.play);
 }
 
-/** A phone's defense audible: three bets a new player can read, instead of "Man, Man, Zone, Zone". */
+/** A phone's defense audible: always three bets a new player can read, from this formation or the closest one that has it. */
 export function defenseBets(play) {
-  const words = { Blitz: 'Blitz: rush the passer', Man: 'Tight: stop short passes', 'Deep shell': 'Deep: stop the long ball' };
-  return ['Blitz', 'Man', 'Deep shell'].map((k) => defenseAudibles(play).find((o) => o.label === k)).filter(Boolean).map((o) => ({ ...o, label: words[o.label] }));
+  const blitz = (p) => /blitz|fire|cover-?0|double_a/i.test(p.id);
+  const bets = [
+    ['Blitz: rush the passer', blitz],
+    ['Tight: stop short passes', (p) => p.coverage === 'man' && !blitz(p) && pressureOf(p).rushers <= 4],
+    ['Deep: stop the long ball', (p) => !blitz(p) && /cover-?4|quarters|cover-?6|prevent|tampa|cover-?2(?![-_]man)/i.test(p.id)],
+  ];
+  const family = (p, n) => p.formation.split('-').slice(0, n).join('-');
+  const far = (p) => (p.formation === play.formation ? 0 : family(p, 2) === family(play, 2) ? 1 : family(p, 1) === family(play, 1) ? 2 : 3);
+  const pool = listDefPlays().filter((p) => !p.custom && p.id !== play.id).sort((a, b) => far(a) - far(b));
+  return bets.map(([label, fits], i) => ({ btn: 'ABX'[i], label, play: pool.find(fits) })).filter((o) => o.play);
 }
 
 // Pass protection calls (LB at the line on offense): slide the line, keep the backs and tight ends in, or send
@@ -169,7 +178,7 @@ export function cpuCoverageCall(defPlay, rng, m = null) {
     const f = rng.next();
     if (m.toGo <= 2 && f < 0.6) call = { ...call, front: 'pinch', show: f < 0.35 ? 'crowd' : null };
     else if (m.toGo >= 3 && m.toGo <= 6 && f < 0.25) call = { ...call, front: 'spread' };
-    else if (/blitz|fire|cover0/i.test(defPlay.id) ? f < 0.3 : f < 0.06) call = { ...call, show: 'blitz' };
+    else if (/blitz|fire|cover-?0/i.test(defPlay.id) ? f < 0.3 : f < 0.06) call = { ...call, show: 'blitz' };
     // Depth / attitude: long yardage sits back over the top and plays it safe; short yardage squats underneath.
     const g = rng.next();
     if (m.toGo >= 10 && g < 0.45) call = { ...call, depth: 'over', aggr: g < 0.2 ? 'conservative' : null };

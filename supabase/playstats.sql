@@ -40,3 +40,6 @@ from public.play_visits
 group by 1, 2, 3
 order by 1 desc, 2, 3;
 revoke all on public.play_days from anon, authenticated;
+
+-- Make the new function visible to the game right away.
+notify pgrst, 'reload schema';

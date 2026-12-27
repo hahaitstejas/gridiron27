@@ -1197,7 +1197,9 @@ export class GameSession {
         if (this.rng.next() < 0.7) sim.creep = true;
       }
       // CPU offense snaps after a short beat at the line (instantly in fast mode).
-      if (!humanOff && !hold && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { if (!this.coach || !this.isHuman(off)) this.cpuAudible(); this.snap(); return; } // a coach's call is run as called
+      // A phone player reading the three bets gets a few more seconds before the CPU snaps.
+      const reading = this.audible?.title === 'Guess their play' && this.presnapT < (this.cpuSnapAt ?? 5) + 6;
+      if (!humanOff && !hold && !reading && this.presnapT >= (this.fast ? 0 : humanInvolved ? Math.max(LINEUP_T + 0.3, this.cpuSnapAt ?? 1.6) : LINEUP_T + 0.2)) { if (!this.coach || !this.isHuman(off)) this.cpuAudible(); this.snap(); return; } // a coach's call is run as called
       sim.tick(dt, input);
       return;
     }

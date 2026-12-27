@@ -1298,7 +1298,8 @@ function bugNote(e) {
   if (e.play === 'Front') return hud.note(/^Pinch/.test(e.label) ? 'LINE PINCHED' : /^Spread/.test(e.label) ? 'LINE SPREAD' : /^Show blitz/.test(e.label) ? 'SHOWING BLITZ' : /^Crowd/.test(e.label) ? 'CROWDING THE LINE' : /^Simulated/.test(e.label) ? 'SIM PRESSURE' : 'FRONT CHANGE', team);
   if (e.play === 'Coverage' || e.play === 'Return') return hud.note(e.side === 'defense' ? 'DEFENSE ADJUSTS' : 'ADJUSTMENT', team);
   if (e.label === 'Flip play') return hud.note(team !== off ? 'DEFENSE FLIPPED' : e.defFlip ? 'FLIPPED · COVERAGE FOLLOWS' : 'OFFENSE FLIPPED', team);
-  return hud.note(team === off ? 'AUDIBLE' : 'DEFENSE AUDIBLE', team);
+  const bet = /^(Blitz|Tight|Deep):/.exec(e.label || '')?.[1];
+  return hud.note(bet ? `YOUR GUESS: ${bet.toUpperCase()}` : team === off ? 'AUDIBLE' : 'DEFENSE AUDIBLE', team, bet ? 4 : undefined);
 }
 
 /** R1-R4: a flag shows on the field: the pass interference tug, the holder's wrap, the late shove on the passer, the

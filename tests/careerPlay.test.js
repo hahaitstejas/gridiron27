@@ -35,4 +35,17 @@ describe('career receiver', () => {
     s.tick(STEP, grab);
     expect(s.sim.ball.catchType).toBe('possession');
   });
+
+  it('hands the back the ball even with the stick held from the snap', () => {
+    const hb = teams[0].depth.HB[0];
+    const s = new GameSession({ teams, humanTeam: 0, seed: 1, settings: { lockPlayer: hb, readyUp: true } });
+    const mine = () => s.sim && !s.watching && s.sim.offPlay.type === 'run' && s.sim.players[s.sim.lockId]?.slot === s.sim.offPlay.run.carrier;
+    for (let i = 0; i < 60 * 900; i++) {
+      const f = emptyFrame(); if (s.waitingReady) f.pressed.A = true;
+      if (mine() && s.sim.state === 'live') { f.lx = f.mx = 1; }
+      s.tick(STEP, f);
+      if (mine() && s.sim.handedOff) break;
+    }
+    expect(s.sim.ball.carrier).toBe(s.sim.lockId);
+  });
 });

@@ -549,3 +549,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone home, Game Settings and Practice screens: no Saves/Controls bar (it covered the Settings tab), open modes listed first, two columns of thumb-sized rows, Practice no longer offers Drills/Scenarios when closed.
 
 - Dec 27: phone pause has Depth Chart (Quick Play and Practice); tap the position chip for any position, tap a player then the spot.
+
+- Dec 27: phone final score is score, four stats, Play Again / Home / Stats (full screen behind Stats); home has a big Play Now; game settings show three rows and More; quarters default to 2 min on phones unless he picked one.

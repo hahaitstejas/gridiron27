@@ -121,8 +121,14 @@ const FIELD_SPOTS = [[20, 'Own 20'], [25, 'Own 25'], [35, 'Own 35'], [50, 'Midfi
 const SITUATIONS = [['1-10', '1st & 10'], ['2-6', '2nd & 6'], ['3-3', '3rd & 3'], ['3-8', '3rd & 8'], ['3-15', '3rd & 15'], ['4-1', '4th & 1']];
 
 export function loadPrefs() {
-  try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return { ...DEFAULT_PREFS }; }
+  let p;
+  try { p = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { p = { ...DEFAULT_PREFS }; }
+  // A phone game is meant to take 10 to 15 real minutes: 2 minute quarters unless the player picked a length.
+  if (globalThis.g27Phone && !p.qmPicked && p.quarterMinutes === DEFAULT_PREFS.quarterMinutes) p.quarterMinutes = 2;
+  return p;
 }
+// The quarter length row marks the choice as the player's own (see loadPrefs).
+const pickedRow = (p) => (row) => { const spin = row.spin; row.spin = (d) => { p.qmPicked = true; spin(d); }; return row; };
 export function savePrefs(p) {
   setVolumes(p);
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ }
@@ -431,6 +437,7 @@ export class Screens {
         c.activate = act;
         if (info.locked && !OPEN.has(act)) {
           if (typeof testing !== 'string') c.append(el('div.testing-tag', { text: 'Computer only' }));
+          c.classList.add('locked');
           c.style.opacity = 0.45;
           c.activate = () => computerOnly(label.split(' · ')[0]);
         }
@@ -663,7 +670,7 @@ export class Screens {
     p.stadium ||= 'home';
     const rows = [
       option('Game style', ['sim', 'arcade'], 'gameStyle', (v) => (v === 'arcade' ? 'Arcade: quick, no cut scenes' : 'Simulation: like a TV game')),
-      option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
+      pickedRow(p)(option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`)),
       !TOUCH && option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `Run to ${v}s (quarters over 5 min)` : 'Off')),
       option('Difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       option('Coach mode', [false, true], 'coach', (v) => (v ? 'On: you call the plays, your team runs them' : 'Off')),
@@ -676,13 +683,22 @@ export class Screens {
     ];
     const start = el('div.start-btn', { text: 'Start Game' });
     start.activate = () => onStart(p);
+    let shown = rows.filter(Boolean);
+    // A phone shows the three that matter, so Start is right there; the rest behind More.
+    if (globalThis.g27Phone) {
+      const main = ['Quarter length', 'Difficulty', 'Weather'], extra = shown.filter((r) => !main.includes(r.querySelector('.opt-label').textContent));
+      for (const r of extra) r.classList.add('gs-extra');
+      const more = el('div.opt-row.gs-more', {}, el('span.opt-label', { text: 'More settings' }));
+      more.activate = () => { more.parentElement.classList.toggle('open'); };
+      shown = [...shown.filter((r) => !extra.includes(r)), more, ...extra];
+    }
     const a = teams[p.away], h = teams[p.home];
     this.frame('mono-screen gs-screen', el('h1', { text: 'Game Settings' }),
       el('div.gs-match', {}, logoCanvas(a.logo, 44), el('span', { text: `${a.city} ${a.name}  @  ${h.city} ${h.name}` }), logoCanvas(h.logo, 44)),
       p.uniforms && uniformsClash(uniformFor(h, p.uniforms[0]), uniformFor(a, p.uniforms[1])) ? el('div.uni-clash.bad', { text: CLOSE_JERSEYS }) : this.kitNote ? el('div.uni-clash', { text: this.kitNote }) : null,
-      el('div.gs-box', {}, ...rows.filter(Boolean)), start,
+      el('div.gs-box', {}, ...shown), start,
       el('div.setup-help', { html: '▲▼ Move &nbsp; ◀︎▶︎ Change &nbsp; <b class="btn A">A</b> Start (on Start Game) &nbsp; <b class="btn B">B</b> Back to team select' }));
-    this.nav.set([...rows.filter(Boolean), start], { columns: 1, onBack, index: rows.filter(Boolean).length });
+    this.nav.set([...shown, start], { columns: 1, onBack, index: shown.length });
   }
 
   practice(teams, prefs, { onStart, onDrills, onScenarios, onBack }) {
@@ -1166,7 +1182,7 @@ export class Screens {
       group('Game'),
       ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
-      option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`),
+      pickedRow(p)(option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`)),
       option('Accelerated clock', ACCEL_VALUES, 'accelClock', (v) => (v ? `run to ${v}s` : 'Off')),
       option('Franchise game style', ['sim', 'arcade'], 'franchiseStyle', (v) => (v === 'arcade' ? 'Arcade' : 'Simulation')),
       option('Penalties', [true, false], 'penalties', (v) => (v ? 'On' : 'Off')),
@@ -1431,6 +1447,23 @@ export class Screens {
       // Web build only, until clicked (itch players rarely think to rate).
       halftime || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
     ].filter(Boolean);
+    // A phone gets the score, four numbers and big buttons; the full screen is behind Stats (B comes back).
+    if (globalThis.g27Phone && panel === 'quarters') {
+      const big = (label, act, cls = '') => { const it = el(`div.pz-item${cls}`, {}, el('span', { text: label })); it.activate = act; return it; };
+      const buttons = [
+        onNext ? big('Next Game', onNext) : null,
+        !halftime && onRestart ? big('Play Again', onRestart) : null,
+        big(halftime ? 'Start 2nd Half' : doneLabel === 'Finish Game' ? 'Home' : doneLabel, onDone),
+        big('Stats', () => redo('team')),
+      ].filter(Boolean);
+      const row = (label, f) => el('div.pgm-row', {}, el('b', { text: String(f(S[1])) }), el('small', { text: label }), el('b', { text: String(f(S[0])) }));
+      this.frame('mono-screen pgm-screen', el('h1', { text: halftime ? 'Halftime' : m.ot ? 'Final / OT' : 'Final' }),
+        el('div.pgm-score', {}, ...[a, h].map((t, n) => el('div.pgm-team', { style: { '--tc': t.colors.primary } }, logoCanvas(t.logo, 88), el('small', { text: t.name.toUpperCase() }), el('b', { text: String(m.score[n ? 0 : 1]) })))),
+        el('div.pgm-stats', {}, row('Total yards', (x) => Math.round(x.yards)), row('Passing', (x) => Math.round(x.passYds)), row('Rushing', (x) => Math.round(x.rushYds)), row('Turnovers', (x) => x.turnovers)),
+        el('div.pgm-buttons', {}, buttons));
+      this.nav.set(buttons, { columns: buttons.length, exact: true });
+      return;
+    }
     const teamHead = (t, right) => el(`div.pg-team${right ? '.right' : ''}`, {}, el('div.pg-logo', {}, logoCanvas(t.logo, 96)),
       el('div.pg-tname', {}, el('small', { text: t.city.toUpperCase() }), el('b', { text: t.name.toUpperCase() })));
     this.frame(`mono-screen pg-screen${halftime ? ' halftime-screen' : ''}`, el('h1', { text: halftime ? 'Halftime' : 'Post Game' }),
@@ -1449,7 +1482,7 @@ export class Screens {
         right),
       el('div.setup-help.pz-help', { html: '▲▼ Move &nbsp; <b class="btn A">A</b> Select &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Quarters · Win % · Team · Scoring · Injuries' + (halftime ? '' : ' &nbsp; <b class="btn B">B</b> Finish') }));
     const idx = Math.min(focus, items.length - 1);
-    this.nav.set(items, { columns: 1, onBack: halftime ? () => {} : onDone, index: idx,
+    this.nav.set(items, { columns: 1, onBack: globalThis.g27Phone ? () => redo('quarters') : halftime ? () => {} : onDone, index: idx,
       onTab: (d) => redo(PANELS[(pi + d + PANELS.length) % PANELS.length][0], this.nav.index) });
   }
 }

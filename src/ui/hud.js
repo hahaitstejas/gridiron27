@@ -1050,6 +1050,7 @@ export class Hud {
     const dr = session.drill;
     db.classList.toggle('hidden', !dr || playcallOpen);
     if (dr) {
+      db.classList.toggle('live', session.sim?.state === 'live'); // a phone's card would cover a receiver's number
       const key = `${dr.id}:${dr.rep}:${dr.score}`; // both first lessons start at 0:0
       if (db.dataset.key !== key) {
         db.dataset.key = key;

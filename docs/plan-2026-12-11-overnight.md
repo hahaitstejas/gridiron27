@@ -585,3 +585,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: overtime: a leading touchdown ends it with no try; a playoff first drive that eats the period carries on.
 - Dec 27, 10 AM: phone franchise and career fixes merged to main (all checks passed); both modes still closed to strangers. Work window over.
 - Dec 27: career backup plays every other drive, from the second on (was every third); same B average wins the job.
+- Dec 27: career play grade (more targets when you grade well) and CALL FOR BALL (Y) for WR / RB / TE.

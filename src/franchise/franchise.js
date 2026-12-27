@@ -382,6 +382,8 @@ export function matchToResult(match) {
     const l = (lines[s.rid] ||= {});
     for (const fld of STAT_FIELDS) if (s[fld]) l[fld] = (l[fld] || 0) + s[fld];
   }
+  const g = match.careerGrade;
+  if (g) (lines[g.rid] ||= {}).playGrade = g.score; // career: how your man graded
   return { score: [match.score[0], match.score[1]], lines };
 }
 

@@ -67,6 +67,7 @@ export function evaluateTarget(sim, qb, r, kind = 'bullet') {
   }
   // A back who check-released (offense.js backProtect) is the last read: the QB works his routes first.
   if (r.task?.checkdown && sim.t < CK) score -= CKW * (CK - sim.t);
+  if (sim.cfg.favor?.id === r.id) score += sim.cfg.favor.bonus; // career: the QB leans on a man who grades well
   return { score, pred, T, dist, gain, lane };
 }
 
@@ -103,6 +104,12 @@ export function qbDecide(sim, qb, dt) {
   // A trick play's script runs first (the flea flicker's pitch back, the double pass's lateral).
   const tr = sim.offPlay.trick;
   if (tr && (tr.type === 'flea' || tr.type === 'double') && !sim.trickReady) return;
+  // Career: your man called for it. He gets it as soon as the ball can come out, covered or not.
+  const call = sim.ballCall != null ? sim.players[sim.ballCall] : null;
+  if (call && call.state === 'active' && sim.t > 0.6 && (qb.task.phase !== 'drop' || pressureOn(sim, qb, true) > 0.55)) {
+    startThrow(sim, qb, call, DEEP.has(call.task?.name) && call.task.name !== 'comeback' ? 'lob' : 'bullet');
+    return;
+  }
   if ((qb._decT = (qb._decT || 0) - dt) > 0) return;
   // Designed screen: wait for the linemen to get out in front (unless he's about to get hit).
   const scr = sim.offPlay.screen;

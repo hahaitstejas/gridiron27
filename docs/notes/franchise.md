@@ -296,3 +296,7 @@ championship game (`renderer.setTeams(..., { championship })` from startGame), a
 
 ## Phone career: your own player (Dec 27)
 Phones only (`settings.readyUp`): every snap your player is on waits for READY with one line saying his job (`jobLine` in game/playArt.js). A route runner is moved by the stick only (`sim.manual`); after the throw the stick does nothing; CATCH (a possession catch underneath) is the one button while the ball is yours. Computers play career as before. A backup goes in on his side's 2nd, 5th, 8th drive.
+
+
+## Career play grade and calling for the ball (Dec 27)
+`game/playGrade.js`: `session.grade` starts at `f.career.trust` (65 new) and moves on every snap your man is in (routes, open, catches, runs, blocks; QB and defense too). `sim.cfg.favor` adds -1.2..+1.4 to your man in `evaluateTarget` (ai/qb.js). `matchToResult` carries the score home as `line.playGrade`; `awardCareerGame` sets `c.trust` (60% this game). Simmed games leave it alone. The backup job is still won on stat grades. A career receiver on a route presses Y (phone: CALL FOR BALL, the context button; `canCallBall`, `sim.ballCall`) and the CPU QB throws to him as soon as his drop allows, covered or not.

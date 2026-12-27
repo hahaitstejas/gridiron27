@@ -124,6 +124,7 @@ export function awardCareerGame(f, teams, g, lines) {
   c.xp += xp;
   while (c.xp >= XP_PER_POINT) { c.xp -= XP_PER_POINT; c.points++; }
   const team = teams.find((t) => t.roster.includes(p)), backup = !careerStarts(team, p);
+  if (line.playGrade != null) c.trust = Math.round(0.6 * line.playGrade + 0.4 * (c.trust ?? 65)); // where your next game starts
   c.games.unshift({ year: f.year, week: f.phase === 'regular' ? f.week + 1 : null, opp: g.home === f.userTeam ? g.away : g.home, line: { ...line }, xp, ...(backup && { backup }) });
   if (c.games.length > 40) c.games.length = 40;
   if (backup) earnJob(f, team, p);

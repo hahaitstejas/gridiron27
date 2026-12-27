@@ -200,6 +200,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     p.desired.x *= 0.8; p.desired.z *= 0.8;
   } else if (p.strafing) { p.strafing = false; p.face = null; }
   if (releaseWindow(sim, p)) releaseMove(sim, p, inp);
+  if (inp.pressed.Y && canCallBall(sim, p)) { sim.ballCall = p.id; sim.emit('ballCall', { player: p.id }); }
   // Blocking: RT = effort (drive harder), RS up = aggressive impact block, RS down = cut block.
   if (onOffense && p.engagement?.b === p) {
     if (inp.rt > 0.5) p.userPush = Math.min(1.35, p.userPush * 1.35 + 0.2);
@@ -362,6 +363,13 @@ function followPass(sim, rec) {
   if (sim.lockId >= 0) return;
   sim.controlledId = rec.id;
   sim._stickLock = { id: rec.id, on: false };
+}
+
+/** Career: a receiver out on his route can call for the ball (Y) until it's thrown. */
+export function canCallBall(sim, p) {
+  const qb = sim.bySlot(sim.offIdx, 'QB');
+  return sim.lockId === p.id && sim.ballCall == null && p !== qb && p.team === sim.offIdx && p.task?.type === 'route' && sim.state === 'live'
+    && !sim.passThrown && !sim.pendingThrow && sim.offPlay.type !== 'run' && !!qb && qb.task?.type === 'qb_pass' && sim.ball.state === 'held' && sim.ball.carrier === qb.id;
 }
 
 /** A player-locked receiver in the first 0.6 s after the snap: release moves against a jam. */

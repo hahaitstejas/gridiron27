@@ -10,6 +10,7 @@ import { createFranchise } from '../franchise/franchise.js';
 import { SEASON_LENGTHS } from '../franchise/season.js';
 import { traitsOf, TRAITS } from '../data/traits.js';
 import { CAREER_POSITIONS, createCareerPlayer, startCareer, careerPlayer, careerKeys, upgradeCost, trainRating, lineText, gradeLetter, careerStarts, XP_PER_POINT } from '../franchise/career.js';
+import { letterFor, START_GRADE } from '../game/playGrade.js';
 import { ask, confirmBox } from './dialog.js';
 
 const POS_NAMES = { QB: 'Quarterback (calls the offense)', HB: 'Running back', WR: 'Wide receiver', TE: 'Tight end', DE: 'Defensive end', OLB: 'Outside linebacker',
@@ -135,7 +136,7 @@ export function careerScreen(ui, focus = 0) {
   const back = el('div.start-btn', { text: TOUCH ? 'Continue' : 'Back to the Hub' });
   back.activate = () => ui.hub();
   const log = c.games.slice(0, 8).map((g) => el('div.cr-game', {}, el('b', { text: `${g.year}${g.week ? ` · Wk ${g.week}` : ' · Playoffs'} vs ${ui.teams[g.opp]?.abbr || '?'}` }),
-    el('span', { text: lineText(g.line) }), el('em', { text: `${gradeLetter(p.pos, g.line, g.backup)} · +${g.xp} XP` })));
+    el('span', { text: lineText(g.line) }), el('em', { text: `${g.line.playGrade != null ? letterFor(g.line.playGrade) : gradeLetter(p.pos, g.line, g.backup)} · +${g.xp} XP` })));
   screens.frame('setup-screen career-screen',
     el('div.cr-head', { style: { '--tc': team?.colors.primary || '#333' } },
       el('div.cr-num', { text: `#${p.number}` }),
@@ -143,6 +144,7 @@ export function careerScreen(ui, focus = 0) {
       el('div.cr-ovr', {}, el('small', { text: 'OVR' }), el('b', { text: String(p.ovr) })),
       el('div.cr-pts', {}, el('small', { text: 'SKILL POINTS' }), el('b', { text: String(c.points) }), el('div.cr-xp', {}, el('i', { style: { width: `${(100 * c.xp) / XP_PER_POINT}%` } })))),
     traitBox,
+    ...(!['HB', 'WR', 'TE'].includes(p.pos) ? [] : [el('div.cr-traits', {}, el('small', { text: `Coach's grade ${letterFor(c.trust ?? START_GRADE)}. Good routes, blocks and plays raise it, and the quarterback throws your way more. On a route you can call for the ball.` }))]),
     el('div.cr-body', {}, el('div.cr-ratings', {}, rows), el('div.cr-log', {}, el('h3', { text: 'Game log' }),
       ...(team && !careerStarts(team, p) ? [el('div.cr-game', { text: 'You are the backup and play every other drive. Average a B over three games to win the job.' })] : []), ...(log.length ? log : [el('div.cr-game', { text: 'No games yet: play (or sim) your first game from the hub.' })]))),
     back,

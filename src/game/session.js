@@ -19,6 +19,7 @@ import { clamp } from '../core/math.js';
 import { PlaySim } from '../sim/play.js';
 import { Match, playStatLines, yardLineText } from './match.js';
 import { careerStarts } from '../franchise/career.js';
+import { START_GRADE, favorBonus, watchSnap, gradeSnap, nextGrade } from './playGrade.js';
 import { newEnergy, applyPlayFatigue, restAll, energyOf } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
 import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
@@ -106,6 +107,7 @@ export class GameSession {
     if (this.lock !== null) {
       const t = teams[this.baseHumans[0]];
       this.lockPos = t?.roster.find((p) => p.id === this.lock)?.pos || null;
+      this.grade = { score: settings.careerGrade ?? START_GRADE, snaps: 0, last: null }; // playGrade.js
     }
     // Coach mode: the human calls plays, timeouts and flags; the CPU plays every snap (his team included).
     this.coach = !!settings.coach && this.humanTeams.length === 1 && this.lock === null && !this.practice;
@@ -613,6 +615,9 @@ export class GameSession {
       return;
     }
     sim.lockId = me.id;
+    sim.cfg.favor = { id: me.id, bonus: favorBonus(this.grade.score) }; // a good grade gets you the ball more
+    this.gradeWatch = { route: me.task?.type === 'route' };
+    if (this.grade) this.grade.last = null;
     sim.manual = this.settings.readyUp ? me.id : -1; // you run your own route: it's drawn, not run for you
     sim.withHuman(team, () => { sim.controlledId = me.id; });
     // The behind-the-player camera looks the other way for a defender: the stick follows the camera.
@@ -1224,6 +1229,13 @@ export class GameSession {
       const sim = this.sim;
       sim.tick(dt, humanInvolved ? input : null);
       if (this.drill) drillWatch(sim, this.drill, sim.events);
+      if (this.gradeWatch && sim.lockId >= 0 && sim.state === 'live') {
+        const me = sim.players[sim.lockId], w = this.gradeWatch;
+        w.route ||= me.task?.type === 'route';
+        w.start ||= { x: me.x, z: me.z };
+        if (me.task?.man != null) w.covering = me.task.man;
+        watchSnap(sim, me, w);
+      }
       if (!this.fast) this.recorder.capture(sim);
       for (const e of sim.events) {
         this.events.push(e);
@@ -1538,6 +1550,17 @@ export class GameSession {
     this.flushMessages();
     // Who made the play and their game totals (skipped on tries and plays wiped out by a flag).
     const statLines = scrimmage && !(outcome && outcome.accepted) ? playStatLines(m, r, sim) : [];
+    // Career: mark your man's snap (a play wiped out by a flag doesn't count).
+    if (this.gradeWatch && sim.lockId >= 0 && !this.practice && !(outcome && outcome.accepted)) {
+      const g = gradeSnap(sim, sim.players[sim.lockId], this.gradeWatch);
+      if (g) {
+        this.grade.score = nextGrade(this.grade.score, g.delta);
+        this.grade.snaps++;
+        this.grade.last = g;
+        m.careerGrade = { rid: this.lock, score: this.grade.score }; // franchise.js matchToResult carries it home
+      }
+    }
+    this.gradeWatch = null;
     // Per-game call counts and yards by team and side (`callStats["0:offense"][play id]`) for the play-call screen ("3 CALLS | 5.3 AVG YDS").
     if (this.sim && !this.sim.isKick) {
       this.callStats ||= {};

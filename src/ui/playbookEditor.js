@@ -258,6 +258,8 @@ function routeDrawer(ctx, route, index) {
     if (route.pts.length < 6) route.pts.push([d, o]);
     draw();
   };
+  const was = JSON.stringify(route);
+  const leave = async () => { if (JSON.stringify(route) === was || await confirmBox('Leave without saving this route?')) routeList(ctx); };
   const save = el('div.start-btn', { text: 'Save route' });
   save.activate = async () => {
     if (!route.pts.length) { notice('Drop at least one point.'); return; }
@@ -270,11 +272,11 @@ function routeDrawer(ctx, route, index) {
   const rename = el('div.start-btn.secondary', { text: 'Rename' });
   rename.activate = async () => { const v = await ask('Route name:', route.name); if (v && v.trim()) { route.name = v.trim().slice(0, 20); draw(); } };
   const cancel = el('div.start-btn.secondary', { text: 'Cancel' });
-  cancel.activate = () => routeList(ctx);
+  cancel.activate = leave;
   screens.frame('setup-screen', el('h1', { text: index >= 0 ? 'Edit Route' : 'Draw a Route' }), info, el('div.rd-wrap', {}, cv),
     el('div.over-buttons', {}, save, rename, cancel),
     el('div.setup-help', { html: 'D-pad move the cursor (or click) &nbsp; <b class="btn A">A</b> drop a point &nbsp; <b class="btn X">X</b> undo &nbsp; <b class="btn Y">Y</b> end: run on / settle &nbsp; <b class="btn RB">RB</b> save &nbsp; <b class="btn B">B</b> cancel' }));
-  screens.nav.set([], { onBack: () => routeList(ctx) });
+  screens.nav.set([], { onBack: leave });
   screens.extraButtons = (fr) => {
     const step = (dd, oo) => { cur[0] = Math.max(DOWN[0], Math.min(DOWN[1], cur[0] + dd)); cur[1] = Math.max(OUT[0], Math.min(OUT[1], cur[1] + oo)); draw(); };
     if (fr.pressed.Up) step(1, 0); if (fr.pressed.Down) step(-1, 0); if (fr.pressed.Left) step(0, -1); if (fr.pressed.Right) step(0, 1);

@@ -41,7 +41,7 @@ export function statsScreen(screens, match, { onBack, tab = 0, team = null, sort
     items.length ? card : null,
     el('div.st-team-filter', { text: teamName }),
     el('div.st-table', {}, head, items.length ? items : empty),
-    el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀︎▶︎ column &nbsp; <b class="btn X">X</b> sort by it &nbsp; <b class="btn Y">Y</b> team &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));
+    el('div.setup-help', { html: '<b class="btn LB">LB</b>/<b class="btn RB">RB</b> category &nbsp; ◀︎▶︎ column &nbsp; <b class="btn X">X</b> sort &nbsp; <b class="btn Y">Y</b> team &nbsp; ▲▼ scroll &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set(items.length ? items : [empty], { columns: 1, onBack, onTab: go });
   screens.extraButtons = (f) => {
     if (sortKeys(f, sort, t.cols.length, () => again())) return;

@@ -136,6 +136,8 @@ export function drillWatch(sim, drill, events) {
 
 /** Points for a finished rep: { pts, text }. */
 export function drillScore(drill, r, sim) {
+  // A tackle the phone's auto defense made (the stick never touched) is not yours.
+  if (drill.me >= 0 && sim?._auto === drill.me && r.tackler === drill.me) r = { ...r, tackler: null };
   const w = drill.watch || { pressure: false, broken: 0 };
   drill.watch = null;
   const yds = Math.round(r.yards || 0);

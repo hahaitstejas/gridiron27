@@ -980,7 +980,7 @@ body:has(.pg-screen:not(.hidden)) #scorebug, body:has(.pg-screen:not(.hidden)) #
 #readout em { font-style: normal; font-size: 12px; color: #bbb; }
 /* Route drawer (1.2) */
 .rd-wrap { display: flex; justify-content: center; margin: 8px 0; }
-.rd-canvas { width: min(520px, 90vw); height: auto; border: 1px solid rgba(255,255,255,0.4); cursor: crosshair; }
+.rd-canvas { width: min(520px, 90vw, 62vh); height: auto; border: 1px solid rgba(255,255,255,0.4); cursor: crosshair; }
 
 /* Player face photos (ui/faces.js): round headshots next to the name, only when a player has one. */
 img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; background: #1a1a1a; border: 2px solid #fff; flex: none; }
@@ -3021,3 +3021,9 @@ body.touch .fh-screen :is(.ts-status, .ts-owner) .ts-line :is(span, b) { font-si
 body.touch .screen.fd-screen :is(.fd-age, .fd-full) { font-size: 21px; }
 body.touch .screen .pc-tabs .pc-tab { font-size: 20px; }
 body.touch .career-screen :is(.cr-sub, .cr-ovr small, .cr-pts small, .cr-traits small, .cr-row small, .cr-log h3, .cr-game) { font-size: 21px; }
+
+/* The field-goal card sat on top of the kicking lesson. */
+body:has(#drillbar.lesson:not(.hidden)) #kickchip { display: none !important; }
+/* A phone hides the A / X chips on the injury card: the words slid into their 44px column and printed over the names. */
+body.touch #injurybox { top: 4%; }
+body.touch #injurybox .ib-opt { grid-template-columns: 1.1fr 2fr 44px; }

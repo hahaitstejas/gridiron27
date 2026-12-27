@@ -884,7 +884,7 @@ export class Hud {
     }
     const hint = this.$('hint');
     let h = '';
-    const timeout = session.match.phase === 'kickoff' ? '' : '<b class="btn view">View</b> Timeout'; // a kickoff refuses one (match.js)
+    const timeout = session.match.phase === 'kickoff' || session.practice ? '' : '<b class="btn view">View</b> Timeout'; // a kickoff refuses one (match.js)
     const career = session.lock !== null && session.lock !== undefined && sim && sim.lockId >= 0 && !session.watching;
     if (session.coach) h = pre ? `Coach: your team runs the play &nbsp; ${timeout}` : '';
     else if (pre && career && !session.calls(session.humanSide === 'offense' ? session.offTeam : session.defTeam)) {
@@ -901,7 +901,7 @@ export class Hud {
       if (!h && TOUCH && !kickLook && !sim.offPlay.fake && session.plays < 20 && !session.drill) h = sim.offPlay.type === 'run' ? 'Tap SNAP, then steer your runner with your left thumb' : 'Tap SNAP, then tap a number to throw to him';
     } else if (pre && session.humanSide === 'defense' && !sim.kickLook && (TOUCH || this.prefs?.simplePlays) && session.plays < 20 && sim.players[sim.controlledId]) {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring. Tackle whoever gets the ball.`;
-    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
+    } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}${timeout}`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick' && sim.kick.type !== 'fg') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
     else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗︎ Club &nbsp; RS ↘︎ Swim &nbsp; Rotate RS Spin';
     else if (!TOUCH && sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {

@@ -54,6 +54,7 @@ export function runTour({ show, lessons, menu }) {
       page(`${k + 1} of ${STOPS.length}`, title, text, [['Next', () => stop(k + 1)], ['Back', back], ['Skip tour', () => end(null)]], { target: i === null ? null : '.mm2-body', onBack: back });
     };
     const howTo = () => {
+      if (!lessons) return end(null); // the phone version has this one closed
       inLessons = true; lessons();
       const back = () => stop(STOPS.length - 1);
       page('Last stop', 'How to Play', 'New to the game? Start here. Each lesson takes about a minute. In a game, pause to see every control.',

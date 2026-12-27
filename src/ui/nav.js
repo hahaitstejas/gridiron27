@@ -57,9 +57,9 @@ export class Nav {
       };
       el.onclick = (e) => {
         e.stopPropagation(); this.pointer = true; this.focus(i);
-        // A click or tap on the left half of a "◀ value ▶" row steps back.
+        // A click or tap on the left half of the value in a "◀ value ▶" row steps back; the name steps on (or opens).
         const v = el.spin && el.querySelector('.opt-val')?.getBoundingClientRect();
-        if (v && e.clientX < v.x + v.width / 2) { el.spin(-1); this.onFocus?.(el); } else this.activate();
+        if (v && e.clientX >= v.x && e.clientX < v.x + v.width / 2) { el.spin(-1); this.onFocus?.(el); } else this.activate();
       };
     }
     this.ready = false; // no click for the focus a new screen starts on

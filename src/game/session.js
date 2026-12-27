@@ -911,7 +911,7 @@ export class GameSession {
     // Hot route: pick a receiver, then a direction (or A to keep him in to block).
     if (!a.slot) {
       for (const [btn, id] of Object.entries(this.sim.icons)) {
-        if (input.pressed[btn]) { a.slot = this.sim.players[id].slot; a.id = id; return; }
+        if (input.pressed[btn]) { const p = this.sim.players[id]; a.slot = p.slot; a.id = id; a.name = p.name || p.slot; return; }
       }
       return;
     }

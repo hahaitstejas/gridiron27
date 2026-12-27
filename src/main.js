@@ -360,7 +360,7 @@ let menuFocus = 0; // which home-menu mode to open on (set just before toMenu by
 // The guided tour of the home menu (ui/tour.js): offered once, and again from Settings.
 function tour() {
   prefs.toured = true; savePrefs(prefs);
-  runTour({ show: (i) => screens.nav.focus(i), lessons: () => (phoneClosed() ? computerOnly('How to Play') : showLessons()), menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
+  runTour({ show: (i) => screens.nav.focus(i), lessons: phoneClosed() ? null : showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
 // Resume (the owner's report: a closed tab lost the game): quick and franchise games are kept at every play call and dropped at the final.
@@ -2199,7 +2199,8 @@ function frameBody(now) {
     }
     if (atLine && f.pressed.Left) coachVision = !coachVision;
     // RS click on the play-call screen: instant replay of the last play (at the line RS is the pre-play menu).
-    if (f.pressed.RS && session.lastReplay && (pcOpenNow() || session.state === 'playcall')) {
+    if (f.pressed.RS && !TOUCH && session.lastReplay && // a phone's RS here is SPIKE (replay is in Pause)
+         (pcOpenNow() || session.state === 'playcall')) {
       startReplay(); input.consume(); requestAnimationFrame(frame); return;
     }
     // Play-call screen.

@@ -324,6 +324,9 @@ export class Screens {
   frame(cls, ...kids) {
     // P2: a short fade / slide in, only when a screen opens or changes (not when the same one redraws, e.g. a tab switch).
     const fresh = this.root.classList.contains('hidden') || this.root.dataset.cls !== cls;
+    // Phones: the second half of a double tap must not press something on the screen it just opened.
+    if (fresh) this.openedAt = performance.now();
+    if (TOUCH && !this.tapGuard) this.root.addEventListener('click', this.tapGuard = (e) => { if (performance.now() - this.openedAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
     this.root.innerHTML = '';
     this.root.className = 'screen ' + cls + (fresh ? ' sc-in' : '');
     this.root.dataset.cls = cls;
@@ -895,7 +898,7 @@ export class Screens {
   }
 
   /** Gameplay sliders: LB/RB switch User / CPU / League; ◀▶ change by 5. */
-  sliders(prefs, { onSave, onBack }, tab = 0, draft = null) {
+  sliders(prefs, { onSave }, tab = 0, draft = null) {
     const s = draft || JSON.parse(JSON.stringify(prefs.sliders || defaultSliders()));
     const tabs = ['User', 'CPU', 'League'];
     const row = (label, get, set) => {
@@ -911,7 +914,7 @@ export class Screens {
       : [row('Penalty frequency', () => s.penalties, (v) => { s.penalties = v; }), row('Fatigue', () => s.fatigue, (v) => { s.fatigue = v; }),
         row('Injuries (0 = off)', () => s.injuries ?? 50, (v) => { s.injuries = v; })];
     const reset = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Reset all to default' }));
-    reset.activate = () => this.sliders(prefs, { onSave, onBack }, tab, defaultSliders());
+    reset.activate = () => this.sliders(prefs, { onSave }, tab, defaultSliders());
     const save = el('div.start-btn', { text: 'Save' });
     save.activate = () => onSave(s);
     this.frame('depth-screen', el('h1', { text: 'Gameplay Sliders' }),
@@ -919,7 +922,7 @@ export class Screens {
       el('div.league-status', { text: tab === 0 ? 'Your team (higher = better for you)' : tab === 1 ? 'CPU teams (higher = better for the CPU)' : 'Both teams' }),
       el('div.setup-opts.card-opts', {}, ...rows, reset, save),
       el('div.setup-help', { html: '◀︎▶︎ change &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> User / CPU / League &nbsp; <b class="btn B">B</b> back' }));
-    this.nav.set([...rows, reset, save], { columns: 1, onBack, onTab: (d) => this.sliders(prefs, { onSave, onBack }, (tab + d + 3) % 3, s) });
+    this.nav.set([...rows, reset, save], { columns: 1, onBack: () => onSave(s), onTab: (d) => this.sliders(prefs, { onSave }, (tab + d + 3) % 3, s) }); // BACK keeps the change, like Settings
   }
 
   /** Grid of all teams with logos; A picks one. */
@@ -1218,17 +1221,18 @@ export class Screens {
       option('Franchise signings: jersey #', [false, true], 'autoNumbers', (v) => (v ? 'Automatic' : 'You pick')),
     ];
     const sliders = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Gameplay sliders…' }));
-    sliders.activate = () => this.sliders(p, { onSave: (sl) => { p.sliders = sl; this.settings(p, { onSave, onTour }); }, onBack: () => this.settings(p, { onSave, onTour }) });
-    const mapping = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Button Mapping…' }));
-    mapping.activate = () => this.buttonMap(p, () => this.settings(p, { onSave, onTour }));
+    sliders.activate = () => this.sliders(p, { onSave: (sl) => { p.sliders = sl; this.settings(p, { onSave, onTour }); } });
+    const mapping = TOUCH ? null : el('div.opt-row.action', {}, el('span.opt-label', { text: 'Button Mapping…' }));
+    if (mapping) mapping.activate = () => this.buttonMap(p, () => this.settings(p, { onSave, onTour }));
     const credits = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Credits…' }));
     credits.activate = () => this.credits({ onBack: () => this.settings(p, { onSave, onTour }) });
     const tour = el('div.opt-row.action', {}, el('span.opt-label', { text: 'Take the tour…' }));
     tour.activate = () => onTour(p);
     const save = el('div.start-btn', { text: 'Save' });
     save.activate = () => onSave(p);
-    this.frame('setup-screen settings-screen', el('h1', { text: 'Settings' }), el('div.setup-opts', {}, ...rows, sliders, mapping, credits, tour, save));
-    this.nav.set([...rows.filter((r) => r.spin), sliders, mapping, credits, tour, save], { onBack: () => onSave(p) });
+    const last = [sliders, mapping, credits, onTour && tour, save].filter(Boolean);
+    this.frame('setup-screen settings-screen', el('h1', { text: 'Settings' }), el('div.setup-opts', {}, ...rows, ...last));
+    this.nav.set([...rows.filter((r) => r.spin), ...last], { onBack: () => onSave(p) });
   }
 
   /**
@@ -1346,7 +1350,7 @@ export class Screens {
    * completion ring, the top rusher / receiver / defender for each side, and the score by quarter. The right-hand
    * panel switches between the quarter chart, team stats and the scoring summary.
    */
-  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, onNext = null, onDaily = null, note = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = 'quarters', focus = 0) {
+  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, onNext = null, onDaily = null, note = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = globalThis.g27Phone ? 'home' : 'quarters', focus = 0) {
     const m = session.match;
     const [h, a] = m.teams;
     const S = m.stats.team;
@@ -1433,7 +1437,7 @@ export class Screens {
     const PANELS = [['quarters', 'Quarters', quarters], ['wp', 'Win %', winPanel], ['team', 'Team', teamStats], ['summary', 'Scoring', summary], ['injuries', 'Injuries', injuries]];
     const pi = Math.max(0, PANELS.findIndex(([k]) => k === panel));
     const right = el('div.pg-side', {},
-      el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([k, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label, onclick: () => redo(k, this.nav.index) })), el('b.btn.RB', { text: 'RB' })),
+      el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label })) /* a tap steps here: nav.js */, el('b.btn.RB', { text: 'RB' })),
       PANELS[pi][2]());
     const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, onNext, onDaily, note, doneLabel, halftime, restartLabel }, p, at);
     const item = (label, act) => { const it = el(`div.pz-item${act ? '' : '.disabled'}`, {}, el('span', { text: label })); it.activate = act || (() => {}); return it; };
@@ -1448,7 +1452,7 @@ export class Screens {
       halftime || rated() ? null : item('Rate Gridiron 27', () => { openRating(); redo(panel); }),
     ].filter(Boolean);
     // A phone gets the score, four numbers and big buttons; the full screen is behind Stats (B comes back).
-    if (globalThis.g27Phone && panel === 'quarters') {
+    if (panel === 'home') {
       const big = (label, act, cls = '') => { const it = el(`div.pz-item${cls}`, {}, el('span', { text: label })); it.activate = act; return it; };
       const buttons = [
         onNext ? big('Next Game', onNext) : null,
@@ -1483,7 +1487,7 @@ export class Screens {
         right),
       el('div.setup-help.pz-help', { html: '▲▼ Move &nbsp; <b class="btn A">A</b> Select &nbsp; <b class="btn LB">LB</b>/<b class="btn RB">RB</b> Quarters · Win % · Team · Scoring · Injuries' + (halftime ? '' : ' &nbsp; <b class="btn B">B</b> Finish') }));
     const idx = Math.min(focus, items.length - 1);
-    this.nav.set(items, { columns: 1, onBack: globalThis.g27Phone ? () => redo('quarters') : halftime ? () => {} : onDone, index: idx,
+    this.nav.set(items, { columns: 1, onBack: globalThis.g27Phone ? () => redo('home') : halftime ? () => {} : onDone, index: idx,
       onTab: (d) => redo(PANELS[(pi + d + PANELS.length) % PANELS.length][0], this.nav.index) });
   }
 }

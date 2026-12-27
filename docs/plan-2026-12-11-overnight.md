@@ -587,3 +587,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: career backup plays every other drive, from the second on (was every third); same B average wins the job.
 - Dec 27: career play grade (more targets when you grade well) and CALL FOR BALL (Y) for WR / RB / TE.
 - Dec 27: CPU plays it out before the half with time and timeouts (no kneel down 15 at its own 35), and kicks on 4th and long when the field goal makes it a one-score game.
+- Dec 27: phone bug sweep (testers, menus to franchise): post-game tabs, SPIKE opening a replay, injury card text, tour crash in a game, lesson 3 passing by itself, roster chips, row taps, double taps.

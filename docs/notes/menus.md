@@ -169,3 +169,6 @@ into a franchise with that team (`franchiseUI.quickFranchise`). Leaving a lesson
 Phone defense audible (Dec 27): settings.bets (phones, not online) makes AUDIBLE on defense offer three bets, Blitz / Tight / Deep (audibles.js `defenseBets`).
 
 - 2026-12-27: small computer windows (under 800 px tall): pause rows shrink to fit and the quarterback panel zooms to 0.72 (style.css). Phones have their own rules.
+
+**Taps (Dec 27):** on a phone a new screen ignores taps for 350 ms (`Screens.frame`), so a double tap does not press what it just opened. In a
+"◀ value ▶" row only the left half of the value steps back; a tap on the name steps on or opens it. BACK on Gameplay Sliders saves.

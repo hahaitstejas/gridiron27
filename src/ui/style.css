@@ -1028,6 +1028,8 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
 /* Load-in screen (slide 1). */
 .screen.t31-screen { background: #000 !important; justify-content: center; gap: 30px; }
 .t31-press { font: 600 22px/1 var(--fo); letter-spacing: 1px; color: #6d6d6d; background: #e6e6e6; padding: 6px 28px; border-radius: 3px; animation: t31pulse 1.8s ease-in-out infinite; }
+.t31-early { max-width: 40em; padding: 0 24px; text-align: center; font: 500 22px/1.5 var(--fb); color: #b8b8b8; }
+.t31-early b { color: #fff; }
 .t31-pad { position: absolute; bottom: 26px; font: 500 14px var(--fb); color: #555; }
 @keyframes t31pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 

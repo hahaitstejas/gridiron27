@@ -2984,3 +2984,4 @@ body.touch .mm2-ico span { font-size: 15px; letter-spacing: 0; white-space: norm
 body.touch .ts-screen .setup-help { min-height: 92px; bottom: 0; }
 body.touch .ts-screen .setup-help > * { font-size: 28px !important; min-height: 68px; display: flex; align-items: center; padding: 0 30px; }
 body.touch .ts-screen .setup-help > .go { min-width: 300px; justify-content: center; }
+#touch.solo > .t-sw { display: none; } /* career: one man, nobody to switch to */

@@ -13,4 +13,9 @@ describe('career: your own job', () => {
       if (p.team === s.sim.offIdx && p.slot !== 'QB') expect(userArt(s.sim, p).lines.length).toBeGreaterThan(0);
     }
   });
+
+  it('never says Block to a man with a numbered route', () => {
+    const sim = { defIdx: 1, offPlay: { type: 'pass', routes: { X: 'slant_n6x194_r', TE: 'dig_n6x280' } } };
+    for (const slot of ['X', 'TE']) expect(jobLine(sim, { team: 0, slot })).toContain('Run your line');
+  });
 });

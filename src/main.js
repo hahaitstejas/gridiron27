@@ -1009,7 +1009,8 @@ function showFinal() {
     prefs.bestStreak = Math.max(prefs.bestStreak || 0, prefs.streak);
     savePrefs(prefs);
   }
-  const note = !quick ? null : prefs.streak ? `Win streak: ${prefs.streak} (best ${prefs.bestStreak}). Next goal: ${prefs.streak + 1} in a row.`
+  const note = g && session.lock !== null ? 'Spend your skill points under My Team, then My Player.'
+    : !quick ? null : prefs.streak ? `Win streak: ${prefs.streak} (best ${prefs.bestStreak}). Next goal: ${prefs.streak + 1} in a row.`
     : `Win the next one to start a streak${prefs.bestStreak ? ` (your best is ${prefs.bestStreak})` : ''}.`;
   screens.gameOver(session, {
     note,
@@ -1094,7 +1095,7 @@ function pause() {
     // Back into a live play: it holds still for a second, so the rush isn't on you before your thumbs are (tester, Dec 27).
     onResume: () => { screens.clear(); app = 'game'; if (session?.sim?.state === 'live' && !session.online) turnFreeze = { sim: session.sim, t: 1 }; },
     // Timeouts can be called between plays (play call or at the line before the snap), not in practice.
-    onTimeout: session && session.humanTeam !== null && !session.practice && session.match.phase !== 'kickoff' && session.match.timeouts[session.humanTeam] > 0 && !session.match.toBreak?.[session.humanTeam]
+    onTimeout: session && session.humanTeam !== null && !session.practice && session.match.phase !== 'kickoff' && (session.lock === null || session.calls(session.offTeam) || session.calls(session.defTeam)) && session.match.timeouts[session.humanTeam] > 0 && !session.match.toBreak?.[session.humanTeam]
       && (session.state === 'playcall' || (session.state === 'presnap' && session.sim?.state === 'presnap'))
       ? () => { session.callTimeout(session.humanTeam); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
     timeoutsLeft: session?.match.timeouts[session?.humanTeam] ?? 0,
@@ -1227,7 +1228,7 @@ function pauseInfo(s) {
     return { id: p.id, skin: p.skin, skinColor: p.skinColor, first: p.first, last: p.last, number: p.number, face: p.face, comp, yds: Math.round(st.passYds || 0), td: st.passTD || 0, int: st.int || 0,
       att: st.passAtt || 0, cmp: st.passCmp || 0, rating: passerRating({ passAtt: 0, passCmp: 0, passYds: 0, passTD: 0, int: 0, ...st }).toFixed(1) };
   });
-  const mode = s.franchiseGame ? 'Franchise' : s.tournamentGame ? 'Tournament' : s.scenario ? (s.scenario.id.startsWith('daily-') ? 'Daily' : 'Scenario') : s.drill ? 'Skills Drill' : 'Play Now';
+  const mode = s.franchiseGame ? (s.lock === null ? 'Franchise' : 'Career') : s.tournamentGame ? 'Tournament' : s.scenario ? (s.scenario.id.startsWith('daily-') ? 'Daily' : 'Scenario') : s.drill ? 'Skills Drill' : 'Play Now';
   return { home, away, score: m.score, quarter: ord(m.quarter), clock: clockText(m.clock), down, practice: !!s.practice, accent: mine.colors.primary, qbs, mode };
 }
 
@@ -1908,7 +1909,7 @@ function quickCalls() {
   const m = s.match, q = s.quick || {}, me = s.humanTeam, off = s.offTeam;
   const out = [];
   if (s.isHuman(off) && s.calls(off) && m.phase === 'scrimmage' && s.lastOffPlay && !m.justWarned && !q.kind) out.push('Y', 'B');
-  if (me !== null && q.timeout == null && m.phase !== 'kickoff' && m.timeouts[me] > 0) out.push('View');
+  if (me !== null && q.timeout == null && m.phase !== 'kickoff' && m.timeouts[me] > 0 && (s.lock === null || s.calls(off) || s.calls(s.defTeam))) out.push('View'); // one tap here spends it
   return out;
 }
 
@@ -2012,7 +2013,7 @@ function careerLine(sim, me) {
   const r = sim.result, st = sim.stats, yds = `${Math.round(r?.yards || 0)} ${Math.abs(Math.round(r?.yards || 0)) === 1 ? 'yard' : 'yards'}`;
   if (!r) return null;
   return st.receiver === me.id ? `You caught it: ${yds}` : sim.ball.carrier === me.id && !sim.passThrown ? `You ran for ${yds}` : st.target === me.id ? 'It came your way: no catch'
-    : st.tackler === me.id ? 'You made the tackle' : st.passer === me.id ? (r.incomplete ? 'Your pass fell short' : `Your pass: ${yds}`) : me.team === sim.offIdx ? 'The ball went somewhere else' : null;
+    : st.tackler === me.id ? 'You made the tackle' : st.passer === me.id ? (r.incomplete ? 'Your pass fell short' : `Your pass: ${yds}`) : me.team === sim.offIdx ? 'The ball went somewhere else' : r.incomplete ? 'Incomplete pass' : `They got ${yds}`;
 }
 let careerGuide = null; // your route as it was drawn before the snap, kept up while you run it
 /** The phone's controls before a play: [SNAP / KICK / null, AUDIBLE, field taps held back]. */
@@ -2026,7 +2027,7 @@ function prePlay() {
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];
   const snap = s.waitingReady && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
-  const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage' && (s.lock === null || offense || s.humanSide === 'defense'); // a career receiver changes no plays
+  const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage' && (s.lock === null || offense || s.calls(s.defTeam)); // a career player who calls no plays has no panel
   return [snap, aud, offense || !!s.audible];
 }
 const hotAllowed = () => session?.state === 'presnap' && session.humanSide === 'offense' && !session.drill && !session.online && !session.coach;
@@ -2085,6 +2086,7 @@ function frameBody(now) {
     input.touch.ctx(ctxButton());
     input.touch.prePlay(...prePlay());
     input.touch.root.classList.toggle('watching', app === 'replay'); // a replay: nothing to sprint
+    input.touch.root.classList.toggle('solo', !!session && session.lock !== null); // career: nobody to switch to
     input.touch.root.classList.toggle('dead', app === 'game' && (session?.state === 'post' || session?.sim?.state === 'dead')); // nothing to steer once the whistle goes
     input.touch.hint(...lessonHint());
     const menuUp = ['menu', 'paused', 'halftime', 'over'].includes(app) && !screens.root.classList.contains('hidden') && !screens.root.matches('.mm2-screen, .cc-screen:not(.gs-screen)');
@@ -2226,7 +2228,7 @@ function frameBody(now) {
       while (careerAhead() && performance.now() - t0 < 60) {
         for (let k = 0; k < 120 && careerAhead(); k++) {
           session.tick(STEP, null);
-          for (const e of session.events.splice(0)) if (e.type === 'gameOver') onSessionEvent(e);
+          for (const e of session.events.splice(0)) { if (e.type === 'gameOver') onSessionEvent(e); else if (e.type === 'playcall') keepGame(); } // or Resume goes back to the kickoff
         }
       }
       if (!careerAhead()) { session.fast = false; skipping = false; }

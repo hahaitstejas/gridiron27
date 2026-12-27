@@ -576,6 +576,8 @@ export class Hud {
     let el = document.getElementById('skipcard');
     if (!session) { if (el) el.style.display = 'none'; return; }
     if (!el) { el = document.createElement('div'); el.id = 'skipcard'; document.body.append(el); }
+    const mine = session.lock == null ? -1 : session.teams.findIndex((t) => t.roster.some((p) => p.id === session.lock));
+    if (mine >= 0 && !session.lockStarts(mine, session.lockPos)) text = `You are the backup. ${text}`; // or the flashing by looks like a bug
     const m = session.match, [h, a] = m.teams;
     const q = m.quarter > 4 ? 'OT' : ['1ST', '2ND', '3RD', '4TH'][m.quarter - 1];
     const html = `<div class="sk-box"><div class="sk-h">${head}</div><div class="sk-t">${text}</div>`
@@ -887,7 +889,7 @@ export class Hud {
     if (session.coach) h = pre ? `Coach: your team runs the play &nbsp; ${timeout}` : '';
     else if (pre && career && !session.calls(session.humanSide === 'offense' ? session.offTeam : session.defTeam)) {
       const me = sim.players[sim.lockId];
-      h = TOUCH ? timeout : `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.pos}) &nbsp; the CPU calls and snaps &nbsp; ${timeout}`;
+      h = TOUCH ? '' : `Career: you're <b>#${me.number} ${me.name || ''}</b> (${me.pos}) &nbsp; the CPU calls and snaps &nbsp; ${timeout}`;
     } else if (pre && session.humanSide === 'offense') {
       const kickLook = sim.kickLook;
       const mp = sim.meter?.phase;
@@ -908,7 +910,7 @@ export class Hud {
       h = `${o('A', 'possession', 'Possession')} &nbsp; ${o('X', 'rac', 'Run after catch')} &nbsp; ${o('Y', 'aggressive', 'Aggressive catch')} &nbsp; ${o('LB', 'spectacular', 'Spectacular')}`;
     } else if (sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'defense') h = TOUCH ? '' : '<b class="btn Y">Y</b> Ball hawk &nbsp; <b class="btn X">X</b> Swat &nbsp; <b class="btn A">A</b> Play receiver';
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
-    else if (TOUCH && sim && sim.state === 'live' && session.plays < 20 && session.humanSide === 'offense' && sim.offPlay.type === 'pass' && !sim.kick && !sim.passThrown && sim.ball.state === 'held' && sim.players[sim.ball.carrier]?.slot === 'QB' && !session.drill) h = 'Tap a number to throw. Hold it for a harder throw';
+    else if (TOUCH && sim && sim.state === 'live' && session.plays < 20 && session.humanSide === 'offense' && session.calls(session.offTeam) && sim.offPlay.type === 'pass' && !sim.kick && !sim.passThrown && sim.ball.state === 'held' && sim.players[sim.ball.carrier]?.slot === 'QB' && !session.drill) h = 'Tap a number to throw. Hold it for a harder throw';
     if (TOUCH && !h && sim?.state === 'live' && (sim.offPlay.type === 'kickoff' || sim.offPlay.type === 'punt') && sim.ball.carrier === sim.controlledId && session.plays < 20) h = 'Run it back: left thumb steers, SPRINT goes faster';
     if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.

@@ -140,9 +140,9 @@ export function jobLine(sim, p) {
     const a = sim.defPlay.assign?.[p.slot] || '';
     return a.startsWith('zone:') ? 'Guard your zone, then go to the ball' : a.startsWith('man:') ? 'Stay with your man' : a === 'spy' ? 'Watch the quarterback' : 'Get to the quarterback';
   }
-  const play = sim.offPlay, a = (play.routes?.[p.slot] || '').replace(/_(l|r)$/, '').replace(/\d+$/, '');
+  const play = sim.offPlay, full = (play.routes?.[p.slot] || '').replace(/_(l|r)$/, ''), a = ROUTES[full] ? full : full.replace(/\d+$/, '');
   if (play.type === 'run' && play.run?.carrier === p.slot) return 'Take the ball and follow the red line';
   if (p.slot === 'QB') return play.type === 'run' ? 'Hand it off' : 'Snap it, then throw to an open man';
-  if (play.type !== 'run' && ROUTES[a]) return `Run your line (${a.replace(/_/g, ' ')}) with the stick, then watch for the ball`;
+  if (play.type !== 'run' && ROUTES[a]) return `Run your line (${a.replace(/_n?\d+x\d+$|\d+$/, '').replace(/_/g, ' ')}) with the stick, then watch for the ball`;
   return 'Block the man in front of you';
 }

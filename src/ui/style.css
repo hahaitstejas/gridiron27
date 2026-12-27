@@ -475,6 +475,8 @@ body.ps #replay .btn.dpad::after { content: '✛'; } body.ps #replay .btn.LS::af
 #intro .in-at { align-self: center; font: 900 22px var(--fd); color: rgba(255,255,255,0.55); padding: 0 10px; }
 #intro .in-sub { margin: 8px 0 0 30px; font: 700 15px var(--fd); letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.85); text-shadow: 0 2px 8px #000; }
 #intro .in-skip { position: absolute; right: 8px; bottom: -2px; font-size: 13px; opacity: 0.8; }
+body.touch #intro .in-skip { top: -34px; bottom: auto; font: 700 22px var(--fd); opacity: 1; text-shadow: 0 2px 8px #000; }
+body.touch #intro .in-shield { display: none; } /* it sat on the lineup card */
 #hint u { color: var(--gold, #ffd34d); text-decoration: none; font-weight: 800; }
 
 /* Career: My Player card */

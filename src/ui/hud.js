@@ -296,7 +296,7 @@ export class Hud {
       <text x="60" y="${words.length > 1 ? 66 : 78}" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${words[0]?.length > 8 ? 15 : 19}" fill="#fff" letter-spacing="1">${words[0] || ''}</text>
       ${words.length > 1 ? `<text x="60" y="92" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${words.slice(1).join(' ').length > 8 ? 15 : 19}" fill="#fff" letter-spacing="1">${words.slice(1).join(' ')}</text>` : ''}</svg>` : '';
     el.innerHTML = `${shield}<div class="in-top">${info.title}</div><div class="in-row">${team(info.away, info.recs?.[1])}<div class="in-at">AT</div>${team(info.home, info.recs?.[0])}</div>
-      <div class="in-sub">${info.sub}</div><div class="in-skip"><b class="btn A">A</b> Skip</div>`;
+      <div class="in-sub">${info.sub}</div><div class="in-skip">${TOUCH ? 'Tap to skip' : '<b class="btn A">A</b> Skip'}</div>`;
     el.classList.remove('hidden');
   }
 

@@ -2728,7 +2728,7 @@ body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 2
 #touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }
 #touch.pass.drag:not(.carry) > .t-kind { display: flex; }
 /* One big button per receiver, left to right as they line up, along the bottom between the stick and SPRINT. */
-#touch > .t-rec { display: none; right: calc(240px + (4 - var(--i)) * 138px); bottom: 68px; width: 122px; height: 116px; border-radius: 26px; font-size: 64px; color: #fff; text-shadow: 0 2px 6px #000; background: color-mix(in srgb, var(--c) 82%, transparent); border: 4px solid #fff; }
+#touch > .t-rec { display: none; right: calc(240px + (4 - var(--i)) * 138px); bottom: 118px; width: 122px; height: 116px; border-radius: 26px; font-size: 64px; color: #fff; text-shadow: 0 2px 6px #000; background: color-mix(in srgb, var(--c) 82%, transparent); border: 4px solid #fff; }
 #touch.recs:not(.carry) > .t-rec:not(.none) { display: flex; }
 #touch > .t-rec.on { background: #fff; color: #000; }
 body.lefty #touch > .t-rec { right: auto; left: calc(240px + var(--i) * 138px); }
@@ -2828,7 +2828,7 @@ body.touch b.btn:is(.LB, .RB, .LT, .RT)::after { content: '‹'; font-size: 20px
 body.touch b.btn:is(.RB, .RT)::after { content: '›'; }
 #picture-lost { position: fixed; inset: 0; z-index: 2000; border: 0; background: #05070d; color: #fff; font: 700 36px var(--fd); }
 /* Phone: the quick calls sit where the receiver buttons do, between the stick and SPRINT. */
-#touch > .t-quick { left: 0; right: 0; bottom: 68px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
+#touch > .t-quick { left: 0; right: 0; bottom: 118px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
 .t-quick > .t-btn { pointer-events: auto; width: 190px; height: 84px; border-radius: 20px; font-size: 28px; }
 .t-quick > .none { display: none; }
 #touch.show > :is(.t-stick, .t-btn:not(.t-Menu), .t-kind, .t-quick, .t-hint) { display: none !important; }
@@ -2991,3 +2991,12 @@ body.touch .ts-screen .setup-help > * { font-size: 28px !important; min-height: 
 body.touch .ts-screen .setup-help > .go { min-width: 300px; justify-content: center; }
 #touch.solo > .t-sw { display: none; } /* career: one man, nobody to switch to */
 body.touch .rt-row.dx2.holding { outline: 4px solid #ffd23f; outline-offset: -4px; } /* the one being moved: a plain highlight looked like any tap */
+body.touch #audible .au-row small, body.touch #audible .au-foot { font-size: 20px; } /* 12px was 6 on a phone */
+/* A small iPhone draws these at under half size: the menu's words were 5 to 8 px on the glass. */
+body.touch .mm2-ico span { font-size: 18px; }
+body.touch .mm2-crumbs { font-size: 22px; }
+body.touch .mm2-blurb { font-size: 26px; margin-bottom: 18px; }
+body.touch .mm2-cards .mm2-card:not(.locked):not(:first-child) .mm2-lbl { font-size: 26px; height: 56px; }
+body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:first-child { height: 76px; }
+body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
+body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }

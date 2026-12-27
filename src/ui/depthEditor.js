@@ -69,7 +69,11 @@ export function depthChartScreen(screens, team, opts) {
     const mk = (p, rank, cls) => el(`div.rt-row.dx2${cls}${out(p) ? '.hurt' : ''}`, {}, cells(p, rank), energy ? fresh(p) : null);
     const move = (id, to) => { placeInDepth(team, slot, id, to); onChange(); draw(to); };
     const pickUp = (id, i) => { before = [...list]; draw(i, id); };
-    const remove = (id, i) => { removeFromDepth(team, slot, id); onChange(); draw(Math.max(0, Math.min(i, list.length - 2))); };
+    const remove = async (id, i) => {
+      // A phone's REMOVE button sits by the thumb and acts on whoever is lit, the starter at first.
+      if (TOUCH && !await confirmBox(`Take ${byId.get(id).last} off the ${SLOT_NAMES[slot]} depth chart?`, { yes: 'Remove', danger: true })) return;
+      removeFromDepth(team, slot, id); onChange(); draw(Math.max(0, Math.min(i, list.length - 2)));
+    };
     const depthRows = list.map((id, i) => {
       const p = byId.get(id);
       const r = mk(p, `${i + 1}.`, holding === id ? '.holding' : '');
@@ -101,7 +105,7 @@ export function depthChartScreen(screens, team, opts) {
       el('div.rt-filters', {},
         el('div.rt-chip', { html: `${teams ? `<b class="btn LB" data-b="LB">LB</b><b class="btn RB" data-b="RB">RB</b> ` : ''}${(team.name || team.abbr).toUpperCase()}` }),
         el('div.rt-chip.slot-chip', { html: `<b class="btn LT" data-b="LT">LT</b><b class="btn RT" data-b="RT">RT</b> ${slot} · ${SLOT_NAMES[slot].toUpperCase()}` }),
-        el('div.rt-count', { text: inGame ? (TOUCH ? 'Tap a player, then tap the spot to move them to. This game only.' : 'Changes last for this game only. Players marked OUT are skipped.') : kickWarning(team) || `${list.length} on the depth chart · ${others.length} more can play it` })),
+        el('div.rt-count', { text: TOUCH ? (!holding && !inGame && kickWarning(team)) || `${holding ? 'Now tap the spot to move them to. BACK cancels.' : 'Tap a player, then tap the spot to move them to.'}${inGame ? ' This game only.' : ''}` : inGame ? 'Changes last for this game only. Players marked OUT are skipped.' : kickWarning(team) || `${list.length} on the depth chart · ${others.length} more can play it` })),
       el('div.rt-table', {}, head, el('div.rt-body', {}, rows.length ? rows : el('div.rt-empty', { text: 'Nobody on the roster can play this spot.' }))),
       el('div.mm2-bar', { html: holding
         ? `<span>▲▼ MOVE PLAYER</span>${key('A', 'DROP HERE')}${key('X', 'REMOVE')}${key('B', 'CANCEL')}`

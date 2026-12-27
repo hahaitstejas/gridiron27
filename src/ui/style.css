@@ -2985,3 +2985,4 @@ body.touch .ts-screen .setup-help { min-height: 92px; bottom: 0; }
 body.touch .ts-screen .setup-help > * { font-size: 28px !important; min-height: 68px; display: flex; align-items: center; padding: 0 30px; }
 body.touch .ts-screen .setup-help > .go { min-width: 300px; justify-content: center; }
 #touch.solo > .t-sw { display: none; } /* career: one man, nobody to switch to */
+body.touch .rt-row.dx2.holding { outline: 4px solid #ffd23f; outline-offset: -4px; } /* the one being moved: a plain highlight looked like any tap */

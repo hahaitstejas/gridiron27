@@ -120,12 +120,12 @@ export class TouchPad {
 
   /** The hint bars under menus speak controller ("X Delete"): each action becomes a button; A and B go (tap, BACK). */
   footers() {
-    for (const bar of document.querySelectorAll('.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help')) {
+    for (const bar of document.querySelectorAll('.setup-help, .hub-foot, .mm2-bar, .dr-help, .fh-help, .tp-help, .ss-help, .pc2-help, .dr-foot')) {
       if (!bar.querySelector('b.btn') || bar.closest('.ts-screen')) continue;
       const parts = [];
       // On the play call the tabs, cards and star are tapped directly (and a phone has no Flip or Pressure): the clock calls remain.
       // Tabs on the screen are tapped by name: no second pair of buttons to step through them.
-      const tabbed = bar.parentElement?.querySelector('.fh-tabs, .ct-tabs, .pg-tabs');
+      const tabbed = bar.parentElement?.querySelector('.fh-tabs, .ct-tabs, .pg-tabs, .pc-tabs');
       const skip = bar.matches('.pc2-help') ? ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'] : tabbed ? ['A', 'B', 'LB', 'RB'] : ['A', 'B'];
       let part = null;
       const read = (node) => {

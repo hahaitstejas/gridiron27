@@ -424,7 +424,7 @@ export class FranchiseUI {
       btn('Sim Game', '', () => { simGame(f, teams, g); this.afterUserGame(); });
       btn('Game Preview', '', () => gamePreview(this, g));
     } else {
-      const bye = f.phase === 'regular' && !g;
+      const bye = !g && (f.phase === 'regular' || (f.phase === 'playoffs' && f.playoffs.rounds.length === 1 && f.playoffs.seeds.some((s) => s[0] === f.userTeam))); // the top seed sits out round one
       const done = g && g.score ? `FINAL: ${teams[g.away].abbr} ${g.score[1]} – ${g.score[0]} ${teams[g.home].abbr}` : bye ? 'BYE WEEK' : 'YOUR SEASON IS OVER';
       center = el('div.gd-match.empty', {}, el('div.gd-done', { text: done }), el('div.gd-when', { text: stage }));
       btn(f.phase === 'regular' ? 'Advance Week' : 'Finish the Round', 'main', advance1);

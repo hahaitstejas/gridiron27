@@ -64,7 +64,7 @@ function releasePicker(ui, p, filter) {
   const rows = cands.map((q) => {
     const r = el('div.fd-row', {}, el('b.fd-ovr', { text: String(q.ovr) }), el('span.fd-pos', { text: q.pos }), el('span.fd-name', { text: `${q.first} ${q.last}` }),
       el('span.fd-age', { text: `${q.age} yrs` }), el('span.fd-full', { text: money(q.salary) }));
-    r.activate = () => trySign(ui, p, filter, q.id);
+    r.activate = async () => { if (await confirmBox(`Release ${q.pos} ${q.first} ${q.last} and sign ${p.first} ${p.last}?`, { yes: 'Release', danger: true })) trySign(ui, p, filter, q.id); };
     return r;
   });
   screens.frame('hub-screen fd-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'MAKE <span>ROOM</span>' })),

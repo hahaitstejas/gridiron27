@@ -20,7 +20,7 @@ export const modalOpen = () => stack.length > 0;
 
 export function open(build) {
   return new Promise((resolve) => {
-    const nav = new Nav();
+    const nav = new Nav(), was = Nav.live;
     const root = el('div.dlg-back', {}, el('div.dlg'));
     const box = root.firstChild;
     const d = { nav, root, extra: null };
@@ -28,6 +28,7 @@ export function open(build) {
       const i = stack.indexOf(d);
       if (i >= 0) stack.splice(i, 1);
       root.remove();
+      if (!stack.length) Nav.live = was; // or the screen's tabs ignore every tap after a box closes
       resolve(v);
     };
     build(box, d, close);

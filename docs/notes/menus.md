@@ -165,3 +165,5 @@ Phone play call: no Flip / Pressure buttons; the Easy cards have big words. Phon
 No save and no tour seen: `startFirst` (main.js) goes from the title straight into the running then passing lesson (Exit / Skip on the card, computer too),
 then a 3-minute-quarter game. After your first possession it asks once whether to play on; then "Was that fun? why" (to the `feedback` table) and one tap
 into a franchise with that team (`franchiseUI.quickFranchise`). Leaving a lesson goes to the menu. The old two-card first screen is gone.
+
+Phone defense audible (Dec 27): settings.bets (phones, not online) makes AUDIBLE on defense offer three bets, Blitz / Tight / Deep (audibles.js `defenseBets`).

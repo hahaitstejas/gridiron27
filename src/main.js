@@ -41,6 +41,7 @@ import { stateHash, decodeFrame } from './online/netplay.js';
 import { emptyFrame } from './input/actions.js';
 import { mirrorOffPlay } from './data/playbook.js';
 import { installBugReports } from './online/bugReports.js';
+import { installPlayStats } from './online/playStats.js';
 import { GAME_VERSION } from './online/bugReports.js';
 import { initOnline, sendFeedback, currentUser, onlineReady, listChallenges, postLeagueResult, setPlaying, COMMUNITY } from './online/backend.js';
 import * as onlineApi from './online/backend.js'; // dev hooks only (__g27.online)
@@ -234,6 +235,10 @@ startSocial(async (row) => {
 const onlineUp = initOnline(); // restores a signed-in session in the background; no keys = online stays off
 // Built games report uncaught errors to Supabase (online/bugReports.js), with a small snapshot of where it happened.
 installBugReports(() => gameContext());
+installPlayStats(() => {
+  const o = lastStart?.[1] || {};
+  return { playing: ['intro', 'game', 'replay'].includes(app), session, mode: !session ? 'menu' : first ? 'first visit' : !session.humanTeams.length ? 'watch' : ['franchise', 'online', 'drill', 'practice', 'scenario', 'daily', 'tournament'].find((k) => o[k]) || 'quick' };
+});
 function gameContext() {
   const m = session?.match;
   return { screen: app, state: session?.state ?? null, mode: session ? (session.franchiseGame ? 'franchise' : session.practice ? 'practice' : session.twoPlayer ? '2p' : 'quick') : null,
@@ -525,7 +530,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,

@@ -73,6 +73,12 @@ export function defenseAudibles(play) {
   return out.filter((o) => o.play);
 }
 
+/** A phone's defense audible: three bets a new player can read, instead of "Man, Man, Zone, Zone". */
+export function defenseBets(play) {
+  const words = { Blitz: 'Blitz: rush the passer', Man: 'Tight: stop short passes', 'Deep shell': 'Deep: stop the long ball' };
+  return ['Blitz', 'Man', 'Deep shell'].map((k) => defenseAudibles(play).find((o) => o.label === k)).filter(Boolean).map((o) => ({ ...o, label: words[o.label] }));
+}
+
 // Pass protection calls (LB at the line on offense): slide the line, keep the backs and tight ends in, or send
 // everyone out. `play.prot` = 'left' | 'right' (blocking.js / offense.js assignProtection reads it).
 export const PROTECTION_CALLS = [

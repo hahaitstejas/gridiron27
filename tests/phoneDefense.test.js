@@ -6,6 +6,7 @@ import { STEP } from '../src/core/constants.js';
 import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
 import { defaultTeams } from '../src/data/teams.js';
 import { generateLeagueRosters } from '../src/data/generator.js';
+import { defenseBets } from '../src/game/audibles.js';
 import { emptyFrame } from '../src/input/actions.js';
 
 const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
@@ -55,5 +56,12 @@ describe('phone defense button', () => {
       return;
     }
     throw new Error('no long throw found');
+  });
+});
+
+describe('phone defense bets', () => {
+  it('offers blitz, tight and deep in plain words', () => {
+    const labels = listDefPlays().slice(0, 40).map((d) => defenseBets(d).map((o) => o.label)).find((l) => l.length === 3);
+    expect(labels.map((l) => l.split(':')[0])).toEqual(['Blitz', 'Tight', 'Deep']);
   });
 });

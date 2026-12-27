@@ -511,3 +511,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-27: phone defense: your man stays yours at the snap, an early PICK tap swats, the button lights when a tap counts, the scorebug says when the play was yours. Leaving the app pauses the game.
 - 2026-12-27: first visit goes straight into run and pass lessons, then one drive, then "Fun?" and a one-tap franchise; Daily Challenge on the post game screen; lessons in clear weather; Resume holds a live play one second.
 - 2026-12-27: phone text no longer runs off the edges; main menu card names fit; no Two Players heading or "timeout (0)" button on a phone; plainer empty free agents line.
+- Dec 27: website play counts (play_visits, website build only) and three defensive bets on the phone's AUDIBLE.

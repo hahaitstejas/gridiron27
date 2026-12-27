@@ -23,7 +23,7 @@ import { newEnergy, applyPlayFatigue, restAll, energyOf } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
 import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
 import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHALLENGE_T, REVIEW_T } from './review.js';
-import { offenseAudibles, defenseAudibles, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
+import { offenseAudibles, defenseAudibles, defenseBets, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise, LOUD } from './penalties.js';
@@ -768,8 +768,9 @@ export class GameSession {
     const humanOff = this.offTeam === team;
     if (mode === 'menu' || mode === 'dmenu') {
       // Offense X: audibles. Defense Y (menu): coverage audibles; defense X (dmenu): the other plays in this formation.
-      const options = humanOff ? offenseAudibles(this.sim.offPlay) : mode === 'dmenu' ? defenseFormationAudibles(this.sim.defPlay) : defenseAudibles(this.sim.defPlay);
-      if (options.length) this.audible = { mode: 'menu', options, team, title: !humanOff && mode === 'menu' ? 'Coverage audible' : null };
+      const bets = !humanOff && mode === 'dmenu' && this.settings.bets;
+      const options = humanOff ? offenseAudibles(this.sim.offPlay) : bets ? defenseBets(this.sim.defPlay) : mode === 'dmenu' ? defenseFormationAudibles(this.sim.defPlay) : defenseAudibles(this.sim.defPlay);
+      if (options.length) this.audible = { mode: 'menu', options, team, title: bets ? 'Guess their play' : !humanOff && mode === 'menu' ? 'Coverage audible' : null };
     } else if (mode === 'adjust') {
       this.audible = { mode, options: COVERAGE_CALLS, team };
     } else if (mode === 'global') {

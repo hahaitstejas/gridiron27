@@ -2835,3 +2835,7 @@ body.touch .hub-screen .hub-top { padding: 0 190px 0 40px; }
 body.touch .setup-screen > .tp-grid { grid-auto-rows: max-content; gap: 4px; margin: 56px auto 8px; }
 body.touch .setup-screen > .tp-grid .tp-card { padding: 4px; }
 body:has(.dx2-screen) #hint { display: none; }
+/* On a phone the bumper chips are arrows: there is no LB / RB to press. */
+body.touch .screen b.btn.LB, body.touch .screen b.btn.RB { font-size: 0 !important; }
+body.touch .screen b.btn.LB::after { content: '\2039'; font-size: 22px; }
+body.touch .screen b.btn.RB::after { content: '\203A'; font-size: 22px; }

@@ -58,7 +58,7 @@ export function draftClassesScreen(screens, { title = 'MY DRAFT CLASSES', note =
     const r = screens.menuItem(c.pack.name, `${packSummary(c.pack)}${c.by ? ` · by ${c.by}` : ''} · saved ${c.saved}`, async () => {
       if (onPick) { onPick(c); return; }
       if (onShare) { if (await confirmBox(`Share "${c.pack.name}" in Community Files?`, { yes: 'Share' })) await onShare(c); else again(i); return; }
-      else await notice(`${c.pack.name}: ${packSummary(c.pack)}. Use it from a franchise's Draft Class screen (Y) or when you start a New Franchise.`);
+      else await notice(`${c.pack.name}: ${packSummary(c.pack)}. Use it from a franchise's Draft Class screen or when you start a New Franchise.`);
     });
     r.del = async () => {
       if (!await confirmBox(`Delete the draft class "${c.pack.name}" from this browser?`, { yes: 'Delete', danger: true })) return;
@@ -72,7 +72,7 @@ export function draftClassesScreen(screens, { title = 'MY DRAFT CLASSES', note =
   });
   const items = [...rows, imp];
   screens.frame('menu-screen', el('div.logo-small', { html: title }),
-    el('div.league-status', { text: note || (list.length ? `${list.length} of ${LIBRARY_MAX} draft classes in this browser · make more from a CSV` : 'No draft classes yet: import a CSV, or save one from a franchise (Draft Class screen, Y)') }),
+    el('div.league-status', { text: note || (list.length ? `${list.length} of ${LIBRARY_MAX} draft classes in this browser · make more from a CSV` : 'No draft classes yet: import a CSV, or save one from a franchise (Draft Class screen)') }),
     el('div.menu-list', {}, items),
     el('div.setup-help', { html: `<b class="btn A">A</b> ${onPick ? 'use' : onShare ? 'share' : 'details'} &nbsp; <b class="btn X">X</b> delete &nbsp; <b class="btn B">B</b> back` }));
   screens.nav.set(items, { onBack, index: Math.min(focus, items.length - 1) });

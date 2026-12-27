@@ -43,7 +43,7 @@ export function playbookScreen(ctx, focus = 0) {
     editor(ctx, newSpec(id), -1);
   });
   const browse = screens.menuItem('Browse All Plays', 'Every offensive and defensive play with its diagram; star your favourites (they lead the play-call screen)', () => browsePlays(ctx));
-  const aud = screens.menuItem('Audibles', 'Pick the four audibles (A / B / X / Y) for each formation, offense and defense', () => audibleScreen(ctx));
+  const aud = screens.menuItem('Audibles', 'Pick the four audibles for each formation, offense and defense', () => audibleScreen(ctx));
   const routes = screens.menuItem('Route Drawer', `Draw your own routes on a grid (${loadRoutes().length} saved); every play can use them`, () => routeList(ctx));
   const defs = screens.menuItem('Defensive Plays', `Build your own defenses (${loadDefSpecs().length} saved): formation + a job for every player`, () => defList(ctx));
   const mods = screens.menuItem('Mod Packs', `Add formations, plays and routes from a .json pack (${loadMods().filter((m) => m.enabled).length} on)`, () => modScreen(ctx));

@@ -571,3 +571,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~6:40 AM: franchise: hub tabs work again after a box closes, releasing a player asks first, the top seed's bye says bye week; phone depth chart asks before REMOVE and shows who is being moved; no controller labels in talks or tabbed lists.
 - Dec 27, ~7:15 AM: phone: quick calls and receiver buttons sit above the scorebug, bigger audible panel text, 4th down says 1 yard.
 - Dec 27, ~7:25 AM: phone menu words bigger (rail, headings, Quick Play tiles).
+- Dec 27, ~7:40 AM: live site walked website to final score on an emulated iPhone, clean; phone pick boxes with two answers no longer add Cancel.

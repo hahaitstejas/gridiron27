@@ -59,7 +59,7 @@ export function confirmBox(text, { yes = 'Confirm', no = 'Cancel', title = '', d
 
 /** Pick one of several options (buttons in a row). Resolves the chosen value, or null on B. */
 export function choose(text, options, { title = '', column = false } = {}) {
-  if (TOUCH && !options.some(([, v]) => v === null)) options = [...options, ['Cancel', null]]; // no B on a phone
+  if (TOUCH && options.length > 2 && !options.some(([, v]) => v === null)) options = [...options, ['Cancel', null]]; // no B on a phone
   return open((box, d, close) => {
     const btns = buttons(options.map(([label, value]) => [label, () => close(value)]));
     if (column) btns.classList.add('col');

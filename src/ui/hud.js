@@ -896,7 +896,7 @@ export class Hud {
       if (!h && session.scenario) h = `Goal: ${scenarioById(session.scenario.id).desc}`;
       // A phone player reads nothing else: say what to do for the first few plays.
       if (!h && TOUCH && !kickLook && !sim.offPlay.fake && session.plays < 20 && !session.drill) h = sim.offPlay.type === 'run' ? 'Tap SNAP, then steer your runner with your left thumb' : 'Tap SNAP, then tap a number to throw to him';
-    } else if (pre && session.humanSide === 'defense' && !sim.kickLook && this.prefs?.simplePlays && session.plays < 20 && sim.players[sim.controlledId]) {
+    } else if (pre && session.humanSide === 'defense' && !sim.kickLook && (TOUCH || this.prefs?.simplePlays) && session.plays < 20 && sim.players[sim.controlledId]) {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring. Tackle whoever gets the ball.`;
     } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick' && sim.kick.type !== 'fg') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;

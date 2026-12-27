@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button. Fewer than a pad has on purpose (the owner, Dec 26: nothing too complex).
-const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'PRE-PLAY', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', ctx: '', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'PRE-PLAY', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', RB: 'COVER<br>BALL', ctx: '', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
@@ -203,6 +203,7 @@ export class TouchPad {
     let p = null;
     // A second tap of the same number would be a controller's pump fake: a hurried double tap must still throw.
     if (b && b === this.lastRec && performance.now() < this.stillUntil && t.closest('#touch .t-rec')) return void e.preventDefault();
+    if (b === 'taunt') { this.tauntUntil = performance.now() + 2500; this.tapped.add('A'); return void e.preventDefault(); } // LT + RT + A, LT kept down
     if (b) {
       p = { kind: 'btn', b, el: t.closest('.t-btn') }; this.tapped.add(b); p.el.classList.add('on');
       if (b === 'X' && this.carry === 'run') this.diveUntil = performance.now() + 450;
@@ -280,7 +281,7 @@ export class TouchPad {
   }
 
   clear() {
-    this.held.clear(); this.tapped.clear(); this.diveUntil = 0; this.mlUntil = 0;
+    this.held.clear(); this.tapped.clear(); this.diveUntil = 0; this.mlUntil = 0; this.tauntUntil = 0;
     this.root.querySelectorAll('.on').forEach((n) => n.classList.remove('on'));
     this.stick.firstChild.style.transform = '';
   }
@@ -294,6 +295,7 @@ export class TouchPad {
     if (this.root?.classList.contains('def') || this.root?.classList.contains('rush')) buttons.AUTO = true;
     if (performance.now() < this.diveUntil) buttons.X = true;
     if (performance.now() < this.mlUntil) buttons.ML = true;
+    if (performance.now() < this.tauntUntil) { buttons.LT = true; if (buttons.A) buttons.RT = true; }
     let far = false;
     for (const p of this.held.values()) {
       if (p.kind === 'btn') { if (!(p.b === 'X' && this.carry === 'run')) buttons[p.b] = true; }

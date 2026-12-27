@@ -2621,7 +2621,10 @@ body.touch #hud b.btn, body.touch #icons .icon, body.touch .au-row, body.touch .
 .t-A, .t-B, .t-X { width: 112px; height: 112px; font-size: 22px !important; text-align: center; }
 .t-X { right: 222px; bottom: 74px; } .t-A { right: 198px; bottom: 198px; }
 .t-B { right: 56px; bottom: 256px; }
-#touch:not(.carry) > :is(.t-A, .t-B, .t-X) { display: none; }
+#touch:not(.carry) > :is(.t-A, .t-B, .t-X, .t-Y, .t-RB) { display: none; }
+.t-Y, .t-RB { width: 100px; height: 100px; font-size: 20px !important; text-align: center; }
+.t-Y { right: 342px; bottom: 182px; } .t-RB { right: 348px; bottom: 66px; }
+body.lefty .t-Y { right: auto; left: 342px; } body.lefty .t-RB { right: auto; left: 348px; }
 /* Before the play: SNAP (or KICK) where SPRINT will be, AUDIBLE above it. */
 .t-snap { right: 45px; bottom: 75px; width: 160px; height: 160px; font-size: 40px !important; border-color: var(--gold) !important; }
 .t-aud { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
@@ -2645,9 +2648,9 @@ body.lefty .t-sw { right: auto; left: 232px; }
 .t-ctx { right: 60px; bottom: 266px; width: 150px; height: 150px; font-size: 24px !important; text-align: center; }
 #touch > .t-ctx:not(.on-now) { display: none; }
 #touch.pass.drag > .t-ctx { right: 232px; } /* LOB / BULLET has the corner */
-#touch.carry > .t-ctx { right: 340px; bottom: 170px; } /* clear of the move buttons */
+#touch.carry > .t-ctx { right: 204px; bottom: 322px; width: 104px; height: 104px; font-size: 20px !important; } /* clear of the move buttons */
 body.lefty .t-ctx { right: auto; left: 60px; }
-body.lefty #touch.carry > .t-ctx { left: 340px; }
+body.lefty #touch.carry > .t-ctx { left: 204px; }
 #celwheel .cl-row { pointer-events: auto; }
 body.touch #celwheel { zoom: 1.5; }
 #touch > .t-pre { left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(4, 210px); gap: 12px; padding: 16px; border-radius: 16px; background: rgba(6,10,22,0.94); border: 2px solid rgba(255,255,255,0.3); z-index: 2; }

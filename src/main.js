@@ -1928,7 +1928,10 @@ function ctxButton() {
   const sim = session?.sim, m = myMan();
   if (app !== 'game' || sim?.state !== 'live' || !m || session.watching || session.coach || session.online?.watch) return null;
   if (canPass(sim, m) && !sim.pendingThrow) return ['RS', 'THROW<br>AWAY'];
-  return carrying() === 'qb' && m.task?.option ? ['LB', 'PITCH'] : null;
+  if (carrying() === 'qb' && m.task?.option) return ['LB', 'PITCH'];
+  // In the clear on the way in: show off, at the risk of dropping it (sim/human.js taunt).
+  const d = sim.teamDir(m.team);
+  return carrying() === 'run' && GOAL_X - m.x * d < 25 && (m.x - sim.losX) * d > 3 && !m.taunting && !sim.players.some((q) => q.team !== m.team && q.state === 'active' && Math.hypot(q.x - m.x, q.z - m.z) < 5) ? ['taunt', 'TAUNT'] : null;
 }
 
 /** Phone defense: what the one button says ('hit', 'pick' while the ball is in the air, 'rush' when blocked). */

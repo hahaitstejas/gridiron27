@@ -327,7 +327,7 @@ export class PlayCallScreen {
   fourthOdds() {
     const m = this.session.match;
     if (this.side !== 'offense' || m.down !== 4 || m.phase !== 'scrimmage') return '';
-    return ` · 4th down: about ${Math.round(convRate(m.toGo, m.yardLine) * 100)}% make ${m.toGoText === 'Inches' ? 'the inches' : `the ${m.toGoShown} yards`}`;
+    return ` · 4th down: about ${Math.round(convRate(m.toGo, m.yardLine) * 100)}% make ${m.toGoText === 'Inches' ? 'the inches' : `the ${m.toGoShown} ${m.toGoShown === 1 ? 'yard' : 'yards'}`}`;
   }
 
   /** What a kick (or a fake) costs you: its distance and chance, or where a punt leaves them. */

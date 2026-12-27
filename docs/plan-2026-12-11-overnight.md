@@ -569,3 +569,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, ~6:50 AM: phone career finds: numbered routes no longer read as Block, Resume keeps the sim to your next snap, no one-tap timeout or coach panel for a player who calls no plays, phone pick boxes have Cancel, sideline card says you are the backup, defenders get a result line.
 - Dec 27, ~7:10 AM: phone: a replay turned upright pauses, the passing lesson shows its own card, no A B X Y behind the pause screen, no Chromebook wording.
 - Dec 27, ~7:40 AM: franchise: hub tabs work again after a box closes, releasing a player asks first, the top seed's bye says bye week; phone depth chart asks before REMOVE and shows who is being moved; no controller labels in talks or tabbed lists.
+- Dec 27, ~8:20 AM: phone: quick calls and receiver buttons sit above the scorebug, bigger audible panel text, 4th down says 1 yard.

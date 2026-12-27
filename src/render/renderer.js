@@ -648,8 +648,10 @@ export class GameRenderer {
     const most = [...ft].sort((a, b) => a - b).slice(0, Math.ceil(ft.length * 0.9));
     const avg = most.reduce((a, b) => a + b, 0) / most.length;
     ft.length = 0;
-    // One step a check, and never back up: going to and fro is worse than either picture.
-    if (avg > Math.max(1000 / 55, (this.refresh ?? 0) * 1.1)) this.shedStep(performance.now());
+    // One step a time, and never back up: going to and fro is worse than either picture. So it takes two slow checks in a
+    // row: one rough patch (another app, a hiccup) mustn't cost a look for the rest of the game.
+    if (!(avg > Math.max(1000 / 55, (this.refresh ?? 0) * 1.1))) this.slowChecks = 0;
+    else if ((this.slowChecks = (this.slowChecks || 0) + 1) >= 2) { this.slowChecks = 0; this.shedStep(performance.now()); }
   }
 
   /** One step down, least visible first and sharpness (names and numbers) last; false when there is nothing left. */

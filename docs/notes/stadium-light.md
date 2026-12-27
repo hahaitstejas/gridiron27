@@ -45,7 +45,7 @@ The snow tile is soft drifts + grain (no dots).
   from packed copies of the per-instance buffers (`packInstances`); bodies and face are left out (their shaders go by instance number).
 - Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.
 - Quality ladder (`GameRenderer.adapt` / `shedStep`, Settings > Keep 60 FPS = `prefs.autoSpeed`, default on): under 55 fps (mean frame,
-  longest tenth left out) it turns one thing down per 90 frames, between plays only and never back up: 4096 -> 2048 shadow map, bloom off,
+  longest tenth left out) after two slow checks of 90 frames in a row (Dec 27) it turns one thing down, between plays only and never back up: 4096 -> 2048 shadow map, bloom off,
   MSAA 4 -> 2 -> 0, no post chain, lite (half crowd, no shadows, lighter bodies), then pixels (1.25, 1, down to 0.75), so names and numbers
   go last. `tick()` learns the screen's own frame time from every animation frame, so a 30 Hz screen or power limit drops nothing.
   `setQuality` (a changed setting) puts everything back.

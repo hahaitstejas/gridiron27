@@ -23,12 +23,13 @@ describe('when it steps down', () => {
   const run = (ms, over = {}, live = false) => {
     let shed = 0;
     const f = { frameTimes: [], shedStep: () => ++shed > 0, ...over };
-    for (let i = 0; i < 90; i++) proto.adapt.call(f, ms(i), live);
+    for (let i = 0; i < 180; i++) proto.adapt.call(f, ms(i), live);
     return shed;
   };
   const at40 = (i) => (i % 20 < 11 ? 16.7 : 33.3), slow = () => 33.3;
   it('notices 40 fps, not one hitch', () => {
     expect([run(at40), run((i) => (i === 5 ? 400 : 16.7))]).toEqual([1, 0]);
+    expect(run((i) => (i < 90 ? 33.3 : 16.7))).toBe(0); // one rough patch costs nothing
   });
   it('waits for the whistle, can be switched off, and leaves a 30 Hz screen alone', () => {
     expect([run(slow, {}, true), run(slow, { autoSpeed: false }), run(slow, { refresh: 33.3 })]).toEqual([0, 0, 0]);

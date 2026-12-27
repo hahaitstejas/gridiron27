@@ -502,3 +502,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27, buttons: hints follow the device in use (keys, touch, Xbox, PlayStation; unknown pad = Xbox). Keyboard throws by number 1-5 or a click on the number, mouse aiming gone, no catch types on keyboard (phone drag-to-aim still uses the point code). 30 real key-press throws: 17 complete, 4 picked. Not tried with a real PlayStation pad.
 - 2026-12-27: tester round 2 batch 2: season mode trimmed, trade can't pass 53, scout range holds the truth, confirms before wiping a bracket, button text, overprinted and cut-off screen text.
 - Dec 27, instant replay: the owner's button set and a two-row bar; new depth of field and camera slide. Checked in headless Chromium with keys; no real pad, no real iPhone.
+- 2026-12-27: punt and kickoff returns keep the ball in the picture.
+- 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.

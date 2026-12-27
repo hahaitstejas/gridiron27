@@ -159,12 +159,23 @@ export class CameraRig {
           if (Math.abs(want) > Math.PI / 2) want = Math.sign(want) * (Math.PI - Math.abs(want)) * 0.5;
           want = Math.max(-YAW_MAX, Math.min(YAW_MAX, want)) * w + this.yaw * (1 - w);
           this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (kc.settle ? 0.6 : 1.5)));
-          const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 7.4 : 7.8) * z0, ru = (kc.settle ? 4.4 : 3.7) * z0;
+          const rd = -kd, fx = rd * Math.cos(this.yaw), fzz = Math.sin(this.yaw), rb = (kc.settle ? 7.4 : 7.8 * (1 + 0.5 * ay)) * z0, ru = (kc.settle ? 4.4 : 3.7) * z0;
           const rx = (kc.rx ?? focus.x), rz = (kc.rz ?? focus.z);
           const bx = rx - fx * rb, by = ru, bz = Math.max(-34, Math.min(34, rz - fzz * rb));
           p.set(ax + (bx - ax) * e, up + (by - up) * e, az + (bz - az) * e);
           l.set((focus.x + kd * 6) + ((rx + fx * 4.5) - (focus.x + kd * 6)) * e, 1 * e + 0.8 * (1 - e), (focus.z * 0.9) + ((rz + fzz * 4.5) - focus.z * 0.9) * e);
           fov = 54 - 6 * e;
+          // The ball stays in the picture: behind the returner, open the view upwards while it is above the frame, his feet still in.
+          if (e && !kc.settle && kc.run) {
+            const out = (focus.x - p.x) * rd; // yards in front of the camera
+            const top = out > 0 ? Math.min(0.95, Math.atan2((focus.y || 0) - p.y, out) + 0.07) : 0;
+            const base = Math.atan2(l.y - p.y, Math.hypot(l.x - p.x, l.z - p.z)), half = (fov * Math.PI) / 360;
+            if (top > base + half) {
+              const feet = Math.atan2(-p.y, rb) - 0.05, pitch = (top + feet) / 2;
+              l.y = p.y + Math.tan(pitch) * Math.hypot(l.x - p.x, l.z - p.z);
+              fov = Math.min(80, Math.max(fov, ((top - feet) * 180) / Math.PI));
+            }
+          }
           break;
         }
         if (phase === 'carry') {

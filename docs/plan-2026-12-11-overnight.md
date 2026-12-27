@@ -501,3 +501,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2026-12-26: tester round 2 batch 1: pause-then-fast-forward freeze, leaving the offseason asks first, generated players get numbers, sacks count as tackles, rulings moved to the scorebug, Owner tile asks first, free agency keeps its row.
 - 2026-12-27: tester round 2 batch 2: season mode trimmed, trade can't pass 53, scout range holds the truth, confirms before wiping a bracket, button text, overprinted and cut-off screen text.
 - 2026-12-27: punt and kickoff returns keep the ball in the picture.
+- 2026-12-27: Keep 60 FPS needs two slow checks in a row before it turns a look down.

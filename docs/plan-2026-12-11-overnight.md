@@ -575,3 +575,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: phone has a PUMP FAKE button while passing (a double tap can't pump there: touch throws on lift).
 - Dec 27: overtime no longer ends when the other team receives the kickoff after a first-possession score; CPU never punts when trailing in overtime.
 - Dec 27, ~7:50 AM: phone: lesson card steps aside during the play, the throw hint sits above the number buttons, more room for the defense cards' words.
+- Dec 27, ~8:12 AM: phone team select: the side menu stops above the bottom bar, Star Players closes on a second tap.

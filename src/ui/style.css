@@ -2810,7 +2810,7 @@ body.touch .screen .mm2-ico.nav-item.focused span { color: #000; }
 body.touch .mm2-body { left: 112px; }
 .tp-pick { margin: 0 0 8px; flex: none; }
 /* Phone: Team Select's side panel is the full height and swipes. */
-body.touch .ts-menu, body.touch .ts-menu:has(.uni-prev) { top: 92px; bottom: 8px; overflow-y: auto; touch-action: pan-y; }
+body.touch .ts-menu, body.touch .ts-menu:has(.uni-prev) { top: 92px; bottom: 100px; overflow-y: auto; touch-action: pan-y; }
 body.touch .ts-menu > * { flex: none; }
 /* Phone: franchise Gameday fits: no ticker or Tabs hint bar (the tab names tap), smaller logos, clear of BACK. */
 body.touch .fh-news, body.touch .fh-help, body.touch .gd-title { display: none; }

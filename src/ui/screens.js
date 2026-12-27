@@ -531,8 +531,8 @@ export class Screens {
         const items = sideMenu(m.player);
         const panel = el(`div.ts-menu.${sideKey(st.cols[m.player])}`, {}, ...items.map((x, i) => el(`div.ts-mi${i === m.idx ? '.on' : ''}`, { text: x.label, onclick: (e) => {
           e.stopPropagation(); if (!clicky) return;
-          m.idx = i; m.sub = null;
-          if (x.label === 'READY') st.menu = null; else if (x.go) x.go(); else x.spin(1);
+          const open = !!m.sub && m.idx === i; m.idx = i; m.sub = null;
+          if (x.label === 'READY') st.menu = null; else if (x.go) { if (!open) x.go(); } else x.spin(1); // a second tap closes Star Players: a phone's only way back
           draw();
         } })));
         if (m.sub) panel.append(el('div.ts-sub-panel', {}, m.sub));

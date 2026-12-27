@@ -1183,6 +1183,10 @@ export class PlayerRenderer {
         a.out = -0.12 + Math.sin(q * 0.45 + k) * 0.08 * (k ? 1 : -1);
         a.twist = 0;
       }
+      // Rock and reload (render only): in turn each man gives ground, hands off and elbows in, then fires back into him.
+      const load = Math.max(0, -Math.sin(time * 4.6 + eg.d.id * 1.7 + (eg.d === p ? Math.PI : 0)));
+      for (const a of pose.arms) { a.elbow = Math.min(2.2, a.elbow + 0.7 * load); a.pitch -= 0.3 * load; a.out += 0.2 * load; }
+      if (d > 0.01) { const back = 0.2 * load * Math.min(1, eg.t * 3) / (d * sc); x -= (ox - x) * back; z -= (oz - z) * back; }
       // Hand-fight beats (render only): the defender throws a chop, a two-hand swipe or a long arm every ~1.2-1.7 s; the
       // blocker's arm on that side gets knocked down or he gets stood up, then re-fits. A real rush move (moveVis) wins.
       const rusher = eg.d, bt = handBeat(rusher, time, sim);
@@ -3194,20 +3198,25 @@ function computePose(p, time, sim) {
       const win = e ? (e.d === p ? bal : -bal) : 0;
       runLegs(Math.min(0.5, run * 0.6));
       pose.legs[0].hip *= 0.6; pose.legs[1].hip *= 0.6;
-      const chop = Math.sin(time * 11 + p.id) * 0.06; // short choppy steps in place
-      pose.crouch = -0.34 - 0.06 * Math.max(0, win) + 0.12 * Math.max(0, -win); // hips under the other man's: low wins
-      pose.lean = 0.48 + 0.2 * win; // more and the two helmets go into each other (they stand about 0.85 yd apart)
+      // Never a statue: the feet keep stepping (one up, one planted, quicker when the pair is moving) and each man loads
+      // (elbows in, chest up) and drives (arms out, hips down) in turn, so the two work against each other.
+      const step = Math.sin(time * (8 + 2.5 * Math.min(2, sp)) + p.id * 2.3), up = [Math.max(0, step), Math.max(0, -step)];
+      const beat = time * 4.6 + (e ? e.d.id * 1.7 + (e.d === p ? Math.PI : 0) : p.id), drive = Math.max(0, Math.sin(beat)), load = Math.max(0, -Math.sin(beat));
+      pose.crouch = -0.33 - 0.12 * drive + 0.12 * load - 0.06 * Math.max(0, win) + 0.12 * Math.max(0, -win); // hips under the other man's: low wins
+      pose.lean = 0.46 + 0.14 * drive - 0.16 * load + 0.2 * win; // more and the two helmets go into each other (they stand about 0.85 yd apart)
       pose.head = -0.35 - 0.15 * win; // eyes up through the man in front
-      pose.legs[0].out = pose.legs[1].out = 0.27;
-      pose.legs[0].knee += 0.55 + chop; pose.legs[1].knee += 0.55 - chop;
-      pose.legs[0].hip += 0.4 + chop * 0.5; pose.legs[1].hip += 0.4 - chop * 0.5;
-      const punch = Math.sin(time * 8 + p.id * 1.7) * 0.08;
-      for (const [s, a] of pose.arms.entries()) {
-        a.pitch = pose.lean + 0.62 + (s ? punch : -punch); // forearms up to his chest height
-        a.elbow = 0.35 + 0.65 * Math.max(0, -win) + (s ? -punch : punch);
-        a.out = -0.16; // hands inside
+      for (const [s, l] of pose.legs.entries()) {
+        l.out = 0.27;
+        l.knee += 0.5 + 0.6 * up[s];
+        l.hip += 0.35 + 0.4 * up[s] + (s ? -1 : 1) * 0.15 * win; // a staggered base that shifts with who is winning
       }
-      pose.twist = Math.sin(time * 3 + p.id) * 0.06 + (e && e.d === p ? 0.12 * bal * (p.id % 2 ? 1 : -1) : 0); // rusher works an edge
+      for (const [s, a] of pose.arms.entries()) {
+        const jab = Math.sin(beat + s * 1.1);
+        a.pitch = pose.lean + 0.62 - 0.3 * Math.max(0, -jab); // forearms up to his chest height, pulled back to reload
+        a.elbow = 0.3 + 1.0 * Math.max(0, -jab) + 0.55 * Math.max(0, -win);
+        a.out = -0.16 + 0.2 * Math.max(0, -jab); // hands inside; elbows flare on the reload
+      }
+      pose.twist = Math.sin(time * 2.6 + p.id) * 0.2 + (e && e.d === p ? 0.12 * bal * (p.id % 2 ? 1 : -1) : 0); // rusher works an edge
       break;
     }
     case 'backpedal':

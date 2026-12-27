@@ -24,7 +24,7 @@ const TUNNEL_ROWS = 6, TUNNEL_W = 3.2; // tunnel mouths: rows up from the wall, 
 
 /** Builds the static stadium. Returns { group, update(dt, excitement), setTeams(home, away) }. */
 /** 256 px tile of grass blades for the field's detail layer (grey: multiplies the painted turf). */
-function grassDetailCanvas() {
+export function grassDetailCanvas() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -317,8 +317,10 @@ export function buildStadium(renderer, home, away) {
         float grainK = mix(0.35, 1.0, step(0.32, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.8)); // less on paint
         // Patchy color over a few yards (real grass is never one flat green): darker clumps, lighter dry spots.
         float macro = texture2D(tDetail, vGW.xz * 0.018 + 0.11).r * 0.6 + texture2D(tDetail, vGW.xz * 0.043 + 0.53).r * 0.4;
-        float gPatch = mix(1.0, 0.86 + macro * 0.3, grainK * onGrass * (1.0 - 0.8 * uWearK.y)); // artificial turf is even
-        diffuseColor.rgb *= sheen * light * gPatch * mix(1.0, 0.76 + dGrain * 0.44, grainK);
+        float paint = (1.0 - grainK) / 0.65; // painted lines and end zones
+        float gPatch = mix(1.0, 0.86 + macro * 0.3, max(grainK * onGrass, paint) * (1.0 - 0.8 * uWearK.y)); // artificial turf is even
+        // Paint gets stronger blades, or its flat color swallows them.
+        diffuseColor.rgb *= sheen * light * gPatch * mix(0.76 + dGrain * 0.44, 0.35 + dGrain * 1.3, paint);
         // Broadcast turf is a deeper, warmer, sun-yellowed olive green than the paint chart: pull the grass (not the paint) down a touch.
         float gl = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(gl), diffuseColor.rgb, 0.78) * vec3(1.02, 0.92, 0.72), grainK * onGrass);

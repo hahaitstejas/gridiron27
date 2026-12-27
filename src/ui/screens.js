@@ -732,7 +732,7 @@ export class Screens {
         el('div.ht-text', {}, el('div.ht-label', { text: d.name }), el('div.ht-sub', { text: sub }), i === 0 ? el('div.ht-sub.dr-desc', { text: d.desc }) : null),
         medal >= 0 ? el(`div.dr-medal.m${medal}`, { text: MEDALS[medal][0] }) : null);
       t.activate = () => { this.extraButtons = null; onStart(id, { pick: pickOwn && !!d.pickable }); };
-      t.onfocusitem = () => { help.innerHTML = `<b>${d.name}</b> — ${d.desc} <small>Medals: ${d.medals.join(' / ')}${d.pickable ? ` · Play calling: ${pickOwn ? 'you pick' : 'picked for you'}${TOUCH ? '' : ' (X)'}` : ''}</small>`; };
+      t.onfocusitem = () => { help.innerHTML = `<b>${d.name}</b> — ${d.desc} <small>Medals: ${d.medals.join(' / ')}${d.pickable ? ` · Play calling: ${pickOwn ? 'you pick' : 'picked for you'}${TOUCH ? '' : ` (${padText('press X').replace(/^press /i, '')})`}` : ''}</small>`; };
       return t;
     });
     const help = el('div.dr-help', {});

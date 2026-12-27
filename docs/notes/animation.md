@@ -205,3 +205,5 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 
 
 - Dec 27: engaged blocks keep moving (render only): feet step, each man in turn gives ground with elbows in and fires back (`players.js` `case 'block'` and the hands-on block after it).
+
+- 2026-12-27: a ball carrier left lying face down pushes up to hands and knees about a second after he lands (liePose in players.js, `rest.age`). Men without the ball and men on their backs stay as they lay.

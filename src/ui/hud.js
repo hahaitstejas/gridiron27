@@ -351,7 +351,7 @@ export class Hud {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
     if (TOUCH) on = false; // unreadably small over the field on a phone; How to Play teaches instead
-    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Pick play / snap', k('A')], ['Throw', "His number (1-5), or click it"], ['Hard throw', 'Hold it'],
+    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Show routes', `Hold ${k('RT')} at the line`], ['Pick play / snap', k('A')], ['Throw', "His number (1-5), or click it"], ['Hard throw', 'Hold it'],
       ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
     else if (on) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Left stick'], ['Sprint', padText('press RT')], ['Pick play / snap', padText('press A')], ['Throw', "Receiver's button"], ['Pause', padText('press Menu')]]
@@ -888,7 +888,7 @@ export class Hud {
     } else if (pre && session.humanSide === 'defense' && !sim.kickLook && this.prefs?.simplePlays && session.plays < 20 && sim.players[sim.controlledId]) {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring. Tackle whoever gets the ball.`;
     } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}<b class="btn view">View</b> Timeout`;
-    else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
+    else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick' && sim.kick.type !== 'fg') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
     else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : '<b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗︎ Club &nbsp; RS ↘︎ Swim &nbsp; Rotate RS Spin';
     else if (!TOUCH && sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;

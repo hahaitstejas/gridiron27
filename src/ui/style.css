@@ -493,6 +493,9 @@ body.ps #replay .btn.dpad::after { content: '✛'; } body.ps #replay .btn.LS::af
 .cr-xp i { display: block; height: 100%; background: var(--gold, #ffd34d); }
 .cr-body { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; width: min(1100px, 94vw); }
 .cr-ratings { display: flex; flex-direction: column; gap: 4px; }
+/* Short windows: the two columns scroll, so Back to the Hub stays above the hint bar. */
+.screen.career-screen > * { flex: none; }
+.screen.career-screen > .cr-body { flex: 0 1 auto !important; min-height: 0; overflow-y: auto; }
 .cr-row { display: grid; grid-template-columns: 140px 1fr 36px 90px; align-items: center; gap: 10px; padding: 5px 12px; background: rgba(8, 12, 26, 0.8); border-left: 3px solid transparent; cursor: pointer; }
 .cr-row.dim { opacity: 0.6; }
 .cr-row.focused { border-left-color: var(--gold, #ffd34d); background: rgba(40, 52, 96, 0.9); opacity: 1; }
@@ -1263,7 +1266,7 @@ img.face { object-fit: cover; object-position: 50% 20%; border-radius: 50%; back
   border: 3px solid transparent !important; transition: transform 0.15s; }
 .mm2-art { position: absolute; inset: 0 0 40px 0; display: flex; align-items: center; justify-content: center; }
 .mm2-art svg { width: 90px; height: 90px; stroke: rgba(255,255,255,0.75); }
-.mm2-lbl { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; display: flex; align-items: center; padding: 0 16px; font: 500 18px var(--fo); letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+.mm2-lbl { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; display: flex; align-items: center; padding: 0 16px; font: 500 18px var(--fo); letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.85); line-height: 1.15; } /* "Resume · score" wraps to two lines, not cut */
 .screen .mm2-card.nav-item.focused { background: radial-gradient(ellipse at 70% 30%, rgba(255,255,255,0.22), rgba(255,255,255,0) 60%), linear-gradient(160deg, #3a3a3e, #141416) !important;
   border-color: #fff !important; border-radius: 14px !important; transform: translateY(-3px) !important; }
 .screen .mm2-card.nav-item.focused .mm2-lbl { background: #f2f2f2; color: #000 !important; font-weight: 600; }
@@ -2649,7 +2652,7 @@ body.lefty .t-hint.at-snap i { right: auto; left: 125px; margin: 0 0 -45px -45px
 @keyframes t-pulse { from { transform: scale(0.7); } to { transform: scale(1.1); } }
 @keyframes t-swipe { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
 body.touch #drillbar.lesson { top: 8px; }
-body.touch #drillbar button { pointer-events: auto; }
+#drillbar button { pointer-events: auto; }
 .lesson-btns { display: flex; gap: 10px; margin-top: 6px; }
 .lesson-btns button { font: 700 24px var(--fd); color: #fff; background: rgba(0,0,0,0.6); border: 2px solid rgba(255,255,255,0.45); border-radius: 8px; padding: 10px 28px; }
 #touch.calls > :not(.t-Menu) { display: none; }
@@ -2712,7 +2715,7 @@ body.touch #drillbar:not(.lesson) { margin-right: 100px; } /* clear of pause */
 /* The picture runs to the glass's edges (viewport-fit=cover); only controls, scores and text stay clear of the notch and home bar. */
 body.touch :is(#hud, #touch) { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: env(safe-area-inset-bottom, 0px); }
 body.touch .screen { padding-left: max(env(safe-area-inset-left, 0px), 2vw); padding-right: max(env(safe-area-inset-right, 0px), 2vw); } /* text ran into the glass (testers) */
-body.touch .mm2-lbl { padding: 0 8px; font-size: 15px; line-height: 1.15; } /* "Resume · score" in two lines, not cut */
+body.touch .mm2-lbl { padding: 0 8px; font-size: 15px; }
 body.touch .mm2-rail { left: env(safe-area-inset-left, 0px); }
 body.touch .mm2-body { margin-left: env(safe-area-inset-left, 0px); top: 28%; } /* clear of the bottom bar */
 body.touch .mm2-bar { height: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -2819,7 +2822,7 @@ body:has(:is(#audible, #readout, #drillbar, #replay):not(.hidden)) #quickstart {
   .rules-pics p { font-size: 15px; }
   .rules-pics .cc-card { width: 280px; }
 }
-@media (max-height: 640px) { .screen.gs-screen { padding-top: 48px; padding-bottom: 50px; } .screen.gs-screen .gs-box .opt-row { height: 27px; } .screen.gs-screen .start-btn { padding: 8px; margin-top: 4px; } }
+@media (max-height: 640px) { .screen.gs-screen { padding-top: 48px; padding-bottom: 50px; } .screen.gs-screen .gs-box .opt-row { height: 27px; padding-top: 0; padding-bottom: 0; align-items: center; } .screen.gs-screen .start-btn { padding: 8px; margin-top: 4px; } }
 /* Phone pause: two columns of buttons a thumb can hit, nothing else. */
 body.touch .screen.pz-screen .pz-main { width: min(900px, 100%) !important; max-width: none !important; }
 body.touch .screen.pz-screen .pz-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px !important; width: 100%; border: 0; }

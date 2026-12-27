@@ -1,14 +1,27 @@
 import * as THREE from 'three';
 import { HALF_WIDTH } from '../core/constants.js';
+import { grassDetailCanvas } from './stadium.js';
 
 /** Line of scrimmage (blue) and first-down line (yellow) painted on the field. */
 export class FieldLines {
   constructor(scene) {
+    const grass = new THREE.CanvasTexture(grassDetailCanvas());
+    grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
+    grass.anisotropy = 8;
+    // The blades show through the painted lines, sampled where the turf samples them.
+    const blades = (sh) => {
+      sh.uniforms.tGrass = { value: grass };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGrass;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvGrass = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGrass;\nuniform sampler2D tGrass;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.3 + (texture2D(tGrass, vGrass * 0.45).r * 0.6 + texture2D(tGrass, vGrass * 0.11 + 0.37).r * 0.4) * 1.4;');
+    };
     const mk = (color) => {
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(0.22, HALF_WIDTH * 2),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       );
+      m.material.onBeforeCompile = blades;
       m.rotation.x = -Math.PI / 2;
       m.position.y = 0.015;
       m.renderOrder = 1;

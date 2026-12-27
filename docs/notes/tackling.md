@@ -174,4 +174,4 @@ backward, spot kept by forward progress. players.js gives the doll that velocity
 - Measured (20,000 CPU plays): INT return mean 22 -> 18 yds, blockers on a return 3.5 -> 6.6, lost fumbles returned 46% -> 53%.
 
 ## Longer holds (Dec 27, owner's reference clips)
-`stepHold`: balance drains at (0.22 + 0.8*pull) (was 0.45 + 1.9) and legs wear grips at 0.16 (was 0.3), so a held runner is dragged before he goes down: median hold 0.18 -> 0.32 s, p75 0.42 -> 0.75 (CPU games). 3000-play sims on seeds 3, 7, 11 stayed near the healthy numbers.
+`stepHold`: a firm hold (any grip 0.45+) drains balance at (0.22 + 0.8*pull) and wears grips at 0.16, so he is dragged before he goes down (median hold 0.18 -> 0.33 s). A fingertip hold, the kind a good cut leaves, keeps the old quick numbers (0.45 + 1.9, 0.3): without that, a juke at 2 yd fell from 38% to 18% (tools/openfield.mjs; tests/contact.test.js guards it).

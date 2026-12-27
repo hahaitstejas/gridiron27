@@ -1333,7 +1333,10 @@ export class PlayerRenderer {
       // Hand towel hanging from the back of the belt (plan U7): about a third of the linemen; sways a little with speed.
       else if ((p.look?.backTowel ?? (['T', 'G', 'C', 'DT', 'DE'].includes(p.pos) && ((p.id * 2654435761) >>> 0) % 100 < 35))) {
         const spd = Math.min(9, Math.hypot(p.vx || 0, p.vz || 0));
-        tw = cl(hips).multiply(trans(0.07 * wide, 0.15, -(0.09 + 0.03 * (p.bulk ?? 0.5)))).multiply(rotX(0.03 + spd * 0.03 + Math.sin(time * 9 + i) * spd * 0.01)).multiply(rotY(Math.PI)).multiply(scaleM(1.0, 1.3, 1));
+        tw = cl(hips).multiply(trans(0.07 * wide, 0.15, -(0.09 + 0.03 * (p.bulk ?? 0.5)))).multiply(rotX(0.03 + spd * 0.03 + Math.sin(time * 9 + i) * spd * 0.01)).multiply(rotY(Math.PI));
+        // Bent over in a stance it stuck out behind him like a slab: it draws up to a short tuck as his hips tip.
+        const e = tw.elements, up = e[5] / (Math.hypot(e[4], e[5], e[6]) || 1);
+        tw.multiply(scaleM(1.0, 1.3 * Math.max(0.3, Math.min(1, up * up)), 1));
       }
       P.towel.setMatrixAt(i, tw); P.sheet.setMatrixAt(i, ZERO);
       // Decals on both sides (the left one mirrored through x), a little behind the ear hole.

@@ -911,7 +911,10 @@ function showLessons(focus = null) {
   screens.lessons(lessonsDone(), { onStart: (id) => startLesson(id), onBack: toMenu, onRules: () => showRules(() => showLessons()) }, focus);
 }
 // Touch: the lesson card's Exit and Skip buttons.
+let lessonTap = 0;
 hud.onLesson = (go) => {
+  if (performance.now() - lessonTap < 700) return; // a double tap would skip the next lesson too
+  lessonTap = performance.now();
   const id = session?.drill?.id, p = session?.drillPrefs || practicePrefs(), next = go === 'skip' && LESSON_IDS[LESSON_IDS.indexOf(id) + 1];
   leaveGame();
   if (first === 'lesson') { if (go === 'skip') nextFirst(id); else toMenu(); }
@@ -1010,7 +1013,7 @@ function showFinal() {
     : `Win the next one to start a streak${prefs.bestStreak ? ` (your best is ${prefs.bestStreak})` : ''}.`;
   screens.gameOver(session, {
     note,
-    onDaily: quick && !session.online ? () => { leaveGame(); startDaily(); } : null,
+    onDaily: quick && !session.online && !phoneClosed() ? () => { leaveGame(); startDaily(); } : null,
     onNext: quick ? () => { // same team, a new opponent
       const [p, o] = lastStart, mine = session.teams[session.humanTeam], i = teams.indexOf(mine.mirrorOf || mine);
       const away = (i + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;

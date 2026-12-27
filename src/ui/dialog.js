@@ -31,6 +31,9 @@ export function open(build) {
       resolve(v);
     };
     build(box, d, close);
+    // Phones: the second half of a double tap must not answer the box it just opened.
+    const born = performance.now();
+    if (TOUCH) root.addEventListener('click', (e) => { if (performance.now() - born < 350) e.stopPropagation(); }, true);
     document.body.append(root);
     stack.push(d);
     d.start?.();

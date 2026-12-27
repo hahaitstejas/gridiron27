@@ -2912,6 +2912,8 @@ body.touch .mm2-cards:has(.locked) { flex-wrap: wrap; gap: 10px; }
 body.touch .mm2-cards:has(.locked) .mm2-card { flex: 0 0 34%; height: 210px; }
 body.touch .mm2-cards:has(.locked) .mm2-card:first-child:not(.locked) { flex-basis: 62%; }
 body.touch .mm2-cards:has(.locked) .mm2-card:first-child:not(.locked) .mm2-lbl { font-size: 34px; height: 64px; }
+/* a kept game adds Resume: three open cards share the row, so Practice stays on screen */
+body.touch .mm2-cards:has(.locked):has(.mm2-card:nth-child(3):not(.locked)) .mm2-card:not(.locked) { flex-basis: calc(33.3% - 8px); }
 body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:first-child { flex: 0 0 calc(25% - 8px); height: 62px; }
 body.touch .mm2-card.locked .mm2-art, body.touch .mm2-card.locked .testing-tag { display: none; }
 body.touch .mm2-card.locked .mm2-lbl { height: 100%; font-size: 17px; flex-direction: column; justify-content: center; align-items: flex-start; }

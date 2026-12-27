@@ -1087,7 +1087,7 @@ export class Screens {
       return r;
     });
     // Keyboard: every button, the keys that press it; A rebinds (the next key pressed).
-    const kbRows = BUTTONS.filter((b) => !['ML', 'GO', 'AUTO', 'SIMPLE'].includes(b)).map((b) => {
+    const kbRows = BUTTONS.filter((b) => !['ML', 'GO', 'AUTO', 'SIMPLE', 'PUMP'].includes(b)).map((b) => {
       const keys = Object.entries(keymap()).filter(([, x]) => x === b).map(([c]) => keyName(c));
       const r = el('div.opt-row', {}, ...label(mouseMode() ? KEY_ACTIONS[b] : `Key for ${b}`, keys.join(' / ') || '—'));
       r.dataset.desc = `The keyboard key for ${mouseMode() ? 'this' : padText(b)}. Pick it, then press any key. Esc cancels. The key stops doing anything else.`;

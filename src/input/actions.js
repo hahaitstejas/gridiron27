@@ -1,6 +1,6 @@
 // Unified controller state used by the game. Both the Xbox pad and the keyboard feed this.
 // ML / MR = the left / right mouse button (the mouse throw, sim/human.js); no pad button or key maps to them.
-export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'Up', 'Down', 'Left', 'Right', 'ML', 'GO', 'AUTO', 'SIMPLE']; // no key or pad button makes the last four. ML: phone drag throw; GO / AUTO: phone defense (one button, switch for me); SIMPLE, held by phone and keyboard: no catch types, a throw goes on release
+export const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', 'Up', 'Down', 'Left', 'Right', 'ML', 'GO', 'AUTO', 'SIMPLE', 'PUMP']; // no key or pad button makes the last five. PUMP: the phone's pump fake button. ML: phone drag throw; GO / AUTO: phone defense (one button, switch for me); SIMPLE, held by phone and keyboard: no catch types, a throw goes on release
 /** The controller buttons that can be swapped in Settings → Button Mapping (triggers stay analog, menus stay standard). */
 export const REMAPPABLE = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LS', 'RS'];
 

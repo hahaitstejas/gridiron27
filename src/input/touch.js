@@ -10,7 +10,7 @@ export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: c
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 // Each is a controller button. Fewer than a pad has on purpose (the owner, Dec 26: nothing too complex).
-const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'PRE-PLAY', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', RB: 'COVER<br>BALL', ctx: '', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
+const NAMES = { RT: 'SPRINT', snap: 'SNAP', aud: 'PRE-PLAY', A: 'STIFF<br>ARM', B: 'SPIN', X: 'DIVE', Y: 'HURDLE', RB: 'COVER<br>BALL', ctx: '', PUMP: 'PUMP<br>FAKE', tackle: 'HIT', rush: 'RUSH', sw: 'SWITCH', Menu: 'II' };
 // As soon as a play is dead (main.js quickCalls): the calls a controller has on Y, B and View.
 const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).

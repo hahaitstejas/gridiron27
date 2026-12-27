@@ -2649,6 +2649,11 @@ body.lefty .t-sw { right: auto; left: 232px; }
 .t-ctx { right: 60px; bottom: 266px; width: 150px; height: 150px; font-size: 24px !important; text-align: center; }
 #touch > .t-ctx:not(.on-now) { display: none; }
 #touch.pass.drag > .t-ctx { right: 232px; } /* LOB / BULLET has the corner */
+.t-PUMP { right: 232px; bottom: 266px; width: 124px; height: 124px; font-size: 22px !important; text-align: center; }
+#touch:not(.pass) > .t-PUMP, #touch.carry > .t-PUMP { display: none; }
+#touch.drag > .t-PUMP { right: 404px; }
+body.lefty .t-PUMP { right: auto; left: 232px; }
+body.lefty #touch.drag > .t-PUMP { left: 404px; }
 #touch.carry > .t-ctx { right: 204px; bottom: 322px; width: 104px; height: 104px; font-size: 20px !important; } /* clear of the move buttons */
 body.lefty .t-ctx { right: auto; left: 60px; }
 body.lefty #touch.carry > .t-ctx { left: 204px; }

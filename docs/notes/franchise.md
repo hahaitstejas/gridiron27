@@ -300,3 +300,6 @@ Phones only (`settings.readyUp`): every snap your player is on waits for READY w
 
 ## Career play grade and calling for the ball (Dec 27)
 `game/playGrade.js`: `session.grade` starts at `f.career.trust` (65 new) and moves on every snap your man is in (routes, open, catches, runs, blocks; QB and defense too). `sim.cfg.favor` adds -1.2..+1.4 to your man in `evaluateTarget` (ai/qb.js). `matchToResult` carries the score home as `line.playGrade`; `awardCareerGame` sets `c.trust` (60% this game). Simmed games leave it alone. The backup job is still won on stat grades. A career receiver on a route presses Y (phone: CALL FOR BALL, the context button; `canCallBall`, `sim.ballCall`) and the CPU QB throws to him as soon as his drop allows, covered or not.
+
+## Quarter length per week (Dec 28)
+Gameday tab button "Quarters: N min" (also career and season) sets `f.settings.quarterMinutes`, kept until changed. Quick sims are always full length. Measured with `npm run games`: per team 6 pts / 95 yds at 2 min, 13 / 190 at 5, 24 / 324 at 15, so short games give your players fewer stats than simmed ones and long games do not inflate them; nothing is rescaled.

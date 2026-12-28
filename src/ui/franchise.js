@@ -76,6 +76,8 @@ async function loadLocalSchedule(f, teams) {
 
 const recText = (r) => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
 
+const QUARTERS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15];
+
 /**
  * Franchise mode screens. ctx = { teams, prefs, screens, league, playGame(g), rosterScreen(ti), depthScreen(ti),
  * pickTeam(title, onPick, onBack), onExit, offseason (hub for the offseason steps) }.
@@ -160,7 +162,7 @@ export class FranchiseUI {
       mode !== 'season' && option('Owner', [false, true], 'noFire', (v) => (v ? 'Can\'t fire you' : 'Can fire you if job security hits 0%')),
       option('How you play', [false, true], 'coach', (v) => (v ? 'Coach: call the plays, your team runs them' : 'Player: call the plays and play them')),
       mode === 'season' && option('Season length', [6, 10, 17], 'weeks', (v) => `${v} games`),
-      option('Quarter length (games you play)', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], 'quarterMinutes', (v) => `${v} min`),
+      option('Quarter length (games you play)', QUARTERS, 'quarterMinutes', (v) => `${v} min`),
       option('Rosters', ['current', 'fantasy'], 'rosters', (v) => (v === 'fantasy' ? 'Fantasy draft: every team drafts from scratch' : 'Keep the current rosters')),
       option('Extra free agents', [true, false], 'extraFA', (v) => (v ? 'Add 800 created players to the pool' : 'Only the pool / your CSV')),
       mode !== 'season' && option('First draft class', ['generated', ...loadDraftLibrary().map((c) => c.id)], 'draftClass', (v) => { const c = v && v !== 'generated' && draftClassById(v); return c ? `${c.pack.name} (${c.pack.players.length})` : 'Generated'; }),
@@ -421,6 +423,13 @@ export class FranchiseUI {
       const me = teams[f.userTeam];
       btn(f.phase === 'playoffs' ? 'Play Playoff Game' : 'Play Game', 'main', () => this.ctx.playGame(g), logoCanvas(me.logo, 34));
       if (!f.career) btn('Play Moments', '', () => this.ctx.playGame(g, { moments: true }));
+      // Asked for by the owner (Dec 2026): a different length any week, kept until changed again.
+      btn(`Quarters: ${f.settings.quarterMinutes} min`, '', async () => {
+        const q = await choose('Minutes per quarter in the games you play.', QUARTERS.map((v) => [String(v), v]), { title: 'Quarter Length', index: Math.max(0, QUARTERS.indexOf(f.settings.quarterMinutes)) });
+        if (!q) return;
+        f.settings.quarterMinutes = q;
+        this.save(); this.hub(`Quarters: ${q} min`);
+      });
       btn('Sim Game', '', async () => {
         if (this.ctx.halfPlayed(g) && !await confirmBox('You have this game half played. Simming it throws that away.', { yes: 'Sim it', danger: true })) return;
         simGame(f, teams, g); this.afterUserGame();

@@ -57,7 +57,7 @@ export const OPTION_HELP = {
   'menu music': 'The rap that plays in the menus. Turn it off to play your own.',
   'band music': 'The marching band and drums during a game. Crowd and hit sounds have their own settings.',
   'credits…': 'Who made the art and fonts this game is built on, and the licenses they come under.',
-  'quarter length': 'Minutes in each quarter. Stats and the clock scale with it; 5-8 minutes with the accelerated clock plays like a full game.',
+  'quarter length': 'Minutes in each quarter. Longer quarters mean more plays, more points and bigger stats.',
   'accelerated clock': 'Between plays the play clock runs down to this many seconds before the snap is allowed, so short quarters still have realistic play counts.',
   'difficulty': 'Rookie gives the easiest challenge; Legend is the toughest. Dynamic gets harder when you lead big and easier when you fall behind, a little at a time between drives. Difficulty changes CPU reactions, accuracy, tackling, blitzing and play calling.',
   'default difficulty': 'The difficulty new games start with. Rookie is the easiest; Legend is the toughest test of your skills. Dynamic adjusts to how you play.',

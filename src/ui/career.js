@@ -66,7 +66,8 @@ export function newCareer(ui) {
   screens.frame('setup-screen career-new', el('h1', { text: 'New Career' }),
     el('div.league-status', { text: TOUCH ? 'Early testing. You play one rookie; the snaps they sit out play themselves. Earn XP to raise their ratings.' : 'Career is in early testing. Quick Play works best for now.' }),
     el('div.league-status', { text: 'Create a rookie and play only as him: games lock the controls to your player; the snaps he sits out play themselves. Earn XP every game and spend it on his ratings.' }),
-    el('div.setup-opts', {}, ...rows, start),
+    el('div.setup-opts', {}, ...rows, TOUCH ? null : start),
+    TOUCH && start, // a phone keeps it under the list: stuck inside, it sat on top of the last row
     el('div.setup-help', { html: '<b class="btn A">A</b>/◀︎▶︎ change &nbsp; <b class="btn B">B</b> back' }));
   screens.nav.set([...rows, start], { columns: 1, onBack: () => ui.open(), index: TOUCH ? 0 : rows.length }); // a phone opens at the top
 }

@@ -91,7 +91,8 @@ export class FranchiseUI {
   /** Franchise menu: continue the loaded franchise, load another saved one, or start a new one. */
   async open() {
     const { screens, league } = this.ctx;
-    const saves = (await listSaves()).filter((s) => s.franchise);
+    const only = this.ctx.careerOnly?.(); // a phone: career is the one mode open here
+    const saves = (await listSaves()).filter((s) => s.franchise && (!only || s.franchise.mode === 'career'));
     const byAbbr = (name) => this.teams.find((t) => `${t.city} ${t.name}` === name || t.name === name || t.abbr === name);
     const tile = (cls, label, sub, action, art) => {
       const t = el(`div.hub-tile${cls ? '.' + cls : ''}`, {}, art, el('div.ht-text', {}, el('div.ht-label', { text: label }), el('div.ht-sub', { text: sub })));
@@ -115,15 +116,15 @@ export class FranchiseUI {
       }, art);
       cur ? tiles.unshift(it) : tiles.push(it);
     }
-    tiles.push(tile('new', 'New Franchise', 'Run a team: seasons, the draft, free agency', () => this.newFranchise(), el('div.ht-icon', { html: ICONS.trophy })));
-    tiles.push(tile('new', 'New Season', 'One season to a championship, no offseason', () => this.newFranchise('season'), el('div.ht-icon', { html: ICONS.calendar })));
-    tiles.push(tile('new', 'Tournament', '4, 8 or 16 teams, single elimination', () => this.ctx.tournament(), el('div.ht-icon', { html: ICONS.bracket })));
+    if (!only) tiles.push(tile('new', 'New Franchise', 'Run a team: seasons, the draft, free agency', () => this.newFranchise(), el('div.ht-icon', { html: ICONS.trophy })));
+    if (!only) tiles.push(tile('new', 'New Season', 'One season to a championship, no offseason', () => this.newFranchise('season'), el('div.ht-icon', { html: ICONS.calendar })));
+    if (!only) tiles.push(tile('new', 'Tournament', '4, 8 or 16 teams, single elimination', () => this.ctx.tournament(), el('div.ht-icon', { html: ICONS.bracket })));
     const career = tile('new', 'New Career', 'Create a player and play as him', () => newCareer(this), el('div.ht-icon', { html: ICONS.user }));
     career.style.position = 'relative';
     career.append(el('div.testing-tag', { text: 'Early testing' })); // until it holds up in play (the owner, Dec 27)
     tiles.push(career);
-    tiles.push(tile('new', 'My Draft Classes', `${loadDraftLibrary().length} saved · from a franchise or a CSV`, () => draftClassesScreen(screens, { onBack: () => this.open() }), el('div.ht-icon', { html: ICONS.clipboard })));
-    screens.frame('hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: 'SEASONS <span>&amp; MORE</span>' })),
+    if (!only) tiles.push(tile('new', 'My Draft Classes', `${loadDraftLibrary().length} saved · from a franchise or a CSV`, () => draftClassesScreen(screens, { onBack: () => this.open() }), el('div.ht-icon', { html: ICONS.clipboard })));
+    screens.frame('hub-screen', el('div.hub-top', {}, el('div.hub-logo', { html: only ? 'CAREER' : 'SEASONS <span>&amp; MORE</span>' })),
       el('div.fr-saves', {}, tiles),
       el('div.hub-foot', { html: '<b class="btn A">A</b> Select &nbsp;&nbsp; <b class="btn B">B</b> Back' }));
     screens.nav.set(tiles, { spatial: true, onBack: this.ctx.onExit });

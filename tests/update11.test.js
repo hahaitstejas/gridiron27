@@ -53,6 +53,21 @@ describe('practice squad', () => {
     expect(t.roster.filter((x) => x === q)).toHaveLength(1);
   });
 
+  it('after a save and reload, the game still sends him back and counts it', async () => {
+    const { addToPS, elevate, revertElevations } = await import('../src/franchise/practiceSquad.js');
+    const { serializeLeague, deserializeLeague } = await import('../src/data/league.js');
+    const { generatePlayer } = await import('../src/data/generator.js');
+    const { RNG } = await import('../src/core/rng.js');
+    const teams = generateLeagueRosters(defaultTeams(), 6);
+    const p = generatePlayer('WR', new RNG(1), -10, { age: 22 });
+    addToPS(teams[0], p); elevate(teams[0], p);
+    const t = deserializeLeague(JSON.parse(JSON.stringify(serializeLeague(teams)))).teams[0];
+    revertElevations(t);
+    expect(t.ps[0].elevated).toBeUndefined();
+    expect(t.ps[0].elevations).toBe(1);
+    expect(t.roster.some((q) => q.id === t.ps[0].id)).toBe(false);
+  });
+
   it('undoing an elevation gives it back; releasing makes him a free agent', async () => {
     const { addToPS, elevate, unelevate, releaseFromPS } = await import('../src/franchise/practiceSquad.js');
     const { generatePlayer } = await import('../src/data/generator.js');

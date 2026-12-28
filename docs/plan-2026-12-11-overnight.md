@@ -595,3 +595,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 28: career opened to all phone players; New Career start button moved under the list on phones (it sat on the last row). Checked in WebKit at 667x325 and 932x380 up to the first snap.
 - Dec 28: phone receiver buttons lower and shorter, so the QB and rush show; the referee banner only for a foul on you, not while you choose (the owner's asks).
 - Dec 28: practice squad elevations stay used once the game is played (undo gave them back, so no limit); signing an elevated man to the 53 no longer lists him twice.
+- Dec 28: after a reload the squad's copy of an elevated man was a second object, so he stayed ELEVATED after the game and Undo refunded it; both lists now hold one object.

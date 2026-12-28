@@ -62,7 +62,8 @@ export function deserializeLeague(data) {
       const saved = (t.depth?.[slot] || []).filter((id) => ids.has(id));
       depth[slot] = saved.length ? saved : auto[slot];
     }
-    const ps = (t.ps || []).map((p) => { const q = { ...p, ratings: { ...p.ratings } }; q.ovr = overall(q); maxId = Math.max(maxId, q.id || 0); return q; });
+    // An elevated man is on both lists: he must stay one object, or going back after the game misses the squad's copy.
+    const ps = (t.ps || []).map((p) => { const up = roster.find((r) => r.id === p.id); if (up) return up; delete p.elevated; const q = { ...p, ratings: { ...p.ratings } }; q.ovr = overall(q); maxId = Math.max(maxId, q.id || 0); return q; });
     return { ...t, id: t.id ?? i, colors: { ...t.colors }, logo: { ...t.logo }, helmetLogo: altLogoJSON(t.helmetLogo), fieldLogo: altLogoJSON(t.fieldLogo), roster, depth, ps };
   });
   for (const t of teams) if (t.coaches) applyCoachTendencies(t);

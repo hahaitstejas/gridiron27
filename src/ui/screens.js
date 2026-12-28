@@ -354,7 +354,7 @@ export class Screens {
     this.frame('t31-screen',
       brandMark(leagueLogo, 'big'),
       el('div.t31-press', { text: TOUCH ? 'TAP TO PLAY' : 'PRESS ANY BUTTON' }),
-      TOUCH && el('div.t31-early', { html: '<b>The phone version is in very early testing.</b><br>Things will break, and only Quick Play and Practice are open. For the real game, play on a computer.<br>Found a problem? Settings, then Send Feedback.' }),
+      TOUCH && el('div.t31-early', { html: '<b>The phone version is in very early testing.</b><br>Things will break, and only Quick Play, Practice and Career are open. For the real game, play on a computer.<br>Found a problem? Settings, then Send Feedback.' }),
       el('div.t31-pad#padname', { text: padName ? `Connected: ${padName}` : '' }));
     this.nav.clear();
   }
@@ -399,7 +399,7 @@ export class Screens {
     const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily, onLink, onResume } = acts;
     const fr = info.franchise;
     // Phones: until a mode's touch menus are redone, only these open (the owner, Dec 26).
-    const OPEN = new Set([onResume, onPlayNow, onPractice, onAccount, onSettings, onControls, onCredits, onFeedback]);
+    const OPEN = new Set([onResume, onPlayNow, onPractice, onFranchise, onAccount, onSettings, onControls, onCredits, onFeedback]);
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', ...(globalThis.g27Phone ? [] : ['Two Players'])],
@@ -419,6 +419,9 @@ export class Screens {
         blurb: 'Camera, graphics, name tags, replays, difficulty, quarter length and the gameplay sliders. Controls shows every button.',
         cards: [['Settings', 'gear', onSettings], ['Controls', 'pad', onControls], ['Credits', 'list', onCredits], ['Send Feedback', 'clipboard', onFeedback]] },
     ];
+    // A phone gets Career out of this tab; franchise, season and tournament wait for touch menus.
+    if (info.locked) Object.assign(MODES[1], { label: 'Career', crumbs: ['Career'], blurb: 'Make a rookie and play only as that player, game after game.',
+      cards: [['Career', 'user', onFranchise], ['Franchise', 'star', () => {}]] });
     let cur = -1, cards = [];
     const body = el('div.mm2-body');
     const rail = MODES.map((m, i) => {

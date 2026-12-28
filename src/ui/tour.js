@@ -48,7 +48,8 @@ export function runTour({ show, lessons, menu }) {
     const stop = (k) => {
       if (k >= STOPS.length) return howTo();
       home();
-      const [i, title, text] = STOPS[k];
+      // no lessons = the phone version, where that tab is Career only
+      const [i, title, text] = !lessons && STOPS[k][0] === 1 ? [1, 'Career', 'Make a rookie and play only as that player, game after game.'] : STOPS[k];
       show(i ?? 0);
       const back = () => (k ? stop(k - 1) : ask());
       page(`${k + 1} of ${STOPS.length}`, title, text, [['Next', () => stop(k + 1)], ['Back', back], ['Skip tour', () => end(null)]], { target: i === null ? null : '.mm2-body', onBack: back });

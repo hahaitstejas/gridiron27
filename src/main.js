@@ -260,7 +260,7 @@ const tournamentUI = new TournamentUI({
     { tournament: g, noTies: true, neutral: true }),
 });
 const franchiseUI = new FranchiseUI({
-  teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(),
+  teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(), careerOnly: () => phoneClosed(),
   onExit: () => toMenu(),
   halfPlayed: (g) => halfPlayed(g),
   playGame: async (g, { moments = false, ...extra } = {}) => {
@@ -378,9 +378,9 @@ async function resumeGame() {
   if (!k) return;
   const extra = { ...k.opts, resume: k.snap, noIntro: true };
   if (!k.franchise) { startGame(k.p, extra); return; }
-  if (phoneClosed()) { computerOnly('Franchise'); return; } // the save stays as it is
   const { slot, home, away, moments } = k.franchise;
   if (league.slot !== slot || !league.franchise) await league.loadSlot(slot).catch(() => {});
+  if (phoneClosed() && league.franchise && !league.franchise.career) { toMenu(); computerOnly('Franchise'); return; } // the save stays as it is
   const g = league.franchise && userGame(league.franchise);
   // played or simmed since (or the save is gone): nothing left to come back to
   if (!g || g.score || g.home !== home || g.away !== away) { localStorage.removeItem(RESUME_KEY); toMenu(); return; }

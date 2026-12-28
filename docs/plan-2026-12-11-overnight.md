@@ -591,3 +591,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 27: Safari-engine pass on defense, practice, career, franchise: halftime board no longer skipped past in career, route names, draft list, lesson 3.
 - Dec 27: clock timings: a spike costs about 11 s from the whistle plus 1 s, a no-huddle at least 12 s, in quarters over 5 min; short quarters unchanged.
 - Dec 28: franchise Gameday tab has a quarter length button (the owner's ask).
+- Dec 27: franchise and career saves follow the account to other devices; both sides changed = asks and keeps a spare copy (the owner's ask).

@@ -110,3 +110,6 @@ Rematch asked while the other side was offline got stuck: the ask is now repeate
 
 ## Roster follows the account (Dec 27)
 `rosterSync` (ui/online.js) keeps the current non-franchise league in the hidden cloud save `_roster` (no new SQL). It copies only the side that changed since the last sync (`g27.rosterSync.<user id>`), asks when both did, and only acts on the home menus. Logos that are file paths in `public/local/` cannot travel to another device; pictures stored in the save do.
+
+## Franchises and careers follow the account (Dec 27)
+`franchiseSync` (ui/online.js; the pass is `syncFranchises` in ui/franchiseSync.js, tests/franchiseSync.test.js): every franchise save gets `franchise.id` and its own hidden cloud save `_fr-<id>` (about 1.5 MB, no new SQL; `cloudAutoBackup` now skips franchise saves). Same rule as the roster (`rosterMove`, stamps in `g27.frSync.<user id>`), it asks when both sides changed. Anything replaced stays on the device as a "spare copy" save that is not synced unless played. It never writes over the franchise in memory, and a franchise deleted on one device stays deleted there only. A half-played game, settings, tournaments and draft classes do not travel.

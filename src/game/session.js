@@ -813,10 +813,13 @@ export class GameSession {
     }
   }
 
+  /** A down run from the line, two-point tries included. */
+  fromScrimmage() { return this.match.phase === 'scrimmage' || (this.match.phase === 'try' && !this.sim.isKick); }
+
   /** A phone's hot route: tap a receiver (`hotTap` = his id), then a route (`hotPick`). Both are read in tick. */
   openHot(id) {
     const team = this.offTeam;
-    if (this.match.phase !== 'scrimmage' || this.sim.kickLook || !this.isHuman(team)) return;
+    if (!this.fromScrimmage() || this.sim.kickLook || !this.isHuman(team)) return;
     if (this.audible) this.closeAudible();
     this.openAudible('hot', team);
     if (this.audible && Object.values(this.sim.icons).includes(id)) Object.assign(this.audible, { id, slot: this.sim.players[id].slot, name: this.sim.players[id].name });
@@ -991,7 +994,7 @@ export class GameSession {
    * control on your man (again to unlock); defense RS left / right shifts your man's group (the line or the backers) a yard.
    */
   presnapControls(team, f, dt) {
-    const sim = this.sim, off = team === this.offTeam, scrim = this.match.phase === 'scrimmage';
+    const sim = this.sim, off = team === this.offTeam, scrim = this.fromScrimmage();
     const me = () => sim.withHuman(team, () => sim.players[sim.controlledId]);
     if (off && scrim && f.pressed.B && this.lock === null) {
       const list = [sim.offense().find((p) => p.slot === 'QB'), ...sim.motionCandidates()].filter(Boolean);
@@ -1020,7 +1023,9 @@ export class GameSession {
     if (!off && scrim && p && (f.flick.left || f.flick.right)) {
       const dl = /E$|DT|NT/.test(p.slot) && !/LB/.test(p.slot);
       const group = sim.defense().filter((q) => (dl ? /E$|DT|NT/.test(q.slot) && !/LB/.test(q.slot) : /LB/.test(q.slot)));
-      const dz = (f.flick.right ? 1 : -1) * sim.camDir;
+      const want = (f.flick.right ? 1 : -1) * sim.camDir, g = dl ? 'dl' : 'lb', was = (sim.shifted ||= { dl: 0, lb: 0 })[g];
+      const dz = (sim.shifted[g] = clamp(was + want, -2, 2)) - was; // two yards each way at most
+      if (!dz) return;
       for (const q of group) { q.z = q.pz = q.alignZ = clamp(q.z + dz, -HALF_WIDTH + 1, HALF_WIDTH - 1); q.alignX = q.x; }
       this.emit('audible', { label: `${dl ? 'Line' : 'Linebackers'} shift ${f.flick.right ? 'right' : 'left'}`, play: 'Shift', side: 'defense' });
     }
@@ -1124,29 +1129,35 @@ export class GameSession {
       }
       // A CPU offense doesn't wait on the defender's open menu forever: it closes late in the play clock and the CPU snaps.
       if (this.audible && !this.on(off) && this.match.playClock <= 5) this.audible = null;
+      const lone = (this._lone ||= [0, 0]), both = [false, false];
+      for (const [team, f] of [[off, offIn], [def, defIn]]) {
+        if (!f) continue;
+        both[team] = !!bothTriggers(f) && lone[team] < 0.2;
+        if (f.down?.LT !== f.down?.RT && (f.down?.LT || f.down?.RT)) lone[team] += dt; else if (!f.down?.LT && !f.down?.RT) lone[team] = 0;
+      }
       if (this.audible) {
         // Audible / hot-route menus are modal: the play waits (the play clock doesn't).
         const f = this.inputFor(input, this.audible.team);
-        if (f && bothTriggers(f)) { const t = this.audible.team; this.audible = null; if (this.callTimeout(t)) return; }
+        if (f && both[this.audible.team]) { const t = this.audible.team; this.audible = null; if (this.callTimeout(t)) return; }
         else if (f) this.audibleInput(f);
         if (this.state === 'presnap') this.sim.tick(dt, null);
         return;
       }
       // Hold both triggers = timeout (same as View).
-      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && bothTriggers(f) && this.calls(team) && this.callTimeout(team)) return;
+      for (const [team, f] of [[off, offIn], [def, defIn]]) if (f && both[team] && this.calls(team) && this.callTimeout(team)) return;
       for (const [team, f] of [[off, offIn], [def, defIn]]) {
         if (!f || sim.kickLook || !this.on(team)) continue;
-        const scrim = this.match.phase === 'scrimmage';
+        const scrim = this.fromScrimmage();
         // The owner's layout. Offense: X audible, Y hot route, LT protection, LB custom adjustments, RS click pre-play menu.
         // Defense: X audible, Y coverage audibles, A hot route, LT global coverage, RB keys, LB custom adjustments, RS pre-play.
         // Both: D-pad ▶ substitutions.
         const o = team === off;
         const mode = f.pressed.X ? (o ? 'menu' : 'dmenu')
           : o && scrim && f.pressed.Y ? 'hot'
-            : o && scrim && f.pressed.LT && !bothTriggers(f) ? 'protect'
+            : o && scrim && f.pressed.LT && !both[team] ? 'protect'
               : !o && f.pressed.Y ? 'menu'
                 : !o && scrim && f.pressed.A && !f.aim ? 'dhot'
-                  : !o && f.pressed.LT && !bothTriggers(f) ? 'global'
+                  : !o && f.pressed.LT && !both[team] ? 'global'
                     : !o && scrim && f.pressed.RB ? 'keys'
                       : f.pressed.LB ? 'custom'
                         : f.pressed.RS ? 'preplay'
@@ -1267,6 +1278,7 @@ export class GameSession {
     if (this.state === 'injury') {
       const inj = this.pendingInjury;
       const f = this.inputFor(input, inj.team);
+      if ((inj.shown = (inj.shown || 0) + dt) < 0.6) return; // the press that skipped the last screen isn't an answer
       if (f?.pressed.A || f?.pressed.X) {
         this.pendingInjury = null; inj.ask = false;
         if (f.pressed.A) this.resolveInjury(inj, true); else this.emit('audible', { label: `${inj.backup?.last || 'Backup'} in for ${inj.name}`, play: 'Substitution', side: inj.team === this.offTeam ? 'offense' : 'defense' });
@@ -1461,7 +1473,7 @@ export class GameSession {
     if (rv.phase === 'call') {
       const f = this.inputFor(input, rv.hurt);
       if (f?.pressed.Y) { this.challenge(); return; }
-      if (rv.t < CHALLENGE_T && !f?.pressed.A) return;
+      if (rv.t < CHALLENGE_T && !(f?.pressed.A && rv.t > 0.6)) return;
     } else if (rv.t < REVIEW_T) return;
     const reviewed = rv.phase === 'review';
     this.review = null;

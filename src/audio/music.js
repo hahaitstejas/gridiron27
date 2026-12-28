@@ -11,7 +11,7 @@ let vols = { menu: 0.56, band: 0.56 };
 // No recorded music on phones at all (the owner, Dec 26): nothing is played, so no mp3 is ever fetched.
 const NONE = () => typeof Audio === 'undefined' || !!globalThis.g27Phone;
 let rap = null, band = null;
-let track = -1, retry = 0, wasLive = false, fading = false, queued = null;
+let track = -1, retry = 0, wasLive = false, queued = null;
 
 export function setMusicVolumes(p = {}) {
   const master = p.volume ?? 0.8;
@@ -35,7 +35,7 @@ export function bandCue(kind, cut = true) {
   if (!cut && !band.paused && !band.ended) return true;
   const list = CUES[kind];
   band.src = url(`band${list[Math.floor(Math.random() * list.length)]}`);
-  band.volume = vols.band; fading = false;
+  band.volume = vols.band;
   play(band);
   return true;
 }
@@ -54,12 +54,8 @@ export function updateMusic(dt, { menus, live, paused }) {
   if (menus) queued = null;
   else if (queued && !live) { const k = queued; queued = null; bandCue(k); }
   if (!band) return;
-  if (snapped) fading = true;
-  if (menus || !vols.band) { band.pause(); band.currentTime = 0; fading = false; return; }
-  if (fading) {
-    band.volume = Math.max(0, band.volume - dt * 1.5);
-    if (!band.volume) { band.pause(); band.currentTime = 0; fading = false; }
-  }
+  if (snapped) { band.pause(); band.currentTime = 0; } // never over a live ball, not even a fade
+  if (menus || !vols.band) { band.pause(); band.currentTime = 0; return; }
   if (paused || document.hidden) { if (!band.paused) { band.pause(); band.held = true; } }
   else if (band.held) { band.held = false; if (band.currentTime) play(band); }
 }

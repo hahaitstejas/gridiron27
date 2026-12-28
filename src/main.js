@@ -2060,7 +2060,7 @@ function prePlay() {
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];
   const snap = s.waitingReady && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
-  const aud = before && !sim.kickLook && !s.drill && !s.audible && s.match.phase === 'scrimmage' && (s.lock === null || offense || s.calls(s.defTeam)); // a career player who calls no plays has no panel
+  const aud = before && !sim.kickLook && !s.drill && !s.audible && (s.match.phase === 'scrimmage' || (s.match.phase === 'try' && !sim.isKick)) && (s.lock === null || offense || s.calls(s.defTeam)); // a career player who calls no plays has no panel
   return [snap, aud, offense || !!s.audible];
 }
 const hotAllowed = () => session?.state === 'presnap' && session.humanSide === 'offense' && !session.drill && !session.online && !session.coach;
@@ -2101,7 +2101,7 @@ function frameBody(now) {
   const thrower = mousePasser();
   input.keyboard.passing = !!thrower; input.keyboard.menu = app !== 'game' || modalOpen();
   const n = hud.nums = receiverNums();
-  input.keyboard.nums = mouseMode() && (thrower || session?.audible) ? n : null;
+  input.keyboard.nums = mouseMode() && (thrower || (session?.audible && session.audible.mode !== 'subs')) ? n : null; // subs use 1 / 2 as up / down
   if (input.touch) {
     input.touch.onPrePlay ||= () => input.touch.preList(preCalls());
     input.touch.onMotion ||= () => session.openAudible('motion', session.offTeam);

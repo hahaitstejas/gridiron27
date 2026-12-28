@@ -264,7 +264,7 @@ second big play (X4), timeouts left at the two-minute warning (X10). Halftime in
 `session.highlights` before the halftime board (B skips). Every other human-game timeout cuts to the calling team's head coach (`coachShot`).
 
 ## Music (Dec 24)
-`audio/music.js`: rap (`assets/music/rap*.mp3`, HoliznaCC0) in the menus and title only, a new song each time; band clips (`band*.mp3`) in a game: home TD (instead of the synth horn), home FG / takeaway / sack, visitors' third down, sometimes between plays, the intro. It fades at the snap and a cue raised during a live ball waits for the whistle. Settings: Menu music, Band music (0 pauses, so the player's own music can play). First-time setup asks about menu music only (`Screens.musicChoice`). Owner turned down the two rap songs with words.
+`audio/music.js`: rap (`assets/music/rap*.mp3`, HoliznaCC0) in the menus and title only, a new song each time; band clips (`band*.mp3`) in a game: home TD (instead of the synth horn), home FG / takeaway / sack, visitors' third down, sometimes between plays, the intro. It stops dead at the snap and a cue raised during a live ball waits for the whistle. Settings: Menu music, Band music (0 pauses, so the player's own music can play). First-time setup asks about menu music only (`Screens.musicChoice`). Owner turned down the two rap songs with words.
 
 ## Simulation / Arcade, breaks and the scorer (Dec 25, the owner: "more life... it just teleports")
 - `session.settings.style`: Quick Play picks it (`prefs.gameStyle`), franchise has its own (`franchiseStyle`), online is always `arcade` (quarters 5 min). Default `sim`. Arcade = no cut scenes, close-ups or intro (main.js `cutsOk`).

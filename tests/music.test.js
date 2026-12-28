@@ -15,7 +15,7 @@ test('music: menu songs, mute, and the band never over a live ball', async () =>
   updateMusic(0.1, { menus: false });
   expect(bandCue('between')).toBe(true);
   const band = els[1];
-  for (let i = 0; i < 60; i++) updateMusic(0.1, { menus: false, live: true }); // the snap fades it out
+  for (let i = 0; i < 60; i++) updateMusic(0.1, { menus: false, live: true }); // the snap stops it
   expect(band.paused).toBe(true);
   bandCue('stop'); // a pick: waits for the whistle
   updateMusic(0.1, { menus: false, live: true });

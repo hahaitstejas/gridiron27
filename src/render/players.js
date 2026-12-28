@@ -889,7 +889,10 @@ export class PlayerRenderer {
       if (!cp) return;
       const at = this.drawnAt?.[ids[i]];
       // The body can be drawn off its sim spot (a tackler wrapped onto the pile, a gang tackler): the ring sits under the body.
-      if (at && at.frame === this.frameNo) { ring.position.x = at.x; ring.position.z = at.z; }
+      // Stretched out on the turf, the body is a yard or more from its root: the ring goes under the body.
+      const c = at?.frame === this.frameNo && at.lie && Math.hypot(at.lie[0] - at.x, at.lie[1] - at.z) > 0.7 ? at.lie : null;
+      if (c) { ring.position.x = c[0]; ring.position.z = c[1]; }
+      else if (at && at.frame === this.frameNo) { ring.position.x = at.x; ring.position.z = at.z; }
       else { ring.position.x = cp.px + (cp.x - cp.px) * alpha; ring.position.z = cp.pz + (cp.z - cp.pz) * alpha; }
       ring.material.opacity = sim.players[ids[i]]?.engagement ? 0.45 : 1; // II5: dimmer while he's tied up in a block
       if (i === 0) {

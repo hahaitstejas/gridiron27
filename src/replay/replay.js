@@ -136,6 +136,6 @@ export class ReplayPlayer {
   focus() {
     const B = this.ghost.ball;
     if (B.state === 'held' && B.carrier >= 0) { const c = this.ghost.players[B.carrier]; return { x: c.x, y: 1, z: c.z }; }
-    return { x: B.x, y: Math.max(0.5, B.y), z: B.z };
+    return { x: Math.max(-61, Math.min(61, B.x)), y: Math.max(0.5, B.y), z: B.z }; // a kick ends behind the wall: stay with the posts
   }
 }

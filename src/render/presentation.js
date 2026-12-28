@@ -1720,20 +1720,22 @@ Presentation.prototype.spotStep = function spotStep(s, r, sim, losX, ballZ, dir)
   }
   if (s.phase === 'fetch' || s.phase === 'relay') {
     const d = s.from >= 0 ? this.disp[s.from] : null;
-    const at = d || (s.phase === 'relay' ? r : sim.ball);
+    // A man down is two yards of body: keep off where it lies, not the spot his feet are on.
+    const lie = d && (d.down || LYING.has(d.anim)) ? this.drawn?.[s.from]?.lie : null, off = lie ? 1.5 : 0.9;
+    const at = lie ? { x: lie[0], z: lie[1] } : d || (s.phase === 'relay' ? r : sim.ball);
     const dist = Math.hypot(at.x - r.x, at.z - r.z), mo = this.moment;
     if (d && mo?.idx === s.from && CLIPS[mo.style] && !momentOver(mo)) { // he's celebrating with it: wait a few yards off
       s.t = 0;
       return { tx: at.x + (r.x - at.x) / (dist || 1) * 4, tz: at.z + (r.z - at.z) / (dist || 1) * 4, face: at };
     }
-    if ((s.phase === 'fetch' && dist < 1.1) || (s.phase === 'relay' && s.t > HUDDLE_DELAY + 0.4) || s.t > 3.4) {
+    if ((s.phase === 'fetch' && dist < off + 0.2) || (s.phase === 'relay' && s.t > HUDDLE_DELAY + 0.4) || s.t > 3.4) {
       s.phase = 'carry'; r.refBall = true;
       if (d) d.noBall = true; // he has handed it over: his arm comes off the cradle
     }
     if (s.phase === 'relay') return { tx: r.x, tz: r.z, face: { x: losX, z: ballZ } };
     if (s.phase === 'fetch') {
       // Up beside him (or the ball), not on top of him.
-      const k = dist > 0.01 ? 0.9 / dist : 0;
+      const k = dist > 0.01 ? off / dist : 0;
       return { tx: at.x + (r.x - at.x) * k, tz: at.z + (r.z - at.z) * k, face: at };
     }
   }

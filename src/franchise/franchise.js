@@ -217,6 +217,7 @@ function playerInfo(teams) {
 /** Store a final score and its player lines. */
 export function recordGame(f, teams, g, score, lines, injuries = []) {
   g.score = score;
+  for (const ti of [g.home, g.away]) for (const p of teams[ti].roster) if (p.elevated) p.elevated = 'played';
   const info = playerInfo(teams);
   addStats(f, lines, info);
   gameNews(f, teams, g);

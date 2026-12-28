@@ -196,7 +196,7 @@ rounds}, history[], seed, offseason{step, …} }`.
 - Roster upkeep (bug sweep, Dec 2026): injured reserve doesn't count against the 53 anywhere (`activeCount`; `signInSeason`, CPU
   in-season signings and `ensureSpecialists` count non-IR players, `canActivate` needs a spot); CPU teams bring healed players back
   from IR (`cpuInjuredReserve`) and release their lowest-rated healthy depth each week while over 53 active (`advance`); the offseason
-  heals everyone (`offseasonHeal` when the phase turns to offseason, before re-signing and cut-downs). Elevated practice-squad
+  heals everyone (`offseasonHeal` when the phase turns to offseason, before re-signing and cut-downs). Elevated practice-squad A played game marks them `elevated: 'played'` (`recordGame`), so the elevation can no longer be undone.
   players keep `p.practiceSquad`, so `activeCount` (the Free Agents / hub roster counts too) skips them.
 - Opening cut-down (`trimRosters`, at `createFranchise` and once for older saves via `upgradeFranchise` / `f.trimmed`): CPU teams
   over 53 send the least valuable (`cutDown`) to the practice squad (youngest first, `addToPS`), the rest to free agency; your team

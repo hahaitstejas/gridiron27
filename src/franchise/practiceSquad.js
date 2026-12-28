@@ -60,7 +60,8 @@ export function promoteFromPS(team, p, cap = null) {
   const ask = promoteAsk(p);
   if (cap !== null && !fits(team, ask, 0, cap)) return false;
   ps.splice(i, 1);
-  delete p.practiceSquad; delete p.elevated;
+  if (p.elevated) dropElevated(team, p); // or addPlayer lists him twice
+  delete p.practiceSquad;
   p.salary = ask; p.years = 1;
   addPlayer(team, p);
   return true;
@@ -82,19 +83,24 @@ export function elevate(team, p) {
   return true;
 }
 
-/** Undo an elevation before the game (it doesn't count against his three). */
-export function unelevate(team, p) {
-  if (!p.elevated) return false;
+/** Take an elevated player back off the game-day roster. */
+function dropElevated(team, p) {
   delete p.elevated;
-  p.elevations = Math.max(0, (p.elevations || 1) - 1);
   team.roster = team.roster.filter((q) => q !== p);
   for (const slot of Object.keys(team.depth)) team.depth[slot] = team.depth[slot].filter((id) => id !== p.id);
+}
+
+/** Undo an elevation before the game (it doesn't count against his three). Once the game is played it stays used. */
+export function unelevate(team, p) {
+  if (!p.elevated || p.elevated === 'played') return false;
+  p.elevations = Math.max(0, (p.elevations || 1) - 1);
+  dropElevated(team, p);
   return true;
 }
 
 /** Let a practice-squad player go: he's a free agent right away (no waivers for the practice squad). */
 export function releaseFromPS(team, p, toFreeAgency) {
-  if (p.elevated) unelevate(team, p);
+  if (p.elevated && !unelevate(team, p)) dropElevated(team, p);
   const i = (team.ps || []).indexOf(p);
   if (i < 0) return false;
   team.ps.splice(i, 1);

@@ -216,7 +216,7 @@ function psActions(ui, p, back) {
   const editCtx = { screens, teams: ui.teams, onChange: () => ui.save(), pickTeam: ui.ctx.pickTeam, cardBack: back };
   actionsPanel(screens, `${p.first} ${p.last}`, [
     ['Edit Player', () => playerCard(editCtx, f.userTeam, p.id)],
-    p.elevated
+    p.elevated === 'played' ? null : p.elevated
       ? ['Undo Elevation', () => { unelevate(me, p); done(); }, 'he stays on the practice squad this week']
       : ['Elevate for This Game', () => { if (elevate(me, p)) done(`${me.abbr} elevate ${name} from the practice squad`); },
         (p.elevations || 0) >= ELEVATE_MAX ? 'used all elevations: sign him to play' : full ? `already ${ELEVATE_PER_GAME} elevated: undo one first` : `${ELEVATE_MAX - (p.elevations || 0)} elevations left this season`],

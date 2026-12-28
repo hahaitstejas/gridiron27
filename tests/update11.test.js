@@ -33,6 +33,26 @@ describe('Update 1.1', () => {
 });
 
 describe('practice squad', () => {
+  it('a played game keeps the elevation used', async () => {
+    const { addToPS, elevate, unelevate, releaseFromPS, promoteFromPS } = await import('../src/franchise/practiceSquad.js');
+    const { recordGame } = await import('../src/franchise/franchise.js');
+    const { generatePlayer } = await import('../src/data/generator.js');
+    const { RNG } = await import('../src/core/rng.js');
+    const teams = generateLeagueRosters(defaultTeams(), 6);
+    const f = createFranchise(teams, { userTeam: 0, seed: 2 });
+    const t = teams[0];
+    const [p, q] = [1, 2].map((s) => generatePlayer('WR', new RNG(s), -10, { age: 22 }));
+    for (const x of [p, q]) { addToPS(t, x); elevate(t, x); }
+    recordGame(f, teams, { home: 0, away: 1 }, [7, 3], {});
+    expect(unelevate(t, p)).toBe(false);
+    expect(p.elevations).toBe(1);
+    expect(releaseFromPS(t, p, () => {})).toBe(true);
+    expect(t.roster.includes(p)).toBe(false);
+    releasePlayer(t, t.roster[0].id); // make room on the 53
+    expect(promoteFromPS(t, q)).toBe(true);
+    expect(t.roster.filter((x) => x === q)).toHaveLength(1);
+  });
+
   it('undoing an elevation gives it back; releasing makes him a free agent', async () => {
     const { addToPS, elevate, unelevate, releaseFromPS } = await import('../src/franchise/practiceSquad.js');
     const { generatePlayer } = await import('../src/data/generator.js');

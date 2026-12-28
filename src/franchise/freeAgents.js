@@ -120,7 +120,7 @@ export function signInSeason(f, team, id, releaseId = null, cap = f.cap) {
   const ask = inSeasonAsk(pool[i]);
   const out = releaseId !== null ? team.roster.find((p) => p.id === releaseId) : null;
   // Injured reserve doesn't count against the 53 (it used to: a team with players on IR was 'full' and could never refill).
-  if (activeCount(team) >= ROSTER_MAX && !out) return { ok: false, reason: 'roster-full' };
+  if (activeCount(team) >= ROSTER_MAX && (!out || out.injury?.ir)) return { ok: false, reason: 'roster-full' };
   if (out && lastSnapper(team, out) && pool[i].pos !== 'LS') return { ok: false, reason: 'He is your only long snapper.' };
   if (out?.career) return { ok: false, reason: 'You can\'t release your own player.' };
   const dead = out ? deadSplit(f, out).now : 0;

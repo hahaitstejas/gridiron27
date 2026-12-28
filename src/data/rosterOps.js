@@ -45,6 +45,8 @@ export function releasePlayer(team, id) {
   const i = team.roster.findIndex((p) => p.id === id);
   if (i < 0) return null;
   const [p] = team.roster.splice(i, 1);
+  // An elevated squad man leaves the practice squad too, or he's in two places.
+  if (p.elevated) { team.ps = team.ps?.filter((q) => q.id !== id); delete p.elevated; delete p.practiceSquad; }
   dropFromDepth(team, id);
   repairDepth(team);
   return p;

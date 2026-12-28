@@ -1,7 +1,7 @@
 import { el } from './nav.js';
 import { tradeFits } from '../franchise/health.js';
 import { lastSnapper } from '../data/rosterOps.js';
-import { payroll, money, marketValue } from '../franchise/contracts.js';
+import { payroll, money, marketValue, fits } from '../franchise/contracts.js';
 import { ensurePicks, picksOf, pickLabel, pickValue, expectedSlot, evaluateDeal, executeDeal, dealText, pickKey, tradeAssets, cheapestPackage, noDealReason } from '../franchise/trades.js';
 import { sortHead, sortKeys, sortRows, POS_TABS } from './sortable.js';
 import { logTransaction, tradeDeadlinePassed } from '../franchise/franchise.js';
@@ -240,7 +240,10 @@ export function offersScreen(ui) {
     const give = { players: o.give.players.map((x) => teams[o.from].roster.find((q) => q.id === x.id)).filter(Boolean), picks: o.give.picks.filter((pk) => f.picks?.[pk.year]?.[pk.round]?.[pk.orig] === o.from) };
     const r = el('div.st-row', {}, el('span.st-team', { text: teams[o.from].abbr }), el('span.st-name', {}, el('b', { text: `${p.pos} ${who(p)} (${p.ovr})` }), el('small', { text: `  for ${dealText(teams, give)}${o.unsolicited ? ' · unsolicited' : ''}` })));
     r.activate = async () => {
+      if (give.players.length < o.give.players.length || give.picks.length < o.give.picks.length) { notice('That offer no longer stands: part of it has moved on.'); return; }
       if (!await confirmBox(`Trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}?`)) return;
+      const coming = give.players.reduce((a, x) => a + x.salary, 0);
+      if (coming > p.salary && !fits(me, coming, p.salary, f.cap)) { notice('Not enough cap space for that trade.'); return; }
       if (!tradeFits(me, 1, give.players.length)) { notice(`You'd have more than 53 players. Release someone first.`); return; }
       executeDeal(f, teams, f.userTeam, { players: [p], picks: [] }, o.from, give);
       logTransaction(f, `${me.abbr} trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}`);

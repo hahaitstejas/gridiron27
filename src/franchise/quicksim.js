@@ -7,7 +7,7 @@ import { missingKickers } from '../data/rosterOps.js';
 import { rollSpecific, injuryWeight } from './health.js';
 import { careerStarts, spelledStarter, BACKUP_SHARE } from './career.js';
 
-const healthy = (t, id) => !(t.roster.find((p) => p.id === id)?.injury?.weeks > 0);
+const healthy = (t, id) => { const i = t.roster.find((p) => p.id === id)?.injury; return !(i?.weeks > 0 || i?.ir || i?.sit); };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -111,8 +111,9 @@ function teamLines(rng, side, mine, theirs, lines) {
     .filter(([id]) => id !== undefined);
   split(rng, targets, cmp, (id, n) => { add(id, 'rec', n); add(id, 'tgt', n); });
   split(rng, targets, att - cmp, (id, n) => add(id, 'tgt', n)); // incompletions (targets = catches + these)
-  split(rng, targets.map(([id, w]) => [id, w * (0.7 + ovr(id) / 250)]), passYds, (id, n) => add(id, 'recYds', n));
-  split(rng, targets.map(([id, w]) => [id, id === at('HB', 0) ? w * 0.5 : w]), passTD, (id, n) => add(id, 'recTD', n));
+  const caught = targets.filter(([id]) => lines[id]?.rec); // no yards or scores without a catch
+  split(rng, caught.map(([id, w]) => [id, w * (0.7 + ovr(id) / 250)]), passYds, (id, n) => add(id, 'recYds', n));
+  split(rng, caught.map(([id, w]) => [id, id === at('HB', 0) ? w * 0.5 : w]), passTD, (id, n) => add(id, 'recTD', n));
   // Rushing.
   const runners = [[at('HB', 0), 0.62], [at('HB', 1), 0.22], [qb, 0.1], [at('FB', 0), 0.03], [at('WR', 0), 0.03]].filter(([id]) => id !== undefined);
   split(rng, runners, rushAtt, (id, n) => add(id, 'rushAtt', n));

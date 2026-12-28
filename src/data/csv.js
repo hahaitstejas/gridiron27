@@ -168,7 +168,7 @@ export function exportRosterCSV(teams) {
       // Uploaded photos (data URLs) are too big for a spreadsheet cell: only file names / links are written.
       face: p.face && !/^data:/i.test(p.face) ? p.face : '',
       // A hand-picked tone (1-6 or #hex); blank = the default / the face photo's.
-      skin: p.skinManual ? (p.skinColor || (p.skin ?? 2) + 1) : '',
+      skin: p.skinManual || !p.face ? (p.skinColor || (p.skin ?? 2) + 1) : '',
       // Y = team captain (wears the captain's badge); blank = not.
       captain: p.captain ? 'Y' : '' };
     for (const [key, code] of RATINGS) o[code] = p.ratings[key];

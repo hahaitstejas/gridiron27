@@ -330,7 +330,8 @@ export function weekInBetween(f, teams) {
     const t = teams[mv.team], p = mv.player;
     if (p.ovr >= 70) logTransaction(f, `${t.abbr} sign ${p.pos} ${p.first} ${p.last} (${p.ovr} OVR)${mv.released ? `; release ${mv.released.pos} ${mv.released.first} ${mv.released.last}` : ''}`);
   }
-  if (!tradeDeadlinePassed(f)) {
+  if (tradeDeadlinePassed(f)) f.offers = [];
+  else {
     const n = weeklyOffers(f, teams, rng).length;
     if (n) addNews(f, `Trade offers: ${n} for your players (Front Office → Trade Offers)`, 'trade');
   }

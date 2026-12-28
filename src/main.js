@@ -82,6 +82,7 @@ import { snapshot, restore } from './game/resume.js';
 import { skipOptions, startSkip, skipDone, endSkip, momentAt, momentOver } from './game/skip.js';
 import { depthChartScreen, coachingScreen, gameStatus, resetBench } from './ui/depthEditor.js';
 import { playbookScreen, loadAudiblePackages } from './ui/playbookEditor.js';
+import { setAudiblePackages } from './game/audibles.js';
 import { coverageRead } from './game/reads.js';
 import { registerCustomRoutes, loadRoutes, registerCustomDefPlays, loadDefSpecs } from './data/customDesign.js';
 import { loadEnabledMods } from './data/mods.js';
@@ -527,7 +528,7 @@ function buildGame(p, opts) {
   const keep = opts.franchise || opts.online || opts.quick || opts.daily || opts.scenario || opts.drill; // their forced settings (15 min quarters) stay theirs
   const cfg = keep ? { ...prefs, ...p } : Object.assign(prefs, p);
   if (!keep) savePrefs(prefs);
-  if (opts.online) cfg.side = '2p';
+  if (opts.online) { cfg.side = '2p'; setAudiblePackages({}); } else loadAudiblePackages(); // saved audibles differ per computer: not online
   const home = opts.online ? opts.online.teams[0] : opts.daily ? opts.daily.teams[0] : teams[cfg.home];
   // The same team on both sides (UPDATE 5.7): the away side plays a copy of it (its own player ids, so injuries, stats and
   // depth edits stay with one side), in whatever uniform was picked for that side.
@@ -559,7 +560,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online || opts.daily ? cfg.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, careerGrade: opts.careerGrade, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', readyUp: TOUCH && !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : opts.daily || opts.scenario || opts.drill ? p.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, careerGrade: opts.careerGrade, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && TOUCH, noDelay: first === 'drive', readyUp: TOUCH && !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -743,6 +744,7 @@ function endReplay(skipAll = false) {
   hud.replayView(null);
   app = 'game';
   snapCam = true;
+  if (session?.sim?.state === 'live' && !session.online) turnFreeze = { sim: session.sim, t: 1 };
 }
 
 // Replay camera presets: yaw relative to the view from behind the offense.
@@ -1014,7 +1016,8 @@ function showFinal() {
   const g = session.franchiseGame, tg = session.tournamentGame;
   const done = g ? () => { const m = session.match, inj = session.injuries; leaveGame(); franchiseUI.recordPlayed(g, m, inj); }
     : tg ? () => { const m = session.match; leaveGame(); tournamentUI.recordPlayed(tg, m); }
-      : session.online?.watch ? () => { session.watchLink?.room.close(); toMenu(); } : toMenu;
+      : session.online?.watch ? () => { session.watchLink?.room.close(); toMenu(); }
+        : session.online ? () => { leaveGame(); toMenu(); } : toMenu;
   const hl = session.highlights || [];
   // Quick games count toward a win streak, so there is a next thing to play for.
   const quick = quickGame();
@@ -1096,8 +1099,10 @@ function leaveGame() {
   hideCalls();
 }
 
+let pausedBy = null; // two players: whose pad opened the menu
 function pause() {
   app = 'paused';
+  const mine = session?.twoPlayer && pausedBy !== null ? pausedBy : session?.humanTeam;
   // P6: copy the frozen 3D picture behind the pause tiles (a frame or two later, once it has been drawn)
   setTimeout(() => requestAnimationFrame(() => {
     const src = document.querySelector('#game canvas'), c = document.createElement('canvas');
@@ -1111,10 +1116,10 @@ function pause() {
     // Back into a live play: it holds still for a second, so the rush isn't on you before your thumbs are (tester, Dec 27).
     onResume: () => { screens.clear(); app = 'game'; if (session?.sim?.state === 'live' && !session.online) turnFreeze = { sim: session.sim, t: 1 }; },
     // Timeouts can be called between plays (play call or at the line before the snap), not in practice.
-    onTimeout: session && session.humanTeam !== null && !session.practice && session.match.phase !== 'kickoff' && (session.lock === null || session.calls(session.offTeam) || session.calls(session.defTeam)) && session.match.timeouts[session.humanTeam] > 0 && !session.match.toBreak?.[session.humanTeam]
+    onTimeout: session && mine !== null && !session.practice && session.match.phase !== 'kickoff' && (session.lock === null || session.calls(session.offTeam) || session.calls(session.defTeam)) && session.match.timeouts[mine] > 0 && !session.match.toBreak?.[mine]
       && (session.state === 'playcall' || (session.state === 'presnap' && session.sim?.state === 'presnap'))
-      ? () => { session.callTimeout(session.humanTeam); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
-    timeoutsLeft: session?.match.timeouts[session?.humanTeam] ?? 0,
+      ? () => { session.callTimeout(mine); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
+    timeoutsLeft: session?.match.timeouts[mine] ?? 0,
     onSkip: canSkip(session) && !session.skip && betweenPlays(session) ? () => choose('The CPU plays both teams up to the point you pick.', skipOptions(session), { title: 'Fast Forward', column: true })
       .then((kind) => { if (!kind) return; screens.clear(); app = 'game'; beginSkip(kind); }) : null,
     skipNote: !canSkip(session) ? 'not in this mode' : betweenPlays(session) ? '' : 'between plays',
@@ -1894,7 +1899,7 @@ function netGame(f, dt) {
   const lostFor = ls.silence();
   const text = ls.desync != null ? 'OUT OF SYNC: RESTART THE GAME'
     : lostFor > 6 ? `CONNECTION TO ${link.other.toUpperCase()} LOST · RECONNECTING ${Math.floor(lostFor)} S · MENU TO LEAVE` : why;
-  netNote(netWaitT > 0.6 && app === 'game', text);
+  netNote((ls.desync != null || netWaitT > 0.6) && app === 'game', text);
   if (ls.desync != null && !link.toldDesync) { link.toldDesync = true; console.warn('online game out of sync at tick', ls.desync); }
   if (lostFor > 6 && !link.lostAt) link.lostAt = performance.now();
   if (lostFor < 2 && link.lostAt) { hud.ticker(`Reconnected to ${link.other}`); link.lostAt = null; }
@@ -1935,10 +1940,10 @@ function preCalls() {
   const s = session, sim = s.sim, off = s.humanSide === 'offense';
   const time = s.match.timeouts[s.humanTeam] > 0 && !s.online ? [['View', 'Timeout']] : [];
   const camera = [['Up', 'Zoom in'], ['Down', 'Zoom out'], ['Left', 'Coach view']];
-  return off ? [['X', 'Audible'], ['Y', 'Hot route'], ['motion', 'Motion'], ...(sim.offPlay.type === 'pass' ? [['LT', 'Protection']] : []), ['LB', 'Flip play'], ['RB', 'Fake snap'],
-    ['RS', 'Spike'], ['Right', 'Subs'], ['B', 'Next player'], ...time, ...camera]
+  return off ? [['X', 'Audible'], ...(s.online ? [] : [['Y', 'Hot route'], ['motion', 'Motion']]), ...(sim.offPlay.type === 'pass' ? [['LT', 'Protection']] : []), ['LB', 'Flip play'], ['RB', 'Fake snap'],
+    ['RS', 'Spike'], ...(s.online ? [] : [['Right', 'Subs']]), ['B', 'Next player'], ...time, ...camera]
     : [['Y', 'Coverage'], ['X', s.settings.bets ? 'Guess play' : 'Other plays'], ['A', 'Hot route'], ['LT', 'All coverage'], ['RB', 'Keys'], ['LB', 'Adjust'], ['shiftL', 'Shift left'], ['shiftR', 'Shift right'],
-      ['RS', 'Reset'], ['Right', 'Subs'], ['B', 'Next player'], ...time, ...camera];
+      ['RS', 'Reset'], ...(s.online ? [] : [['Right', 'Subs']]), ['B', 'Next player'], ...time, ...camera];
 }
 
 /** Phone: the calls with no button of their own, shown only while they work: throw it away, pitch (fair catch and the knee are chips, ui/hud.js). */
@@ -2134,7 +2139,7 @@ function frameBody(now) {
   if (tap) {
     input.touch.tapAt = null;
     if (!input.touch.noTap) touchTap = session?.sim ? tappedSpot(session.sim, tap) : null;
-    else if (hotAllowed()) session.hotTap = tappedReceiver(session.sim, tap);
+    else if (hotAllowed() && !session.online) session.hotTap = tappedReceiver(session.sim, tap);
   }
   if (!input.frame.pressed.A && !input.frame.down.A) touchTap = null; // kept until the sim has read the press
   if (!aim && touchTap) input.frame.aim = touchTap;
@@ -2183,7 +2188,7 @@ function frameBody(now) {
     consumed = true;
   } else if (app === 'game' && session) {
     const two = session.twoPlayer;
-    if (f.pressed.Menu || ((two || session.settings.coop) && input2.frame.pressed.Menu)) { pause(); input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
+    if (f.pressed.Menu || ((two || session.settings.coop) && input2.frame.pressed.Menu)) { pausedBy = two ? (f.pressed.Menu ? session.p1Team : 1 - session.p1Team) : null; pause(); input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
     if (!session.skip && session.moments && session.humanTeams.length === 1 && momentOver(session)) beginSkip('moment');
     if (first === 'drive' && app === 'game' && session.state === 'playcall') {
       const m = session.match;

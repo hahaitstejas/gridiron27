@@ -240,7 +240,7 @@ export function offersScreen(ui) {
     const give = { players: o.give.players.map((x) => teams[o.from].roster.find((q) => q.id === x.id)).filter(Boolean), picks: o.give.picks.filter((pk) => f.picks?.[pk.year]?.[pk.round]?.[pk.orig] === o.from) };
     const r = el('div.st-row', {}, el('span.st-team', { text: teams[o.from].abbr }), el('span.st-name', {}, el('b', { text: `${p.pos} ${who(p)} (${p.ovr})` }), el('small', { text: `  for ${dealText(teams, give)}${o.unsolicited ? ' · unsolicited' : ''}` })));
     r.activate = async () => {
-      if (give.players.length < o.give.players.length || give.picks.length < o.give.picks.length) { notice('That offer no longer stands: part of it has moved on.'); return; }
+      if (give.players.length < o.give.players.length || give.picks.length < o.give.picks.length) { notice('That offer is off the table: part of it is gone.'); return; }
       if (!await confirmBox(`Trade ${p.pos} ${who(p)} to ${teams[o.from].abbr} for ${dealText(teams, give)}?`)) return;
       const coming = give.players.reduce((a, x) => a + x.salary, 0);
       if (coming > p.salary && !fits(me, coming, p.salary, f.cap)) { notice('Not enough cap space for that trade.'); return; }

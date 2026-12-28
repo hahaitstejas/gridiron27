@@ -115,9 +115,10 @@ export class Lockstep {
       for (const [tick, a, c] of msg.fr) if (tick >= this.simTick && !this.frames[o].has(tick)) this.frames[o].set(tick, { a, c: c || [] });
       while (this.theirNext < this.simTick || this.frames[o].has(this.theirNext)) this.theirNext++;
     } else if (msg.t === 'need') this.resend(msg.from);
+    else if (msg.t === 'desync') this.desync ||= msg.tick;
     else if (msg.t === 'h') {
       const mine = this.hashes.get(msg.tick);
-      if (mine !== undefined && mine !== msg.h && !this.desync) this.desync = msg.tick;
+      if (mine !== undefined && mine !== msg.h && !this.desync) { this.desync = msg.tick; this.send({ t: 'desync', tick: msg.tick }); }
     }
   }
   ready() { return this.frames[0].has(this.simTick) && this.frames[1].has(this.simTick); }

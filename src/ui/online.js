@@ -23,7 +23,8 @@ import { bookJSON, isLeagueBook, importLeagueBook } from '../data/leagueBook.js'
 import { LEAGUE, leagueInfoJSON, setLeagueInfo } from '../data/leagueInfo.js';
 import { overall } from '../data/positions.js';
 import { sortHead, sortKeys, sortRows } from './sortable.js';
-import { listSaves, writeSave, pickFile } from '../data/storage.js';
+import { listSaves, writeSave, readSave, pickFile } from '../data/storage.js';
+import { syncFranchises, describe } from './franchiseSync.js';
 import { clean } from '../online/clean.js';
 
 /** Community Files hold only complete leagues: every team with a real roster and a depth chart. Returns why not, or ''. */
@@ -775,7 +776,8 @@ export function starSync() {
 export function cloudAutoBackup(league) {
   const due = new Map();
   league.onSaved = (slot, name, data) => {
-    if (!currentUser() || !slot) return;
+    // Franchises and careers have their own sync below: slot names repeat between devices.
+    if (!currentUser() || !slot || data.franchise) return;
     clearTimeout(due.get(slot));
     due.set(slot, setTimeout(() => { due.delete(slot); pushCloudSave(slot, name, data).catch((e) => console.warn('cloud backup:', e.message)); }, 20000));
   };
@@ -846,6 +848,51 @@ export function rosterSync(league, { canAsk, onTaken }) {
   const saved = league.onSaved;
   league.onSaved = (...a) => { saved?.(...a); later(); };
   onUserChange(() => later(500));
+}
+
+/** Franchises and careers follow your account (ui/franchiseSync.js). Runs after saves, on sign-in and on coming back to the tab. */
+export function franchiseSync(league, { canAsk }) {
+  let due = null, busy = false, again = false, warned = false;
+  const later = (ms) => { if (!currentUser()) return; clearTimeout(due); due = setTimeout(run, ms); };
+  async function run() {
+    clearTimeout(due);
+    const u = currentUser();
+    if (!u) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    const key = `g27.frSync.${u.id}`;
+    let stamps = {};
+    try { stamps = JSON.parse(localStorage.getItem(key)) || {}; } catch { /* first time */ }
+    let waiting = false;
+    try {
+      await syncFranchises({
+        stamps,
+        listLocal: async () => (await listSaves()).filter((s) => s.franchise),
+        read: readSave, write: writeSave,
+        freeSlot: () => league.newSlotName(),
+        listCloud: listCloudSaves, pull: pullCloudSave, push: pushCloudSave,
+        active: () => (league.franchise ? { slot: league.slot, franchise: league.franchise } : null),
+        canAsk: () => { const ok = canAsk(); waiting ||= !ok; return ok; },
+        ask: (mine, theirs) => {
+          const options = [[`This device: ${describe(mine)}`, 'push'], [`Your account: ${describe(theirs)}`, 'pull']];
+          if ((theirs.savedAt || '') > (mine.savedAt || '')) options.reverse(); // the newer one first
+          return choose(`"${mine.name}" was played here and on another device. Which one do you want to keep playing? The other one stays on this device as a spare copy.`,
+            options, { title: 'Two versions', column: true });
+        },
+      });
+    } catch (e) {
+      console.warn('franchise sync:', e.message);
+      if (!warned && /quota|storage/i.test(e.message)) { warned = true; await notice("This device couldn't store your franchise from your account: its storage may be full.", { title: 'Not synced' }); }
+    }
+    try { localStorage.setItem(key, JSON.stringify(stamps)); } catch { /* no storage */ }
+    busy = false;
+    if (again || waiting) { again = false; later(waiting ? 10000 : 1000); }
+  }
+  const saved = league.onSaved;
+  league.onSaved = (...a) => { saved?.(...a); if (a[2]?.franchise) later(15000); else if (due) later(5000); };
+  onUserChange(() => later(1000));
+  // Coming back to an open tab picks up the other device; leaving it sends this one's progress at once.
+  globalThis.document?.addEventListener('visibilitychange', () => { later(document.hidden ? 0 : 1000); });
 }
 
 /**

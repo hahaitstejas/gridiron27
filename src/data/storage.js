@@ -54,13 +54,14 @@ export async function deleteSave(slot) {
 }
 
 /** Short description of a save's franchise (or null). */
-function franchiseInfo(v) {
+export function franchiseInfo(v) {
   const f = v?.franchise;
   if (!f) return null;
   const t = v.teams?.[f.userTeam];
   const when = f.phase === 'regular' ? `Week ${f.week + 1}` : f.phase === 'playoffs' ? 'Playoffs' : f.phase === 'done' ? 'Season over' : 'Offseason';
   const draft = f.fantasy && !f.fantasy.done ? ' · fantasy draft' : '';
-  return { team: t ? `${t.city} ${t.name}` : '?', year: f.year, when: when + draft, mode: f.career ? 'career' : f.mode || 'franchise' };
+  const spare = f.spare && f.spare === v.savedAt ? ' · spare copy' : ''; // set aside by the account sync
+  return { team: t ? `${t.city} ${t.name}` : '?', year: f.year, when: when + draft + spare, mode: f.career ? 'career' : f.mode || 'franchise' };
 }
 
 /** [{ slot, name, savedAt, franchise }] newest first. */

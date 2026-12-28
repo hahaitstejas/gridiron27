@@ -20,7 +20,7 @@ export const isSpare = (d) => !!d?.franchise?.spare && d.franchise.spare === d.s
  * One pass. `io`: listLocal() → [{ slot }] franchise saves, read(slot), write(slot, data), freeSlot(),
  * listCloud() → [{ slot, updated_at }], pull(slot), push(slot, name, data), stamps (object, changed in place),
  * active() → { slot, franchise } of the franchise in memory or null (never written over), canAsk(),
- * ask(mine, theirs) → 'pull' | 'push' | null.
+ * ask(mine, theirs) → 'pull' | 'push' | null. Returns the franchises that failed, [{ name, why }]: one never stops the rest.
  */
 export async function syncFranchises(io) {
   const local = new Map(); // id → { slot, data }
@@ -50,41 +50,47 @@ export async function syncFranchises(io) {
     d.franchise.spare = d.savedAt = new Date().toISOString();
     await io.write(slot, d);
   };
+  const failed = [];
   for (const id of new Set([...local.keys(), ...cloud.keys()])) {
-    const here = local.get(id), row = cloud.get(id), stamp = io.stamps[id] || null;
-    if (!here && stamp) continue; // deleted on this device: stays deleted here
-    let theirs = null;
-    const pull = async () => (theirs ||= await io.pull(`_fr-${id}`));
-    const l = hash(here?.data);
-    const r = !row ? null : stamp?.at === row.updated_at ? stamp.r : hash(await pull());
-    let move = rosterMove(l, r, stamp);
-    let asked = false;
-    if (move === 'ask') {
-      if (io.active()?.slot === here.slot || !io.canAsk()) continue;
-      move = await io.ask(here.data, await pull());
-      if (!move) continue; // ask again another time
-      asked = true;
+    try {
+      const here = local.get(id), row = cloud.get(id), stamp = io.stamps[id] || null;
+      if (!here && stamp) continue; // deleted on this device: stays deleted here
+      let theirs = null;
+      const pull = async () => (theirs ||= await io.pull(`_fr-${id}`));
+      const l = hash(here?.data);
+      const r = !row ? null : stamp?.at === row.updated_at ? stamp.r : hash(await pull());
+      let move = rosterMove(l, r, stamp);
+      let asked = false;
+      if (move === 'ask') {
+        if (io.active()?.slot === here.slot || !io.canAsk()) continue;
+        move = await io.ask(here.data, await pull());
+        if (!move) continue; // ask again another time
+        asked = true;
+      }
+      if (move === 'none') continue;
+      const slot = here?.slot ?? await io.freeSlot();
+      let at = row?.updated_at, nl = l, nr = r;
+      if (move === 'pull') {
+        await pull();
+        // The download took a while: the franchise may have been opened or played since. Then leave it for the next pass.
+        if (io.active()?.slot === slot || (here && hash(await io.read(slot)) !== l)) continue;
+        // Always one spare: the last thing replaced (asked), or the version this device had before catching up.
+        if (here) await spare(asked ? await io.freeSlot() : `before-${id}`, here.data);
+        await io.write(slot, theirs);
+        nl = nr = hash(theirs);
+      } else if (move === 'push') {
+        if (JSON.stringify(here.data).length > CLOUD_MAX) throw new Error('too big');
+        if (asked) await spare(await io.freeSlot(), theirs);
+        await io.push(`_fr-${id}`, here.data.name || 'Franchise', here.data);
+        at = (await io.listCloud()).find((c) => c.slot === `_fr-${id}`)?.updated_at;
+        nr = l;
+      }
+      io.stamps[id] = { slot, l: nl, r: nr, at };
+    } catch (e) {
+      failed.push({ name: local.get(id)?.data.name || cloud.get(id)?.name || 'Franchise', why: e.message });
     }
-    if (move === 'none') continue;
-    const slot = here?.slot ?? await io.freeSlot();
-    let at = row?.updated_at, nl = l, nr = r;
-    if (move === 'pull') {
-      await pull();
-      // The download took a while: the franchise may have been opened or played since. Then leave it for the next pass.
-      if (io.active()?.slot === slot || (here && hash(await io.read(slot)) !== l)) continue;
-      // Always one spare: the last thing replaced (asked), or the version this device had before catching up.
-      if (here) await spare(asked ? await io.freeSlot() : `before-${id}`, here.data);
-      await io.write(slot, theirs);
-      nl = nr = hash(theirs);
-    } else if (move === 'push') {
-      if (JSON.stringify(here.data).length > CLOUD_MAX) continue;
-      if (asked) await spare(await io.freeSlot(), theirs);
-      await io.push(`_fr-${id}`, here.data.name || 'Franchise', here.data);
-      at = (await io.listCloud()).find((c) => c.slot === `_fr-${id}`)?.updated_at;
-      nr = l;
-    }
-    io.stamps[id] = { slot, l: nl, r: nr, at };
   }
+  return failed;
 }
 
 /** What the player sees when choosing: where each version is in its season and when it was last saved. */

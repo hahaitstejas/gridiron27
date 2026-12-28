@@ -118,6 +118,8 @@ export function enforce(m, foul, r) {
   if (def.dead || !r) return outcome;
   // Accept or decline: the fouled team takes whichever leaves them better off.
   const playVal = valueOfPlay(m, r);
+  const clock = m.clock;
+  if (offending === 'def' && clock <= 0) m.clock = 4; // accepting buys an untimed down, so judge it as a live one
   let penVal;
   if (offending === 'off') {
     const down = lossOfDown ? m.down + 1 : m.down;
@@ -127,10 +129,11 @@ export function enforce(m, foul, r) {
     penVal = stateVal(m, off, autoFirst || newYL >= m.firstYL ? { own: true, down: 1, toGo: Math.min(10, 100 - newYL), yl: newYL } : { own: true, down: m.down, toGo: m.firstYL - newYL, yl: newYL });
     outcome.accepted = penVal > playVal;
   }
-  // NH8: offensive holding in its own end zone is a safety (the defense takes it unless the play already scored for it).
-  if (foul.type === 'holding_off' && foul.spotX !== undefined && m.phase === 'scrimmage' && m.ylOf(off, foul.spotX) < 0) {
+  m.clock = clock;
+  // NH8: offensive holding or grounding in its own end zone is a safety (the defense takes it unless the play already scored for it).
+  if ((foul.type === 'holding_off' || foul.type === 'grounding') && foul.spotX !== undefined && m.phase === 'scrimmage' && m.ylOf(off, foul.spotX) < 0) {
     outcome.safety = true; outcome.newYL = yl; outcome.replay = false;
-    outcome.text = `Holding in the end zone, offense${who}. Safety`;
+    outcome.text = `${foul.type === 'grounding' ? 'Intentional grounding' : 'Holding'} in the end zone, offense${who}. Safety`;
     outcome.accepted = !r.safety && !(r.turnover && r.touchdown != null);
   }
   outcome.acceptText = outcome.text;
@@ -216,6 +219,8 @@ export function describeChoice(m, outcome, r, place) {
   if (r.touchdown === off) decline = 'Touchdown stands';
   else if (r.touchdown !== null && r.touchdown !== undefined) decline = 'Defensive touchdown stands';
   else if (r.safety) decline = 'Safety stands';
+  else if (r.kickType === 'fg' && r.possTeam === off) decline = r.fgGood ? 'Field goal is good (+3)' : 'Missed field goal stands';
+  else if (r.kickType === 'punt' && r.possTeam !== off) decline = 'Punt stands';
   else if (r.possTeam !== off) decline = r.interception ? 'Interception stands' : 'Turnover stands';
   else {
     const yl = r.incomplete ? m.yardLine : m.ylOf(off, r.spotX);

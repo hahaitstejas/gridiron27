@@ -257,8 +257,8 @@ function gameContext() {
 
 const tournamentUI = new TournamentUI({
   teams, prefs, screens, onExit: () => franchiseUI.open(), // back to Seasons & More, where it was picked
-  playGame: (t, g) => startGame({ home: g.home, away: g.away, side: g.home === t.userTeam ? 'home' : 'away', difficulty: t.difficulty, quarterMinutes: t.quarterMinutes },
-    { tournament: g, noTies: true, neutral: true }),
+  playGame: (t, g, extra) => startGame({ home: g.home, away: g.away, side: g.home === t.userTeam ? 'home' : 'away', difficulty: t.difficulty, quarterMinutes: t.quarterMinutes },
+    { tournament: g, noTies: true, neutral: true, ...extra }),
 });
 const franchiseUI = new FranchiseUI({
   teams, prefs, screens, league, pickTeam, tournament: () => tournamentUI.open(), careerOnly: () => phoneClosed(),
@@ -364,7 +364,7 @@ function tour() {
   runTour({ show: (i) => screens.nav.focus(i), lessons: phoneClosed() ? null : showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
-// Resume (the owner's report: a closed tab lost the game): quick and franchise games are kept at every play call and dropped at the final.
+// Resume (the owner's report: a closed tab lost the game): quick, franchise and tournament games are kept at every play call and dropped at the final.
 const RESUME_KEY = 'g27.resume';
 function keepGame() {
   if (!session?.resumeStart) return;
@@ -372,19 +372,23 @@ function keepGame() {
   try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}` })); } catch { /* storage full or blocked */ }
 }
 /** A franchise game left half played (a phone reloads tabs on its own). */
-const halfPlayed = (g) => { const k = keptGame(), f = k?.franchise; return f && f.slot === league.slot && f.home === g.home && f.away === g.away ? k : null; };
+const halfPlayed = (g) => { const k = keptGame(), f = k?.franchise; return f && f.slot === league.slot && f.home === g.home && f.away === g.away && sameWeek(f) ? k : null; };
+// The same two teams meet again (playoffs, next season). A game kept before weeks were noted still counts.
+const weekKey = () => { const f = league.franchise; return f ? `${f.year}.${f.phase}.${f.week}.${f.playoffs?.rounds.length || 0}` : null; };
+const sameWeek = (k) => !k.week || k.week === weekKey();
 function keptGame() { try { return JSON.parse(localStorage.getItem(RESUME_KEY)); } catch { return null; } }
 async function resumeGame() {
   const k = keptGame();
   if (!k) return;
   const extra = { ...k.opts, resume: k.snap, noIntro: true };
+  if (k.tournament) { if (!tournamentUI.resume(k.tournament, extra)) { localStorage.removeItem(RESUME_KEY); toMenu(); } return; }
   if (!k.franchise) { startGame(k.p, extra); return; }
   const { slot, home, away, moments } = k.franchise;
   if (league.slot !== slot || !league.franchise) await league.loadSlot(slot).catch(() => {});
   if (phoneClosed() && league.franchise && !league.franchise.career) { toMenu(); computerOnly('Franchise'); return; } // the save stays as it is
   const g = league.franchise && userGame(league.franchise);
   // played or simmed since (or the save is gone): nothing left to come back to
-  if (!g || g.score || g.home !== home || g.away !== away) { localStorage.removeItem(RESUME_KEY); toMenu(); return; }
+  if (!g || g.score || g.home !== home || g.away !== away || !sameWeek(k.franchise)) { localStorage.removeItem(RESUME_KEY); toMenu(); return; }
   franchiseUI.ctx.playGame(g, { ...extra, moments });
 }
 
@@ -565,7 +569,8 @@ function buildGame(p, opts) {
   session.moments = !!opts.moments; // only the big drives (game/skip.js)
   const oneOff = !opts.franchise && !opts.online && !opts.tournament && !opts.daily && !opts.scenario && !opts.drill && !opts.practice && cfg.side !== 'cpu';
   session.resumeStart = oneOff ? { p, opts: { quick: !!opts.quick, seed, conditions } }
-    : opts.franchise ? { franchise: { slot: league.slot, home: opts.franchise.home, away: opts.franchise.away, moments: !!opts.moments }, opts: { seed, conditions } } : null;
+    : opts.franchise ? { franchise: { slot: league.slot, home: opts.franchise.home, away: opts.franchise.away, week: weekKey(), moments: !!opts.moments }, opts: { seed, conditions } }
+    : opts.tournament ? { tournament: { home: opts.tournament.home, away: opts.tournament.away }, opts: { seed, conditions } } : null;
   if (opts.resume) restore(session, opts.resume);
   // No cutscene twice in a game; in franchise, at most 5 times in a season (counted in the save).
   ledger = opts.franchise && league.franchise ? sceneLedger(league.franchise.scenes ||= {}, league.franchise.games || 17) : sceneLedger();

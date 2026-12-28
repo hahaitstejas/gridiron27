@@ -14,6 +14,8 @@ export function parseCSV(text) {
   if (text.includes('#')) text = text.split(/\r?\n/).filter((l) => !/^\s*"?#/.test(l)).join('\n');
   const rows = [];
   let row = [], field = '', q = false;
+  // Excel and Numbers in many countries save "CSV" with semicolons.
+  const top = text.slice(0, 2000), sep = top.split(';').length > top.split(',').length ? ';' : ',';
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (q) {
@@ -21,7 +23,7 @@ export function parseCSV(text) {
       else if (c === '"') q = false;
       else field += c;
     } else if (c === '"') q = true;
-    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === sep) { row.push(field); field = ''; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i++;
       row.push(field); field = '';

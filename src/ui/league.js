@@ -219,7 +219,9 @@ export class LeagueUI {
       });
       it.deleteSave = async () => {
         if (!await confirmBox(`Delete the save "${s.name}"? This can't be undone.`)) return;
+        const gone = await readSave(s.slot).catch(() => null);
         await deleteSave(s.slot);
+        this.onDeleted?.(gone);
         if (active) this.slot = null;
         this.saves(0);
       };

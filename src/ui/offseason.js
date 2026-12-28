@@ -324,7 +324,7 @@ function draft(ctx, ui, f, focus = 0, filter = 0, follow = null) {
   };
   if (mine) rows.forEach((r, i) => { const { p, v } = r._pv; r.onfocusitem = () => showProspect(p, v); if (i === 0) showProspect(p, v); });
   else showProspect(null);
-  const wall = el('div.dr-wall', {}, d.picks.slice(Math.max(0, d.at - 24), d.at).map((pk) => el('div.dr-tile', { style: { '--tc': teams[pk.team].colors.primary } },
+  const wall = el('div.dr-wall', {}, d.picks.slice(Math.max(0, d.at - 12), d.at).map((pk) => el('div.dr-tile', { style: { '--tc': teams[pk.team].colors.primary } },
     logoCanvas(teams[pk.team].logo, 30), el('div', {}, el('small', { text: `R${pk.round} P${pk.pick} · ${pk.player.pos}` }), el('b', { text: (pk.player.first ? `${pk.player.first[0]}. ${pk.player.last}` : pk.player.name.replace(/^(\S)\S*\s/, '$1. ')).toUpperCase() })))));
   ctx.screens.frame('stats-screen dr-screen', el('div.dr-top', {}, clock, head, gradeCard),
     el('div.dr-body', {}, mine ? el('div.dr-board', {}, el('div.pc-tabs', {}, POS_TABS.map(([n], i) => el(`div.pc-tab${i === filter ? '.on' : ''}`, { text: n }))), el('div.st-row.st-head', {}, ['#', 'POS', 'PROSPECT', 'AGE', 'OVR', 'POT', 'GRADE', 'FIT'].map((h, i) => el(`span.${i === 0 ? 'st-team' : i === 2 ? 'st-name' : i === 1 ? 'dc-pos' : 'st-num'}`, { text: h }))), el('div.st-table', {}, rows))

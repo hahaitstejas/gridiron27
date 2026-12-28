@@ -51,6 +51,14 @@ export class TournamentUI {
     screens.nav.set([...rows, start], { columns: 1, onBack: this.ctx.onExit, index: rows.length });
   }
 
+  /** A half-played game, from Resume. False when the bracket has moved on. */
+  resume(k, extra) {
+    this.t = load();
+    const g = this.t && currentRound(this.t).find((x) => x.home === k.home && x.away === k.away && !x.score);
+    if (g) this.ctx.playGame(this.t, g, extra);
+    return !!g;
+  }
+
   /** Back from a played game. */
   recordPlayed(g, match) {
     this.t = load();

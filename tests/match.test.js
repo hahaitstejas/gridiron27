@@ -227,6 +227,27 @@ describe('Match rules', () => {
   });
 });
 
+describe('fouls at the end of a half', () => {
+  it('the defense fouling at 0:00 gives one untimed down', () => {
+    const m = newMatch();
+    toScrimmage(m, 0, 40);
+    m.quarter = 2; m.clock = 0;
+    const r = res(m, { yl: 40, incomplete: true });
+    const out = enforce(m, { type: 'dpi', team: 1, spotX: m.xOf(0, 60) }, r);
+    expect(out.accepted).toBe(true);
+    m.applyResult(r, null, out);
+    expect([m.quarter, m.clock, m.over]).toEqual([2, 0, false]);
+    m.applyResult(res(m, { yl: m.yardLine, incomplete: true }), null, null);
+    expect(m.quarter).toBe(3);
+  });
+  it('grounding from the end zone is a safety', () => {
+    const m = newMatch();
+    toScrimmage(m, 0, 3);
+    const out = enforce(m, { type: 'grounding', team: 0, spotX: m.xOf(0, -3) }, res(m, { yl: 3, incomplete: true }));
+    expect(out.safety).toBe(true);
+  });
+});
+
 describe('post-play stat card', () => {
   it('shows the passer, receiver and tackler with their game totals', async () => {
     const { playStatLines } = await import('../src/game/match.js');

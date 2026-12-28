@@ -7,14 +7,14 @@ const account = () => ({ saves: {}, n: 0 });
 function device(acct, { pick = null } = {}) {
   const d = { disk: {}, stamps: {}, active: null, asked: 0, pick };
   let n = 0;
-  d.sync = () => syncFranchises({
+  d.sync = (check) => syncFranchises({
     stamps: d.stamps,
     listLocal: async () => Object.keys(d.disk).map((slot) => ({ slot })),
     read: async (s) => clone(d.disk[s]), write: async (s, v) => { d.disk[s] = clone(v); },
     freeSlot: async () => { let s; do s = `league-${++n}`; while (d.disk[s]); return s; },
     listCloud: async () => Object.entries(acct.saves).map(([slot, v]) => ({ slot, updated_at: v.at })),
     pull: async (s) => clone(acct.saves[s].data),
-    push: async (s, _n, data) => { acct.saves[s] = { data: clone(data), at: `t${++acct.n}` }; },
+    push: async (s, _n, data) => { check?.(data); acct.saves[s] = { data: clone(data), at: `t${++acct.n}` }; },
     active: () => d.active, canAsk: () => true,
     ask: async () => { d.asked++; return d.pick; },
   });
@@ -72,4 +72,18 @@ it('two devices with a different franchise in the same slot keep both', async ()
   await mac.sync(); await phone.sync(); await mac.sync();
   expect(mac.weeks()).toEqual([1, 7]);
   expect(phone.weeks()).toEqual([1, 7]);
+});
+
+it('one franchise that fails to sync does not stop the others, and is named', async () => {
+  const a = account(), mac = device(a);
+  mac.disk['league-1'] = { ...save(), name: 'Bad', savedAt: '2027-01-02' };
+  mac.disk['league-2'] = { ...save(), name: 'Good' };
+  const failed = await mac.sync((data) => { if (data.name === 'Bad') throw new Error('nope'); });
+  expect(failed).toEqual([{ name: 'Bad', why: 'nope' }]);
+  expect(Object.values(a.saves).map((v) => v.data.name)).toEqual(['Good']);
+});
+
+it('a spreadsheet saved with semicolons reads the same as one with commas', async () => {
+  const { parseCSV } = await import('../src/data/csv.js');
+  expect(parseCSV('team;pos;first\nAAA;QB;"Jo;e"\n')).toEqual(parseCSV('team,pos,first\nAAA,QB,"Jo;e"\n'));
 });

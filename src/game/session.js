@@ -741,13 +741,14 @@ export class GameSession {
     const m = this.match;
     this.audible = null;
     const out = enforce(m, foul, null);
+    const before = m.clock;
     m.stats.team[foul.team].penalties++;
     m.stats.team[foul.team].penYds += Math.round(Math.abs(out.newYL - m.yardLine));
     m.applyPenalty(out, { offTeam: m.possession });
     m.clockRunning = false;
     this.emit('flag', { foul, outcome: out, presnap: true });
     this.flushMessages();
-    if (m.clock <= 0) { m.afterPlay(true); this.flushMessages(); } // the runoff ended the half
+    if (before > 0 && m.clock <= 0) { m.afterPlay(true); this.flushMessages(); } // the runoff ended the half (not an untimed down)
     this.enterPlaycall();
   }
 

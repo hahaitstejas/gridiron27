@@ -865,7 +865,7 @@ export function franchiseSync(league, { canAsk }) {
     try { stamps = JSON.parse(localStorage.getItem(key)) || {}; } catch { /* first time */ }
     let waiting = false;
     try {
-      await syncFranchises({
+      const failed = await syncFranchises({
         stamps,
         listLocal: async () => (await listSaves()).filter((s) => s.franchise),
         read: readSave, write: writeSave,
@@ -880,10 +880,17 @@ export function franchiseSync(league, { canAsk }) {
             options, { title: 'Two versions', column: true });
         },
       });
-    } catch (e) {
-      console.warn('franchise sync:', e.message);
-      if (!warned && /quota|storage/i.test(e.message)) { warned = true; await notice("This device couldn't store your franchise from your account: its storage may be full.", { title: 'Not synced' }); }
-    }
+      if (failed.length) {
+        console.warn('franchise sync:', failed.map((f) => `${f.name}: ${f.why}`).join('; '));
+        // Once a visit, and only from a menu.
+        if (!warned && canAsk()) {
+          warned = true;
+          const why = failed.some((f) => f.why === 'too big') ? 'It is too big for your account, mostly because of its photos.'
+            : failed.some((f) => /quota|storage/i.test(f.why)) ? 'The storage on this device may be full.' : 'The game will try again later.';
+          await notice(`"${failed[0].name}" could not be synced with your account. ${why}`, { title: 'Not synced' });
+        }
+      }
+    } catch (e) { console.warn('franchise sync:', e.message); } // offline or the account is unreachable: next time
     try { localStorage.setItem(key, JSON.stringify(stamps)); } catch { /* no storage */ }
     busy = false;
     if (again || waiting) { again = false; later(waiting ? 10000 : 1000); }
@@ -891,6 +898,8 @@ export function franchiseSync(league, { canAsk }) {
   const saved = league.onSaved;
   league.onSaved = (...a) => { saved?.(...a); if (a[2]?.franchise) later(15000); else if (due) later(5000); };
   onUserChange(() => later(1000));
+  // Deleted here, so deleted in the account too, or it comes back on the next new device.
+  league.onDeleted = (d) => { const id = d?.franchise?.id; if (id && !d.franchise.spare && currentUser()) deleteCloudSave(`_fr-${id}`).catch((e) => console.warn('franchise delete:', e.message)); };
   // Coming back to an open tab picks up the other device; leaving it sends this one's progress at once.
   globalThis.document?.addEventListener('visibilitychange', () => { later(document.hidden ? 0 : 1000); });
 }

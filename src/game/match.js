@@ -296,7 +296,8 @@ export class Match {
       this.applyPenalty(penalty, r);
       if (this.over) return; // NH8: an end-zone holding safety can end overtime
       this.log.push({ q: this.quarter, clock: this.clock, team: off, text: `${desc} — ${penalty.text}` });
-      return this.afterPlay(stop);
+      // A half can't end on the defense's foul (or offsetting ones): one more snap at 0:00.
+      return this.afterPlay(stop, penalty.team !== off && (this.quarter === 2 || this.quarter >= 4));
     }
     this.log.push({ q: this.quarter, clock: this.clock, team: off, text: desc });
 
@@ -522,7 +523,7 @@ export class Match {
     return false;
   }
 
-  afterPlay(stopClock) {
+  afterPlay(stopClock, untimed = false) {
     if (stopClock) this.clockRunning = false;
     else this.clockRunning = true;
     this.playClock = stopClock ? 25 : 40;
@@ -532,7 +533,7 @@ export class Match {
       this.playClock = 25;
       this.say('Two-minute warning', 'twoMinute'); this.justWarned = true;
     }
-    if (this.clock <= 0 && !this.over && this.phase !== 'try') this.endPeriod();
+    if (this.clock <= 0 && !this.over && this.phase !== 'try' && !untimed) this.endPeriod();
   }
 
   endPeriod() {

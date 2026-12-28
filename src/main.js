@@ -1599,7 +1599,7 @@ function onSessionEvent(e) {
   else if (e.type === 'reviewDone') { hud.note(e.reversed ? 'REVERSED' : 'CALL STANDS', session.match.possession, 3.5); hud.ticker(e.text); } // rulings ride the scorebug, never mid-screen
   else if (e.type === 'motion') hud.ticker(`Motion: ${e.player || e.slot}`);
   else if (e.type === 'hotRoute') hud.ticker(`Hot route: ${e.player || e.slot} — ${e.route.replace('_', ' ')}`);
-  else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text, e.foul?.type); if (cutsOk() && !session.twoPlayer) renderer.refShot(3.4); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
+  else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text, e.foul?.type, e.outcome.team, session); if (cutsOk() && !session.twoPlayer) renderer.refShot(3.4); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
   else if (e.type === 'handoff') carrierStat(e);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
@@ -1660,7 +1660,7 @@ function onSessionEvent(e) {
   else if (e.type === 'flag') {
     renderer.showFlag?.(e); flagGestures(e);
     // EK4: a foul you get to accept or decline: cut to the referee giving the signal and pointing at the side that fouled, then the card.
-    if (e.outcome && e.foul?.type !== 'kickoff_oob') hud.flag(e.outcome.text, e.foul?.type);
+    if (e.outcome && !e.pending && e.foul?.type !== 'kickoff_oob') hud.flag(e.outcome.text, e.foul?.type, e.outcome.team, session);
     if (e.outcome && cutsOk() && !session.twoPlayer) { renderer.refShot(3.4); if (e.pending) session.penaltyHold = 3.4; else session.wait = Math.max(session.wait || 0, 3.8); }
   }
   else if (e.type === 'trait') { const p = session?.sim?.players[e.player]; if (p) hud.ticker(`★ ${TRAITS[e.trait]?.name || e.trait}: ${p.name}`); }

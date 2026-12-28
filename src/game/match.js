@@ -436,19 +436,19 @@ export class Match {
     const wasRunning = this.clockRunning;
     // Any enforced foul resets the play clock (otherwise a delay of game would repeat forever at 0:00).
     this.playClock = 25;
-    if (this.phase === 'try' && p.replay) { this.yardLine = clamp(p.newYL, 1, 99); this.say(p.text, 'penalty'); return; }
-    if (p.kickoffRekick) { this.say(p.text, 'penalty'); this.setupKickoff(this.kicker, p.newYL); return; }
+    if (this.phase === 'try' && p.replay) { this.yardLine = clamp(p.newYL, 1, 99); this.say(p.text, 'penalty', { team: p.team }); return; }
+    if (p.kickoffRekick) { this.say(p.text, 'penalty', { team: p.team }); this.setupKickoff(this.kicker, p.newYL); return; }
     if (p.safety) { // NH8
-      this.say(p.text, 'penalty');
+      this.say(p.text, 'penalty', { team: p.team });
       this.addScore(1 - off, 2, 'Safety');
       if (this.ot && (this.ot.suddenDeath || this.ot.poss[1 - off] === 0)) return this.endGame('OT');
       return this.setupKickoff(off, 20);
     }
-    if (p.kickSpot) { this.say(p.text, 'penalty'); this.changePossession(1 - off, p.kickSpot, p.z, true); return; }
+    if (p.kickSpot) { this.say(p.text, 'penalty', { team: p.team }); this.changePossession(1 - off, p.kickSpot, p.z, true); return; }
     if (p.tackOn && this.ylOf(off, r.spotX) >= this.firstYL) { this.stats.team[off].firstDowns++; if (this.down === 3) this.stats.team[off].thirdConv++; } // the play counts
     this.yardLine = clamp(p.newYL, 1, 99);
     if (p.z != null) this.ballZ = clamp(p.z, -HASH_Z, HASH_Z);
-    this.say(p.text, 'penalty');
+    this.say(p.text, 'penalty', { team: p.team });
     if (p.team === off) {
       if (p.lossOfDown) this.down++;
       this.toGo = this.firstYL - this.yardLine;

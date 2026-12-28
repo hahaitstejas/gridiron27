@@ -433,7 +433,7 @@ export class Presentation {
       this.measure = { x: e.x, spot: e.spot, z: e.z, made: e.made, dir: e.dir, t: 0 };
     } else if (e.type === 'flag' && e.outcome) {
       // After the play the referee announces it, facing the camera, with the signal for the foul.
-      this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0, def: e.foul?.team !== session.match.possession && e.outcome.accepted !== false && !e.outcome.offsetting };
+      this.announce = { sig: SIGNAL[e.foul?.type] || 'sig_holding', t: 0, def: e.foul?.team !== session.match.possession && (e.pending || e.outcome.accepted !== false) && !e.outcome.offsetting };
       if (e.foul?.team !== undefined && !session.fast) this.penReact = { team: e.foul.team, t: 0 };
       // N14: the referee and the three officials nearest the spot meet there for a beat before he announces it.
       if (session.humanTeams?.length && !session.twoPlayer && !session.fast) { this.announce.pend = true; this.announce.side = -session.match.dirOf(e.foul?.team ?? 0); } // EK4

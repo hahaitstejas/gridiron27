@@ -1503,7 +1503,7 @@ export class GameSession {
     if (r.ibb) { // return foul already applied to the result (sim/fouls.js)
       m.stats.team[r.ibb.team].penalties++;
       m.stats.team[r.ibb.team].penYds += r.ibb.yards;
-      m.say(`Illegal block in the back, ${this.teams[r.ibb.team].abbr}. 10 yard penalty from the spot of the foul`, 'penalty');
+      m.say(`Illegal block in the back, ${this.teams[r.ibb.team].abbr}. 10 yard penalty from the spot of the foul`, 'penalty', { team: r.ibb.team });
     }
     const scrimmage = m.phase === 'scrimmage';
     const isTry = m.phase === 'try';
@@ -1550,7 +1550,7 @@ export class GameSession {
       this.emit('drillRep', { ...drillRep, rep: this.drill.rep, reps: drillDef(this.drill.id).reps, score: this.drill.score });
       if (this.drill.done) m.over = true; // enterPlaycall ends it (gameOver); main.js shows the drill results
     }
-    if (outcome && !outcome.accepted) m.say(outcome.text, 'penalty');
+    if (outcome && !outcome.accepted) m.say(outcome.text, 'penalty', { team: outcome.team });
     this.flushMessages();
     // Who made the play and their game totals (skipped on tries and plays wiped out by a flag).
     const statLines = scrimmage && !(outcome && outcome.accepted) ? playStatLines(m, r, sim) : [];

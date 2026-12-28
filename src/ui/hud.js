@@ -442,7 +442,7 @@ export class Hud {
       const st = session.match.lastScore?.team;
       if (st !== undefined) { this.bugTake = { text: big.replace(/!$/, ''), team: st, until: performance.now() + 5000 }; this._bugKey = null; }
     } else if (k === 'turnover' && /downs/.test(msg.text)) this.banner('TURNOVER ON DOWNS', '', 2.4, 'turnover'); // picks / fumbles: the freeze, camera swing and crowd show it
-    else if (k === 'penalty') this.flag(msg.text);
+    else if (k === 'penalty') this.flag(msg.text, null, msg.team, session);
     else if (k === 'miss') this.banner('NO GOOD', msg.text, 2, 'miss');
     else if (k === 'timeout') {
       // Timeouts are loud: a team-colored banner and that team's timeout bars blink on the scorebug.
@@ -494,7 +494,10 @@ export class Hud {
     this.bannerT = secs;
   }
 
-  flag(text, type = null) {
+  /** The referee banner is only for a foul on you: not the other side's, and never while you are still choosing. */
+  flag(text, type, team, session) {
+    const mine = session.humanTeams;
+    if (team >= 0 && mine.length && !mine.includes(team)) return;
     // "Holding, offense, #72. 10 yard penalty, repeat 3rd down" → foul name / who + enforcement, read out like the referee.
     const f = this.$('flagbox');
     const [first, ...rest] = text.split('. ');
@@ -1125,9 +1128,9 @@ export class Hud {
       elx.style.background = REC_COLORS[n] || ICON_COLORS[btn]; elx.style.setProperty('--c', REC_COLORS[n] || ICON_COLORS[btn]);
       const p = sim.players[id];
       const s = renderer.project(p.x, p.height + 0.25, p.z);
-      // The back stands behind the quarterback: his button moves aside, or the passer reads as a receiver.
+      // The back stands behind the quarterback: his button moves aside, or it hides the passer (and the rush on him).
       const qb = sim.players.find((q) => q.slot === 'QB' && q.team === p.team);
-      if (qb && qb !== p && sim.state === 'presnap') { const q = renderer.project(qb.x, qb.height + 0.25, qb.z); if (Math.hypot(s.x - q.x, s.y - q.y) < 60) s.x = q.x + (s.x < q.x ? -60 : 60); }
+      if (qb && qb !== p && (sim.state === 'presnap' || qbHas)) { const q = renderer.project(qb.x, qb.height + 0.25, qb.z); if (Math.hypot(s.x - q.x, s.y - q.y) < 60) s.x = q.x + (s.x < q.x ? -60 : 60); }
       elx.style.display = s.visible ? 'flex' : 'none';
       elx.style.transform = n !== undefined ? `translate(${s.x - 24}px, ${s.y - 50}px)` : `translate(${s.x - 14}px, ${s.y - 30}px)`;
     }

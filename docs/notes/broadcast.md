@@ -214,7 +214,7 @@ play clock | down & distance, which turns into a yellow FLAG while a foul is on 
 - Penalty flag (Dec 2026): the official nearest the fouling player (`flag` event `player`) throws it: presentation.js `flagThrow` →
   renderer `showFlag` / `updateFlag`: out of his raised hand, a tumbling lob to about a yard from the player, then flat on the turf
   (a knotted yellow cloth, `this.flag` group). No official placed = it just lands there.
-- Penalties: `Hud.flag()` is a referee announcement card (foul name, who, enforcement) at the top center.
+- Penalties: `Hud.flag()` is a referee announcement card (foul name, who, enforcement) at the top center. Only for a foul on a human team (CPU-only games show all), never while the accept or decline menu is up (Dec 28).
 
 ### Audio (`src/audio/audio.js`, render-side like the HUD)
 Everything is synthesized with Web Audio (no sound files, works offline): a crowd bed (brown + band-passed noise, a slow

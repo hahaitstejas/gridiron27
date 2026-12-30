@@ -160,8 +160,7 @@ export class GameSession {
     const m = this.match, team = this.teams.findIndex((t) => t.roster.some((p) => p.id === this.lock));
     const p = this.teams[team]?.roster.find((q) => q.id === this.lock);
     if (!p || (m.possession === team) !== ['QB', 'HB', 'WR', 'TE'].includes(p.pos) || careerStarts(this.teams[team], p, this.outOf(team))) return null;
-    // Short quarters have so few drives that the rookie gets the first one, or he may not play until overtime.
-    return (m.drives || []).filter((d) => d.team === m.possession).length % 2 === (this.settings.quarterMinutes <= 3 ? 0 : 1) ? { [team]: p.id } : null;
+    return (m.drives || []).filter((d) => d.team === m.possession).length % 2 === 1 ? { [team]: p.id } : null;
   }
 
   /** Career: is the player the first healthy man at his spot on the depth chart (a backup QB doesn't call plays)? */

@@ -15,7 +15,7 @@ import { CONFERENCES, DIVISIONS } from '../data/teams.js';
 import { DIFFICULTY, DIFFICULTY_KEYS } from '../ai/difficulty.js';
 import { gameConditions } from '../franchise/franchise.js';
 import { teamRatings } from '../data/positions.js';
-import { createFranchise, currentGames, userGame, simGame, simOthers, advance, recordGame, matchToResult, recordOf, upgradeFranchise, tradeDeadlinePassed } from '../franchise/franchise.js';
+import { createFranchise, userGame, simGame, simOthers, advance, recordGame, matchToResult, recordOf, upgradeFranchise, tradeDeadlinePassed } from '../franchise/franchise.js';
 import { contractsScreen, tradeScreen, transactionsScreen, capLine, tradeBlockScreen, offersScreen } from './franchiseMoney.js';
 import { newsScreen, awardsScreen, latestHeadline, hallScreen } from './franchiseExtras.js';
 import { standings, rank, seeds, leaders, PLAYOFF_ROUND_NAMES } from '../franchise/season.js';

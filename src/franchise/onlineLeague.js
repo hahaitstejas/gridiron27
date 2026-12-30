@@ -22,7 +22,6 @@ export function createOnlineLeague(teams, { name = 'Online League', humans = [],
   return f;
 }
 
-export const isOnlineLeague = (f) => !!f?.online;
 export const humanTeams = (f) => f?.online?.humans || [];
 export const isHuman = (f, ti) => humanTeams(f).includes(ti);
 

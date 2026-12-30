@@ -1519,7 +1519,11 @@ export class PlayerRenderer {
       prev.f = this.frameNo; prev.x = p.x; prev.z = p.z;
     };
     // A diver in the air is still doing it himself: as a doll from the take-off he trailed a yard behind his spot and never got to the runner.
-    const want = LIMP_ANIMS.has(p.anim) && !(p.anim === 'tackle_dive' && p.state === 'active');
+    // A man going at the legs (not a diver, he is down there already) gets himself down there first: as a doll from the hit he was stood up against the runner, arms in the air.
+    // Head on only: from the side the runner is gone by then.
+    const man = p.anim === 'tackle' && p.tstyle === 'low' && p.animT < 0.24 ? sim.players?.[this.wrap[i]?.id] : null;
+    const cutting = man && Math.cos(man.facing - p.facing) < -0.5;
+    const want = LIMP_ANIMS.has(p.anim) && !(p.anim === 'tackle_dive' && p.state === 'active') && !cutting;
     let doll = rag.get(i);
     const e0 = A[0].elements, jump = Math.hypot(p.x - prev.x, p.z - prev.z); // his spot, not his hips: a lying man turned round swings them 2 yd
     if (doll && (!fresh || jump > 1.5)) { rag.remove(i); doll = null; } // a replay seek / a gap in frames: start over from the pose
@@ -1532,7 +1536,7 @@ export class PlayerRenderer {
       // He falls from where he was last seen, at the speed he was seen moving: the falling pose can hop into the other man in one frame.
       // Knocked back: the whole body leaves at the sim's speed, not the forward run it was drawn with.
       const v = p.knocked && p.anim === 'falling' ? prev.v.map((q) => new THREE.Vector3(p.vx, q.y, p.vz)) : prev.v;
-      doll = rag.spawn(i, prev.m, v, push, im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25), dt); // entities.js bulk
+      doll = rag.spawn(i, prev.m, v, push, p.anim === 'falling' && im?.style === 'low', 180 + 140 * (p.bulk ?? 0.25), dt); // entities.js bulk
     }
     const ups = (this._rise ||= []);
     if (doll && !want) { ups[i] = this.riseFrom(i, p); rag.remove(i); doll = null; } // he starts to get up, from just how he lies
@@ -1568,7 +1572,8 @@ export class PlayerRenderer {
       if (tackler) { const c = this.wrap[i]?.id; if (c >= 0) rag.grab(i, c); }
       const km = (tackler ? 9 : 4 + 4 * ramp(0.2, 0.9)) * (p.anim === 'down' ? 1 - 0.92 * ramp(0.7, 1.4) : 1); // loose at the hit, then he braces and curls, then lies still
       const kh = tackler ? 7 - 4 * ramp(0.4, 1) : p.anim === 'down' ? 3 - 2 * ramp(1, 2) : 3; // steered onto his man, then left where he lands
-      rag.drive(i, A, km, kh, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1); // carryPoint's arm
+      const kr = kh * (1 - 0.9 * (tackler ? ramp(0.25, 0.5) : ramp(0.05, 0.25))); // turned to the pose only as he is hit: from there the hit and the turf decide how he lands
+      rag.drive(i, A, km, kh, kr, dt, sim.ball?.carrier === i && sim.ball.state === 'held' ? (CST.get(p)?.arm ?? (p.ballArm === -1 ? 0 : 1)) : -1); // carryPoint's arm
       { const e = rag.matrix(i, BONE.chest, this._s).elements; (this.lie ||= [])[i] = e[9] > 0; } // chest (its z axis) to the sky: on his back
     }
     const M = (this._ragM ||= Array.from({ length: BONES }, () => new THREE.Matrix4())), D = (this._ragD ||= Array.from({ length: BONES }, () => new THREE.Matrix4()));
@@ -2540,7 +2545,7 @@ const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-ti
 export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble', 'slipoff']);
 // How a man lies once he has landed: face down or on his back, three each. [pitch, out, elbow] an arm, [hip, knee, out] a leg
 // (right first). Face down the chest is up off the turf on the elbows; on his back the knees are up with the feet planted.
-const REST_AT = 0.6; // s after he goes physical
+const REST_AT = 1.4; // s after he goes physical
 const LIE_POSES = {
   down: [
     { lean: -0.45, head: -0.7, arms: [[1.9, 0.35, 1.8], [1.9, 0.35, 1.8]], legs: [[0.3, 0.9, 0.4], [0, 0.45, 0.12]] }, // on both elbows, looking up
@@ -3459,9 +3464,8 @@ function computePose(p, time, sim) {
         // At the legs: dives low, arms around the knees, head up and to the side, legs trailing out behind.
         const k = Math.min(1, t / 0.32), e = k * k * (3 - 2 * k);
         pose.rootPitch = e * 1.5; pose.rootRoll = -e * f.side * 0.4; pose.rootY = -e * 0.3; pose.lean = 0.6;
-        pose.arms[0].pitch = pose.arms[1].pitch = 2.3; pose.arms[0].elbow = pose.arms[1].elbow = 0.9;
-        pose.arms[0].out = pose.arms[1].out = -0.25;
-        pose.arms[0].pitch = 2.75; pose.arms[0].elbow = 0.2; pose.arms[0].out = 0.05; // AC7: one hand reaches down for the foot
+        pose.arms[1].pitch = 1.2 + 1.1 * e; pose.arms[1].elbow = 0.9; pose.arms[1].out = -0.25; // up past his head only once he is laid out
+        pose.arms[0].pitch = 1.2 + 1.55 * e; pose.arms[0].elbow = 0.2; pose.arms[0].out = 0.05; // AC7: one hand reaches down for the foot
         pose.legs[0].hip = -0.7 + 0.6 * e; pose.legs[1].hip = -0.45 + 0.5 * e; pose.legs[0].knee = 0.25; pose.legs[1].knee = 0.5; // laid out flat: a negative hip held face down lifts the legs up behind him
         pose.head = 0.1;
       } else if (style === 'drag') {

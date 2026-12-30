@@ -37,6 +37,23 @@ export function hipLimit(q, left) {
   q.premultiply(_ql.setFromUnitVectors(v, _d1));
   return v.angleTo(_d1);
 }
+// How a falling man folds: nobody goes down like a plank. Four ways (picked per fall), as bends against the part it hangs on:
+// trunk forward, then [thigh forward, thigh out, knee] for the left and the right leg.
+const FOLDS = [
+  [0.35, [0.95, 0.2, 1.35], [0.3, 0.12, 0.75]],
+  [0.25, [0.25, 0.15, 0.9], [1.1, 0.25, 1.5]],
+  [0.5, [0.75, 0.1, 1.1], [0.95, 0.3, 1.25]],
+  [0.15, [0.5, 0.35, 0.6], [0.1, 0.1, 1.15]],
+];
+const _fe = new THREE.Euler();
+/** The bend of joint b in fold f into q; false = this joint keeps the pose's own. */
+function foldOf(f, b, q) {
+  if (b === BONE.chest) { q.setFromEuler(_fe.set(f[0], 0, 0)); return true; }
+  const left = b === BONE.hipL || b === BONE.kneeL, leg = f[left ? 1 : 2];
+  if (b === BONE.hipL || b === BONE.hipR) { q.setFromEuler(_fe.set(-leg[0], 0, left ? leg[1] : -leg[1])); return true; }
+  if (b === BONE.kneeL || b === BONE.kneeR) { q.setFromEuler(_fe.set(leg[2], 0, 0)); return true; }
+  return false;
+}
 const LIMP = 7; // damping (1/s) of a man at rest
 const HOLD_T = 0.9; // s a tackler's hands stay on the man he brought down
 // Collision groups (membership << 16 | what it hits): turf bit 0, standing men bit 1, then one bit per doll (a doll never hits
@@ -132,7 +149,7 @@ export class Ragdolls {
       const j = W.createImpulseJoint(h ? R.JointData.revolute(a1, a2, { x: 1, y: 0, z: 0 }) : R.JointData.spherical(a1, a2), bodies[pb], bodies[b], true);
       if (h) j.setLimits(h[0], h[1]);
     }
-    const d = { bodies, s, slot, t: 0, out: 0, grips: [] };
+    const d = { bodies, s, slot, t: 0, out: 0, grips: [], fold: FOLDS[(i * 7 + Math.floor(Math.abs(_p.x) * 3)) % FOLDS.length] };
     this.dolls.set(i, d);
     return d;
   }
@@ -154,13 +171,13 @@ export class Ragdolls {
   /** Doll i (the tackler) takes hold of doll j: a short rope from each forearm to the part of him nearest that hand. */
   grab(i, j) {
     const a = this.dolls.get(i), c = this.dolls.get(j);
-    if (!a || !c || a.held === j) return;
-    a.held = j; a.holdT = 0;
+    if (!a || !c || (a.held === j && (a.grips.length || a.holdT > 0.35))) return; // hands that missed keep reaching for a moment
+    if (a.held !== j) { a.held = j; a.holdT = 0; }
     for (const b of [BONE.elL, BONE.elR]) {
       const hand = { x: 0, y: -(BIND.fore + 0.05) * a.s, z: 0 }, t = a.bodies[b].translation(), r = a.bodies[b].rotation();
       _p.set(hand.x, hand.y, hand.z).applyQuaternion(_q.set(r.x, r.y, r.z, r.w)); _p.x += t.x; _p.y += t.y; _p.z += t.z;
-      let best = null, bd = 0.6; // no hold on a man out of reach
-      for (const k of [BONE.hips, BONE.chest, BONE.hipL, BONE.hipR]) { const q = c.bodies[k].translation(), d = Math.hypot(q.x - _p.x, q.y - _p.y, q.z - _p.z); if (d < bd) { bd = d; best = k; } }
+      let best = null, bd = 0.7; // no hold on a man out of reach
+      for (const k of [BONE.hips, BONE.chest, BONE.hipL, BONE.hipR, BONE.kneeL, BONE.kneeR]) { const q = c.bodies[k].translation(), d = Math.hypot(q.x - _p.x, q.y - _p.y, q.z - _p.z); if (d < bd) { bd = d; best = k; } }
       if (best !== null) a.grips.push(this.world.createImpulseJoint(R.JointData.rope(Math.max(0.2, bd), hand, { x: 0, y: 0, z: 0 }), a.bodies[b], c.bodies[best], true));
     }
   }
@@ -168,10 +185,10 @@ export class Ragdolls {
   letGo(d) { for (const g of d.grips) this.world.removeImpulseJoint(g, true); d.grips.length = 0; }
 
   /**
-   * Hold doll i's joints at the animated pose A's bends: km = muscle gain (1/s) of every joint, kh = how hard the hips are turned
-   * and moved toward the animation's, `tuck` = the arm holding the ball (0 left, 1 right; it holds on tight).
+   * Hold doll i's joints at the animated pose A's bends: km = muscle gain (1/s) of every joint, kh = how hard the hips are
+   * moved toward the animation's, kr = how hard they are turned to it (0: he lands the way the hit sends him), `tuck` = the arm holding the ball (0 left, 1 right; it holds on tight).
    */
-  drive(i, A, km, kh, dt, tuck = -1) {
+  drive(i, A, km, kh, kr, dt, tuck = -1) {
     const d = this.dolls.get(i);
     if (!d || !(dt > 0)) return;
     if (d.held !== undefined && (d.holdT += dt) > HOLD_T) this.letGo(d);
@@ -180,12 +197,12 @@ export class Ragdolls {
     if (give === 0) { if (!d.rest) d.rest = this.restOf(d, A); if (d.neck < 0.2 && d.bodies.every(still)) return; } // lying still: leave him be, the engine puts him to sleep
     const hold = tuck < 0 ? [] : tuck ? [BONE.shR, BONE.elR] : [BONE.shL, BONE.elL];
     for (let b = 0; b < RAG_BONES; b++) {
-      const body = d.bodies[b], k = b === 0 ? kh : hold.includes(b) ? Math.max(18, km) : km, ra = Math.min(1, dt * k * 1.2);
+      const body = d.bodies[b], k = b === 0 ? kr : hold.includes(b) ? Math.max(18, km) : km, ra = Math.min(1, dt * k * 1.2);
       A[b].decompose(_p, _q, _s);
       let pw = ZERO;
       if (b > 0) { // the pose's bend against its parent, put on the parent as it really lies
         const pb = d.bodies[PARENT[b]], c = pb.rotation(); pw = pb.angvel();
-        if (d.rest) _q.copy(d.rest[b]); else { A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert()); }
+        if (d.rest) _q.copy(d.rest[b]); else this.bendTo(d, b, A);
         _qi.set(c.x, c.y, c.z, c.w);
         if (b === BONE.hipL || b === BONE.hipR) {
           hipLimit(_q, b === BONE.hipL);
@@ -206,10 +223,17 @@ export class Ragdolls {
       const kk = sn > 1e-6 ? (ang * k * give + over * (d.rest ? 6 : 30)) / sn : 0, rr = over > 0 ? Math.max(ra, d.rest ? 0.3 : 0.6) : ra, w = body.angvel();
       body.setAngvel({ x: w.x + (pw.x + _qi.x * kk - w.x) * rr, y: w.y + (pw.y + _qi.y * kk - w.y) * rr, z: w.z + (pw.z + _qi.z * kk - w.z) * rr }, true);
       if (b > 0 || d.rest) continue; // at rest he stays put
-      const t = body.translation(), v = body.linvel(), dx = _p.x - t.x, dz = _p.z - t.z, far = Math.hypot(dx, dz);
+      const t = body.translation(), v = body.linvel(), dx = _p.x - t.x, dz = _p.z - t.z, far = Math.hypot(dx, dz), rp = Math.min(1, dt * kh * 1.2);
       const pull = Math.max(0, far - NEAR) / Math.max(far, 1e-6);
-      if (pull > 0) body.setLinvel({ x: v.x + (dx * pull * k - v.x) * ra, y: v.y, z: v.z + (dz * pull * k - v.z) * ra }, true);
+      if (pull > 0) body.setLinvel({ x: v.x + (dx * pull * kh - v.x) * rp, y: v.y, z: v.z + (dz * pull * kh - v.z) * rp }, true);
     }
+  }
+
+  /** The bend joint b is held to, into _q (which holds the pose's world turn): the pose's as he is hit, his fold once he is falling. */
+  bendTo(d, b, A) {
+    A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert());
+    const u = Math.max(0, Math.min(1, (d.t - 0.08) / 0.25));
+    if (u > 0 && foldOf(d.fold, b, _qc)) _q.slerp(_qc, u);
   }
 
   /** Each joint's bend as he lies now, against the part it hangs on. */
@@ -222,7 +246,7 @@ export class Ragdolls {
   restOf(d, A) {
     return this.bends(d).map((q, b) => {
       if (!b) return q;
-      A[b].decompose(_p, _q, _s); A[PARENT[b]].decompose(_v, _qc, _s); _q.premultiply(_qc.invert());
+      A[b].decompose(_p, _q, _s); this.bendTo(d, b, A);
       const ang = _q.angleTo(q), max = LOOSE[b] ?? 9;
       const e = ang > max ? _q.clone().slerp(q, max / ang) : q;
       if (b === BONE.hipL || b === BONE.hipR) hipLimit(e, b === BONE.hipL);

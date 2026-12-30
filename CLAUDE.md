@@ -72,7 +72,7 @@ Healthy numbers: 60-65% completions, 2-3% interceptions, 6-8% sacks, about 4.4 y
 | Rules, clock, penalties, game loop | `game/match.js`, `penalties.js`, `session.js`, `review.js` | game-flow |
 | Play calling, playbooks, play art | `ai/playcaller.js`, `data/playbooks/`, `game/playArt.js`, `render/playArt.js`, `ui/playart.js`, `ui/playcall.js` | game-flow, data-formats |
 | Practice, drills, lessons, scenarios | `game/drills.js`, `scenarios.js` | game-flow |
-| Bodies and poses, gait, falls | `render/players.js`, `poseCues.js`, `gait.js`, `ragdoll.js`, `tools/anim/loco.mjs` | animation, visual-batches |
+| Bodies and poses, gait, falls | `render/players.js`, `poseCues.js`, `gait.js`, `ragdoll.js`, `tools/anim/loco.mjs` | animation, scores, visual-batches |
 | Celebrations, huddles, officials, sideline | `render/celebrations.js`, `presentation.js`, `sideline.js` | animation, broadcast |
 | Player model, uniforms, gear, faces | `render/body.js`, `data/design.js`, `tools/blender/` | player-look, visual-batches |
 | Stadium, field, weather, light, speed | `render/stadium.js`, `renderer.js`, `weather.js`, `fieldTexture.js` | stadium-light, updates |

@@ -33,7 +33,7 @@ const men = async (list) => { // dolls standing at list = [x, z], in the bind po
 describe('solid piles', () => {
   it('two men who hit each other do not end up inside each other', async () => {
     const { rag, poses } = await men([[0, 0], [0.9, 0]]);
-    for (let t = 0; t < 120; t++) { for (const i of [0, 1]) rag.drive(i, poses[i], 6, 1, 1 / 60); rag.step(1 / 60); }
+    for (let t = 0; t < 120; t++) { for (const i of [0, 1]) rag.drive(i, poses[i], 6, 1, 1, 1 / 60); rag.step(1 / 60); }
     const chest = (i) => rag.dolls.get(i).bodies[1].translation(), a = chest(0), b = chest(1);
     expect(a.y).toBeLessThan(0.9); // both went down
     expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeGreaterThan(0.2);
@@ -43,10 +43,16 @@ describe('solid piles', () => {
     rag.grab(1, 0);
     const d = rag.dolls.get(1);
     expect(d.grips.length).toBeGreaterThan(0);
-    for (let t = 0; t < 70; t++) { rag.drive(1, poses[1], 6, 1, 1 / 60); rag.step(1 / 60); }
+    for (let t = 0; t < 70; t++) { rag.drive(1, poses[1], 6, 1, 1, 1 / 60); rag.step(1 / 60); }
     expect(d.grips.length).toBe(0);
     rag.remove(0); rag.step(1 / 60); rag.remove(1);
     expect(rag.count).toBe(0);
+  });
+  it('a man lands with his legs folded, not like a plank', async () => {
+    const { rag, poses } = await men([[0, 0]]); // the pose given is dead straight
+    for (let t = 0; t < 70; t++) { rag.get(0).t += 1 / 60; rag.drive(0, poses[0], 6, 1, 0.2, 1 / 60); rag.step(1 / 60); }
+    const turn = (a, b) => { const q = [a, b].map((k) => { const r = rag.get(0).bodies[k].rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w); }); return q[0].angleTo(q[1]); };
+    expect(Math.max(turn(7, 9), turn(8, 10))).toBeGreaterThan(0.6); // a knee, rad
   });
   it('men who have been down two seconds lie still, whatever the pose says (Dec 23: spasms)', async () => {
     const { rag, poses } = await men([[0, 0], [0.6, 0]]);
@@ -54,7 +60,7 @@ describe('solid piles', () => {
     const at = () => [...rag.dolls.values()].flatMap((d) => d.bodies.map((b) => b.translation()));
     let was, worst = 0;
     for (let t = 0; t < 200; t++) {
-      for (const i of [0, 1]) { rag.get(i).t += 1 / 60; rag.drive(i, poses[i], 6, 2, 1 / 60); }
+      for (const i of [0, 1]) { rag.get(i).t += 1 / 60; rag.drive(i, poses[i], 6, 2, 2, 1 / 60); }
       rag.step(1 / 60);
       const now = at(); if (t > 125) now.forEach((p, k) => { worst = Math.max(worst, Math.hypot(p.x - was[k].x, p.y - was[k].y, p.z - was[k].z) * 60); });
       was = now;

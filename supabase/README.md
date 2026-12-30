@@ -78,3 +78,8 @@ Quick Match says it isn't switched on yet.
 ## Play by Link (Dec 26 2026)
 
 Run `supabase/linkgames.sql` once the same way. Until then the game says play by link isn't switched on yet.
+
+## Limits per account (Dec 29 2026)
+
+Run `supabase/part7.sql` once the same way, after `part6.sql`. It caps how much one account can store, so nobody can fill the free plan and
+switch online play off for everyone. The game behaves the same before and after.

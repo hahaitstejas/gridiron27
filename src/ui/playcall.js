@@ -317,7 +317,7 @@ export class PlayCallScreen {
       el('div.pc2-art', {}, art, this.pressure && !off && !st ? el('div.pc2-pressure', { text: pressureOf(p).label }) : null,),
       el('div.pc2-label', {}, el(`b.btn.${btn}`, { text: btn }), el('div.pc2-txt', {}, el('div.pc2-name', { text: words?.[0] || (p.id === 'st_fg' && this.session.match.phase === 'try' ? 'Extra point' : p.name) }), 
         el('div.pc2-sub', {}, el(`b.pc2-kind.${kind.toLowerCase()}`, { text: kind }), el('span', { text: sub }), use ? el('i', { text: `${use.n}× · ${use.avg.toFixed(1)} YDS` }) : null)),
-        st ? null : el(`span.pc2-star${on ? '.on' : ''}`, { text: on ? '★' : '☆', title: 'Favorite', onclick: (e) => { e.stopPropagation(); this.star(p0); } })));
+        st ? null : el(`span.pc2-star${on ? '.on' : ''}`, { text: on ? '★' : '☆', title: 'Favorite', role: 'button', 'aria-label': 'Favorite', 'aria-pressed': String(!!on), onclick: (e) => { e.stopPropagation(); this.star(p0); } })));
     card.activate = () => { const cb = this.onPick; this.hide(); cb(p); };
     card.onclick = card.activate;
     card.onmouseenter = () => { if (this.focus === i || !this.headEl) return; this.focus = i; const h = this.header(); this.headEl.replaceWith(h); this.headEl = h; };

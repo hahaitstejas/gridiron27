@@ -47,6 +47,7 @@ export class Nav {
     Nav.live = this; // whose tabs a click steps
     for (const [i, el] of this.items.entries()) {
       el.classList.add('nav-item');
+      if (!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute?.('role', 'button');
       // Only a mouse that actually moved takes focus: when the stick scrolls a list, rows slide under a resting
       // pointer and the browser fires hover events, which used to yank focus back up the list.
       el.onmouseenter = null;
@@ -85,6 +86,23 @@ export class Nav {
     el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     el.onfocusitem?.();
     this.onFocus?.(el); // screen-wide hook (Screens: the settings description panel)
+    this.say(el);
+  }
+
+  /** Screen readers: menus are driven by the game's own focus, not the browser's, so the picked item is read out from a hidden line. */
+  say(el) {
+    if (!el.closest || typeof document === 'undefined' || !document.body) return;
+    if (!Nav.voice) {
+      Nav.voice = document.body.appendChild(document.createElement('div'));
+      Nav.voice.setAttribute('aria-live', 'polite');
+      Nav.voice.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    }
+    const words = (n) => (n?.innerText || '').replace(/[◀▶‹›\uFE0E]/g, ' ').replace(/\s+/g, ' ').trim();
+    const box = el.closest('.dlg') || el.closest('.screen'); // a new screen or question is read before its first item
+    const head = box === Nav.said ? '' : [...box?.querySelectorAll(box.matches('.dlg') ? '.dlg-title, .dlg-text, .dlg-label' : 'h1, h2') || []].map(words).join('. ');
+    const text = [head, words(el)].filter(Boolean).join('. ');
+    Nav.said = box;
+    if (text) Nav.voice.textContent = text;
   }
 
   get current() { return this.items[this.index]; }
@@ -108,7 +126,7 @@ export class Nav {
 
   move(dx, dy) {
     const el = this.current;
-    if (dx && el?.spin) { el.spin(dx); this.onFocus?.(el); return; }
+    if (dx && el?.spin) { el.spin(dx); this.onFocus?.(el); this.say(el); return; }
     // An item can name where a direction goes (navTo: { left: el }), e.g. a card back to its own mode on a rail.
     const to = el?.navTo?.[dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down'];
     if (to && this.items.includes(to)) { this.focus(this.items.indexOf(to)); return; }

@@ -610,3 +610,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 30: men lying face down after a tackle bend their knees instead of lying like planks. Branch only.
 - Dec 30: a wrapped runner is jolted upright and twisted off the tackler for a third of a second before he drives. Branch only.
 - Dec 30: review round 5 (last): cut players no longer vanish, used picks not offered, practice squads and free agents age, throw keeps the stick from release, late catch buttons ignored, low ball keeps side lead, blocker blow-up needs contact.
+- Dec 29: five-point check fixes: team logos and the website picture have alt text; report and feedback limits are per sender (`supabase/part8.sql`).
+- Dec 29: accessibility pass: menus read their focused item to screen readers, buttons and dialogs are labelled; part8.sql run on the live project.

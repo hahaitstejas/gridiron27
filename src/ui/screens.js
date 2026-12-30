@@ -772,7 +772,7 @@ export class Screens {
     };
     const picks = el('div.dr-teams', {});
     const pick = (key, label, l, r2) => {
-      const t = teams[p[key]], arrow = (b, d) => Object.assign(el('div.dr-arrow', { html: `<b class="btn ${b}">${TOUCH ? (d < 0 ? '‹' : '›') : b}</b>` }), { onclick: () => step(key, d) });
+      const t = teams[p[key]], arrow = (b, d) => Object.assign(el('div.dr-arrow', { html: `<b class="btn ${b}">${TOUCH ? (d < 0 ? '‹' : '›') : b}</b>` }), { onclick: () => step(key, d), role: 'button', ariaLabel: `${d < 0 ? 'Previous' : 'Next'} team, ${label}` });
       return el('div.dr-team', { style: { '--tc': t.colors?.primary || '#1a2230' } }, arrow(l, -1), logoCanvas(t.logo, 44, false), el('div.dr-tn', {}, el('small', { text: label }), el('b', { text: `${t.city} ${t.name}` })), arrow(r2, 1));
     };
     const draw = () => picks.replaceChildren(pick('home', 'Your team', 'LB', 'RB'), pick('away', 'Opponent', 'LT', 'RT'));

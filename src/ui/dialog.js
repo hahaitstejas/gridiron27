@@ -21,7 +21,7 @@ export const modalOpen = () => stack.length > 0;
 export function open(build) {
   return new Promise((resolve) => {
     const nav = new Nav(), was = Nav.live;
-    const root = el('div.dlg-back', {}, el('div.dlg'));
+    const root = el('div.dlg-back', {}, el('div.dlg', { role: 'dialog', 'aria-modal': 'true' }));
     const box = root.firstChild;
     const d = { nav, root, extra: null };
     const close = (v) => {

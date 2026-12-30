@@ -3668,16 +3668,22 @@ function computePose(p, time, sim) {
       // The hit itself: for a quarter second he is knocked upright, sinks and twists off the man who got him, then fights back down.
       const jolt = Math.sin(Math.min(1, t / 0.32) * Math.PI), from = Math.sign(p.wrap?.side || 1);
       pose.lean -= 0.7 * jolt; pose.head += 0.45 * jolt; pose.crouch -= 0.14 * jolt; pose.twist += 0.45 * jolt * from; pose.rootRoll += 0.2 * jolt * from;
+      // Then the weight tells: he sags toward the man on him, and is held back by one hanging on from behind.
+      const u = Math.min(1, (p.wrap?.t || 0) / 1.1), sag = u * u * (3 - 2 * u), behind = (p.wrap?.off?.f || 0) < -0.2;
+      pose.crouch -= 0.13 * sag; pose.rootRoll -= 0.16 * sag * from; pose.twist -= 0.25 * sag * from; pose.lean += (behind ? -0.35 : 0.2) * sag;
       break;
     }
     case 'wrap': {
-      // Hanging on: arms locked around the runner's hips, head across his body, legs trailing and pumping to drag him down.
-      const c = time * 13 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), sink = Math.min(1, t / 0.7); // AC2: quick churning feet
-      pose.lean = 0.6 + 0.7 * k; pose.crouch = -0.32 - 0.16 * sink; pose.head = 0.15;
-      for (const [i, a] of pose.arms.entries()) { a.pitch = 0.75 + 0.25 * k; a.elbow = 1.75; a.out = -0.45; a.twist = i ? 0.2 : -0.2; }
-      pose.legs[0].hip = -0.25 + s * 0.3; pose.legs[1].hip = -0.25 - s * 0.3;
-      pose.legs[0].knee = 0.7 + Math.max(0, -Math.cos(c)) * 0.6; pose.legs[1].knee = 0.7 + Math.max(0, Math.cos(c)) * 0.6;
-      pose.rootRoll = 0.1 * Math.sin(c * 0.5);
+      // Hanging on: hits high with his feet still going, then his weight drops him down the runner: one knee on the turf, the other leg
+      // trailing, arms round the thighs. Upright and stepping along, the two looked like they were hugging.
+      const c = time * 9 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), u = Math.max(0, Math.min(1, (t - 0.12) / 0.4)), drag = u * u * (3 - 2 * u);
+      pose.noGait = drag > 0.3;
+      pose.lean = 0.6 + 0.7 * k; pose.crouch = -0.32 - 0.3 * drag; pose.head = 0.15 - 0.4 * drag;
+      for (const [i, a] of pose.arms.entries()) { a.pitch = 0.75 + 0.25 * k + 0.6 * drag; a.elbow = 1.75 - 0.35 * drag; a.out = -0.45; a.twist = i ? 0.2 : -0.2; }
+      const trail = p.id % 2, knee = pose.legs[1 - trail], out = pose.legs[trail];
+      knee.hip = -0.25 + s * 0.3 * (1 - drag) - 0.05 * drag; knee.knee = 0.7 + Math.max(0, -Math.cos(c)) * 0.6 * (1 - drag) + 1.0 * drag;
+      out.hip = -0.25 - s * 0.3 * (1 - drag) - (0.85 + 0.08 * s) * drag; out.knee = 0.7 + Math.max(0, Math.cos(c)) * 0.6 * (1 - drag) - (0.2 - 0.15 * s) * drag;
+      pose.rootRoll = 0.1 * Math.sin(c * 0.5) + (trail ? 0.14 : -0.14) * drag;
       break;
     }
     case 'stiffarm': {

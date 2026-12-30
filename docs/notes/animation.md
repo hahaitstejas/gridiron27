@@ -9,6 +9,11 @@ backpedal / shuffle hand-keyed. New this time: each run clip has `swing` = the c
 uses once he is running (planting is still IK, so no sliding). The Dec 26 try changed only arms because the legs stayed procedural. Trials need two
 landings of the same foot; frame 0 of these files is a T pose. No sprint in CMU: above 3.9 yd/s the top cycle is exaggerated.
 
+## The wrap drags (Dec 30)
+`computePose` 'wrap': he hits high with his feet going, then over 0.12-0.52 s drops (`drag`): one knee on the turf, the other leg trailing (`p.id` picks which),
+arms round the thighs, gait off so IK does not stand him up and walk him along. 'drive' (the runner) sags toward him over 1.1 s, leans back if held from behind.
+The lab's "slide" number counts the dragged foot; that is meant.
+
 ## Falls are decided by the hit (Dec 30)
 What other football games say they do: pick the start animation, let physics (weight, speed, angle) carry out the hit, pick what follows from how the bodies move,
 keep every number between a floor and a ceiling. Ours now: `ragdoll.js` `FOLDS` = four ways the legs and trunk fold, one per fall; joints go to the fold
@@ -16,7 +21,7 @@ keep every number between a floor and a ceiling. Ours now: `ragdoll.js` `FOLDS` 
 for the tackler, so he lands on a side, hip or back as the hit sends him. That pull was why everyone ended as planks. Hands that miss keep reaching 0.35 s, knees count
 (`grab`). A head-on low cut (`cutting`) stays keyframed 0.24 s so he gets to the ankles before physics. `REST_AT` 1.4 s (was 0.6).
 Tried and dropped: muscles at 0.15 with shared momentum (the tackler stood there); the `cutting` delay on dives and side hits (the men came apart).
-Still open: a pile of three or more stacks flat, the wrap is two upright men. Lab scene `big hit` = a shoulder tackle.
+Still open: a pile of three or more stacks flat. Lab scene `big hit` = a shoulder tackle.
 
 ## Center snap (Dec 27)
 - The center's stance in `stance3` (and `snapperPose`) is tuned so his right hand sits on the ball (`hands[id]` measured: y about 0.28 over a ball at 0.12). Change hips / lean / arm together and re-measure.

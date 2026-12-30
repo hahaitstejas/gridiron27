@@ -23,6 +23,7 @@ export const SCENARIOS = {
   behind: { tacklers: [T(180, 9, { dist: 1.3 })] },
   low: { tacklers: [T(0, 6, { move: 'hitstick', low: true })] },
   'hit stick': { tacklers: [T(0, 7, { move: 'hitstick' })] },
+  'big hit': { tacklers: [T(30, 8, { move: 'hitstick', bulk: 0.95 })] },
   'big on small': { bulk: 0.05, tacklers: [T(0, 6, { bulk: 0.95 })] },
   'small on big': { bulk: 0.95, tacklers: [T(0, 6, { bulk: 0.05 })] },
   'two, front and side': { tacklers: [T(0), T(90, 6, { dist: 3 })] },

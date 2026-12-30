@@ -9,6 +9,11 @@ backpedal / shuffle hand-keyed. New this time: each run clip has `swing` = the c
 uses once he is running (planting is still IK, so no sliding). The Dec 26 try changed only arms because the legs stayed procedural. Trials need two
 landings of the same foot; frame 0 of these files is a T pose. No sprint in CMU: above 3.9 yd/s the top cycle is exaggerated.
 
+## Tried and dropped: physics at the hit (Dec 30)
+On shoulder hits, shared momentum at doll spawn (runner's trunk driven back, legs on) with muscles at 0.15 for 0.35 s: the tackler stood upright, and with
+only the runner changed the two never touched. The fall-on-pose setup needs the pose to aim the bodies; loosening it needs grabs at contact first. Lab
+scene `big hit` gives a shoulder tackle. Next idea: keyframed paired clips (tackler + runner, the celebrations' format) through contact, physics after.
+
 ## Center snap (Dec 27)
 - The center's stance in `stance3` (and `snapperPose`) is tuned so his right hand sits on the ball (`hands[id]` measured: y about 0.28 over a ball at 0.12). Change hips / lean / arm together and re-measure.
 - `centerSnap` swings that hand back for 0.32 s. It runs after the block hands (they overwrite arms) and lifts the arm speed limit, or the swing never shows.

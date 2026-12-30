@@ -608,3 +608,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 30: How To Play is open on phones (the owner's ask); the career rookie already plays every 2nd drive, so no change there (120 CPU games at 2 min quarters: he got in before overtime in all 240 team-games).
 - Dec 30: running uses real motion capture (CMU): jog and run cycles plus the captured foot path; elbow swing from the clip works again (it was stuck inside a comment). Branch only, not on main.
 - Dec 30: men lying face down after a tackle bend their knees instead of lying like planks. Branch only.
+- Dec 30: a wrapped runner is jolted upright and twisted off the tackler for a third of a second before he drives. Branch only.

@@ -30,6 +30,7 @@ export function rep(plan, seed) {
     inp.ly = -1; inp.rt = 1;
     if (plan.move && done < 0 && dist < plan.at) {
       done = i;
+      if (plan.move === 'dead') inp.flick.down = true;
       if (plan.move === 'juke') inp.flick[side > 0 ? 'right' : 'left'] = true;
       if (plan.move === 'spin') inp.flick.spinR = true;
       if (plan.move === 'truck') inp.flick.up = true;
@@ -46,7 +47,7 @@ export function rep(plan, seed) {
 if (process.argv[1]?.endsWith('openfield.mjs')) {
   const i = process.argv.indexOf('--n'), n = i > 0 ? +process.argv[i + 1] : 400;
   for (const [name, plan] of Object.entries({ 'runs straight at him': {}, 'plain turn at 2 yd': { move: 'turn', at: 2 }, 'juke at 1.5 yd': { move: 'juke', at: 1.5 }, 'juke at 2 yd': { move: 'juke', at: 2 },
-    'juke at 3 yd': { move: 'juke', at: 3 }, 'juke at 3.5 yd': { move: 'juke', at: 3.5 }, 'juke at 5 yd': { move: 'juke', at: 5 }, 'spin at 1.5 yd': { move: 'spin', at: 1.5 }, 'truck at 1.5 yd': { move: 'truck', at: 1.5 }, 'stiff arm at 1.5 yd': { move: 'stiff', at: 1.5 } })) {
+    'juke at 3 yd': { move: 'juke', at: 3 }, 'juke at 3.5 yd': { move: 'juke', at: 3.5 }, 'juke at 5 yd': { move: 'juke', at: 5 }, 'dead leg at 2 yd': { move: 'dead', at: 2 }, 'dead leg at 3 yd': { move: 'dead', at: 3 }, 'dead leg at 4 yd': { move: 'dead', at: 4 }, 'spin at 1.5 yd': { move: 'spin', at: 1.5 }, 'truck at 1.5 yd': { move: 'truck', at: 1.5 }, 'stiff arm at 1.5 yd': { move: 'stiff', at: 1.5 } })) {
     let w = 0; for (let k = 0; k < n; k++) if (rep(plan, 100 + k)) w++;
     console.log(`${name.padEnd(24)}${Math.round((100 * w) / n)}% gets by`);
   }

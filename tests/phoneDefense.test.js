@@ -60,6 +60,25 @@ describe('phone defense button', () => {
   });
 });
 
+describe('swat on a pad or keys', () => {
+  it('does not move your man when the stick is at rest (the owner: your defender never moves by himself)', () => {
+    let tried = 0;
+    for (let s = 1; s <= 40 && tried < 5; s++) {
+      const sim = make(s);
+      for (let i = 0; i < 600 && sim.state === 'live' && sim.ball.state !== 'air'; i++) sim.tick(STEP, emptyFrame());
+      const rec = sim.players[sim.ball.intended], me = sim.players[sim.controlledId];
+      if (sim.ball.state !== 'air' || !rec) continue;
+      Object.assign(me, { x: rec.x + 2, z: rec.z, vx: 0, vz: 0, engagement: null, state: 'active' });
+      const f = emptyFrame(); f.pressed.A = true;
+      sim.tick(STEP, f);
+      sim.tick(STEP, emptyFrame());
+      expect(Math.hypot(me.desired.x, me.desired.z)).toBe(0);
+      tried++;
+    }
+    expect(tried).toBeGreaterThan(0);
+  });
+});
+
 describe('phone defense bets', () => {
   it('always offers blitz, tight and deep, and tight is never an all-out blitz', () => {
     for (const d of listDefPlays()) {

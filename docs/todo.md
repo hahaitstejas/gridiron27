@@ -28,6 +28,5 @@ For the tackle and animation batch:
 - Some wraps never close their tackle log (`sim/play.js`).
 - Looks: flat lying poses and piles, stiff standing catch, upright line play, heads overlapping on the hit stick, foot slide on two-man tackles and missed dives, no cut or plant clips, stiff idle men.
 Owner's call (balance or rules):
-- Dead leg and juke are worse than no move; Protect and Breakdown cost nothing; pass rush button mashing may be too strong.
-- Swat (A) moves your defender by itself, against the "no stick = he stops" rule.
+- Protect and Breakdown cost nothing; pass rush button mashing may be too strong.
 - No way to retire in career mode. League teams drift toward equal strength over many seasons. Saves grow about 0.1 MB a season.

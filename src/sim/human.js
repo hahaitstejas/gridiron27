@@ -424,12 +424,15 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   else stickMove(sim, p, inp, cam);
 }
 
+/** Nobody ahead to fool: the move is only a step in stride, so a chaser gains nothing by it. */
+const clearAhead = (sim, p) => !sim.players.some((d) => d.team !== p.team && d.state === 'active' && Math.cos(p.facing) * (d.x - p.x) + Math.sin(p.facing) * (d.z - p.z) > 0 && Math.hypot(d.x - p.x, d.z - p.z) < 5);
+
 /** Right-stick moves with the ball: up truck, down dead leg, left / right juke, a half turn spin. */
 function stickMove(sim, p, inp, cam) {
   const fl = inp.flick;
   if (fl.spinL || fl.spinR) startMove(sim, p, 'spin');
   else if (fl.up) startMove(sim, p, 'truck');
-  else if (fl.down) startMove(sim, p, 'stopgo'); // the dead leg
+  else if (fl.down) { if (startMove(sim, p, 'stopgo')) p.move.jab = clearAhead(sim, p); } // the dead leg
   else if (fl.left || fl.right) {
     // Juke toward the screen side the stick was flicked. Juke side vector is (-fz, fx) * dir;
     // screen right in world space is (0, cam).
@@ -442,6 +445,7 @@ function stickMove(sim, p, inp, cam) {
       let gap = 99;
       for (const d of sim.players) if (d.team !== p.team && d.state === 'active' && Math.cos(p.facing) * (d.x - p.x) + Math.sin(p.facing) * (d.z - p.z) > 0) gap = Math.min(gap, Math.hypot(d.x - p.x, d.z - p.z));
       p.move.timed = gap >= 1.5 && gap <= 3; p.move.late = gap < 1.1;
+      p.move.jab = clearAhead(sim, p);
     }
   }
 }
@@ -470,9 +474,10 @@ function handleDefense(sim, p, inp) {
   p._rh = null;
   // Ball in the air: X swat, A play the receiver (hit him as it arrives), Y ball hawk (go for the pick).
   if (b.state === 'air') {
-    // The press commits him: Y goes to where the ball comes down, X / A to the man it is thrown to, from up to 4 yd away.
+    // With the stick pushed, the press bends his run: Y to where the ball comes down, X / A to the man it is thrown to, from up
+    // to 4 yd away. Stick at rest he stays put (the owner's rule: your defender never moves by himself).
     const pick = b.pickT?.get(p.id) !== undefined, rec = sim.players[b.intended], at = pick ? b.target : rec;
-    if (at && !p.move && (pick || b.swatT?.get(p.id) !== undefined) && Math.hypot(at.x - p.x, at.z - p.z) < 4) seek(p, at.x, at.z, 1, 0.05);
+    if (at && p.userActive && !p.move && (pick || b.swatT?.get(p.id) !== undefined) && Math.hypot(at.x - p.x, at.z - p.z) < 4) seek(p, at.x, at.z, 1, 0.05);
     // PICK: one try a throw. Tapped as the ball arrives it goes for the interception; tapped early he knocks it down when it gets there.
     if (inp.pressed.GO) {
       if (b.pickT && !b.pickT.has(p.id)) {

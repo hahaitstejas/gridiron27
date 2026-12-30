@@ -6,6 +6,7 @@
 // Transport: the game room (Supabase Realtime broadcast, online/backend.js openRoom) carries everything at first and the
 // WebRTC signaling; when a direct data channel opens, frames move to it (faster, no relay limits).
 import { BUTTONS, FLICKS, emptyFrame } from '../input/actions.js';
+import { clean } from './clean.js';
 import { STEP } from '../core/constants.js';
 
 export const DELAY = 8; // ticks of input delay (~133 ms)
@@ -176,7 +177,7 @@ export function connect(room, { host, onMessage, onPeer, relay = false }) {
     dc = ch;
     dc.onopen = () => { conn.direct = true; };
     dc.onclose = () => { conn.direct = false; };
-    dc.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch { /* bad packet */ } };
+    dc.onmessage = (e) => { try { onMessage(clean(JSON.parse(e.data))); } catch { /* bad packet */ } };
   };
   const rtcOk = !relay && typeof RTCPeerConnection !== 'undefined' && !room.local;
   const startRtc = async () => {

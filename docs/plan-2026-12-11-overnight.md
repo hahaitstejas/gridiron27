@@ -609,3 +609,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 30: running uses real motion capture (CMU): jog and run cycles plus the captured foot path; elbow swing from the clip works again (it was stuck inside a comment). Branch only, not on main.
 - Dec 30: men lying face down after a tackle bend their knees instead of lying like planks. Branch only.
 - Dec 30: a wrapped runner is jolted upright and twisted off the tackler for a third of a second before he drives. Branch only.
+- Dec 30: review round 5 (last): cut players no longer vanish, used picks not offered, practice squads and free agents age, throw keeps the stick from release, late catch buttons ignored, low ball keeps side lead, blocker blow-up needs contact.

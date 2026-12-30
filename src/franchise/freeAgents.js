@@ -142,7 +142,7 @@ export function poolForOffseason(f) {
 
 /** The next season: whoever is left in the offseason pool is the in-season pool (plus this year's undrafted). */
 export function poolAfterOffseason(f, pool) {
-  f.freeAgents = sortPool([...(pool || [])]).slice(0, 900);
+  f.freeAgents = sortPool([...(f.freeAgents || []), ...(pool || [])]).slice(0, 900); // keep this summer's cuts
 }
 
 /**

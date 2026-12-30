@@ -566,6 +566,7 @@ function resolveCatch(sim, reach, late = false) {
     if (b.place) { r.speedCap = Math.min(r.speedCap, b.place === 'low' ? 0.35 : 0.45); r.recoverAt = sim.t + 0.6; }
     if (ct === 'aggressive' || ct === 'possession') { r.speedCap = Math.min(r.speedCap, ct === 'aggressive' ? 0.3 : 0.4); r.recoverAt = sim.t + 0.65; }
     else if (ct === 'rac') { r.speedCap = 0.95; r.recoverAt = sim.t + 0.1; }
+    r.gotT = sim.t;
     sim.setRunner(r, 'catch');
     // A diving catch ends on the ground (down where he lands, a little past the catch).
     if (rc.dive) { sim.emit('divingCatch', { player: r.id }); sim.tackleCarrier(r, null, 0.2); return; }

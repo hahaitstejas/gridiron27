@@ -322,7 +322,7 @@ function handlePassing(sim, qb, inp) {
     if (inp.pressed[st.tap]) { st.tap = null; pumpFake(sim, qb); return; }
     if (sim.t - st.tapT < DOUBLE_TAP) return;
     const btn = st.tap; st.tap = null;
-    throwTo(sim, qb, inp, btn, 'lob');
+    throwTo(sim, qb, st.aimAt, btn, 'lob');
     return;
   }
   for (const btn of RECEIVER_BUTTONS) {
@@ -333,7 +333,9 @@ function handlePassing(sim, qb, inp) {
   if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet'); st.btn = null; }
   else if (!inp.down[st.btn]) {
     if (inp.down.SIMPLE) throwTo(sim, qb, inp, st.btn, 'lob'); // phone and keyboard have no double-tap fake: throw on the lift
-    else { st.tap = st.btn; st.tapT = sim.t; }
+    else { // the stick as it was on release: moving it during the double-tap wait must not change the throw
+      st.tap = st.btn; st.tapT = sim.t; st.aimAt = { lx: inp.lx, ly: inp.ly, lt: inp.lt, rt: inp.rt, down: { LB: inp.down.LB } };
+    }
     st.btn = null;
   }
 }
@@ -346,8 +348,9 @@ function throwTo(sim, qb, inp, btn, kind) {
   // every ball 3 yds off its man.
   // The left stick leads him (LT = free form: further, any direction); LB = high, the stick pulled back = low.
   const reach = inp.lt > 0.5 ? 5 : 3;
-  const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
+  // A low ball only leads sideways: pulling the stick back for it used to drop the throw short as well.
+  const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: place === 'low' ? 0 : -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   if (startThrow(sim, qb, rec, kind, lead, place)) { sim.pendingThrow.help = !!sim.cfg.throwHelp && !!inp.down.SIMPLE; followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
 }
 
@@ -397,6 +400,8 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   const celebrate = inp.lt > 0.5 && inp.rt > 0.5 && inp.pressed.A;
   taunt(sim, p, inp, dt, celebrate);
   if (celebrate) return;
+  // Just after a catch, a late catch button (X, Y, LB) must not become a slide, hurdle or pitch.
+  if (sim.t - (p.gotT ?? -9) < 0.35) inp = { ...inp, pressed: { ...inp.pressed, X: false, Y: false, LB: false } };
   if (p.task?.option && inp.pressed.LB && sim.pitchOption()) return; // speed option pitch
   // LB: pitch / lateral to the best teammate level with or behind you (last-gasp plays, hook and ladders).
   if (inp.pressed.LB && !p.task?.option) { const to = lateralTarget(sim, p); if (to && lateral(sim, p, to, 'run')) return; }

@@ -47,7 +47,10 @@ export function picksOf(f, ti) {
   for (const [y, rounds] of Object.entries(f.picks || {})) for (const [r, owners] of Object.entries(rounds)) for (const [orig, owner] of Object.entries(owners)) {
     if (owner === ti) out.push({ year: +y, round: +r, orig: +orig, owner });
   }
-  return out.sort((a, b) => a.year - b.year || a.round - b.round);
+  // On draft day a pick already used is gone.
+  const d = f.offseason?.draft;
+  const open = (p) => !d || p.year !== f.year + 1 || d.picks.slice(d.at).some((q) => (q.orig ?? q.team) === p.orig && q.round === p.round);
+  return out.filter(open).sort((a, b) => a.year - b.year || a.round - b.round);
 }
 
 const pickKey = (p) => `${p.year}:${p.round}:${p.orig}`;

@@ -391,7 +391,7 @@ export function userBlockMove(sim, b, kind) {
 
 /** RS flick at a blocker closing on him (not yet engaged): blow him up (he goes down) or bounce off him. */
 export function blowUpBlocker(sim, d) {
-  let b = null, bd = 2.2;
+  let b = null, bd = 1.2; // arm's reach: nobody goes down without contact
   for (const o of sim.players) {
     if (o.team === d.team || o.state !== 'active' || o.engagement || sim.ball.carrier === o.id || !/block|escort|stalk|wall/.test(o.task?.type || '')) continue;
     const dist = Math.hypot(o.x - d.x, o.z - d.z);

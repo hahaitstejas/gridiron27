@@ -733,7 +733,7 @@ function squareUp(sim, p, c, dist, awr, dt) {
   const cross = -(c.vx * ux + c.vz * uz) / (cs * dist) < 0.7; // cutting across him: he picks his feet up again
   const v = p.maxSpeed * clamp(0.3 + (dist - 1.8) * 0.16, cross ? 0.5 : 0.3, 1), t = dist / Math.max(4, cs + v);
   let dx = px + rv.x * t - p.x, dz = pz + rv.z * t - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-  const m = c.move, plant = m?.type === 'juke' && m.t > lag * 0.5 && m.t < 0.1 + lag; // he sees the plant foot go down: no lunge until he knows which way (unless he's on him)
+  const m = c.move, plant = m?.type === 'juke' && !m.jab && m.t > lag * 0.5 && m.t < 0.1 + lag; // he sees the plant foot go down: no lunge until he knows which way (unless he's on him)
   if (dist < (plant ? 1.1 : 1.45 + 0.06 * cs) && !sim.isHumanControlled(p)) { p.commitAt = sim.t; p.commitT = sim.t + LUNGE; p.commitX = dx; p.commitZ = dz; }
   p.desired.x = dx * v; p.desired.z = dz * v; p.face = { x: px, z: pz };
   return true;

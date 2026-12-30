@@ -84,7 +84,8 @@ export function updateMoves(sim, dt) {
         }
         const s = p.maxSpeed * (0.7 + sim.R(p, 'agility') * 0.0018);
         if (m.t < 0.2) biteOn(sim, p, m);
-        if (m.t < 0.1) {
+        if (m.jab) { if (m.t < 0.32) { p.desired.x = fx * p.maxSpeed; p.desired.z = fz * p.maxSpeed; } } // he keeps his line at full speed
+        else if (m.t < 0.1) {
           p.desired.x = p.vx * 0.55; p.desired.z = p.vz * 0.55;
           if ((p.desired.x * td) < 0) p.desired.x = 0;
         } else if (m.t < 0.32) {
@@ -99,17 +100,17 @@ export function updateMoves(sim, dt) {
       }
       case 'stopgo': {
         // JG4: a human's stop-and-go: brake hard, then burst; a chaser flying in at speed may overrun him.
-        const k = m.t < 0.22 ? 0.15 : 1;
+        const k = m.jab || m.t >= 0.14 ? 1 : 0.45;
         p.desired.x = fx * p.maxSpeed * k; p.desired.z = fz * p.maxSpeed * k;
-        if (m.t < 0.22) { p.vx += (p.desired.x - p.vx) * Math.min(1, dt * 12); p.vz += (p.desired.z - p.vz) * Math.min(1, dt * 12); }
+        if (m.t < 0.14) { p.vx += (p.desired.x - p.vx) * Math.min(1, dt * 12); p.vz += (p.desired.z - p.vz) * Math.min(1, dt * 12); }
         else if (!m.fooled) {
           m.fooled = true;
           for (const d of sim.players) {
             if (d.team === p.team || d.state !== 'active' || d.engagement) continue;
             const dx = p.x - d.x, dz = p.z - d.z, dist = Math.hypot(dx, dz);
-            if (dist > 4 || dist < 0.8 || (d.vx * dx + d.vz * dz) / dist < 5) continue;
-            if (sim.rng.next() < clamp(0.3 + (sim.R(p, 'agility') - sim.R(d, 'awareness')) * 0.01, 0.08, 0.6)) {
-              d.state = 'stumble'; d.stumbleT = 0.3; d.speedCap = 0.6; d.anim = 'stumble'; d.animT = 0;
+            if (dist > 4 || dist < 0.8 || (d.vx * dx + d.vz * dz) / dist < 2.5) continue; // anyone coming at him, not only at a sprint
+            if (sim.rng.next() < clamp(0.45 + (sim.R(p, 'agility') - sim.R(d, 'awareness')) * 0.01, 0.15, 0.7)) {
+              d.state = 'stumble'; d.stumbleT = 0.55; d.speedCap = 0.4; d.anim = 'stumble'; d.animT = 0;
               sim.emit('juked', { player: d.id, by: p.id });
             }
           }

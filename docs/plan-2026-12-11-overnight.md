@@ -608,3 +608,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 30: How To Play is open on phones (the owner's ask); the career rookie already plays every 2nd drive, so no change there (120 CPU games at 2 min quarters: he got in before overtime in all 240 team-games).
 - Dec 30: review round 5 (last): cut players no longer vanish, used picks not offered, practice squads and free agents age, throw keeps the stick from release, late catch buttons ignored, low ball keeps side lead, blocker blow-up needs contact.
 - Dec 29: five-point check fixes: team logos and the website picture have alt text; report and feedback limits are per sender (`supabase/part8.sql`).
+- Dec 29: accessibility pass: menus read their focused item to screen readers, buttons and dialogs are labelled; part8.sql run on the live project.

@@ -112,7 +112,7 @@ export function statLine(s) {
   if (s.pos === 'QB') return `${n(s.passYds)} pass yds, ${s.passTD} TD, ${s.int} INT`;
   if (s.rushYds > s.recYds) return `${n(s.rushYds)} rush yds, ${s.rushTD + s.recTD} TD`;
   if (s.recYds > 0) return `${s.rec} catches, ${n(s.recYds)} yds, ${s.recTD} TD`;
-  return `${s.tackles} tackles, ${s.sacks} sacks, ${s.defInt} INT`;
+  return `${s.tackles} tackles, ${s.sacks} sack${s.sacks === 1 ? '' : 's'}, ${s.defInt} INT`;
 }
 
 // ---------- scouting ----------

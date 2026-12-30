@@ -15,7 +15,7 @@ import { makeConditions } from '../game/weather.js';
 import { addNews, gameNews, checkGameRecords, checkSeasonRecords, giveAwards } from './extras.js';
 import { healWeek, weeklyHealth, cpuInjuredReserve, unavailableIds, injuryLine, offseasonHeal } from './health.js';
 import { updateMorale, developmentTick } from './development.js';
-import { revertElevations, cpuElevations, release as releaseToWaivers, processWaivers, waiverOrder, resetPSSeason, addToPS } from './practiceSquad.js';
+import { revertElevations, cpuElevations, release as releaseToWaivers, processWaivers, waiverOrder, resetPSSeason, addToPS, cpuFillPS } from './practiceSquad.js';
 import { cutDown, leagueMean, keepScore } from './offseason.js';
 import { buildDepthChart } from '../data/depthChart.js';
 import { releasePlayer } from '../data/rosterOps.js';
@@ -259,7 +259,7 @@ export function championshipMVP(f, g, score, lines, info) {
   const l = best.l, n = (v) => Math.round(v || 0);
   const line = best.i.pos === 'QB' ? `${l.passCmp || 0}/${l.passAtt || 0}, ${n(l.passYds)} yds, ${l.passTD || 0} TD`
     : (l.rushYds || 0) > (l.recYds || 0) ? `${l.rushAtt || 0} car, ${n(l.rushYds)} yds, ${(l.rushTD || 0) + (l.recTD || 0)} TD`
-      : (l.recYds || 0) > 0 ? `${l.rec || 0} rec, ${n(l.recYds)} yds, ${l.recTD || 0} TD` : `${l.tackles || 0} tkl, ${l.sacks || 0} sacks, ${l.defInt || 0} INT`;
+      : (l.recYds || 0) > 0 ? `${l.rec || 0} rec, ${n(l.recYds)} yds, ${l.recTD || 0} TD` : `${l.tackles || 0} tkl, ${l.sacks || 0} sack${l.sacks === 1 ? '' : 's'}, ${l.defInt || 0} INT`;
   const a = { award: `${LEAGUE.championship || 'Championship'} MVP`, rid: best.rid, name: best.i.name, pos: best.i.pos, team: best.i.team, line };
   ((f.awards ||= {})[f.year] ||= []).push(a);
   addNews(f, `${a.award}: ${a.name}, ${a.pos}, ${a.team} (${line})`, 'award');
@@ -476,6 +476,8 @@ export function startNextSeason(f, teams) {
   resetPSSeason(teams);
   teams.forEach(offseasonHeal);
   poolAfterOffseason(f, f.offseason?.pool); // the unsigned are next season's free agents
+  const lv = posLevels(teams); // CPU practice squads refill every summer
+  teams.forEach((t, ti) => { if (ti !== managed(f)) cpuFillPS(t, f.freeAgents, lv); });
   f.offseason = null;
 }
 

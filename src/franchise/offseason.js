@@ -79,6 +79,14 @@ export function progressPlayers(f, teams) {
       if (ti === f.userTeam) report.push({ id: p.id, name: `${p.first} ${p.last}`, pos: p.pos, age, before, after: retire ? null : p.ovr, retired: retire });
     }
   });
+  // Practice squads and unsigned players age too (simpler: legs fade after 30, the old ones leave the league).
+  const older = (p) => {
+    p.age = (p.age || 25) + 1; p.proYears = (p.proYears ?? Math.max(0, p.age - 23)) + 1;
+    if (p.age >= 31) { for (const k of PHYS) p.ratings[k] = clampR(p.ratings[k] - 2); p.ovr = overall(p); }
+    return p.age < 33;
+  };
+  for (const t of teams) if (t.ps) t.ps = t.ps.filter(older);
+  if (f.freeAgents) f.freeAgents = f.freeAgents.filter(older);
   f.offseason.report = report.sort((a, b) => (b.after ?? 0) - (b.before) - ((a.after ?? 0) - a.before));
   f.offseason.retired = retired.length;
   f.offseason.hof = retireCareers(f, retired); // Hall of Fame inductees (legacy.js)
@@ -376,13 +384,15 @@ export function cpuCutDowns(f, teams) {
   teams.forEach((t, ti) => {
     if (ti === managed(f)) return;
     // Minimum deals that fill the roster can push back over the cap: cut that much deeper and fill again.
+    const cuts = [];
     for (let i = 0, cap = capOf(f); i < 4; i++) {
-      cutDownCharged(f, t, cap);
+      cuts.push(...cutDownCharged(f, t, cap));
       fillRoster(f, t, ROSTER_LIMIT);
       if (payroll(t) <= capOf(f)) break;
       cap -= payroll(t) - capOf(f);
     }
     specialistsFromPool(f, t);
+    f.offseason?.pool?.push(...cuts.filter((p) => !t.roster.includes(p))); // other teams (and next season) can have them
   });
 }
 

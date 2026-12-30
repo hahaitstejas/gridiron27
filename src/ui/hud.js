@@ -235,7 +235,7 @@ export class Hud {
   buildHelp() {
     const pad = [
       ['Preplay offense', 'A snap · B switch player · X audible · Y hot route · RB fake snap · LB custom adjustments · LT pass protection · RT play art · hold LS motion · LS twice player lock · RS click pre-play menu (spike) · D-pad ▲▼ zoom, ◀︎ coach vision, ▶︎ subs · View timeout'],
-      ['Play call', 'LB/RB tabs · A select · B back · X flip play · View timeout'],
+      ['Play call', 'LB/RB tabs · X A Y pick a card · RT flip play · View timeout'],
       ['Passing', 'Receivers A B X Y RB · tap = lob, hold = bullet · double tap = pump fake · LB high · LT + LS free form · LS + RT scramble · LT + RS playmaker · RT + RS QB moves · RS click throw away'],
       ['Ball in air', 'A possession / play receiver · X RAC / swat · Y aggressive / ball hawk · LB spectacular / defensive assist · B switch · LT strafe · RT sprint'],
       ['Running', 'RT sprint · A stiff arm · B spin · X slide / give up (tap), dive (hold; inside the 4 any X dives) · Y hurdle · LB pitch · RB protect · RS ↑ truck · RS ↓ dead leg · RS ←→ juke · rotate RS spin · LT + RS ↑ effort reach · LT + RT + A celebrate'],

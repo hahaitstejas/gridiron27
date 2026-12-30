@@ -167,6 +167,7 @@ export class Match {
     if (this.over) return;
     const before = this.clock;
     this.clock = Math.max(0, this.clock - dt);
+    this.stats.team[this.possession].top += before - this.clock; // every second of game clock, not just the live plays
     // Two-minute warning (2nd and 4th quarters).
     if ((this.quarter === 2 || this.quarter >= 4) && before > 120 && this.clock <= 120 && !this.twoMinWarned[this.quarter]) {
       this.twoMinWarned[this.quarter] = true;
@@ -181,6 +182,7 @@ export class Match {
     const twoMinLine = (this.quarter === 2 || this.quarter >= 4) && before > 120 && !this.twoMinWarned[this.quarter];
     this.tickClock(sec);
     if (twoMinLine && this.clock <= 120) {
+      this.stats.team[this.possession].top -= 120 - this.clock;
       this.clock = 120;
       this.clockRunning = false;
       this.twoMinPending = false;
@@ -453,10 +455,10 @@ export class Match {
     if (p.team === off) {
       if (p.lossOfDown) this.down++;
       this.toGo = this.firstYL - this.yardLine;
-      if (this.yardLine >= this.firstYL && this.firstYL < 100) { this.down = 1; this.setFirstDown(); }
+      if (this.yardLine >= this.firstYL && this.firstYL < 100) { this.down = 1; this.stats.team[off].firstDowns++; this.setFirstDown(); }
       if (this.down > 4) { this.say('Turnover on downs', 'turnover'); this.changePossession(1 - off, 100 - this.yardLine, this.ballZ, true); }
     } else {
-      if (p.autoFirst || this.yardLine >= this.firstYL) { this.down = 1; this.setFirstDown(); }
+      if (p.autoFirst || this.yardLine >= this.firstYL) { this.down = 1; if (this.phase === 'scrimmage') this.stats.team[off].firstDowns++; this.setFirstDown(); }
       else this.toGo = this.firstYL - this.yardLine;
     }
     if (this.firstYL >= 100) this.toGo = 100 - this.yardLine;
@@ -616,7 +618,6 @@ function recordStats(m, r, sim) {
   const off = r.offTeam;
   const rid = (id) => (id !== null && id !== undefined && sim.players[id] ? sim.players[id].rid : null);
   const team = (id) => sim.players[id]?.team;
-  T[off].top += r.duration;
   if (r.kickType) {
     const k = rid(r.kicker);
     if (r.kickType === 'fg' && k !== null) {
@@ -636,7 +637,7 @@ function recordStats(m, r, sim) {
     if (r.sack) {
       T[off].sacks++;
       T[off].passYds += yds; T[off].yards += yds;
-      const t = rid(r.tackler);
+      const t = rid(r.tackler ?? r.forcedBy); // a strip-sack has no tackle, only the man who knocked it out
       if (t !== null) { const ds = pstat(m, 1 - off, t); ds.sacks++; ds.tfl++; }
     } else if (qb !== null) {
       const s = pstat(m, off, qb);

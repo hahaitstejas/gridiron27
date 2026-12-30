@@ -4,7 +4,7 @@ import { RNG } from '../core/rng.js';
 
 export const SEASON_LENGTHS = [6, 10, 17];
 export const STAT_FIELDS = ['passAtt', 'passCmp', 'passYds', 'passTD', 'int', 'rushAtt', 'rushYds', 'rushTD', 'rec', 'tgt', 'recYds', 'recTD',
-  'tackles', 'tfl', 'sacks', 'defInt', 'ff', 'fum', 'fumLost', 'fgAtt', 'fgMade', 'xpAtt', 'xpMade', 'punts', 'puntYds'];
+  'tackles', 'ast', 'tfl', 'sacks', 'pd', 'pan', 'snaps', 'defInt', 'ff', 'fum', 'fumLost', 'fgAtt', 'fgMade', 'xpAtt', 'xpMade', 'punts', 'puntYds'];
 
 /**
  * Weekly schedule: every team plays once a week, never the same opponent twice in a row, at most twice

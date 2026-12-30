@@ -895,7 +895,7 @@ export class Screens {
     const board = onBoard ? Object.assign(el('div.start-btn', { text: 'Leaderboard' }), { activate: onBoard }) : null;
     this.frame('drill-result setup-screen', el('h1', { text: d.name }),
       el('div.dr-score', {}, el('div', { text: String(drill.score) }), el(`div.dr-medal.big.m${medal}`, { text: medal >= 0 ? MEDALS[medal] : 'No medal' })),
-      el('div.dr-sub', { text: `${drill.score >= best ? 'New best!' : `Best ${best}`}${next ? ` · ${MEDALS[medal + 1]} at ${next}` : ''}` }),
+      el('div.dr-sub', { text: `${drill.score > 0 && drill.score >= best ? 'New best!' : `Best ${best}`}${next ? ` · ${MEDALS[medal + 1]} at ${next}` : ''}` }),
       el('div.dr-online'), log, el('div.dr-btns', {}, retry, done, board),
       el('div.setup-help', { html: '<b class="btn A">A</b> select &nbsp; <b class="btn B">B</b> drills menu' }));
     this.nav.set([retry, done, board].filter(Boolean), { columns: board ? 3 : 2, onBack: onDone });

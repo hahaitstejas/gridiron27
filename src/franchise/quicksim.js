@@ -32,7 +32,9 @@ export function quickSim(home, away, seed, { neutral = false, noTies = false, in
     const w = rng.chance(clamp(0.5 + (rh.ovr - ra.ovr) * 0.02, 0.2, 0.8)) ? 0 : 1;
     scores[w].fgs++; scores[w].pts += 3;
   }
-  sides.forEach((s, i) => teamLines(rng, s, scores[i], scores[1 - i], lines));
+  const took = sides.map((s, i) => teamLines(rng, s, scores[i], scores[1 - i], lines));
+  // Picks thrown by one side are the other's picks caught.
+  took.forEach((t, i) => split(rng, took[1 - i].dbs, t.ints, (id, n) => { (lines[id] ||= {}).defInt = (lines[id].defInt || 0) + n; }));
   for (const t of [home, away]) spellBackup(t, lines);
   // Injuries: about 2 a team a game that cost game time (NFL-like), more often to starters and to backs, linemen
   // and defenders; the type and how long come from franchise/health.js.
@@ -139,14 +141,13 @@ function teamLines(rng, side, mine, theirs, lines) {
   split(rng, tacklers, tackles, (id, n) => add(id, 'tackles', n));
   const sacks = Math.max(0, Math.round(rng.gauss(2.3 + edge * 0.04, 1.2)));
   split(rng, [[le, 0.3], [re, 0.3], [dt, 0.15], [lolb, 0.1], [rolb, 0.1], [dt2, 0.05]].filter(([id]) => id !== undefined), sacks, (id, n) => add(id, 'sacks', n));
-  const oppInts = Math.max(0, Math.round(rng.gauss(0.8 + edge * 0.03, 0.8)));
-  split(rng, [[cb, 0.3], [cb2, 0.25], [fs, 0.2], [ss, 0.12], [cb3, 0.08], [mlb, 0.05]].filter(([id]) => id !== undefined), oppInts, (id, n) => add(id, 'defInt', n));
   if (rng.chance(0.4)) add(rng.pick(tacklers)[0], 'ff', 1);
   // Tackles for loss (sacks count as one, as in the NFL) and the offense's fumbles.
   const tfl = sacks + Math.max(0, Math.round(rng.gauss(3.2, 1.3)));
   split(rng, tacklers.map(([id, w], i) => [id, i >= 8 ? w * 2.2 : w]), tfl, (id, n) => add(id, 'tfl', n));
   const fum = Math.max(0, Math.round(rng.gauss(0.6, 0.7)));
   split(rng, [...runners, ...targets.map(([id, w]) => [id, w * 0.4])], fum, (id, n) => { add(id, 'fum', n); if (rng.chance(0.5)) add(id, 'fumLost', n); });
+  return { ints, dbs: [[cb, 0.3], [cb2, 0.25], [fs, 0.2], [ss, 0.12], [cb3, 0.08], [mlb, 0.05]].filter(([id]) => id !== undefined) };
 }
 
 /** A career player on the bench still gets his drives: half of the last starter's numbers are his. */

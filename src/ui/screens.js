@@ -400,7 +400,7 @@ export class Screens {
     const { onPlayNow, onPractice, onDrills, onLessons, onScenarios, onFranchise, onRosters, onLeague, onPlaybook, onControls, onSettings, onSaves, onCredits, onCommunity, onCloud, onAccount, onFeedback, onLeaderboards, onFriends, onLeagues, onQuickMatch, onDaily, onLink, onResume } = acts;
     const fr = info.franchise;
     // Phones: until a mode's touch menus are redone, only these open (the owner, Dec 26).
-    const OPEN = new Set([onResume, onPlayNow, onPractice, onFranchise, onAccount, onSettings, onControls, onCredits, onFeedback]);
+    const OPEN = new Set([onResume, onPlayNow, onPractice, onLessons, onFranchise, onAccount, onSettings, onControls, onCredits, onFeedback]);
     featuredCard(info.teams || [], this); // picks the star whose home field turns behind the menu (main.js)
     const MODES = [
       { label: 'Quick Play', icon: 'ball', crumbs: ['Play Now', 'Training', ...(globalThis.g27Phone ? [] : ['Two Players'])],

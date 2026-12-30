@@ -83,3 +83,5 @@ Run `supabase/linkgames.sql` once the same way. Until then the game says play by
 
 Run `supabase/part7.sql` once the same way, after `part6.sql`. It caps how much one account can store, so nobody can fill the free plan and
 switch online play off for everyone. The game behaves the same before and after.
+
+Then run `supabase/part8.sql`: one sender can send 30 reports or feedback messages an hour, so nobody can use up everyone's share.

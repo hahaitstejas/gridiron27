@@ -262,7 +262,7 @@ export class Hud {
     const rows = [['Total yards', (s) => Math.round(s.yards)], ['Passing', (s) => `${s.passCmp}/${s.passAtt}, ${Math.round(s.passYds)}`], ['Rushing', (s) => `${s.rushAtt}-${Math.round(s.rushYds)}`],
       ['First downs', (s) => s.firstDowns], ['Third downs', (s) => `${s.thirdConv}/${s.thirdAtt}`], ['Turnovers', (s) => s.turnovers], ['Penalties', (s) => `${s.penalties}-${s.penYds}`]];
     const el = this.$('halfcard');
-    el.innerHTML = `<div class="hc-head"><span style="--tc:${a.colors.primary}"><img src="${this.logoFor(a)}">${a.abbr} <b>${m.score[1]}</b></span><em>HALFTIME</em><span style="--tc:${h.colors.primary}"><b>${m.score[0]}</b> ${h.abbr}<img src="${this.logoFor(h)}"></span></div>` +
+    el.innerHTML = `<div class="hc-head"><span style="--tc:${a.colors.primary}"><img src="${this.logoFor(a)}" alt="">${a.abbr} <b>${m.score[1]}</b></span><em>HALFTIME</em><span style="--tc:${h.colors.primary}"><b>${m.score[0]}</b> ${h.abbr}<img src="${this.logoFor(h)}" alt=""></span></div>` +
       rows.map(([l, f]) => `<div class="hc-row"><b>${f(S[1])}</b><span>${l}</span><b>${f(S[0])}</b></div>`).join('') +
       (S[0].top !== undefined ? `<div class="hc-row"><b>${top(1)}</b><span>Possession</span><b>${top(0)}</b></div>` : '');
     el.classList.remove('hidden');
@@ -286,7 +286,7 @@ export class Hud {
   intro(info) {
     const el = this.$('intro');
     if (!info) { el.classList.add('hidden'); this._lc?.classList.add('hidden'); return; }
-    const team = (t, rec) => `<div class="in-team" style="--tc:${t.colors.primary}"><img src="${this.logoFor(t)}"><div><small>${t.city}</small><b>${t.name}</b>${rec ? `<i>${rec}</i>` : ''}</div></div>`;
+    const team = (t, rec) => `<div class="in-team" style="--tc:${t.colors.primary}"><img src="${this.logoFor(t)}" alt=""><div><small>${t.city}</small><b>${t.name}</b>${rec ? `<i>${rec}</i>` : ''}</div></div>`;
     el.style.setProperty('--gold', this.pkg?.color || '#ffd34d');
     // Time-slot package (main.js broadcastPackage): a shield badge over the lower third, our own design.
     const pk = this.pkg, words = pk ? pk.label.split(' ') : [];
@@ -319,7 +319,7 @@ export class Hud {
     if (!kind) { c.style.display = 'none'; return; }
     c.style.setProperty('--tc', team.colors.primary);
     c.innerHTML = '';
-    const logo = document.createElement('img'); logo.src = this.logoFor(team); logo.className = 'ic-logo';
+    const logo = document.createElement('img'); logo.src = this.logoFor(team); logo.className = 'ic-logo'; logo.alt = '';
     const txt = document.createElement('div'); txt.className = 'ic-txt';
     const line = (tag, text) => { const e = document.createElement(tag); e.textContent = text; txt.append(e); };
     if (kind === 'weather') { // X7: the conditions before kickoff (info = { venue, sky, temp, wind })

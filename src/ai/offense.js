@@ -63,7 +63,7 @@ function qbPass(sim, p, dt) {
     p.face = { x: t.fake.x, z: t.fake.z };
   } else if (t.phase === 'drop') {
     const d = seek(p, t.dropTo.x, t.dropTo.z, sim.offPlay.boot ? 0.85 : 0.7, 0.8);
-    if (d < 0.35) { t.phase = 'set'; t.setT = sim.t; }
+    if (d < 0.35 || (d < 1.2 && sim.t > 1.8)) { t.phase = 'set'; t.setT = sim.t; } // a back blocking on the spot never lets him reach it
   } else if (t.phase === 'set') {
     // A bootleg QB keeps drifting toward the sideline and downfield (standing still out there is a free sack).
     if (sim.offPlay.boot) { const g = sim.toWorld(-t.drop, sim.offPlay.boot * 14); seek(p, g.x, g.z, 0.45, 0.5); }

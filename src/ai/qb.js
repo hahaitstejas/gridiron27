@@ -121,6 +121,11 @@ export function qbDecide(sim, qb, dt) {
   const awr = sim.R(qb, 'awareness');
   const pressure = pressureOn(sim, qb, true);
   const task = qb.task;
+  // Hail Mary: nothing deep ever grades as open, so put it up to the deepest man before the rush gets home.
+  if (sim.offPlay.hail && (t > 3.6 || (t > 1 && pressure > 0.4))) {
+    const r = sim.players.filter((p) => p.team === qb.team && p !== qb && p.task?.type === 'route' && p.state === 'active').sort((a, b) => (b.x - a.x) * sim.dir)[0];
+    if (r) { startThrow(sim, qb, r, 'lob'); return; }
+  }
   // Finish the drop before reading (unless the rush forces an early throw).
   // ...a bootleg is read on the move: the roll-out is long and the end on that side is often unblocked.
   if (!quick && (t < 0.55 || (task.phase === 'drop' && !(sim.offPlay.boot && t > 1.1 && pressure > 0.4))) && pressure < 0.7) return;

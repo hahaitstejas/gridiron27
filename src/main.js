@@ -400,7 +400,7 @@ function toMenu() {
   restoreDepth();
   firstHelp = 0; hud.quickstart(false);
   // Leaving a franchise: its trades and signings stay in its save; the menus get the real league back.
-  if (league.franchise) { league.leaveFranchise().then(toMenu, (e) => { console.warn(e); league.franchise = null; toMenu(); }); return; }
+  if (league.franchise) { league.leaveFranchise().then(toMenu, (e) => { console.warn(e); league.franchise = null; league.slot = null; setActiveSlot(null); toMenu(); }); /* or the next roster edit writes over the franchise */ return; }
   app = 'menu';
   session = null;
   lastSim = null;

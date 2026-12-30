@@ -53,7 +53,7 @@ export class TournamentUI {
 
   /** A half-played game, from Resume. False when the bracket has moved on. */
   resume(k, extra) {
-    this.t = load();
+    this.t = load() || this.t;
     const g = this.t && currentRound(this.t).find((x) => x.home === k.home && x.away === k.away && !x.score);
     if (g) this.ctx.playGame(this.t, g, extra);
     return !!g;
@@ -61,7 +61,7 @@ export class TournamentUI {
 
   /** Back from a played game. */
   recordPlayed(g, match) {
-    this.t = load();
+    this.t = load() || this.t; // storage blocked or full: keep the one in memory
     const live = this.t && currentRound(this.t).find((x) => x.home === g.home && x.away === g.away && !x.score);
     if (live) recordResult(this.t, live, [...match.score]);
     store(this.t);

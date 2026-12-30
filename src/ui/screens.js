@@ -322,6 +322,7 @@ export class Screens {
   clear() { this.root.innerHTML = ''; this.root.className = 'screen hidden'; this.nav.clear(); }
 
   frame(cls, ...kids) {
+    this.dropKey?.(); // a "press a key" left waiting would fire in the next game
     // P2: a short fade / slide in, only when a screen opens or changes (not when the same one redraws, e.g. a tab switch).
     const fresh = this.root.classList.contains('hidden') || this.root.dataset.cls !== cls;
     // Phones: the second half of a double tap must not press something on the screen it just opened.
@@ -1099,9 +1100,10 @@ export class Screens {
       r.dataset.desc = `The keyboard key for ${mouseMode() ? 'this' : padText(b)}. Pick it, then press any key. Esc cancels. The key stops doing anything else.`;
       r.activate = () => {
         r.lastChild.textContent = 'press a key…';
+        this.dropKey?.();
         const onKey = (e) => {
           e.preventDefault(); e.stopImmediatePropagation();
-          window.removeEventListener('keydown', onKey, true);
+          this.dropKey();
           if (e.code === 'Escape') { this.buttonMap(p, back, rows.indexOf(r)); return; }
           const km = { ...keymap() };
           for (const [c, x] of Object.entries(km)) if (x === b) delete km[c]; // one key per button (the new one)
@@ -1110,6 +1112,7 @@ export class Screens {
           this.buttonMap(p, back, rows.indexOf(r));
         };
         window.addEventListener('keydown', onKey, true);
+        this.dropKey = () => { window.removeEventListener('keydown', onKey, true); this.dropKey = null; };
       };
       return r;
     });

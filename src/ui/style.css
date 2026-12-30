@@ -2829,7 +2829,7 @@ body.touch b.btn:is(.LB, .RB, .LT, .RT)::after { content: '‹'; font-size: 20px
 body.touch b.btn:is(.RB, .RT)::after { content: '›'; }
 #picture-lost { position: fixed; inset: 0; z-index: 2000; border: 0; background: #05070d; color: #fff; font: 700 36px var(--fd); }
 /* Phone: the quick calls sit where the receiver buttons do, between the stick and SPRINT. */
-#touch > .t-quick { left: 0; right: 0; bottom: 140px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
+#touch > .t-quick { left: 0; right: 0; bottom: 176px; display: flex; justify-content: center; gap: 14px; pointer-events: none; }
 .t-quick > .t-btn { pointer-events: auto; width: 190px; height: 84px; border-radius: 20px; font-size: 28px; }
 .t-quick > .none { display: none; }
 #touch.show > :is(.t-stick, .t-btn:not(.t-Menu), .t-kind, .t-quick, .t-hint) { display: none !important; }

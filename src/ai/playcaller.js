@@ -189,6 +189,7 @@ export function chooseOffense(m, team, rng, smart = 0.85, stats = null) {
   if (bleedForFG(m, team)) run = 0.97;
   // Needing points with the clock nearly gone (no time to line up again after a tackle in bounds): throw, never run.
   if (q4 && lead > 0 && m.clock < 360) run = 0.75;
+  if (q4 && lead > 8 && m.clock < 200) run = 0.97; // two scores up and late: don't stop the clock
   if (q4 && lead < -8 && m.clock < 480) run *= 0.5;
   // The offensive coordinator's run/pass lean (coaches.csv run_pct; 45 = league average).
   const oc = m.teams?.[team]?.coach;

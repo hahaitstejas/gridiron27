@@ -21,7 +21,7 @@ async function tx(mode, fn) {
     const store = t.objectStore(STORE);
     const req = fn(store);
     t.oncomplete = () => resolve(req?.result);
-    t.onerror = () => reject(t.error);
+    t.onabort = t.onerror = () => reject(t.error); // a full disk fails at commit, which only aborts
   });
 }
 

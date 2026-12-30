@@ -1137,6 +1137,7 @@ export class Screens {
       ['Player body', 'MakeHuman base mesh and skeleton (makehumancommunity), CC0 1.0.'],
       ['Helmet', '"American Football Helmet" by Noseferrit (BlendSwap), CC0 1.0.'],
       ['Uniform reference', '"American Football Uniform" by ds89 (BlendSwap), CC0 1.0.'],
+      ['Running motion', 'Motion capture from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.'],
       ['Sky lighting', '"Orlando Stadium" and "Stadium 01" (Poly Haven), CC0 1.0.'],
       ['Fabric', '"Fabric030" from ambientCG, CC0 1.0.'],
       ['Music', 'Menu songs by HoliznaCC0 (Free Music Archive), band and drum sounds from Freesound, all CC0 1.0.'],

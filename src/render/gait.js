@@ -60,6 +60,17 @@ function sampleLoco(sp, ph, out) {
   return out;
 }
 const MC = new Float32Array(18);
+/** The captured swinging foot at k (0 = toe off, 1 = landing): [how far along, how high in yards] at speed sp, blended between runs. */
+function sampleSwing(sp, k) {
+  const runs = LOCO?.filter((c) => c.swing);
+  if (!runs?.length) return null;
+  const at = (c) => { const f = k * (c.swing.length - 1), i = Math.min(c.swing.length - 2, Math.floor(f)), t = f - i; return [0, 1].map((j) => c.swing[i][j] + (c.swing[i + 1][j] - c.swing[i][j]) * t); };
+  const hi = runs.findIndex((c) => c.speed >= sp), top = runs[runs.length - 1];
+  if (hi === 0) return at(runs[0]);
+  if (hi < 0) { const [e, h] = at(top); return [e, h * Math.min(1.3, 1 + ((sp - top.speed) / top.speed) * 0.4)]; } // a sprint kicks higher than any of them
+  const a = at(runs[hi - 1]), b = at(runs[hi]), t = (sp - runs[hi - 1].speed) / (runs[hi].speed - runs[hi - 1].speed);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
 
 export class Gait {
   constructor() { this.s = []; }
@@ -138,7 +149,8 @@ export class Gait {
       for (let s2 = 0; s2 < 2; s2++) {
         if (carry === s2 || carry === 2) continue;
         const a = pose.arms[s2], o = 4 + s2 * 4;
-        a.pitch = mix(a.pitch, m[o] * 1.3); a.out = mix(a.out, m[o + 1] + (carry === 0 || carry === 1 ? 0.18 : 0)); // ball carrier: the free arm pumps wider a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // the clip's upper-arm roll wrings the skinned arm: keep it square
+        a.pitch = mix(a.pitch, m[o] * 1.3); a.out = mix(a.out, m[o + 1] + (carry === 0 || carry === 1 ? 0.18 : 0)); // ball carrier: the free arm pumps wider
+        a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // no upper-arm roll: it wrings the skinned arm
       }
       if (carry === 0 || carry === 1) pose.lean += 0.14 * k; // and drives forward over the ball
       for (let s2 = 0; s2 < 2; s2++) { const l = pose.legs[s2], o = 12 + s2 * 3; l.hip = mix(l.hip, m[o]); l.knee = mix(l.knee, m[o + 1]); l.out = mix(l.out || 0, m[o + 2]); }
@@ -204,9 +216,14 @@ export class Gait {
         }
         // A runner's foot trails a moment as it comes off the turf, then whips through.
         const j = Math.max(0, (k - 0.12 * run) / (1 - 0.12 * run)), e = j * j * (3 - 2 * j);
-        ft.x = ft.px + (ft.tx - ft.px) * e; ft.z = ft.pz + (ft.tz - ft.pz) * e;
-        // Running, the heel kicks up behind him early in the swing and the knee drives through; a walking pace keeps it low.
-        fy += Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (1 - 0.6 * low) * (p.anim === 'block' ? 0.3 : 1) * sc * (k < 0.5 ? 1 : 0.7); // a blocker's feet chop on the turf, no marching knees
+        // A real runner's foot path (motion capture) once he's running: heel up behind, knee through, reach and put down.
+        const mc = g.mw > 0.01 ? sampleSwing(sp, k) : null, mw = mc ? g.mw * run : 0;
+        const along = mc ? e + (mc[0] - e) * mw : e;
+        ft.x = ft.px + (ft.tx - ft.px) * along; ft.z = ft.pz + (ft.tz - ft.pz) * along;
+        // Otherwise a plain arc: low at a walk; a blocker's feet chop on the turf, no marching knees.
+        let lift = Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (p.anim === 'block' ? 0.3 : 1) * (k < 0.5 ? 1 : 0.7);
+        if (mc) lift += (mc[1] * Math.min(1, k * 8) - lift) * mw;
+        fy += lift * (1 - 0.6 * low) * sc;
         if (turf) { // ...and swings higher over him
           let up = 0;
           for (const q of turf) { const d = Math.hypot(ft.x - q.x, ft.z - q.z) / 0.5; if (d < 1) up = Math.max(up, (q.y + 0.3) * (1 - d * d)); }

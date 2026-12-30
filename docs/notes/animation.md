@@ -1,5 +1,11 @@
 # Notes: Poses, celebrations, ragdoll falls, gait, ball in the hands
 
+## Running is motion capture again (Dec 30)
+`tools/anim/loco.mjs` builds `jog` and `run` from CMU trials (`tools/anim/bvh.mjs` reads them; downloaded to the temp folder, never committed) and keeps walk /
+backpedal / shuffle hand-keyed. New this time: each run clip has `swing` = the captured path of the moving foot `[how far along, height]`, which `gait.js`
+uses once he is running (planting is still IK, so no sliding). The Dec 26 try changed only arms because the legs stayed procedural. Trials need two
+landings of the same foot; frame 0 of these files is a T pose. No sprint in CMU: above 3.9 yd/s the top cycle is exaggerated.
+
 ## Center snap (Dec 27)
 - The center's stance in `stance3` (and `snapperPose`) is tuned so his right hand sits on the ball (`hands[id]` measured: y about 0.28 over a ball at 0.12). Change hips / lean / arm together and re-measure.
 - `centerSnap` swings that hand back for 0.32 s. It runs after the block hands (they overwrite arms) and lifts the arm speed limit, or the swing never shows.

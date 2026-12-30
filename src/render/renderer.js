@@ -1040,7 +1040,7 @@ export class GameRenderer {
     if (this.flagT > 0 && (this.flagT -= dt) <= 0) { this.flag.visible = false; this.flagFly = null; }
     if (this.flagRedT > 0 && (this.flagRedT -= dt) <= 0) { this.flagRed.visible = false; this.flagFlyR = null; }
     this.stadium.setBall(this.ball.position.x, this.ball.position.z); this.stadium.update(dt, excitement);
-    if (this.boardT <= 0 || this.boardKind !== 'ref') this.refShot = null;
+    if (this.boardT <= 0 || this.boardKind !== 'ref') this.refCam = null;
     if (this.boardT > 0) {
       // A cutscene: one steady framing, cut straight in and out (the owner, Dec 25: the pan and zoom looked weird).
       this.rig.cuts = true;
@@ -1057,13 +1057,13 @@ export class GameRenderer {
           const fx = Math.cos(r.facing), fz = Math.sin(r.facing);
           this.rig.setFov(42); // close in: from further off a man walking past filled the frame
           // Picked once a shot (it holds still): the first side with nobody standing between the camera and him.
-          if (!this.refShot) {
+          if (!this.refCam) {
             const near = this.players.drawnAt?.filter((a) => a && a.frame === this.players.frameNo) || [];
             const spot = (s) => [r.x + fx * 2.6 + fz * s, r.z + fz * 2.6 - fx * s];
             const clear = ([cx, cz]) => !near.some((a) => { const dx = cx - r.x, dz = cz - r.z, k = ((a.x - r.x) * dx + (a.z - r.z) * dz) / (dx * dx + dz * dz); return k > 0.15 && k < 1.2 && Math.hypot(a.x - r.x - dx * k, a.z - r.z - dz * k) < 0.8; });
-            this.refShot = [0.5, -0.5, 1.6, -1.6, 2.8, -2.8].map(spot).find(clear) || spot(0.5);
+            this.refCam = [0.5, -0.5, 1.6, -1.6, 2.8, -2.8].map(spot).find(clear) || spot(0.5);
           }
-          cam.position.set(this.refShot[0], 1.9, this.refShot[1]);
+          cam.position.set(this.refCam[0], 1.9, this.refCam[1]);
           this.rig.aim(r.x, 1.35, r.z);
         }
       } else if (this.boardKind === 'scene') {

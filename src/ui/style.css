@@ -893,7 +893,12 @@ body.touch #intro .in-shield { display: none; } /* it sat on the lineup card */
 .fr-boxlines div { display: flex; justify-content: space-between; padding: 5px 10px; background: rgba(255,255,255,0.05); font-size: 15px; }
 .fr-boxnews { width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #bbb; }
 .fr-boxnews div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.hub-tile.box > .ht-text { order: 1; } .hub-tile.box > .fr-boxlines, .hub-tile.box > .fr-boxnews { order: 2; margin-top: 10px; }
+.fr-mini { flex-basis: 100%; display: grid; gap: 3px; margin-top: 4px; }
+.fr-mini > div { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 2px 8px; font: 700 14px var(--fd); border-left: 3px solid var(--tc); background: rgba(255,255,255,0.04); }
+.fr-mini > div.mine { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.fr-mini span:first-child { color: var(--dim); }
+.hub-tile.box .fr-mini { width: 100%; }
+.hub-tile.box > .ht-text { order: 1; } .hub-tile.box > .fr-mini, .hub-tile.box > .fr-boxlines, .hub-tile.box > .fr-boxnews { order: 2; margin-top: 10px; }
 /* Your players in league-wide tables (leaders, search, honors): grey rows. */
 .screen .st-row.mine:not(.focused) { background: rgba(255, 255, 255, 0.2) !important; }
 .screen .st-row.mine:not(.focused) b, .screen .st-row.mine:not(.focused) span { color: #fff; }

@@ -50,3 +50,10 @@ describe('body detail', () => {
     expect([near(5), near(25)]).toEqual([true, false]);
   });
 });
+
+// A field named like a method once hid it, and every flag threw.
+it('no renderer method is also used as a field', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/render/renderer.js', import.meta.url), 'utf8');
+  const hidden = Object.getOwnPropertyNames(GameRenderer.prototype).filter((n) => new RegExp(`this\\.${n}\\s*=[^=]`).test(src));
+  expect(hidden).toEqual([]);
+});

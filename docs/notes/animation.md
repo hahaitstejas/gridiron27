@@ -1,5 +1,8 @@
 # Notes: Poses, celebrations, ragdoll falls, gait, ball in the hands
 
+## Face-down lie poses have bent knees (Dec 30)
+`LIE_POSES.down`: legs were nearly straight, so tackles ended in planks. A minimum knee bend in the ragdoll was tried and dropped (not visible: the lie pose takes over at 0.6 s).
+
 ## Running is motion capture again (Dec 30)
 `tools/anim/loco.mjs` builds `jog` and `run` from CMU trials (`tools/anim/bvh.mjs` reads them; downloaded to the temp folder, never committed) and keeps walk /
 backpedal / shuffle hand-keyed. New this time: each run clip has `swing` = the captured path of the moving foot `[how far along, height]`, which `gait.js`

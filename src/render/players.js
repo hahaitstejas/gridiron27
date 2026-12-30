@@ -2543,9 +2543,9 @@ export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 
 const REST_AT = 0.6; // s after he goes physical
 const LIE_POSES = {
   down: [
-    { lean: -0.45, head: -0.7, arms: [[1.9, 0.35, 1.8], [1.9, 0.35, 1.8]], legs: [[0.05, 0.15, 0.12], [0, 0.1, 0.12]] }, // on both elbows, looking up
-    { lean: -0.3, head: -0.5, roll: 0.35, arms: [[2.5, 0.3, 0.9], [1.6, 0.5, 1.9]], legs: [[0.35, 0.8, 0.8], [-0.05, 0.15, 0.1]] }, // up on one arm, a knee drawn out
-    { lean: -0.1, head: -0.2, roll: -0.25, arms: [[2.9, 0.25, 0.35], [2.0, 0.4, 2.0]], legs: [[0, 0.3, 0.15], [0.3, 0.7, 0.7]] }, // still stretched for the line
+    { lean: -0.45, head: -0.7, arms: [[1.9, 0.35, 1.8], [1.9, 0.35, 1.8]], legs: [[0.3, 0.9, 0.4], [0, 0.45, 0.12]] }, // on both elbows, looking up
+    { lean: -0.3, head: -0.5, roll: 0.35, arms: [[2.5, 0.3, 0.9], [1.6, 0.5, 1.9]], legs: [[0.45, 1.3, 0.8], [-0.05, 0.7, 0.1]] }, // up on one arm, a knee drawn out
+    { lean: -0.1, head: -0.2, roll: -0.25, arms: [[2.9, 0.25, 0.35], [2.0, 0.4, 2.0]], legs: [[0, 1.1, 0.15], [0.35, 0.9, 0.7]] }, // still stretched for the line
   ],
   back: [
     { lean: 0.15, head: 0.35, arms: [[0.3, 1.2, 0.5], [0.2, 1.0, 0.9]], legs: [[1.0, 1.9, 0.15], [0.9, 1.75, 0.2]] }, // both knees up, arms flung out

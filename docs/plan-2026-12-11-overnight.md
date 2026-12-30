@@ -607,3 +607,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 30: review loop round 4 (words, stats): controls panel shows the right flip button; franchise stats keep assists, passes defended, pancakes and snaps; simmed interceptions match; possession counts the whole game clock; strip-sacks are credited; penalty first downs count; no New best on a 0 drill score.
 - Dec 30: How To Play is open on phones (the owner's ask); the career rookie already plays every 2nd drive, so no change there (120 CPU games at 2 min quarters: he got in before overtime in all 240 team-games).
 - Dec 30: running uses real motion capture (CMU): jog and run cycles plus the captured foot path; elbow swing from the clip works again (it was stuck inside a comment). Branch only, not on main.
+- Dec 30: men lying face down after a tackle bend their knees instead of lying like planks. Branch only.

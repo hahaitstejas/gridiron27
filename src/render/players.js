@@ -1531,7 +1531,7 @@ export class PlayerRenderer {
       const push = { x: 0, y: 0, z: 0 }, im = IMP;
       if (im && p.anim === 'falling') { // away from the hitter, harder for a harder hit; a low tackle takes the legs instead
         const fx = Math.cos(p.facing), fz = Math.sin(p.facing), hx = im.front * fx - im.right * fz, hz = im.front * fz + im.right * fx, k = 0.5 + 1.5 * im.power;
-        push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' || p.knocked ? 1.2 : 0); // lifted off his feet (shortcut: replays don't carry `knocked`, add to replay.js PF if the hop is missed there)
+        push.x = -hx * k; push.z = -hz * k; push.y = 0.3 * im.power + (p.tstyle === 'lift' || p.knocked ? 1.2 : 0); // lifted off his feet
       }
       // He falls from where he was last seen, at the speed he was seen moving: the falling pose can hop into the other man in one frame.
       // Knocked back: the whole body leaves at the sim's speed, not the forward run it was drawn with.

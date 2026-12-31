@@ -22,7 +22,7 @@ Tick an item off (delete it; the log keeps the record) only when it's in the gam
 ## Review findings, Dec 30 (not fixed yet)
 For the tackle and animation batch:
 - Tackle mix is 53% wrap: the wrap pose matters most.
-- Replays drop `ballArm`, `reachOut`, `protect`, `wrapOn` and similar (`src/replay/replay.js`).
+- Replays still drop `toeTap`, `bodyCatch`, `oneHandArm`.
 - Standing men are kept off men who are `down`, not off men lying in tackle, smother or slide poses (`render/presentation.js`).
 - The drive-arm pose in `render/players.js` never runs (overridden later in the file).
 - Some wraps never close their tackle log (`sim/play.js`).

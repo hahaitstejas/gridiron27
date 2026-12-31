@@ -616,3 +616,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 30: falls: the hit decides how a man lands, legs fold (FOLDS), tacklers hold on better, a head-on low cut gets to the ankles; docs/notes/scores.md rates each part 1 to 10.
 - Dec 30: the wrap tackle drags (knee down, leg trailing, arms round the thighs) and the runner sags under the weight.
 - Dec 30: men dive and stoop for a loose ball; throws and picks filmed and scored.
+- Dec 31: replays keep how tackles and blocks looked (who holds whom, ball arm, protect, knocked).

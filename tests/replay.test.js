@@ -10,6 +10,26 @@ import { ReplayRecorder, ReplayPlayer } from '../src/replay/replay.js';
 const teams = generateLeagueRosters(defaultTeams(), 2027);
 
 describe('instant replay', () => {
+  it('keeps who is hanging on or blocking whom, and the ball arm', () => {
+    const sim = new PlaySim({ rng: new RNG(4), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: listOffPlays()[0], defPlay: listDefPlays()[0], humanTeam: null });
+    const [c, d] = [sim.players[3], sim.players[14]];
+    Object.assign(c, { ballArm: -1, protect: true, wrap: { by: d.id, t: 0.5, side: -0.4, off: { f: -0.5, s: -0.4 }, grips: [{ id: d.id, off: { f: -0.5, s: -0.4 } }] } });
+    d.wrapOn = 3;
+    const e = { b: sim.players[5], d: sim.players[16], bal: -4, t: 0.7, mode: 'pass', helpers: [sim.players[6]] };
+    for (const i of [5, 16, 6]) sim.players[i].engagement = e;
+    const rec = new ReplayRecorder(); rec.capture(sim);
+    const g = new ReplayPlayer(rec.take()).ghost.players;
+    expect(g[14].wrapOn).toBe(3);
+    expect(g[3].ballArm).toBe(-1);
+    expect(g[3].protect).toBe(true);
+    expect(g[3].wrap.t).toBeCloseTo(0.5);
+    expect(g[3].wrap.off.f).toBeCloseTo(-0.5);
+    expect(g[3].wrap.grips[0].off.s).toBeCloseTo(-0.4);
+    expect(g[5].engagement).toBe(g[16].engagement);
+    expect(g[6].engagement.helpers).toEqual([g[6]]);
+    expect(g[5].engagement).toMatchObject({ bal: -4, mode: 'pass' });
+  });
+
   it('records a play and plays it back frame-exact', () => {
     const sim = new PlaySim({ rng: new RNG(4), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: listOffPlays()[0], defPlay: listDefPlays()[0], humanTeam: null });
     const rec = new ReplayRecorder();

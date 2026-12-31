@@ -3,7 +3,7 @@
 // draw it. Pure logic (no Three.js/DOM): the app drives it and picks the camera.
 import { STEP } from '../core/constants.js';
 
-const PF = 12; // floats per player per frame: x z facing anim animT state vx vz move moveT cycle tstyle
+const PF = 24; // floats per player per frame: x z facing anim animT state vx vz move moveT cycle tstyle | flags ballArm wrapOn, hold: t side off.f off.s | block: b d bal t mode
 const BF = 17; // ball: x y z vx vy vz spin state carrier possTeam wobble | target x z, intended, T, t, resolved, kind
 
 export class ReplayRecorder {
@@ -39,6 +39,13 @@ export class ReplayRecorder {
       f[o + 3] = this.str(p.anim); f[o + 4] = p.animT || 0; f[o + 5] = this.str(p.state);
       f[o + 6] = p.vx; f[o + 7] = p.vz;
       f[o + 8] = this.str(p.move?.type); f[o + 9] = p.move?.t || 0; f[o + 10] = p.cycle || 0; f[o + 11] = this.str(p.tstyle);
+      // How the tackle looked: without these a wrap replayed as two men standing side by side.
+      f[o + 12] = (p.reachOut ? 1 : 0) + (p.protect ? 2 : 0) + (p.knocked ? 4 : 0) + (p.gang ? 8 : 0);
+      f[o + 13] = p.ballArm || 0; f[o + 14] = p.wrapOn ?? -1;
+      const off = p.wrap?.off ?? sim.players[p.wrapOn]?.wrap?.grips?.find((g) => g.id === p.id)?.off;
+      f[o + 15] = p.wrap?.t || 0; f[o + 16] = p.wrap?.side || 0; f[o + 17] = off?.f || 0; f[o + 18] = off?.s || 0;
+      const e = p.engagement;
+      f[o + 19] = e ? e.b.id : -1; f[o + 20] = e ? e.d.id : -1; f[o + 21] = e?.bal || 0; f[o + 22] = e?.t || 0; f[o + 23] = this.str(e?.mode);
     }
     const b = sim.ball, o = n * PF;
     f[o] = b.x; f[o + 1] = b.y; f[o + 2] = b.z; f[o + 3] = b.vx || 0; f[o + 4] = b.vy || 0; f[o + 5] = b.vz || 0;
@@ -99,6 +106,24 @@ export class ReplayPlayer {
       const mv = s(b[o + 8]);
       p.move = mv ? { type: mv, t: b[o + 9], window: 99, dur: 99 } : null;
       p.cycle = b[o + 10];
+      const bits = b[o + 12], on = b[o + 14];
+      p.reachOut = !!(bits & 1); p.protect = !!(bits & 2); p.knocked = !!(bits & 4); p.gang = !!(bits & 8);
+      p.ballArm = b[o + 13] || undefined; p.wrapOn = on < 0 ? null : on; p.wrap = null; p.engagement = null;
+    });
+    const blocks = new Map(); // one object per block, shared by the men in it, as the sim has it
+    g.players.forEach((p, n) => {
+      const o = n * PF, bi = b[o + 19], di = b[o + 20];
+      if (bi < 0) return;
+      let e = blocks.get(di);
+      if (!e) blocks.set(di, e = { b: g.players[bi], d: g.players[di], bal: b[o + 21], t: b[o + 22], mode: s(b[o + 23]), helpers: [] });
+      p.engagement = e;
+      if (n !== bi && n !== di) e.helpers.push(p);
+    });
+    g.players.forEach((p, n) => { // the runner's hold, from him and the men on him
+      if (p.wrapOn == null) return;
+      const c = g.players[p.wrapOn], q = p.wrapOn * PF, o = n * PF;
+      c.wrap ||= { by: p.id, t: b[q + 15], side: b[q + 16], off: { f: b[q + 17], s: b[q + 18] }, grips: [] };
+      c.wrap.grips.push({ id: p.id, off: { f: b[o + 17], s: b[o + 18] } });
     });
     const o = g.players.length * PF;
     const B = g.ball;

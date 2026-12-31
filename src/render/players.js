@@ -3655,7 +3655,7 @@ function computePose(p, time, sim) {
       break;
     }
     case 'drive': {
-      // Wrapped up but still going: short, fast, choppy steps, pads low and leaning into the tackler, the ball covered with both arms.
+      // Wrapped up but still going: short, fast, choppy steps, pads low and leaning into the tackler (the ball arm: the carry block below).
       const c = time * 10.5 + p.id * 1.7, s = Math.sin(c), k = Math.min(1, t / 0.15);
       pose.legs[0].hip = 0.2 + s * 0.5; pose.legs[1].hip = 0.2 - s * 0.5;
       pose.legs[0].knee = 0.55 + Math.max(0, -Math.cos(c)) * 1.1; pose.legs[1].knee = 0.55 + Math.max(0, Math.cos(c)) * 1.1;
@@ -3663,8 +3663,6 @@ function computePose(p, time, sim) {
       pose.rootY = Math.abs(Math.cos(c)) * 0.03;
       const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free];
       a.pitch = 0.95; a.elbow = 1.95; a.out = -0.28; a.twist = 0;
-      const ba = pose.arms[1 - free], rch = 0.5 + 0.5 * Math.sin(c * 0.5); // AC3: the ball arm stretches out ahead, then pulls back
-      ba.pitch += 0.7 * rch; ba.elbow = Math.max(0.5, ba.elbow - 1.2 * rch); pose.lean += 0.12 * rch;
       // The hit itself: for a quarter second he is knocked upright, sinks and twists off the man who got him, then fights back down.
       const jolt = Math.sin(Math.min(1, t / 0.32) * Math.PI), from = Math.sign(p.wrap?.side || 1);
       pose.lean -= 0.7 * jolt; pose.head += 0.45 * jolt; pose.crouch -= 0.14 * jolt; pose.twist += 0.45 * jolt * from; pose.rootRoll += 0.2 * jolt * from;

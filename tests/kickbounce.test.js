@@ -45,4 +45,16 @@ describe('kick bounces', () => {
     expect(n).toBeGreaterThan(0);
     expect(worst).toBeLessThan(15);
   }, 600000);
+
+  it('a CPU man near a low loose ball with the other side on it dives for it', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 7);
+    const s = new GameSession({ teams: [teams[2], teams[14]], settings: { quarterMinutes: 4 }, humanTeam: null, seed: 3, fast: true });
+    for (let t = 0; t < 1e5 && !(s.sim && s.state === 'presnap' && s.match.phase === 'scrimmage'); t++) s.tick(1 / 60, null);
+    const sim = s.sim, [a, b] = [sim.players.find((p) => p.team === 0), sim.players.find((p) => p.team === 1)];
+    Object.assign(sim.ball, { state: 'loose', x: a.x + 1.4, z: a.z, y: 0.2 });
+    Object.assign(b, { x: sim.ball.x + 1, z: sim.ball.z, state: 'active' });
+    Object.assign(a, { state: 'active', engagement: null, move: null, moveCd: 0 });
+    sim.chaseLooseBall(a);
+    expect(a.move?.type).toBe('tackle_dive');
+  });
 });

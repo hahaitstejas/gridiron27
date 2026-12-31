@@ -6,7 +6,7 @@ import { makeSimPlayer } from './entities.js';
 import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound, faceToward } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
-import { updateTackles, updateMoves } from './tackling.js';
+import { updateTackles, updateMoves, startMove } from './tackling.js';
 import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
 import { getDefFormation, motionVia, playFormation } from '../data/playbook.js';
@@ -882,6 +882,10 @@ export class PlaySim {
     if (Math.hypot(b.x - p.x, b.z - p.z) < 14) {
       const dx = b.x + b.vx * 0.3 - p.x, dz = b.z + b.vz * 0.3 - p.z, d = Math.hypot(dx, dz) || 1;
       p.desired.x = (dx / d) * p.maxSpeed; p.desired.z = (dz / d) * p.maxSpeed;
+      // Low ball: the side that dropped it falls on it, and so does anyone with the other side right there; standing over it looked like nobody cared.
+      if (!this.isHumanControlled(p) && b.y < 0.8 && d > 0.7 && d < 2 && (p.team === b.looseFrom || this.players.some((q) => q.team !== p.team && q.state === 'active' && Math.hypot(q.x - b.x, q.z - b.z) < 2.5))) {
+        p.facing = Math.atan2(dz, dx); startMove(this, p, 'tackle_dive');
+      }
     }
   }
 

@@ -4465,19 +4465,21 @@ function handBeat(d, time, sim) {
 }
 
 /**
- * Chasing a loose ball (Dec 2026, render only): a man running at a fumble inside ~3.5 yds bends deep at the waist, eyes down, both
- * arms reaching low in front to scoop it (scaled by how close he is), the way players go after a ball on the turf.
+ * Going after a loose ball (render only): a man near a fumble bends deep at the waist and knees, eyes down, hands at the turf,
+ * whether he is running at it or held up beside it (standing upright over a loose ball looked like nobody cared).
  */
+const SCRAMBLE = new Set(['run', 'idle', 'shuffle', 'backpedal']);
 function looseChase(pose, p, sim) {
   const b = sim?.ball;
-  if (!b || b.state !== 'loose' || p.anim !== 'run' || p.state !== 'active') return;
+  if (!b || b.state !== 'loose' || !SCRAMBLE.has(p.anim) || p.state !== 'active') return;
   const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz);
   if (d > 3.5 || d < 0.05) return;
   const toward = (p.vx * dx + p.vz * dz) / d; // speed toward the ball
-  if (toward < 1) return;
-  const k = Math.min(1, (3.5 - d) / 2.2) * Math.min(1, toward / 3);
-  pose.lean += 0.6 * k; pose.crouch -= 0.12 * k; pose.head = (pose.head || 0) + 0.35 * k;
-  for (const a of pose.arms) { a.pitch += (0.75 - a.pitch) * k; a.elbow += (0.25 - a.elbow) * k; a.out += (0.12 - a.out) * k; }
+  const want = Math.max(Math.min(1, toward / 3), d < 2 ? 0.8 : 0);
+  const k = Math.min(1, (3.5 - d) / 2) * Math.max(0, Math.min(1, 1.8 - b.y)) * want; // no stooping while it is up in the air
+  if (k <= 0) return;
+  pose.lean += 0.75 * k; pose.crouch -= 0.28 * k; pose.head = (pose.head || 0) + 0.1 * k;
+  for (const a of pose.arms) { a.pitch += (0.55 - a.pitch) * k; a.elbow += (0.2 - a.elbow) * k; a.out += (0.18 - a.out) * k; }
 }
 
 function rushMoveOverlay(pose, p, sim) {

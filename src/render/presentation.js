@@ -83,7 +83,7 @@ function proxyOf(p) {
 // Between plays the figures walk on scripted paths with no physics: push upright ones apart (shoulder to shoulder at most) and
 // keep walkers off men still lying on the turf, so nobody walks through anybody (the owner: "players go through each other").
 const UP_T = 1.05; // s to get up between plays (in a live play it's 0.6: he hurries)
-const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'smother', 'slide', 'cel_slide']);
+const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'tackle_dive', 'dive', 'smother', 'slide', 'cel_slide']);
 export function separate(ds, help, drawn) {
   for (let i = 0; i < ds.length; i++) { // a man still down belongs where his body really lies (drawn = players.drawnAt), so he gets up from there, clear of the men beside him
     const a = ds[i], at = a?.anim === 'down' && drawn?.[a.id]?.lie; if (!at) continue;
@@ -98,7 +98,7 @@ export function separate(ds, help, drawn) {
       if (help?.get(i)?.by === j || help?.get(j)?.by === i) continue; // a teammate reaching down to help him up
       let dx = c.x - a.x, dz = c.z - a.z, min = la && lc ? 0.95 : la || lc ? 0.75 : SEP;
       // A man flat on the turf is two yards of body, not a spot: walkers keep off all of it, head to feet.
-      const flat = la !== lc && (la ? a : c), at = flat && flat.anim === 'down' && drawn?.[flat.id];
+      const flat = la !== lc && (la ? a : c), at = flat && flat.anim !== 'getup' && drawn?.[flat.id]; // a tackler or diver on the turf is just as long as a man who is `down`
       if (at?.along) {
         const w = la ? c : a, t = Math.max(-0.85, Math.min(0.85, (w.x - at.lie[0]) * at.along[0] + (w.z - at.lie[1]) * at.along[1]));
         const sg = la ? 1 : -1; dx = sg * (w.x - at.lie[0] - at.along[0] * t); dz = sg * (w.z - at.lie[1] - at.along[1] * t); min = 0.55;

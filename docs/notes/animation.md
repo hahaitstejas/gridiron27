@@ -14,6 +14,10 @@ landings of the same foot; frame 0 of these files is a T pose. No sprint in CMU:
 arms round the thighs, gait off so IK does not stand him up and walk him along. 'drive' (the runner) sags toward him over 1.1 s, leans back if held from behind.
 The lab's "slide" number counts the dragged foot; that is meant.
 
+## Tried and dropped: lower pass-block stance (Dec 31)
+Deeper `crouch`/`lean` in `case 'block'` for both men filmed all but the same as before (measured hips 0.63-0.9 yd, heads 1.35-1.73). Constants will not fix the
+hugging look; it needs the two men posed as a pair (one hand placement, one shared push and give), its own round.
+
 ## Falls are decided by the hit (Dec 30)
 What other football games say they do: pick the start animation, let physics (weight, speed, angle) carry out the hit, pick what follows from how the bodies move,
 keep every number between a floor and a ceiling. Ours now: `ragdoll.js` `FOLDS` = four ways the legs and trunk fold, one per fall; joints go to the fold

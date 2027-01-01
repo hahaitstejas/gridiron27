@@ -2127,9 +2127,9 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   // Ready to catch, not a statue (the owner, Dec 26): knees bent and chest over the ball while it comes, elbows soft until it's there.
   const extend = swat ? 1 : smooth01(0, 1, Math.min(1, Math.max(0, (2.6 - dist) / 1.8)));
   if (!swat) { // (after the gait's leg IK: bend hips and knees together and drop by what that shortens the leg, so the feet stay down)
-    const sit = k * Math.max(0, 1 - Math.max(0, rel) * 2.5), drop = 0.07 * sit;
-    for (const l of pose.legs) { l.hip += 0.38 * sit; l.knee += 0.76 * sit; }
-    pose.crouch -= drop; shY -= drop; pose.lean += 0.18 * sit;
+    // A man waiting on it (a hitch, a curl) gets down into a wide athletic base: on his feet like a post he looked asleep.
+    const still = Math.max(0, 1 - Math.hypot(p.vx, p.vz) / 4), up = smooth01(0.1, 0.5, rel) * near; // a high one: he rises to it as it gets there
+    shY -= stance(pose, still, k * Math.max(still * (1 - up), 1 - Math.max(0, rel) * 2.5));
   }
   let tx = lx, ty = by / sc, tz = lz;
   if (oneHand || back) pose.ballHand = lx >= 0 ? 1 : 0; // the ball goes to that hand (carryPoint / the arriving ball)
@@ -2158,6 +2158,14 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   pose.head += (-Math.max(-0.6, Math.min(0.9, Math.atan2(by / sc - shY - 0.2, Math.hypot(lx, lz)))) - pose.head) * k; // negative = up
 }
 
+/** The catching base: hips and knees bent together (wider and deeper the stiller he is). Returns how far the hips drop. */
+function stance(pose, still, sit) {
+  const drop = (0.07 + 0.12 * still) * sit;
+  for (const l of pose.legs) { l.hip += (0.38 + 0.27 * still) * sit; l.knee += (0.76 + 0.54 * still) * sit; l.out = (l.out || 0) + 0.16 * still * sit; }
+  pose.crouch -= drop; pose.lean += (0.18 + 0.16 * still) * sit;
+  return drop;
+}
+
 /** A ball caught (t = seconds since): the hands stay where they met it, give a little, then bring it down into the tuck. */
 function catchTuck(pose, from, t) {
   const hold = 1 - smooth01(0.02, 0.2, t); // tuck it at once
@@ -2170,6 +2178,8 @@ function catchTuck(pose, from, t) {
  *  ball against the chest (arms low and in, folded over it); a catch with a defender within 2 yd tucks in and brings a knee up. */
 function catchStyle(pose, p, sim, x, z, alpha) {
   const w = Math.max(0, 1 - (p.animT || 0) / 0.45);
+  // Caught standing still, he comes up out of his crouch; he used to snap upright the moment the ball arrived.
+  stance(pose, Math.max(0, 1 - Math.hypot(p.vx, p.vz) / 4), w * w);
   if (p.bodyCatch) {
     for (const a of pose.arms) { a.pitch += (0.75 - a.pitch) * w; a.out += (0 - a.out) * w; a.elbow += (1.9 - a.elbow) * w; }
     pose.lean += 0.22 * w; pose.head += 0.2 * w; // chest folds over the ball

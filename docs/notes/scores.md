@@ -2,19 +2,19 @@
 
 Judged from film by Claude, hard on purpose. Rescore only from new film, newest column last.
 
-| Part | Dec 30 morning | Dec 30 9 AM round | Dec 30 2 PM round | Dec 30 7 PM round | Why |
-|---|---|---|---|---|---|
-| Tackles, one on one | 4 | 5.5 | 6 | 6 | the wrap now drags: one knee down, a leg trailing, arms round the thighs; the runner sags under him |
-| Piles, 3+ men | 4 | 4 | 5 | 5 | a hold with a second man now ends in a heap; bigger piles not filmed |
-| Running | 5 | 5.5 | 5.5 | 5.5 | real stride now; arms and hips still a bit stiff, no plant on cuts |
-| Catching | 4 | 4 | 4.5 | 4.5 | hands come up in time and the ball comes in; he stays upright and barely adjusts |
-| Throwing | not filmed | not filmed | not filmed | 6 | load, stride and release read well; the follow-through ends upright |
-| Line play | 4 | 4 | 4 | 4 | upright, hugging |
-| Fumbles, interceptions | not filmed | not filmed | not filmed | 4.5 / 5.5 | fumbles: men now dive and stoop for the ball, still no real pile; picks: clean catch and return, upright |
-| Crowd | 4 | 4 | 4 | 4 | paper dolls, coloured hands; fine from the game camera |
-| Lighting, stadium | 6 | 6 | 6 | 6 | good shapes; day games are rather dark |
-| Player models | 7 | 7 | 7 | 7 | close to a 2016 game |
-| Game camera | 6 | 6 | 6 | 6 | clear and steady; men are small on wide throws |
+| Part | Dec 30 morning | Dec 30 9 AM round | Dec 30 2 PM round | Dec 30 7 PM round | Dec 31 8 PM round | Why |
+|---|---|---|---|---|---|---|
+| Tackles, one on one | 4 | 5.5 | 6 | 6 | 6 | the wrap now drags: one knee down, a leg trailing, arms round the thighs; the runner sags under him |
+| Piles, 3+ men | 4 | 4 | 5 | 5 | 5 | a hold with a second man now ends in a heap; bigger piles not filmed |
+| Running | 5 | 5.5 | 5.5 | 5.5 | 5.5 | real stride now; arms and hips still a bit stiff, no plant on cuts |
+| Catching | 4 | 4 | 4.5 | 4.5 | 5 | a waiting man crouches for the ball and rises with it; a man on the run is unchanged, hands still a bit stiff |
+| Throwing | not filmed | not filmed | not filmed | 6 | 6 | load, stride and release read well; the follow-through ends upright |
+| Line play | 4 | 4 | 4 | 4 | 4 | upright, hugging |
+| Fumbles, interceptions | not filmed | not filmed | not filmed | 4.5 / 5.5 | 4.5 / 5.5 | fumbles: men now dive and stoop for the ball, still no real pile; picks: clean catch and return, upright |
+| Crowd | 4 | 4 | 4 | 4 | 4 | paper dolls, coloured hands; fine from the game camera |
+| Lighting, stadium | 6 | 6 | 6 | 6 | 6 | good shapes; day games are rather dark |
+| Player models | 7 | 7 | 7 | 7 | 7 | close to a 2016 game |
+| Game camera | 6 | 6 | 6 | 6 | 6 | clear and steady; men are small on wide throws |
 
 ## For the owner to feel by hand (Jan 4)
 - Force a fumble: do the dives look right, and is it still fun to chase the ball yourself?

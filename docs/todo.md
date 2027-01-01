@@ -22,7 +22,6 @@ Tick an item off (delete it; the log keeps the record) only when it's in the gam
 ## Review findings, Dec 30 (not fixed yet)
 For the tackle and animation batch:
 - Tackle mix is 53% wrap: the wrap pose matters most.
-- Replays still drop `toeTap`, `bodyCatch`, `oneHandArm`.
 - Some wraps never close their tackle log (`sim/play.js`).
 - Looks: flat lying poses and piles, stiff standing catch, upright line play, heads overlapping on the hit stick, foot slide on two-man tackles and missed dives, no cut or plant clips, stiff idle men.
 Owner's call (balance or rules):

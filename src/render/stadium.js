@@ -1341,8 +1341,15 @@ export function buildStadium(renderer, home, away) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (info.flash) {
       g.fillStyle = info.flash.color; g.fillRect(0, 0, 1024, 384);
-      g.fillStyle = '#fff'; g.font = '900 150px "Saira Condensed", "Arial Narrow", sans-serif';
-      g.fillText(info.flash.text, 512, 190, 980);
+      // stripes and repeated words: a shot that catches only the board's edge saw a plain orange slab
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      for (let x = -384; x < 1024; x += 128) { g.beginPath(); g.moveTo(x, 384); g.lineTo(x + 384, 0); g.lineTo(x + 448, 0); g.lineTo(x + 64, 384); g.fill(); }
+      g.fillRect(0, 0, 1024, 78); g.fillRect(0, 306, 1024, 78);
+      g.fillStyle = '#fff'; g.font = '800 46px "Saira Condensed", "Arial Narrow", sans-serif';
+      const row = Array(6).fill(info.flash.text).join('     ');
+      g.fillText(row, 512, 40); g.fillText(row, 512, 346);
+      g.font = '900 150px "Saira Condensed", "Arial Narrow", sans-serif';
+      g.fillText(info.flash.text, 512, 192, 980);
       boardTex.needsUpdate = true;
       return;
     }

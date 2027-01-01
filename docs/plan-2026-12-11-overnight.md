@@ -623,3 +623,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: fumbles: both sides now pile onto the man who falls on a loose ball.
 - Jan 1: line play: blockers' trailing feet stay on the turf.
 - Jan 1: crowd fans sit with legs, arms and hair and move in blocks; sideline staff, photographers and reserves stand in different ways.
+- Jan 1: video board flash (FIRST DOWN etc.) has stripes and repeated words, so a shot that catches only its edge no longer sees a plain slab. Phone-size check of the Jan 1 crowd: +1.5% triangles, frame time about the same.
+- Jan 1: touchdown card head shot cuts a man standing in front of the scorer; snow on uniforms is separate flakes, not white patches.

@@ -42,6 +42,7 @@ least), `.z` = mud (rain / snow, `players.mud`) else grass. The old flat tint to
 
 ### Snow on the players (Dec 2026)
 body.js `uSnowCov` (`BODY_UNIFORMS.snow`, `players.setSnow`; main.js: 0.25 → 0.8 over a snow game): cloth facing up (shoulder pad tops,
+(Jan 1: flakes kept separate so full snow does not read as paint patches.)
 a man lying down) fills in with soft white flakes (two-octave value noise in world space). Check: `SNOW=0.8 node tools/shots/pose-live.mjs W stand:0:MLB:neckH`.
 
 ### Elbow pads (Dec 2026, research plan step 2)

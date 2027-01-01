@@ -621,3 +621,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 31: catching: a waiting receiver crouches for a chest-high ball and no longer snaps upright on the catch.
 - Dec 31: Franchise "Sim Game" crashed when a team had no healthy defender at any depth spot (live report). Players are now told the catch is automatic (the keyboard hint had offered catch buttons it does not have). A beginner who throws to the open man completes 50-60% on Pro, about 3% drops, so balance unchanged.
 - Jan 1: fumbles: both sides now pile onto the man who falls on a loose ball.
+- Jan 1: line play: blockers' trailing feet stay on the turf.

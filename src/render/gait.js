@@ -231,6 +231,12 @@ export class Gait {
         }
         flat = 0.25;
       }
+      // A blocker's feet chop under him: one left behind by a shove was out of the leg's reach and hung in the air.
+      if (p.anim === 'block') {
+        const r = Math.hypot(ft.x - x, ft.z - z), max = 0.72 * sc;
+        if (r > max) { ft.x = x + (ft.x - x) * max / r; ft.z = z + (ft.z - z) * max / r; }
+        fy = Math.min(fy, (LEG.ankleY + 0.12) * sc);
+      }
       // ---- two-bone IK in the player's own frame (+z = facing, +x = his right) ----
       const dxw = ft.x - x, dzw = ft.z - z;
       const lx = (dxw * sin - dzw * cos) / sc - side * hipX, lz = (dxw * cos + dzw * sin) / sc;

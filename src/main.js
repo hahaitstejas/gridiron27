@@ -1770,6 +1770,7 @@ const onlineFlow = new OnlineGameFlow({
     // An online league game (ui/onlineLeague.js) brings its own game options: injuries, weather, playoff rules.
     const lg = setup.league ? { ...(setup.opts || {}) } : {};
     startGame({ ...setup.p }, { ...lg, online: { me, other: link.other, teams: teamsFromWire(setup.teams), league: setup.league || null }, seed: setup.seed, noIntro: true });
+    if (link.bye) link.onBye(); // they left while our stadium was still building
     hud.ticker(`Online vs ${link.other}: you're the ${me === 0 ? 'home' : 'away'} team${rematch ? ' (rematch: sides swapped)' : ''}`);
     // Friends see IN A GAME (and can watch it); the host tells you when someone starts watching.
     const tw = teamsFromWire(setup.teams);
@@ -2846,7 +2847,10 @@ function frame(now) {
 const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
 (async function buildStadium3d() {
   await painted();
-  renderer = new GameRenderer(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low');
+  const r = new GameRenderer();
+  await r.build(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low', painted);
+  await painted();
+  renderer = r; // only whole: applyCamera and the menus leave a missing one alone
   await renderer.players.loadHuman(); // the player body (src/assets/human_b.json, from the CC0 MakeHuman mesh)
   applyCamera();
   await painted();

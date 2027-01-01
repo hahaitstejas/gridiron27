@@ -1,5 +1,5 @@
-// Game audio (music is apart, in music.js): recorded hits, catch, kick, cheers and groan (CC0, assets/sfx), the rest synthesized with Web Audio: a stadium crowd bed that follows the game's excitement,
-// roars / groans on big plays, referee whistles, pad hits, kicks, the snap, catches, a touchdown horn and menu clicks.
+// Game audio (music is apart, in music.js): recordings (CC0, assets/sfx) for the crowd loop, cheers, groan, referee whistle, pad hits, kick, catch and the snap call,
+// the rest synthesized with Web Audio (chant, "Set!", bounces, swats, the touchdown horn, menu clicks). A synth stands in while a recording isn't loaded.
 // Read-only like the rest of the presentation: main.js feeds it session / sim events and the crowd level each frame.
 // Volumes come from prefs (`volume`, `crowdVolume`, `sfxVolume`, 0..1); nothing plays until the first user gesture.
 
@@ -9,6 +9,7 @@ let ctx = null;
 let master = null, crowdBus = null, sfxBus = null;
 let noiseBuf = null, brownBuf = null;
 let bed = null; // { gain, roar, roarF } the crowd bed
+const CROWD_LOW = 0.75; // level of the recorded crowd when nothing is happening
 let level = 0.2, target = 0.2, swell = 0; // crowd excitement (0..1) and a short extra swell after events
 let vols = { volume: 0.8, crowdVolume: 0.7, sfxVolume: 0.8 };
 let unlocked = false;
@@ -81,11 +82,11 @@ function loadSamples() {
   }
 }
 /** Play a recorded sound; false when it isn't there. */
-function sample(name, gain, rate = 1, bus = sfxBus) {
+function sample(name, gain, rate = 1, bus = sfxBus, at = 0) {
   if (!samples[name]) return false;
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = samples[name]; s.playbackRate.value = rate; g.gain.value = gain;
-  s.connect(g).connect(bus); s.start();
+  s.connect(g).connect(bus); s.start(at);
   return true;
 }
 const vary = () => 0.92 + Math.random() * 0.16; // no two hits sound the same
@@ -97,9 +98,19 @@ const noiseSrc = (buf = noiseBuf, loop = false) => { const s = ctx.createBufferS
 // (higher, brighter band) that opens with excitement.
 
 function startBed() {
-  if (bed || !ctx) return;
+  if (!ctx || bed && (bed.rec || !samples.crowd)) return;
+  if (bed) stopBed(); // the recording arrived after the synth stand-in started
   const t = ctx.currentTime;
   const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(crowdBus);
+  if (samples.crowd) { // one recorded roar: muffled and low it's the murmur, opened up it's the roar
+    const s = noiseSrc(samples.crowd, true), lp = ctx.createBiquadFilter(), roar = ctx.createGain();
+    s.loopStart = 0.25; s.loopEnd = 12.25; // mk: the file holds a seamless 12 s loop with spare on both sides
+    lp.type = 'lowpass'; lp.frequency.value = 1500; roar.gain.value = CROWD_LOW;
+    s.connect(lp).connect(roar).connect(gain);
+    s.start(t, 0.25);
+    bed = { rec: true, gain, roar, rf: lp, srcs: [s] };
+    return;
+  }
   // Murmur: brown noise through a broad mid band.
   const m = noiseSrc(brownBuf, true);
   const mf = ctx.createBiquadFilter(); mf.type = 'bandpass'; mf.frequency.value = 420; mf.Q.value = 0.6;
@@ -143,8 +154,9 @@ export function updateAudio(dt, crowd, paused = false) {
   level += (target - level) * Math.min(1, dt * 1.5);
   const t = ctx.currentTime, e = Math.min(1.3, level + swell);
   bed.gain.gain.setTargetAtTime((paused ? 0.25 : 1) * (0.18 + 0.22 * e), t, 0.15);
-  bed.roar.gain.setTargetAtTime(Math.max(0, e - 0.35) * 0.55, t, 0.12);
-  bed.rf.frequency.setTargetAtTime(1100 + 600 * e, t, 0.3);
+  const up = Math.max(0, e - 0.35);
+  bed.roar.gain.setTargetAtTime(bed.rec ? CROWD_LOW * (1 + 1.3 * up) : up * 0.55, t, 0.12);
+  bed.rf.frequency.setTargetAtTime(bed.rec ? 1500 + 5000 * up : 1100 + 600 * e, t, 0.3);
   // The chant: one "DE-FENSE (clap clap)" bar every 1.45 s while it's on.
   if (chant > 0.05 && !paused) {
     if (chantNext < t) chantNext = t + 0.05;
@@ -204,6 +216,7 @@ export function whistle(n = 1, len = 0.32) {
   if (!ctx) return;
   for (let k = 0; k < n; k++) {
     const t = ctx.currentTime + k * (len + 0.12);
+    if (sample('whistle', 0.45, 1, sfxBus, t)) continue;
     const g = ctx.createGain(); g.connect(sfxBus);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
     g.gain.setValueAtTime(0.16, t + len - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -220,12 +233,18 @@ export function whistle(n = 1, len = 0.32) {
   }
 }
 
+let lastHit = { t: -1, p: 0 };
 /** Pads colliding: a dull plastic crack and a low body thump. `power` 0..1+. */
 export function hit(power = 0.5) {
   if (!ctx) return;
   const t = ctx.currentTime, p = Math.min(1.4, Math.max(0.15, power));
+  if (t - lastHit.t < 0.06 && p <= lastHit.p) return; // a pile is one crunch, not ten stacked ones
+  lastHit = { t, p };
   if (p > 0.8) sample('grunt', 0.3 * p, vary());
-  if (sample(p > 0.8 ? 'hit3' : Math.random() < 0.5 ? 'hit1' : 'hit2', 0.75 * p, vary())) return;
+  if (sample(p > 0.8 ? 'hit3' : Math.random() < 0.5 ? 'hit1' : 'hit2', 0.75 * p, vary())) {
+    if (p > 0.45) sample('crack', 0.5 * p, vary()); // the pads' clack over the body thud, on real collisions only
+    return;
+  }
   const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 400; f.Q.value = 1.2;
   env(g, t, 0.003, 0.5 * p, 0.09 + 0.05 * p);
@@ -252,7 +271,9 @@ export function kick(power = 1) {
 
 /** Ball into hands: a soft slap. */
 export function catchSound() {
-  if (!ctx || sample('catch', 0.6, vary())) return;
+  if (!ctx) return;
+  sample('pop', 0.35, vary());
+  if (sample('catch', 0.6, vary())) return;
   const t = ctx.currentTime;
   const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.9;
@@ -299,7 +320,7 @@ export function whoosh(strength = 1) {
 
 /** The snap call: a short barked "hut" (a voiced formant burst). */
 export function hut(pitch = 1) {
-  if (!ctx) return;
+  if (!ctx || sample('hut', 0.42, pitch)) return;
   const t = ctx.currentTime;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = 'sawtooth'; o.frequency.setValueAtTime(150 * pitch, t); o.frequency.exponentialRampToValueAtTime(110 * pitch, t + 0.16);

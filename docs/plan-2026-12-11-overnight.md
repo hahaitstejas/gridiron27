@@ -646,3 +646,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: play camera: players walk away from the pile after the whistle instead of standing in a wall; a sacked man sits above the scorebug.
 - 2027-01-01: Title comes up before the 3D stadium is built. Phone profile: title 6 s to 2.6 s, first tap answered 9.4 s to 5.7 s.
 - 2027-01-01: Defense round two: one swat/pick press a throw (mashing Y was as good as timing it), one rush move a block plus the counter, SWITCH pressed again goes on to the next man. CPU games untouched.
+- 2027-01-01: Stadium builds in slices so phone taps get answered during it. Online link game checked in two tabs with one side still building: in sync.
+- 2027-01-01: Sound: recorded crowd loop, whistle, snap call, pad clack and catch snap (CC0); a pile makes one crunch. Owner approved the old/new video.

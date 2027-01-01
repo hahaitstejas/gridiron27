@@ -645,3 +645,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-01: Defense: ring turns gold when a press is worth it, scorebug says your tackle, miss or beaten coverage on keys and pad too, key hints. No sim change.
 - Jan 1: play camera: players walk away from the pile after the whistle instead of standing in a wall; a sacked man sits above the scorebug.
 - 2027-01-01: Title comes up before the 3D stadium is built. Phone profile: title 6 s to 2.6 s, first tap answered 9.4 s to 5.7 s.
+- 2027-01-01: Defense round two: one swat/pick press a throw (mashing Y was as good as timing it), one rush move a block plus the counter, SWITCH pressed again goes on to the next man. CPU games untouched.

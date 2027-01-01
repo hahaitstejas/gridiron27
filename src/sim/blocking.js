@@ -329,16 +329,19 @@ export function passRushMove(sim, d, type, bonus = 0) {
   const counter = d.rushFail && d.rushFail.type !== type && sim.t - d.rushFail.t >= 0.7 && sim.t - d.rushFail.t < 2.5;
   if (!e || e.d !== d || ((d.rushMoveCd || 0) > sim.t && !counter)) return;
   d.rushFail = null;
+  // One go a block, plus the counter to a miss. Anything more fails (hammering the button used to beat waiting for the moment).
+  const again = e.tried && !counter;
+  e.tried = true;
   const mv = RUSH_MOVES[type] || RUSH_MOVES.swim;
   const edge = mv.atk(sim, d) - mv.def(sim, e.b) + (has(d, 'edgeBender') ? 10 : 0) - (has(e.b, 'brickWall') ? 8 : 0);
   // Quick get-off (a move early in the rep) helps; each extra blocker hurts. FI6: but not before the hands are on him (the first 0.2 s of contact).
-  const p = Math.max(0.2, Math.min(0.9, 0.4 + edge * 0.013 + (e.t < 0.2 ? -0.06 : e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) + bonus - e.helpers.length * 0.18 - rushTired(d)));
+  const p = Math.max(0.2, Math.min(0.9, 0.4 + edge * 0.013 + (e.t < 0.2 ? -0.2 : e.t < 1 ? 0.06 : 0) + (counter ? 0.08 : 0) + bonus - e.helpers.length * 0.18 - rushTired(d)));
   rushSpend(sim, d);
   sim.emit('rushMove', { player: d.id, kind: type });
   d.moveVis = { kind: type, t: sim.t, side: d.id % 2 ? 1 : -1, tried: true }; // render-only: the attempt shows even if it fails
   const qb = sim.bySlot(sim.offIdx, 'QB');
   const roll = sim.rng.next();
-  if (roll < p) {
+  if (roll < p && !again) {
     if (has(d, 'edgeBender') && roll >= p - 0.13) sim.emit('trait', { player: d.id, trait: 'edgeBender' });
     d.rushMoveCd = sim.t + 0.9;
     if (type === 'bull' || type === 'longarm') {
@@ -356,7 +359,7 @@ export function passRushMove(sim, d, type, bonus = 0) {
   } else {
     // A missed move costs ground (a failed spin most of all).
     d.rushMoveCd = sim.t + 1.2;
-    if (!counter) d.rushFail = { type, t: sim.t }; // one counter per miss
+    if (!counter && !again) d.rushFail = { type, t: sim.t }; // one counter a block
     e.bal -= type === 'spin' ? 10 : 6;
   }
 }

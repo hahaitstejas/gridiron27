@@ -3694,7 +3694,9 @@ function computePose(p, time, sim) {
     case 'wrap': {
       // Hanging on: hits high with his feet still going, then his weight drops him down the runner: one knee on the turf, the other leg
       // trailing, arms round the thighs. Upright and stepping along, the two looked like they were hugging.
-      const c = time * 9 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), u = Math.max(0, Math.min(1, (t - 0.12) / 0.4)), drag = u * u * (3 - 2 * u);
+      // Met head on, he stays on his feet and drives him back; only from the side or behind is he dragged down the runner.
+      const held = sim.players[p.wrapOn], front = !!held && Math.cos(held.facing - p.facing) < -0.5;
+      const c = time * 9 + p.id * 2.3, s = Math.sin(c), k = Math.min(1, t / 0.12), u = Math.max(0, Math.min(1, (t - 0.12) / 0.4)), drag = front ? 0 : u * u * (3 - 2 * u);
       pose.noGait = drag > 0.3;
       pose.lean = 0.6 + 0.7 * k; pose.crouch = -0.32 - 0.3 * drag; pose.head = 0.15 - 0.4 * drag;
       for (const [i, a] of pose.arms.entries()) { a.pitch = 0.75 + 0.25 * k + 0.6 * drag; a.elbow = 1.75 - 0.35 * drag; a.out = -0.45; a.twist = i ? 0.2 : -0.2; }
@@ -3702,6 +3704,10 @@ function computePose(p, time, sim) {
       knee.hip = -0.25 + s * 0.3 * (1 - drag) - 0.05 * drag; knee.knee = 0.7 + Math.max(0, -Math.cos(c)) * 0.6 * (1 - drag) + 1.0 * drag;
       out.hip = -0.25 - s * 0.3 * (1 - drag) - (0.85 + 0.08 * s) * drag; out.knee = 0.7 + Math.max(0, Math.cos(c)) * 0.6 * (1 - drag) - (0.2 - 0.15 * s) * drag;
       pose.rootRoll = 0.1 * Math.sin(c * 0.5) + (trail ? 0.14 : -0.14) * drag;
+      if (front) {
+        pose.lean = 0.5 + 0.55 * k; pose.crouch = -0.34; pose.head = -0.45; // hips under him, eyes up; the gait keeps the feet stepping
+        for (const l of pose.legs) l.out = 0.25;
+      }
       break;
     }
     case 'stiffarm': {

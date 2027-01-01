@@ -1369,7 +1369,7 @@ export class Presentation {
         // still down: each man gets up in his own time
       } else if (this.handing(sim, i, d, dt)) {
         // the ball carrier waits for the official and hands him the ball
-      } else if (this.modeT < HUDDLE_DELAY || (!d.down && (p.energy ?? 1) < 0.66 && this.modeT < HUDDLE_DELAY + 1.1)) {
+      } else if (this.modeT < (d.down ? HUDDLE_DELAY : 0.15 + (p.id % 5) * 0.12) || (!d.down && (p.energy ?? 1) < 0.66 && this.modeT < HUDDLE_DELAY + 1.1)) {
         // A beat after the whistle: whoever is down stays down for a moment, the rest stand; a gassed player
         // bends over with his hands on his knees before he jogs back.
         if (!d.down) { const a = (p.energy ?? 1) < 0.66 ? 'tired' : 'idle'; if (d.anim !== a) { d.anim = a; d.animT = 0; } d.vx = d.vz = 0; }

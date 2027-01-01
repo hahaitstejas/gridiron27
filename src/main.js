@@ -177,8 +177,14 @@ const hud = new Hud(document.getElementById('hud'));
 import('./assets/human_b.json').catch(() => { }); // fetched alongside the fonts (loadHuman uses it)
 // Canvas text (field numbers, end zones, jerseys, logos, video boards) is painted once: wait for the font first.
 try { await Promise.all([...['500', '700', '800'].map((w) => document.fonts.load(`${w} 40px "Saira Condensed"`)), ...['600', '700'].map((w) => document.fonts.load(`${w} 40px "Oswald"`))]); } catch { /* fall back */ }
-const renderer = new GameRenderer(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low');
-await renderer.players.loadHuman(); // the player body (src/assets/human_b.json, from the CC0 MakeHuman mesh)
+// The title comes up first and the 3D side is built behind it (buildStadium3d, at the bottom): a phone takes seconds over it.
+// What needs the 3D side goes through whenBuilt: it runs now, or as soon as it's there, with a notice up meanwhile.
+let renderer = null, built = false, waiting = null;
+function whenBuilt(fn) {
+  if (built) return fn();
+  waiting = fn; // the notice covers the menu, so there is only ever one
+  if (!document.getElementById('building')) document.body.append(el('div#building', {}, el('b', { text: 'Building the stadium' }), el('i')));
+}
 const nav = new Nav();
 const screens = new Screens(document.getElementById('screen'), nav);
 const playcall = new PlayCallScreen(document.getElementById('playcall'), new Nav());
@@ -207,7 +213,7 @@ const league = new LeagueUI({
   onLeagueReplaced: () => {
     prefs.home = Math.min(prefs.home, teams.length - 1);
     if (prefs.away === prefs.home || prefs.away >= teams.length) prefs.away = (prefs.home + 8) % teams.length;
-    renderer.setTeams(teams[prefs.home], teams[prefs.away]); menuFieldTeam = null;
+    renderer?.setTeams(teams[prefs.home], teams[prefs.away]); menuFieldTeam = null;
   },
 });
 if (saved) { league.name = saved.name; league.franchise = saved.franchise; }
@@ -220,7 +226,7 @@ loadAudiblePackages(); // Playbook → Audibles
 const pickTeam = (title, onPick, onBack, focus = prefs.home) => screens.teamPicker(teams, focus, { title, onPick, onBack });
 const rosterCtx = { screens, teams, onBack: () => league.menu(0), onChange: () => league.changed(), pickTeam };
 const teamCtx = { screens, teams, prefs, pickTeam, onChange: () => { savePrefs(prefs); league.changed(); },
-  onBack: () => { renderer.setTeams(teams[prefs.home], teams[prefs.away]); menuFieldTeam = null; league.onTeams(); } };
+  onBack: () => { renderer?.setTeams(teams[prefs.home], teams[prefs.away]); menuFieldTeam = null; league.onTeams(); } };
 league.onTeams = (focus = prefs.home) => screens.teamPicker(teams, focus, {
   title: 'Teams & logos: pick a team', onPick: (i) => teamEditor(teamCtx, i), onBack: () => league.menu(1),
   extra: { label: 'League & Conferences', sub: `${LEAGUE.name} · logo, names`, logo: LEAGUE.logo,
@@ -283,10 +289,12 @@ const franchiseUI = new FranchiseUI({
     simOthers(f, teams);
     const others = currentGames(f).filter((x) => x !== g && x.score);
     const tick = others.map((x, i) => ({ away: teams[x.away].abbr, home: teams[x.home].abbr, final: x.score, q: x.score.map((pts, k) => splitQuarters(pts, f.seed + i * 7 + k)).reverse() }));
-    startGame({ home: g.home, away: g.away, side: g.home === f.userTeam ? 'home' : 'away', difficulty: f.settings.difficulty,
-      quarterMinutes: f.settings.quarterMinutes }, { franchise: g, noTies: f.phase === 'playoffs', unavailable: unavailableFor(teams, g), moments, conditions: gameConditions(f, g), lockPlayer: f.career?.rid ?? null, careerGrade: f.career?.trust,
-      gameDay: { short: (g.short || []).map((ti) => (ti === g.home ? 0 : 1)), prime: /Opener|TNF|SNF|MNF|Thanksgiving|Christmas|8:\d\d PM/.test(`${g.slot || ''} ${g.time || ''}`), slot: g.slot || null }, ...extra });
-    if (session) session.ticker = tick;
+    whenBuilt(() => {
+      startGame({ home: g.home, away: g.away, side: g.home === f.userTeam ? 'home' : 'away', difficulty: f.settings.difficulty,
+        quarterMinutes: f.settings.quarterMinutes }, { franchise: g, noTies: f.phase === 'playoffs', unavailable: unavailableFor(teams, g), moments, conditions: gameConditions(f, g), lockPlayer: f.career?.rid ?? null, careerGrade: f.career?.trust,
+        gameDay: { short: (g.short || []).map((ti) => (ti === g.home ? 0 : 1)), prime: /Opener|TNF|SNF|MNF|Thanksgiving|Christmas|8:\d\d PM/.test(`${g.slot || ''} ${g.time || ''}`), slot: g.slot || null }, ...extra });
+      if (session) session.ticker = tick;
+    });
   },
   rosterScreen: (ti, back) => rosterScreen({ ...rosterCtx, onBack: back, locked: (t, p) => league.franchise && lastSnapper(t, p), onRelease: (p) => league.franchise && releasedPlayer(league.franchise, teams, teams[ti], p), deadMoney: (p) => (league.franchise ? deadMoney(league.franchise, p) : 0),
     onTrade: (p, from) => (from === league.franchise.userTeam ? tradeScreen(franchiseUI, { give: [p.id] }) : tradeScreen(franchiseUI, { team: from, get: [p.id] })) }, ti),
@@ -331,14 +339,15 @@ function weatherInfo(team, ses) {
 const CAM_MODE = { high: 'sky', all22: 'all22', skycam: 'skycam', endzone: 'endzone', cable: 'cable' };
 const camMode = () => CAM_MODE[prefs.camera] || 'broadcast';
 const applyCamera = () => {
+  applyReadable(prefs);
+  document.body.classList.toggle('lefty', prefs.leftHanded);
+  document.body.classList.toggle('cb', !!prefs.colorBlind);
+  if (!renderer) return; // buildStadium3d calls this again
   renderer.rig.mode = camMode();
   renderer.rig.zoom = ({ wide: 1.3, tight: 0.8 }[prefs.camera] || 1) * (prefs.camZoom || 1);
   renderer.rig.shakeK = prefs.shake ?? 1;
   renderer.autoSpeed = prefs.autoSpeed !== false;
   renderer.setQuality(prefs.graphics || 'high');
-  applyReadable(prefs);
-  document.body.classList.toggle('lefty', prefs.leftHanded);
-  document.body.classList.toggle('cb', !!prefs.colorBlind);
   renderer.lines.fourthColor = prefs.colorBlind ? 0xffffff : 0xff3b2f;
 };
 applyCamera();
@@ -519,6 +528,7 @@ function mirrorTeam(t) {
 
 // A start that fails says so and offers another go, never an empty stadium.
 function startGame(p, opts = {}) {
+  if (!built) return whenBuilt(() => startGame(p, opts));
   try { buildGame(p, opts); } catch (err) {
     reportCrash(err);
     leaveGame(); toMenu();
@@ -930,8 +940,11 @@ function showDrills(p, back = showPractice) {
 }
 // How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
 const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };
-function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home', weather: 'clear', time: 'day' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true });
-  if (first === 'lesson' && session?.drill) session.drill.reps = 2; // a first visit moves on after two tries, passed or not
+function startLesson(id, p = practicePrefs()) {
+  whenBuilt(() => {
+    startGame({ ...p, side: 'home', weather: 'clear', time: 'day' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true });
+    if (first === 'lesson' && session?.drill) session.drill.reps = 2; // a first visit moves on after two tries, passed or not
+  });
 }
 const showRules = (next) => { app = 'menu'; screens.rules({ onDone: next, onBack: () => showLessons() }); };
 function showLessons(focus = null) {
@@ -1306,16 +1319,14 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debug hooks for automated testing.
-window.__g27 = { screens, playcall, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get toss() { return toss; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
- get app() { return app; }, get replay() { return replay; }, sfx: SFX, renderer, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
+const hooks = { screens, playcall, get onlineFlow() { return onlineFlow; }, onlineUI, onlineLeagues, online: onlineApi, get session() { return session; }, get toss() { return toss; }, get speed() { return speed; }, set speed(v) { speed = v; }, // speed: dev slow-motion checks
+ get app() { return app; }, get replay() { return replay; }, sfx: SFX, input, hud, startGame, startReplay, teams, prefs, toMenu, league, franchiseUI, input2, showDrills, showScenarios, dialog: { ask, confirmBox, notice, modalOpen } };
 
 // URL shortcuts: ?auto&speed=6 (CPU vs CPU), ?play (skip menus), ?home=..&away=..
 const teamArg = (v) => (/^\d+$/.test(v) ? +v : teams.findIndex((t) => t.abbr.toUpperCase() === v.toUpperCase()));
 if (params.has('home')) prefs.home = teamArg(params.get('home'));
 if (params.has('away')) prefs.away = teamArg(params.get('away'));
 document.getElementById('boot')?.remove(); // P3: the loading screen from index.html
-// Tackle physics is 1.6 MB: fetched once the title is up, not alongside what the title waits for. A phone waits for the first play.
-if (!window.g27Phone) loadRagdolls();
 if (params.has('auto')) startGame({ ...prefs, side: 'cpu', quarterMinutes: +(params.get('q') || prefs.quarterMinutes) }, { speed: Math.max(1, +(params.get('speed') || 1)), seed: +(params.get('seed') || 1) });
 else if (phoneClosed() && (params.has('daily') || params.has('join'))) { history.replaceState(null, '', location.pathname); toMenu(); computerOnly(params.has('daily') ? 'Daily' : 'Play by Link'); }
 else if (params.has('daily')) startDaily();
@@ -1750,7 +1761,7 @@ const onlineFlow = new OnlineGameFlow({
   playNow: (onStart, onBack) => { screens._ts = null; screens.playNow(teams, prefs, { onStart, onBack, p2: () => false, online: true }); },
   back: () => afterOnline(),
   startWatch: (setup, w, name) => startWatch(setup, w, name),
-  start: (setup, me, link, rematch = false) => {
+  start: (setup, me, link, rematch = false) => whenBuilt(() => {
     if (rematch && session?.online) { keepLink = true; leaveGame(); keepLink = false; }
     link.onBye = () => {
       if (!session?.online || (app === 'over' && !link.wantRematch)) return; // (waiting on a rematch: say they're gone)
@@ -1771,7 +1782,7 @@ const onlineFlow = new OnlineGameFlow({
       confirmBox(`${link.other} wants a rematch (same teams, sides swapped).`, { yes: 'Rematch', no: 'Not Now', title: 'Rematch?' })
         .then((yes) => { if (yes) { onlineFlow.requestRematch(); screens.frame('mono-screen rx-screen', el('h1', { text: 'Rematch' }), el('div.rx-status', { text: 'Starting…' })); } });
     };
-  },
+  }),
 });
 // Where an online game (or a failed try at one) drops you: the Online hub after Quick Match, else Friends.
 const afterOnline = () => (onlineFlow.byLink ? toMenu() : onlineFlow.quick ? onlineUI.hub() : onlineUI.friends(0, toMenu));
@@ -1827,6 +1838,7 @@ function streamToWatchers(link) {
 // Watching a friend's online game: the same game from the host's input log (online/netplay.js frames + commands), a beat
 // behind. Catches up at up to 4x after joining late; Menu / B leaves.
 function startWatch(setup, w, name) {
+  if (!built) return whenBuilt(() => startWatch(setup, w, name));
   const lg = setup.league ? { ...(setup.opts || {}) } : {};
   startGame({ ...setup.p }, { ...lg, online: { me: null, other: name, teams: teamsFromWire(setup.teams), watch: true }, seed: setup.seed, noIntro: true });
   w.tick = 0; w.prev = [null, null]; w.idle = 0;
@@ -2829,6 +2841,21 @@ function frame(now) {
     requestAnimationFrame(frame);
   }
 }
-// A phone paints the title before the first 3D frame: building the shaders holds the page for a second or two.
-if (window.g27Phone) requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(frame)));
-else requestAnimationFrame(frame);
+
+// The 3D side, built once the title is on screen. The waits between the steps let a tap through and the notice paint.
+const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+(async function buildStadium3d() {
+  await painted();
+  renderer = new GameRenderer(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low');
+  await renderer.players.loadHuman(); // the player body (src/assets/human_b.json, from the CC0 MakeHuman mesh)
+  applyCamera();
+  await painted();
+  built = true;
+  window.__g27 = Object.assign(hooks, { renderer }); // test tools wait for this
+  // Tackle physics is 1.6 MB: fetched last, not alongside what the title and the stadium wait for. A phone waits for the first play.
+  if (!window.g27Phone) loadRagdolls();
+  requestAnimationFrame(frame);
+  const go = waiting; waiting = null;
+  document.getElementById('building')?.remove();
+  go?.();
+})();

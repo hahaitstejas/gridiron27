@@ -468,5 +468,6 @@ In games the play call shows `shortRows` (ui/playgroups.js): 12 plays a row, mix
 
 ## Resume a game (Dec 27, fixed Jan 1; `game/resume.js`, `keepGame` / `resumeGame` in main.js)
 Quick, franchise, career and tournament games are kept in localStorage `g27.resume` at every play call. A quick game is dropped at
-the final; franchise and tournament games only at Finish Game, when the result is recorded, so closing on the final screen loses nothing.
+the final. A decided franchise or tournament game is kept as its final (`match.over`) until Finish Game records it, so Resume opens
+the final screen with the same score and stats and never replays a play.
 Session state that a play changes must be added to `snapshot` (Jan 1: the career coach grade and met ability goals were missing).

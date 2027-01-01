@@ -69,12 +69,12 @@ export const LESSONS = {
   t_pass: {
     name: 'Throw a Pass', lesson: 2, side: 'offense', reps: 5, yardLine: 30, tutorial: true, medals: [1, 1, 1],
     desc: 'Drop back, find an open receiver and hit him.',
-    touchTips: ['Tap SNAP to start the play', 'Tap the number of an open man. Hold it for a hard throw', 'Goal: complete a pass to an open man'],
-    tips: ['Snap with A (Space). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
-    mouseTips: ['Snap with A (Space). Every receiver has a number over him', 'Press his number, or click it: a tap lobs it, holding it fires a bullet', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    touchTips: ['Tap SNAP to start the play', 'Tap the number of an open man. Hold it for a hard throw', 'He catches it by himself. There is no catch button', 'Goal: complete a pass to an open man'],
+    tips: ['Snap with A (Space). Every receiver has a button over him', 'Press his button to throw: a tap lobs it, holding it fires a bullet', 'He catches it by himself. While it is in the air, A, X or Y can pick how (your choice)', 'Goal: complete a pass (an open man, not one with a defender on him)'],
+    mouseTips: ['Snap with A (Space). Every receiver has a number over him', 'Press his number, or click it: a tap lobs it, holding it fires a bullet', 'He catches it by himself. There is no catch key', 'Goal: complete a pass (an open man, not one with a defender on him)'],
     plays: () => ({ off: firstOf(['singleback-doubles-2-te__curls-z-curl', 'gun-doubles-back-right-te-right__mesh-z-out'], passPlays()), def: firstOf(['4-3-over__cover-3-sky-right'], zoneDefs()) }),
     goal: (r) => !!r.complete && !r.interception,
-    miss: (r) => (r.interception ? 'Intercepted: throw to the man with space around him' : r.sack ? 'Sacked: throw sooner' : 'Incomplete: try the short receiver first'),
+    miss: (r) => (r.interception ? 'Intercepted: throw to the man with space around him' : r.sack ? 'Sacked: throw sooner' : 'Incomplete: throw to a man with nobody near him'),
   },
   t_tackle: {
     name: 'Make a Tackle', lesson: 3, side: 'defense', reps: 5, yardLine: 35, tutorial: true, control: ['MLB'], medals: [1, 1, 1],

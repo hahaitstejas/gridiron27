@@ -991,9 +991,9 @@ export class Screens {
         ['Zone read: keep it · RPO: pull and throw', 'hold LT'], ['Option pitch', 'LB'],
       ]],
       ['Ball in air', km ? [ // the keyboard has no catch types: the receiver picks by who is near him
-        ['DEF play receiver', 'A'], ['DEF swat', 'X'], ['DEF ball hawk', 'Y'], ['DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
+        ['OFF catching is automatic: your receiver does it by himself', ''], ['DEF play receiver', 'A'], ['DEF swat', 'X'], ['DEF ball hawk', 'Y'], ['DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
       ] : [
-        ['OFF possession catch · DEF play receiver', 'A'], ['OFF RAC catch · DEF swat', 'X'], ['OFF aggressive catch · DEF ball hawk', 'Y'],
+        ['OFF catching is automatic. These only pick how', ''], ['OFF possession catch · DEF play receiver', 'A'], ['OFF RAC catch · DEF swat', 'X'], ['OFF aggressive catch · DEF ball hawk', 'Y'],
         ['OFF spectacular catch · DEF defensive assist', 'LB'], ['Switch player', 'B'], ['Strafe', 'LT'], ['Sprint', 'RT'],
       ]],
       ['Running', [

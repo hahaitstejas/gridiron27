@@ -141,7 +141,7 @@ function teamLines(rng, side, mine, theirs, lines) {
   split(rng, tacklers, tackles, (id, n) => add(id, 'tackles', n));
   const sacks = Math.max(0, Math.round(rng.gauss(2.3 + edge * 0.04, 1.2)));
   split(rng, [[le, 0.3], [re, 0.3], [dt, 0.15], [lolb, 0.1], [rolb, 0.1], [dt2, 0.05]].filter(([id]) => id !== undefined), sacks, (id, n) => add(id, 'sacks', n));
-  if (rng.chance(0.4)) add(rng.pick(tacklers)[0], 'ff', 1);
+  if (rng.chance(0.4) && tacklers.length) add(rng.pick(tacklers)[0], 'ff', 1);
   // Tackles for loss (sacks count as one, as in the NFL) and the offense's fumbles.
   const tfl = sacks + Math.max(0, Math.round(rng.gauss(3.2, 1.3)));
   split(rng, tacklers.map(([id, w], i) => [id, i >= 8 ? w * 2.2 : w]), tfl, (id, n) => add(id, 'tfl', n));

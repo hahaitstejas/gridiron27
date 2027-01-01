@@ -485,3 +485,10 @@ describe('long snappers', async () => {
     expect(snappers(lg[1])).toBe(0);
   });
 });
+
+describe('quick sim with a hole in the depth chart', () => {
+  it('a team with no healthy defender listed still plays (Sim Game crashed, Dec 31)', () => {
+    const bare = { ...teams[0], depth: { QB: teams[0].depth.QB } };
+    for (let seed = 1; seed <= 20; seed++) expect(quickSim(bare, teams[1], seed).score).toHaveLength(2);
+  });
+});

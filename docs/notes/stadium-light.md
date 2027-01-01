@@ -59,6 +59,10 @@ Jan 1: first load. The title waits on the CPU, not the network, above about 10 M
 ~2.4 s at 4x CPU). Two download cuts: `smallBody` in vite.config.js rounds the player body's floats at build (780 -> 665 KB, under 0.13 mm),
 and tackle physics (rapier, 1.6 MB) is fetched after the title. Desktop at 4 Mbps: title 12.3 -> 10.7 s; phone unchanged. Posing only the
 sideline men in view was tried and gave about 2 of 43 bodies a frame: not kept.
+Then the title moved ahead of the 3D build (main.js `buildStadium3d`, end of file). Phone profile: title painted 6 s -> 2.6 s, a tap on it
+answered 9.4 s -> 5.7 s (the build still holds the page, so a tap waits for it). Anything that needs `renderer` from a menu goes through
+`whenBuilt` (a "Building the stadium" notice until then); code that reads `session` right after `startGame` must be inside it.
+`window.__g27` appears when the build is done.
 
 ### Weather and time of day (`game/weather.js`, `render/weather.js`)
 Conditions `{ type: 'clear'|'rain'|'snow', wind: {x, z} yd/s (world frame), time: 'day'|'dusk'|'night' }` from

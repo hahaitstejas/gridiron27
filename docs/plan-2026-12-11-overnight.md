@@ -639,3 +639,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: resume: a decided franchise or tournament game comes back as its final, not as its last play call.
 - Jan 1, first game drop-off: live play counts read (about 50 first visits: 45 ran a play, 14 finished a drive). Fixed the computer lesson and first drive prompts, dropped early Space presses, first visit now Rookie. A player comment about dropped passes is why. Vitest, fuzz, bots, smoke, menu walk passed.
 - Jan 1: spin stays low on a pivot leg. Footwork detail is barely visible from the play camera; judge it in replays.
+- Jan 1, second round: two tries a lesson on a first visit, Skip goes to the game, in-app browsers get a way out of the turn-your-phone cover, first visits recorded screen by screen (docs/notes/first-visit-numbers.md). Gates passed.

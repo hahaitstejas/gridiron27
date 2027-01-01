@@ -58,7 +58,7 @@ import { ensureCoaches } from './data/extraCSV.js';
 import { getOffPlay, getDefPlay } from './data/playbook.js';
 import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
-import { TOUCH } from './input/touch.js';
+import { IN_APP, TOUCH } from './input/touch.js';
 import { GameRenderer } from './render/renderer.js';
 import { momentScene } from './render/presentation.js';
 import { sceneLedger, byMood } from './render/sceneLibrary.js';
@@ -247,7 +247,12 @@ const onlineUp = initOnline(); // restores a signed-in session in the background
 installBugReports(() => gameContext());
 installPlayStats(() => {
   const o = lastStart?.[1] || {};
-  return { playing: ['intro', 'game', 'replay'].includes(app), session, mode: !session ? 'menu' : first ? 'first visit' : !session.humanTeams.length ? 'watch' : ['franchise', 'online', 'drill', 'practice', 'scenario', 'daily', 'tournament'].find((k) => o[k]) || 'quick' };
+  // A first visit is recorded screen by screen (play_visits.mode, 20 letters at most), so we see where new players leave.
+  const upright = window.g27Phone && matchMedia('(orientation: portrait)').matches;
+  const mode = !session ? (upright ? (IN_APP ? 'turn in-app' : 'turn') : app === 'title' ? 'title' : 'menu')
+    : first === 'lesson' ? `first:lesson${LESSON_IDS.indexOf(session.drill?.id) + 1}` : first ? (first === 'drive' ? 'first:drive' : 'first:more')
+    : !session.humanTeams.length ? 'watch' : ['franchise', 'online', 'drill', 'practice', 'scenario', 'daily', 'tournament'].find((k) => o[k]) || 'quick';
+  return { playing: ['intro', 'game', 'replay'].includes(app), session, mode };
 });
 function gameContext() {
   const m = session?.match;
@@ -923,7 +928,9 @@ function showDrills(p, back = showPractice) {
 }
 // How to Play (UPDATE 6.1): the lessons menu and each lesson's result (passed ones in localStorage g27.tutorial).
 const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tutorial') || '{}'); } catch { return {}; } };
-function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home', weather: 'clear', time: 'day' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true }); }
+function startLesson(id, p = practicePrefs()) { startGame({ ...p, side: 'home', weather: 'clear', time: 'day' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true });
+  if (first === 'lesson' && session?.drill) session.drill.reps = 2; // a first visit moves on after two tries, passed or not
+}
 const showRules = (next) => { app = 'menu'; screens.rules({ onDone: next, onBack: () => showLessons() }); };
 function showLessons(focus = null) {
   app = 'menu';
@@ -936,7 +943,7 @@ hud.onLesson = (go) => {
   lessonTap = performance.now();
   const id = session?.drill?.id, p = session?.drillPrefs || practicePrefs(), next = go === 'skip' && LESSON_IDS[LESSON_IDS.indexOf(id) + 1];
   leaveGame();
-  if (first === 'lesson') { if (go === 'skip') nextFirst(id); else toMenu(); }
+  if (first === 'lesson') { if (go === 'skip') nextFirst(LESSON_IDS[1]); else toMenu(); } // Skip goes to the game, past both lessons
   else if (next) startLesson(next, p); else showLessons(id);
 };
 function showLessonResult() {
@@ -1262,9 +1269,10 @@ input.onConnect = (id) => {
 };
 // A finger lifting gets past the title by itself: iOS does not always turn a tap on plain text into a click (the owner's home
 // screen app stuck here, Dec 26). preventDefault: no second click onto the menu that appears.
-window.addEventListener('touchend', (e) => { if (app === 'title') { e.preventDefault(); toMenu(); } }, { passive: false });
+window.addEventListener('touchend', (e) => { if (app === 'title' && !e.target.closest?.('#turn')) { e.preventDefault(); toMenu(); } }, { passive: false });
 // A tap or click gets past the title too, and the B (Back) hint can be clicked: a phone has no keys.
 window.addEventListener('click', (e) => {
+  if (e.target.closest?.('#turn')) return;
   if (app === 'title') return toMenu();
   const back = e.target.closest?.('#screen .btn.B') || e.target.closest?.('#screen span')?.querySelector(':scope > .btn.B');
   if (back && !modalOpen() && !input.touch) screens.nav.onBack?.(); // on touch the letter is already a B press (touch.js)

@@ -2537,7 +2537,7 @@ const HEAD_AT = POSE_KEYS.indexOf('head'); // the springs start at the head, the
 const LIMB_AT = POSE_KEYS.length;
 const LIMP_ANIMS = new Set(['falling', 'tackle', 'tackle_dive', 'down']);
 const TMP = new Float32Array(POSE_N);
-const FAST_FADE = new Set(['drop', 'tackle', 'falling', 'dive', 'tackle_dive', 'hitstick', 'juke', 'spin', 'catch', 'throw', 'swat', 'kick']);
+const FAST_FADE = new Set(['drop', 'tackle', 'falling', 'dive', 'tackle_dive', 'hitstick', 'juke', 'spin', 'truck', 'stiffarm', 'catch', 'throw', 'swat', 'kick']);
 function packPose(p, a) {
   let j = 0;
   for (const k of POSE_KEYS) a[j++] = p[k] || 0;
@@ -3309,12 +3309,12 @@ function computePose(p, time, sim) {
       // Timed to the sim: the ball leaves at 0.2 s (passing.js WINDUP). Index 0 = his right side.
       const rel = Math.max(0, Math.min(1, (t - 0.1) / 0.14)), fol = Math.max(0, Math.min(1, (t - 0.24) / 0.2));
       const e = rel * rel * (3 - 2 * rel), [th, off] = pose.arms, [back, front] = pose.legs;
-      pose.rootYaw = kf(t, [[0, -0.5], [0.07, -0.75], [0.2, 0.05], [0.4, 0.35]]); pose.twist = kf(t, [[0, -0.1], [0.1, -0.55], [0.24, 0.3], [0.42, 0.45]]);
-      th.pitch = kf(t, [[0, 1.3], [0.09, 2.2], [0.18, 2.75], [0.22, 2.55], [0.32, 1.2], [0.45, 0.4]]); th.out = kf(t, [[0, 0.3], [0.09, 1.15], [0.2, 0.45], [0.3, 0.0], [0.4, -0.65]]); th.elbow = kf(t, [[0, 1.9], [0.1, 1.85], [0.21, 0.2], [0.32, 0.1], [0.45, 0.4]]);
+      pose.rootYaw = kf(t, [[0, -0.5], [0.08, -1.0], [0.2, 0.1], [0.4, 0.45]]); pose.twist = kf(t, [[0, -0.1], [0.1, -0.8], [0.2, 0.1], [0.28, 0.45], [0.42, 0.6]]); // hips fire first, the chest whips after
+      th.pitch = kf(t, [[0, 1.3], [0.08, 1.75], [0.13, 2.25], [0.18, 2.75], [0.22, 2.55], [0.32, 1.2], [0.45, 0.4]]); th.out = kf(t, [[0, 0.3], [0.08, 1.45], [0.13, 1.25], [0.2, 0.45], [0.3, 0.0], [0.4, -0.65]]); th.elbow = kf(t, [[0, 1.9], [0.1, 1.85], [0.21, 0.2], [0.32, 0.1], [0.45, 0.4]]);
       off.pitch = kf(t, [[0, 1.1], [0.09, 1.5], [0.22, 0.4], [0.44, -0.4]]); off.out = kf(t, [[0, 0], [0.09, 0.4], [0.44, 0.55]]); off.elbow = kf(t, [[0, 1.6], [0.09, 0.55], [0.22, 1.7], [0.44, 1.4]]); // points at the target, then rips back past the ribs
-      front.hip = kf(t, [[0, 0.1], [0.11, 0.65], [0.22, 0.42], [0.44, 0.1]]); front.knee = kf(t, [[0, 0.3], [0.09, 0.55], [0.22, 0.3], [0.44, 0.25]]); front.out = kf(t, [[0, 0.1], [0.11, 0.35], [0.3, 0.08]]);
-      back.hip = kf(t, [[0, 0.05], [0.1, 0], [0.26, -0.5], [0.45, 0.3]]); back.knee = kf(t, [[0, 0.35], [0.1, 0.5], [0.26, 0.6], [0.36, 1.1], [0.45, 0.9]]); back.out = 0.12;
-      pose.lean = kf(t, [[0, 0.08], [0.1, -0.08], [0.24, 0.34], [0.42, 0.52]]); pose.crouch = kf(t, [[0, -0.05], [0.1, -0.1], [0.24, -0.07]]); pose.rootRoll = kf(t, [[0, 0], [0.1, 0.1], [0.24, -0.1], [0.44, -0.04]]);
+      front.hip = kf(t, [[0, 0.1], [0.09, 0.9], [0.2, 0.6], [0.44, 0.3]]); front.knee = kf(t, [[0, 0.3], [0.09, 0.9], [0.2, 0.45], [0.44, 0.35]]); front.out = kf(t, [[0, 0.1], [0.11, 0.35], [0.3, 0.08]]);
+      back.hip = kf(t, [[0, 0.05], [0.1, 0.05], [0.26, -0.6], [0.45, 0.5]]); back.knee = kf(t, [[0, 0.35], [0.1, 0.75], [0.26, 0.6], [0.36, 1.3], [0.45, 0.9]]); back.out = 0.12;
+      pose.lean = kf(t, [[0, 0.08], [0.1, -0.2], [0.24, 0.4], [0.42, 0.65]]); pose.crouch = kf(t, [[0, -0.05], [0.1, -0.14], [0.24, -0.09]]); pose.rootRoll = kf(t, [[0, 0], [0.1, 0.1], [0.24, -0.1], [0.44, -0.04]]);
       pose.head = -0.15;
       throwVariety(pose, p, sim, t, e, fol, sw, cyc);
       break;
@@ -3667,7 +3667,7 @@ function computePose(p, time, sim) {
       // D11: the sim turns him 360 degrees (anim.js facing); here the ball is tucked and the free arm whips out as he comes round.
       runLegs(0.45);
       pose.arms[0].out = pose.arms[1].out = -0.2; pose.arms[0].elbow = pose.arms[1].elbow = 1.9; pose.arms[0].pitch = pose.arms[1].pitch = 0.7;
-      pose.crouch = -0.2; pose.lean = 0.3; pose.legs[0].knee += 0.3; pose.legs[1].knee += 0.3;
+      pose.crouch = -0.2; pose.lean = 0.6; pose.head = -0.28; pose.legs[0].knee += 0.3; pose.legs[1].knee += 0.3; // pads down over his feet
       const fr = p.ballArm === -1 ? 1 : 0, sw = Math.sin(Math.min(1, t / ((p.move && p.move.dur) || 0.5)) * Math.PI);
       const fa = pose.arms[fr]; fa.pitch = 0.5 + 0.5 * sw; fa.elbow = 1.9 - 1.7 * sw; fa.out = -0.2 + 1.3 * sw; // swings out, ball arm stays tucked
       pose.rootRoll = (fr ? -1 : 1) * 0.15 * sw;
@@ -3731,7 +3731,10 @@ function computePose(p, time, sim) {
       // Shoulder dropped into the hit, the free forearm up as a shield (a shiver), low pad level.
       runLegs(Math.min(1, run));
       const free = p.ballArm === -1 ? 1 : 0, a = pose.arms[free], side = free ? 1 : -1;
-      pose.lean = 0.85; pose.crouch = -0.2; pose.head = -0.35; pose.twist = side * 0.3;
+      // Loads low, then drives up through the man: pads down over the front knee, the free shoulder leading.
+      const load = Math.sin(Math.min(1, t / 0.4) * Math.PI);
+      pose.lean = 0.85 + 0.2 * load; pose.crouch = -0.2 - 0.14 * load; pose.head = -0.35 - 0.2 * load; pose.twist = side * (0.3 + 0.2 * load);
+      pose.rootPitch = 0.2 * load; pose.rootRoll = -side * 0.14 * load;
       Object.assign(a, COVER);
       break;
     }

@@ -33,7 +33,7 @@ const MIRROR = [0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 15, 16, 17, 12, 13, 14];
 const MD = new Float32Array(18);
 const MOCAP_ANIMS = new Set(['run', 'strip']);
 // The plant step: a man on his feet who changes speed or heading hard (yd/s², smoothed) puts one foot out against it.
-const PLANT_ANIMS = new Set(['run', 'backpedal', 'shuffle', 'idle']), PLANT_ACC = 9, PLANT_T = 0.22, EASE_T = 0.14; // EASE_T: a foot that has to be somewhere else gets there over this, never in one frame
+const PLANT_ANIMS = new Set(['run', 'backpedal', 'shuffle', 'idle', 'juke']), PLANT_ACC = 9, PLANT_T = 0.22, EASE_T = 0.14; // EASE_T: a foot that has to be somewhere else gets there over this, never in one frame
 const TMPA = new Float32Array(18), TMPB = new Float32Array(18);
 /** One clip at gait phase ph (0..1, 0 = left foot down), linearly interpolated, into out. */
 function sampleClip(c, ph, out) {
@@ -125,7 +125,7 @@ export class Gait {
     g.w += (want - g.w) * Math.min(1, dt * (pose.noGait ? 25 : 8)); // a kick / hold cuts the running legs off at once
     if (want) { pose.lean += g.lean; pose.rootRoll += g.roll * Math.min(1, sp / 4); pose.crouch -= Math.min(0.14, Math.abs(g.roll) * 0.45 + (g.brake || 0) * 0.14); }
     this.head(g, pose, x, z, f, look, dt);
-    if (g.w < 0.02) { g.plant = null; return; }
+    if (g.w < 0.02) { g.plant = null; if (pose.noGait) g.init = false; return; } // back from a spin or a dive, the feet start under him, not where he left them
 
     const fwd = sp > 0.01 ? (vx * cos + vz * sin) / sp : 0;
     const low = Math.min(1, Math.max(0, (0.6 - fwd) / 0.6)); // backward / sideways: short quick steps with the feet kept near the turf
@@ -234,10 +234,13 @@ export class Gait {
         flat = 1 - Math.max(0, (ph / duty - 0.7) / 0.3) * 0.6; // the heel comes up for the push-off
       } else {
         // Swing: from where it lifted to the predicted landing (body travel during the rest of the swing + half a stance).
+        const lifted = ft.planted;
         if (ft.planted) { ft.planted = false; ft.px = ft.x; ft.pz = ft.z; }
         const k = (ph - duty) / (1 - duty);
         const ahead = (1 - k) * (1 - duty) * cycleT;
-        ft.tx = landX + vx * ahead; ft.tz = landZ + vz * ahead;
+        // Where it is heading moves over, not in one frame: a cut mid-stride changed the spot by a yard at once.
+        const kt = lifted ? 1 : Math.min(1, dt * 18);
+        ft.tx += (landX + vx * ahead - ft.tx) * kt; ft.tz += (landZ + vz * ahead - ft.tz) * kt;
         if (turf) for (const q of turf) { // no foot comes down on a man: beside him instead
           const qx = ft.tx - q.x, qz = ft.tz - q.z, d = Math.hypot(qx, qz) || 1;
           if (d < 0.24) { ft.tx += qx / d * (0.24 - d); ft.tz += qz / d * (0.24 - d); }
@@ -251,7 +254,7 @@ export class Gait {
         // Otherwise a plain arc: low at a walk; a blocker's feet chop on the turf, no marching knees.
         let lift = Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (p.anim === 'block' ? 0.3 : 1) * (k < 0.5 ? 1 : 0.7);
         if (mc) lift += (mc[1] * Math.min(1, k * 8) - lift) * mw;
-        lift *= g.plant ? 0.25 : 1 - 0.65 * g.dip; // braking or cutting, the other foot stays low and quick
+        lift *= g.plant ? 0.25 : 1 - 0.65 * Math.max(g.dip, Math.min(1, am / 14)); // braking or cutting, the other foot stays low and quick
         fy += lift * (1 - 0.6 * low) * sc;
         if (turf) { // ...and swings higher over him
           let up = 0;
@@ -276,6 +279,10 @@ export class Gait {
         if (!k) ft.off = null;
       }
       ft.last = [dxw, fy, dzw];
+      // A swinging foot aimed past the leg's reach drew the leg straight out in front like a kick.
+      const far = Math.hypot(dxw, dzw) / (0.8 * sc);
+      if (!ft.planted && far > 1) { dxw /= far; dzw /= far; }
+      if (!ft.planted && am > 6) fy = Math.min(fy, (LEG.ankleY + 0.32) * sc); // turning or braking, no knee up at the chest
       // ---- two-bone IK in the player's own frame (+z = facing, +x = his right) ----
       const lx = (dxw * sin - dzw * cos) / sc - side * hipX, lz = (dxw * cos + dzw * sin) / sc;
       // negative: the foot is below the hip. A banked body rolls about the turf, which would sink or float a wide foot.
@@ -293,7 +300,7 @@ export class Gait {
       // The plant is over (time, or the body has gone past what the leg can reach): let go, don't drag the foot.
       if (ft.planting && ft.planted && (g.plant?.s !== s || ft.over || Math.abs(lx) > 0.72 * down)) {
         if (g.plant?.s === s) { g.plant = null; g.cool = 0.16; }
-        ft.cut = true; ft.planting = ft.planted = false; ft.px = ft.tx = ft.x; ft.pz = ft.tz = ft.z;
+        ft.cut = true; ft.planting = ft.planted = false; ft.px = ft.x; ft.pz = ft.z; ft.tx = landX; ft.tz = landZ; // its next step is under him, not back here
       }
       const hip = Math.atan2(lz, -ly) + Math.atan2(b * Math.sin(knee), down * Math.cos(out));
       const leg = pose.legs[s], W = g.w;

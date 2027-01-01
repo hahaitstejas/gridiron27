@@ -217,11 +217,11 @@ play clock | down & distance, which turns into a yellow FLAG while a foul is on 
 - Penalties: `Hud.flag()` is a referee announcement card (foul name, who, enforcement) at the top center. Only for a foul on a human team (CPU-only games show all), never while the accept or decline menu is up (Dec 28).
 
 ### Audio (`src/audio/audio.js`, render-side like the HUD)
-Everything is synthesized with Web Audio (no sound files, works offline): a crowd bed (brown + band-passed noise, a slow
-wobble, a brighter "roar" band that opens with excitement) driven every frame by main.js `crowdLevel` (= `excite` in a
+Recordings (CC0, `assets/sfx`) for crowd loop, cheers, groan, whistle, pad hits (+ `crack` on real collisions), kick, catch (+ `pop`) and the snap call; the rest is Web Audio synth, which also stands in while a file isn't loaded. The crowd bed is one recorded roar, low-passed and quiet when nothing happens, louder and brighter with excitement,
+driven every frame by main.js `crowdLevel` (= `excite` in a
 game, up for the intro run-out, low in replays, none in menus / practice / sped-up or watched games); `crowdSwell` /
 `crowdGroan` react to big plays from the home crowd's side (team 0 cheers, the visitors' plays draw a groan; neutral
-sites only swell); effects: `whistle` (pea-whistle trill; two blasts on pre-snap flags), `hit` (pad crack + thump by power),
+sites only swell); effects: `whistle` (recorded pea whistle; two blasts on pre-snap flags), `hit` (thud + pad clack by power),
 `kick`, `catchSound`, `swat` (a breakup: sharp smack), `ballBounce` (drops, tips, fumbles: the ball on the turf), `whoosh` (throws), `setCall` (the QB's "Set!" once the line-up is done, once per scrimmage play: main.js `setCalled`), `hut` (the snap), `horn` (home touchdowns), `uiTick` (nav.js focus moves, select,
 back, tabs), `setChant` (the home crowd's "DE-FENSE, clap clap" on the visitors' big downs at the line, from `crowdNoise`). main.js `soundFor(e)` maps session / sim events to sounds. The context starts on the first key / click / tap
 (`unlockAudio`; pad buttons try too). Settings: Master / Crowd / Effects volume (`prefs.volume`, `crowdVolume`, `sfxVolume`,

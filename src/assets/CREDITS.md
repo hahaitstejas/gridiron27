@@ -14,4 +14,5 @@
 | `music/rap1-8.mp3` (menu songs, 60 s cuts) | HoliznaCC0, Free Music Archive (freemusicarchive.org/music/holiznacc0): Hooptie With The Windows Down, Fresh Fit, Endless Grind, Make Money, Make Funk, Unwind, Pantheon, Phonk-ish | CC0 1.0 |
 | `music/band1-8.mp3` (band and drum hits) | Freesound sounds 880297, 879951, 880295, 879953, 35224, 760376, 693428, 350428 (freesound.org/s/<number>/) | CC0 1.0 |
 | `sfx/hit1-3, catch, kick, cheer1-2, groan, grunt.mp3` (game sounds, trimmed and normalized) | Freesound sounds 276600, 517744, 575418, 514989, 555042, 453863, 397434, 619007, 397276 (freesound.org/s/<number>/) | CC0 1.0 |
+| `sfx/crowd, whistle, crack, pop, hut.mp3` (crowd loop, referee whistle, pad clack, catch snap, snap call; cut, filtered and normalized) | Freesound sounds 130568, 538422, 516978, 445673, 613568 (freesound.org/s/<number>/) | CC0 1.0 |
 | `clips.json` running cycles (built by `tools/anim/loco.mjs`; trials 35_17 and 09_11, cgspeed BVH conversion, the BVH files are not in the repo) | CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, created with funding from NSF EIA-0196217 | Free for any use, including commercial |

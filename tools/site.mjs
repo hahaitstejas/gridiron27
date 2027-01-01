@@ -1,7 +1,8 @@
 // The game's own website (`npm run build:site`, output dist-site/): the page in site/ at the top, the game under play/.
 // The host runs this on every push to main.
 import { execSync } from 'node:child_process';
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 process.chdir(new URL('..', import.meta.url).pathname);
 rmSync('dist-site', { recursive: true, force: true });
@@ -16,3 +17,11 @@ writeFileSync('dist-site/play/index.html', readFileSync('dist-site/play/index.ht
 // The visit counter (site/visits.js). Only the website counts visits: not itch, not a local copy.
 const beacon = '<script src="/visits.js"></script>';
 for (const f of ['index.html', 'tt.html', 'ig.html', 'yt.html', 'play/index.html']) writeFileSync(`dist-site/${f}`, readFileSync(`dist-site/${f}`, 'utf8').replace('</body>', `${beacon}\n</body>`));
+// Plays with no internet (tools/sw.js): only the website. Face-photo fitting (13 MB) is left out of the saved copy.
+writeFileSync('dist-site/play/index.html', readFileSync('dist-site/play/index.html', 'utf8').replace('</body>', '<script src="/offline.js"></script>\n</body>'));
+const saved = ['play/index.html', 'visits.js', 'offline.js', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-512.png',
+  ...readdirSync('dist-site/play/assets').filter((f) => !/^(vision_wasm|face_landmarker)|\.woff$/.test(f)).sort().map((f) => `play/assets/${f}`)];
+const version = createHash('sha1');
+for (const f of saved) version.update(f).update(readFileSync(`dist-site/${f}`));
+const files = saved.map((f) => (f === 'play/index.html' ? '/play/' : `/${f}`));
+writeFileSync('dist-site/play/sw.js', `const VERSION = '${version.digest('hex').slice(0, 10)}';\nconst FILES = ${JSON.stringify(files)};\n${readFileSync('tools/sw.js', 'utf8')}`);

@@ -2706,7 +2706,7 @@ body.touch #hud b.btn, body.touch .km-btn, body.touch .kc-aim, body.touch #movep
 body.touch .pb-opt > .tap-opt { display: flex; align-items: center; }
 body.touch .pc2-tab { padding: 14px 16px; font-size: 20px; }
 .pc2-skip { grid-column: -2; justify-self: end; font: inherit; color: #fff; background: #2b6cb0; border: 0; border-radius: 4px; padding: 8px 18px; text-align: center; }
-.pc2-skip b { display: block; font-size: 22px; } .pc2-skip small { font-size: 14px; opacity: 0.85; }
+.pc2-skip b { display: block; font-size: 22px; }
 body.touch .pc2-row { min-height: 54px; font-size: 20px; }
 body.touch .pc2-pager i { display: inline-block; padding: 8px 18px; font-size: 24px; }
 #touch > .t-kind { display: none; right: 60px; bottom: 270px; width: 150px; height: 90px; align-items: center; justify-content: center; border-radius: 45px; font: 800 30px var(--fd); background: rgba(0,0,0,0.55); border: 3px solid var(--gold); }

@@ -50,7 +50,9 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     }
     // Auto switch (phone; the owner, Dec 26): a throw, a catch or a handoff gives you the man best placed, never while you are steering
     // one, mid-move or on top of the ball. Until you touch the stick he keeps doing his job (sim._auto), so a switch never freezes anyone.
-    if (inp.down.AUTO && sim.state === 'live' && sim.lockId < 0) {
+    // Not on a kick to you until somebody has fielded it: the punter holding the snap took a phone player off his returner.
+    const kickComing = sim.isKick && p.team === sim.defIdx && sim.possTeam === sim.offIdx;
+    if (inp.down.AUTO && sim.state === 'live' && sim.lockId < 0 && !kickComing) {
       const b = sim.ball, key = b.state === 'held' ? b.carrier : b.state;
       // At the snap you stay the man you were (testers, Dec 27: it jumped to a lineman); he does his job unless you chose him yourself.
       if (sim._ballKey === undefined) { sim._ballKey = 'snap'; if (p.id === sim.defaultDefender()) sim._auto = p.id; }
@@ -81,7 +83,7 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     if (to) { sim.controlledId = to.id; p = to; sim.emit('switch', { player: p.id }); inp = { ...inp, flick: {} }; }
     // GO (the phone's one button: go get the ball). Blocked, it is the rush move (handleDefense). Otherwise it takes the man best placed
     // and sends him: after the ball in the air, or at the man who has it (close enough, he dives). One press is never wasted.
-    if (inp.pressed.GO && sim.state === 'live' && p.engagement?.d !== p) {
+    if (inp.pressed.GO && sim.state === 'live' && p.engagement?.d !== p && !kickComing) { // (HIT while the punt is on its way is not a switch)
       const b = sim.ball, c = sim.carrier(), at = b.state === 'air' && b.target ? b.target : c || b;
       const best = sim.lockId < 0 && (p.state !== 'active' || p.engagement || Math.hypot(at.x - p.x, at.z - p.z) > 4) && byBall(sim, p.team)[0]?.q;
       if (best && best !== p) { sim.controlledId = best.id; p = best; sim.emit('switch', { player: p.id }); }

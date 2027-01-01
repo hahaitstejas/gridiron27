@@ -6,7 +6,7 @@ Judged from film by Claude, hard on purpose. Rescore only from new film, newest 
 |---|---|---|---|---|---|---|---|
 | Tackles, one on one | 4 | 5.5 | 6 | 6 | 6 | 6 | the wrap now drags: one knee down, a leg trailing, arms round the thighs; the runner sags under him |
 | Piles, 3+ men | 4 | 4 | 5 | 5 | 5 | 5 | a hold with a second man now ends in a heap; bigger piles not filmed |
-| Running | 5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | real stride now; arms and hips still a bit stiff, no plant on cuts |
+| Running | 5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | real stride now; arms and hips still a bit stiff. Jan 1 film: he does plant and lean on a hard cut |
 | Catching | 4 | 4 | 4.5 | 4.5 | 5 | 5 | a waiting man crouches for the ball and rises with it; a man on the run is unchanged, hands still a bit stiff |
 | Throwing | not filmed | not filmed | not filmed | 6 | 6 | 6 | load, stride and release read well; the follow-through ends upright |
 | Line play | 4 | 4 | 4 | 4 | 4 | 4 | upright, hugging |

@@ -250,6 +250,8 @@ export class PlayerRenderer {
     this.ring.renderOrder = 2;
     this.ring.visible = false;
     scene.add(this.ring);
+    this.cueMat = hexMat(hexTex('#ffd21f', ['#ffe76a', '#fff6c0'])); // the ring turns gold when a defender's button is worth pressing
+    this.ringMat = this.ring.material;
     // Second marker for player 2 in local 2-player games (orange).
     this.ring2 = this.ring.clone();
     this.ring2.material = hexMat(hexTex('#ff9a2f', ['#ffcf5a', '#ffe7a8']));
@@ -893,7 +895,10 @@ export class PlayerRenderer {
       if (c) { ring.position.x = c[0]; ring.position.z = c[1]; }
       else if (at && at.frame === this.frameNo) { ring.position.x = at.x; ring.position.z = at.z; }
       else { ring.position.x = cp.px + (cp.x - cp.px) * alpha; ring.position.z = cp.pz + (cp.z - cp.pz) * alpha; }
-      ring.material.opacity = sim.players[ids[i]]?.engagement ? 0.45 : 1; // II5: dimmer while he's tied up in a block
+      const cue = i === 0 && this.cue;
+      if (i === 0) ring.material = cue ? this.cueMat : this.ringMat;
+      ring.scale.setScalar(cue ? 1.35 + 0.15 * Math.sin(time * 14) : 1);
+      ring.material.opacity = sim.players[ids[i]]?.engagement && !cue ? 0.65 : 1; // II5: dimmer while he's tied up in a block
       if (i === 0) {
         const spr = sim._spr?.id === ids[0] ? sim._spr : null; // DH7: a long sprint drains the bar (CH9 sprint stamina)
         const wind = spr ? (spr.tired ? 0.15 : 1 - Math.min(1, spr.run / 4) * 0.85) : 1;

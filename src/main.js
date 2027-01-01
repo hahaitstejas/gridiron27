@@ -437,6 +437,8 @@ function toMenu() {
     } });
     return;
   }
+  // With no internet, online things say so at once instead of spinning.
+  const net = (fn) => () => (navigator.onLine === false ? notice('No internet right now. This part needs a connection.', { title: 'Offline' }) : fn());
   screens.mainMenu({
     onPlayNow: async () => {
       // UPDATE 6.0: Custom Game (team select) or This Week's Games (the league schedule).
@@ -464,12 +466,12 @@ function toMenu() {
     onPlaybook: () => playbookScreen({ screens, teams, onBack: toMenu }),
     onSaves: () => league.saves(0, toMenu),
     onCommunity: COMMUNITY ? () => onlineUI.community() : null,
-    onCloud: () => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud())),
-    onAccount: () => onlineUI.account(),
-    onLeaderboards: () => onlineUI.leaderboards(0, toMenu),
-    onFriends: () => onlineUI.friends(0, toMenu), onQuickMatch: () => onlineUI.quickMatch(), onLink: () => onlineFlow.linkHost(),
-    onLeagues: () => (currentUser() ? onlineLeagues.list() : onlineUI.account(() => onlineLeagues.list())),
-    onFeedback: () => feedbackFlow({ screen: 'menu' }),
+    onCloud: net(() => (currentUser() ? onlineUI.cloud() : onlineUI.account(() => onlineUI.cloud()))),
+    onAccount: net(() => onlineUI.account()),
+    onLeaderboards: net(() => onlineUI.leaderboards(0, toMenu)),
+    onFriends: net(() => onlineUI.friends(0, toMenu)), onQuickMatch: net(() => onlineUI.quickMatch()), onLink: net(() => onlineFlow.linkHost()),
+    onLeagues: net(() => (currentUser() ? onlineLeagues.list() : onlineUI.account(() => onlineLeagues.list()))),
+    onFeedback: net(() => feedbackFlow({ screen: 'menu' })),
   }, {
     user: currentUser()?.username,
     focus: menuFocus, home: teams[prefs.home], away: teams[prefs.away], mine: teams[prefs.home], leagueName: league.slot ? league.name : null, teams, leagueLogo: LEAGUE.logo,
@@ -1160,7 +1162,7 @@ function pause() {
     onChallenge: session?.state === 'review' && session.review?.phase === 'call' && session.isHuman(session.review.hurt)
       ? () => { session.challenge(); for (const e of session.events.splice(0)) onSessionEvent(e); screens.clear(); app = 'game'; } : null,
     onSettings: () => screens.settings(prefs, { onSave: (np) => { Object.assign(prefs, np); savePrefs(prefs); useControls(); applyCamera(); if (!session.online) session.settings.pressure = np.pressure !== false; pause(); } }),
-    onFeedback: () => feedbackFlow(gameContext()),
+    onFeedback: () => (navigator.onLine === false ? notice('No internet right now. Send it when you are back online.', { title: 'Offline' }) : feedbackFlow(gameContext())),
     // Controller Select: switch sides or watch (Quick Play only: franchise, career and 2-player games keep their sides).
     onController: session && !session.franchiseGame && !session.tournamentGame && session.lock === null && !session.twoPlayer && !session.practice && !session.scenario
       ? () => controllerSelect() : null,

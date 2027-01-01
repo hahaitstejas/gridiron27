@@ -22,6 +22,9 @@ export function installPlayStats(look) {
   if (navigator.webdriver) return;
   const id = crypto.randomUUID();
   let step = 0, seconds = 0, mode = 'menu', sent = '';
+  let frames = 0;
+  const frame = () => { frames++; requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
   const send = () => {
     if (!counted()) return;
     const body = JSON.stringify({ p_id: id, p_device: window.g27Phone ? 'phone' : 'computer', p_mode: mode, p_step: step, p_seconds: seconds });
@@ -31,14 +34,17 @@ export function installPlayStats(look) {
     fetch(`${SUPABASE_URL}/rest/v1/rpc/play_ping`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body }).catch(() => {});
   };
   // shortcut: a game left open and untouched still counts as playing; watch for input if the minutes look too high.
-  setInterval(() => {
+  const tick = (add) => {
     try {
       const now = look();
       step = Math.max(step, stepOf(now.session)); // the final screen counts too, though it adds no time
-      if (now.playing && !document.hidden) { seconds += EVERY; mode = now.mode; }
+      // Before any game: which screen they left from. In a game: " slow" under about 24 frames a second.
+      if (now.playing && add) { seconds += add; mode = now.mode + (frames < add * 24 ? ' slow' : ''); } else if (!step) mode = now.mode;
+      frames = 0;
       send();
     } catch { /* counting must never touch the game */ }
-  }, EVERY * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { sent = ''; send(); } });
-  send();
+  };
+  setInterval(() => tick(document.hidden ? 0 : EVERY), EVERY * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { sent = ''; tick(0); } });
+  tick(0);
 }

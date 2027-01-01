@@ -2667,7 +2667,8 @@ body.touch #drillbar.lesson { top: 8px; }
 #touch.calls > :not(.t-Menu) { display: none; }
 #turn { display: none; position: fixed; inset: 0; z-index: 1000; align-items: center; justify-content: center; text-align: center; background: #05070d; color: #fff; font: 800 72px var(--fd); }
 @media (orientation: portrait) { #turn { display: flex; } }
-#turn small { font-size: 0.55em; opacity: 0.75; }
+#turn small { font-size: 0.7em; opacity: 0.75; }
+#turn button { font: inherit; margin-top: 24px; padding: 14px 40px; color: #05070d; background: #fff; border: 0; border-radius: 10px; }
 /* Left handed: stick and buttons swap sides (pause stays put). */
 body.coach #touch > .t-stick, body.coach #touch > .t-btn:not(.t-Menu) { display: none; }
 body.lefty .t-stick { left: auto; right: 50px; }

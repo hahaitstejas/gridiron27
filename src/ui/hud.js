@@ -1073,9 +1073,9 @@ export class Hud {
           db.classList.add('lesson');
           // A phone gets the same short tips: the thumb hint alone never said tap SNAP or use the stick.
           const tips = (TOUCH ? D.touchTips : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
-          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
+          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, dr.reps || D.reps)}/${dr.reps || D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
-            (TOUCH || this.firstRun ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
+            (TOUCH || this.firstRun ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">' + (this.firstRun ? 'Skip to the game' : 'Skip') + '</button></div>' : '');
           db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');

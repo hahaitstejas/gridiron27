@@ -637,3 +637,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: feet slide less than before the plant work; no more foot snaps on jukes and cuts, no kicking leg on the hip turn.
 - Jan 1: resume: a franchise or tournament game closed on the final screen is no longer lost; career grade and ability goals carry over.
 - Jan 1: resume: a decided franchise or tournament game comes back as its final, not as its last play call.
+- Jan 1: spin stays low on a pivot leg. Footwork detail is barely visible from the play camera; judge it in replays.

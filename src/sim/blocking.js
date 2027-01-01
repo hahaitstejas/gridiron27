@@ -240,7 +240,7 @@ function updateEngagement(sim, e, dt) {
   if (b.task?.type === 'kr_block' && sim.ballLiveRun) rollReturnFoul(sim, b, d, e, dt);
   // Shed chance.
   let rate = (pass ? 0.2 : 0.07) * Math.exp((dPow - bPow) / 13);
-  if (!pass && !sim.kick) rate *= 1.5;
+  if (!pass && !sim.kick) rate *= sim.isHuman(b.team) ? 1.5 : 2.1; // CPU: blockers pick up the man at their elbow now, so they hold a little less
   if (!pass && carrier && Math.hypot(carrier.x - d.x, carrier.z - d.z) < 2) rate *= 6.5;
   if (pass && sim.passThrown) rate *= 0.5;
   // Backs now help in protection (backProtect), so sacks fell; rushers win a bit more as the down wears on (blockers tire, QBs hold it).
@@ -251,7 +251,7 @@ function updateEngagement(sim, e, dt) {
   rate *= (1 - 0.45 * sim.sl(b.team, pass ? 'passBlocking' : 'runBlocking')) * (1 + 0.45 * sim.sl(d.team, pass ? 'passRush' : 'runDefense'));
   // Field goal / punt protection is a wall of big bodies for ~1.3 s: rushers rarely get clean through.
   if (sim.kick && b.team === sim.offIdx && b.task?.type === 'pass_block' && !sim.kick.launched) rate *= 0.22;
-  if (b.task?.type === 'escort') rate *= sim.kick ? 10 : b.task.wall ? 1.2 : 3; // open-field blocks don't hold long (a set screen wall does)
+  if (b.task?.type === 'escort') rate *= sim.kick ? 10 : b.task.wall ? 1.2 : b.team !== sim.offIdx ? 8 : 3; // open-field blocks don't hold long (a set screen wall does), least of all on a turnover return (pick-six was 1 in 5)
   if (b.task?.type === 'screen_wall') rate *= 1.1;
   // EC8: a receiver's stalk block holds while the run comes his way and gives way once it's gone to the other side.
   if (b.task?.type === 'stalk' && carrier) rate *= Math.abs(carrier.z - b.z) < 10 ? 0.8 : 1.4;

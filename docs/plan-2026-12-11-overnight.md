@@ -630,3 +630,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: touchdown card head shot cuts a man standing in front of the scorer; snow on uniforms is separate flakes, not white patches.
 - Jan 1: end-zone drum line has shoulders, tall band hats, arms and red drums (they read as red tubes in crowd shots). scenes.mjs works again (SCENES moved to sceneLibrary.js).
 - Jan 1: tackles: head-on wraps drive on their feet instead of the same drag.
+- Jan 1 (2027): run blockers take the free man beside them; interception returns score less often (blocks on returns come off sooner).
+- Jan 1: running and throwing looks: cuts and stops have a planted foot, first steps lean, the quarterback drops tall and follows through.

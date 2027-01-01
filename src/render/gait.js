@@ -33,7 +33,7 @@ const MIRROR = [0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 15, 16, 17, 12, 13, 14];
 const MD = new Float32Array(18);
 const MOCAP_ANIMS = new Set(['run', 'strip']);
 // The plant step: a man on his feet who changes speed or heading hard (yd/s², smoothed) puts one foot out against it.
-const PLANT_ANIMS = new Set(['run', 'backpedal', 'shuffle', 'idle']), PLANT_ACC = 9, PLANT_T = 0.2;
+const PLANT_ANIMS = new Set(['run', 'backpedal', 'shuffle', 'idle']), PLANT_ACC = 9, PLANT_T = 0.22, EASE_T = 0.14; // EASE_T: a foot that has to be somewhere else gets there over this, never in one frame
 const TMPA = new Float32Array(18), TMPB = new Float32Array(18);
 /** One clip at gait phase ph (0..1, 0 = left foot down), linearly interpolated, into out. */
 function sampleClip(c, ph, out) {
@@ -96,7 +96,7 @@ export class Gait {
     if (!g.init || dt > 0.25 || Math.hypot(x - g.bx, z - g.bz) > 3) {
       // First frame (or a jump in time): feet under the hips.
       g.init = true; g.f = f; g.vx = vx; g.vz = vz; g.sp = sp; g.ax = g.az = g.dip = g.cool = 0; g.plant = null;
-      g.feet.forEach((ft, s) => { const side = s ? 1 : -1; ft.x = ft.px = ft.tx = x + sin * side * hipX * sc; ft.z = ft.pz = ft.tz = z - cos * side * hipX * sc; ft.planted = true; });
+      g.feet.forEach((ft, s) => { const side = s ? 1 : -1; ft.x = ft.px = ft.tx = x + sin * side * hipX * sc; ft.z = ft.pz = ft.tz = z - cos * side * hipX * sc; ft.planted = true; ft.last = ft.off = null; });
     }
     g.bx = x; g.bz = z;
     // ---- body dynamics: lean forward when speeding up, back when braking, into the turn when cutting ----
@@ -149,13 +149,13 @@ export class Gait {
       let dx = sin * side * hipX * sc - (g.ax / am) * out + vx * PLANT_T * 0.4, dz = -cos * side * hipX * sc - (g.az / am) * out + vz * PLANT_T * 0.4;
       const r = Math.hypot(dx, dz), max = 0.72 * sc;
       if (r > max) { dx *= max / r; dz *= max / r; }
-      g.plant = { s, t: 0, px: ft.x, pz: ft.z, x: x + dx, z: z + dz, k: Math.min(1, am / 14) };
+      g.plant = { s, t: 0, x: x + dx, z: z + dz, k: Math.min(1, am / 14) };
+      g.feet[0].cut = g.feet[1].cut = true;
     }
     const plant = g.plant;
     if (plant) {
       plant.t += dt;
-      g.ph = ((plant.s ? 0.5 : 0) + Math.min(0.95, plant.t / PLANT_T) * duty) % 1; // the other leg swings through meanwhile
-      if (plant.t > PLANT_T || !acting || Math.hypot(plant.x - x, plant.z - z) > 0.9 * sc) { g.plant = null; g.cool = 0.16; }
+      if (plant.t > PLANT_T || !acting || Math.hypot(plant.x - x, plant.z - z) > 0.9 * sc) { g.plant = null; g.cool = 0.16; g.feet[plant.s].cut = true; }
     }
     g.dip += ((g.plant ? g.plant.k : 0) - g.dip) * Math.min(1, dt * 14);
     // Motion capture for running: arms, torso, head and the bob come from the clip at this phase (legs: the IK below,
@@ -216,10 +216,7 @@ export class Gait {
       let landZ = z + (sp > 0.01 ? (vz / sp) * reach : 0) - cos * side * splay;
       let fy = LEG.ankleY * sc, flat = 1;
       if (g.plant?.s === s) {
-        const e = Math.min(1, g.plant.t / 0.05);
-        ft.planted = e >= 1; ft.planting = true;
-        ft.x = g.plant.px + (g.plant.x - g.plant.px) * e; ft.z = g.plant.pz + (g.plant.z - g.plant.pz) * e;
-        fy += Math.sin(e * Math.PI) * 0.05 * sc;
+        ft.x = g.plant.x; ft.z = g.plant.z; ft.planted = g.plant.t >= EASE_T; ft.planting = true;
       } else if (sp <= STAND) {
         // Standing: a foot that's far from its spot steps there (a quick shuffle), otherwise it stays put.
         if (p.anim === 'block') { const stag = (s ? 0.14 : -0.24) * sc; landX += cos * stag; landZ += sin * stag; } // one foot back to drive off
@@ -269,11 +266,20 @@ export class Gait {
         if (r > max) { ft.x = x + (ft.x - x) * max / r; ft.z = z + (ft.z - z) * max / r; }
         fy = Math.min(fy, (LEG.ankleY + 0.12) * sc);
       }
+      // A plant or a change of move puts the foot somewhere new: ease there from where it was drawn.
+      let dxw = ft.x - x, dzw = ft.z - z;
+      if ((ft.cut || g.anim !== p.anim) && ft.last && Math.hypot(ft.last[0] - dxw, ft.last[1] - fy, ft.last[2] - dzw) > 0.25 * sc) { ft.off = [ft.last[0] - dxw, ft.last[1] - fy, ft.last[2] - dzw]; ft.ease = 0; }
+      ft.cut = false;
+      if (ft.off) {
+        const u = (ft.ease += dt) / EASE_T, k = u < 1 ? 1 - u * u * (3 - 2 * u) : 0;
+        dxw += ft.off[0] * k; fy += ft.off[1] * k; dzw += ft.off[2] * k;
+        if (!k) ft.off = null;
+      }
+      ft.last = [dxw, fy, dzw];
       // ---- two-bone IK in the player's own frame (+z = facing, +x = his right) ----
-      const dxw = ft.x - x, dzw = ft.z - z;
       const lx = (dxw * sin - dzw * cos) / sc - side * hipX, lz = (dxw * cos + dzw * sin) / sc;
       // negative: the foot is below the hip. A banked body rolls about the turf, which would sink or float a wide foot.
-      const ly = (fy - hipY) / sc - (ft.planted ? (lx + side * hipX) * Math.sin(pose.rootRoll) : 0);
+      const ly = (fy - hipY) / sc - (ft.planted || g.plant?.s === s ? (lx + side * hipX) * Math.sin(pose.rootRoll) : 0);
       const a = LEG.thigh, b = LEG.shin + 0.01; // (the ankle joint sits 0.01 below the shin: players.js)
       let d = Math.hypot(lx, ly, lz);
       const dmax = (a + b) * 0.995;
@@ -287,7 +293,7 @@ export class Gait {
       // The plant is over (time, or the body has gone past what the leg can reach): let go, don't drag the foot.
       if (ft.planting && ft.planted && (g.plant?.s !== s || ft.over || Math.abs(lx) > 0.72 * down)) {
         if (g.plant?.s === s) { g.plant = null; g.cool = 0.16; }
-        ft.planting = ft.planted = false; ft.px = ft.tx = ft.x; ft.pz = ft.tz = ft.z;
+        ft.cut = true; ft.planting = ft.planted = false; ft.px = ft.tx = ft.x; ft.pz = ft.tz = ft.z;
       }
       const hip = Math.atan2(lz, -ly) + Math.atan2(b * Math.sin(knee), down * Math.cos(out));
       const leg = pose.legs[s], W = g.w;
@@ -296,6 +302,7 @@ export class Gait {
       leg.out = (leg.out || 0) + (out - (leg.out || 0)) * W;
       leg.flat = (leg.flat ?? 0.6) + (flat - (leg.flat ?? 0.6)) * W;
     }
+    g.anim = p.anim;
   }
 
   /** The head turns toward `look` (the ball, mostly) within what a neck can do, smoothly. */

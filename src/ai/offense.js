@@ -413,7 +413,9 @@ function passBlock(sim, p) {
   if (tgt && qb && !tgt.engagement) {
     let ux = qb.x - tgt.x, uz = qb.z - tgt.z;
     const ul = Math.hypot(ux, uz) || 1;
-    const px = tgt.x + (ux / ul) * 0.9, pz = tgt.z + (uz / ul) * 0.9;
+    // Cut him off: the spot on his path to the QB nearest this blocker. Aimed at his chest, a blocker chased a wide rusher's back and never touched him.
+    const along = clamp(((p.x - tgt.x) * ux + (p.z - tgt.z) * uz) / ul, 0.9, Math.max(0.9, ul - 1));
+    const px = tgt.x + (ux / ul) * along, pz = tgt.z + (uz / ul) * along;
     // Never chase past the line of scrimmage.
     const lx = sim.losX - sim.dir * 0.3;
     const cx = sim.dir > 0 ? Math.min(px, lx) : Math.max(px, lx);

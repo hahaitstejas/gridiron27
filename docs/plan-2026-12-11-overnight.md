@@ -622,3 +622,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 31: Franchise "Sim Game" crashed when a team had no healthy defender at any depth spot (live report). Players are now told the catch is automatic (the keyboard hint had offered catch buttons it does not have). A beginner who throws to the open man completes 50-60% on Pro, about 3% drops, so balance unchanged.
 - Jan 1: fumbles: both sides now pile onto the man who falls on a loose ball.
 - Jan 1: line play: blockers' trailing feet stay on the turf.
+- Jan 1 (2027): pass blockers cut the rusher off instead of chasing him; CPU QB waits longer and CPU blockers shed sooner (128 CPU games: sacks 4% to 7.7%, completions 63%, points 27 to 26).

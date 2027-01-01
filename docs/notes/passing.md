@@ -173,3 +173,9 @@ boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the 
 Both hold virtual `SIMPLE` in their input frame (sim/human.js): no catch types (the receiver picks by who is near), a throw goes on release, the
 receiver-button help applies. Keyboard: keys 1-5 (input/keyboard.js `nums`, set by main.js) or a click on the number; right-click pump fake is gone.
 `mouseTarget` / `mouseThrow` are only the phone's drag-to-aim now. Words about buttons go through `padText` (keys or PlayStation names).
+
+### Rush and protection (Jan 1 2027; tests/cutoff.test.js)
+offense.js `passBlock` aims at the spot on the rusher's path to the QB nearest the blocker, not 0.9 yd off his chest (that was a tail chase: a free rusher on 22% of 5-man rushes
+reached a man-controlled passer before 2 s, now 5%). The CPU QB's starting `threshold` is 4.2 (was 2.6: ball gone in 2.1 s, sacks 4%). CPU blockers shed at 5 (a person's line
+keeps 2.7). 128 games: sacks 4 -> 7.7%, cmp 63%, points 27 -> 26, yards 363 -> 349. Deep balls (20+) are ~34% caught with a man behind every defender 2% of the time: left alone.
+A man 12+ SPD slower running down a carrier from behind is ~0.3 a game and always after the carrier was slowed (hit, cut, held up): left alone.

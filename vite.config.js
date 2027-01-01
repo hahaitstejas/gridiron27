@@ -28,6 +28,25 @@ const halfEnvMaps = () => ({
   },
 });
 
+// The player body is float32 arrays whose last bits are noise that gzip can't pack: keep 13 of 23 (under 0.3 mm on a player)
+// and the download is ~140 KB smaller. The file in the repo stays exact for the Blender tools.
+const smallBody = () => ({
+  name: 'g27-small-body',
+  apply: 'build',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/assets/human_b.json')) return null;
+    const h = JSON.parse(code), round = (o, k) => {
+      const u = new Uint32Array(new Uint8Array(Buffer.from(o[k], 'base64')).buffer);
+      for (let i = 0; i < u.length; i++) u[i] = (u[i] + 512) & ~1023;
+      o[k] = Buffer.from(u.buffer).toString('base64');
+    };
+    for (const k of ['position', 'body', 'skinWeight']) round(h, k);
+    if (h.decals) for (const k of ['position', 'uv', 'skinWeight']) round(h.decals, k);
+    return JSON.stringify(h);
+  },
+});
+
 // Hosted builds: a browser-enforced rule that only the game's own scripts run, so text from another player's file can never
 // become code, and the page can only talk to itself and Supabase. The offline file is all inline script, so it goes without.
 const csp = () => ({
@@ -66,6 +85,6 @@ export default defineConfig(({ mode }) => ({
     ? { target: 'es2022', chunkSizeWarningLimit: 4000, outDir: 'dist-offline', assetsInlineLimit: 1e8, emptyOutDir: true }
     : mode === 'web' ? { target: 'es2022', chunkSizeWarningLimit: 2000, outDir: 'dist-web', emptyOutDir: true }
     : { target: 'es2022', chunkSizeWarningLimit: 2000 },
-  plugins: mode === 'offline' ? [halfEnvMaps(), viteSingleFile()] : [relay(), csp()],
+  plugins: mode === 'offline' ? [halfEnvMaps(), smallBody(), viteSingleFile()] : [relay(), smallBody(), csp()],
   test: { testTimeout: 180000, include: ['tests/**/*.test.js'], environment: 'node' },
 }));

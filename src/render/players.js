@@ -279,7 +279,6 @@ export class PlayerRenderer {
     this.fall = []; this.fallAnim = []; this.wrap = []; this.gang = [];
     this.limpS = []; // per-player spring state for the limp-limb layer (see limp())
     this.rag = new Ragdolls(); // physics falls (ragPass)
-    if (!globalThis.g27Phone) loadRagdolls(); // a phone waits for the first play: 1.6 MB off the way to the title
 
     this._m = new THREE.Matrix4();
     this._s = new THREE.Matrix4();

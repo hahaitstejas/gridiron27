@@ -60,6 +60,7 @@ import { PlaySim } from './sim/play.js';
 import { InputManager } from './input/input.js';
 import { IN_APP, TOUCH } from './input/touch.js';
 import { GameRenderer } from './render/renderer.js';
+import { loadRagdolls } from './render/ragdoll.js';
 import { momentScene } from './render/presentation.js';
 import { sceneLedger, byMood } from './render/sceneLibrary.js';
 import { CLIPS } from './render/celebrations.js';
@@ -1312,6 +1313,8 @@ const teamArg = (v) => (/^\d+$/.test(v) ? +v : teams.findIndex((t) => t.abbr.toU
 if (params.has('home')) prefs.home = teamArg(params.get('home'));
 if (params.has('away')) prefs.away = teamArg(params.get('away'));
 document.getElementById('boot')?.remove(); // P3: the loading screen from index.html
+// Tackle physics is 1.6 MB: fetched once the title is up, not alongside what the title waits for. A phone waits for the first play.
+if (!window.g27Phone) loadRagdolls();
 if (params.has('auto')) startGame({ ...prefs, side: 'cpu', quarterMinutes: +(params.get('q') || prefs.quarterMinutes) }, { speed: Math.max(1, +(params.get('speed') || 1)), seed: +(params.get('seed') || 1) });
 else if (phoneClosed() && (params.has('daily') || params.has('join'))) { history.replaceState(null, '', location.pathname); toMenu(); computerOnly(params.has('daily') ? 'Daily' : 'Play by Link'); }
 else if (params.has('daily')) startDaily();

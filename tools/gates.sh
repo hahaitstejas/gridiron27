@@ -7,7 +7,7 @@ for i in 1 2 3; do npx vitest run --shard=$i/3 >"$O/v$i" 2>&1 & P[$i]=$!; done
 npm run -s fuzz >"$O/fuzz" 2>&1 & P[4]=$!
 for i in 1 2 3 4; do wait "${P[$i]}" || { bad=1; echo "FAILED: part $i (1-3 vitest, 4 fuzz)"; }; done
 npm run -s bot >"$O/bot" 2>&1 & B=$!
-npx vite --port 5175 --strictPort --host 127.0.0.1 >/dev/null 2>&1 & V=$!
+node_modules/.bin/vite --port 5175 --strictPort --host 127.0.0.1 >/dev/null 2>&1 & V=$!
 sleep 4
 timeout 900 node tools/smoke.mjs http://127.0.0.1:5175/ "$O/smoke-shots" >"$O/smoke" 2>&1 || { bad=1; echo "FAILED: smoke"; }
 timeout 900 node tools/menuwalk.mjs http://127.0.0.1:5175/ >"$O/menus" 2>&1 || { bad=1; echo "FAILED: phone menu walk"; }

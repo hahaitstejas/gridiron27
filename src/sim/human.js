@@ -232,7 +232,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
   handleDefense(sim, p, inp);
 }
 
-/** The man of `team` standing at a tapped spot, or null. */
+/** Is this the moment for my defender's button? 'rush' (just after the blocker's hands), 'pick' (ball nearly here), 'hit' (in diving range), or null. */
+export function defTap(sim, p) {
+  if (sim.state !== 'live' || !p || p.team === sim.offIdx || p.team === sim.possTeam || p.state !== 'active') return null;
+  const e = p.engagement, b = sim.ball, c = sim.carrier();
+  if (e && e.d === p) return e.t >= 0.2 && e.t <= 0.7 && p.goRush !== e ? 'rush' : null;
+  if (b.state === 'air') return b.target && b.T - b.t <= PICK_WINDOW && !b.pickT?.has(p.id) && Math.hypot(b.target.x - p.x, b.target.z - p.z) < 4 ? 'pick' : null;
+  if (!c || c.team === p.team || (c.task?.type === 'qb_pass' && !sim.passThrown)) return null;
+  const gap = Math.hypot(c.x - p.x, c.z - p.z);
+  return gap >= 0.6 && gap <= 2 && Math.cos(p.facing) * (c.x - p.x) + Math.sin(p.facing) * (c.z - p.z) > 0 ? 'hit' : null;
+}
+
 /** My defenders, best placed for the ball first. CH6: where the play is going (a pass's landing spot, a runner 0.4 s ahead); blocked counts as farther. */
 function byBall(sim, team) {
   const b = sim.ball, c = sim.carrier();
@@ -244,6 +254,7 @@ function byBall(sim, team) {
     .map((q) => ({ q, d: Math.hypot(q.x - at.x, q.z - at.z) + (q.engagement ? 3 : 0) + (beaten(q) ? 3 : 0) + (q.state === 'stumble' ? 3 : 0) })).sort((a, c) => a.d - c.d);
 }
 
+/** The man of `team` standing at a tapped spot, or null. */
 export function manAt(sim, team, spot) {
   return sim.players.find((q) => q.team === team && Math.hypot(q.x - spot.x, q.z - spot.z) < 0.5) || null;
 }

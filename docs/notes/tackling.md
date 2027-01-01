@@ -175,3 +175,6 @@ backward, spot kept by forward progress. players.js gives the doll that velocity
 
 ## Longer holds (Dec 27, owner's reference clips)
 `stepHold`: a firm hold (any grip 0.45+) drains balance at (0.22 + 0.8*pull) and wears grips at 0.16, so he is dragged before he goes down (median hold 0.18 -> 0.33 s). A fingertip hold, the kind a good cut leaves, keeps the old quick numbers (0.45 + 1.9, 0.3): without that, a juke at 2 yd fell from 38% to 18% (tools/openfield.mjs; tests/contact.test.js guards it).
+
+## Playing defense: when to press (2027-01-01)
+`defTap` (sim/human.js) says when the defender button is worth it: rush just after contact, pick as the ball arrives near him, hit in diving range. It turns the ring gold (all inputs) and lights the phone button. `yourPlay` (main.js) posts your play on the scorebug, good or bad.

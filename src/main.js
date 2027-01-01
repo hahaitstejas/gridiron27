@@ -365,7 +365,7 @@ function tour() {
   runTour({ show: (i) => screens.nav.focus(i), lessons: phoneClosed() ? null : showLessons, menu: toMenu }).then((v) => { if (v) showRules(() => startLesson(LESSON_IDS[0])); });
 }
 
-// Resume (the owner's report: a closed tab lost the game): quick, franchise and tournament games are kept at every play call and dropped at the final.
+// Resume (the owner's report: a closed tab lost the game): quick, franchise and tournament games are kept at every play call and dropped once the result counts.
 const RESUME_KEY = 'g27.resume';
 function keepGame() {
   if (!session?.resumeStart) return;
@@ -1014,8 +1014,8 @@ function showScenarioResult() {
 function showFinal() {
   screens.extraButtons = null;
   const g = session.franchiseGame, tg = session.tournamentGame;
-  const done = g ? () => { const m = session.match, inj = session.injuries; leaveGame(); franchiseUI.recordPlayed(g, m, inj); }
-    : tg ? () => { const m = session.match; leaveGame(); tournamentUI.recordPlayed(tg, m); }
+  const done = g ? () => { const m = session.match, inj = session.injuries; localStorage.removeItem(RESUME_KEY); leaveGame(); franchiseUI.recordPlayed(g, m, inj); }
+    : tg ? () => { const m = session.match; localStorage.removeItem(RESUME_KEY); leaveGame(); tournamentUI.recordPlayed(tg, m); }
       : session.online?.watch ? () => { session.watchLink?.room.close(); toMenu(); }
         : session.online ? () => { leaveGame(); toMenu(); } : toMenu;
   const hl = session.highlights || [];
@@ -1470,7 +1470,8 @@ function soundFor(e) {
 function onSessionEvent(e) {
   soundFor(e);
   if (e.type === 'playcall') keepGame();
-  if (e.type === 'gameOver' && session?.resumeStart) localStorage.removeItem(RESUME_KEY);
+  // franchise and tournament results only count at Finish Game (showFinal), so theirs is kept until then
+  if (e.type === 'gameOver' && session?.resumeStart && !session.franchiseGame && !session.tournamentGame) localStorage.removeItem(RESUME_KEY);
   const tsim = session?.sim;
   if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && (!tsim.isKick || tsim.offPlay.type === 'fg') // a blocked FG run back too
       && (e.type === 'interception' || (e.type === 'recovery' && e.team !== tsim.offIdx))) {

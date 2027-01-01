@@ -6,7 +6,7 @@ import { makeSimPlayer } from './entities.js';
 import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound, faceToward } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
-import { updateTackles, updateMoves, startMove } from './tackling.js';
+import { updateTackles, updateMoves, startMove, pileOnBall } from './tackling.js';
 import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
 import { getDefFormation, motionVia, playFormation } from '../data/playbook.js';
@@ -919,6 +919,7 @@ export class PlaySim {
         // He dives on it (render pose 'smother': face down, curled over the ball); a short dive toward where it lay.
         best.facing = Math.atan2(b.z - best.z, b.x - best.x) || best.facing;
         best.state = 'tackled'; best.anim = 'smother'; best.animT = 0; best.smother = true; best.fallT = 0.3; best.vx *= 0.35; best.vz *= 0.35; best.fallDir = { fwd: 1, side: 0 };
+        pileOnBall(this, best);
       }
     } else if (best && bd < 0.45 && b.y < 0.6 && b.lastTouch !== best.id) {
       // DC4: a rolling ball he doesn't get a hand on caroms off his legs, away from him (once per man).

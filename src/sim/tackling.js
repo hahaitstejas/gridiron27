@@ -625,6 +625,19 @@ function pileOn(sim, c, d) {
   if (mates) sim.emit('scrum', { player: c.id, mates });
 }
 
+/** A man falls on a loose ball with others about: both sides dive onto him (the ball is already his, it changes nothing). */
+export function pileOnBall(sim, c) {
+  let n = 0;
+  for (const o of sim.players) {
+    const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+    if (o === c || o.state !== 'active' || o.engagement || d > 3.2 || n >= 5 || sim.isHumanControlled(o)) continue;
+    n++;
+    o.anim = 'tackle'; o.animT = 0; o.tstyle = n % 2 ? 'gang' : 'low';
+    o.state = 'down'; o.downT = 1.2;
+    o.vx = dx * 2; o.vz = dz * 2;
+  }
+}
+
 /** Hurt a player: he finishes this play, then the session keeps him out (see game/session.js). */
 function injure(sim, p) {
   const inj = rollInjury(sim.rng);

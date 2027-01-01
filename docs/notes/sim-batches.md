@@ -79,3 +79,4 @@ Over 80 games: sacks 1.6 -> 2.0 a team, points 27.0 -> 25.1, yards 364 -> 347. F
 ## Loose ball (Dec 30)
 A CPU man 0.7-2 yd from a low loose ball dives (`play.js chaseLooseBall`) if his side dropped it or the other side is within 2.5 yd; an uncontested defender still scoops.
 Who recovers stays about half and half. Render: `looseChase` stoops any standing or running man within 3.5 yd. Still open: no real pile on the ball.
+- Jan 1: a man who falls on a loose ball in a crowd gets a pile on him (`pileOnBall` in tackling.js; up to 5 men of either side within 3.2 yd, never the person's man or an engaged one).

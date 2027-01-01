@@ -465,3 +465,8 @@ In games the play call shows `shortRows` (ui/playgroups.js): 12 plays a row, mix
 - `startGame` resets everything that can hold the play menu (huddle, close-up, scene) and the menu waits 10 s at most. A start that throws shows Try again (Dec 26).
 
 - 2026-12-27: an audible or hot-route menu opened on defense closes itself at 5 s on the play clock so the CPU can snap (`session.js`).
+
+## Resume a game (Dec 27, fixed Jan 1; `game/resume.js`, `keepGame` / `resumeGame` in main.js)
+Quick, franchise, career and tournament games are kept in localStorage `g27.resume` at every play call. A quick game is dropped at
+the final; franchise and tournament games only at Finish Game, when the result is recorded, so closing on the final screen loses nothing.
+Session state that a play changes must be added to `snapshot` (Jan 1: the career coach grade and met ability goals were missing).

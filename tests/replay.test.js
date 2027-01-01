@@ -15,6 +15,7 @@ describe('instant replay', () => {
     const [c, d] = [sim.players[3], sim.players[14]];
     Object.assign(c, { ballArm: -1, protect: true, wrap: { by: d.id, t: 0.5, side: -0.4, off: { f: -0.5, s: -0.4 }, grips: [{ id: d.id, off: { f: -0.5, s: -0.4 } }] } });
     d.wrapOn = 3;
+    Object.assign(sim.players[8], { toeTap: true, bodyCatch: true, oneHandArm: 0 });
     const e = { b: sim.players[5], d: sim.players[16], bal: -4, t: 0.7, mode: 'pass', helpers: [sim.players[6]] };
     for (const i of [5, 16, 6]) sim.players[i].engagement = e;
     const rec = new ReplayRecorder(); rec.capture(sim);
@@ -22,6 +23,8 @@ describe('instant replay', () => {
     expect(g[14].wrapOn).toBe(3);
     expect(g[3].ballArm).toBe(-1);
     expect(g[3].protect).toBe(true);
+    expect(g[8]).toMatchObject({ toeTap: true, bodyCatch: true, oneHandArm: 0 });
+    expect(g[3]).toMatchObject({ toeTap: false, oneHandArm: -1 });
     expect(g[3].wrap.t).toBeCloseTo(0.5);
     expect(g[3].wrap.off.f).toBeCloseTo(-0.5);
     expect(g[3].wrap.grips[0].off.s).toBeCloseTo(-0.4);

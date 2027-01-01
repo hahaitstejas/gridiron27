@@ -988,15 +988,15 @@ float gFold = 0.0; // cloth fold height (-1..1): shades the creases and bends th
       // Snow settling on the cloth (Dec 2026, snow games: BODY_UNIFORMS.snow builds up over the game): upward faces (shoulder pad
       // tops, thighs when bent, a man lying down) speckle white in ~2 cm flakes that fill in as the snow gets heavier.
       if (uSnowCov > 0.0 && region <= 3) {
-        float up = smoothstep(0.5, 0.9, wN.y);
+        float up = smoothstep(0.65, 0.95, wN.y);
         vec2 sq = vAOP.xz * 90.0 + vAOP.y * 31.0;
         #define SH(v) fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453)
         vec2 si = floor(sq), sf = fract(sq); sf = sf * sf * (3.0 - 2.0 * sf);
         float fl = mix(mix(SH(si), SH(si + vec2(1, 0)), sf.x), mix(SH(si + vec2(0, 1)), SH(si + vec2(1, 1)), sf.x), sf.y);
         vec2 sq2 = sq * 0.27; vec2 sj = floor(sq2), sg = fract(sq2); sg = sg * sg * (3.0 - 2.0 * sg);
-        fl = fl * 0.55 + 0.45 * mix(mix(SH(sj), SH(sj + vec2(1, 0)), sg.x), mix(SH(sj + vec2(0, 1)), SH(sj + vec2(1, 1)), sg.x), sg.y);
+        fl = fl * 0.8 + 0.2 * mix(mix(SH(sj), SH(sj + vec2(1, 0)), sg.x), mix(SH(sj + vec2(0, 1)), SH(sj + vec2(1, 1)), sg.x), sg.y);
         #undef SH
-        float m = up * smoothstep(1.0 - uSnowCov * 0.7, 1.08 - uSnowCov * 0.5, fl * 0.75 + up * 0.25);
+        float m = up * smoothstep(1.0 - uSnowCov * 0.36, 1.1 - uSnowCov * 0.28, fl * 0.75 + up * 0.25); // separate flakes: solid patches read as spilled paint
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.96), m * 0.55);
       }
       float ao = mix(region == 2 ? 0.74 : 0.6, 1.0, smoothstep(-0.8, 0.35, wN.y)); // padded pants: softer under the seat

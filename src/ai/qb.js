@@ -156,7 +156,8 @@ export function qbDecide(sim, qb, dt) {
   const seen = sat ? order.length : Math.max(1, Math.floor((t - 0.6) / readTime) + 1);
   // Few receivers out (max protect, two-man routes): nobody else is coming open, so he settles sooner.
   const few = order.length <= 3;
-  let threshold = 2.6 - clamp((t - 1.3) / (few ? 1.6 : 2.4), 0, 1) * 3.30;
+  // 4.2: at 2.6 the ball was gone in 2.1 s and rushers who had won never got there (sacks 4%, now 7%).
+  let threshold = 4.2 - clamp((t - 1.3) / (few ? 1.6 : 2.4), 0, 1) * 3.30;
   if (pressure > 0.55) threshold = Math.min(threshold, -0.5);
   // IE2: a rusher pushing the pocket up the middle (in his face, inside 3 yds) gets the ball out a beat sooner.
   const ql = sim.toLocal(qb.x, qb.z).lat;

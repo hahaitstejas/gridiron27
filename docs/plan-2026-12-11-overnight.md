@@ -622,6 +622,10 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Dec 31: Franchise "Sim Game" crashed when a team had no healthy defender at any depth spot (live report). Players are now told the catch is automatic (the keyboard hint had offered catch buttons it does not have). A beginner who throws to the open man completes 50-60% on Pro, about 3% drops, so balance unchanged.
 - Jan 1: fumbles: both sides now pile onto the man who falls on a loose ball.
 - Jan 1: line play: blockers' trailing feet stay on the turf.
+- Jan 1 (2027): pass blockers cut the rusher off instead of chasing him; CPU QB waits longer and CPU blockers shed sooner (128 CPU games: sacks 4% to 7.7%, completions 63%, points 27 to 26).
 - Jan 1: line play: the man losing a block is stood up and bent back.
 - Jan 1: crowd fans sit with legs, arms and hair and move in blocks; sideline staff, photographers and reserves stand in different ways.
 - Jan 1: replays keep toe taps, body catches and the one-handed catching arm.
+- Jan 1: video board flash (FIRST DOWN etc.) has stripes and repeated words, so a shot that catches only its edge no longer sees a plain slab. Phone-size check of the Jan 1 crowd: +1.5% triangles, frame time about the same.
+- Jan 1: touchdown card head shot cuts a man standing in front of the scorer; snow on uniforms is separate flakes, not white patches.
+- Jan 1: end-zone drum line has shoulders, tall band hats, arms and red drums (they read as red tubes in crowd shots). scenes.mjs works again (SCENES moved to sceneLibrary.js).

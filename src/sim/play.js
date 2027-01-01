@@ -1,7 +1,7 @@
 import { updateTricks, lateralArrived } from './tricks.js';
 import { GOAL_X, END_X, HALF_WIDTH, HASH_Z, BALL_CARRY_HEIGHT } from '../core/constants.js';
 import { needsRest, energyOf } from '../game/fatigue.js';
-import { clamp } from '../core/math.js';
+import { clamp, wrapAngle } from '../core/math.js';
 import { makeSimPlayer } from './entities.js';
 import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound, faceToward } from './movement.js';
 import { updateBlocking } from './blocking.js';
@@ -792,7 +792,10 @@ export class PlaySim {
         const oob = this.result?.outOfBounds && p.id === this.result.carrierId && this.deadT < 1.1;
         p.desired.x *= oob ? 0.975 : 0.9; p.desired.z *= oob ? 0.975 : 0.9;
         if (this.deadT > 0.6 && !oob) { p.desired.x = 0; p.desired.z = 0; }
+        if (!oob) this.peelOff(p);
         integrate(p, dt);
+        const sp = Math.hypot(p.vx, p.vz);
+        if (sp > 0.7 && this.deadT > 0.5) p.facing += wrapAngle(Math.atan2(p.vz, p.vx) - p.facing) * Math.min(1, dt * 8);
       }
       this.engagements.length = 0;
       resolveCollisions(this.players);
@@ -1313,6 +1316,16 @@ export class PlaySim {
     if (this.forwardProgress(c, bp, td)) return;
     if (bp.x * td >= GOAL_X && c.state !== 'tackled' && (ballIn || at === 'in')) { this.whistle('td'); return; }
     if (c.x * td <= -END_X) { this.whistle('oob'); return; }
+  }
+
+  /** After the whistle the men round the ball walk off toward their own side, each in his own time: no wall of statues round the pile. */
+  peelOff(p) {
+    if (this.result.touchdown !== null || this.deadT < 0.3 + (p.id % 5) * 0.12) return;
+    const dx = p.x - this.ball.x, dz = p.z - this.ball.z, d = Math.hypot(dx, dz);
+    if (d > 5 + (p.id % 4)) return;
+    let x = dx / (d || 1) - this.teamDir(p.team) * 0.9, z = dz / (d || 1);
+    const n = Math.hypot(x, z) || 1, v = 1.7 + (p.id % 3) * 0.4;
+    p.desired.x = (x / n) * v; p.desired.z = (z / n) * v;
   }
 
   whistle(reason) {

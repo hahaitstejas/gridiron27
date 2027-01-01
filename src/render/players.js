@@ -1134,6 +1134,7 @@ export class PlayerRenderer {
     const look = b && b.state !== 'presnap' && !(b.state === 'held' && b.carrier === p.id) ? b : null;
     this._fwSim = sim;
     const fw = official ? null : this.footwork(i, p, dt, pose);
+    if (p.anim === 'block') pose.crouch = Math.max(pose.crouch, -0.4); // a rush move's dip on top of the block stance put a knee on the turf
     this.gait.apply(p, i, pose, x, z, f, sc, official ? 1 : wide, dt, look, official || p.anim === 'wrap' || p.anim === 'getup' ? null : this.rag.underfoot(i, x, z));
     const g1 = this.gait.s[i];
     if (g1) pose._ph = g1.ph;
@@ -3245,7 +3246,7 @@ function computePose(p, time, sim) {
       // (engagement balance) shows: the winner sinks and drives with straight arms, the loser stands up, leans back on his
       // heels and his arms bend as he gets walked back.
       const e = p.engagement;
-      const bal = e ? Math.max(-1, Math.min(1, (e.bal || 0) / 12)) : 0; // > 0: the defender is winning
+      const bal = e ? Math.max(-1, Math.min(1, (e.bal || 0) / 8)) : 0; // > 0: the defender is winning
       const win = e ? (e.d === p ? bal : -bal) : 0;
       runLegs(Math.min(0.5, run * 0.6));
       pose.legs[0].hip *= 0.6; pose.legs[1].hip *= 0.6;
@@ -3256,9 +3257,12 @@ function computePose(p, time, sim) {
       pose.crouch = -0.33 - 0.12 * drive + 0.12 * load - 0.06 * Math.max(0, win) + 0.12 * Math.max(0, -win); // hips under the other man's: low wins
       pose.lean = 0.46 + 0.14 * drive - 0.16 * load + 0.2 * win; // more and the two helmets go into each other (they stand about 0.85 yd apart)
       pose.head = -0.35 - 0.15 * win; // eyes up through the man in front
+      // The man losing it is stood up and bent back, so who has the push reads from the stands.
+      const lost = Math.max(0, -win), won = Math.max(0, win);
+      pose.lean += 0.1 * won - 0.4 * lost; pose.crouch = Math.max(-0.4, pose.crouch + 0.18 * lost); pose.head -= 0.2 * lost; // (deeper than -0.4 put the winner's knee on the turf)
       for (const [s, l] of pose.legs.entries()) {
         l.out = 0.27;
-        l.knee += 0.5 + 0.6 * up[s];
+        l.knee += 0.5 + 0.6 * up[s] - 0.3 * lost;
         l.hip += 0.35 + 0.4 * up[s] + (s ? -1 : 1) * 0.15 * win; // a staggered base that shifts with who is winning
       }
       for (const [s, a] of pose.arms.entries()) {

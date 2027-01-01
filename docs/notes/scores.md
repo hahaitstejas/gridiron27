@@ -9,7 +9,7 @@ Judged from film by Claude, hard on purpose. Rescore only from new film, newest 
 | Running | 5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | 5.5 | real stride now; arms and hips still a bit stiff. Jan 1 film: he does plant and lean on a hard cut |
 | Catching | 4 | 4 | 4.5 | 4.5 | 5 | 5 | 5 | a waiting man crouches for the ball and rises with it; a man on the run is unchanged, hands still a bit stiff |
 | Throwing | not filmed | not filmed | not filmed | 6 | 6 | 6 | 6 | load, stride and release read well; the follow-through ends upright |
-| Line play | 4 | 4 | 4 | 4 | 4 | 4 | 4.5 | feet stay on the turf now (one used to hang in the air); still upright at times, little sense of one man winning |
+| Line play | 4 | 4 | 4 | 4 | 4 | 4 | 5 | feet stay on the turf; the man losing is stood up and bent back. Still stiff arms, no hand fight you can read |
 | Fumbles, interceptions | not filmed | not filmed | not filmed | 4.5 / 5.5 | 4.5 / 5.5 | 5.5 / 5.5 | 5.5 / 5.5 | fumbles: both sides now pile onto the man who falls on it; the pile lies flat, no fighting for the ball. Picks: clean catch and return, upright |
 | Crowd | 4 | 4 | 4 | 4 | 4 | 4 | 4 | paper dolls, coloured hands; fine from the game camera |
 | Lighting, stadium | 6 | 6 | 6 | 6 | 6 | 6 | 6 | good shapes; day games are rather dark |

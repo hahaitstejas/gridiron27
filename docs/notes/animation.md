@@ -238,3 +238,4 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - 2026-12-27: a ball carrier left lying face down pushes up to hands and knees about a second after he lands (liePose in players.js, `rest.age`). Men without the ball and men on their backs stay as they lay.
 - Dec 31: a receiver waiting on the ball drops into a wide crouch and rises out of it after the catch (`stance` in players.js, used by reachForBall and catchStyle).
 - Jan 1: a blocker's planted foot is kept within 0.72 yd of him and near the turf (gait.js): one left behind by a shove was out of reach and hung in the air. Found on close film; it was most of why line play looked wrong there.
+- Jan 1: engaged blocks pose from the pair's push (`e.bal`): the man losing is stood up and bent back, block crouch never deeper than -0.4 (rush move dips put a knee on the turf).

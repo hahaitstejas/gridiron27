@@ -2988,7 +2988,7 @@ function throwVariety(pose, p, sim, t, e, fol, sw, cyc) {
     pose.legs[1].hip = mix(pose.legs[1].hip, drive(sw), run); pose.legs[0].hip = mix(pose.legs[0].hip, drive(-sw), run);
     pose.legs[1].knee = mix(pose.legs[1].knee, 0.25 + Math.max(0, -Math.cos(cyc)) * amp * 1.75, run);
     pose.legs[0].knee = mix(pose.legs[0].knee, 0.25 + Math.max(0, Math.cos(cyc)) * amp * 1.75, run);
-    pose.arms[1].pitch = mix(pose.arms[1].pitch, 0.5 - sw * 0.5, run * 0.7); // the off arm pumps instead of pointing
+    pose.arms[1].pitch = mix(pose.arms[1].pitch, -0.1 - sw * 0.5, run * 0.7); // the off arm pumps instead of pointing
     pose.lean = mix(pose.lean, 0.2 + 0.1 * e, run);
     pose.rootY += Math.abs(Math.cos(cyc)) * 0.05 * run;
   }
@@ -3310,8 +3310,8 @@ function computePose(p, time, sim) {
       const rel = Math.max(0, Math.min(1, (t - 0.1) / 0.14)), fol = Math.max(0, Math.min(1, (t - 0.24) / 0.2));
       const e = rel * rel * (3 - 2 * rel), [th, off] = pose.arms, [back, front] = pose.legs;
       pose.rootYaw = kf(t, [[0, -0.5], [0.07, -0.75], [0.2, 0.05], [0.4, 0.35]]); pose.twist = kf(t, [[0, -0.1], [0.1, -0.55], [0.24, 0.3], [0.42, 0.45]]);
-      th.pitch = kf(t, [[0, 1.3], [0.09, 2.2], [0.17, 2.55], [0.29, 1.3], [0.45, 0.5]]); th.out = kf(t, [[0, 0.3], [0.09, 1.15], [0.2, 0.5], [0.3, 0.05], [0.45, -0.5]]); th.elbow = kf(t, [[0, 1.9], [0.1, 1.85], [0.21, 0.25], [0.29, 0.15], [0.45, 0.8]]);
-      off.pitch = kf(t, [[0, 1.1], [0.09, 1.5], [0.22, 0.6], [0.44, 0.2]]); off.out = kf(t, [[0, 0], [0.09, 0.4], [0.44, 0.25]]); off.elbow = kf(t, [[0, 1.6], [0.09, 0.55], [0.22, 1.8], [0.44, 1.9]]); // points at the target, then pulls in
+      th.pitch = kf(t, [[0, 1.3], [0.09, 2.2], [0.18, 2.75], [0.22, 2.55], [0.32, 1.2], [0.45, 0.4]]); th.out = kf(t, [[0, 0.3], [0.09, 1.15], [0.2, 0.45], [0.3, 0.0], [0.4, -0.65]]); th.elbow = kf(t, [[0, 1.9], [0.1, 1.85], [0.21, 0.2], [0.32, 0.1], [0.45, 0.4]]);
+      off.pitch = kf(t, [[0, 1.1], [0.09, 1.5], [0.22, 0.4], [0.44, -0.4]]); off.out = kf(t, [[0, 0], [0.09, 0.4], [0.44, 0.55]]); off.elbow = kf(t, [[0, 1.6], [0.09, 0.55], [0.22, 1.7], [0.44, 1.4]]); // points at the target, then rips back past the ribs
       front.hip = kf(t, [[0, 0.1], [0.11, 0.65], [0.22, 0.42], [0.44, 0.1]]); front.knee = kf(t, [[0, 0.3], [0.09, 0.55], [0.22, 0.3], [0.44, 0.25]]); front.out = kf(t, [[0, 0.1], [0.11, 0.35], [0.3, 0.08]]);
       back.hip = kf(t, [[0, 0.05], [0.1, 0], [0.26, -0.5], [0.45, 0.3]]); back.knee = kf(t, [[0, 0.35], [0.1, 0.5], [0.26, 0.6], [0.36, 1.1], [0.45, 0.9]]); back.out = 0.12;
       pose.lean = kf(t, [[0, 0.08], [0.1, -0.08], [0.24, 0.34], [0.42, 0.52]]); pose.crouch = kf(t, [[0, -0.05], [0.1, -0.1], [0.24, -0.07]]); pose.rootRoll = kf(t, [[0, 0], [0.1, 0.1], [0.24, -0.1], [0.44, -0.04]]);
@@ -4592,7 +4592,11 @@ function qbCarriage(pose, p, sim, time) {
     const sp = Math.hypot(p.vx, p.vz);
     const along = sp > 0.3 ? (p.vx * Math.cos(p.facing) + p.vz * Math.sin(p.facing)) / sp : 0;
     // Dropping back: side-on, throwing shoulder away from the line (more on a straight drop than on a rollout).
-    if (tk.phase === 'drop' && along < -0.2) pose.twist += -0.55 * Math.min(1, sp / 3);
+    if (tk.phase === 'drop' && along < -0.2) {
+      const kk = Math.min(1, sp / 3);
+      pose.twist += -0.55 * kk;
+      if (p.anim === 'backpedal') { pose.lean += (0.1 - pose.lean) * kk; pose.crouch += (-0.13 - pose.crouch) * kk; pose.head = -0.05; } // a passer drops tall, not in a corner's crouch
+    }
     else if (tk.phase === 'set') pose.rootY += Math.abs(Math.sin(time * 6.5 + p.id)) * 0.012; // light feet in the pocket
     // AD2: stepping up in the pocket (set, moving) the ball rides high at the chest in both hands.
     if (tk.phase === 'set') {

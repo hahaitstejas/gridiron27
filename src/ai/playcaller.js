@@ -356,11 +356,13 @@ export function suggestPlays(m, team, rng, { stats = null, offPlay = null, keep 
 export function shouldKneel(m, team) {
   const lead = m.score[team] - m.score[1 - team];
   if (m.yardLine < 4) return false; // a kneel from the 1-3 would back into a safety
-  // End of the half in its own end with no realistic way to kicking range (about their 38): nothing to gain, a turnover to lose.
-  // Past its own 25, a team that isn't ahead needs points and counts on far more yards out of the same seconds and timeouts.
-  const reach = m.clock * (lead <= 0 && m.yardLine >= 25 ? 0.75 + 0.5 * m.timeouts[team] : 0.5 + 0.25 * m.timeouts[team]);
-  if (m.quarter === 2 && m.clock <= 40 && (m.down < 4 || m.clock <= 2)
-    && (m.yardLine < 12 || (m.yardLine < 35 && reach < 62 - m.yardLine))) return true;
+  // End of the half. A leader kneels in its own end without a realistic way to kicking range (about their 38). A team
+  // that isn't ahead needs points: it kneels only deep (inside its 20), or with almost no time for where it is.
+  if (m.quarter === 2 && m.clock <= 40 && (m.down < 4 || m.clock <= 2)) {
+    const short = m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine;
+    if (m.yardLine < 12) return true;
+    if (lead > 0 || m.yardLine < 20 ? m.yardLine < 35 && short : m.yardLine < 35 && m.clock <= 14 - 4 * m.timeouts[team]) return true;
+  }
   if (lead <= 0) return false;
   if (m.quarter >= 4 && m.clock <= kneelKill(m.down, m.timeouts[1 - team])) return true;
   if (m.quarter === 2 && m.clock <= 25 && m.yardLine < 50 && (m.down < 4 || m.clock <= 2) && m.clock * (0.5 + 0.25 * m.timeouts[team]) < 62 - m.yardLine) return true; // near midfield with time and timeouts: keep playing
@@ -588,7 +590,7 @@ export function cpuTimeout(m, team) {
     }
     // Before the half: hurry to the line first, and spend timeouts only once the time gets short (more of them, sooner).
     if (m.clock > 20 + 12 * m.timeouts[team] || shouldKneel(m, team)) return false;
-    return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 25); // a leader only stops the clock once a field goal is in reach
+    return m.yardLine >= 40 || (lead <= 0 && m.yardLine >= 20); // a leader only stops the clock once a field goal is in reach
   }
   if (q4) return lead <= 0;
   return lead <= 0 && m.yardLine < 30 && m.clock < 60 && !shouldKneel(m, 1 - team); // never when ahead, or vs a kneel

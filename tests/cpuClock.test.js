@@ -28,6 +28,16 @@ describe('CPU clock', () => {
     expect(cpuTimeout(at({ quarter: 2, clock: 115, yardLine: 60 }), 0)).toBe(false);
     expect(cpuTimeout(at({ quarter: 2, clock: 50, yardLine: 60 }), 0)).toBe(true);
   });
+  it('plays it out down 6 at its own 23 with 21 s and two timeouts before the half', () => {
+    const m = at({ quarter: 2, clock: 21, yardLine: 23, score: [0, 6], timeouts: [2, 3] });
+    expect(chooseOffense(m, 0, new RNG(1)).type).not.toBe('kneel');
+    expect(cpuTempo(m, 0, new RNG(1))).toBeLessThan(20);
+    expect(cpuTimeout(m, 0)).toBe(true);
+    for (let yardLine = 20; yardLine < 65; yardLine++) for (let to = 0; to <= 3; to++) {
+      expect(shouldKneel(at({ quarter: 2, clock: 21, yardLine, score: [0, 6], timeouts: [to, 3] }), 0)).toBe(false);
+    }
+    expect(shouldKneel(at({ quarter: 2, clock: 12, yardLine: 8, score: [0, 6], timeouts: [2, 3] }), 0)).toBe(true);
+  });
   it('kicks on 4th and 9 when the field goal changes what it needs, late', () => {
     for (const lead of [-11, -10, -9, -3, -1]) for (const clock of [420, 222, 60]) {
       expect(fourthDecision(at({ down: 4, toGo: 9, yardLine: 85, clock, score: [24 + lead, 24] }), 0).choice).toBe('fg');

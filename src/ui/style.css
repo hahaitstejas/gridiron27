@@ -471,6 +471,8 @@ body.ps #replay .btn.dpad::after { content: '✛'; } body.ps #replay .btn.LS::af
 body.touch #intro .in-skip { top: -34px; bottom: auto; font: 700 22px var(--fd); opacity: 1; text-shadow: 0 2px 8px #000; }
 body.touch #intro .in-shield { display: none; } /* it sat on the lineup card */
 #hint u { color: var(--gold, #ffd34d); text-decoration: none; font-weight: 800; }
+#hint.lessonhint { top: auto; bottom: 74px; font-size: 22px; font-weight: 700; padding: 8px 22px; background: rgba(0,0,0,0.75); }
+#hint .snapbtn { pointer-events: auto; cursor: pointer; }
 
 /* Career: My Player card */
 .career-screen { max-width: 1100px; margin: 0 auto; }
@@ -2078,7 +2080,7 @@ body:has(#kickchip:not(.hidden)) .bug-stack { display: none; }
 .og-sub { opacity: 0.7; font-size: 16px; }
 
 /* How to Play lessons (UPDATE 6.1): the drill bar becomes a tips card */
-#drillbar.lesson { left: 18px; right: auto; top: 140px; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 430px; font-size: 16px; }
+#drillbar.lesson { left: 18px; right: auto; top: 14px; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 430px; font-size: 16px; }
 #drillbar.lesson ol { margin: 2px 0 0; padding-left: 20px; font: 500 15px var(--fb); letter-spacing: 0; text-transform: none; }
 #drillbar.lesson li { margin: 2px 0; }
 #drillbar.lesson em { font: 600 14px var(--fb); color: #ffb86b; font-style: normal; }
@@ -2983,7 +2985,7 @@ body.touch .mm2-cards .mm2-card:not(.locked):not(:first-child) .mm2-lbl { font-s
 body.touch .mm2-cards .mm2-card.locked, body.touch .mm2-cards .mm2-card.locked:first-child { height: 76px; }
 body.touch .mm2-card.locked .mm2-lbl { font-size: 25px; }
 body.touch .mm2-card.locked .mm2-lbl::after { font-size: 19px; }
-body.touch #drillbar.lesson.live { visibility: hidden; }
+#drillbar.lesson.live { visibility: hidden; } /* it covered receivers 1 and 2 */
 .pgm-note { text-align: center; font: 500 26px var(--fo); color: var(--gold); margin: 6px 0; }
 /* Contract talks on a phone: too short for it all, and the INTEREST meter was cut off under the move cards. It scrolls. */
 body.touch .screen.dr-screen { overflow-y: auto; touch-action: pan-y; }

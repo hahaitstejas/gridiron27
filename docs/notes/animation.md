@@ -245,3 +245,4 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - Jan 1: above 5 yd/s the swing foot kicks higher, the knee drives through late and the arms pump harder (gait.js, `dash`): CMU has no sprint.
 - Jan 1: gait foot rules: a plant released before its time leaves the next step under him; the swing target moves over (not in one frame); a swinging foot is never aimed past reach or raised high while turning; after `noGait` (spin, dive) the feet restart under him. Juke plants too. Foot slide (anim-qa Q2) was 6.8 before, 6.0 now: keep it there.
 - Jan 1: hands not named in HANDS (players.js) rest half closed (curl 0.75); catching, picking and diving hands stay open.
+- Jan 1: spin is authored legs (bent pivot leg, other one round wide), noGait.

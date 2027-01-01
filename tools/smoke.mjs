@@ -38,6 +38,7 @@ await page.screenshot({ path: `${out}/first-visit.png` });
 const lesson = await page.evaluate(() => window.__g27.session?.drill?.id);
 console.log('first visit:', lesson);
 if (lesson !== 't_run') errors.push('a first visit did not start the running lesson');
+if (!(await page.locator('#hint .snapbtn').count())) errors.push('the first lesson does not say how to snap');
 await page.evaluate(() => localStorage.setItem(Object.keys(localStorage).find((k) => /settings|prefs/i.test(k)), JSON.stringify({ toured: true })));
 await page.close();
 page = await open('');

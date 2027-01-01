@@ -86,6 +86,7 @@ export class Keyboard {
     window.addEventListener('mousedown', (e) => {
       const n = e.button === 0 && e.target.closest?.('#icons .icon.num');
       if (n) press(`Digit${n.textContent}`);
+      if (e.button === 0 && e.target.closest?.('#hint .snapbtn')) press('Space');
     });
     window.addEventListener('mouseup', () => { for (let i = 1; i <= 5; i++) this.keys.delete(`Digit${i}`); });
   }

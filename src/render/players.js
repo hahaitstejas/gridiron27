@@ -3665,10 +3665,15 @@ function computePose(p, time, sim) {
     case 'spin': {
       // Arms in tight to the chest so nothing is there to grab; low and turning.
       // D11: the sim turns him 360 degrees (anim.js facing); here the ball is tucked and the free arm whips out as he comes round.
-      runLegs(0.45);
       pose.arms[0].out = pose.arms[1].out = -0.2; pose.arms[0].elbow = pose.arms[1].elbow = 1.9; pose.arms[0].pitch = pose.arms[1].pitch = 0.7;
-      pose.crouch = -0.2; pose.lean = 0.6; pose.head = -0.28; pose.legs[0].knee += 0.3; pose.legs[1].knee += 0.3; // pads down over his feet
-      pose.noGait = true; // planted feet would be left behind as he turns, and twist the legs
+      // Down on a bent pivot leg, pads over it, the other leg whipping round wide and folded.
+      pose.crouch = -0.33; pose.lean = 0.62; pose.head = -0.3; pose.noGait = true; // planted feet would be left behind as he turns, and twist the legs
+      {
+        const piv = p.ballArm === -1 ? 0 : 1, u = Math.min(1, t / ((p.move && p.move.dur) || 0.5)), round = Math.sin(u * Math.PI);
+        const a = pose.legs[piv], o = pose.legs[1 - piv];
+        a.hip = 0.75; a.knee = 1.25; a.out = 0.08;
+        o.hip = 0.5 - 0.9 * round; o.knee = 0.8 + 0.7 * round; o.out = 0.15 + 0.5 * round;
+      }
       const fr = p.ballArm === -1 ? 1 : 0, sw = Math.sin(Math.min(1, t / ((p.move && p.move.dur) || 0.5)) * Math.PI);
       const fa = pose.arms[fr]; fa.pitch = 0.5 + 0.5 * sw; fa.elbow = 1.9 - 1.7 * sw; fa.out = -0.2 + 1.3 * sw; // swings out, ball arm stays tucked
       pose.rootRoll = (fr ? -1 : 1) * 0.15 * sw;

@@ -636,3 +636,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: sprint form: heel kick and knee drive at top speed.
 - Jan 1: feet slide less than before the plant work; no more foot snaps on jukes and cuts, no kicking leg on the hip turn.
 - Jan 1: resume: a franchise or tournament game closed on the final screen is no longer lost; career grade and ability goals carry over.
+- Jan 1: resume: a decided franchise or tournament game comes back as its final, not as its last play call.

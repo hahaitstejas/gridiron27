@@ -370,7 +370,7 @@ const RESUME_KEY = 'g27.resume';
 function keepGame() {
   if (!session?.resumeStart) return;
   const m = session.match, [h, a] = session.teams;
-  try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}` })); } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...session.resumeStart, snap: snapshot(session), label: `${a.abbr} ${m.score[1]} · ${h.abbr} ${m.score[0]}${m.over ? ' · Final' : ''}` })); } catch { /* storage full or blocked */ }
 }
 /** A franchise game left half played (a phone reloads tabs on its own). */
 const halfPlayed = (g) => { const k = keptGame(), f = k?.franchise; return f && f.slot === league.slot && f.home === g.home && f.away === g.away && sameWeek(f) ? k : null; };
@@ -1470,8 +1470,9 @@ function soundFor(e) {
 function onSessionEvent(e) {
   soundFor(e);
   if (e.type === 'playcall') keepGame();
-  // franchise and tournament results only count at Finish Game (showFinal), so theirs is kept until then
-  if (e.type === 'gameOver' && session?.resumeStart && !session.franchiseGame && !session.tournamentGame) localStorage.removeItem(RESUME_KEY);
+  // Decided: franchise and tournament results only count at Finish Game (showFinal), so the FINAL is kept until then (a kept
+  // last play call would replay it, and could turn a loss into a win).
+  if (session?.resumeStart && session.match.over) { if (session.franchiseGame || session.tournamentGame) keepGame(); else localStorage.removeItem(RESUME_KEY); }
   const tsim = session?.sim;
   if (tsim && !session.fast && !session.watching && speed <= 1.5 && (session.humanTeams?.length || session.humanTeam !== null) && (!tsim.isKick || tsim.offPlay.type === 'fg') // a blocked FG run back too
       && (e.type === 'interception' || (e.type === 'recovery' && e.team !== tsim.offIdx))) {
@@ -1647,7 +1648,7 @@ function onSessionEvent(e) {
     if (session?.online?.league && !session.online.watch) postOnlineLeagueResult(session); // both computers post the same result; the first one counts
     finalCut = null;
     if (session.settings.difficulty === 'dynamic' && session.humanTeam !== null && !session.practice) { prefs.dynLevel = session.level; savePrefs(prefs); }
-    if (cutsOk() && !session.drill && !session.scenario) {
+    if (cutsOk() && session.sim && !session.drill && !session.scenario) { // no sim: a finished game back from Resume
       const w = session.match.winner;
       finalCut = { t: 0, excite: w === null || w === undefined ? 0.6 : session.humanTeams.includes(w) ? 1 : 0.4 };
       // X6: then a close-up of the player of the game, if he was on the field for the last snap (camera only, no text).
@@ -2456,7 +2457,7 @@ function frameBody(now) {
     const phase = !live || session.state === 'playcall' ? 'presnap' : kickOn && sim.ball.state === 'kick' ? 'kick' : kickOn && sim.ballLiveRun && sim.state === 'live' ? 'return'
       : sim.ball.state === 'air' || sim.ball.state === 'kick' ? 'air' : sim.state === 'dead' ? 'dead' : 'live';
     let focus;
-    if (session.state === 'playcall' || session.state === 'post' || (session.state === 'penalty' && !sim)) focus = { x: m.xOf(m.possession, m.yardLine), z: m.phase === 'scrimmage' ? m.ballZ : 0 };
+    if (session.state === 'playcall' || session.state === 'post' || !sim) focus = { x: m.xOf(m.possession, m.yardLine), z: m.phase === 'scrimmage' ? m.ballZ : 0 };
     // Receiving a kickoff: both walls line up 25-35 yards from the tee, so aim there or only the kicker is on screen.
     else if (!live) focus = { x: losX + (dynamicKickoff(sim) && session.humanTeam === sim.defIdx ? sim.dir * 22 : 0), z: sim.ballZ, count: session.state === 'presnap' && !sim.kickLook ? session.presnapT - session.lineupT : 0 };
     else focus = { x: b.x, z: b.z };

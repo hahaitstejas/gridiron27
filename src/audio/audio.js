@@ -216,7 +216,7 @@ export function whistle(n = 1, len = 0.32) {
   if (!ctx) return;
   for (let k = 0; k < n; k++) {
     const t = ctx.currentTime + k * (len + 0.12);
-    if (sample('whistle', 0.35, 1, sfxBus, t)) continue;
+    if (sample('whistle', 0.45, 1, sfxBus, t)) continue;
     const g = ctx.createGain(); g.connect(sfxBus);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
     g.gain.setValueAtTime(0.16, t + len - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + len);

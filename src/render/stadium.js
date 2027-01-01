@@ -709,9 +709,12 @@ export function buildStadium(renderer, home, away) {
   const drumMesh = (() => {
     const part = (g, r, gr, b) => { g = g.toNonIndexed(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, k) => [r, gr, b][k % 3]), 3)); g.deleteAttribute('uv'); return g; };
     const gs = [
-      part(new THREE.CylinderGeometry(0.2, 0.17, 0.6, 6).translate(0, 0.3, 0), 0.8, 0.12, 0.1), // jacket
-      part(new THREE.IcosahedronGeometry(0.12, 0).translate(0, 0.74, 0), 0.8, 0.6, 0.45), // head
-      part(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.38, -0.27), 0.92, 0.92, 0.95), // drum on his front (faces -z)
+      part(new THREE.LatheGeometry([[0.15, 0], [0.23, 0.44], [0.07, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 6).scale(1, 1, 0.7), 0.8, 0.12, 0.1), // jacket with shoulders
+      part(new THREE.IcosahedronGeometry(0.11, 0).translate(0, 0.72, 0), 0.8, 0.6, 0.45), // head
+      part(new THREE.CylinderGeometry(0.1, 0.11, 0.2, 6).translate(0, 0.9, 0), 0.07, 0.08, 0.14), // tall band hat
+      part(new THREE.CylinderGeometry(0.17, 0.17, 0.22, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.26, -0.28), 0.8, 0.12, 0.1), // drum on his front (faces -z)
+      part(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.26, -0.28), 0.92, 0.92, 0.95), // its skin, inside a team-red shell
+      ...[-1, 1].map((sd) => part(new THREE.CylinderGeometry(0.06, 0.045, 0.42, 4).rotateX(1.0).translate(sd * 0.23, 0.36, -0.15), 0.8, 0.12, 0.1)), // arms out to the drum
     ];
     const m = new THREE.InstancedMesh(mergeGeometries(gs), new THREE.MeshLambertMaterial({ vertexColors: true }), DRUMS);
     m.frustumCulled = false; bowl.add(m); return m;

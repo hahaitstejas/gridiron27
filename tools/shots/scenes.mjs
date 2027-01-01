@@ -21,7 +21,7 @@ const kinds = await pg.evaluate(async () => {
   L.sim = await new Promise((ok) => { const f = r.drawSim; r.drawSim = function (...a) { r.drawSim = () => {}; L.drawSim = f.bind(r); ok(a); }; });
   L.draw = r.draw; r.draw = () => {}; L.time = L.sim[2];
   document.querySelectorAll('body > *:not(canvas)').forEach((e) => { if (!e.querySelector('canvas')) e.style.visibility = 'hidden'; });
-  return Object.keys((await import('/src/render/presentation.js')).SCENES);
+  return Object.keys((await import('/src/render/sceneLibrary.js')).SCENES);
 });
 let f = 0, row = 0;
 for (const kind of kinds.filter((k) => ONLY.test(k))) {

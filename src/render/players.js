@@ -1356,7 +1356,7 @@ export class PlayerRenderer {
     {
       const ap = (this._armPrev ||= [])[i], live = ap && ap.sim === sim && ap.f === this.frameNo - 1 && dt > 0;
       const step = Math.max(dt, 1 / 60), lim = (fastArms(p) || snapping ? ARM_RATE_FAST : ARM_RATE * armK(p)) * step, capped = live && !fastArms(p) && !snapping && (p.anim === 'swat' || !REACH_ANIMS.has(p.anim)), v = ap?.v || new Float32Array(2 * ARM_KEYS.length);
-      for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; a.curl ||= h[2] || 0; } }
+      for (let s = 0; s < 2; s++) { const a = pose.arms[s], h = HANDS[p.anim]; if (h) { a.wrist ||= h[0]; a.palm ||= h[1]; a.curl ||= h[2] || 0; } else a.curl ||= 0.75; } // a resting hand is half closed, not a spread glove
       for (let s = 0, k = 0; s < 2; s++) {
         const a = pose.arms[s];
         for (const key of ARM_KEYS) { const o = v[k++]; if (live) a[key] = o + Math.max(-lim, Math.min(lim, (a[key] || 0) - o)); }
@@ -4763,7 +4763,7 @@ function signalArm(pose, k, pitch, out, elbow, twist) { Object.assign(pose.arms[
 const RIDERS = [[BONE.spine, BONE.hips, BONE.chest], [BONE.neck, BONE.chest, BONE.head], [BONE.clavL, BONE.chest], [BONE.clavR, BONE.chest],
   [BONE.handL, BONE.elL], [BONE.handR, BONE.elR], [BONE.toeL, BONE.footL], [BONE.toeR, BONE.footR]];
 // Wrists by animation: [cock toward the forearm's front, palm turn] in radians (stiff arm / block: fingers up, palm out).
-const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.2, -0.4, 0.2], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15, 0.35] };
+const HANDS = { stiffarm: [1.0, -1.3], block: [0.9, -1.2], passset: [0.2, -0.4, 0.35], shove: [1.0, -1.3], catch: [0.35, -1.2], reach: [0.35, -1.2], swat: [0.3, -1.3], run: [0, 0.15, 0.35], pick: [0, 0], fair_catch: [0, 0], stance_qb: [0, 0, 0.2], dive: [0, 0, 0.3] }; // anything not here rests half closed
 const RIGID_PARTS = ['shoe', 'shoeL', 'helmet', 'face', 'stripe', 'mask', 'chin', 'decal', 'visor', 'towel', 'sheet', 'capC', 'capB', 'headset', 'neck', 'traps', 'upper'];
 // Limbs under the turf (floorLift's helpers): forward kinematics of one arm / leg on scratch matrices (drawPlayer's own chain), the
 // lowest surface point it reaches, and a small search over its joint angles that brings it back up to the turf, so a knee or a

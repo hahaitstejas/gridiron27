@@ -37,7 +37,7 @@ await pg.evaluate(() => {
     for (let i = 0; i < n; i++) {
       const p = sim.players[i], gs = gait.s[i], ft = P._ft?.[i];
       if (gs && ft && gs.w > 0.9 && !FALLS.has(p.anim)) for (let s = 0; s < 2; s++) {
-        const pr = prevFoot[i * 2 + s], cur = ft[s], pl = gs.feet[s].planted;
+        const pr = prevFoot[i * 2 + s], cur = ft[s], pl = gs.feet[s].planted && !gs.feet[s].off; // (a foot easing to a new spot is not planted)
         if (pr && pl && pr.pl) {
           const d = Math.hypot(cur[0] - pr.x, cur[2] - pr.z);
           if (d < 0.5) { M.slideN++; if (d > 0.033) { const k = p.anim + (rep ? ' [replay]' : ''); M.slide[k] = (M.slide[k] || 0) + 1; } }

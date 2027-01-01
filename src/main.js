@@ -1,4 +1,5 @@
 import { dynamicKickoff } from './sim/kicking.js';
+import { defTap } from './sim/human.js';
 import { tradeScreen } from './ui/franchiseMoney.js';
 import { releasedPlayer, userGame } from './franchise/franchise.js';
 import { lastSnapper } from './data/rosterOps.js';
@@ -1399,17 +1400,23 @@ function carrierStat(e) {
   hud._bugKey = null;
 }
 
+/** On defense the scorebug says when the play was yours, good or bad (testers: your tackle looked like anyone's). */
+function yourPlay(e) {
+  const sim = session.sim, me = !session.twoPlayer && !session.coach && !session.watching && myMan();
+  if (!me || me.team === sim.offIdx) return;
+  const p = sim.players[e.player];
+  const did = e.type === 'interception' && e.player === me.id ? 'YOUR INTERCEPTION' : e.type === 'deflection' && e.player === me.id ? 'YOU BROKE IT UP'
+    : e.type === 'tackle' && e.tackler === me.id ? (p?.slot === 'QB' && (p.x - sim.losX) * sim.dir < 0 ? 'YOUR SACK' : 'YOUR TACKLE')
+    : e.type === 'brokenTackle' && e.tackler === me.id ? 'YOU MISSED THE TACKLE'
+    : e.type === 'catch' && me.task?.type === 'man' && me.task.target === e.player ? 'YOUR MAN CAUGHT IT' : null;
+  if (did) hud.note(did, me.team, 3);
+}
+
 function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
   const p = sim.players[e.player];
-  // Phone defense: the scorebug says when the play was yours (testers: your tackle looked like anyone's).
-  const me = TOUCH && myMan();
-  if (me && me.team !== sim.offIdx) {
-    const did = e.type === 'interception' && e.player === me.id ? 'YOUR INTERCEPTION' : e.type === 'deflection' && e.player === me.id ? 'YOU BROKE IT UP'
-      : e.type === 'tackle' && e.tackler === me.id ? (p?.slot === 'QB' && (p.x - sim.losX) * sim.dir < 0 ? 'YOUR SACK' : 'YOUR TACKLE') : null;
-    if (did) hud.note(did, me.team, 3);
-  }
+  yourPlay(e);
   if (e.type === 'catch') carrierStat(e);
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
@@ -1637,6 +1644,7 @@ function onSessionEvent(e) {
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text, e.foul?.type, e.outcome.team, session); if (cutsOk() && !session.twoPlayer) renderer.refShot(3.4); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
   else if (e.type === 'handoff') carrierStat(e);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
+  else if (e.type === 'brokenTackle' && !session.sim?.isKick) yourPlay(e);
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.note('ICING THE KICKER', e.team, 2.4);
@@ -1995,14 +2003,6 @@ function defending() {
   return m.engagement?.d === m ? 'rush' : 'hit';
 }
 
-/** The button lights when a tap is worth most: PICK in the last half second of a throw, RUSH just after the blocker gets hands on you. */
-function tapNow(what) {
-  const sim = session?.sim, m = myMan();
-  if (what === 'pick') return sim.ball.T - sim.ball.t <= 0.5 && !sim.ball.pickT?.has(m.id);
-  if (what === 'rush') return m.engagement.t >= 0.2 && m.engagement.t <= 0.7 && m.goRush !== m.engagement;
-  return false;
-}
-
 /** Phone receiver buttons: sim button -> 0..4 from the offense's left, fixed at the snap, so a number is always the same place. */
 let nums = null, numsFor = null;
 function receiverNums() {
@@ -2144,7 +2144,7 @@ function frameBody(now) {
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
     input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending()); // a box to answer: the thumbs' controls get out of its way
     const def = defending();
-    input.touch.root.classList.toggle('lit', !!def && tapNow(def));
+    input.touch.root.classList.toggle('lit', !!def && !!defTap(session.sim, myMan()));
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
@@ -2460,6 +2460,8 @@ function frameBody(now) {
     if (rtNow < 0.25) artReleased = true;
     const showArt = sim && artReleased && !session.twoPlayer && !session.watching && !pcOpenNow() && session.state === 'presnap' && sim.state === 'presnap'
       && session.humanTeam !== null && session.humanTeam !== undefined && ((input.frame.rt || 0) > 0.5 || coachVision) && !SPECIAL_ART.has(sim.offPlay.type);
+    // The ring under your defender turns gold when the button is worth pressing (keys, pad and phone).
+    renderer.players.cue = !!sim && app === 'game' && !session.twoPlayer && !session.watching && !session.coach && !!defTap(sim, sim.players[sim.controlledId]);
     // Playing a defender: his own man / zone / rush stays drawn until the ball is out (no RT needed).
     // Two players on one screen: the defender's job shows only once the ball is snapped (nothing gives a call away at the line).
     // Career: your own man's job is drawn and said without asking (a new player didn't know what to do).

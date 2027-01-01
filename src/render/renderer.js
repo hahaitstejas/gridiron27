@@ -354,7 +354,7 @@ export class GameRenderer {
   /** A cut-out head shot of player i as drawn right now (PNG data URL), for the scoring graphic. */
   headshot(i, facing, size = 256) {
     const r = this.renderer, head = this.players.boneFrames(i)[BONE.head].elements;
-    const at = new THREE.Vector3(head[12], head[13] - 0.04, head[14]), cam = new THREE.PerspectiveCamera(32, 1, 0.5, 2.5); // the far plane cuts the field and stands away
+    const at = new THREE.Vector3(head[12], head[13] - 0.04, head[14]), cam = new THREE.PerspectiveCamera(32, 1, 1.3, 2.5); // near cuts a man standing in front of him, far the field and stands
     cam.position.set(at.x + Math.cos(facing - 0.35) * 1.75, at.y + 0.1, at.z + Math.sin(facing - 0.35) * 1.75); cam.lookAt(at);
     const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
     const bg = this.scene.background, alpha = r.getClearAlpha(), px = new Uint8Array(size * size * 4);

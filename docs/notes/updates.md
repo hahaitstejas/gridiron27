@@ -190,6 +190,9 @@ Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the ne
   home primary (the secondary or white if that's too dark), with a little emissive so they read in the shaded stands.
 - Camera flashes (Dec 2026): at night (dusk ~half) a fan's head flares HDR white for one 1/12 s slot now and then (crowd shader, `uFlash` =
   chance per fan per slot from `stadium.setFlashes(k)` in setConditions x the crowd's excitement: ~4 a second over the bowl, ~70 when it erupts).
+- Fans (Jan 1 2027): seated (lap and shins, 4 tris, aHead 3), arms joined at the shoulder with hands forward, hair and skin hands
+  from the fragment shader. They move in blocks about 3.5 yd wide (`gh`): stand, clap and lean together. The sign shader does
+  not follow the block, only the fan's rise on excitement.
 - Crowd: people-shaped fans (open cylinder torso, icosahedron head, two arms raised by excitement in the vertex shader), ~10%
   empty seats; LED ribbon boards at `RIBBON_ROW` (`paintRibbon`, scroll; flash with the video board on scores).
 

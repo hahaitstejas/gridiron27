@@ -709,9 +709,12 @@ export function buildStadium(renderer, home, away) {
   const drumMesh = (() => {
     const part = (g, r, gr, b) => { g = g.toNonIndexed(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, k) => [r, gr, b][k % 3]), 3)); g.deleteAttribute('uv'); return g; };
     const gs = [
-      part(new THREE.CylinderGeometry(0.2, 0.17, 0.6, 6).translate(0, 0.3, 0), 0.8, 0.12, 0.1), // jacket
-      part(new THREE.IcosahedronGeometry(0.12, 0).translate(0, 0.74, 0), 0.8, 0.6, 0.45), // head
-      part(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.38, -0.27), 0.92, 0.92, 0.95), // drum on his front (faces -z)
+      part(new THREE.LatheGeometry([[0.15, 0], [0.23, 0.44], [0.07, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 6).scale(1, 1, 0.7), 0.8, 0.12, 0.1), // jacket with shoulders
+      part(new THREE.IcosahedronGeometry(0.11, 0).translate(0, 0.72, 0), 0.8, 0.6, 0.45), // head
+      part(new THREE.CylinderGeometry(0.1, 0.11, 0.2, 6).translate(0, 0.9, 0), 0.07, 0.08, 0.14), // tall band hat
+      part(new THREE.CylinderGeometry(0.17, 0.17, 0.22, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.26, -0.28), 0.8, 0.12, 0.1), // drum on his front (faces -z)
+      part(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 8).rotateX(Math.PI / 2 - 0.35).translate(0, 0.26, -0.28), 0.92, 0.92, 0.95), // its skin, inside a team-red shell
+      ...[-1, 1].map((sd) => part(new THREE.CylinderGeometry(0.06, 0.045, 0.42, 4).rotateX(1.0).translate(sd * 0.23, 0.36, -0.15), 0.8, 0.12, 0.1)), // arms out to the drum
     ];
     const m = new THREE.InstancedMesh(mergeGeometries(gs), new THREE.MeshLambertMaterial({ vertexColors: true }), DRUMS);
     m.frustumCulled = false; bowl.add(m); return m;
@@ -734,9 +737,9 @@ export function buildStadium(renderer, home, away) {
   // Each fan: a torso (shirt = instance color) and a head (skin tone, sometimes a cap) from one merged
   // geometry; aHead marks the head's vertices so the shader colors it.
   // Rounded, people-shaped fans: tapered torso, head, and two arms that go up when the crowd gets loud.
-  const torsoG = new THREE.LatheGeometry([[0.15, 0], [0.23, 0.44], [0.07, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 5).scale(1, 1, 0.68); torsoG.translate(0, 0.02, 0); // hips, shoulders, neck: a straight tube read as a paper doll
+  const torsoG = new THREE.LatheGeometry([[0.15, 0], [0.24, 0.46], [0.07, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 5).scale(1, 1, 0.68); torsoG.translate(0, 0.02, 0); // hips, shoulders, neck: a straight tube read as a paper doll
   const headG = new THREE.IcosahedronGeometry(0.108, 0).scale(1, 1.12, 1); headG.translate(0, 0.72, 0.02); // round (the octahedron read as a cone hat); +12 tris a fan
-  const armG = (side) => { const g = new THREE.CylinderGeometry(0.062, 0.052, 0.44, 4, 1, true); g.translate(side * 0.235, 0.36, 0.02); return g; };
+  const armG = (side) => { const g = new THREE.CylinderGeometry(0.064, 0.05, 0.4, 4, 1, true); g.translate(side * 0.225, 0.32, 0.02); return g; };
   const tag = (g, head, arm) => {
     const n = g.attributes.position.count;
     g.setAttribute('aHead', new THREE.Float32BufferAttribute(new Float32Array(n).fill(head), 1));
@@ -746,8 +749,10 @@ export function buildStadium(renderer, home, away) {
   // Rally towel (Dec 2026): a small cloth hanging from the right hand, shown only on home fans while the towels are out
   // (stadium.setTowels: the visitors' big downs, home scores); aHead 2 marks it for the shader.
   // Two-sided (a front and a back face): the crowd material culls back faces.
-  const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.235, 0.14 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
-  const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1)]);
+  const towelSide = (flip) => { const g = new THREE.PlaneGeometry(0.26, 0.36, 1, 2); if (flip) g.rotateY(Math.PI); g.translate(0.225, 0.12 - 0.19, 0.05); return g; }; // hangs from the hand (the arm's bottom end in the bind pose)
+  // A seated lap and shins (aHead 3), 4 triangles: without legs they were shirts floating over the seats.
+  const lapG = new THREE.PlaneGeometry(0.34, 0.28).rotateX(-Math.PI / 2).translate(0, 0.08, -0.14), shinG = new THREE.PlaneGeometry(0.34, 0.28).rotateY(Math.PI).translate(0, -0.06, -0.28);
+  const crowdGeo = mergeGeometries([tag(torsoG, 0, 0), tag(headG, 1, 0), tag(armG(-1), 0, -1), tag(armG(1), 0, 1), tag(towelSide(false), 2, 1), tag(towelSide(true), 2, 1), tag(lapG, 3, 0), tag(shinG, 3, 0)]);
   const crowdMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const crowdUniforms = { uTime: { value: 0 }, uExcite: { value: 0.2 }, uOpen: { value: 0 }, uTowel: { value: 0 }, uTowelCol: { value: new THREE.Color(0xffffff) }, uFlash: { value: 0 }, uPhone: { value: 0 }, uWinter: { value: 0 }, uThin: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, 99, 0) }, uBall: { value: new THREE.Vector2(0, 0) }, uCards: { value: 0 }, uCardB: { value: new THREE.Color(0xffffff) } };
   crowdMat.onBeforeCompile = (shader) => {
@@ -760,17 +765,20 @@ export function buildStadium(renderer, home, away) {
     shader.uniforms.uThin = crowdUniforms.uThin;
     shader.uniforms.uCards = crowdUniforms.uCards; shader.uniforms.uCardB = crowdUniforms.uCardB; shader.uniforms.uWave = crowdUniforms.uWave; shader.uniforms.uBall = crowdUniforms.uBall;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave; uniform vec2 uBall;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; attribute float aId; varying float vHead; varying float vH; varying float vBand;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uExcite; uniform float uTowel; uniform float uThin; uniform float uOpen; uniform vec4 uWave; uniform vec2 uBall;\nattribute float aUp; attribute float aHead; attribute float aArm; attribute float aHome; attribute float aId; varying float vHead; varying float vH; varying float vBand; varying float vY; varying float vArm;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float ph = aId * 12.9898;
         float h = fract(sin(ph) * 43758.5453);
-        vHead = aHead; vH = h; vBand = instanceMatrix[3].y;
+        vHead = aHead; vH = h; vBand = instanceMatrix[3].y; vY = position.y; vArm = abs(aArm);
+        // Fans move in groups: neighbors share gh (a block of seats about 3.5 yd wide), so they stand and clap together.
+        vec2 fp = instanceMatrix[3].xz;
+        float gh = fract(sin(dot(floor(fp / 3.5), vec2(12.9898, 78.233))) * 43758.5453);
         float bob = max(0.0, sin(uTime * (5.0 + h * 4.0) + h * 30.0));
         // Towel fans: home fans (two in three of them) while the towels are out; they fade in one by one.
         float tw = aHome * step(fract(h * 3.13), 0.66) * smoothstep(fract(h * 9.7) * 0.6, fract(h * 9.7) * 0.6 + 0.4, uTowel);
-        if (aHead > 1.5) {
+        if (aHead > 1.5 && aHead < 2.5) {
           // The towel twirls round the hand: swing it about the vertical through the hand, then let the cloth flap.
-          vec2 hand = vec2(0.235, 0.14);
+          vec2 hand = vec2(0.225, 0.12);
           float sp = uTime * (7.0 + h * 3.0) + h * 40.0;
           float sw = sin(sp) * 1.2;
           vec3 o = transformed - vec3(hand, 0.05);
@@ -781,13 +789,16 @@ export function buildStadium(renderer, home, away) {
         }
         // Big moments (Dec 2026, plan F6): past ~0.55 excitement fans rise out of their seats one by one (each has its own threshold),
         // the loudest jump on their own beat, and a ripple (uWave: centre x / z, age, strength) runs out from the end where it happened.
-        vec2 fp = instanceMatrix[3].xz;
-        float stand = smoothstep(0.5 + 0.32 * fract(h * 13.7), 0.62 + 0.32 * fract(h * 13.7), uExcite) * step(0.12, fract(h * 4.31));
+        float th0 = mix(fract(h * 13.7), fract(gh * 5.3), 0.7);
+        float stand = smoothstep(0.5 + 0.32 * th0, 0.62 + 0.32 * th0, uExcite) * step(0.12, fract(h * 4.31));
         float jb = sin(uTime * (3.5 + 3.0 * fract(h * 2.9)) + h * 50.0);
         float jump = stand * smoothstep(0.78, 1.0, uExcite) * step(0.35, fract(h * 8.9)) * jb * jb * (0.12 + 0.22 * fract(h * 6.1)) * step(0.0, jb);
         float wd = length(fp - uWave.xy) - uWave.z * 26.0;
         float wv = uWave.w * exp(-wd * wd / 60.0) * step(0.0, wd + 14.0);
         transformed.y += stand * 0.26 + jump + wv * (0.3 + 0.2 * fract(h * 3.3));
+        if (aHead > 2.5) { // legs: the knee and foot come in under a fan on his feet
+          if (position.z < -0.1) { transformed.z *= 1.0 - 0.9 * stand; transformed.y -= stand * (position.y > 0.0 ? 0.2 : 0.1); }
+        }
         // T1: heads follow the ball. Fans face local -z (toward the field); each turns up to ~0.9 rad, some barely (h-based), about the neck.
         if (aHead > 0.5 && aHead < 1.5) {
           vec3 bd = vec3(uBall.x - fp.x, 0.0, uBall.y - instanceMatrix[3].z);
@@ -800,15 +811,22 @@ export function buildStadium(renderer, home, away) {
         if (abs(aArm) > 0.5) {
           float into = step(0.55 - uExcite * 0.5, fract(h * 5.77));
           float pump = sin(uTime * (4.5 + h * 5.0) + h * 9.0 + (fract(h * 8.1) > 0.5 ? aArm * 1.6 : 0.0)); // varied rhythm, some alternate arms
-          float th = mix(0.12, 2.6 + pump * (0.12 + 0.4 * fract(h * 3.3) * smoothstep(0.55, 1.0, uExcite)), smoothstep(0.25, 0.75, max(max(into * smoothstep(0.15, 0.6, uExcite), stand * 0.9 * step(0.4, fract(h * 2.3))), max(aArm > 0.5 ? tw : 0.0, wv)))); // up or down: a half raise held them straight out (a T-pose)
-          vec2 piv = vec2(aArm * 0.235, 0.58);
+          float up = smoothstep(0.25, 0.75, max(max(into * smoothstep(0.15, 0.6, uExcite), stand * 0.9 * step(0.4, fract(h * 2.3))), max(aArm > 0.5 ? tw : 0.0, wv))); // up or down: a half raise held them straight out (a T-pose)
+          // Down: hands forward in the lap. Now and then a group claps together (each block on its own 5 s turns).
+          float clap = step(0.72 - 0.4 * uExcite, fract(gh * 7.7 + floor(uTime / 5.0 + gh) * 0.37)) * step(0.3, fract(h * 11.0)) * (1.0 - up);
+          vec2 piv = vec2(aArm * 0.225, 0.5);
+          float fw = mix(0.5, 1.2, clap) * (1.0 - up), hang = piv.y - position.y;
+          transformed.y = piv.y - hang * cos(fw);
+          transformed.z -= hang * sin(fw);
+          transformed.x -= aArm * hang * clap * (0.3 + 0.2 * sin(uTime * 13.0 + gh * 40.0));
+          float th = mix(0.1, 2.6 + pump * (0.12 + 0.4 * fract(h * 3.3) * smoothstep(0.55, 1.0, uExcite)), up);
           vec2 v = transformed.xy - piv;
           float a = th * aArm, c = cos(a), s2 = sin(a);
           transformed.xy = piv + vec2(v.x * c - v.y * s2, v.x * s2 + v.y * c);
         }
         transformed.y += bob * (0.05 + uExcite * 0.55) * step(0.35, h + uExcite * 0.6);
-        // A little sway at the shoulders so rows don't move in lockstep.
-        transformed.x += sin(uTime * (1.3 + h) + h * 20.0) * 0.04 * position.y;
+        // A sway from the hips: each block leans together, every fan a little off it.
+        transformed.x += (sin(uTime * (0.9 + gh) + gh * 30.0) * 0.08 + sin(uTime * (1.3 + h) + h * 20.0) * 0.03) * max(0.0, position.y);
         // O9: in a late blowout the upper deck empties: each upper-deck fan has his own moment to leave (uThin = share gone, eased).
         // T3: they get up and walk up the steps (away from the field, rising) for a while, then are gone.
         float lk = aUp * clamp((uThin * 0.8 - fract(h * 23.7)) / 0.16, 0.0, 1.0);
@@ -817,9 +835,9 @@ export function buildStadium(renderer, home, away) {
         transformed *= 1.0 - uOpen * step(abs(instanceMatrix[0][0]), abs(instanceMatrix[0][2])) * step(instanceMatrix[3].x, 0.0); // horseshoe: no fans at the open -x end
 `);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uPhone; uniform float uTime; uniform float uWinter; uniform float uCards; uniform vec3 uCardB; varying float vHead; varying float vH; varying float vBand;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTowelCol; uniform float uFlash; uniform float uPhone; uniform float uTime; uniform float uWinter; uniform float uCards; uniform vec3 uCardB; varying float vHead; varying float vH; varying float vBand; varying float vY; varying float vArm;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (vHead > 1.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands
+        if (vHead > 1.5 && vHead < 2.5) totalEmissiveRadiance += uTowelCol * 0.45; // a towel catches the light even in the shaded stands
         // Camera flashes (night / dusk, big moments): a fan's head flares white for one 1/12 s slot now and then; uFlash is the
         // chance per fan per slot (stadium.setFlashes). HDR-bright, so the bloom turns each into a little starburst.
         if (vHead > 0.5 && vHead < 1.5 && uFlash > 0.0) {
@@ -831,12 +849,15 @@ export function buildStadium(renderer, home, away) {
         if (vHead > 0.5 && vHead < 1.5 && uPhone > 0.0 && fract(vH * 311.7) < 0.03) totalEmissiveRadiance += vec3(1.1, 1.2, 1.4) * uPhone * (0.75 + 0.25 * sin(uTime * 1.3 + vH * 40.0));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // BE7: card stunt: the held-up towels become cards in two stripes of the home colors, bands by seat height.
-        if (vHead > 1.5) diffuseColor.rgb = uCards > 0.0 ? (fract(vBand * 0.1) < 0.5 ? uTowelCol : uCardB) : uTowelCol;
+        if (vHead > 2.5) diffuseColor.rgb = min(diffuse, 1.0) * (fract(vH * 13.1) < 0.6 ? vec3(0.04, 0.06, 0.12) : fract(vH * 13.1) < 0.85 ? vec3(0.025) : vec3(0.1, 0.08, 0.05)); // jeans, black, khaki
+        else if (vHead > 1.5) diffuseColor.rgb = uCards > 0.0 ? (fract(vBand * 0.1) < 0.5 ? uTowelCol : uCardB) : uTowelCol;
         else if (vHead > 0.5) {
           // Skin tones, with a cap in the shirt color on about a quarter of the fans.
           vec3 skin = mix(vec3(0.93, 0.76, 0.62), vec3(0.36, 0.22, 0.14), fract(vH * 7.31));
           diffuseColor.rgb = fract(vH * 3.7) < mix(0.25, 0.78, uWinter) ? diffuseColor.rgb * 0.9 : skin; // caps; beanies in the cold
-        }`);
+          if (vY > 0.775) { if (fract(vH * 3.7) >= mix(0.25, 0.78, uWinter)) diffuseColor.rgb = min(diffuse, 1.0) * (fract(vH * 19.3) < 0.7 ? vec3(0.05, 0.03, 0.02) : fract(vH * 19.3) < 0.88 ? vec3(0.32, 0.2, 0.08) : vec3(0.25)); } // hair
+        }
+        else if (vArm > 0.5 && vY < 0.2) diffuseColor.rgb = mix(vec3(0.93, 0.76, 0.62), vec3(0.36, 0.22, 0.14), fract(vH * 7.31)); // hands`);
   };
   // About one seat in ten is empty (the seat color shows through); the rest are filled.
   let es = 7;
@@ -881,7 +902,7 @@ export function buildStadium(renderer, home, away) {
   for (let i = 0; i < seatPositions.length; i++) {
     const [x, y, z, ry] = seatPositions[i];
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry);
-    const s = 0.85 + rnd() * 0.3;
+    const s = 0.95 + rnd() * 0.3; // a little bigger: small fans left gaps and read as cut-outs
     const w = s * (0.88 + rnd() * 0.28); // broad and slight people
     m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(w, s, w));
     crowd.setMatrixAt(i, m);
@@ -1323,8 +1344,15 @@ export function buildStadium(renderer, home, away) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (info.flash) {
       g.fillStyle = info.flash.color; g.fillRect(0, 0, 1024, 384);
-      g.fillStyle = '#fff'; g.font = '900 150px "Saira Condensed", "Arial Narrow", sans-serif';
-      g.fillText(info.flash.text, 512, 190, 980);
+      // stripes and repeated words: a shot that catches only the board's edge saw a plain orange slab
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      for (let x = -384; x < 1024; x += 128) { g.beginPath(); g.moveTo(x, 384); g.lineTo(x + 384, 0); g.lineTo(x + 448, 0); g.lineTo(x + 64, 384); g.fill(); }
+      g.fillRect(0, 0, 1024, 78); g.fillRect(0, 306, 1024, 78);
+      g.fillStyle = '#fff'; g.font = '800 46px "Saira Condensed", "Arial Narrow", sans-serif';
+      const row = Array(6).fill(info.flash.text).join('     ');
+      g.fillText(row, 512, 40); g.fillText(row, 512, 346);
+      g.font = '900 150px "Saira Condensed", "Arial Narrow", sans-serif';
+      g.fillText(info.flash.text, 512, 192, 980);
       boardTex.needsUpdate = true;
       return;
     }

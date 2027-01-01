@@ -40,7 +40,8 @@ export class ReplayRecorder {
       f[o + 6] = p.vx; f[o + 7] = p.vz;
       f[o + 8] = this.str(p.move?.type); f[o + 9] = p.move?.t || 0; f[o + 10] = p.cycle || 0; f[o + 11] = this.str(p.tstyle);
       // How the tackle looked: without these a wrap replayed as two men standing side by side.
-      f[o + 12] = (p.reachOut ? 1 : 0) + (p.protect ? 2 : 0) + (p.knocked ? 4 : 0) + (p.gang ? 8 : 0);
+      f[o + 12] = (p.reachOut ? 1 : 0) + (p.protect ? 2 : 0) + (p.knocked ? 4 : 0) + (p.gang ? 8 : 0)
+        + (p.toeTap ? 16 : 0) + (p.bodyCatch ? 32 : 0) + 64 * ((p.oneHandArm ?? -1) + 1); // the catch: which arm (-1 = two hands)
       f[o + 13] = p.ballArm || 0; f[o + 14] = p.wrapOn ?? -1;
       const off = p.wrap?.off ?? sim.players[p.wrapOn]?.wrap?.grips?.find((g) => g.id === p.id)?.off;
       f[o + 15] = p.wrap?.t || 0; f[o + 16] = p.wrap?.side || 0; f[o + 17] = off?.f || 0; f[o + 18] = off?.s || 0;
@@ -108,6 +109,7 @@ export class ReplayPlayer {
       p.cycle = b[o + 10];
       const bits = b[o + 12], on = b[o + 14];
       p.reachOut = !!(bits & 1); p.protect = !!(bits & 2); p.knocked = !!(bits & 4); p.gang = !!(bits & 8);
+      p.toeTap = !!(bits & 16); p.bodyCatch = !!(bits & 32); p.oneHandArm = (bits >> 6) - 1;
       p.ballArm = b[o + 13] || undefined; p.wrapOn = on < 0 ? null : on; p.wrap = null; p.engagement = null;
     });
     const blocks = new Map(); // one object per block, shared by the men in it, as the sim has it

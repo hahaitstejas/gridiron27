@@ -642,3 +642,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: spin stays low on a pivot leg. Footwork detail is barely visible from the play camera; judge it in replays.
 - Jan 1, second round: two tries a lesson on a first visit, Skip goes to the game, in-app browsers get a way out of the turn-your-phone cover, first visits recorded screen by screen (docs/notes/first-visit-numbers.md). Gates passed.
 - 2027-01-01: Load on slow links: player body download 115 KB smaller, tackle physics fetched after the title. Desktop at 4 Mbps 12.3 s to 10.7 s to the title; phones about the same.
+- Jan 1: play camera: players walk away from the pile after the whistle instead of standing in a wall; a sacked man sits above the scorebug.

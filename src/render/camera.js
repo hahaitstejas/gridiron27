@@ -191,7 +191,8 @@ export class CameraRig {
           this._carryK = Math.min(1, (this._carryK || 0) + dt * 1.2); // ease from the snap framing over ~0.8 s
           const e = this._carryK, back = (12 + (7.8 - 0.4 * c - 12) * e) * this.zoom, up = (5.6 + (3.7 + 0.8 * c - 5.6) * e) * this.zoom; // settle rises over the helmets: men walking past the pile filled the frame at helmet height
           p.set(focus.x - fx * back, up, Math.max(-34, Math.min(34, focus.z - fzz * back)));
-          l.set(focus.x + fx * 4.5, 1.0, focus.z + fzz * 4.5);
+          const ahead = 4.5 - 2.5 * c; // settled: the downed man sits clear of the scorebug
+          l.set(focus.x + fx * ahead, 1.0, focus.z + fzz * ahead);
           fov = 54 - 6 * e - (focus.tight ? 10 : 0); // a catch on the sideline stays close
           break;
         }

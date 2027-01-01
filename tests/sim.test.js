@@ -377,3 +377,17 @@ describe('dynamic kickoff', async () => {
     expect(defenseForSpecial(getOffPlay('st_kickoff')).id).toBe('st_kick_return');
   });
 });
+
+describe('after the whistle', () => {
+  it('the standing men round the ball walk off instead of freezing in a wall', () => {
+    const run = listOffPlays().find((p) => p.type === 'run'), def = listDefPlays()[0];
+    const sim = new PlaySim({ rng: new RNG(5), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: run, defPlay: def, humanTeam: null });
+    sim.snap();
+    for (let n = 0; n < 4000 && sim.state === 'live'; n++) sim.tick(STEP, null);
+    const near = () => sim.players.filter((p) => p.state === 'active' && Math.hypot(p.x - sim.ball.x, p.z - sim.ball.z) < 4.5).length;
+    const before = near();
+    expect(before).toBeGreaterThan(3);
+    while (sim.deadT < 2) sim.tick(STEP, null);
+    expect(near()).toBeLessThan(before / 2);
+  });
+});

@@ -41,6 +41,8 @@ Still open: a pile of three or more stacks flat. Lab scene `big hit` = a shoulde
 ## Blocking, standing, cuts (Dec 26)
 - Engaged men: hips lower (`crouch -0.34`), one foot staggered back and no high swing (`gait.js`, anim `block`).
 - Between plays each man picks a stance from `REST` (players.js `restPose`) and changes it about every 7 s. Film: force `anim = 'idle'` in a lined-up game.
+  Jan 1 2027: reserves (ids 200+, not coaches or chain crew) use it too, and each man has his own feet, soft knee, shoulder
+  turn and look. Staff and photographers (sideline.js) pose by `ARMS` in the vertex shader; their shadows keep straight arms.
 - Hard cut: outside foot plants wide and the hips drop; hard stop: `g.brake` drops the hips.
 
 ## Catching (Dec 26)

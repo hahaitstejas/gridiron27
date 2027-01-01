@@ -623,3 +623,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: fumbles: both sides now pile onto the man who falls on a loose ball.
 - Jan 1: line play: blockers' trailing feet stay on the turf.
 - Jan 1: line play: the man losing a block is stood up and bent back.
+- Jan 1: crowd fans sit with legs, arms and hair and move in blocks; sideline staff, photographers and reserves stand in different ways.

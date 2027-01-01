@@ -13,6 +13,16 @@ const STAFF = 0; // per team: the block figures read as cheap up close; the team
 const PHOTOGS = 8 * 4 + 10 * 2; // four sideline stretches past the 30s, both end lines
 const DANCERS = 7; // AG6: per team, a squad at the +x end of each team area
 const BOYS = [-30, 30]; // AG7: a ball boy at each end of each team area, holding a spare ball
+// Arm poses for the standing figures: [shoulder forward, shoulder out, elbow forward, forearm out], radians.
+const ARMS = [
+  [0, 0.06, 0.2, 0], // hanging
+  [0.2, 0.1, 1.0, -1.35], // folded
+  [-0.35, 0.1, -0.3, -0.9], // hands behind his back
+  [-0.1, 0.6, 0.25, -1.3], // on the hips
+  [0.5, 0.1, 2.4, -0.5], // a hand to his mouth (headset)
+  [0.15, 0.05, 0.8, -0.75], // clasped in front (ball boys hold theirs here)
+  [0.9, 0.1, 1.9, -0.6], // a camera at his eye
+];
 
 export function buildSideline(group) {
   let seed = 4242;
@@ -21,20 +31,45 @@ export function buildSideline(group) {
   // One standing figure in three parts sharing a matrix: shirt (torso + arms, instance color), pants, head.
   const torso = new THREE.CylinderGeometry(0.2, 0.15, 0.6, 8, 1).scale(1.12, 1, 0.62).translate(0, 1.2, 0);
   const shoulders = new THREE.SphereGeometry(0.2, 8, 4, 0, 6.283, 0, 1.2).scale(1.2, 0.55, 0.64).translate(0, 1.47, 0);
-  const arm = (s) => new THREE.CylinderGeometry(0.058, 0.048, 0.58, 5, 1).translate(s * 0.265, 1.2, 0);
-  const shirtGeo = mergeGeometries([torso, shoulders, arm(-1), arm(1)]);
+  // aArm = which arm a vertex is on (-1 / 1, 0 = body); aFore = below the elbow. The shader poses them (ARMS).
+  const tag = (g, side = 0, fore = 0) => { const n = g.attributes.position.count; g.setAttribute('aArm', new THREE.Float32BufferAttribute(new Float32Array(n).fill(side), 1)); g.setAttribute('aFore', new THREE.Float32BufferAttribute(new Float32Array(n).fill(fore), 1)); return g; };
+  const arm = (s) => [tag(new THREE.CylinderGeometry(0.06, 0.053, 0.3, 5, 1).translate(s * 0.265, 1.34, 0), s), tag(new THREE.CylinderGeometry(0.053, 0.046, 0.3, 5, 1).translate(s * 0.265, 1.055, 0), s, 1)];
+  const shirtGeo = mergeGeometries([tag(torso), tag(shoulders), ...arm(-1), ...arm(1)]);
   const leg = (s) => new THREE.CylinderGeometry(0.085, 0.06, 0.88, 6, 1).translate(s * 0.095, 0.44, 0);
   const shoe = (s) => new THREE.BoxGeometry(0.11, 0.07, 0.25).translate(s * 0.095, 0.035, 0.05);
   const pantsGeo = mergeGeometries([leg(-1), leg(1), shoe(-1), shoe(1)]);
   // skin parts share the instance color: head, neck, hands
-  const hand = (s) => new THREE.SphereGeometry(0.05, 5, 4).translate(s * 0.265, 0.88, 0.02);
-  const headGeo = mergeGeometries([new THREE.SphereGeometry(0.115, 10, 8).scale(0.9, 1.2, 1).translate(0, 1.69, 0.01), new THREE.CylinderGeometry(0.05, 0.055, 0.1, 5).translate(0, 1.56, 0), hand(-1), hand(1)]);
+  const hand = (s) => tag(new THREE.SphereGeometry(0.05, 5, 4).translate(s * 0.265, 0.88, 0.02), s, 1);
+  const headGeo = mergeGeometries([tag(new THREE.SphereGeometry(0.115, 10, 8).scale(0.9, 1.2, 1).translate(0, 1.69, 0.01)), tag(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 5).translate(0, 1.56, 0)), hand(-1), hand(1)]);
   // hair or cap: a shell over the top of the head, with a short brim in front (cap color = instance color)
   const hairGeo = mergeGeometries([new THREE.SphereGeometry(0.128, 10, 5, 0, 6.283, 0, 1.45).scale(0.92, 1.2, 1.05).translate(0, 1.71, 0), new THREE.BoxGeometry(0.17, 0.014, 0.1).translate(0, 1.72, 0.14)]);
   const camGeo = new THREE.BoxGeometry(0.16, 0.14, 0.34).translate(0.05, 1.58, 0.24); // photographers' camera + lens
   const N = STAFF * 2 + PHOTOGS + BOYS.length * 2 + DANCERS * 2;
+  // How each stands: arms by pose (ARMS row) and a slow shift of weight, each on his own phase.
+  const poseAttr = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2), uTime = { value: 0 };
+  const posed = (geo, mat) => {
+    geo.setAttribute('aPose', poseAttr);
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = uTime;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>
+          uniform float uTime; attribute vec2 aPose;${geo.attributes.aArm ? ' attribute float aArm; attribute float aFore;' : ''}
+          // Swing v about a joint: forward by a, then out from the body by b (negative = across it).
+          vec3 swing(vec3 v, vec3 j, float a, float b) { vec3 d = v - j; d.yz = vec2(d.y * cos(a) + d.z * sin(a), d.z * cos(a) - d.y * sin(a)); d.xy = vec2(d.x * cos(b) - d.y * sin(b), d.x * sin(b) + d.y * cos(b)); return j + d; }`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          ${geo.attributes.aArm ? `if (aArm != 0.0) {
+            vec4 r = ${ARMS.map((r, i) => `aPose.x < ${i}.5 ? vec4(${r.map((n) => n.toFixed(2))}) : `).join('')}vec4(0.0);
+            if (aPose.x > 3.5 && aPose.x < 4.5 && aArm > 0.0) r = vec4(0.0, 0.06, 0.2, 0.0); // a hand to his mouth is one hand
+            if (aFore > 0.5) transformed = swing(transformed, vec3(aArm * 0.265, 1.2, 0.0), r.z, r.w * aArm);
+            transformed = swing(transformed, vec3(aArm * 0.265, 1.47, 0.0), r.x, r.y * aArm);
+          }` : ''}
+          transformed.x += sin(uTime * (0.5 + 0.4 * fract(aPose.y)) + aPose.y * 6.3) * 0.035 * transformed.y;`);
+    };
+    mat.customProgramCacheKey = () => (geo.attributes.aArm ? 'staffArms' : 'staff');
+    return mat;
+  };
   const mk = (geo, color, n = N) => {
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), n);
+    const m = new THREE.InstancedMesh(geo, n === N ? posed(geo, new THREE.MeshLambertMaterial({ color })) : new THREE.MeshLambertMaterial({ color }), n);
     m.castShadow = true; m.frustumCulled = false;
     group.add(m);
     return m;
@@ -76,6 +111,8 @@ export function buildSideline(group) {
     q.multiply(qt.setFromEuler(eu.set((rnd() - 0.4) * 0.08, 0, (rnd() - 0.5) * 0.1)));
     sc.set(0.92 + rnd() * 0.2, h, 0.95 + rnd() * 0.12); pos.set(p.x, 0, p.z);
     m.compose(pos, q, sc);
+    // dancers hang loose, ball boys hold the ball, photographers hold their cameras, staff stand every which way
+    poseAttr.setXY(i, p.dn ? 0 : p.team < 0 ? 6 : p.k === 3 && Math.abs(p.x) === 30 ? 5 : Math.floor(rnd() * 6), rnd() * 7);
     shirts.setMatrixAt(i, m); pants.setMatrixAt(i, m); heads.setMatrixAt(i, m); hairs.setMatrixAt(i, m);
     if (p.team < 0) cams.setMatrixAt(ci++, m);
   });
@@ -258,7 +295,7 @@ export function buildSideline(group) {
     setWind(x, z) { wind.x = x; wind.z = z; },
     /** Steam off the heaters (render only, Math.random is fine here); scale = pixels per yd at 1 yd for the point size. */
     update(dt, scale, excite = 0.2) {
-      if (dt > 0) dance(dt, excite);
+      if (dt > 0) { dance(dt, excite); uTime.value += dt; }
       if (!heat.visible || dt <= 0) return;
       steam.material.uniforms.uScale.value = scale;
       sNext -= dt;

@@ -2881,6 +2881,12 @@ function restPose(pose, id, time) {
     for (let s = 0; s < 2; s++) { const a = pose.arms[s], [pi, ou, el] = base[s]; a.pitch += (pi - a.pitch) * w; a.out += (ou - a.out) * w; a.elbow += (el - a.elbow) * w; }
     pose.lean += (0.1 + base[2] - pose.lean) * w; pose.rootRoll = (pose.rootRoll || 0) + (base[3] - (pose.rootRoll || 0)) * w;
   }
+  // His own way of standing: feet apart or close, one knee soft, shoulders turned a little, looking off somewhere.
+  const wide = 0.03 + (id * 7 % 5) * 0.04, soft = (id * 3 % 4) * 0.1, l = pose.legs[id & 1];
+  pose.legs[0].out = pose.legs[1].out = wide;
+  l.hip += soft; l.knee += soft * 1.8;
+  pose.twist = (pose.twist || 0) + Math.sin(time * 0.23 + id * 2.1) * 0.14;
+  pose.head += Math.sin(time * 0.31 + id * 1.7) * 0.08;
 }
 
 /** Hands never freeze at the line (the user, Dec 3): small, out-of-step movements of each forearm while waiting for the snap. */
@@ -3202,7 +3208,7 @@ function computePose(p, time, sim) {
           a.pitch = Math.sin(ph * 0.7 + k * 1.3) * 0.08;
           a.out = 0.24 + br * 0.03;
         }
-        if (p.side) restPose(pose, p.id ?? 0, time);
+        if (p.side || (p.id >= 200 && !p.coach && !p.crew)) restPose(pose, p.id ?? 0, time);
       }
       break;
     }

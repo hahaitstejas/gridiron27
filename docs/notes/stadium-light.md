@@ -55,6 +55,11 @@ The snow tile is soft drifts + grain (no dots).
   when the shoulders are higher than the arm is long: pose JS ~4.2 -> ~3 ms a frame in the container (Dec 11 build: 2.5).
   `node tools/shots/profile.mjs [url]` = a JS profile (self + inclusive) of a live CPU game with the GPU draw stubbed out.
 
+Jan 1: first load. The title waits on the CPU, not the network, above about 10 Mbps (phone emulation: renderer build ~1.5 s, first frame
+~2.4 s at 4x CPU). Two download cuts: `smallBody` in vite.config.js rounds the player body's floats at build (780 -> 665 KB, under 0.13 mm),
+and tackle physics (rapier, 1.6 MB) is fetched after the title. Desktop at 4 Mbps: title 12.3 -> 10.7 s; phone unchanged. Posing only the
+sideline men in view was tried and gave about 2 of 43 bodies a frame: not kept.
+
 ### Weather and time of day (`game/weather.js`, `render/weather.js`)
 Conditions `{ type: 'clear'|'rain'|'snow', wind: {x, z} yd/s (world frame), time: 'day'|'dusk'|'night' }` from
 `makeConditions(rng, weather, time, late)` (Play Now: Weather / Time of day / Game day options; Game day (UPDATE 5.3, `GAME_DAYS` in

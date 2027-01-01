@@ -239,3 +239,4 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - Dec 31: a receiver waiting on the ball drops into a wide crouch and rises out of it after the catch (`stance` in players.js, used by reachForBall and catchStyle).
 - Jan 1: a blocker's planted foot is kept within 0.72 yd of him and near the turf (gait.js): one left behind by a shove was out of reach and hung in the air. Found on close film; it was most of why line play looked wrong there.
 - Jan 1: engaged blocks pose from the pair's push (`e.bal`): the man losing is stood up and bent back, block crouch never deeper than -0.4 (rush move dips put a knee on the turf).
+- Jan 1: a wrap met head on stays on the tackler's feet, driving (players.js `case 'wrap'`, `front`); the knee-down drag is for side and behind.

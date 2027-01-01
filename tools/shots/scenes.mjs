@@ -27,7 +27,7 @@ let f = 0, row = 0;
 for (const kind of kinds.filter((k) => ONLY.test(k))) {
   await pg.evaluate(([team, kind, n]) => __g27.renderer.sceneShot(team, kind, n, 3.2), [team, kind, row++]);
   for (let k = 0; k < N; k++) {
-    await pg.evaluate((n) => { const L = __lab, r = __g27.renderer; for (let k = 0; k < n; k++) { L.time += 1 / 60; r.draw = k === n - 1 ? L.draw : (c, dt) => r.rig.glide(dt); L.drawSim(__g27.session.sim, 1, L.time, ...L.sim.slice(3)); L.render(1 / 60, ...L.args.slice(1)); } r.draw = () => {}; }, k ? Math.round(180 / N) : 150);
+    await pg.evaluate((n) => { const L = __lab, r = __g27.renderer; for (let k = 0; k < n; k++) { L.time += 1 / 60; r._whip = 0; r._fx = null; r.draw = k === n - 1 ? L.draw : (c, dt) => r.rig.glide(dt); L.drawSim(__g27.session.sim, 1, L.time, ...L.sim.slice(3)); L.render(1 / 60, ...L.args.slice(1)); } r.draw = () => {}; }, k ? Math.round(180 / N) : 150);
     await pg.waitForTimeout(60);
     await pg.screenshot({ path: `${dir}/${String(f++).padStart(3, '0')}.png` });
   }

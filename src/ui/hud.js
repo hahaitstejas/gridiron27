@@ -916,6 +916,15 @@ export class Hud {
     else if (sim && sim.meter && sim.state === 'live' && !sim.kick?.launched) h = sim.meter.phase === 'power' ? '<b class="btn A">A</b> Set power' : sim.meter.phase === 'accuracy' ? '<b class="btn A">A</b> Set accuracy — stop at the line!' : '';
     else if (TOUCH && sim && sim.state === 'live' && session.plays < 20 && session.humanSide === 'offense' && session.calls(session.offTeam) && sim.offPlay.type === 'pass' && !sim.kick && !sim.passThrown && sim.ball.state === 'held' && sim.players[sim.ball.carrier]?.slot === 'QB' && !session.drill) h = 'Tap a number to throw. Hold it for a harder throw';
     if (TOUCH && !h && sim?.state === 'live' && (sim.offPlay.type === 'kickoff' || sim.offPlay.type === 'punt') && sim.ball.carrier === sim.controlledId && session.plays < 20) h = 'Run it back: left thumb steers, SPRINT goes faster';
+    // Computer lessons and the first drive: half of new players left inside lesson 1, so the one thing to do now is said big, by the players.
+    const lesson = !TOUCH && sim && (session.drill ? drillDef(session.drill.id).tutorial : session.settings.noDelay && session.plays < 20) && session.humanSide === 'offense' && !sim.kickLook;
+    if (lesson) {
+      const run = sim.offPlay.type === 'run', keys = mouseMode();
+      h = pre ? `<span class="snapbtn">${padText(keys ? 'Press SPACE to snap the ball (or click here)' : 'Press A (Space) to snap the ball')}</span>`
+        : sim.state !== 'live' ? '' : run ? padText(keys ? 'Run with W A S D or the arrow keys. Hold SHIFT to go faster' : 'Steer with the left stick (WASD), hold RT (Shift) to go faster')
+        : !sim.passThrown && sim.ball.state === 'held' ? (keys ? 'Press 1, 2, 3, 4 or 5 to throw to that man' : 'Press the button over a man to throw to him') : h;
+    }
+    hint.classList.toggle('lessonhint', !!lesson);
     if (TOUCH) h = chips(h);
     // Audible / hot route menus replace the hint.
     const au = this.$('audible');

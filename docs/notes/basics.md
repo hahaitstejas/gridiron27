@@ -226,3 +226,4 @@ Play counts (website build only): `online/playStats.js` sends one row per page l
 Visits are counted by Cloudflare Web Analytics (no cookies; site/visits.js, added by tools/site.mjs; `?me=1` once stops a browser counting, `?me=0` undoes it, automated browsers never count): `/tt`, `/ig`, `/yt` are the bio
 links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
 script or server must be listed there. Text from other players goes through `online/clean.js`.
+- Jan 1: first visit (live counts: half left inside lesson 1, within about 40 s). Computer lessons and the first drive say what to press (`#hint.lessonhint`, clickable to snap), an early Space is kept, the first visit is Rookie (Dynamic climbs from 0), the lesson card sits at the top and hides while the play is live. Counts: Supabase `play_visits` where mode = 'first visit'.

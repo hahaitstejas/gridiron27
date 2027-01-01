@@ -20,3 +20,19 @@ describe('resume a quick game', () => {
     expect(b.state).toBe('over');
   });
 });
+
+describe('resume a career game', () => {
+  it('keeps the coach grade and the ability goals already met', () => {
+    const career = () => new GameSession({ teams: [teams[0], teams[1]], settings: { quarterMinutes: 1, lockPlayer: teams[0].roster[0].id }, humanTeam: 0, seed: 3, fast: true });
+    const a = career();
+    a.grade.score = 91; a.grade.snaps = 12; a.goalsMet.add('0:1:x');
+    const b = career();
+    restore(b, JSON.parse(JSON.stringify(snapshot(a))));
+    expect(b.grade).toEqual(a.grade);
+    expect([...b.goalsMet]).toEqual(['0:1:x']);
+    const old = snapshot(a); delete old.grade; delete old.goalsMet; // a save from before these were kept
+    const c = career(), start = c.grade.score;
+    restore(c, old);
+    expect(c.grade.score).toBe(start);
+  });
+});

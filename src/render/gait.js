@@ -168,11 +168,12 @@ export class Gait {
       pose.rootY = mix(pose.rootY, m[0]); pose.lean = mix(pose.lean, Math.min(0.42, m[1] + g.lean * 0.6)); // the clip already leans; cap it so nobody runs like he's falling
       pose.twist = mix(pose.twist, m[2]);
       pose.head = mix(pose.head, m[3]);
+      const dash = Math.min(1, Math.max(0, (sp - 5) / 3)); // CMU has no sprint: pump the arms harder at top speed
       const carry = pose.carryArm; // the ball arm keeps its cradle (computePose set it; 2 = both arms protect it)
       for (let s2 = 0; s2 < 2; s2++) {
         if (carry === s2 || carry === 2) continue;
         const a = pose.arms[s2], o = 4 + s2 * 4;
-        a.pitch = mix(a.pitch, m[o] * 1.3); a.out = mix(a.out, m[o + 1] + (carry === 0 || carry === 1 ? 0.18 : 0)); // ball carrier: the free arm pumps wider
+        a.pitch = mix(a.pitch, m[o] * (1.3 + 0.5 * dash)); a.out = mix(a.out, m[o + 1] + (carry === 0 || carry === 1 ? 0.18 : 0)); // ball carrier: the free arm pumps wider
         a.elbow = mix(a.elbow, m[o + 2]); a.twist = mix(a.twist || 0, 0); // no upper-arm roll: it wrings the skinned arm
       }
       if (carry === 0 || carry === 1) pose.lean += 0.14 * k; // and drives forward over the ball
@@ -251,6 +252,9 @@ export class Gait {
         // Otherwise a plain arc: low at a walk; a blocker's feet chop on the turf, no marching knees.
         let lift = Math.sin(k ** (1 - 0.35 * run) * Math.PI) * (Math.min(0.42, 0.1 + sp * 0.03) + 0.3 * run) * (p.anim === 'block' ? 0.3 : 1) * (k < 0.5 ? 1 : 0.7);
         if (mc) lift += (mc[1] * Math.min(1, k * 8) - lift) * mw;
+        const dash = Math.min(1, Math.max(0, (sp - 5) / 3)); // a sprint: the clip is a jog
+        lift *= 1 + 0.6 * dash; // heel up behind...
+        if (k > 0.4) lift += 0.22 * dash * Math.sin(Math.min(1, (k - 0.4) / 0.55) * Math.PI); // ...then the knee comes through high
         lift *= g.plant ? 0.25 : 1 - 0.65 * g.dip; // braking or cutting, the other foot stays low and quick
         fy += lift * (1 - 0.6 * low) * sc;
         if (turf) { // ...and swings higher over him

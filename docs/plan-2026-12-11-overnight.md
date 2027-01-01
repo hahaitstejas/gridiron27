@@ -633,3 +633,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1 (2027): run blockers take the free man beside them; interception returns score less often (blocks on returns come off sooner).
 - Jan 1: running and throwing looks: cuts and stops have a planted foot, first steps lean, the quarterback drops tall and follows through.
 - Jan 1: plant step no longer makes feet jump; bigger throw wind-up, lower truck and spin.
+- Jan 1: sprint form: heel kick and knee drive at top speed.

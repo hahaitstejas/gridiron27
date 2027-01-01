@@ -643,3 +643,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1, second round: two tries a lesson on a first visit, Skip goes to the game, in-app browsers get a way out of the turn-your-phone cover, first visits recorded screen by screen (docs/notes/first-visit-numbers.md). Gates passed.
 - 2027-01-01: Load on slow links: player body download 115 KB smaller, tackle physics fetched after the title. Desktop at 4 Mbps 12.3 s to 10.7 s to the title; phones about the same.
 - 2027-01-01: Title comes up before the 3D stadium is built. Phone profile: title 6 s to 2.6 s, first tap answered 9.4 s to 5.7 s.
+- 2027-01-01: Stadium builds in slices so phone taps get answered during it. Online link game checked in two tabs with one side still building: in sync.

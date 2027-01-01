@@ -57,7 +57,8 @@ const _X = new THREE.Vector3(1, 0, 0);
 const Q_ALONG = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2); // the ball's long axis along the forearm
 
 export class GameRenderer {
-  constructor(container, home, away, lite = false) {
+  /** Built in slices (`pause` between them), so a phone's taps get answered on the way. */
+  async build(container, home, away, lite, pause) {
     const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     // 1.5 at most: on a Retina screen 2x is 78% more pixels (and the post chain runs on all of them) for a barely visible gain
     // with MSAA on; it was what made laptops run hot.
@@ -105,8 +106,10 @@ export class GameRenderer {
     scene.add(rim);
     this.rim = rim;
 
+    await pause();
     this.stadium = buildStadium(r, home, away);
     scene.add(this.stadium.group);
+    await pause();
     this.players = new PlayerRenderer(scene, envMap);
     this.players.fwCount = FW_COUNT;
     // Image-based light for the players: a real outdoor sky / grass / sun environment (CC0 HDRI) replaces the studio room once
@@ -116,6 +119,7 @@ export class GameRenderer {
     this.envs = {};
     this.envKey = null;
     this.lite = lite;
+    await pause();
     this.loadEnv('day', lite ? envDayLite : envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);

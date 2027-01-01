@@ -63,6 +63,8 @@ Then the title moved ahead of the 3D build (main.js `buildStadium3d`, end of fil
 answered 9.4 s -> 5.7 s (the build still holds the page, so a tap waits for it). Anything that needs `renderer` from a menu goes through
 `whenBuilt` (a "Building the stadium" notice until then); code that reads `session` right after `startGame` must be inside it.
 `window.__g27` appears when the build is done.
+The build is in slices (`GameRenderer.build` takes a `pause`): same profile, a click 0.2 s after the title is answered in about 0.3 s, it was
+about 1.8 s. The biggest slices are still ~1 s (stadium, player body) and the first frame ~3 s.
 
 ### Weather and time of day (`game/weather.js`, `render/weather.js`)
 Conditions `{ type: 'clear'|'rain'|'snow', wind: {x, z} yd/s (world frame), time: 'day'|'dusk'|'night' }` from

@@ -532,6 +532,16 @@ function runBlock(sim, p) {
   }
   const cur = t.target !== undefined ? sim.players[t.target] : null;
   if (!validTarget(sim, cur) || (cur.engagement && cur.engagement.b !== p)) t.target = pickRunTarget(sim, p, t.slice !== undefined ? -side : side);
+  // A free man at his elbow comes before one he can't reach (he used to run past him after a far target, or after nobody).
+  const gap = (q) => Math.hypot(q.x - p.x, q.z - p.z);
+  if (sim.t > 0.5 && (t.target === undefined || gap(sim.players[t.target]) > 2.5)) {
+    let bd = 2.5;
+    for (const q of sim.players) {
+      if (!validTarget(sim, q) || q.engagement || q.state !== 'active' || gap(q) >= bd) continue;
+      if (sim.players.some((o) => o !== p && o.team === p.team && !o.engagement && o.task?.target === q.id)) continue;
+      bd = gap(q); t.target = q.id;
+    }
+  }
   const d = t.target !== undefined ? sim.players[t.target] : null;
   if (d) {
     // Approach from the ball's side so we seal the defender away from the hole.

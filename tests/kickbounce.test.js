@@ -30,7 +30,7 @@ describe('kick bounces', () => {
   it('fumbles stay near where they came loose (DC10)', () => {
     const teams = generateLeagueRosters(defaultTeams(), 7);
     let n = 0, worst = 0;
-    for (let g = 0; g < 4; g++) {
+    for (let g = 0; g < 4 || (!n && g < 12); g++) { // play on until a fumble turns up
       const s = new GameSession({ teams: [teams[g + 2], teams[g + 14]], settings: { quarterMinutes: 6 }, humanTeam: null, seed: 70 + g, fast: true });
       let from = null;
       for (let t = 0; t < 3e6 && s.state !== 'over'; t++) {

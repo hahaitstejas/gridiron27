@@ -215,12 +215,12 @@ export class Gait {
       const splay = hipX * sc * (1 + (pose.legs[s].out || 0) * 2.2 + plant * 1.4);
       let landX = x + (sp > 0.01 ? (vx / sp) * reach : 0) + sin * side * splay;
       let landZ = z + (sp > 0.01 ? (vz / sp) * reach : 0) - cos * side * splay;
+      if (p.anim === 'block' && pose.stag) { landX += cos * pose.stag[s] * sc; landZ += sin * pose.stag[s] * sc; } // the pair pose's base
       let fy = LEG.ankleY * sc, flat = 1;
       if (g.plant?.s === s) {
         ft.x = g.plant.x; ft.z = g.plant.z; ft.planted = g.plant.t >= EASE_T; ft.planting = true;
       } else if (sp <= STAND) {
         // Standing: a foot that's far from its spot steps there (a quick shuffle), otherwise it stays put.
-        if (p.anim === 'block') { const stag = (s ? 0.14 : -0.24) * sc; landX += cos * stag; landZ += sin * stag; } // one foot back to drive off
         if (!ft.planted || ft.over || Math.hypot(ft.x - landX, ft.z - landZ) > 0.42 * sc) { // IG1: out of the leg's reach = step, not drag
           if (ft.planted) { ft.planted = false; ft.px = ft.x; ft.pz = ft.z; ft.t = 0; }
           ft.t = Math.min(1, (ft.t || 0) + dt / 0.22);

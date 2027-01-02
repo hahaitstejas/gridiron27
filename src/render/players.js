@@ -15,6 +15,7 @@ import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES, PARENT } from './ragdoll.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, COL_OUTLINE, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 import { CLIPS, poseClip } from './celebrations.js';
+import { linePair } from './linePair.js';
 import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -1177,24 +1178,10 @@ export class PlayerRenderer {
       const helper = !!eg.helpers && eg.helpers.includes(p); // K18: the second man of a double team works the DEFENDER, not his partner
       const o = eg.b === p || helper ? eg.d : eg.b;
       const ox = o.px + (o.x - o.px) * alpha, oz = o.pz + (o.z - o.pz) * alpha;
-      const d = Math.hypot(ox - x, oz - z) / sc;
-      const reach = Math.max(0.05, d - 0.34), L = B.upper + B.fore;
-      const bend = Math.min(1.9, Math.max(0.12, 2 * Math.acos(Math.min(1, reach / L))));
-      // Hand fighting: each hand works on its own (re-fits, a punch, a swipe at the other man's hands), so engaged blocks are
-      // never two frozen arms. The man losing the rep fights harder (bigger, faster resets).
-      const lose = eg.bal ? Math.max(0, Math.min(1, (eg.d === p ? -eg.bal : eg.bal) / 12)) : 0;
-      for (const [k, a] of pose.arms.entries()) {
-        const q = time * (6.5 + k * 1.3 + lose * 3) + i * 1.7 + k * 2.2;
-        const reset = Math.max(0, Math.sin(q)) ** 3; // a hand comes off and fires back in
-        a.pitch = 1.77 - bend / 2 + Math.sin(q * 0.6) * 0.1 + reset * 0.12; // close in, the elbow drops back: the hands stay at chest height, not in his own face
-        a.elbow = Math.min(2.2, bend + reset * (0.55 + 0.3 * lose));
-        a.out = -0.12 + Math.sin(q * 0.45 + k) * 0.08 * (k ? 1 : -1);
-        a.twist = 0;
-      }
-      // Rock and reload (render only): in turn each man gives ground, hands off and elbows in, then fires back into him.
-      const load = Math.max(0, -Math.sin(time * 4.6 + eg.d.id * 1.7 + (eg.d === p ? Math.PI : 0)));
-      for (const a of pose.arms) { a.elbow = Math.min(2.2, a.elbow + 0.7 * load); a.pitch -= 0.3 * load; a.out += 0.2 * load; }
-      if (d > 0.01) { const back = 0.2 * load * Math.min(1, eg.t * 3) / (d * sc); x -= (ox - x) * back; z -= (oz - z) * back; }
+      const d = Math.hypot(ox - x, oz - z);
+      linePair(pose, p, eg, sim, time, Math.min(1, Math.max(0, Math.min(p.animT || 0, eg.t) / 0.15)) * (1 - moveWeight(p, sim)));
+      // The sim keeps them 0.85 yd apart, which draws as one lump: stand them off to the length of their arms.
+      if (!helper && d > 0.01) { const back = Math.max(0, Math.min(0.12, (1.08 - d) / 2)) * Math.min(1, eg.t * 5) / d; x -= (ox - x) * back; z -= (oz - z) * back; }
       // Hand-fight beats (render only): the defender throws a chop, a two-hand swipe or a long arm every ~1.2-1.7 s; the
       // blocker's arm on that side gets knocked down or he gets stood up, then re-fits. A real rush move (moveVis) wins.
       const rusher = eg.d, bt = handBeat(rusher, time, sim);
@@ -3245,39 +3232,10 @@ function computePose(p, time, sim) {
         a.out = 0.1 + Math.sin(q * 0.7) * 0.04;
       }
       break;
-    case 'block': {
-      // Engaged (UPDATE 5.0): chest to chest, hands inside on the other man's pads, hips low, feet choppy. Who is winning
-      // (engagement balance) shows: the winner sinks and drives with straight arms, the loser stands up, leans back on his
-      // heels and his arms bend as he gets walked back.
-      const e = p.engagement;
-      const bal = e ? Math.max(-1, Math.min(1, (e.bal || 0) / 8)) : 0; // > 0: the defender is winning
-      const win = e ? (e.d === p ? bal : -bal) : 0;
+    case 'block': // the pose itself comes from linePair (in drawPlayer), which needs both men
       runLegs(Math.min(0.5, run * 0.6));
-      pose.legs[0].hip *= 0.6; pose.legs[1].hip *= 0.6;
-      // Never a statue: the feet keep stepping (one up, one planted, quicker when the pair is moving) and each man loads
-      // (elbows in, chest up) and drives (arms out, hips down) in turn, so the two work against each other.
-      const step = Math.sin(time * (8 + 2.5 * Math.min(2, sp)) + p.id * 2.3), up = [Math.max(0, step), Math.max(0, -step)];
-      const beat = time * 4.6 + (e ? e.d.id * 1.7 + (e.d === p ? Math.PI : 0) : p.id), drive = Math.max(0, Math.sin(beat)), load = Math.max(0, -Math.sin(beat));
-      pose.crouch = -0.33 - 0.12 * drive + 0.12 * load - 0.06 * Math.max(0, win) + 0.12 * Math.max(0, -win); // hips under the other man's: low wins
-      pose.lean = 0.46 + 0.14 * drive - 0.16 * load + 0.2 * win; // more and the two helmets go into each other (they stand about 0.85 yd apart)
-      pose.head = -0.35 - 0.15 * win; // eyes up through the man in front
-      // The man losing it is stood up and bent back, so who has the push reads from the stands.
-      const lost = Math.max(0, -win), won = Math.max(0, win);
-      pose.lean += 0.1 * won - 0.4 * lost; pose.crouch = Math.max(-0.4, pose.crouch + 0.18 * lost); pose.head -= 0.2 * lost; // (deeper than -0.4 put the winner's knee on the turf)
-      for (const [s, l] of pose.legs.entries()) {
-        l.out = 0.27;
-        l.knee += 0.5 + 0.6 * up[s] - 0.3 * lost;
-        l.hip += 0.35 + 0.4 * up[s] + (s ? -1 : 1) * 0.15 * win; // a staggered base that shifts with who is winning
-      }
-      for (const [s, a] of pose.arms.entries()) {
-        const jab = Math.sin(beat + s * 1.1);
-        a.pitch = pose.lean + 0.62 - 0.3 * Math.max(0, -jab); // forearms up to his chest height, pulled back to reload
-        a.elbow = 0.3 + 1.0 * Math.max(0, -jab) + 0.55 * Math.max(0, -win);
-        a.out = -0.16 + 0.2 * Math.max(0, -jab); // hands inside; elbows flare on the reload
-      }
-      pose.twist = Math.sin(time * 2.6 + p.id) * 0.2 + (e && e.d === p ? 0.12 * bal * (p.id % 2 ? 1 : -1) : 0); // rusher works an edge
+      pose.crouch = -0.33; pose.lean = 0.4; pose.head = -0.3;
       break;
-    }
     case 'backpedal':
       // A defensive back's pedal: low (hips sunk, knees bent), chest over his toes, eyes up on the quarterback, arms
       // bent and pumping short.
@@ -4518,6 +4476,9 @@ function looseChase(pose, p, sim) {
   pose.lean += 0.75 * k; pose.crouch -= 0.28 * k; pose.head = (pose.head || 0) + 0.1 * k;
   for (const a of pose.arms) { a.pitch += (0.55 - a.pitch) * k; a.elbow += (0.2 - a.elbow) * k; a.out += (0.18 - a.out) * k; }
 }
+
+// how much of a pass-rush move is showing (the pair pose steps aside for it)
+const moveWeight = (p, sim) => { const dt = p.moveVis ? sim.t - p.moveVis.t : -1; return dt >= 0 && dt <= 0.5 ? Math.sin(Math.PI * dt / 0.5) : 0; };
 
 function rushMoveOverlay(pose, p, sim) {
   const mv = p.moveVis;

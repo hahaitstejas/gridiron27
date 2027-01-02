@@ -6,7 +6,7 @@ import { lastSnapper } from './data/rosterOps.js';
 import { deadMoney } from './franchise/contracts.js';
 import { passerRating } from './game/boxscore.js';
 // Bundled font (offline): Saira Condensed for every menu, HUD and canvas text.
-import { downText, yardLineText, clockText } from './game/match.js';
+import { downText, yardLineText, clockText, MISS_TAG } from './game/match.js';
 import '@fontsource/saira-condensed/400.css';
 import '@fontsource/saira-condensed/500.css';
 import '@fontsource/saira-condensed/600.css';
@@ -1439,6 +1439,8 @@ function passCallout(e) {
   const p = sim.players[e.player];
   yourPlay(e);
   if (e.type === 'catch') carrierStat(e);
+  // Your pass fell: the scorebug says why, so a knockdown doesn't read as a drop.
+  if (e.type === 'incomplete' && sim.isHuman(sim.offIdx) && sim.ball.intended != null && (e.why === 'ground' || e.why === 'oob')) hud.note(MISS_TAG[sim.stats.missWhy || 'missed'], sim.offIdx, 3.5);
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
@@ -2548,7 +2550,7 @@ function frameBody(now) {
     let camPhase = phase;
     if (humanReturn && phase === 'kick' && sim.ball.bounces === 0) {
       const r = sim.players[session.twoPlayer ? sim.controlled[sim.defIdx] ?? -1 : sim.controlledId];
-      if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8, fast: true }; camPhase = 'return'; }
+      if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8, fast: true, ball: sim.ball.state === 'kick' ? sim.ball : null }; camPhase = 'return'; }
     }
     // JG9: a human's return run: the shot leads him by his speed upfield (up to 4 yds), so he sees the lanes coming
     if (humanReturn && phase === 'return' && sim.ball.state === 'held') { const c = sim.players[sim.ball.carrier]; if (c) focus = { ...focus, lead: Math.max(0, Math.min(4, -c.vx * sim.dir * 0.4)) }; }
@@ -2567,7 +2569,7 @@ function frameBody(now) {
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
         if (covering && !stayBack && rr && sim.kick?.launched) camDir = sim.camDir = -sim.dir;
-        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !stayBack,
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !stayBack, flying: !!sim.kick?.launched && sim.ball.state === 'kick' && !sim.ball.bounces,
           me: stayBack && rc ? sim.players[sim.controlledId]?.x : undefined,
           rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }

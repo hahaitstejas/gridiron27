@@ -56,3 +56,18 @@ describe('phone receiver buttons', () => {
     expect(t.read()).toMatchObject({ lx: 0, ly: 0 });
   });
 });
+
+describe('thumbs that miss or come early', () => {
+  const withStick = (t, width = 200) => Object.assign(t, { stick: { getBoundingClientRect: () => ({ x: 0, y: 0, width, height: width }), firstChild: { style: {} } }, root: { classList: { contains: () => false } } });
+  it('a finger resting where the stick will be becomes the stick when it shows', () => {
+    const t = withStick(pad({ kind: 'rest', x: 190, y: 100 }), 0);
+    expect(t.read().lx).toBe(0);
+    withStick(t);
+    expect(t.read().lx).toBe(1);
+  });
+  it('only near the stick counts as the stick', () => {
+    const t = withStick(pad());
+    expect(t.onStick({ clientX: 280, clientY: 100 }, 90)).toMatchObject({ kind: 'stick', x0: 100 });
+    expect(t.onStick({ clientX: 400, clientY: 100 }, 90)).toBeNull();
+  });
+});

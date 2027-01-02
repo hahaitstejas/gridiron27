@@ -660,4 +660,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Balls thrown high are jumped for, hands overhead, and he lands (before: taken on the run, feet down). Drawing only. Vitest and smoke passed.
 - Jan 2: played whole games through every mode (computer and phone size, day, night, rain, snow), offline play and a mid-game update. Fixed: the website's "Saving for offline play: 99%" stayed on screen for good. Vitest, fuzz, bots, smoke, menu walk passed.
 - Jan 1: fumbles: gold ring under the loose ball.
+- Jan 1: looks list re-filmed from the play camera (project notes). Fix 1: an incompletion no longer leaves receiver and defender standing like statues. Drawing only. Vitest and smoke.
 - 2027-01-02: Carrying the ball on a phone: swipe moves (juke, truck, dead leg) now register; a move tapped during the last one fires instead of being lost; breaking a tackle shakes the camera, buzzes and says so on the scorebug.

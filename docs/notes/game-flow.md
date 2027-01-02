@@ -472,3 +472,4 @@ the final. A decided franchise or tournament game is kept as its final (`match.o
 the final screen with the same score and stats and never replays a play.
 Session state that a play changes must be added to `snapshot` (Jan 1: the career coach grade and met ability goals were missing).
 - 2027-01-02: A quick-game win by 14+ shows a one-tap button on the final screen ("Next Game on Pro", phone "Try Pro") for the level above the one just played; the once-only "Your level" dialog waits when it shows. Feedback said too easy.
+- Jan 2: a fair catch clears the catcher's `face` and `PlaySim` holds him still while dead (else facing the held ball spun him and `peelOff` shuffled him in a crouch). Test: tests/fairCatch.test.js.

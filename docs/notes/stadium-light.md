@@ -142,3 +142,4 @@ Owner: nothing on the field or stadium; only the scorebug. `hud.holiday` (from `
 
 - 2026-12-27: paint keeps the grass texture (owner: end zones and the first-down / scrimmage lines looked flat). The field shader gives painted pixels stronger blades and the mown patchiness; render/lines.js samples the same blade tile. The turf green is unchanged.
 - Jan 1: rain near the lens is faded out (weather.js drops, stadium.js light-cone sheets): close up they were long white beams over the picture.
+- Jan 1: snow: the crew's brushed strip along each line goes down to grass and is about 1 yd wide (it was 0.38 at 9% snow and the yard lines vanished from the play camera). Snow flakes fade near the lens like rain.

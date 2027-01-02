@@ -1425,11 +1425,11 @@ export function buildStadium(renderer, home, away) {
   const wearG = wearC.getContext('2d');
   const wearTex = new THREE.CanvasTexture(wearC);
   // O15: the grounds crew has brushed the painted lines: the snow's alpha is low along every yard line, hash mark, goal line and
-  // sideline (a gray stripe just wider than the paint, ~9% of the snow left), so the lines read through a snowed-in field.
+  // sideline (a strip of grass about a yard wide), so the lines read through a snowed-in field.
   const brushLines = () => {
     const X = (x) => (x + FX) * WEAR_PX, Z = (z) => (z + FZ) * WEAR_PX, HZ = 3.08, HW = 26.67;
-    wearG.fillStyle = '#181818';
-    for (let x = -50; x <= 50; x += 5) { const w = Math.abs(x) === 50 ? 0.55 : 0.38; wearG.fillRect(X(x) - (w * WEAR_PX) / 2, Z(-HW), w * WEAR_PX, HW * 2 * WEAR_PX); }
+    wearG.fillStyle = '#000'; // down to the grass: white paint on a green strip is what reads against white snow
+    for (let x = -50; x <= 50; x += 5) { const w = Math.abs(x) === 50 ? 1.35 : 1.05; wearG.fillRect(X(x) - (w * WEAR_PX) / 2, Z(-HW), w * WEAR_PX, HW * 2 * WEAR_PX); }
     for (let x = -49; x <= 49; x++) {
       if (x % 5 === 0) continue;
       for (const zc of [-HZ, HZ, -(HW - 0.66), HW - 0.66]) wearG.fillRect(X(x) - 0.12 * WEAR_PX, Z(zc) - 0.42 * WEAR_PX, 0.24 * WEAR_PX, 0.84 * WEAR_PX);

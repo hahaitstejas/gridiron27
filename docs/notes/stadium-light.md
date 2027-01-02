@@ -141,3 +141,4 @@ Owner: nothing on the field or stadium; only the scorebug. `hud.holiday` (from `
   off screen in a normal view), and the bloom works at half size (0.8 ms; 0.1% of pixels differ slightly).
 
 - 2026-12-27: paint keeps the grass texture (owner: end zones and the first-down / scrimmage lines looked flat). The field shader gives painted pixels stronger blades and the mown patchiness; render/lines.js samples the same blade tile. The turf green is unchanged.
+- Jan 1: rain near the lens is faded out (weather.js drops, stadium.js light-cone sheets): close up they were long white beams over the picture.

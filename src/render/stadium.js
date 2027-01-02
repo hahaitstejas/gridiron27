@@ -1248,6 +1248,7 @@ export function buildStadium(renderer, home, away) {
           float edge = pow(sin(vU.x * 3.14159), 3.0); float along = smoothstep(0.0, 0.25, vU.y) * (1.0 - vU.y * 0.55);
           // a sheet seen edge-on packs its streaks into one solid slab: fade it as it turns side-on to the camera
           vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); edge *= smoothstep(0.15, 0.6, abs(dot(N, normalize(cameraPosition - vW))));
+          edge *= smoothstep(15.0, 40.0, distance(cameraPosition, vW)); // close to the lens a sheet is a fat white beam across the picture
           gl_FragColor = vec4(vec3(0.55, 0.58, 0.6) * streak * edge * along * uK, 1.0);
         }`,
     }));

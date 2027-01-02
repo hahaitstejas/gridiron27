@@ -809,6 +809,12 @@ export class GameRenderer {
           if (off.length() > 2) off.setLength(2);
         } else off.multiplyScalar(Math.exp(-dt * 12));
       } else off.multiplyScalar(Math.exp(-dt * 12));
+      // Knocked away or off his own fingers: it leaves from the hand of the man who touched it, so you see who did.
+      if (b.state === 'air' && b.tipped && this._tipped === false) {
+        const hs = players.hands[b.offHands ? b.intended : sim.stats?.pdBy];
+        if (hs) off.copy(hs[hs[0].distanceToSquared(bm.position) < hs[1].distanceToSquared(bm.position) ? 0 : 1]).sub(bm.position).clampLength(0, 1.6);
+      }
+      this._tipped = !!b.tipped;
       if (b.state === 'air' || b.state === 'loose') bm.position.add(off); else off.set(0, 0, 0);
       // AB5: a fumble starts from the hands, not from the sim's spot: the gap closes over ~0.2 s so the ball squirts out along its own flight.
       const fo = (this._fumOff ||= new THREE.Vector3());

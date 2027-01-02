@@ -323,47 +323,11 @@ export function accents(pose, p, sim, time) {
     for (let j = 0; j < 2; j++) { const ph = q + j * Math.PI; pose.legs[j].hip += 0.45 * w * Math.sin(ph); pose.legs[j].knee += (0.55 * Math.max(0, Math.sin(ph + 1)) + 0.25) * w; }
     pose.lean += 0.25 * w; pose.crouch -= 0.06 * w;
   }
-  // L3: a blocker losing to a bull rush is walked back: torso bent back, legs stiff and out in front, feet skidding.
-  if (eg && eg.b === p && eg.d?.moveVis?.kind === 'bull' && p.anim === 'block') {
-    const dt = sim.t - eg.d.moveVis.t, w = dt >= 0 && dt < 1 ? Math.min(1, dt / 0.12) * Math.min(1, (1 - dt) / 0.3) : 0, lose = Math.max(0, Math.min(1, (eg.bal || 0) / 10 + 0.35));
-    const kk = w * lose;
-    if (kk > 0) {
-      const sk = Math.sin(time * 17 + p.id) * 0.07;
-      pose.lean -= 0.34 * kk; pose.crouch += 0.07 * kk; pose.head -= 0.2 * kk;
-      pose.legs[0].hip += (0.55 + sk) * kk; pose.legs[1].hip += (0.4 - sk) * kk; pose.legs[0].knee = Math.max(0.05, pose.legs[0].knee * (1 - 0.7 * kk)); pose.legs[1].knee = Math.max(0.05, pose.legs[1].knee * (1 - 0.6 * kk));
-      pose.legs[0].out += 0.28 * kk; pose.legs[1].out += 0.28 * kk;
-      for (const a of pose.arms) { lerpTo(a, 'elbow', 1.25, kk); lerpTo(a, 'pitch', 1.05, kk); }
-    }
-  }
-  // W2 / W3: run blocks that win big or go low (upper body only: the planted-feet IK owns the legs).
-  if (eg && p.anim === 'block' && eg.b && eg.d && eg.mode !== 'pass' && sim.offPlay?.type === 'run') {
-    const win = eg.d === p ? Math.max(0, Math.min(1, ((eg.bal || 0) - 5) / 4)) : eg.b === p ? Math.max(0, Math.min(1, ((eg.bal || 0) - 5) / 4)) : 0;
-    if (win > 0) { // W2 pancake: the beaten man is driven flat onto his back, the winner leans over him
-      const sgn = eg.d === p ? -1 : 1;
-      pose.lean += (sgn < 0 ? -0.6 : 0.35) * win; pose.head += (sgn < 0 ? -0.5 : 0.2) * win; pose.rootPitch = (pose.rootPitch || 0) + (sgn < 0 ? -0.2 : 0.12) * win;
-      if (sgn < 0) for (const [k, a] of pose.arms.entries()) { lerpTo(a, 'pitch', 2.3, win); lerpTo(a, 'out', k ? 0.9 : -0.9, win); lerpTo(a, 'elbow', 0.3, win); }
-    } else if (eg.b === p && p.id % 3 === 0) {
-      // W3 cut block: a backside blocker on an outside run dives low at the knees (deterministic from his id)
-      const c = sim.players[sim.ball?.carrier];
-      if (c && Math.abs(c.z - p.z) > 2.5 && Math.abs(sim.offPlay.run?.aim?.[1] ?? 0) >= 2) {
-        pose.lean += 0.55; pose.crouch += 0.18; pose.head += 0.25; pose.rootPitch = (pose.rootPitch || 0) + 0.16;
-        for (const a of pose.arms) { lerpTo(a, 'pitch', 1.9, 0.9); lerpTo(a, 'elbow', 0.2, 0.9); }
-      }
-    }
-  }
   // W1: both lines fire out at the snap: pitched forward, hands punching into the man across (upper body only).
   if (live && sim.t < 0.3 && !sim.isKick && LINE_SLOTS.has(p.slot)) {
     const w = Math.min(1, sim.t / 0.07) * Math.min(1, (0.3 - sim.t) / 0.1), pu = Math.min(1, sim.t / 0.18);
     pose.lean += 0.4 * w; pose.head -= 0.2 * w; pose.rootPitch = (pose.rootPitch || 0) + 0.1 * w;
     for (const a of pose.arms) { lerpTo(a, 'pitch', pose.lean + 0.8 + 0.5 * pu, w); lerpTo(a, 'elbow', 0.9 - 0.8 * pu, w); lerpTo(a, 'out', 0.12, w); }
-  }
-  // W4: a defender in a double team squeezes: shoulders turned, one arm driving between the two blockers.
-  if (eg && eg.d === p && eg.helpers?.length && live) {
-    const h = eg.helpers[0], sgn = Math.sign((h.z - eg.b.z) * dirv) || 1, s = sgn > 0 ? 1 : 0;
-    pose.twist += sgn * 0.5; pose.lean += 0.12; pose.crouch -= 0.04;
-    lerpTo(pose.arms[s], 'pitch', pose.lean + 1.0, 0.85); lerpTo(pose.arms[s], 'elbow', 0.15, 0.85); lerpTo(pose.arms[s], 'out', -0.12, 0.85);
-    lerpTo(pose.arms[1 - s], 'elbow', 1.3, 0.7);
-    if (/DT|NT/.test(p.slot || '')) { pose.crouch -= 0.07; pose.legs[0].out = (pose.legs[0].out || 0) + 0.12; pose.legs[1].out = (pose.legs[1].out || 0) + 0.12; pose.legs[0].knee += 0.25; pose.legs[1].knee += 0.25; } // EG6: the nose anchors, hips sunk, feet wide
   }
   // W7: a defender who just shed his block: the arm swings over the beaten man, then a forward burst lean (~0.3 s).
   if (live && p.team !== sim.offIdx) {

@@ -699,3 +699,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2, looks round 5: watched at real speed on the Mac. Blockers' legs no longer snap to a squat in one frame; the walk to the huddle and line no longer stutters.
 - 2027-01-02: First game: 2-minute quarters, CPU snaps sooner, one halftime screen, and the after-drive question says what happened.
 - Jan 2, looks round 6: no freeze on a first visit (title 3.7 s to 0.6 s on the Mac), no huddle leg flick or stance pop, drill pile gets up before walking back.
+- 2027-01-02: Phone rush has two moves on one button (stick across the line to the QB = speed, else power; BEST shows the better one). No scorebug credit or blame for a man the CPU is running for you.

@@ -3,13 +3,14 @@ import { lateral, lateralTarget } from './tricks.js';
 import { startThrow, flightTime, maxThrowDist, predictPos, WINDUP } from './passing.js';
 import { startMove } from './tackling.js';
 import { seek } from './movement.js';
-import { passRushMove, userBlockMove, blowUpBlocker } from './blocking.js';
+import { passRushMove, RUSH_MOVES, userBlockMove, blowUpBlocker } from './blocking.js';
 import { dynamicKickoff } from './kicking.js';
 
 const BULLET_HOLD = 0.17; // seconds held before a press becomes a bullet pass
 const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
 const PICK_WINDOW = 0.5; // s before the ball arrives in which the phone's PICK counts
 const THROWN_PAST = 8; // yards from the landing spot past which a steered defender is out of the play
+const SPEED_COST = 0.05; // going around beats most blockers' hands: it pays a little for that
 const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = pump fake
 
 /**
@@ -253,6 +254,19 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     return;
   }
   handleDefense(sim, p, inp);
+}
+
+/**
+ * The phone's one RUSH button has two moves, picked by the stick: pushed across the line to the QB he goes around the blocker (speed),
+ * otherwise through him (power). `best`: this is the better of the two against this man.
+ */
+export function phoneRush(sim, p, inp) {
+  const qb = sim.bySlot(sim.offIdx, 'QB'), x = -inp.ly * sim.camDir, z = inp.lx * sim.camDir;
+  const ux = qb.x - p.x, uz = qb.z - p.z, m = Math.hypot(x, z);
+  const kind = m > 0.4 && Math.abs(x * uz - z * ux) > 0.75 * m * Math.hypot(ux, uz) ? 'swim' : 'disengage';
+  const edge = (k) => RUSH_MOVES[k].atk(sim, p) - RUSH_MOVES[k].def(sim, p.engagement.b);
+  const better = edge('swim') - SPEED_COST / 0.013 > edge('disengage') ? 'swim' : 'disengage'; // 0.013 = passRushMove's odds per point
+  return { kind, best: better === kind };
 }
 
 /** Is this the moment for my defender's button? 'rush' (just after the blocker's hands), 'pick' (ball nearly here), 'hit' (in diving range), or null. */
@@ -509,7 +523,7 @@ function handleDefense(sim, p, inp) {
     const go = inp.pressed.GO && p.goRush !== p.engagement; // the phone's RUSH: one try a block, hammering it buys nothing
     if (go) p.goRush = p.engagement;
     // Good timing is just after contact (the get-off). Late is a long shot, and before the hands are on him (hammering the button) is nothing.
-    if (go && p.engagement.t >= 0.2) passRushMove(sim, p, 'disengage', p.engagement.t >= 0.2 && p.engagement.t <= 0.7 ? -0.1 : -0.3);
+    if (go && p.engagement.t >= 0.2) { const { kind } = phoneRush(sim, p, inp); passRushMove(sim, p, kind, (p.engagement.t <= 0.7 ? -0.1 : -0.3) - (kind === 'swim' ? SPEED_COST : 0)); }
     if (inp.pressed.A) p._rh = { k: 'A', t: sim.t };
     const h = p._rh;
     if (h && (inp.released.A || !inp.down.A || sim.t - h.t >= 0.4)) { p._rh = null; passRushMove(sim, p, 'disengage', sim.t - h.t >= 0.4 ? 0.08 : 0); }

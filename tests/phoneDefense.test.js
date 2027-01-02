@@ -145,3 +145,15 @@ describe('phone: timing, not hammering', () => {
     throw new Error('no throw switched the man');
   });
 });
+
+describe('phone rush: one button, two moves', () => {
+  it('stick toward the passer is power, across him is speed', async () => {
+    const { phoneRush } = await import('../src/sim/human.js');
+    const sim = make(1), d = sim.defense().find((p) => p.pos === 'DE'), qb = sim.bySlot(0, 'QB');
+    for (let i = 0; i < 200 && d.engagement?.d !== d; i++) sim.tick(STEP, emptyFrame());
+    const to = Math.atan2(qb.z - d.z, qb.x - d.x), stick = (a) => ({ lx: Math.sin(a) * sim.camDir, ly: -Math.cos(a) * sim.camDir });
+    expect(phoneRush(sim, d, stick(to)).kind).toBe('disengage');
+    expect(phoneRush(sim, d, stick(to + Math.PI / 2)).kind).toBe('swim');
+    expect(phoneRush(sim, d, { lx: 0, ly: 0 }).kind).toBe('disengage');
+  });
+});

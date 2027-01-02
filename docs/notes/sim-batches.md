@@ -89,4 +89,6 @@ Return blocks (escort after a takeaway) shed at 8x, not 3x: pick-sixes about 1 i
 At launch each `kr_block` takes one coverage man in order across the field (`task.man`) and drives him away from the lane (`returnSide * 9`, else the middle), so the
 blockers no longer all converge on the runner. He keeps his man while within 8 yds, else the old most-dangerous pick. Returner starts faster (speedCap 0.8). 4000 kickoffs: men within 7 yds of the
 runner 2.2 s after the catch 6.4 -> 3.6, return 24.4 -> 23 yds, TD per return 1.9% -> 0.8%. A kicked punt / kickoff ball is drawn bigger with distance (up to 3x, renderer.js) so it shows on a phone.
+Same day, part two (longer returns): on the catch, kickoff coverage keeps lanes of 0.8 x its line-up spread (was 0.35; punts still 0.35), the two safeties (L5 / R5) come straight,
+lanes end once the runner is 25 yds on (defense.js), and past 35 yds he tires (`TIRE_AT`, speedCap 0.8). 4000 kickoffs: avg 26.4 yds, 30-45 yd returns 2% -> 16%, TD per return 0.4%.
 

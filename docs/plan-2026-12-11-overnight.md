@@ -666,3 +666,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: men round the pile no longer all stand alike after the whistle. Drawing only.
 - Jan 1: rain no longer draws fat white beams near the camera. Drawing only. Smoke passed.
 - 2027-01-02: Kicks: kickoff blockers take a man each and open a lane, returner starts quicker (fewer return TDs), kicked ball drawn bigger so it shows on a phone.
+- 2027-01-02: Kickoff returns average about 26 yards again, with more 30 to 45 yard ones; return touchdowns stay rare.

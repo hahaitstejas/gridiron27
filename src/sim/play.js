@@ -1166,8 +1166,9 @@ export class PlaySim {
         // HA9 / IA2: a zone defender already playing the ball (breaking on the throw, rallying to it) is moving at the catch: quicker read.
         const onBall = how === 'catch' && q.task?.type === 'ball' && q.task.prev?.type === 'zone' ? (q.task.rally ? 0.9 : 0.75) : 1;
         q.task = { type: 'pursue', at: this.t + reactionDelay(this, q) * near * qbRun * onBall * (this.optionPitch ? (q === this._pg ? 0 : 0.5) : how === 'handoff' ? 1.3 : how === 'keep' ? (this.nakedBoot() ? 2 : 1.4) : 1) + (late ? (this.offPlay.run.style === 'draw' ? 0.2 : 0.4) : 0) };
-        // Kick coverage keeps its lanes while closing so the returner can't find a seam.
-        if (this.kick && q.team === this.offIdx) q.task.lane = (q.alignZ - this.ballZ) * 0.35;
+        // Kick coverage keeps its lanes while closing so the returner can't find a seam. Kickoffs stay wider, so there are seams
+        // to hit; the two safeties come straight for him.
+        if (this.kick && q.team === this.offIdx) q.task.lane = (q.alignZ - this.ballZ) * (this.kick.type !== 'kickoff' ? 0.35 : q.slot === 'L5' || q.slot === 'R5' ? 0 : 0.8);
       }
     }
   }

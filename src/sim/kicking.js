@@ -792,6 +792,7 @@ function catchKick(sim, p) {
   const k = sim.kick;
   b.state = 'held';
   p.anim = 'catch'; p.animT = 0;
+  p.face = null; // he was watching the ball, now in his arms: facing it spun him round and read as a crouched shuffle after a fair catch
   const recvDir = sim.teamDir(sim.defIdx);
   // CG1: a returner fielding a punt in the air muffs it now and then (twice as often in rain): a live loose kick that
   // either team can recover (the kicking team via securesLooseKick, as on an onside kick).

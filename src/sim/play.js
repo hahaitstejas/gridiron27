@@ -792,6 +792,8 @@ export class PlaySim {
         const oob = this.result?.outOfBounds && p.id === this.result.carrierId && this.deadT < 1.1;
         p.desired.x *= oob ? 0.975 : 0.9; p.desired.z *= oob ? 0.975 : 0.9;
         if (this.deadT > 0.6 && !oob) { p.desired.x = 0; p.desired.z = 0; }
+        // The man who fair-caught it stands where he is and the others step round him (peeled off them, he shuffled in a crouch, spinning).
+        if (this.result?.fairCatch && p.id === b.carrier) { p.vx = p.vz = p.desired.x = p.desired.z = 0; continue; }
         if (!oob) this.peelOff(p);
         integrate(p, dt);
         const sp = Math.hypot(p.vx, p.vz);

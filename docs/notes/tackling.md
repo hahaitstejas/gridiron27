@@ -183,3 +183,4 @@ One press a throw (X/A swat, Y or PICK intercept, timed). One pass-rush move a b
 - Jan 2: pocket and lanes (sim, `blocking.js`): a pass block is walked back down its own lane, a winning run block turns its man away from the hole, and neighbouring blocks ease apart (`spreadPairs`, pass 2.1 yd, run 1.5: wider on runs added half a yard a carry).
 
 Phone: HIT sends the best man once per ball situation (1.5 s); a RUSH before 0.2 s of contact does nothing. A held stick keeps its man unless a throw lands more than 8 yds from him; then the stick is ignored until lifted or swung. READY before the snap (GO) ends the CPU wait.
+- Jan 2: a wrap going nowhere (held over 0.7 s, under 1.7 yd/s) drains the runner's balance faster (tackling.js updateHold): two men stood locked upright looked frozen.

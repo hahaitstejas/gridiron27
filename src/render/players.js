@@ -1270,6 +1270,17 @@ export class PlayerRenderer {
     if (!official) defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time);
     const snapping = !official && centerSnap(p, sim, pose); // after the block hands, which would swallow the snap
     if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)
+    // At the handoff both bent in at each other (lean 0.76 and 1.1 rad) at the sim's 0.84 yd and their heads met. Drawn only:
+    // they stay taller and pass up to 1.1 yd apart (both ease with distance, so no jump); timing and the exchange are the sim's.
+    const run = !official && sim?.state === 'live' && sim.offPlay?.run;
+    if (run && p.team === sim.offIdx && (p.slot === 'QB' || p.slot === run.carrier)) {
+      const q = sim.bySlot(p.team, p.slot === 'QB' ? run.carrier : 'QB');
+      if (q && q !== p) {
+        const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
+        pose.lean -= Math.max(0, pose.lean - (p.slot === 'QB' ? 0.3 : 0.6)) * Math.max(0, Math.min(1, (2 - d) / 0.7));
+        if (d > 0.01 && d < 1.1) { const o = (1.1 - d) / 2 / d; x += dx * o; z += dz * o; this.drawnAt[i] = { x, z, frame: this.frameNo }; }
+      }
+    }
     if (!official) { // hips never drop in one frame: going in or out of a block (a dipping rush move, its lift off the turf) let go at once
       const h = (this._hips ||= [])[i] ||= { y: null, blk: 0, sim: null, fr: -9 };
       h.blk = p.anim === 'block' ? 0.3 : h.blk - dt;

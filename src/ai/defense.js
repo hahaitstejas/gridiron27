@@ -800,7 +800,8 @@ function pursue(sim, p, dt) {
   const headOn = ((p.x - c.x) * c.vx + (p.z - c.z) * c.vz) / (cs * (dist || 1)) > 0.8;
   const k = ahead && !headOn ? 1.15 : headOn ? 0.85 : clamp(0.55 + awr * 0.0055, 0.55, 1.05);
   let tx = c.x + c.vx * ti * k, tz = c.z + c.vz * ti * k;
-  if (p.task.lane !== undefined && dist > 6) tz = tz * 0.6 + (c.z + p.task.lane) * 0.4;
+  // A returner who has broken 25 yds: lanes are over, everybody takes an angle on him.
+  if (p.task.lane !== undefined && dist > 6 && !(sim.kick?.type === 'kickoff' && sim.kick.caughtAt && (sim.kick.caughtAt.x - c.x) * sim.dir > 25)) tz = tz * 0.6 + (c.z + p.task.lane) * 0.4;
   // CC9 contain: an edge man outside the runner stays outside him until the runner is past the line.
   const off = p.z - c.z;
   const edge = p.slot === 'LE' || p.slot === 'RE' || p.slot === 'LOLB' || p.slot === 'ROLB';

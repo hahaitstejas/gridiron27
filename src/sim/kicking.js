@@ -135,7 +135,7 @@ export function protectionWall(sim) {
     p.speedCap = wall;
   }
 }
-const LATE_GRACE = 1.0, LANE_Z = 9;
+const LATE_GRACE = 1.0, LANE_Z = 9, TIRE_AT = 35;
 
 /**
  * Field-goal wall (Dec 16, the owner: "so easy for blockers to get in", playing a goal-line defense): before the kick,
@@ -864,6 +864,9 @@ function kickDead(sim, why) {
 function runSpecialAI(sim, dt) {
   const b = sim.ball;
   const k = sim.kick;
+  // A long kickoff return wears the returner down: past 35 yds he loses a step and gets run down (touchdowns stay rare).
+  const rr = k.type === 'kickoff' && b.state === 'held' && k.caughtAt ? sim.players[b.carrier] : null;
+  if (rr && rr.team === sim.defIdx && rr.state === 'active' && (k.caughtAt.x - rr.x) * sim.dir > TIRE_AT && sim.t > (rr.recoverAt || 0)) rr.speedCap = 0.8;
   for (const p of sim.players) {
     // Punt protection blocks briefly, then releases into coverage.
     // Only the gunners leave before the kick (the rule, and the owner's "6 guys on you at the catch": the shield used to

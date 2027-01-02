@@ -1,6 +1,11 @@
 // Cloudflare Web Analytics (no cookies; the token is public), loaded here so some visits can be left out: open any page once
 // with ?me=1 and that browser stops counting (?me=0 counts it again). Automated browsers never count.
 (() => {
+  // Which app's bio link brought this browser (/ig, /tt, /yt), kept for the play counts (src/online/playStats.js).
+  try {
+    const from = /^\/(ig|tt|yt)(\.html)?\/?$/.exec(location.pathname)?.[1] || new URLSearchParams(location.search).get('from');
+    if (/^(ig|tt|yt)$/.test(from)) localStorage.setItem('g27.from', from);
+  } catch { /* no storage */ }
   let mine = false;
   try {
     const me = new URLSearchParams(location.search).get('me');

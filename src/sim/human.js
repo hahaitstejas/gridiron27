@@ -534,7 +534,7 @@ function stickMove(sim, p, inp, cam) {
     if (p.move?.type === 'juke') {
       let gap = 99;
       for (const d of sim.players) if (d.team !== p.team && d.state === 'active' && Math.cos(p.facing) * (d.x - p.x) + Math.sin(p.facing) * (d.z - p.z) > 0) gap = Math.min(gap, Math.hypot(d.x - p.x, d.z - p.z));
-      p.move.timed = gap >= 1.5 && gap <= 3; p.move.late = gap < 1.1;
+      p.move.timed = gap >= 1.5 && gap <= 3; p.move.late = gap < 1.1; p.move.early = gap > 3 && gap < 99;
       p.move.jab = clearAhead(sim, p);
     }
   }

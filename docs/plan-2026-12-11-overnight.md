@@ -671,3 +671,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
 - 2027-01-02: Rookie: defenders knock away fewer of your passes (open throws caught 49% to 59% in the sim).
 - Jan 1: backed up near your own goal, the goalpost no longer draws a yellow bar across the play. Drawing only. Smoke passed.
+- 2027-01-02: Win by two touchdowns and the final screen offers the next difficulty with one tap.

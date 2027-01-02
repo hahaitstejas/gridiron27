@@ -21,12 +21,12 @@ void main() {
   vS = aSeed;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  vA *= smoothstep(4.0, 16.0, -mv.z); // a drop at the lens is a long bright scratch across the picture
+  vA *= smoothstep(4.0, 16.0, -mv.z); // at the lens a drop is a long scratch and a flake a big white blob
   gl_PointSize = uSize * 300.0 / -mv.z;
 }`;
 
 const FRAG_RAIN = `uniform vec3 uColor; varying float vA; void main() { gl_FragColor = vec4(uColor, 0.35 * vA); }`;
-const FRAG_SNOW = `uniform vec3 uColor; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(uColor, 0.9 * (1.0 - d * 4.0)); }`;
+const FRAG_SNOW = `uniform vec3 uColor; varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(uColor, 0.9 * (1.0 - d * 4.0) * vA); }`;
 
 function particles(count, segments, seed) {
   // Deterministic layout (cosmetic, but keeps screenshots stable).

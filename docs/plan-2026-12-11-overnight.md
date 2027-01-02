@@ -696,3 +696,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Offline failed on a real iPhone. The saved copy now answers every address on the site, checks its files before saying saved, and never saves a web page in place of a missing file. Tested in WebKitGTK and Chromium, not on an iPhone.
 - 2027-01-02: Interceptions come down into a tuck (ball was held out at face height). A broken-up pass: the defender now gets a swat, follows through, and the ball leaves from the hand that hit it. Sim numbers identical. Tests and smoke passed.
 - Jan 2, looks round 5: watched at real speed on the Mac. Blockers' legs no longer snap to a squat in one frame; the walk to the huddle and line no longer stutters.
+- 2027-01-02: First game: 2-minute quarters, CPU snaps sooner, one halftime screen, and the after-drive question says what happened.

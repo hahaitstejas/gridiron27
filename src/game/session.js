@@ -337,7 +337,7 @@ export class GameSession {
       this.tempoTarget = this.choice.off?.id === 'st_spike' ? Math.min(SPIKE_T - 1 + this.rng.next() * 2, Math.max(0, m.clock - 2)) : cpuTempo(m, off, this.rng); // frantic when time is nearly gone
       // A human on defense gets time to look at the formation, switch players and audible (hurry-up: a quick snap).
       const hurry = this.tempoTarget < 20;
-      this.cpuSnapAt = hurry ? 2.6 + this.rng.next() * 0.8 : 5 + this.rng.next() * 2.5;
+      this.cpuSnapAt = hurry ? 2.6 + this.rng.next() * 0.8 : this.settings.noDelay ? 3.5 : 5 + this.rng.next() * 2.5; // a first game: a new player only waits here
     }
     if (!this.calls(def)) {
       this.choice.def = this.cpuDefenseFor(this.choice.off);
@@ -1368,7 +1368,7 @@ export class GameSession {
     // The two-minute warning works like a timeout (UPDATE 5.6): new play call for both teams, fresh play clock.
     if (m.warnedNow) { m.warnedNow = false; if (this.state === 'presnap' && !this.drill) { this.audible = null; this.enterPlaycall(); return; } }
     // Delay of game on the human offense.
-    if (m.playClock <= 0 && this.calls(this.offTeam) && m.phase === 'scrimmage' && !this.settings.noDelay) { // noDelay: a new player's first drive, while he reads the cards
+    if (m.playClock <= 0 && this.calls(this.offTeam) && m.phase === 'scrimmage' && !this.settings.noDelay) { // noDelay: a new player's first game, while he reads the cards
       const foul = { type: 'delay_of_game', team: this.offTeam };
       const out = enforce(m, foul, null);
       const ran = m.clockRunning;

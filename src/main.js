@@ -495,13 +495,16 @@ function startFirst() {
   const home = firstTeam = Math.floor(Math.random() * teams.length);
   const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
   first = 'drive'; firstHad = firstOver = false;
-  whenBuilt(() => startGame({ home, away, side: 'home', quarterMinutes: 3, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true }));
+  whenBuilt(() => startGame({ home, away, side: 'home', quarterMinutes: 2 /* short: most visits never reached the end */, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true }));
   Object.assign(prefs, { askFun: home }); savePrefs(prefs); // still asked if the page reloads before the game ends
 }
 /** The first game is one drive: then ask, once, whether to play it out. */
 async function endFirstDrive() {
   first = 'full'; app = 'paused';
-  const stop = (await choose('That was your first drive. Play the rest of the game?', [['Keep playing', 'on'], ['Stop here', 'stop']], { title: 'First drive done' })) === 'stop';
+  // Say what just happened, in words for somebody new to the game.
+  const how = { Touchdown: 'Touchdown! You scored.', 'Field goal': 'You kicked a field goal: 3 points.', Punt: 'You punted: a long kick that gives them the ball.', Interception: 'They caught your pass.', Fumble: 'You lost the ball.',
+    'Turnover on downs': 'You ran out of tries, so they get the ball.', 'Missed field goal': 'Your kick missed.', Safety: 'You were tackled in your own end zone: 2 points for them.' }[session.match.drives?.find((d) => d.team === session.humanTeam)?.result] || 'That was your first drive.';
+  const stop = (await choose(`${how} Next they attack and you stop them.`, [['Keep playing', 'on'], ['Stop here', 'stop']], { title: 'First drive done' })) === 'stop';
   app = 'game';
   if (stop) { leaveGame(); first = null; toMenu(); afterFirst(); }
 }
@@ -1562,7 +1565,8 @@ function onSessionEvent(e) {
     if ((e.kind === 'twoMinute' || e.kind === 'quarter') && cutsOk() && ledger.take([e.kind === 'twoMinute' ? 'coachTimeout' : 'crane'])) breakCut = { t: e.kind === 'twoMinute' ? 0.3 : 1.1, coach: e.kind === 'twoMinute' };
     if (e.kind === 'half' && /half/i.test(e.text)) renderer.players.tuckAll();
     if (e.kind === 'half' && /half/i.test(e.text) && session.humanTeam !== null && !session.practice && speed <= 1) {
-      if (cutsOk() && !session.twoPlayer) { halfWalk = 3.4; renderer.presentation.walkT = 0; renderer.presentation.walkFrom = null; } // AF10: jog to the tunnels first
+      if (session.settings.noDelay) showHalftime(); // a first game: one halftime screen, no jog and no board before it
+      else if (cutsOk() && !session.twoPlayer) { halfWalk = 3.4; renderer.presentation.walkT = 0; renderer.presentation.walkFrom = null; } // AF10: jog to the tunnels first
       else showHalftimeBoard();
     }
     // R12: overtime starts with its own coin toss (the E9 cut-scene; the match already decided who receives).

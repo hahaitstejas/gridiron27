@@ -16,7 +16,7 @@ import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_
 import { STYLES } from '../sim/tackleStyle.js';
 import { CLIPS, poseClip } from './celebrations.js';
 import { linePair } from './linePair.js';
-import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, deadCues, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
+import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, deadCues, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchCatchPose, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -4589,6 +4589,7 @@ function qbCarriage(pose, p, sim, time) {
     pose.head += 0.3; pose.headYaw = 0;
     return true;
   }
+  if (b.state === 'snap' && b.pitch && b.carrier === p.id) { pitchCatchPose(pose, p, b); return true; }
   // The back at the mesh: inside arm up across the chest, outside arm under it.
   const faking = tk?.type === 'pa_fake' && sim.players[b.carrier]?.task?.fake; // K1: the back takes the fake like a handoff
   if ((tk?.type === 'run_path' && !sim.handedOff || faking) && b.state === 'held') {

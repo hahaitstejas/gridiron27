@@ -7,18 +7,26 @@
   const say = (text, ms) => { note.textContent = text; document.body.append(note); clearTimeout(timer); if (ms) timer = setTimeout(() => note.remove(), ms); };
   const first = !navigator.serviceWorker.controller; // a later update downloads quietly
   const ready = () => { state = 'Saved on this device'; say('Ready to play offline', 6000); };
+  // The worker looks through the saved files and answers whether they are all there.
+  const check = (reg) => { if (state !== 'Saved on this device') state = 'Checking'; reg.active.postMessage('check'); };
   const failed = () => { state = 'Not saved'; say("Couldn't save for offline play. Check free space, then try again in Settings.", 10000); };
   // (A progress message can arrive after the worker is already active.)
   navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.saved !== undefined) return e.data.saved ? ready() : failed();
     if (!first || state === 'Saved on this device' || !(e.data?.offline < 100)) return;
     state = `Saving ${e.data.offline}%`;
     say(`Saving for offline play: ${e.data.offline}%`, 10000);
   });
   navigator.serviceWorker.startMessages();
-  const save = () => navigator.serviceWorker.register('/play/sw.js').then((reg) => {
-    if (reg.active) return ready();
+  const save = () => navigator.serviceWorker.register('/sw.js').then((reg) => {
+    const done = async () => {
+      check(reg);
+      // The first version's worker only covered /play/: gone once this one has the files.
+      for (const old of await navigator.serviceWorker.getRegistrations()) if (new URL(old.scope).pathname === '/play/') old.unregister();
+    };
+    if (reg.active) return done();
     const sw = reg.installing || reg.waiting;
-    sw?.addEventListener('statechange', () => { if (sw.state === 'activated') ready(); else if (sw.state === 'redundant') failed(); });
+    sw?.addEventListener('statechange', () => { if (sw.state === 'activated') done(); else if (sw.state === 'redundant') failed(); });
   }).catch(failed);
   window.g27Offline = { state: () => state, save };
   save();

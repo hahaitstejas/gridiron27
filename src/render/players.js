@@ -1051,16 +1051,17 @@ export class PlayerRenderer {
       // Hanging on: his body against the runner's with his head past the side of him, not through his stomach. Eased in and out at a
       // limited speed, so taking hold and letting go never move him in one frame.
       const h = ((this.hang ||= [])[i] ||= { x: 0, z: 0, sim: null });
-      const c = p.anim === 'wrap' && p.wrapOn != null ? sim.players[p.wrapOn] : null;
+      if (h.sim !== sim) { h.sim = sim; h.x = h.z = 0; h.on = null; }
+      if (p.anim === 'wrap' && p.wrapOn != null) h.on = p.wrapOn;
+      else if (!((p.anim === 'tackle' || p.anim === 'tackle_dive' || p.anim === 'down') && TAKEN.has(sim.players[h.on]?.anim))) h.on = null;
+      const c = h.on != null ? sim.players[h.on] : null; // still holding as the two go down
       let tx = 0, tz = 0;
       if (c) {
         const dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
         const sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1;
-        const behind = (dx * Math.cos(c.facing) + dz * Math.sin(c.facing)) / d < -0.5;
-        const back = behind ? Math.min(WRAP_BACK, 0.8 - d) : HOLD_AT - d, side = (behind ? WRAP_SIDE : HOLD_SIDE) * sd;
+        const back = HOLD_AT - d, side = HOLD_SIDE * sd;
         tx = (dx / d) * back - (dz / d) * side; tz = (dz / d) * back + (dx / d) * side;
       }
-      if (h.sim !== sim) { h.sim = sim; h.x = h.z = 0; }
       const far = Math.hypot(tx - h.x, tz - h.z), k = Math.min(1, (3.5 * dt) / (far || 1));
       h.x += (tx - h.x) * k; h.z += (tz - h.z) * k;
       x += h.x; z += h.z;
@@ -1527,15 +1528,16 @@ export class PlayerRenderer {
     const id = p.anim === 'wrap' && p.wrapOn != null ? p.wrapOn
       : (p.anim === 'tackle' || p.anim === 'tackle_dive' || p.anim === 'down') && wr?.id >= 0 && TAKEN.has(sim?.players?.[wr.id]?.anim) ? wr.id : -1;
     let g = (this._grab ||= [])[i];
-    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, seg: [], bend: [0, 0], off: [new THREE.Vector3(), new THREE.Vector3()], pole: [new THREE.Vector3(), new THREE.Vector3()] };
+    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, seg: [], head: new THREE.Vector3(), bend: [0, 0], off: [new THREE.Vector3(), new THREE.Vector3()], pole: [new THREE.Vector3(), new THREE.Vector3()] };
     if (id >= 0) g.id = id;
-    if (!this._bw?.[g.id] || (id < 0 && g.off[0].lengthSq() + g.off[1].lengthSq() < 1e-4)) return;
+    if (!this._bw?.[g.id] || (id < 0 && g.off[0].lengthSq() + g.off[1].lengthSq() + g.head.lengthSq() < 1e-4)) return;
     const A = this.boneFrames(i, undefined, (this._holdA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
     const T = this.boneFrames(g.id, undefined, (this._holdT ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
     const at = (M, b, v) => v.setFromMatrixPosition(M[b]);
     const seg = (this._holdSeg ||= Array.from({ length: 5 }, () => [new THREE.Vector3(), new THREE.Vector3(), 0]));
     at(T, BONE.hips, seg[0][0]); at(T, BONE.shL, seg[0][1]).add(at(T, BONE.shR, _hT)).multiplyScalar(0.5); seg[0][2] = 0.17;
     [[BONE.hipL, BONE.kneeL, 0.11], [BONE.hipR, BONE.kneeR, 0.11], [BONE.kneeL, BONE.footL, 0.08], [BONE.kneeR, BONE.footR, 0.08]].forEach(([a, b, r], n) => { at(T, a, seg[n + 1][0]); at(T, b, seg[n + 1][1]); seg[n + 1][2] = r; });
+    this.headOut(i, g, A, T, seg, id >= 0, dt);
     const chest = at(A, BONE.chest, _hMid), across = _hAx.setFromMatrixColumn(A[BONE.chest], 0).normalize(); // his own right-to-left
     for (let s = 0; s < 2; s++) {
       const sh = s ? BONE.shR : BONE.shL, el = s ? BONE.elR : BONE.elL, S = at(A, sh, _hS), E = at(A, el, _hE), H = _hH.set(0, -(BIND.fore + 0.05), 0).applyMatrix4(A[el]);
@@ -1598,6 +1600,43 @@ export class PlayerRenderer {
       this.hands[i]?.[s]?.applyMatrix4(D2); this.cradle[i]?.[s]?.applyMatrix4(D2);
       this.foreQ[i]?.[s]?.premultiply(_hQ2.setFromRotationMatrix(D2));
     }
+  }
+
+  /**
+   * A tackler's head goes beside his man, not into him: his upper body leans about the hips until the helmet is clear, out to the
+   * side it is already on and a little up. Eased, so it never jumps.
+   */
+  headOut(i, g, A, T, seg, on, dt) {
+    const pivot = _hPx.setFromMatrixPosition(A[BONE.hips]), head = _hS.set(0, 0.1, 0).applyMatrix4(A[BONE.head]);
+    const want = _hE.set(0, 0, 0);
+    if (on) {
+      const at = _hE2.copy(head).add(g.head), theirs = _hH2.set(0, 0.1, 0).applyMatrix4(T[BONE.head]);
+      let pen = -9;
+      for (const [a, b, r] of [...seg, [theirs, theirs, 0.12]]) {
+        const ab = _hT.subVectors(b, a), u = Math.max(0, Math.min(1, _hD.subVectors(at, a).dot(ab) / (ab.lengthSq() || 1)));
+        pen = Math.max(pen, r + 0.13 - _hD.copy(a).addScaledVector(ab, u).distanceTo(at));
+      }
+      want.copy(g.head);
+      if (pen > 0) {
+        const side = _hD.subVectors(pivot, seg[0][0]).setY(0).normalize(); side.set(-side.z, 0, side.x);
+        if (side.dot(_hT.subVectors(at, seg[0][0])) < 0) side.negate();
+        want.addScaledVector(side, pen); want.y += 0.3 * pen;
+        want.clampLength(0, 0.4);
+      } else if (pen < -0.05) want.multiplyScalar(0.9);
+    }
+    const step = want.sub(g.head), far = step.length();
+    g.head.addScaledVector(step, Math.min(1, 3 * dt / (far || 1)));
+    if (g.head.lengthSq() < 1e-4) return;
+    const to = _hT.copy(head).add(g.head).sub(pivot).normalize(), R = turnAbout(_hM3, pivot, _hQ.setFromUnitVectors(_hD.subVectors(head, pivot).normalize(), to));
+    const low = this._low;
+    for (const b of UPPER) this.bone(i, b, A[b].premultiply(R), this._bw[i]);
+    this._low = low;
+    const P = this.parts, m = _hM2;
+    for (const [k, n] of [['helmet', 1], ['face', 1], ['visor', 1], ['mask', 1], ['chin', 1], ['traps', 1], ['decal', 2], ['upper', 2], ['cap', 2]]) {
+      if (P[k]) for (let s = 0; s < n; s++) { P[k].getMatrixAt(i * n + s, m); P[k].setMatrixAt(i * n + s, m.premultiply(R)); }
+    }
+    _hQ2.setFromRotationMatrix(R);
+    for (let s = 0; s < 2; s++) { this.hands[i]?.[s]?.applyMatrix4(R); this.cradle[i]?.[s]?.applyMatrix4(R); this.foreQ[i]?.[s]?.premultiply(_hQ2); }
   }
 
   /** Air between men i and j as last drawn (yd, under 0 = overlap); null before both have been drawn. */
@@ -2709,11 +2748,12 @@ function levelTrunk(q, a, b, k) {
   q.premultiply(new THREE.Quaternion().setFromUnitVectors(now, new THREE.Vector3(Math.sin(h) * Math.cos(e), Math.sin(e), Math.cos(h) * Math.cos(e))));
 }
 const TAKEN = new Set(['falling', 'down', 'wrap', 'trip', 'drive']); // a man who is being brought down (or is down): hands may be on him
-const [_hS, _hE, _hH, _hE2, _hH2, _hC, _hD, _hT, _hP, _hAx, _hMid, _hTip, _hWas] = Array.from({ length: 13 }, () => new THREE.Vector3());
+const [_hS, _hE, _hH, _hE2, _hH2, _hC, _hD, _hT, _hP, _hAx, _hMid, _hTip, _hWas, _hPx] = Array.from({ length: 14 }, () => new THREE.Vector3());
 const [_hQ, _hQ1, _hQ2] = Array.from({ length: 3 }, () => new THREE.Quaternion());
 const _hM1 = new THREE.Matrix4(), _hM2 = new THREE.Matrix4(), _hM3 = new THREE.Matrix4();
 /** The matrix that turns things by q about the point p. */
 const turnAbout = (m, p, q) => { m.makeRotationFromQuaternion(q); const e = m.elements; e[12] = p.x - (e[0] * p.x + e[4] * p.y + e[8] * p.z); e[13] = p.y - (e[1] * p.x + e[5] * p.y + e[9] * p.z); e[14] = p.z - (e[2] * p.x + e[6] * p.y + e[10] * p.z); return m; };
+const UPPER = ['chest', 'head', 'shL', 'shR', 'elL', 'elR', 'clavL', 'clavR', 'spine', 'neck', 'handL', 'handR'].map((k) => BONE[k]);
 const REST_AT = 0.9; // s after he goes physical
 const LIE_POSES = {
   down: [
@@ -3100,8 +3140,7 @@ function trapsGeometry() {
   return g;
 }
 const NECK_UP = 0.06, NECK_BACK = 0.035;
-const WRAP_BACK = 0.24, WRAP_SIDE = 0.4; // yd a tackler hanging on from behind is drawn back from / to the side of the runner
-const HOLD_AT = 0.55, HOLD_SIDE = 0.2; // from in front or beside: yd from the runner's spot, and to the side of it
+const HOLD_AT = 0.55, HOLD_SIDE = 0.2; // a tackler hanging on: yd from the runner's spot, and to the side of it
 export let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 export let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
 function presnapHands(pose, p, sim, time) {

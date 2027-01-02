@@ -180,6 +180,9 @@ export class Ragdolls {
       for (const k of [BONE.hips, BONE.chest, BONE.hipL, BONE.hipR, BONE.kneeL, BONE.kneeR]) { const q = c.bodies[k].translation(), d = Math.hypot(q.x - _p.x, q.y - _p.y, q.z - _p.z); if (d < bd) { bd = d; best = k; } }
       if (best !== null) a.grips.push(this.world.createImpulseJoint(R.JointData.rope(Math.max(0.2, bd), hand, { x: 0, y: 0, z: 0 }), a.bodies[b], c.bodies[best], true));
     }
+    // Trunk to trunk as well: held by the hands alone the two still came apart on the way down.
+    const me = a.bodies[BONE.chest].translation(), him = c.bodies[BONE.hips].translation(), gap = Math.hypot(me.x - him.x, me.y - him.y, me.z - him.z);
+    if (a.grips.length && gap < 1.1) a.grips.push(this.world.createImpulseJoint(R.JointData.rope(Math.max(0.4, gap), { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }), a.bodies[BONE.chest], c.bodies[BONE.hips], true));
   }
 
   letGo(d) { for (const g of d.grips) this.world.removeImpulseJoint(g, true); d.grips.length = 0; }

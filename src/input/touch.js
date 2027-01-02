@@ -128,7 +128,7 @@ export class TouchPad {
     this.root.classList.toggle('def', defend === 'hit' || defend === 'pick');
     if (defend === 'hit' || defend === 'pick') this.root.querySelector('.t-tackle').textContent = defend.toUpperCase();
     this.root.classList.toggle('rush', defend === 'rush');
-    const label = rush?.run ? 'SHED' : rush ? `${rush.kind === 'swim' ? 'SPEED' : 'POWER'}${rush.best ? '<small>BEST</small>' : ''}` : 'RUSH';
+    const label = rush?.run ? 'BREAK<br>FREE' : rush ? `${rush.kind === 'swim' ? 'SPEED' : 'POWER'}${rush.best ? '<small>BEST</small>' : ''}` : 'RUSH';
     if (label !== this.rushLabel) this.root.querySelector('.t-rush').innerHTML = this.rushLabel = label;
     if (!show && !this.root.classList.contains('hidden')) this.clear();
     this.root.classList.toggle('hidden', !show);

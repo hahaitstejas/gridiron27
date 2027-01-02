@@ -702,6 +702,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2, looks round 7: two-minute warning and drill points off mid-screen; no headstand after a tackle; a hold is let go at the whistle. Safari / Firefox engines checked on the Mac.
 - 2027-01-02: Phone rush has two moves on one button (stick across the line to the QB = speed, else power; BEST shows the better one). No scorebug credit or blame for a man the CPU is running for you.
 - Jan 2, third check: every mode on computer and phone size, 200 CPU games (unchanged), offline update from a saved copy. Fixed: an offline player whose copy was saved by an older worker was told the save failed. Removed the unused lesson rep override. Vitest, fuzz, bots, smoke, menu walk, touch check passed.
+
+- Jan 2 2027: hands and piles tried on a branch, not clearly better, not merged (docs/notes/tackling.md).
 - Jan 2, defense round five: small arrow over your head that shows through a pile; on runs the block button is SHED toward the ball; phone hands you a free man when the run is past your blocked one (blocked at the tackle 51% to 39%, same yards); BEST under the rush word.
 - 2027-01-02: Passing feel: a held stick no longer pushes the throw off its man while you slide; lobs drawn with a real arc; red ring when the pocket is closing. Pro standing completions and CPU games unchanged.
 - 2027-01-02: Receivers: throws on a scramble now come down where the man can get to (your throws only; CPU games unchanged). Run-back heave picks 5% to 10%, a fair price; ordinary rollouts not hurt.
@@ -711,3 +713,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2 2027: a lob has its own throwing motion (high release, sits back, arm finishes up); same release time, render only.
 - Jan 2 2027: ball-carrier moves: a timed hurdle clears a diver, stiff arm needs timing (people only), scorebug says when a move was too early or late.
 - Jan 2: huddle jitter gone (pushed men stay put); passer and back no longer clash heads at the handoff (drawn only).
+- Jan 2 2027: front and side wraps: the tackler is drawn against the runner and his hands hold him (docs/notes/tackling.md).
+- 2027-01-02: First game shows fewer football words: no PRE-PLAY, NO HUDDLE, SPIKE or zone names; shorter defense line; no offense key card on defense; SHED is now BREAK FREE.

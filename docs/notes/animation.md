@@ -257,3 +257,4 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - Jan 2: a man at rest lies on a side with a knee drawn up in two of the three face-down poses (LIE_POSES `spin` = roll about his spine), and settles into it after 0.9 s (REST_AT), not 1.4.
 
 - Jan 2: a receiver sat down in his route shows the QB his hands and dips his hips (`ready` in backCues); arms hanging, he looked switched off.
+- Jan 2: **`linePair` must also run before `gait.apply`** (players.js): run only after it, its base and steps never reached the planted feet. `pose.chop = {hz, lift, sway}` (gait.js) steps the feet on a clock for engaged men, waiting pass blockers and a passer set in the pocket; `pose.stag` is the fore-aft base.

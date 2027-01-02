@@ -33,7 +33,7 @@ const MIRROR = [0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 15, 16, 17, 12, 13, 14];
 const MD = new Float32Array(18);
 const MOCAP_ANIMS = new Set(['run', 'strip']);
 // The plant step: a man on his feet who changes speed or heading hard (yd/s², smoothed) puts one foot out against it.
-const PLANT_ANIMS = new Set(['run', 'backpedal', 'shuffle', 'idle', 'juke']), PLANT_ACC = 9, PLANT_T = 0.22, EASE_T = 0.14; // EASE_T: a foot that has to be somewhere else gets there over this, never in one frame
+const PLANT_ANIMS = new Set(['run', 'backpedal', 'shuffle', 'idle', 'juke']), PLANT_ACC = 9, PLANT_T = 0.22, EASE_T = 0.14, CHOP_AIR = 0.45; // EASE_T: a foot that has to be somewhere else gets there over this, never in one frame
 const TMPA = new Float32Array(18), TMPB = new Float32Array(18);
 /** One clip at gait phase ph (0..1, 0 = left foot down), linearly interpolated, into out. */
 function sampleClip(c, ph, out) {
@@ -205,6 +205,10 @@ export class Gait {
     const along = sp > 0.5 ? (g.ax * vx + g.az * vz) / sp : 0;
     pose.lean += Math.min(0.22, Math.max(0, along) * 0.018) * g.w; // first steps: pads out over the feet
     pose.crouch = Math.max(Math.min(pose.crouch, -0.28), pose.crouch - 0.1 * g.dip * g.w); // never dips a low man onto his knee
+    if (pose.chop) { // the weight goes over to the foot that stays down
+      g.cp = (g.cp ?? (p.id || 0) * 0.37) + dt * pose.chop.hz;
+      pose.rootRoll += Math.sin(g.cp * Math.PI * 2) * pose.chop.sway * g.w;
+    }
     const crouch = pose.crouch, hipY = (BIND.hipH + crouch + pose.rootY) * sc;
     for (let s = 0; s < 2; s++) {
       const side = s ? 1 : -1, ft = g.feet[s];
@@ -215,9 +219,22 @@ export class Gait {
       const splay = hipX * sc * (1 + (pose.legs[s].out || 0) * 2.2 + plant * 1.4);
       let landX = x + (sp > 0.01 ? (vx / sp) * reach : 0) + sin * side * splay;
       let landZ = z + (sp > 0.01 ? (vz / sp) * reach : 0) - cos * side * splay;
-      if (p.anim === 'block' && pose.stag) { landX += cos * pose.stag[s] * sc; landZ += sin * pose.stag[s] * sc; } // the pair pose's base
+      if (pose.stag) { landX += cos * pose.stag[s] * sc; landZ += sin * pose.stag[s] * sc; } // a set base: one foot back
       let fy = LEG.ankleY * sc, flat = 1;
-      if (g.plant?.s === s) {
+      if (pose.chop) {
+        // Live feet (a man in a block, a passer waiting): short quick steps on the clock, even while the body barely moves.
+        const { hz, lift } = pose.chop, t = g.cp + s * 0.5, u = t % 1;
+        if (u < CHOP_AIR) {
+          if (ft.planted) { ft.planted = false; ft.px = ft.x; ft.pz = ft.z; }
+          const k = u / CHOP_AIR, e = k * k * (3 - 2 * k), n = Math.floor(t) % 2 ? 1 : -1; // in, then out again
+          const tx = landX + vx * (0.5 / hz) + (sin * side + cos) * n * 0.1 * sc, tz = landZ + vz * (0.5 / hz) + (sin - cos * side) * n * 0.1 * sc;
+          ft.x = ft.px + (tx - ft.px) * e; ft.z = ft.pz + (tz - ft.pz) * e;
+          fy += Math.sin(k * Math.PI) * lift * sc; flat = 0.5;
+        } else ft.planted = true;
+        const r = Math.hypot(ft.x - x, ft.z - z), max = 0.72 * sc;
+        if (r > max) { ft.x = x + (ft.x - x) * max / r; ft.z = z + (ft.z - z) * max / r; }
+        ft.tx = ft.x; ft.tz = ft.z;
+      } else if (g.plant?.s === s) {
         ft.x = g.plant.x; ft.z = g.plant.z; ft.planted = g.plant.t >= EASE_T; ft.planting = true;
       } else if (sp <= STAND) {
         // Standing: a foot that's far from its spot steps there (a quick shuffle), otherwise it stays put.
@@ -268,7 +285,7 @@ export class Gait {
         flat = 0.25;
       }
       // A blocker's feet chop under him: one left behind by a shove was out of the leg's reach and hung in the air.
-      if (p.anim === 'block') {
+      if (p.anim === 'block' && !pose.chop) {
         const r = Math.hypot(ft.x - x, ft.z - z), max = 0.72 * sc;
         if (r > max) { ft.x = x + (ft.x - x) * max / r; ft.z = z + (ft.z - z) * max / r; }
         fy = Math.min(fy, (LEG.ankleY + 0.12) * sc);

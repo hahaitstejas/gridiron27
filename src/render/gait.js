@@ -205,6 +205,7 @@ export class Gait {
     const along = sp > 0.5 ? (g.ax * vx + g.az * vz) / sp : 0;
     pose.lean += Math.min(0.22, Math.max(0, along) * 0.018) * g.w; // first steps: pads out over the feet
     pose.crouch = Math.max(Math.min(pose.crouch, -0.28), pose.crouch - 0.1 * g.dip * g.w); // never dips a low man onto his knee
+    if (!!pose.chop !== !!g.chopOn) { g.chopOn = !!pose.chop; g.feet[0].cut = g.feet[1].cut = true; } // chop steps starting or stopping moved a foot a yard in one frame: ease there
     if (pose.chop) { // the weight goes over to the foot that stays down
       g.cp = (g.cp ?? (p.id || 0) * 0.37) + dt * pose.chop.hz;
       pose.rootRoll += Math.sin(g.cp * Math.PI * 2) * pose.chop.sway * g.w;
@@ -248,7 +249,10 @@ export class Gait {
         }
       } else if (ph < duty) {
         // Stance: planted. Touching down this frame → lock where it lands.
-        if (!ft.planted) { ft.planted = true; ft.x = ft.tx; ft.z = ft.tz; }
+        if (!ft.planted) {
+          ft.cut = Math.hypot(ft.tx - ft.x, ft.tz - ft.z) > 0.3 * sc; // slowing cut his swing short: ease down, no teleport
+          ft.planted = true; ft.x = ft.tx; ft.z = ft.tz;
+        }
         flat = 1 - Math.max(0, (ph / duty - 0.7) / 0.3) * 0.6; // the heel comes up for the push-off
       } else {
         // Swing: from where it lifted to the predicted landing (body travel during the rest of the swing + half a stance).

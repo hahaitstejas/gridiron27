@@ -921,6 +921,12 @@ export class PlayerRenderer {
    *  who dropped it throws his hands up. Cleared on a new play (`sim` changes). */
   gesture(id, kind, sim, delay = 0.3, dur = 1.4, ang = 0, tgt = -1) { (this.gestures ||= new Map()).set(id, { kind, sim, t: 0, delay, dur, ang, tgt }); }
 
+  /** The pair pose's weight. A new engagement restarts its clock: let go slowly, or a blocker stood bolt upright for a frame and squatted again. */
+  pairEase(i, p, sim, dt) {
+    const pw = (this._pw ||= []);
+    return (pw[i] = Math.max(pairWeight(p, p.engagement, sim), (pw[i] || 0) - dt / 0.15));
+  }
+
   drawPlayer(sim, p, i, alpha, time, dt = 1 / 60, official = false) {
     const P = this.parts;
     // Gang tackles (render only): a defender who arrives while the runner is going down joins the tackle: drawn as a
@@ -1147,7 +1153,8 @@ export class PlayerRenderer {
     this._fwSim = sim;
     const fw = official ? null : this.footwork(i, p, dt, pose);
     if (p.anim === 'block') pose.crouch = Math.max(pose.crouch, -0.4); // a rush move's dip on top of the block stance put a knee on the turf
-    if (!official && p.anim === 'block' && p.engagement?.b) linePair(pose, p, p.engagement, sim, time, pairWeight(p, p.engagement, sim)); // base, steps and hips go in before the feet are planted
+    if (!official && p.anim === 'block' && p.engagement?.b) linePair(pose, p, p.engagement, sim, time, this.pairEase(i, p, sim, dt)); // base, steps and hips go in before the feet are planted
+    else if (this._pw) this._pw[i] = 0;
     this.gait.apply(p, i, pose, x, z, f, sc, official ? 1 : wide, dt, look, official || p.anim === 'wrap' || p.anim === 'getup' ? null : this.rag.underfoot(i, x, z));
     const g1 = this.gait.s[i];
     if (g1) pose._ph = g1.ph;
@@ -1188,7 +1195,7 @@ export class PlayerRenderer {
       const ox = o.px + (o.x - o.px) * alpha, oz = o.pz + (o.z - o.pz) * alpha;
       const d = Math.hypot(ox - x, oz - z);
       const legs = pose.legs.map((l) => ({ ...l })); // the feet are already planted (the call before gait.apply): arms and trunk only
-      linePair(pose, p, eg, sim, time, pairWeight(p, eg, sim));
+      linePair(pose, p, eg, sim, time, this._pw?.[i] ?? 0);
       pose.legs = legs;
       // The sim keeps them 0.85 yd apart, which draws as one lump: stand them off to the length of their arms.
       if (!helper && d > 0.01) { const back = Math.max(0, Math.min(0.12, (1.08 - d) / 2)) * Math.min(1, eg.t * 5) / d; x -= (ox - x) * back; z -= (oz - z) * back; }

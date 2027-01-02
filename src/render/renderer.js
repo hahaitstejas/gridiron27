@@ -713,7 +713,7 @@ export class GameRenderer {
     const ch = this.lines.chains;
     this.presentation.chainAt = ch.group.visible ? { back: ch.back.position.x, front: ch.front.position.x, box: ch.box.position.x, z: ch.front.position.z } : null;
     this.presentation.drawn = players.drawnAt; this.presentation.gang = players.gang; this.presentation.hands = players.hands; this.presentation.ballPos = this.ball?.position;
-    const pr = session ? this.presentation.frame(session, sim, dt) : null;
+    const pr = session ? this.presentation.frame(session, sim, dt, alpha) : null;
     this.lines.measure = session ? this.presentation.measureGear() : null;
     players.display = pr?.display || null;
     players.snapIn = session?.cpuSnapIn?.() ?? null; // QB cadence gestures just before a CPU snap
@@ -722,7 +722,7 @@ export class GameRenderer {
     // (and again when a coach's photo changes or finishes loading: the coordinator cut swaps OC / DC, faces load late)
     const bk = players.faceRev + ':' + (this.presentation.benchRev || 0);
     if (pr?.bench && (players.extra !== pr.bench || this._benchKey !== bk)) { players.extra = pr.bench; players.colorsKey = null; players.setColors(sim, session.teams); this._benchKey = bk; }
-    players.update(sim, alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
+    players.update(sim, players.display && this.presentation.mode ? 1 : alpha, time, sim.coopTeam != null ? [sim.controlled[sim.coopTeam] ?? -1, sim.coopId ?? -1] : sim.humanTeams?.length ? sim.humanTeams.map((t) => sim.controlled[t] ?? -1) : sim.humanTeam !== null ? sim.controlledId : -1, pr?.refs || null);
     if (this.quality !== 'low') { this.breath.resize(this.renderer.domElement.height, this.rig.camera.fov); const ps = players.display || sim.players; const bdt = Math.min(0.1, Math.max(0, time - (this._brT ?? time))); this._brT = time; this.breath.update(bdt, players, sim.players.length, (k) => Math.hypot(ps[k]?.vx || 0, ps[k]?.vz || 0)); }
     { if (sim.surface && sim.surface !== this._surface) { this._surface = sim.surface; this.spray.set(this.cond, sim.surface); this.stadium.setTurfSurface?.(sim.surface, this.cond?.type === 'rain' || this.cond?.type === 'snow'); } const sdt = Math.min(0.1, Math.max(0, time - (this._spT ?? time))); this._spT = time; if (sdt > 0 && this.quality !== 'low') this.spray.watch(sim, sdt, players.drawnAt); if (sdt > 0 && this.cond?.type === 'snow') this.wearSnow(sim); else if (sdt > 0) this.wearTurf(sim); this.spray.update(sdt, this.renderer.domElement.height, this.rig.camera.fov); }
     // Ball

@@ -10,6 +10,18 @@ function viewOf(pos, at, fov) {
   return { x: at.x, y: at.y, z: at.z, r, yaw: Math.atan2(z, x), pitch: Math.asin(y / r), fov, px: pos.x, py: pos.y, pz: pos.z };
 }
 
+/** The ball stays in the picture behind a returner: open the view upwards while it is above the frame, his feet (`rb` back) still in.
+ *  Tilts `l` and returns the lens to use. */
+function keepUp(p, l, ball, rd, rb, fov) {
+  const out = (ball.x - p.x) * rd; // yards in front of the camera
+  const top = out > 0 ? Math.min(1.1, Math.atan2((ball.y || 0) - p.y, out) + 0.15) : 0;
+  const base = Math.atan2(l.y - p.y, Math.hypot(l.x - p.x, l.z - p.z)), half = (fov * Math.PI) / 360;
+  if (top <= base + half) return fov;
+  const feet = Math.atan2(-p.y, rb) - 0.05;
+  l.y = p.y + Math.tan((top + feet) / 2) * Math.hypot(l.x - p.x, l.z - p.z);
+  return Math.min(80, Math.max(fov, ((top - feet) * 180) / Math.PI));
+}
+
 export class CameraRig {
   constructor(aspect) {
     this.camera = new THREE.PerspectiveCamera(54, aspect, 0.3, 2500);
@@ -42,6 +54,7 @@ export class CameraRig {
     // Touchdown (Dec 2026, E2): keep following the scorer through the end zone a beat before the celebration close-up takes over,
     // then ease into it (slower look-at) instead of cutting.
     let shot = extra.shot;
+    this.eyeOn = null;
     if (shot) {
       if (this._shotAge === undefined) { this._shotAge = 0; this._shotHold = focus.td && /^(carry|breakaway|kickcam)$/.test(this._lastPhase || '') ? 0.8 : 0; }
       this._shotAge += dt;
@@ -148,6 +161,8 @@ export class CameraRig {
           if (kc.run && !this._kr) this.brisk = true; // the kick is away: turn to the returner fast (the owner: it came too late)
           this._kr = kc.run || this._kr ? 1 : 0; // a cut (Dec 24): the two shots face each other, easing between them flipped over the top
           const e = this._kr, z0 = this.zoom;
+          // While the kick is up the eyes stay on the ball through the swing (glide): it used to look at the returner and lose it.
+          if (kc.flying) this.eyeOn = focus;
           // A: behind the kicker
           const ay = Math.min(1, (focus.y || 0) / 25);
           const aBack = (kc.punt && !kc.launched ? 16 : 22 + 12 * ay) * z0, aUp = (kc.punt && !kc.launched ? (kc.px != null ? 7 : 9) : 12 + 12 * ay) * z0;
@@ -166,17 +181,7 @@ export class CameraRig {
           p.set(ax + (bx - ax) * e, up + (by - up) * e, az + (bz - az) * e);
           l.set((focus.x + kd * 6) + ((rx + fx * 4.5) - (focus.x + kd * 6)) * e, 1 * e + 0.8 * (1 - e), (focus.z * 0.9) + ((rz + fzz * 4.5) - focus.z * 0.9) * e);
           fov = 54 - 6 * e;
-          // The ball stays in the picture: behind the returner, open the view upwards while it is above the frame, his feet still in.
-          if (e && !kc.settle && kc.run) {
-            const out = (focus.x - p.x) * rd; // yards in front of the camera
-            const top = out > 0 ? Math.min(0.95, Math.atan2((focus.y || 0) - p.y, out) + 0.07) : 0;
-            const base = Math.atan2(l.y - p.y, Math.hypot(l.x - p.x, l.z - p.z)), half = (fov * Math.PI) / 360;
-            if (top > base + half) {
-              const feet = Math.atan2(-p.y, rb) - 0.05, pitch = (top + feet) / 2;
-              l.y = p.y + Math.tan(pitch) * Math.hypot(l.x - p.x, l.z - p.z);
-              fov = Math.min(80, Math.max(fov, ((top - feet) * 180) / Math.PI));
-            }
-          }
+          if (e && !kc.settle && kc.run) fov = keepUp(p, l, focus, rd, rb, fov);
           break;
         }
         if (phase === 'carry') {
@@ -236,6 +241,8 @@ export class CameraRig {
         const z = this.zoom * (phase === 'presnap' || phase === 'live' ? this.near : 1); // a ball in the air keeps the wide shot: seeing the open man beats size
         p.set(focus.x - fx * back * z, height * z, fz * zk - fzz * back * z);
         l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
+        // A human returner waiting under a kick (main.js): tilt up to it, himself (`back` yards off) still in.
+        if (focus.ball) fov = keepUp(p, l, focus.ball, dir, (back - 5) * this.zoom, fov);
       }
     }
     // A shot from another side (a close-up, a change of possession, a kick return) or more than 18 yards off isn't eased here (that flew over the
@@ -289,7 +296,7 @@ export class CameraRig {
     if (Math.hypot(to.px - was.px, to.py - was.py, to.pz - was.pz) > 0.6 + 40 * dt || Math.acos(Math.min(1, cos)) > 0.07 + 3 * dt) {
       if (cut) { this.shown = to; this.flight = null; this.jumped = true; return; }
       const a = this.shown, far = Math.hypot(to.px - a.px, to.py - a.py, to.pz - a.pz), turn = Math.abs(wrapA(to.yaw - a.yaw));
-      this.flight = { a, t: 0, dur: Math.min(this.brisk ? 1.2 : 2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
+      this.flight = { a, t: 0, dur: Math.min(this.brisk ? 2 : 2.2, 0.5 + far / 70 + turn * 0.3), yaw: a.yaw + wrapA(to.yaw - a.yaw), lift: Math.min(6, far * 0.15) };
     }
     this.brisk = false;
     const f = this.flight;
@@ -305,7 +312,8 @@ export class CameraRig {
       keep(x - Math.cos(yaw) * Math.cos(pitch) * r, Math.max(66, Math.abs(a.px), Math.abs(to.px))),
       Math.max(Math.min(a.py, to.py), y - Math.sin(pitch) * r) + f.lift * 4 * e * (1 - e),
       keep(z - Math.sin(yaw) * Math.cos(pitch) * r, Math.max(33, Math.abs(a.pz), Math.abs(to.pz))));
-    cam.lookAt(x, y, z);
+    const b = this.eyeOn, w = b ? Math.min(1, 2.5 * e * (1 - e)) : 0;
+    cam.lookAt(x + ((b?.x ?? x) - x) * w, y + ((b?.y ?? y) - y) * w, z + ((b?.z ?? z) - z) * w);
     cam.fov = mix(a.fov, to.fov); cam.updateProjectionMatrix();
     this.shown = viewOf(cam.position, { x, y, z }, cam.fov);
   }

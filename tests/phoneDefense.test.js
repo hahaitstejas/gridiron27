@@ -122,3 +122,26 @@ describe('best rush move', () => {
     expect(bestRush(sim, d, first)).not.toBe(first);
   });
 });
+
+describe('phone: timing, not hammering', () => {
+  it('RUSH before the hands are on him does not spend or win the try', () => {
+    const sim = make(1), d = sim.defense().find((p) => p.pos === 'DE');
+    sim.controlledId = d.id;
+    for (let i = 0; i < 200 && d.engagement?.d !== d; i++) sim.tick(STEP, emptyFrame());
+    d.engagement.t = 0;
+    sim.tick(STEP, press());
+    expect(d.engagement?.tried).toBeFalsy();
+  });
+  it('a thumb on the stick keeps its man, but a throw far from him hands over and waits for the thumb to lift', () => {
+    for (let s = 1; s <= 60; s++) {
+      const sim = make(s), hold = () => { const f = emptyFrame(); f.down.AUTO = true; f.ly = 1; return f; };
+      const d = sim.defense().find((p) => p.pos === 'DE');
+      sim.controlledId = d.id;
+      for (let i = 0; i < 600 && sim.state === 'live' && sim.ball.state !== 'air'; i++) sim.tick(STEP, hold());
+      if (sim.ball.state !== 'air' || sim.controlledId === d.id) continue;
+      expect(sim._stickLock.id).toBe(sim.controlledId);
+      return;
+    }
+    throw new Error('no throw switched the man');
+  });
+});

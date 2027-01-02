@@ -9,6 +9,7 @@ import { dynamicKickoff } from './kicking.js';
 const BULLET_HOLD = 0.17; // seconds held before a press becomes a bullet pass
 const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
 const PICK_WINDOW = 0.5; // s before the ball arrives in which the phone's PICK counts
+const THROWN_PAST = 8; // yards from the landing spot past which a steered defender is out of the play
 const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = pump fake
 
 /**
@@ -59,10 +60,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       if (b.state === 'held') sim._had = true; // the snap itself flies loose for a moment before anyone has it
       if (sim._had && sim.players[key]?.slot !== 'QB' && sim._ballKey !== key) {
         sim._ballKey = key;
-        const at = b.state === 'air' && b.target ? b.target : sim.carrier() || b;
-        if (mag <= 0.2 && !p.move && !(p.chaseT > sim.t) && Math.hypot(at.x - p.x, at.z - p.z) > 3) {
+        const at = b.state === 'air' && b.target ? b.target : sim.carrier() || b, gap = Math.hypot(at.x - p.x, at.z - p.z);
+        // A thumb on the stick keeps its man, unless a throw lands so far off that he can do nothing about it.
+        const out = b.state === 'air' && gap > THROWN_PAST;
+        if ((mag <= 0.2 || out) && !p.move && !(p.chaseT > sim.t) && gap > 3) {
           const best = byBall(sim, p.team)[0]?.q;
-          if (best && best !== p) { sim.controlledId = best.id; p = best; sim._auto = p.id; sim.emit('switch', { player: p.id }); }
+          if (best && best !== p) {
+            sim.controlledId = best.id; p = best; sim._auto = p.id; sim.emit('switch', { player: p.id });
+            if (mag > 0.2) { // the held stick was steering the other man: it waits until it is let go or swung
+              const l = Math.hypot(sx, sz); sim._stickLock = { id: p.id, on: true, x: sx / l, z: sz / l }; sx = sz = mag = 0;
+            }
+          }
         }
       }
     }
@@ -85,7 +93,10 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     // and sends him: after the ball in the air, or at the man who has it (close enough, he dives). One press is never wasted.
     if (inp.pressed.GO && sim.state === 'live' && p.engagement?.d !== p && !kickComing) { // (HIT while the punt is on its way is not a switch)
       const b = sim.ball, c = sim.carrier(), at = b.state === 'air' && b.target ? b.target : c || b;
-      const best = sim.lockId < 0 && (p.state !== 'active' || p.engagement || Math.hypot(at.x - p.x, at.z - p.z) > 4) && byBall(sim, p.team)[0]?.q;
+      // One send at a time: hammering it hopped from blocker to blocker, a fresh rush move each (three sacks in the time of one).
+      const key = b.state === 'held' ? b.carrier : b.state, sent = sim._goKey === key && sim._goT > sim.t;
+      if (!sent) { sim._goKey = key; sim._goT = sim.t + 1.5; }
+      const best = !sent && sim.lockId < 0 && (p.state !== 'active' || p.engagement || Math.hypot(at.x - p.x, at.z - p.z) > 4) && byBall(sim, p.team)[0]?.q;
       if (best && best !== p) { sim.controlledId = best.id; p = best; sim.emit('switch', { player: p.id }); }
       p.chaseT = sim.t + (b.state === 'air' ? 3 : 1.5);
       sim._auto = null;
@@ -493,8 +504,8 @@ function handleDefense(sim, p, inp) {
     if (inp.pressed.Y) { p.batHands = sim.t; }
     const go = inp.pressed.GO && p.goRush !== p.engagement; // the phone's RUSH: one try a block, hammering it buys nothing
     if (go) p.goRush = p.engagement;
-    // Good timing is just after contact (the get-off); any other moment is a long shot.
-    if (go) passRushMove(sim, p, 'disengage', p.engagement.t >= 0.2 && p.engagement.t <= 0.7 ? -0.1 : -0.3);
+    // Good timing is just after contact (the get-off). Late is a long shot, and before the hands are on him (hammering the button) is nothing.
+    if (go && p.engagement.t >= 0.2) passRushMove(sim, p, 'disengage', p.engagement.t >= 0.2 && p.engagement.t <= 0.7 ? -0.1 : -0.3);
     if (inp.pressed.A) p._rh = { k: 'A', t: sim.t };
     const h = p._rh;
     if (h && (inp.released.A || !inp.down.A || sim.t - h.t >= 0.4)) { p._rh = null; passRushMove(sim, p, 'disengage', sim.t - h.t >= 0.4 ? 0.08 : 0); }

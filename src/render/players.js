@@ -2940,6 +2940,22 @@ function stance3(pose, p, sim, time) {
   pose.legs[front].hip = dl ? 1.05 : 1.0; pose.legs[front].knee = dl ? 1.5 : 1.6;
   pose.legs[back].hip = dl ? 0.55 : 0.62; pose.legs[back].knee = dl ? 1.35 : 1.4;
   pose.legs[0].out = pose.legs[1].out = dl ? 0.24 : 0.2;
+  // A line looks like people: small steady differences by position and by man. Never by the play (no tells).
+  const a = ((p.id * 7 + p.number * 3) % 5) / 4 - 0.5, c = ((p.id + p.number * 13) % 7) / 6 - 0.5; // -0.5..0.5
+  const tackle = p.slot === 'LT' || p.slot === 'RT', kind = (p.id + p.number) % 3;
+  pose.lean += a * 0.14; pose.head += c * 0.22; pose.crouch += c * 0.04;
+  pose.legs[front].hip += a * 0.1; pose.legs[back].hip -= c * 0.24; // stagger: some feet nearly even, some a long way back
+  pose.legs[0].out += c * 0.08; pose.legs[1].out += c * 0.08;
+  if (tackle && kind !== 1) { // most tackles stay up: no hand down, forearms on the thighs, eyes level
+    pose.crouch += 0.1; pose.lean -= 0.4; pose.head += 0.25;
+    for (const q of pose.arms) { q.pitch = 0.66 + a * 0.1; q.elbow = 1.35 + c * 0.4; q.out = 0.12; }
+    pose.rootY = breathe(time, p);
+    return;
+  }
+  if (!tackle && kind === 2) { // some guards and down linemen load right up: hips low, knuckles near the turf
+    pose.crouch -= 0.18; pose.lean += 0.18; pose.head -= 0.15;
+    for (const l of pose.legs) { l.hip += 0.18; l.knee += 0.3; }
+  }
   // The down hand: straight arm to the turf just inside the front foot; the other forearm rests on his thigh.
   pose.arms[hand].pitch = pose.lean + 0.12; pose.arms[hand].elbow = 0.06; pose.arms[hand].out = 0.06;
   if (four) {

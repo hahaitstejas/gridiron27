@@ -228,6 +228,8 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
       const near = Math.min(...sim.players.filter((q) => q.team !== p.team && q.state !== 'down').map((q) => Math.hypot(q.x - p.x, q.z - p.z)));
       b.catchType = near < 1.5 ? 'aggressive' : near > 3 ? 'rac' : 'possession';
     }
+    // Career CATCH (phone): no type to pick, but a tap in the last half second is the same small boost a catch button gets.
+    if (inp.down.SIMPLE && inp.pressed.A && sim.lockId === p.id && b.state === 'air' && b.intended === p.id) { b.ctAt = b.t; b.tap = { good: b.T - b.t < 0.5 }; }
     // Ball in the air to my receiver: pick a catch type (A possession, X run after catch, Y aggressive, LB spectacular).
     if (b.state === 'air' && b.intended === p.id && !inp.down.SIMPLE) {
       const type = inp.pressed.Y ? 'aggressive' : inp.pressed.X ? 'rac' : inp.pressed.A ? 'possession' : inp.pressed.LB ? 'spectacular' : null;

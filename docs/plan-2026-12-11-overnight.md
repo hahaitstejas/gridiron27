@@ -675,3 +675,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Touch check was red on main: a tackle close-up hid the dead-ball buttons and the check never ended it; one swipe could miss on a busy machine (a failed scene now runs twice). Real bug found on the way: NO HUDDLE / SPIKE / TIMEOUT pressed during the huddle did nothing; fixed.
 - Jan 1: play counts now record which bio link (ig, tt, yt) brought a visit (play_visits.source).
 - 2027-01-02: Win by two touchdowns and the final screen offers the next difficulty with one tap.
+
+- Jan 2, looks round 2: phone career CATCH tap now gives the small timed-catch boost with GOOD TIMING / TOO EARLY (coordinator's pick); photographers in vests instead of near-black. All gates passed.

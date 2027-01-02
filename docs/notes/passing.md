@@ -170,8 +170,9 @@ boot QB keeps drifting toward the sideline (offense.js `qbPass` set phase), the 
 - Dec 27: on a punt or kickoff the returner camera opens upward so the ball stays in the picture (it left the frame for 84-90% of a punt).
 
 ## Keyboard and phone (Dec 27)
-Both hold virtual `SIMPLE` in their input frame (sim/human.js): no catch types (the receiver picks by who is near), a throw goes on release, the
+Both hold virtual `SIMPLE` in their input frame (sim/human.js): no catch types (the receiver picks by who is near; the one exception is the career CATCH tap below), a throw goes on release, the
 receiver-button help applies. Keyboard: keys 1-5 (input/keyboard.js `nums`, set by main.js) or a click on the number; right-click pump fake is gone.
+- Jan 2: a phone career CATCH tap did nothing. It now counts as a catch button (`b.ctAt`, +4% in the last half second) and the corner pill says GOOD TIMING or TOO EARLY (`b.tap`).
 `mouseTarget` / `mouseThrow` are only the phone's drag-to-aim now. Words about buttons go through `padText` (keys or PlayStation names).
 
 ### Rush and protection (Jan 1 2027; tests/cutoff.test.js)

@@ -149,3 +149,5 @@ Owner: nothing on the field or stadium; only the scorebug. `hud.holiday` (from `
 - Jan 1: rain near the lens is faded out (weather.js drops, stadium.js light-cone sheets): close up they were long white beams over the picture.
 - Jan 1: snow: the crew's brushed strip along each line goes down to grass and is about 1 yd wide (it was 0.38 at 9% snow and the yard lines vanished from the play camera). Snow flakes fade near the lens like rain.
 - Jan 1: goalposts and net of the end the camera is behind are hidden (fadePosts), from x 56: faded, an upright near the lens was still a fat yellow bar down the play.
+
+- Jan 2: sideline photographers wear vests (white, gold, blue-grey): near-black ones read as flat black cut-outs on snow (sideline.js).

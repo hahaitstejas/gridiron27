@@ -813,7 +813,9 @@ export class Hud {
     // Catch-type / go-for-the-pick confirmation pill (top right).
     const bl = session.sim?.ball;
     const ct = bl && bl.state === 'air' ? (bl.catchType || ([...(bl.pickT?.values() || [])].some((t) => t > 0) ? 'pick' : null)) : null;
-    if (ct && ct !== this._ct) {
+    if (bl?.tap && bl.tap !== this._tap) this.pill(bl.tap.good ? 'GOOD TIMING!' : 'TOO EARLY', '', bl.tap.good ? '#2fbf5a' : '#e0a01a');
+    this._tap = bl?.tap;
+    if (ct && ct !== this._ct && !bl.tap) { // (a tapped CATCH keeps its own pill)
       const P = { aggressive: ['AGGRESSIVE CATCH!', 'Y', '#e0a01a'], rac: ['RUN AFTER CATCH!', 'X', '#2a7bff'], possession: ['POSSESSION CATCH!', 'A', '#2fbf5a'], spectacular: ['SPECTACULAR CATCH!', 'LB', '#c050e0'], pick: ['GOING FOR THE PICK!', 'Y', '#e04a3a'] }[ct];
       if (P) this.pill(P[0], P[1], P[2]);
     }

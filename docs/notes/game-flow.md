@@ -471,3 +471,4 @@ Quick, franchise, career and tournament games are kept in localStorage `g27.resu
 the final. A decided franchise or tournament game is kept as its final (`match.over`) until Finish Game records it, so Resume opens
 the final screen with the same score and stats and never replays a play.
 Session state that a play changes must be added to `snapshot` (Jan 1: the career coach grade and met ability goals were missing).
+- 2027-01-02: A quick-game win by 14+ shows a one-tap button on the final screen ("Next Game on Pro", phone "Try Pro") for the level above the one just played; the once-only "Your level" dialog waits when it shows. Feedback said too easy.

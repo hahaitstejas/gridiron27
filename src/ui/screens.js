@@ -1357,7 +1357,7 @@ export class Screens {
    * completion ring, the top rusher / receiver / defender for each side, and the score by quarter. The right-hand
    * panel switches between the quarter chart, team stats and the scoring summary.
    */
-  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, onNext = null, onDaily = null, note = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = globalThis.g27Phone ? 'home' : 'quarters', focus = 0) {
+  gameOver(session, { onDone, onStats, onHighlights = null, onRestart = null, onNext = null, onHarder = null, onDaily = null, note = null, doneLabel = 'Finish Game', halftime = false, restartLabel = 'Restart' }, panel = globalThis.g27Phone ? 'home' : 'quarters', focus = 0) {
     const m = session.match;
     const [h, a] = m.teams;
     const S = m.stats.team;
@@ -1446,9 +1446,10 @@ export class Screens {
     const right = el('div.pg-side', {},
       el('div.pg-tabs', {}, el('b.btn.LB', { text: 'LB' }), ...PANELS.map(([, label], i) => el(`span${i === pi ? '.on' : ''}`, { text: label })) /* a tap steps here: nav.js */, el('b.btn.RB', { text: 'RB' })),
       PANELS[pi][2]());
-    const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, onNext, onDaily, note, doneLabel, halftime, restartLabel }, p, at);
+    const redo = (p, at = 0) => this.gameOver(session, { onDone, onStats, onHighlights, onRestart, onNext, onHarder, onDaily, note, doneLabel, halftime, restartLabel }, p, at);
     const item = (label, act) => { const it = el(`div.pz-item${act ? '' : '.disabled'}`, {}, el('span', { text: label })); it.activate = act || (() => {}); return it; };
     const items = [
+      onHarder ? item(onHarder.label, onHarder.go) : null,
       onNext ? item('Next Game', onNext) : null,
       item(halftime ? 'Start 2nd Half' : doneLabel.toUpperCase(), onDone),
       halftime ? null : item('View Highlights', onHighlights),
@@ -1463,7 +1464,7 @@ export class Screens {
       const big = (label, act, cls = '') => { const it = el(`div.pz-item${cls}`, {}, el('span', { text: label })); it.activate = act; return it; };
       const buttons = [
         onNext ? big('Next Game', onNext) : null,
-        !halftime && onRestart ? big('Play Again', onRestart) : null,
+        onHarder ? big(onHarder.short, onHarder.go) : !halftime && onRestart ? big('Play Again', onRestart) : null,
         big(halftime ? 'Start 2nd Half' : doneLabel === 'Finish Game' ? 'Home' : doneLabel, onDone),
         big('Stats', () => redo('team')),
       ].filter(Boolean);

@@ -668,3 +668,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: 'Laggy, too many keys' (new player, computer): the quality ladder could never act on a slow machine, fixed and faster; first game shows 4 keys.
 - 2027-01-02: Kicks: kickoff blockers take a man each and open a lane, returner starts quicker (fewer return TDs), kicked ball drawn bigger so it shows on a phone.
 - 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
+- 2027-01-02: Rookie: defenders knock away fewer of your passes (open throws caught 49% to 59% in the sim).

@@ -10,7 +10,7 @@ const teams = generateLeagueRosters(defaultTeams(), 2027).slice(0, 2);
 describe('career receiver', () => {
   it('waits for READY, then runs only where the stick says', () => {
     const wr = teams[0].depth.WR[0];
-    const s = new GameSession({ teams, humanTeam: 0, seed: 4, settings: { lockPlayer: wr, readyUp: true } });
+    const s = new GameSession({ teams, humanTeam: 0, seed: 5, settings: { lockPlayer: wr, readyUp: true } });
     const idle = () => emptyFrame();
     let me = null;
     for (let i = 0; i < 60 * 900 && !me; i++) {

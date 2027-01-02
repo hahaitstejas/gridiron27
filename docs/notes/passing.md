@@ -183,3 +183,11 @@ reached a man-controlled passer before 2 s, now 5%). The CPU QB's starting `thre
 keeps 2.7). 128 games: sacks 4 -> 7.7%, cmp 63%, points 27 -> 26, yards 363 -> 349. Deep balls (20+) are ~34% caught with a man behind every defender 2% of the time: left alone.
 A man 12+ SPD slower running down a carrier from behind is ~0.3 a game and always after the carrier was slowed (hit, cut, held up): left alone.
 - 2027-01-02: Rookie eases YOUR passes only: `humanTraffic: 0.15` (defenders get to and knock away fewer) and `humanMiss: 0.6` (the catch roll misses less; the mix of reasons is kept). That tuning was measured WITHOUT the phone / keyboard throw help (input SIMPLE, sim/human.js throwTo). With it, which is how those players throw (3,000 plays, tap to a man 3+ yd open): Rookie 67.5 before, 89 after; Pro 58 (hold 60), All-Pro 55, Legend 52; the CPU QB on its own throws to a man that open 62. A pad gets no help: Pro 42 tap, 47 hold. Always set SIMPLE when measuring a person's throws. A failed pass says why in the scorebug down box (`MISS_TAG`), the Easy play menu line and Play History (`stats.missWhy`).
+
+### Two-deep safeties and a caller's habits (Jan 2 2027; tests/habit.test.js)
+- defense.js `zone`: a deep man keeps up to 12 yd of cushion until he is about 7 past his landmark, so he is already backpedaling when the man gets there. Before, two-deep
+  safeties stood at 14 yd and two-deep calls gave up more on go balls than one-deep (Pro deep lob: 13.1 -> 11.7 y/att, Tampa 2 16.5 -> 12.8). pInt x1.25 keeps picks at ~2%.
+- A person who has called the same play 3 of the last 8 (`session.called`): the CPU lines up for its kind (`audibles.keyOn`) and reads it 0.65x as long. Only past calls.
+  A repeated run: 5.1 -> ~2-4 a carry.
+- None of this on Rookie (`difficulty.smart <= 0.7`), where go balls are still very easy (81% caught), as it was.
+- Swept 100 common pass / run calls on Pro and All-Pro: nothing far above the rest once re-run with more snaps; crossers are not a problem against man.

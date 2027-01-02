@@ -667,9 +667,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: rain no longer draws fat white beams near the camera. Drawing only. Smoke passed.
 - 2027-01-02: 'Laggy, too many keys' (new player, computer): the quality ladder could never act on a slow machine, fixed and faster; first game shows 4 keys.
 - 2027-01-02: Kicks: kickoff blockers take a man each and open a lane, returner starts quicker (fewer return TDs), kicked ball drawn bigger so it shows on a phone.
+- 2027-01-02: Kickoff returns average about 26 yards again, with more 30 to 45 yard ones; return touchdowns stay rare.
 - Jan 1: snow keeps the yard lines readable; no huge flakes at the lens. Drawing only. Smoke passed.
 - 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
 - 2027-01-02: Rookie: defenders knock away fewer of your passes (open throws caught 49% to 59% in the sim).
 - Jan 1: backed up near your own goal, the goalpost no longer draws a yellow bar across the play. Drawing only. Smoke passed.
 - 2027-01-02: Touch check was red on main: a tackle close-up hid the dead-ball buttons and the check never ended it; one swipe could miss on a busy machine (a failed scene now runs twice). Real bug found on the way: NO HUDDLE / SPIKE / TIMEOUT pressed during the huddle did nothing; fixed.
+- Jan 1: play counts now record which bio link (ig, tt, yt) brought a visit (play_visits.source).
 - 2027-01-02: Win by two touchdowns and the final screen offers the next difficulty with one tap.

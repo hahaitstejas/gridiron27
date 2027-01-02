@@ -1663,7 +1663,9 @@ export class PlayerRenderer {
       if (!b) {
         q1.premultiply(q2.setFromAxisAngle(p2.set(0, 1, 0), r.yaw * off));
         if (r.rest) p1.y = Math.max(p1.y, r.at.y - 0.05); // never down into the man he landed on
-        r.now[0].compose(p1.set(p1.x + (r.at.x - p1.x) * off, r.at.y + (p1.y - r.at.y) * to, p1.z + (r.at.z - p1.z) * off), q2.copy(r.bend[0]).slerp(q1, to), s);
+        q2.copy(r.bend[0]).slerp(q1, to);
+        if (r.rest) levelTrunk(q2, r.bend[0], q1, to);
+        r.now[0].compose(p1.set(p1.x + (r.at.x - p1.x) * off, r.at.y + (p1.y - r.at.y) * to, p1.z + (r.at.z - p1.z) * off), q2, s);
         continue;
       }
       const P = PARENT[b], own = b === BONE.chest ? BIND.spineY || 0 : 0; // the point he bends about, in the bone's frame
@@ -2581,6 +2583,13 @@ const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-ti
 export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble', 'slipoff']);
 // How a man lies once he has landed: face down or on his back, three each. [pitch, out, elbow] an arm, [hip, knee, out] a leg
 // (right first). Face down the chest is up off the turf on the elbows; on his back the knees are up with the feet planted.
+/** One lying pose to another: the trunk stays as flat as its two ends (a plain slerp could swing it through upright: a headstand). */
+function levelTrunk(q, a, b, k) {
+  const y = (o) => new THREE.Vector3(0, 1, 0).applyQuaternion(o), p = y(a), n = y(b), now = y(q);
+  const el = (v) => Math.asin(Math.max(-1, Math.min(1, v.y))), az = (v) => Math.atan2(v.x, v.z);
+  const e = el(p) + (el(n) - el(p)) * k, h = az(p) + Math.atan2(Math.sin(az(n) - az(p)), Math.cos(az(n) - az(p))) * k;
+  q.premultiply(new THREE.Quaternion().setFromUnitVectors(now, new THREE.Vector3(Math.sin(h) * Math.cos(e), Math.sin(e), Math.cos(h) * Math.cos(e))));
+}
 const REST_AT = 0.9; // s after he goes physical
 const LIE_POSES = {
   down: [

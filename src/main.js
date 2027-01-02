@@ -1590,7 +1590,7 @@ function onSessionEvent(e) {
       const mt = session.match, t = mt.possession, tv = mt.stats.team, d = tv[1 - t].turnovers - tv[t].turnovers;
       hud.stripNote(t, 'TURNOVER MARGIN', `${d > 0 ? '+' : ''}${d} TODAY`, 5);
     }
-    if (e.kind === 'twoMinute' && gfxOk()) { // X10: both teams' timeouts left
+    if (e.kind === 'twoMinute' && session && !session.fast) { // X10: both teams' timeouts left
       const mt = session.match;
       for (const i of [1, 0]) hud.stripNote(i, 'TWO-MINUTE WARNING', `${mt.timeouts[i]} TIMEOUT${mt.timeouts[i] === 1 ? '' : 'S'} LEFT`, 6);
     }
@@ -1680,10 +1680,7 @@ function onSessionEvent(e) {
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.note('ICING THE KICKER', e.team, 2.4);
-  else if (e.type === 'drillRep') {
-    if (LESSONS[session?.drill?.id]) hud.banner(e.pts ? 'NICE!' : 'TRY AGAIN', e.text, e.pts ? 1.6 : 2.6, e.pts ? 'score' : 'miss');
-    else hud.banner(`${e.pts > 0 ? '+' : ''}${e.pts}`, e.text, 1.6, e.pts > 0 ? 'score' : 'miss');
-  }
+  else if (e.type === 'drillRep' && LESSONS[session?.drill?.id]) hud.banner(e.pts ? 'NICE!' : 'TRY AGAIN', e.text, e.pts ? 1.6 : 2.6, e.pts ? 'score' : 'miss'); // a drill's points show in its bar (hud #drillbar)
   else if (e.type === 'slip' && session?.sim?.players[e.player] && session.isHuman(session.sim.players[e.player].team)) hud.ticker('Lost his footing');
   else if (e.type === 'switchArm') hud.ticker(`Ball in the ${e.arm < 0 ? 'left' : 'right'} arm`);
   else if (e.type === 'pileSurge' && Math.abs(e.yards) > 0.8 && session?.humanTeam !== null) hud.ticker(e.yards > 0 ? 'The pile moves forward!' : 'Driven back');

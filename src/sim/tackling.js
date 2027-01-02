@@ -346,6 +346,8 @@ function updateHold(sim, c, dt) {
   const w = c.wrap;
   for (const p of sim.players) if (p.wrapOn != null && (p.wrapOn !== c.id || !w.grips.some((g) => g.d === p))) releaseWrapper(p);
   const freeAll = () => { for (const g of w.grips) releaseWrapper(g.d); c.wrap = null; };
+  // Whistled while held (out of bounds, over the goal line): they come off him and land, not hang frozen mid-pose.
+  if (sim.state !== 'live') for (const g of w.grips) if (g.d.anim === 'wrap') { g.d.anim = 'down'; g.d.animT = 0; }
   if (sim.state !== 'live' || c.state !== 'active') { freeAll(); return true; }
   w.t += dt;
   const fx = Math.cos(c.facing), fz = Math.sin(c.facing);

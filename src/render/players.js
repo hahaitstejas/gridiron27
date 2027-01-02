@@ -3058,6 +3058,15 @@ function throwVariety(pose, p, sim, t, e, fol, sw, cyc) {
     pose.arms[0].pitch -= 0.5 * fol * fade; // the arm falls off short
     pose.head = mix(pose.head, -0.3, fade);
   }
+  if ((sim.pendingThrow?.qb === p.id ? sim.pendingThrow.kind : sim.ball?.thrower === p.id ? sim.ball.kind : null) === 'lob') {
+    // A lob goes up: he sits back, lets go with the arm high, finishes up toward the target (not across) and watches it climb.
+    const k = Math.min(1, t / 0.12), th = pose.arms[0], off = pose.arms[1];
+    pose.lean = mix(pose.lean, kf(t, [[0, 0], [0.12, -0.32], [0.24, -0.08], [0.45, 0.12]]), k * (1 - 0.7 * run));
+    th.pitch = mix(th.pitch, kf(t, [[0, 1.2], [0.08, 1.45], [0.2, 2.85], [0.32, 2.4], [0.5, 1.9]]), k);
+    th.out = mix(th.out, kf(t, [[0, 0.3], [0.08, 1.2], [0.2, 0.35], [0.32, 0.1], [0.5, 0]]), k);
+    off.pitch = mix(off.pitch, kf(t, [[0, 1.2], [0.09, 2.1], [0.22, 1.1], [0.44, 0.3]]), k * (1 - run)); // the front arm sights up the flight
+    pose.head = mix(pose.head, -0.45, k);
+  }
   if (sim.ball?.kind === 'throwaway' && sim.ball.thrower === p.id) { // AD3: a flat fling, the arm stops short, no follow-through look
     const k = Math.min(1, t / 0.1), a = pose.arms[0];
     a.pitch = mix(a.pitch, 1.55 + 0.1 * e, k); a.elbow = mix(a.elbow, 0.9 - 0.4 * e, k); a.out = mix(a.out, 0.5, k);

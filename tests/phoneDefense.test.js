@@ -156,4 +156,13 @@ describe('phone rush: one button, two moves', () => {
     expect(phoneRush(sim, d, stick(to + Math.PI / 2)).kind).toBe('swim');
     expect(phoneRush(sim, d, { lx: 0, ly: 0 }).kind).toBe('disengage');
   });
+
+  it('on a run the button only sheds toward the ball', async () => {
+    const { phoneRush } = await import('../src/sim/human.js');
+    const sim = make(1), d = sim.defense().find((p) => p.pos === 'DE'), hb = sim.offense().find((p) => p.slot !== 'QB' && ['HB', 'RB', 'WR'].includes(p.pos));
+    for (let i = 0; i < 200 && d.engagement?.d !== d; i++) sim.tick(STEP, emptyFrame());
+    sim.ball.carrier = hb.id; sim.ball.state = 'held';
+    const across = { lx: 1, ly: 0 };
+    expect(phoneRush(sim, d, across)).toEqual({ kind: 'disengage', best: false, run: true });
+  });
 });

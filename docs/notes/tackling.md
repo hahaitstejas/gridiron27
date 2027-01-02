@@ -190,3 +190,4 @@ Phone: HIT sends the best man once per ball situation (1.5 s); a RUSH before 0.2
 Filming trap: a film that steps the sim by hand lets pose and ragdoll time run on the real clock, so falls look instant. Use `page.clock` (install, pauseAt, runFor) so both move together.
 
 Phone RUSH: stick across the line to the QB = swim (speed, -0.05), otherwise disengage (power); `phoneRush` also says which is better here. `yourPlay` says nothing while `sim._auto` runs your man.
+On a run (the ball carrier is not the QB) there is no choice: the button says SHED and goes at the ball. Run measure (Jan 2): handoff to tackle about 1.5 s; the man you start as is blocked at the tackle about half the time, teammates beat a steering player only about 9%.

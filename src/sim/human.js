@@ -260,7 +260,11 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
  * The phone's one RUSH button has two moves, picked by the stick: pushed across the line to the QB he goes around the blocker (speed),
  * otherwise through him (power). `best`: this is the better of the two against this man.
  */
+/** The man with the ball is a runner, not the passer: getting off a block means going at him. */
+export const runnerOut = (sim, p) => { const c = sim.carrier(); return !!c && c.team !== p.team && c.slot !== 'QB'; };
 export function phoneRush(sim, p, inp) {
+  // On a run the pass rush choice is wrong: SPEED goes for the quarterback, away from the ball.
+  if (runnerOut(sim, p)) return { kind: 'disengage', best: false, run: true };
   const qb = sim.bySlot(sim.offIdx, 'QB'), x = -inp.ly * sim.camDir, z = inp.lx * sim.camDir;
   const ux = qb.x - p.x, uz = qb.z - p.z, m = Math.hypot(x, z);
   const kind = m > 0.4 && Math.abs(x * uz - z * ux) > 0.75 * m * Math.hypot(ux, uz) ? 'swim' : 'disengage';

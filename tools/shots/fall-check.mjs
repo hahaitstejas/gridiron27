@@ -11,7 +11,7 @@ const pg = await b.newPage({ viewport: { width: 320, height: 240 } });
 pg.on('pageerror', (e) => console.log('ERR', e.message));
 await pg.addInitScript(() => { let t = 0; const q = []; performance.now = () => t; window.requestAnimationFrame = (f) => q.push(f); window.__step = (ms) => { t += ms; for (const f of q.splice(0)) f(t); }; });
 await pg.goto(url);
-await pg.waitForFunction(() => window.__g27, null, { polling: 200, timeout: 120000 });
+for (let i = 0; i < 1200 && !(await pg.evaluate(() => !!window.__g27)); i++) { await pg.waitForTimeout(100); await pg.evaluate(() => window.__step(33)); } // the game builds itself over frames: they have to be stepped
 for (let i = 0; i < 30; i++) { await pg.waitForTimeout(150); await pg.evaluate(() => __step(33)); }
 await pg.evaluate(() => { const R = __g27.renderer; R.adapt = () => {}; for (const o of [R.renderer, R.composer]) if (o) o.render = () => {};
   __g27.startGame({ ...__g27.prefs, side: 'home', quarterMinutes: 15 }, { seed: +(new URLSearchParams(location.search).get('sd') || 7) }); });

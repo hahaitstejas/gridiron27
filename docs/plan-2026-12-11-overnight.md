@@ -682,3 +682,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Kick camera keeps the ball on screen, during the swing to the returner and while you wait under a punt.
 - 2027-01-02: Rookie catches about 77 of 100 open throws, and the scorebug says why a pass failed.
 - 2027-01-02: Phone defense round three: one HIT send per ball situation and no rush try before contact (mashing paid 25% sacks, timing 14%); a throw far from the man you are steering hands you the best one; READY on defense snaps at once. CPU code untouched.
+- Jan 2: tackled men lie on their sides, knees bent, instead of stretched flat.

@@ -938,6 +938,13 @@ export class PlayerRenderer {
         p = pp;
       } else { g.on = false; g.t = 0; }
     } else if (this.gang[i]) { this.gang[i].on = false; this.gang[i].t = 0; }
+    // A man who laid out for a pass stays laid out. The sim calls the catch on the same tick, so on its anim alone he stood
+    // there with the ball and sat down.
+    if (!official && laidOut(p)) {
+      const d = (this.dove ||= [])[i];
+      if (d?.sim !== sim || sim.t < d.t) this.dove[i] = { sim, t: sim.t };
+      const pp = Object.create(p); pp.anim = 'dive'; pp.animT = sim.t - this.dove[i].t; p = pp;
+    }
     // Knocked or fallen down with the play still on (a missed dive): he starts to push himself up EARLY_UP before the sim lets him, so
     // the 0.6 s get-up becomes a longer one and he doesn't lie flat first. The time already spent carries into the get-up that follows.
     if (!official && sim) {
@@ -2022,7 +2029,7 @@ export class PlayerRenderer {
       }
       return out;
     }
-    if (hs && ((p.reachOut && (p.anim === 'falling' || p.anim === 'down')) || p.anim === 'goalleap' || (p.anim === 'dive' && p.reachT != null && sim.t - p.reachT < 1.2)) && sim.ball?.carrier === p.id) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // stretched out (A8)
+    if (hs && ((p.reachOut && (p.anim === 'falling' || p.anim === 'down')) || p.anim === 'goalleap' || (p.anim === 'dive' && p.reachT != null && sim.t - p.reachT < 1.2) || laidOut(p)) && sim.ball?.carrier === p.id) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // stretched out (A8)
     if (hs && p.taunting) { const arm = p.ballArm === -1 ? 0 : 1; if (quat) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG); return out.copy(hs[arm]); } // held out in the hand
     if (cr) {
       const st = CST.get(p), moving = st && st.s < 1 && sim.ball?.carrier === p.id;
@@ -2071,6 +2078,8 @@ function handStep(a, v, k) {
 // Run -> block: lean, twist and three arm angles each at full rate added up to a yard of hand in one frame; the first 0.3 s of a block eases in.
 const armK = (p) => (p.anim === 'block' && (p.animT || 0) < 0.3 ? 0.5 : 1);
 const EARLY_UP = 0.5; // s
+const DOVE = new Set(['dive', 'catch', 'drop', 'falling', 'down']);
+const laidOut = (p) => p.diving && DOVE.has(p.anim);
 const REACH_ANIMS = new Set(['reach', 'swat', 'pick', 'catch', 'fair_catch', 'dive']);
 /** Aim both arms (one for a swat) from the shoulders at the ball, more as it arrives; elbows nearly straight. */
 function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested = false) {
@@ -3746,7 +3755,7 @@ function computePose(p, time, sim) {
     }
     case 'dive':
       if (p.diving || p.pos === 'QB') { // a receiver laying out for the ball (B4) / a QB diving for the sticks (K4, head first): flat out, landing on the belly
-        const k = Math.min(1, t / 0.3), e = k * k * (3 - 2 * k);
+        const k = Math.min(1, t / (p.diving ? 0.22 : 0.3)), e = k * k * (3 - 2 * k);
         pose.noGait = true;
         if (!p.diving) { // the QB keeps the ball: both hands on it, pushed out ahead of him, chin up
           pose.carryArm = 2;
@@ -3757,6 +3766,8 @@ function computePose(p, time, sim) {
         }
         pose.rootPitch = 1.45 * e; pose.rootY = Math.sin(k * Math.PI) * 0.3 - e * 0.25; pose.lean = 0; pose.head = -0.5 * e;
         for (const a of pose.arms) { a.pitch = 2.55; a.elbow = 0.1 + 0.15 * (1 - e); a.out = 0.12; }
+        // Caught it: down on the turf he pulls it in under his chest.
+        if (p.diving && sim?.ball?.carrier === p.id) { const c = smooth01(0.35, 0.65, t); for (const a of pose.arms) { a.pitch -= 1.2 * c; a.elbow += 1.9 * c; a.out -= 0.2 * c; } pose.head -= 0.1 * c; }
         pose.legs[0].hip = -0.25; pose.legs[0].knee = 0.5 + 0.5 * e; pose.legs[1].hip = -0.35; pose.legs[1].knee = 0.25;
         break;
       }

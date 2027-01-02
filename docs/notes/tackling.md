@@ -204,8 +204,9 @@ On a run (the ball carrier is not the QB) there is no choice: the button says SH
 Phone: blocked (not yet shed) with the runner 4 yd past you hands you the free man nearest him (PAST_ME in human.js). Run measure: blocked at the tackle 51% to 39%, your tackles 29% to 35%, yards per carry the same.
 >>>>>>> origin/main
 
-## Hands (Jan 2 2027, branch claude/project-thread-lrnm34, NOT on main)
-- `holdHands` in players.js bends a tackler's arms (two bones) so the hands go to his man's trunk or leg as drawn. Judged on the Mac: hands on him 5-7% of wrap frames on main, 7-16% on the branch; elbows pop a little more. Not clearly better, so not merged.
-- What limits it: the tackler is usually drawn too far from his man to reach. The next try should move the drawn body closer, not only the arms.
-- Bugs met on the way: reaching arms fed `_low` (floorLift) and floated the man; a scratch matrix shared with the parts loop threw sleeves yards away; the elbow swivel flipped when the arm lay along the reach (keep it and turn it slowly).
-- Piles: raising men at rest off each other floated them up to 0.9 yd, and sliding them apart made 4-5 times more slide. Dropped. Bodies sinking in piles is open.
+## Wraps: body and hands on the runner (Jan 2 2027, on main)
+- A tackler hanging on from in front or beside is drawn `HOLD_AT` 0.55 yd from the runner's spot and `HOLD_SIDE` 0.2 to the side (players.js, render only), moving there and away at a limited speed. It was about 0.9 yd: too far for any arm. Behind wraps are unchanged.
+- `holdHands` then bends both arms so the hands land on the trunk or leg as drawn; hand speed, elbow swivel and elbow bend are all rate limited.
+- Mac, single front/side wraps: air between trunks 0.30 -> 0.07 yd, a hand on him 32% -> 92% of frames, both 3% -> 72%, 60 fps.
+- Open: the tackler's head is inside the runner's trunk in about 20% of frames (3% before; holding 0.05 farther did not help); gang tackles, behind wraps and piles untouched.
+- Do not repeat: hands without moving the body (gain too small to see); lifting or sliding men at rest off each other (they float); reaching arms feeding `_low` (floats the man).

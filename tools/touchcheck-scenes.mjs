@@ -164,7 +164,8 @@ const runner = (T, gap) => g(T, (gap) => {
   d.x = hb.x + sim.dir * gap; d.z = 0; d.vx = d.vz = 0; d.engagement = null; d.move = null; d.moveCd = 0; d.facing = sim.dir > 0 ? Math.PI : 0;
   return true;
 }, gap);
-const defend = async (T, gap) => { await liveD(T); await T.sleep(400); await runner(T, gap); await T.sleep(150); };
+// With the runner on top of him the game runs slow: at full speed he could be tackling before a swipe was finished.
+const defend = async (T, gap) => { await liveD(T); await T.sleep(400); await g(T, (v) => { window.__g27.speed = v; }, gap < 3 ? 0.25 : 1); await runner(T, gap); await T.sleep(150); };
 const liveD = async (T) => { await T.start({ side: 'defense', play: 'run' }); await T.until(() => window.__g27.session.sim.state === 'live', null, 20000); };
 const who = () => window.__g27.session.sim.controlledId;
 const screenOf = (T, fn) => g(T, fn);

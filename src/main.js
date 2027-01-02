@@ -2124,9 +2124,11 @@ function prePlay() {
   const meter = offense && !!sim.meter && sim.state === 'live' && !sim.kick?.launched;
   const before = s.state === 'presnap' && sim.state === 'presnap';
   if (!before && !meter) return [null, false, false];
-  const snap = s.waitingReady && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
+  // On defense READY has the CPU snap at once; the field stays tappable there (a tap on a man switches to him).
+  const defReady = before && s.humanSide === 'defense' && s.lock === null && !s.twoPlayer && !s.online && !s.audible && !sim.kickLook && s.cpuSnapAt > s.presnapT + 0.6;
+  const snap = (s.waitingReady || defReady) && !s.audible ? 'READY' : offense && !s.audible && !s.queued ? (sim.kickLook || meter ? 'KICK' : 'SNAP') : null;
   const aud = before && !sim.kickLook && !s.drill && !s.audible && (s.match.phase === 'scrimmage' || (s.match.phase === 'try' && !sim.isKick)) && (s.lock === null || offense || s.calls(s.defTeam)); // a career player who calls no plays has no panel
-  return [snap, aud, offense || !!s.audible];
+  return [snap, aud, offense || !!s.audible, defReady];
 }
 const hotAllowed = () => session?.state === 'presnap' && session.humanSide === 'offense' && !session.drill && !session.online && !session.coach;
 /** The id of the man tapped on or near, or null (session.openHot checks he can run a route). */

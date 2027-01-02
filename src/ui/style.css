@@ -2673,6 +2673,7 @@ body.touch #drillbar.lesson { top: 8px; }
 #turn button { font: inherit; margin-top: 24px; padding: 14px 40px; color: #05070d; background: #fff; border: 0; border-radius: 10px; }
 /* Left handed: stick and buttons swap sides (pause stays put). */
 body.coach #touch > .t-stick, body.coach #touch > .t-btn:not(.t-Menu) { display: none; }
+body.newbie #touch .t-aud, body.newbie #touch .t-quick, body.on-defense #quickstart { display: none; }
 body.lefty .t-stick { left: auto; right: 50px; }
 body.lefty .t-RT { right: auto; left: 60px; }
 body.lefty .t-X { right: auto; left: 222px; } body.lefty .t-A { right: auto; left: 198px; }

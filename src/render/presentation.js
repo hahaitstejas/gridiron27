@@ -85,9 +85,9 @@ function proxyOf(p) {
 // keep walkers off men still lying on the turf, so nobody walks through anybody (the owner: "players go through each other").
 const UP_T = 1.05; // s to get up between plays (in a live play it's 0.6: he hurries)
 const SEP = 0.6, LYING = new Set(['down', 'getup', 'falling', 'tackle', 'tackle_dive', 'dive', 'smother', 'slide', 'cel_slide']);
-export function separate(ds, help, drawn) {
+export function separate(ds, help, drawn, offLying) { // offLying: only move upright men off bodies (the moment after the whistle)
   for (let i = 0; i < ds.length; i++) { // a man still down belongs where his body really lies (drawn = players.drawnAt), so he gets up from there, clear of the men beside him
-    const a = ds[i], at = a?.anim === 'down' && drawn?.[a.id]?.lie; if (!at) continue;
+    const a = ds[i], at = !offLying && a?.anim === 'down' && drawn?.[a.id]?.lie; if (!at) continue;
     const dx = at[0] - a.x, dz = at[1] - a.z, k = Math.min(1, 0.03 / (Math.hypot(dx, dz) || 1)); a.x += dx * k; a.z += dz * k;
   }
   for (let pass = 0; pass < 3; pass++) for (let i = 0; i < ds.length; i++) {
@@ -96,6 +96,7 @@ export function separate(ds, help, drawn) {
     for (let j = i + 1; j < ds.length; j++) {
       const c = ds[j]; if (!c) continue;
       const lc = c.down || LYING.has(c.anim);
+      if (offLying && la === lc) continue;
       if (help?.get(i)?.by === j || help?.get(j)?.by === i) continue; // a teammate reaching down to help him up
       let dx = c.x - a.x, dz = c.z - a.z, min = la && lc ? 0.95 : la || lc ? 0.75 : SEP;
       // A man flat on the turf is two yards of body, not a spot: walkers keep off all of it, head to feet.
@@ -542,12 +543,13 @@ export class Presentation {
     if (this.walkT !== null && this.walkT !== undefined) { this.walkT += dt; display = this.tunnelWalk(sim, this.walkT, display); }
 
     // Kicks have no huddle walk: the men were left where the whistle found them, several inside one another.
-    if (!display && sim.state !== 'presnap' && sim.state !== 'live' && sim.isKick) display = this.unstack(sim);
+    const over = !display && sim.state !== 'presnap' && sim.state !== 'live'; // whistle to huddle (and all of a kick): nobody stands on the pile
+    if (over) display = this.unstack(sim);
     else this.off = null;
     if (display) {
       // The push is eased in: taken whole it swung a man side to side frame by frame when he walked through a crowd.
       const pre = display.map((d) => d && [d.x, d.z]), k = 1 - Math.exp(-dt * 6);
-      separate(display, this.helpers, this.drawn);
+      separate(display, this.helpers, this.drawn, over && !sim.isKick);
       display.forEach((d, i) => {
         if (!d) return;
         const o = (this.push ||= [])[i] ||= { x: 0, z: 0, mode };
@@ -999,6 +1001,7 @@ export class Presentation {
       const was = sim.state === 'presnap' && this.disp[i]; // called off at the line: from where he had got to
       const d = (this.disp[i] = proxyOf(p));
       if (was) Object.assign(d, { x: was.x, z: was.z, px: was.x, pz: was.z, facing: was.facing, pfacing: was.facing });
+      else if (this.off?.[i]) { d.x = d.px = p.x + this.off[i].x; d.z = d.pz = p.z + this.off[i].z; } // from where he was pushed to off the pile, no pop back
       if (p.kneeling) { d.anim = 'kneel'; d.down = false; } // victory formation: he just stands back up
       else if (p.state === 'down' || p.state === 'tackled' || this.gang?.[i]?.on) { // `gang`: drawn joining the pile (players.js), so he gets up out of it like the rest
         d.anim = 'down'; d.down = true;

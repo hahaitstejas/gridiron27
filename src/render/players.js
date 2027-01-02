@@ -205,7 +205,7 @@ export class PlayerRenderer {
       towel: part(towelGeometry(), Object.assign(mat(0.95), { side: THREE.DoubleSide }), MAX, false),
       sheet: part(new THREE.BoxGeometry(0.11, 0.24, 0.006).translate(0, -0.12, 0), sheetMaterial(envMap), MAX, false), // a coach's laminated call sheet (printed plays)
       // Officials' / coaches' ball cap: a rounded six-panel crown and a curved front brim (unit sizes, scaled per instance).
-      capC: part(mergeGeometries([new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.SphereGeometry(0.09, 8, 4).scale(1, 0.6, 1).translate(0, 1, 0)].map((g) => g.toNonIndexed())), mat(0.85), MAX, false), // + the button on top (PG5)
+      capC: part(mergeGeometries([new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.56), new THREE.SphereGeometry(0.09, 8, 4).scale(1, 0.6, 1).translate(0, 1, 0)].map((g) => g.toNonIndexed())), mat(0.85), MAX, false), // + the button on top (PG5)
       capB: part(new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, -Math.PI / 2, Math.PI), mat(0.8), MAX, false),
       traps: part(trapsGeometry(), mat(0.6), MAX, false), // players: the slope of the shoulders from the neck out under the pads (the collar was hollow: the field showed through it)
       upper: part(new THREE.CapsuleGeometry(0.055, 0.17, 3, 10), mat(0.7), MAX * 2, false), // players: the arm inside the sleeve (hollow: the sky showed through under a raised arm)
@@ -703,7 +703,7 @@ export class PlayerRenderer {
       this.number(i, (r * 13 + 7) % 100, '#111111');
       flags(i, true, -0.7, 0); // negative build: slimmer than the slimmest player, so he doesn't read as one
       this.region(i, REGION.shoe, '#0e0e0e');
-      P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c); P.helmet.setColorAt(i, c.set(skin)); P.towel.setColorAt(i, c.set(cap)); P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(r === 0 ? '#141414' : cap)); P.stripe.setColorAt(i, c.set(cap)); P.mask.setColorAt(i, c.set(cap)); P.chin.setColorAt(i, c.set(cap));
+      P.face.setColorAt(i, c.set(skin)); P.neck.setColorAt(i, c.set(skin).multiplyScalar(0.88)); P.traps.setColorAt(i, c); P.helmet.setColorAt(i, c.set(skin)); P.towel.setColorAt(i, c.set(cap)); P.capC.setColorAt(i, c.set(cap)); P.capB.setColorAt(i, c.set(cap)); P.stripe.setColorAt(i, c.set(cap)); P.mask.setColorAt(i, c.set(cap)); P.chin.setColorAt(i, c.set(cap));
       for (let k = 0; k < 2; k++) (k ? P.shoe : P.shoeL).setColorAt(i, c.set('#0e0e0e'));
     }
     // Sideline players and coaches (Presentation.bench) after the officials.
@@ -2660,7 +2660,7 @@ function headsetGeometry() {
   const mic = new THREE.SphereGeometry(0.011, 8, 6).translate(b.x, b.y, b.z);
   return mergeGeometries([cup(0.109), cup(-0.109), band, boom, mic].map((g) => g.toNonIndexed()));
 }
-const CAP = { y: 0.02, z: -0.014, rx: 0.1, ry: 0.097, rz: 0.156, bz: 0.144, bw: 0.088, bl: 0.09, tilt: 0.2 }; // worn up off the eyes (it sat on the nose bridge: faces read blank) // the tackler's style for this tackle (PlayerRenderer.tackleStyle): form | low | drag | shoulder
+const CAP = { y: 0.008, z: -0.012, rx: 0.102, ry: 0.098, rz: 0.128, bz: 0.115, bw: 0.084, bl: 0.085, tilt: 0.16 }; // pulled down on the hair (higher it hovered), brim clear of the eyes // the tackler's style for this tackle (PlayerRenderer.tackleStyle): form | low | drag | shoulder
 /**
  * The wind-up before a kick (render only): the sim launches the ball the moment the kick starts, so the last steps of the
  * approach carry the kicking leg back, the plant and the arms out. Kickoff: by the distance to the ball on the tee; field

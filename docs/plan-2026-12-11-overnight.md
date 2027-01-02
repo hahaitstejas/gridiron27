@@ -711,3 +711,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2 2027: a lob has its own throwing motion (high release, sits back, arm finishes up); same release time, render only.
 - Jan 2 2027: ball-carrier moves: a timed hurdle clears a diver, stiff arm needs timing (people only), scorebug says when a move was too early or late.
 - 2027-01-02: First game shows fewer football words: no PRE-PLAY, NO HUDDLE, SPIKE or zone names; shorter defense line; no offense key card on defense; SHED is now BREAK FREE.
+- Jan 2 2027: referee / coach cap sits down on the head (white brim for the referee); between the whistle and the huddle standing men are eased off bodies on the turf and no longer pop back when the huddle starts. Drawing only.

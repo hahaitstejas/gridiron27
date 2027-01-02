@@ -1047,11 +1047,23 @@ export class PlayerRenderer {
       cl.x += (tx - cl.x) * k; cl.z += (tz - cl.z) * k; cl.a += (ta - cl.a) * k;
       x += cl.x; z += cl.z; f += cl.a;
     }
-    if (!official && p.anim === 'wrap' && p.wrapOn != null && sim?.players?.[p.wrapOn]) {
-      // Hanging on: shoulder against the runner's hip with his head past the side of him, not through his stomach.
-      const c = sim.players[p.wrapOn], dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
-      const k = Math.min(1, (p.animT || 0) / 0.15), sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1, back = Math.min(WRAP_BACK, 0.8 - d) * k /* the hold starts farther out than it settles: no air in between */, side = WRAP_SIDE * k * sd;
-      x += (dx / d) * back - (dz / d) * side; z += (dz / d) * back + (dx / d) * side;
+    if (!official && sim?.players) {
+      // Hanging on: his body against the runner's with his head past the side of him, not through his stomach. Eased in and out at a
+      // limited speed, so taking hold and letting go never move him in one frame.
+      const h = ((this.hang ||= [])[i] ||= { x: 0, z: 0, sim: null });
+      const c = p.anim === 'wrap' && p.wrapOn != null ? sim.players[p.wrapOn] : null;
+      let tx = 0, tz = 0;
+      if (c) {
+        const dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
+        const sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1;
+        const behind = (dx * Math.cos(c.facing) + dz * Math.sin(c.facing)) / d < -0.5;
+        const back = behind ? Math.min(WRAP_BACK, 0.8 - d) : (globalThis.__wr ?? HOLD_AT) - d, side = (behind ? WRAP_SIDE : globalThis.__ws ?? HOLD_SIDE) * sd;
+        tx = (dx / d) * back - (dz / d) * side; tz = (dz / d) * back + (dx / d) * side;
+      }
+      if (h.sim !== sim) { h.sim = sim; h.x = h.z = 0; }
+      const far = Math.hypot(tx - h.x, tz - h.z), k = Math.min(1, ((globalThis.__wv ?? 3.5) * dt) / (far || 1));
+      h.x += (tx - h.x) * k; h.z += (tz - h.z) * k;
+      x += h.x; z += h.z;
     }
     if (!official && sim?.players) {
       let w = this.wrap[i]; if (w && w.sim !== sim) { w.sim ??= sim; if (w.sim !== sim) w = this.wrap[i] = null; } // a new play: the old pile's pull is over (men slid 17 yd in 0.2 s)
@@ -3078,7 +3090,8 @@ function trapsGeometry() {
   return g;
 }
 const NECK_UP = 0.06, NECK_BACK = 0.035;
-const WRAP_BACK = 0.24, WRAP_SIDE = 0.4; // yd a hanging-on tackler is drawn back from / to the side of the runner
+const WRAP_BACK = 0.24, WRAP_SIDE = 0.4; // yd a tackler hanging on from behind is drawn back from / to the side of the runner
+const HOLD_AT = 0.5, HOLD_SIDE = 0.2; // from in front or beside: yd from the runner's spot, and to the side of it
 export let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 export let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
 function presnapHands(pose, p, sim, time) {

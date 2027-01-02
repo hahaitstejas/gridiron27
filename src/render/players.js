@@ -1147,6 +1147,7 @@ export class PlayerRenderer {
     this._fwSim = sim;
     const fw = official ? null : this.footwork(i, p, dt, pose);
     if (p.anim === 'block') pose.crouch = Math.max(pose.crouch, -0.4); // a rush move's dip on top of the block stance put a knee on the turf
+    if (!official && p.anim === 'block' && p.engagement?.b) linePair(pose, p, p.engagement, sim, time, pairWeight(p, p.engagement, sim)); // base, steps and hips go in before the feet are planted
     this.gait.apply(p, i, pose, x, z, f, sc, official ? 1 : wide, dt, look, official || p.anim === 'wrap' || p.anim === 'getup' ? null : this.rag.underfoot(i, x, z));
     const g1 = this.gait.s[i];
     if (g1) pose._ph = g1.ph;
@@ -1186,7 +1187,9 @@ export class PlayerRenderer {
       const o = eg.b === p || helper ? eg.d : eg.b;
       const ox = o.px + (o.x - o.px) * alpha, oz = o.pz + (o.z - o.pz) * alpha;
       const d = Math.hypot(ox - x, oz - z);
-      linePair(pose, p, eg, sim, time, Math.min(1, Math.max(0, Math.min(p.animT || 0, eg.t) / 0.15)) * (1 - moveWeight(p, sim)));
+      const legs = pose.legs.map((l) => ({ ...l })); // the feet are already planted (the call before gait.apply): arms and trunk only
+      linePair(pose, p, eg, sim, time, pairWeight(p, eg, sim));
+      pose.legs = legs;
       // The sim keeps them 0.85 yd apart, which draws as one lump: stand them off to the length of their arms.
       if (!helper && d > 0.01) { const back = Math.max(0, Math.min(0.12, (1.08 - d) / 2)) * Math.min(1, eg.t * 5) / d; x -= (ox - x) * back; z -= (oz - z) * back; }
       // Hand-fight beats (render only): the defender throws a chop, a two-hand swipe or a long arm every ~1.2-1.7 s; the
@@ -3253,6 +3256,7 @@ function computePose(p, time, sim) {
         a.elbow = 1.88 - 1.15 * punch;
         a.out = 0.1 + Math.sin(q * 0.7) * 0.04;
       }
+      if (!ks && sim?.state === 'live') pose.chop = { hz: 2.2, lift: 0.14, sway: 0.05 }; // waiting on a rusher: feet alive
       break;
     case 'block': // the pose itself comes from linePair (in drawPlayer), which needs both men
       runLegs(Math.min(0.5, run * 0.6));
@@ -4509,6 +4513,8 @@ function looseChase(pose, p, sim) {
 // how much of a pass-rush move is showing (the pair pose steps aside for it)
 const moveWeight = (p, sim) => { const dt = p.moveVis ? sim.t - p.moveVis.t : -1; return dt >= 0 && dt <= 0.5 ? Math.sin(Math.PI * dt / 0.5) : 0; };
 
+const pairWeight = (p, eg, sim) => Math.min(1, Math.max(0, Math.min(p.animT || 0, eg.t) / 0.15)) * (1 - moveWeight(p, sim));
+
 function rushMoveOverlay(pose, p, sim) {
   const mv = p.moveVis;
   if (!mv || !sim) return;
@@ -4606,7 +4612,11 @@ function qbCarriage(pose, p, sim, time) {
       pose.twist += -0.55 * kk;
       if (p.anim === 'backpedal') { pose.lean += (0.1 - pose.lean) * kk; pose.crouch += (-0.13 - pose.crouch) * kk; pose.head = -0.05; } // a passer drops tall, not in a corner's crouch
     }
-    else if (tk.phase === 'set') pose.rootY += Math.abs(Math.sin(time * 6.5 + p.id)) * 0.012; // light feet in the pocket
+    else if (tk.phase === 'set' && sp < 1.2) { // light feet in the pocket: a throwing base, little resets, the ball patted
+      pose.chop = { hz: 1.9, lift: 0.14, sway: 0.06 }; pose.stag = [-0.18, 0.16];
+      pose.crouch = Math.min(pose.crouch, -0.12); pose.lean += Math.sin(time * 4 + p.id) * 0.03;
+      for (const a of pose.arms) a.elbow -= 0.12 * Math.max(0, Math.sin(time * 3.8 + p.id));
+    }
     // AD2: stepping up in the pocket (set, moving) the ball rides high at the chest in both hands.
     if (tk.phase === 'set') {
       const st = cueState(p, time), up = Math.min(1, Math.max(0, (Math.hypot(p.vx, p.vz) - 0.6) / 1.2));

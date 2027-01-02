@@ -686,4 +686,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2: tackled men lie on their sides, knees bent, instead of stretched flat.
 - Jan 2, looks round 2: a receiver waiting in his route holds his hands up ready. Coverage checked on film, nothing changed.
 - Jan 2: stalled wraps finish quickly.
+- Jan 2: blockers, waiting pass protectors and the pocket passer keep their feet moving (render only); the block pose now reaches the planted feet.
 - Jan 2, looks round 3: QB watches his pass; a ball no longer hangs in mid-air after the whistle.

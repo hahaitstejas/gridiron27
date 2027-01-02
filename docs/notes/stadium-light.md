@@ -44,7 +44,7 @@ The snow tile is soft drifts + grain (no dots).
 - Zeroed instances (Dec 25): gear scaled to nothing still cost its triangles (433k of 2.5M at the line). `PlayerRenderer.packed` draws
   from packed copies of the per-instance buffers (`packInstances`); bodies and face are left out (their shaders go by instance number).
 - Depth of field was removed (Dec 25): off since it cost ~21 texture reads a pixel over the stands.
-- Quality ladder (`GameRenderer.adapt` / `shedStep`, Settings > Keep 60 FPS = `prefs.autoSpeed`, default on): under 55 fps (mean frame,
+- Quality ladder (`GameRenderer.adapt` / `shedStep`, Settings > Frame rate = `prefs.autoSpeed`: true default, false full look, 'battery' 30 fps cap (main.js `frame`, `renderer.saver`)): under 55 fps (mean frame,
   longest tenth left out) after two slow checks of 90 frames in a row (Dec 27) it turns one thing down, between plays only and never back up: 4096 -> 2048 shadow map, bloom off,
   MSAA 4 -> 2 -> 0, no post chain, lite (half crowd, no shadows, lighter bodies), then pixels (1.25, 1, on down), so names and numbers
   go last (down to 0.625). Under 40 fps it takes two steps at once, under 31 fps three (Dec 27, Chromebook). `tick()` learns the screen's own frame time from every animation frame, so a 30 Hz screen or power limit drops nothing.

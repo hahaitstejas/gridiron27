@@ -669,3 +669,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Kicks: kickoff blockers take a man each and open a lane, returner starts quicker (fewer return TDs), kicked ball drawn bigger so it shows on a phone.
 - Jan 1: snow keeps the yard lines readable; no huge flakes at the lens. Drawing only. Smoke passed.
 - 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
+- 2027-01-02: Settings: "Play offline" row, and Frame rate gains "30: battery saver". Checked in numbers, not on a real phone: kick needle spread 5% wider at 30, sim unchanged.

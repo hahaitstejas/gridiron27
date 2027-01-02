@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { GameRenderer } from '../src/render/renderer.js';
 
-// Settings > Keep 60 FPS: what a slow machine loses, in order, and when.
+// Settings > Frame rate: what a slow machine loses, in order, and when.
 const proto = GameRenderer.prototype;
 const fake = (over = {}) => ({ quality: 'high', pixelRatio: 1.5, key: { shadow: { mapSize: { x: 2048 } } }, renderer: { setPixelRatio() {} }, resize() {},
   dropPixels: proto.dropPixels, setSamples: proto.setSamples, setLite(on) { this.lite = on; }, ...over });
@@ -41,7 +41,7 @@ describe('when it steps down', () => {
     expect(shed).toBe(5); // 3 seconds, not 9
   });
   it('waits for the whistle, can be switched off, and leaves a 30 Hz screen alone', () => {
-    expect([run(slow, {}, true), run(slow, { autoSpeed: false }), run(slow, { refresh: 33.3 })]).toEqual([0, 0, 0]);
+    expect([run(slow, {}, true), run(slow, { autoSpeed: false }), run(slow, { refresh: 33.3 }), run(slow, { saver: true })]).toEqual([0, 0, 0, 0]);
   });
   it("learns the screen's own frame time from any frame", () => {
     const f = {};

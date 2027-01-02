@@ -348,6 +348,7 @@ const applyCamera = () => {
   renderer.rig.near = window.g27Phone ? 0.9 : 1;
   renderer.rig.shakeK = prefs.shake ?? 1;
   renderer.autoSpeed = prefs.autoSpeed !== false;
+  renderer.saver = prefs.autoSpeed === 'battery';
   renderer.setQuality(prefs.graphics || 'high');
   renderer.lines.fourthColor = prefs.colorBlind ? 0xffffff : 0xff3b2f;
 };
@@ -2853,7 +2854,7 @@ function frame(now) {
   }
   renderer.tick(now);
   const menuish = app === 'menu' || app === 'paused' || (app === 'over' && !finalCut) || app === 'title' || app === 'halftime';
-  const step = menuish ? 1000 / 30 : 1000 / 60;
+  const step = menuish || prefs.autoSpeed === 'battery' ? 1000 / 30 : 1000 / 60; // the sim keeps its own 60 Hz step either way
   if (now < nextRun - 2) { requestAnimationFrame(frame); return; }
   nextRun = Math.max(nextRun + step, now - step); // never builds a backlog after a stall
   try {

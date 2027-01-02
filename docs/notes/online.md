@@ -116,3 +116,4 @@ Rematch asked while the other side was offline got stuck: the ask is now repeate
 
 ### Website plays offline (Jan 1)
 `tools/site.mjs` writes `play/sw.js` (from `tools/sw.js`) with every file under `play/` listed, and adds `site/offline.js` (registers it, shows "Saving..." and "Ready to play offline"). Website only, not itch or the offline file. The page is network first (4 s), so an online player gets the newest version; files are saved-copy first. Face-photo fitting (13 MB) and `.woff` fallbacks are not saved. Online menu actions check `navigator.onLine` in `main.js` (`net`). A new asset folder or a file outside `play/assets` must be added to the list in `site.mjs`.
+Settings has a "Play offline" row on the website (`window.g27Offline` from `site/offline.js`): saved state, tap to retry, Home Screen steps on phones.

@@ -65,7 +65,7 @@ export const OPTION_HELP = {
   'penalties': 'Flags on or off. With them on, holding, offsides, interference and the rest are called and enforced.',
   'camera distance': 'Moves the game camera closer (under 100%) or farther back and higher (over 100%), on top of the camera package.',
   'camera': 'The broadcast angle during plays. You can also switch cameras during a game.',
-  'autoSpeed': 'When the game runs slow it turns extras off to keep 60 frames a second: softer shadows, then no glow and rougher edges. Off keeps the full look.',
+  'autoSpeed': '60 turns extras off if the game runs slow: softer shadows, then no glow and rougher edges. Full look keeps them all. Battery saver draws 30 frames a second, so a phone lasts longer and runs cooler. The game plays at the same speed.',
   'graphics': 'High adds bloom and color grading; Low is for Chromebooks and older computers: no shadows, simpler players, a thinner crowd.',
   'left handed': 'Puts the stick on the right and the buttons on the left.',
   'text size': 'Large makes the small words in menus and on the scorebug about a fifth bigger.',
@@ -1188,8 +1188,25 @@ export class Screens {
       draw();
       return row;
     };
+    // The website saves itself for offline play (site/offline.js); other copies have no such row.
+    const offlineRow = () => {
+      const net = window.g27Offline, row = el('div.opt-row');
+      const draw = () => { row.innerHTML = ''; row.append(el('span.opt-label', { text: 'Play offline' }), el('span.opt-val', { text: net.state() })); };
+      row.spin = row.activate = () => {
+        if (net.state().startsWith('Not')) net.save();
+        const done = net.state().startsWith('Saved') ? 'This game is saved. It opens with no internet.' : 'Wait until this row says Saved before you lose wifi.';
+        const phone = TOUCH && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+          ? ' On a phone, add the game to your Home Screen first (iPhone: Share, then Add to Home Screen. Android: browser menu, then Add to Home screen), and open it once from the new icon while you have wifi.' : '';
+        notice(done + phone, { title: 'Play offline' });
+        draw();
+      };
+      draw();
+      const tick = setInterval(() => { if (row.isConnected) draw(); else clearInterval(tick); }, 500);
+      return row;
+    };
     const rows = [
       group('Game'),
+      ...(globalThis.window?.g27Offline ? [offlineRow()] : []),
       ...(TOUCH ? [] : [option('How you play', ['mouse', 'pad'], 'controls', (v) => (v === 'mouse' ? 'Keyboard + mouse' : 'Controller'))]),
       option('Default difficulty', DIFFICULTY_KEYS, 'difficulty', (k) => DIFFICULTY[k].label),
       pickedRow(p)(option('Quarter length', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'quarterMinutes', (v) => `${v} min`)),
@@ -1201,7 +1218,7 @@ export class Screens {
       option('Camera', Object.keys(CAMERAS), 'camera', (k) => CAMERAS[k]),
       option('Camera distance', [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3], 'camZoom', (v) => (v === 1 ? 'Normal' : `${Math.round(v * 100)}%`)),
       option('Graphics', ['high', 'medium', 'low'], 'graphics', (v) => ({ high: 'High (bloom, grade)', medium: 'Medium (grade)', low: TOUCH ? 'Low' : 'Low (Chromebooks)' })[v]),
-      option('Keep 60 FPS', [true, false], 'autoSpeed', (v) => (v ? 'On' : 'Off')),
+      option('Frame rate', [true, false, 'battery'], 'autoSpeed', (v) => (v === 'battery' ? '30: battery saver' : v ? '60' : '60, full look')),
       ...(TOUCH ? [option('Left handed', [false, true], 'leftHanded', (v) => (v ? 'On' : 'Off')), option('Throwing', [false, true], 'dragThrow', (v) => (v ? 'Drag to aim' : 'Receiver buttons'))] : []),
       option('Text size', ['normal', 'large'], 'textSize', (v) => (v === 'large' ? 'Large' : 'Normal')),
       option('High contrast', [false, true], 'contrast', (v) => (v ? 'On' : 'Off')),

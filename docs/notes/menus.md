@@ -162,7 +162,7 @@ open by 3 yd run after catch, else possession), catch timing, the over-the-runne
 Phone play call: no Flip / Pressure buttons; the Easy cards have big words. Phone pause: only the rows that work now, two columns.
 
 ## First visit (Dec 27, 2026)
-No save and no tour seen: `startFirst` (main.js) goes from the title straight into one drive of a 2-minute-quarter game (Rookie, `prefs.simplePlays`). In that game (`settings.noDelay`) the CPU snaps after 3.5 s instead of 5 to 7.5, halftime is one screen (no jog, no board), and the after-drive question says how the drive ended.
+No save and no tour seen: `startFirst` (main.js) goes from the title straight into one drive of a 2-minute-quarter game (Rookie, `prefs.simplePlays`). In that game (`settings.noDelay`) the CPU snaps after 3.5 s instead of 5 to 7.5, halftime is one screen (no jog, no board), and the after-drive question says how the drive ended. It also hides PRE-PLAY, NO HUDDLE / SPIKE / TIMEOUT and the zone names, and shortens the defense line (`body.newbie`).
 No lessons first since Jan 2 (half of new players left inside lesson 1); they stay in How to Play. The drive says how to snap, throw and run, and that first game has no penalties (no flag, no accept / decline) and no automatic replay in the first drive.
 After your first possession it asks once whether to play on; then "Was that fun? why" (to the `feedback` table) and one tap
 into a franchise with that team (`franchiseUI.quickFranchise`).  The old two-card first screen is gone.

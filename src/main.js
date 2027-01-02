@@ -2187,6 +2187,9 @@ function frameBody(now) {
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer
     input.touch.root.classList.toggle('show', onShow());
     input.touch.quick(quickCalls());
+    // A first game shows only what it needs (style.css): no NO HUDDLE / SPIKE / TIMEOUT / PRE-PLAY, no offense keys on defense.
+    document.body.classList.toggle('newbie', !!session?.settings.noDelay);
+    document.body.classList.toggle('on-defense', app === 'game' && session?.humanSide === 'defense');
     input.touch.ctx(ctxButton());
     input.touch.prePlay(...prePlay());
     input.touch.root.classList.toggle('watching', app === 'replay'); // a replay: nothing to sprint
@@ -2514,7 +2517,7 @@ function frameBody(now) {
     const art = mine && careerGuide && mine.team === sim.offIdx ? careerGuide : showArt || phoneArt ? playArt(sim, session.humanTeam) : !sim || session.watching || pcOpenNow() ? null : session.twoPlayer ? (sim.state === 'live' ? userArt(sim, sim.players[sim.controlled[sim.defIdx]]) : null)
       : session.humanSide === 'defense' ? userArt(sim, sim.players[sim.controlledId]) : null;
     renderer.playArt.update(art, dt);
-    hud.zoneLabels(TOUCH ? null : art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...); jargon on a phone
+    hud.zoneLabels(TOUCH || session.settings.noDelay ? null : art?.zones, renderer); // each zone's name painted over it (DEEP THIRD, HOOK MIDDLE, CURL FLAT...); jargon on a phone
     hud.readout(showArt && session.humanSide === 'offense' && !LESSON_IDS.includes(session.drill?.id) ? coverageRead(sim) : null);
     artView = !!showArt;
     const b = renderer.ball.position;

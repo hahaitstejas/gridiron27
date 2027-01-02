@@ -709,3 +709,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 
 - Jan 2 2027: tackler hands and pile overlap tried on a branch; not clearly better on the Mac, so only the note went to main.
 - Jan 2 2027: ball-carrier moves: a timed hurdle clears a diver, stiff arm needs timing (people only), scorebug says when a move was too early or late.
+- 2027-01-02: First game shows fewer football words: no PRE-PLAY, NO HUDDLE, SPIKE or zone names; shorter defense line; no offense key card on defense; SHED is now BREAK FREE.

@@ -1476,8 +1476,66 @@ export class PlayerRenderer {
       this.texel(i, COL_STYLE6, skill ? Math.min(1, Math.max(0, (sp - 2.5) / 6)) : 0, (time + (p.id || i) * 1.37) % 4.1 < 0.12 ? 1 : 0, 0, time);
     }
     if (!official && ONFIELD) this.ragPass(sim, p, i, w, dt);
+    if (!official && ONFIELD) this.holdHands(sim, p, i, dt);
     this.flex(i);
     this.floorLift(i, this.rag.get(i) || this._rise?.[i] ? 0 : this.stackLift(sim, p, i, dt));
+  }
+
+  /**
+   * A tackler's hands stay on his man (render only). After every pose and the physics, each arm is bent at shoulder and elbow so the
+   * hand lands on the runner's trunk or leg as he is drawn, each hand on its own side of him. A hand too far off is left alone.
+   */
+  holdHands(sim, p, i, dt) {
+    const wr = this.wrap[i];
+    const id = p.anim === 'wrap' && p.wrapOn != null ? p.wrapOn
+      : (p.anim === 'tackle' || p.anim === 'tackle_dive' || p.anim === 'down') && wr?.id >= 0 && TAKEN.has(sim?.players?.[wr.id]?.anim) ? wr.id : -1;
+    let g = (this._grab ||= [])[i];
+    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, k: 0 };
+    if (id >= 0) g.id = id;
+    g.k = Math.max(0, Math.min(1, g.k + (id >= 0 ? dt * 7 : -dt * 4)));
+    if (!g.k || !this._bw?.[g.id]) return;
+    const A = this.boneFrames(i, undefined, (this._holdA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
+    const T = this.boneFrames(g.id, undefined, (this._holdT ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
+    const at = (M, b, v) => v.setFromMatrixPosition(M[b]);
+    const seg = (this._holdSeg ||= Array.from({ length: 5 }, () => [new THREE.Vector3(), new THREE.Vector3(), 0]));
+    at(T, BONE.hips, seg[0][0]); at(T, BONE.shL, seg[0][1]).add(at(T, BONE.shR, _hT)).multiplyScalar(0.5); seg[0][2] = 0.17;
+    [[BONE.hipL, BONE.kneeL, 0.11], [BONE.hipR, BONE.kneeR, 0.11], [BONE.kneeL, BONE.footL, 0.08], [BONE.kneeR, BONE.footR, 0.08]].forEach(([a, b, r], n) => { at(T, a, seg[n + 1][0]); at(T, b, seg[n + 1][1]); seg[n + 1][2] = r; });
+    const chest = at(A, BONE.chest, _hMid), across = _hAx.setFromMatrixColumn(A[BONE.chest], 0).normalize(); // his own right-to-left
+    for (let s = 0; s < 2; s++) {
+      const sh = s ? BONE.shR : BONE.shL, el = s ? BONE.elR : BONE.elL, S = at(A, sh, _hS), E = at(A, el, _hE), H = _hH.set(0, -(BIND.fore + 0.05), 0).applyMatrix4(A[el]);
+      const U = S.distanceTo(E), F = E.distanceTo(H);
+      let best = null, bd = 9;
+      for (const [a, b, r] of seg) {
+        const ab = _hT.subVectors(b, a), u = Math.max(0, Math.min(1, _hD.subVectors(S, a).dot(ab) / (ab.lengthSq() || 1))), d = _hD.copy(a).addScaledVector(ab, u).distanceTo(S);
+        if (d < bd) { bd = d; best = r; _hC.copy(a).addScaledVector(ab, u); }
+      }
+      // Round him: out to this hand's side of the spot, and a little past its middle.
+      const dir = _hD.subVectors(_hC, S).setY(0).normalize(), side = _hT.set(-dir.z, 0, dir.x);
+      const own = Math.sign((S.x - chest.x) * across.x + (S.z - chest.z) * across.z) || 1;
+      if (side.dot(across) * own < 0) side.negate();
+      const goal = _hC.addScaledVector(side, best + 0.05).addScaledVector(dir, best * 0.4); // on him, not in him: a hand and wrist have thickness
+      goal.y = Math.max(goal.y, 0.09); // never into the turf: floorLift would pick the whole man up
+      const reach = goal.distanceTo(S), max = U + F - 0.01;
+      const w = g.k * Math.max(0, Math.min(1, (max + 0.45 - reach) / 0.25));
+      if (!w) continue;
+      const len = Math.max(0.22, Math.min(max, reach)), n = goal.sub(S).normalize();
+      const cosA = Math.max(-1, Math.min(1, (U * U + len * len - F * F) / (2 * U * len)));
+      const pole = _hP.subVectors(E, S).addScaledVector(n, -_hT.subVectors(E, S).dot(n)); // the elbow stays on the side it was
+      if (pole.lengthSq() < 1e-4) pole.copy(across).multiplyScalar(own);
+      const E2 = _hE2.copy(S).addScaledVector(n, U * cosA).addScaledVector(pole.normalize(), U * Math.sqrt(1 - cosA * cosA));
+      const H2 = _hH2.copy(S).addScaledVector(n, len);
+      const q1 = _hQ1.setFromUnitVectors(_hT.subVectors(E, S).normalize(), _hD.subVectors(E2, S).normalize());
+      const D1 = turnAbout(_hM1, S, _hQ.identity().slerp(q1, w));
+      E.applyMatrix4(D1); H.applyMatrix4(D1);
+      E2.lerp(E, 1 - w); H2.lerp(H, 1 - w);
+      const q2 = _hQ1.setFromUnitVectors(_hT.subVectors(H, E).normalize(), _hD.subVectors(H2, E).normalize());
+      const D2 = turnAbout(_hM2, E, q2).multiply(D1);
+      this.bone(i, sh, A[sh].premultiply(D1), this._bw[i]);
+      for (const b of [el, s ? BONE.handR : BONE.handL]) this.bone(i, b, A[b].premultiply(D2), this._bw[i]);
+      for (const k of ['upper', 'cap']) { const part = this.parts[k]; if (part) { part.getMatrixAt(i * 2 + s, _hM1); part.setMatrixAt(i * 2 + s, _hM1.premultiply(D1)); } }
+      this.hands[i]?.[s]?.applyMatrix4(D2); this.cradle[i]?.[s]?.applyMatrix4(D2);
+      this.foreQ[i]?.[s]?.premultiply(_hQ2.setFromRotationMatrix(D2));
+    }
   }
 
   /** Air between men i and j as last drawn (yd, under 0 = overlap); null before both have been drawn. */
@@ -1558,7 +1616,7 @@ export class PlayerRenderer {
     } else if (rise && (want || !fresh || jump > 1.5 || (rise.t += dt) >= rise.T)) rise = ups[i] = null;
     // Landed: the doll left alone ends flat as a mat, so from here a lying pose (LIE_POSES) takes him over, where he lies.
     if (doll && doll.t > REST_AT && !rise && (p.anim === 'down' || p.anim === 'tackle') && !this.buried(i)) {
-      rise = ups[i] = this.riseFrom(i, p); rise.rest = { back: !!this.lie?.[i], k: ((p.id || 0) * 5 + this.frameNo) % 3 }; rise.T = 0.8;
+      rise = ups[i] = this.riseFrom(i, p); rise.rest = { back: !!this.lie?.[i], k: ((p.id || 0) * 5 + this.frameNo) % 3, n: sim.ball?.carrier === i ? -1 : (this._restN = (this._restN || 0) + 1) }; rise.T = 0.8; // n: who lies under whom
       rag.remove(i); doll = null;
     }
     if (!rise && !doll && this.lie) this.lie[i] = null;
@@ -1675,16 +1733,33 @@ export class PlayerRenderer {
     }
   }
 
-  /** A man getting up off another pushes himself up clear of him first: raised while his trunk or a thigh would go through a body still lying there. */
+  /**
+   * A man lying still or getting up stays clear of the bodies under him: those still physical, and for a man at rest those that came
+   * to rest before him (the ball carrier first). He is raised while his trunk or a thigh would go through one, and while settling
+   * he also slides a little off it, so a pile leans together instead of sharing one spot.
+   */
   riseClear(r, i) {
-    const under = this.rag.underfoot(i, r.now[0].elements[12], r.now[0].elements[14]);
-    let up = 0;
-    if (under) for (let b = 0; b < RAG_BONES; b++) {
+    const under = this.rag.underfoot(i, r.now[0].elements[12], r.now[0].elements[14]) || [];
+    const x = r.now[0].elements[12], z = r.now[0].elements[14];
+    this._rise.forEach((o, j) => {
+      if (j === i || !o?.rest || (r.rest && o.rest.n > r.rest.n)) return;
+      const h = o.now[BONE.hips].elements;
+      if (Math.hypot(h[12] - x, h[14] - z) > 2.5) return;
+      for (const b of CORE) { const e = o.now[b].elements; under.push({ x: e[12], y: e[13], z: e[14] }); }
+    });
+    let up = 0, px = 0, pz = 0;
+    for (const b of CORE) {
       const e = r.now[b].elements;
-      for (const q of under) { const h = Math.hypot(e[12] - q.x, e[14] - q.z) / 0.32; if (h < 1) up = Math.max(up, Math.min(0.3, q.y + 0.26 * Math.sqrt(1 - h * h) - e[13])); }
+      for (const q of under) {
+        const dx = e[12] - q.x, dz = e[14] - q.z, d = Math.hypot(dx, dz), h = d / 0.34;
+        if (h >= 1) continue;
+        const need = q.y + 0.27 * Math.sqrt(1 - h * h) - e[13];
+        if (need > up) { up = Math.min(0.4, need); if (d > 0.03) { px = dx / d; pz = dz / d; } }
+      }
     }
     r.up = (r.up || 0) + Math.max(-0.015, Math.min(0.025, up - (r.up || 0)));
     if (r.up > 0) for (const m of r.now) m.elements[13] += r.up;
+    if (r.rest && up > 0.08 && r.t < r.T && (r.slid || 0) < 0.35) { r.slid = (r.slid || 0) + 0.012; r.at.x += px * 0.012; r.at.z += pz * 0.012; }
   }
 
   /**
@@ -2588,7 +2663,14 @@ function levelTrunk(q, a, b, k) {
   const e = el(p) + (el(n) - el(p)) * k, h = az(p) + Math.atan2(Math.sin(az(n) - az(p)), Math.cos(az(n) - az(p))) * k;
   q.premultiply(new THREE.Quaternion().setFromUnitVectors(now, new THREE.Vector3(Math.sin(h) * Math.cos(e), Math.sin(e), Math.cos(h) * Math.cos(e))));
 }
-const REST_AT = 0.9; // s after he goes physical
+const TAKEN = new Set(['falling', 'down', 'wrap', 'trip', 'drive']); // a man who is being brought down (or is down): hands may be on him
+const [_hS, _hE, _hH, _hE2, _hH2, _hC, _hD, _hT, _hP, _hAx, _hMid] = Array.from({ length: 11 }, () => new THREE.Vector3());
+const [_hQ, _hQ1, _hQ2] = Array.from({ length: 3 }, () => new THREE.Quaternion());
+const _hM1 = new THREE.Matrix4(), _hM2 = new THREE.Matrix4();
+/** The matrix that turns things by q about the point p. */
+const turnAbout = (m, p, q) => { m.makeRotationFromQuaternion(q); const e = m.elements; e[12] = p.x - (e[0] * p.x + e[4] * p.y + e[8] * p.z); e[13] = p.y - (e[1] * p.x + e[5] * p.y + e[9] * p.z); e[14] = p.z - (e[2] * p.x + e[6] * p.y + e[10] * p.z); return m; };
+const REST_AT = 0.9;
+const CORE = [BONE.hips, BONE.chest, BONE.head, BONE.hipL, BONE.hipR, BONE.kneeL, BONE.kneeR]; // where a body is thick (riseClear) // s after he goes physical
 const LIE_POSES = {
   down: [
     { lean: -0.45, head: -0.7, arms: [[1.9, 0.35, 1.8], [1.9, 0.35, 1.8]], legs: [[0.3, 0.9, 0.4], [0, 0.45, 0.12]] }, // on both elbows, looking up

@@ -191,3 +191,8 @@ Filming trap: a film that steps the sim by hand lets pose and ragdoll time run o
 - Jan 2: the fall-to-rest blend keeps the trunk flat (`levelTrunk`: a plain slerp went through upright, a headstand). `updateWrap` also runs while dead, so a hold on at the whistle is let go.
 
 Phone RUSH: stick across the line to the QB = swim (speed, -0.05), otherwise disengage (power); `phoneRush` also says which is better here. `yourPlay` says nothing while `sim._auto` runs your man.
+
+## Hands and piles (Jan 2 2027, render only, players.js)
+- `holdHands`: after every pose and the physics, a tackler's two arms are bent (two bones) so each hand lands on his side of the runner's trunk or leg as drawn. Weight eases in and out; a hand more than about 0.45 yd out of reach is left alone. Measured in a CPU game (hands within 0.12 yd of him while wrapping): both hands 24% before, about 60% after.
+- `riseClear`: men lying in a rest pose used to ignore each other (most of the sunk pairs). Each is now raised off those that came to rest before him (ball carrier first) and slides up to 0.35 yd off while settling. Downed pairs more than 0.12 yd deep: about 29% before, 19% after.
+- Tried: a hand goal on the very surface put wrists inside him (needs 0.05 out); the contact lab's overlap medians go up a little in some scenes because arms now touch.

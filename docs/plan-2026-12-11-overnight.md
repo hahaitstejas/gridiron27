@@ -702,3 +702,5 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2, looks round 7: two-minute warning and drill points off mid-screen; no headstand after a tackle; a hold is let go at the whistle. Safari / Firefox engines checked on the Mac.
 - 2027-01-02: Phone rush has two moves on one button (stick across the line to the QB = speed, else power; BEST shows the better one). No scorebug credit or blame for a man the CPU is running for you.
 - Jan 2, third check: every mode on computer and phone size, 200 CPU games (unchanged), offline update from a saved copy. Fixed: an offline player whose copy was saved by an older worker was told the save failed. Removed the unused lesson rep override. Vitest, fuzz, bots, smoke, menu walk, touch check passed.
+
+- Jan 2 2027: tacklers' hands stay on the runner; bodies at rest lie on each other instead of sharing one spot.

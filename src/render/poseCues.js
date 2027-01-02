@@ -201,6 +201,17 @@ function lookAt(pose, p, q, k, max = 0.7) { // turn the head toward q (same sign
   const rel = wrapAng(Math.atan2(q.z - p.z, q.x - p.x) - p.facing);
   pose.headYaw = (pose.headYaw || 0) + Math.max(-max, Math.min(max, rel * 0.6)) * k;
 }
+/** After the whistle the men round the pile all stood the same way, arms straight down: give each his own (by id). */
+export function deadCues(pose, p, sim) {
+  if (sim?.state !== 'dead' || sim.result?.touchdown != null || !ONFIELD || (p.anim !== 'idle' && p.anim !== 'run') || Math.hypot(p.vx || 0, p.vz || 0) > 2.8) return;
+  const kind = (p.id * 7) % 5, w = ss01(((sim.deadT || 0) - 0.4 - (p.id % 4) * 0.15) / 0.5);
+  if (!w || p.id === sim.ball?.carrier) return;
+  if (kind === 0) for (const a of pose.arms) mixArm(a, -0.15, 1.75, 0.62, w); // hands on hips
+  else if (kind === 1) { pose.head += 0.4 * w; pose.lean += 0.12 * w; for (const a of pose.arms) mixArm(a, 0.25, 0.5, 0.25, w); } // head down
+  else if (kind === 2) mixArm(pose.arms[p.id % 2], -0.15, 1.75, 0.62, w); // one hand on a hip
+  else if (kind === 3) { pose.lean -= 0.07 * w; for (const a of pose.arms) mixArm(a, 2.55, 2.15, 0.55, w); } // hands on top of the helmet, catching breath
+}
+
 export function lineCues(pose, p, sim, time) {
   if (!sim?.players || p.state !== 'active' || p !== sim.players[p.id] || sim.kickLook || !ONFIELD) return;
   const st = LC.get(p) || (LC.set(p, {}), LC.get(p));

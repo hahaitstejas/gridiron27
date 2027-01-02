@@ -663,3 +663,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Carrying the ball on a phone: swipe moves (juke, truck, dead leg) now register; a move tapped during the last one fires instead of being lost; breaking a tackle shakes the camera, buzzes and says so on the scorebug.
 - 2027-01-02: Every phone control checked with real touch (tools/touchcheck.mjs, now in the gates). Fixed: a thumb just off the stick no longer jukes, a thumb resting before the snap steers after it and no longer picks a receiver, a DIVE pressed as a move ends is not lost. Also: the replay rewind and fast forward now run while held (a tap moved 0.05 s and holding did nothing). Checked at Home Screen size too.
 - Jan 1: phone camera 10% closer before the throw, men were specks. Rushers and QB stay in view. Drawing only.
+- Jan 1: men round the pile no longer all stand alike after the whistle. Drawing only.

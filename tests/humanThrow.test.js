@@ -36,6 +36,19 @@ describe('where a button throw goes', () => {
     expect(Math.abs(free - still)).toBeGreaterThan(3.5);
   });
 
+  it('a stick already walking the QB does not push the throw off its man', () => {
+    const held = (before) => {
+      const sim = pocket(5), f = emptyFrame(), btn = Object.keys(sim.icons)[0];
+      f.lx = 1;
+      for (let i = 0; i < before; i++) sim.tick(STEP, f);
+      f.pressed[btn] = true; f.down[btn] = true; sim.tick(STEP, f);
+      f.pressed[btn] = false; f.down[btn] = false;
+      for (let i = 0; i < 60 && sim.ball.state !== 'air'; i++) sim.tick(STEP, f);
+      return Math.abs(sim.ball.target.z - sim.players[sim.ball.intended].z);
+    };
+    expect(held(0) - held(40)).toBeGreaterThan(1.5); // pushed with the throw it leads him; held for 2/3 s it was only steering
+  });
+
   it('is aimed in bounds even when his route runs out of the field', () => {
     const sim = pocket(7), r = sim.players[Object.values(sim.icons)[0]], side = Math.sign(r.z) || 1;
     r.z = side * (HALF_WIDTH - 3);

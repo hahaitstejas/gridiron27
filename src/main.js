@@ -1755,18 +1755,22 @@ let animTime = 0;
 // a human freezes ~1.8 s while the camera swings around behind the new ball carrier (the field he runs at in front of him,
 // the stick turned to match), then play goes on from that frame.
 let turnFreeze = null; // { sim, t }
-// Y8: a human QB holding the ball feels the pocket close: a light pad rumble that grows as the nearest free rusher gets within
-// 2.5 yd (render / input side only; throttled so it pulses instead of buzzing).
+// Y8: a human QB holding the ball feels the pocket close: the ring under him turns red with a free rusher within 3 yd, and a
+// light pad rumble / phone buzz grows inside 2.5 (render / input side only; throttled so it pulses instead of buzzing).
 let pocketT = 0;
-function pocketRumble(dt) {
+function pocketWarn(dt) {
+  pocketT -= dt;
+  renderer.players.hot = false;
   const s = session?.sim;
-  if ((pocketT -= dt) > 0 || !s || session.state !== 'live' || session.watching || s.passThrown) return;
+  if (!s || session.state !== 'live' || session.watching || s.passThrown) return;
   const qb = s.players[s.controlledId];
   if (!qb || qb.pos !== 'QB' || s.ball.carrier !== qb.id || (qb.x - s.losX) * s.dir > 0) return;
   let near = 9;
   for (const o of s.players) if (o.team !== qb.team && o.state === 'active' && !o.engagement) near = Math.min(near, Math.hypot(o.x - qb.x, o.z - qb.z));
-  if (near > 2.5) return;
+  renderer.players.hot = near <= 3;
+  if (near > 2.5 || pocketT > 0) return;
   input.rumble(0.15 + 0.35 * (1 - near / 2.5), 70);
+  if (input.touch && !input.connected) navigator.vibrate?.(20);
   pocketT = 0.25;
 }
 let halfWalk = 0; // AF10: seconds left of the jog to the tunnels before the halftime board
@@ -2211,8 +2215,8 @@ function frameBody(now) {
   // By finger the throw's arc shows too, and a ring under every man who can catch it (receivers are tiny on a phone).
   // Receiver buttons: there is nothing to aim, so the arc and landing spot show while your pass is in the air.
   const b = session?.sim?.ball, mine = !mark && byTouch && !prefs.dragThrow && app === 'game' && b?.state === 'air' && b.intended >= 0 && session.sim.humanTeam === session.sim.offIdx && /^(lob|bullet)$/.test(b.kind) && !b.tipped;
-  renderer.aimMark.set(mine ? { x: b.target.x, z: b.target.z, rec: null, far: b.flew, from: { x: b.target.x - b.vx * b.T, z: b.target.z - b.vz * b.T }, hang: b.T, flown: b.t / b.T }
-    : mark && { ...mark, far, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
+  renderer.aimMark.set(mine ? { x: b.target.x, z: b.target.z, rec: null, kind: b.kind, far: b.flew, from: { x: b.target.x - b.vx * b.T, z: b.target.z - b.vz * b.T }, hang: b.T, flown: b.t / b.T }
+    : mark && { ...mark, far, kind: ball, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
   renderer.aimMark.eligible(byTouch && thrower ? Object.values(session.sim.icons).map((id) => session.sim.players[id]) : []);
   document.body.classList.toggle('aiming', !!aim);
   if (p2Wait && input2.connected) { const go = p2Wait; p2Wait = null; input2.consume(); go(); }
@@ -2375,7 +2379,7 @@ function frameBody(now) {
       if (app !== 'game') break;
     }
     if (steps >= 6 * sp) acc = 0;
-    if (!two) pocketRumble(dt);
+    if (!two) pocketWarn(dt);
     // Quick-start card: hide after three plays. (Counted by plays: the sim's 'snap' event is cleared by its next tick
     // before the session copies it.)
     if (firstHelp && session.plays >= firstHelp) { firstHelp = 0; hud.quickstart(false); }

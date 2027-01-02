@@ -379,6 +379,7 @@ function updateHold(sim, c, dt) {
   }
   const want = stepHold(sim, c, w.grips, helpers, dt), hang = w.grips.reduce((a, g) => a + g.grip * lbs(g.d), 0) / lbs(c);
   w.speed += clamp(want - w.speed, -(7 + 12 * hang) * dt, 5 * dt); // the more weight hanging on him the sooner he slows
+  if (w.t > 0.7 && w.speed < 1.7) c.bal -= dt * 1.3; // going nowhere: two men stood locked upright looked frozen, so he goes down
   const lost = w.grips.filter((g) => g.grip < 0.12);
   w.grips = w.grips.filter((g) => g.grip >= 0.12);
   for (const g of lost) { // he slides off and lies where he let go

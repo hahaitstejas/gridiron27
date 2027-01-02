@@ -21,7 +21,7 @@ export function linePair(pose, p, eg, sim, time, w) {
     elbow = 0.95 - 0.75 * surge + 0.5 * punch; out = 0.06; wide = 0.2; stag = lead ? [0.2, -0.6] : [-0.6, 0.2]; pitch = 0.22;
   } else if (!rush) { // drive block: pads under his, short inside hands, feet churning
     crouch = -0.36 - 0.04 * surge; lean = 0.6 + 0.14 * surge - 0.4 * lose; head = -0.5;
-    elbow = 1.15 - 0.8 * punch - 0.4 * surge * win + 0.4 * lose; out = -0.2; wide = 0.4; stag = [0.3 * Math.sin(eg.t * 11), -0.3 * Math.sin(eg.t * 11)];
+    elbow = 1.15 - 0.8 * punch - 0.4 * surge * win + 0.4 * lose; out = -0.2; wide = 0.4; stag = [0.15, -0.15];
   } else { // stacks the block: arms out to keep him off his body, stood up and walked back when he loses
     crouch = -0.3 + 0.16 * lose; lean = 0.45 - 0.55 * lose + 0.15 * win - 0.15 * punch; head = -0.25 - 0.3 * lose;
     elbow = 0.35 + 0.9 * lose; out = 0.05 + 0.3 * lose; wide = 0.38; stag = lead ? [0.15, -0.35] : [-0.35, 0.15];
@@ -38,6 +38,7 @@ export function linePair(pose, p, eg, sim, time, w) {
   mix(pose, 'crouch', Math.max(-0.4, crouch)); mix(pose, 'lean', lean); mix(pose, 'head', head);
   mix(pose, 'twist', run ? Math.max(-0.45, Math.min(0.45, (eg.spin || 0) * 0.35)) : 0.12 * surge * (lead ? 1 : -1)); // a turned block turns both shoulders
   pose.stag = [stag[0] * w, stag[1] * w];
+  if (w > 0.5) pose.chop = { hz: (run ? 2.9 : 2.2) + 0.8 * surge, lift: run ? 0.24 : 0.18, sway: 0.07 };
   for (const [k, a] of pose.arms.entries()) {
     const e = Math.max(0.05, Math.min(2.1, elbow + Math.sin(time * 7 + p.id + k * 2.4) * 0.07));
     const knocked = hit && mv.kind !== 'bull' && mv.kind !== 'longarm' && k === (mv.side > 0 ? 0 : 1) ? hit : 0; // swatted off his pads

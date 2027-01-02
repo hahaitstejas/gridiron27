@@ -927,6 +927,12 @@ export function backCues(pose, p, sim, time, lower) {
     if (lower) { pose.crouch -= 0.08 * st.crack; pose.lean += 0.15 * st.crack; }
     else { if (crack) st.crS = relTo(p, crack.x, crack.z) > 0 ? 1 : -1; pose.twist += -(st.crS || 1) * 0.22 * st.crack; }
   }
+  // A man who has sat down in his route shows the passer his hands and drops his hips: arms hanging, he looked switched off.
+  lerp('ready', tk?.settled && q0?.slot === 'QB' && sp < 2.5 && !engaged ? 1 : 0, 6);
+  if (st.ready > 0.02) {
+    if (lower) { pose.crouch -= 0.07 * st.ready; pose.lean += 0.08 * st.ready; }
+    else for (const arm of pose.arms) mixArm(arm, 0.75, 1.5, 0.2, st.ready * 0.85);
+  }
   // AL10: not the target: at the end of his route he eases up and turns to watch the ball, hands open
   lerp('watch', (tk?.done || tk?.settled) && aloft && aloft.intended !== p.id && sp < 3 ? 1 : 0, 6);
   if (st.watch > 0.02 && aloft?.target) {

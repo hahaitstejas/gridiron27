@@ -292,3 +292,5 @@ d-pad camera presets, LB / RB depth of field (a blur in renderer.js's first pass
 Slow-mo and restart are gone. Phone: rewind, play, forward, camera, exit.
 - Jan 1: a loose ball in a live play gets a gold ring on the turf, drawn over the bodies (renderer.js `looseRing`), and is drawn 1.7x: from the play camera on a phone it vanished in the crowd.
 - Jan 1: phones stand the camera 10% closer before the throw only (rig.near, set in applyCamera); ball in the air, kicks, returns and computers unchanged. At 0.85 receivers left the frame 1.4% of live ticks, at 0.9 0.4% (844x390; wide camera 0%).
+
+- Jan 2, ball in the air: drawn up to 2x far from the camera (true size again as it arrives). Phone button throws show the flight dots only ahead of the ball and small: the full string of big dots hid the ball and covered the catch (renderer.js, lines.js AimMark `flown`).

@@ -127,11 +127,11 @@ export class AimMark {
     if (t.rec) this.man.position.set(t.rec.x, 0.045, t.rec.z);
     const apex = 10.7 * (t.hang || 0) ** 2 / 8; // yd/s^2: the rise of a ball that hangs that long
     this.dots.forEach((m, i) => {
-      m.visible = !!t.from;
-      if (!t.from) return;
       const s = (i + 1) / (this.dots.length + 1);
+      m.visible = !!t.from && s > (t.flown ?? -1) + 0.04; // in the air: only the way still to go, or the string hides the ball
+      if (!m.visible) return;
       m.position.set(t.from.x + (t.x - t.from.x) * s, 2 * (1 - s) + 0.3 * s + 4 * apex * s * (1 - s), t.from.z + (t.z - t.from.z) * s);
-      m.scale.setScalar(1 + s * Math.min(1, t.far / 40));
+      m.scale.setScalar(t.flown === undefined ? 1 + s * Math.min(1, t.far / 40) : 0.45); // in flight: smaller than the ball
     });
   }
 }

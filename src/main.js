@@ -2211,7 +2211,7 @@ function frameBody(now) {
   // By finger the throw's arc shows too, and a ring under every man who can catch it (receivers are tiny on a phone).
   // Receiver buttons: there is nothing to aim, so the arc and landing spot show while your pass is in the air.
   const b = session?.sim?.ball, mine = !mark && byTouch && !prefs.dragThrow && app === 'game' && b?.state === 'air' && b.intended >= 0 && session.sim.humanTeam === session.sim.offIdx && /^(lob|bullet)$/.test(b.kind) && !b.tipped;
-  renderer.aimMark.set(mine ? { x: b.target.x, z: b.target.z, rec: null, far: b.flew, from: { x: b.target.x - b.vx * b.T, z: b.target.z - b.vz * b.T }, hang: b.T }
+  renderer.aimMark.set(mine ? { x: b.target.x, z: b.target.z, rec: null, far: b.flew, from: { x: b.target.x - b.vx * b.T, z: b.target.z - b.vz * b.T }, hang: b.T, flown: b.t / b.T }
     : mark && { ...mark, far, from: byTouch ? thrower : null, hang: byTouch ? flightTime(far, ball, session.sim.R(thrower, 'throwPower')) : 0 });
   renderer.aimMark.eligible(byTouch && thrower ? Object.values(session.sim.icons).map((id) => session.sim.players[id]) : []);
   document.body.classList.toggle('aiming', !!aim);

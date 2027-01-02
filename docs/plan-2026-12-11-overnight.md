@@ -683,5 +683,6 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Rookie catches about 77 of 100 open throws, and the scorebug says why a pass failed.
 - Jan 2, looks round 2: a pass in the air is easy to see (bigger ball far off; on phone the dots are small and only ahead of it).
 - 2027-01-02: Phone defense round three: one HIT send per ball situation and no rush try before contact (mashing paid 25% sacks, timing 14%); a throw far from the man you are steering hands you the best one; READY on defense snaps at once. CPU code untouched.
+- Jan 2: tackled men lie on their sides, knees bent, instead of stretched flat.
 - Jan 2, looks round 2: a receiver waiting in his route holds his hands up ready. Coverage checked on film, nothing changed.
 - Jan 2, looks round 3: QB watches his pass; a ball no longer hangs in mid-air after the whistle.

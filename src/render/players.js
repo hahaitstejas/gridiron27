@@ -2569,12 +2569,12 @@ const STEP_R = 1 / 60; // sim step (core/constants STEP), for speeds from per-ti
 export const BRACE_NO = new Set(['trip', 'stagger', 'shove', 'block', 'tackle', 'tackle_dive', 'falling', 'down', 'getup', 'hitstick', 'stiffarm', 'truck', 'smother', 'slide', 'dive', 'stumble', 'slipoff']);
 // How a man lies once he has landed: face down or on his back, three each. [pitch, out, elbow] an arm, [hip, knee, out] a leg
 // (right first). Face down the chest is up off the turf on the elbows; on his back the knees are up with the feet planted.
-const REST_AT = 1.4; // s after he goes physical
+const REST_AT = 0.9; // s after he goes physical
 const LIE_POSES = {
   down: [
     { lean: -0.45, head: -0.7, arms: [[1.9, 0.35, 1.8], [1.9, 0.35, 1.8]], legs: [[0.3, 0.9, 0.4], [0, 0.45, 0.12]] }, // on both elbows, looking up
-    { lean: -0.3, head: -0.5, roll: 0.35, arms: [[2.5, 0.3, 0.9], [1.6, 0.5, 1.9]], legs: [[0.45, 1.3, 0.8], [-0.05, 0.7, 0.1]] }, // up on one arm, a knee drawn out
-    { lean: -0.1, head: -0.2, roll: -0.25, arms: [[2.9, 0.25, 0.35], [2.0, 0.4, 2.0]], legs: [[0, 1.1, 0.15], [0.35, 0.9, 0.7]] }, // still stretched for the line
+    { lean: 0.3, head: 0.1, spin: 1.35, up: 0.1, arms: [[1.3, 0.1, 0.7], [0.5, 0.1, 1.5]], legs: [[1.2, 1.7, 0.05], [0.35, 0.6, 0.05]] }, // on his side, top knee drawn up
+    { lean: 0.2, head: 0, spin: -1.35, up: 0.1, arms: [[0.6, 0.1, 1.4], [2.1, 0.1, 0.5]], legs: [[0.3, 0.8, 0.05], [1.0, 1.5, 0.05]] }, // on the other side, an arm reaching
   ],
   back: [
     { lean: 0.15, head: 0.35, arms: [[0.3, 1.2, 0.5], [0.2, 1.0, 0.9]], legs: [[1.0, 1.9, 0.15], [0.9, 1.75, 0.2]] }, // both knees up, arms flung out
@@ -2584,14 +2584,14 @@ const LIE_POSES = {
 };
 function liePose(pose, rest, t, ballArm) {
   const q = LIE_POSES[rest.back ? 'back' : 'down'][rest.k], breath = Math.sin(t * 2.4) * 0.025;
-  pose.rootPitch = rest.back ? -1.45 : 1.45; pose.rootRoll = q.roll || 0; pose.rootY = -0.03; pose.crouch = 0; pose.twist = 0; pose.headYaw = 0;
+  pose.rootPitch = rest.back ? -1.45 : 1.45; pose.rootRoll = q.roll || 0; pose.rootYaw = q.spin || 0; pose.rootY = (q.up || 0) - 0.03; pose.crouch = 0; pose.twist = 0; pose.headYaw = 0;
   pose.lean = q.lean + breath; pose.head = q.head;
   q.arms.forEach(([pitch, out, elbow], k) => { const a = pose.arms[k], tuck = k === ballArm; a.pitch = tuck ? 0.9 : pitch; a.out = tuck ? -0.1 : out; a.elbow = tuck ? 1.9 : elbow; a.twist = 0; });
   q.legs.forEach(([hip, knee, out], k) => { const l = pose.legs[k]; l.hip = hip; l.knee = knee; l.out = out; });
   // The runner doesn't lie there: face down, a second after landing he pushes up to hands and knees, ball still tucked.
   if (ballArm < 0 || rest.back) return;
   const u = smooth01(0.8, 1.7, rest.age || 0), to = (o, k, v) => { o[k] = (o[k] || 0) + (v - (o[k] || 0)) * u; };
-  to(pose, 'rootPitch', 1.3); to(pose, 'rootRoll', 0); to(pose, 'rootY', 0.5); to(pose, 'lean', 0.1); to(pose, 'head', -0.6);
+  to(pose, 'rootPitch', 1.3); to(pose, 'rootRoll', 0); to(pose, 'rootYaw', 0); to(pose, 'rootY', 0.5); to(pose, 'lean', 0.1); to(pose, 'head', -0.6);
   pose.arms.forEach((a, k) => { const tuck = k === ballArm; to(a, 'pitch', tuck ? 0.9 : 1.45); to(a, 'out', tuck ? -0.1 : 0.15); to(a, 'elbow', tuck ? 1.9 : 0.1); });
   pose.legs.forEach((l) => { to(l, 'hip', 1.35); to(l, 'knee', 1.6); to(l, 'out', 0.15); });
 }

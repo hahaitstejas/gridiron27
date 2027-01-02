@@ -425,6 +425,7 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   if (inp.pressed.LB && !p.task?.option) { const to = lateralTarget(sim, p); if (to && lateral(sim, p, to, 'run')) return; }
   // LT + RS up: effort reach (stretch the ball out for the line / the goal line as he goes down).
   if (inp.lt > 0.5 && inp.flick.up) { p.reachT = sim.t; sim.emit('effortReach', { player: p.id }); return; }
+  inp = queueMove(sim, p, inp);
   if (inp.pressed.A && !p.upfield) startMove(sim, p, 'stiffarm'); // TB2: the A that called the run up the field isn't a stiff arm
   else if (inp.pressed.B) startMove(sim, p, 'spin');
   else if (inp.pressed.X || p.slidePend) {
@@ -440,6 +441,20 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   }
   else if (inp.pressed.Y) startMove(sim, p, 'hurdle');
   else stickMove(sim, p, inp, cam);
+}
+
+/** A move asked for while the last one is still finishing is held for a moment and fires when he can: taps used to be lost. */
+const MOVE_QUEUE_T = 0.3;
+function queueMove(sim, p, inp) {
+  const busy = !!p.move || (p.moveCd || 0) > sim.t;
+  const q = { A: inp.pressed.A && !p.upfield, B: inp.pressed.B, Y: inp.pressed.Y };
+  if (busy) {
+    if (q.A || q.B || q.Y || Object.values(inp.flick).some(Boolean)) p.queued = { pressed: q, flick: { ...inp.flick }, until: sim.t + MOVE_QUEUE_T };
+    return inp;
+  }
+  const h = p.queued;
+  p.queued = null;
+  return h && sim.t < h.until ? { ...inp, pressed: { ...inp.pressed, ...h.pressed }, flick: h.flick } : inp;
 }
 
 /** Nobody ahead to fool: the move is only a step in stride, so a chaser gains nothing by it. */

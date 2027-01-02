@@ -2097,10 +2097,13 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   // How high the ball arrives relative to his shoulders: high-point it (go up for it), or bend for a low one.
   const rel = by / sc - shY;
   const near = Math.max(0, 1 - dist / 2.4);
-  if (contested && rel > 0.05 && near > 0) {
+  // A ball thrown high (the passer's choice) is gone up for too: at catch height it barely cleared his shoulders, and he
+  // took it on the run without leaving the ground.
+  const high = !swat && b.place === 'high';
+  if ((contested && rel > 0.05 || high) && near > 0) {
     // A jump ball (Dec 2026): receiver and defender both go up, highest as the ball arrives (b.T - b.t = time to the catch).
     const tl = (b.T ?? 0) - (b.t ?? 0), tj = Math.max(0, Math.min(1, 1 - Math.abs(tl - 0.04) / 0.42));
-    const j = Math.min(1, (rel - 0.05) / 0.4) * near * tj;
+    const j = (high ? 1 : Math.min(1, (rel - 0.05) / 0.4)) * near * tj;
     pose.rootY += 0.4 * j;
     // TB3: a two-footed jump: both legs blend to the same tuck (adding to the gait's stride left one foot on the turf a beat longer)
     for (const [s, l] of pose.legs.entries()) { l.hip += (0.55 - 0.08 * s - l.hip) * j; l.knee += (1.0 - 0.1 * s - l.knee) * j; }
@@ -2124,7 +2127,7 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
   // keeps pumping). A deep ball dropping in over his shoulder from behind: a basket catch, hands out in front at the
   // chest, shoulders turned back toward it.
   const vv = Math.hypot(b.vx || 0, b.vz || 0);
-  const fromBehind = !swat && !mode && vv > 1 && ((b.vx * cos + b.vz * sin) / vv) > 0.55 && lz < 0.6 && Math.hypot(p.vx, p.vz) > 3;
+  const fromBehind = !swat && !mode && !high && vv > 1 && ((b.vx * cos + b.vz * sin) / vv) > 0.55 && lz < 0.6 && Math.hypot(p.vx, p.vz) > 3;
   const oneHand = !swat && !mode && !fromBehind && Math.abs(lx) > 1.15 && near > 0 && Math.hypot(p.vx, p.vz) > 2.5;
   // AD5 back-shoulder: the ball comes down behind and outside him, he turns late and reaches over that shoulder with one arm.
   const back = !swat && !mode && !fromBehind && lz < -0.35 && Math.abs(lx) > 0.35 && near > 0 && Math.hypot(p.vx, p.vz) > 2;
@@ -2137,6 +2140,7 @@ function reachForBall(pose, p, b, x, z, f, sc, w, alpha, mode = null, contested 
     shY -= stance(pose, still, k * Math.max(still * (1 - up), 1 - Math.max(0, rel) * 2.5));
   }
   let tx = lx, ty = by / sc, tz = lz;
+  if (high) ty = Math.max(ty, shY + 0.3 * near); // hands over his head
   if (oneHand || back) pose.ballHand = lx >= 0 ? 1 : 0; // the ball goes to that hand (carryPoint / the arriving ball)
   if (fromBehind) {
     tx = lx * 0.25; ty = Math.min(by / sc, shY - 0.22); tz = 0.42;
@@ -3324,7 +3328,9 @@ function computePose(p, time, sim) {
       // Tucked: the ball arm's cradle, the other forearm over it (both hands in front held the ball a yard out, like a tray).
       const ba = p.ballArm === -1 ? 0 : 1;
       Object.assign(pose.arms[ba], CRADLE, { twist: 0 }); Object.assign(pose.arms[1 - ba], COVER); pose.carryArm = 2;
+      const hop = sim?.ball?.place === 'high' ? Math.max(0, 1 - t / 0.22) : 0; // still coming down from a high one
       pose.head = -0.3 + e * 0.45; pose.lean = 0.28 + e * 0.09; pose.crouch = -(0.1 + 0.05 * give) * (1 - e) - 0.03 * e; // he sinks with it, then drives out
+      if (hop) { pose.noGait = true; pose.rootY += 0.4 * hop * hop; for (const [n, l] of pose.legs.entries()) { l.hip = 0.55 * hop - 0.15 * n * (1 - hop); l.knee = 0.3 + 0.7 * hop; } }
       // AD9: a catch in the end zone within 1.5 yd of the sideline / end line drags the back toe in (the sim only flags sideline taps).
       if (Math.abs(p.x) > 50 && (26.67 - Math.abs(p.z) < 1.5 || 60 - Math.abs(p.x) < 1.5)) {
         const d = Math.sin(Math.min(1, t / 0.3) * Math.PI);

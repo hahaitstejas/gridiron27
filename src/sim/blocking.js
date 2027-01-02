@@ -112,6 +112,22 @@ export function updateBlocking(sim, dt) {
 
   runCombos(sim);
   for (const e of [...sim.engagements]) updateEngagement(sim, e, dt);
+  spreadPairs(sim, dt);
+}
+
+const LANE = 1, SEAL = 0.4, PAIR_ROOM = { pass: 2.1, run: 1.5 }; // runs wider than this gave half a yard a carry away
+/** Two blocks on top of each other drew as one pile of bodies: neighbours ease apart sideways. */
+function spreadPairs(sim, dt) {
+  if (sim.kick) return;
+  const list = sim.engagements;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const p = list[i], q = list[j];
+    const dx = (p.b.x + p.d.x - q.b.x - q.d.x) / 2, dz = (p.b.z + p.d.z - q.b.z - q.d.z) / 2;
+    const room = PAIR_ROOM[p.mode];
+    if (Math.abs(dx) > 1.2 || Math.abs(dz) >= room) continue;
+    const step = Math.min((room - Math.abs(dz)) / 2, dt) * (Math.sign(dz) || (p.b.id < q.b.id ? 1 : -1));
+    for (const [e, k] of [[p, step], [q, -step]]) for (const m of [e.b, e.d, ...e.helpers]) { m.z += k; m.vz = (m.z - m.pz) / dt; }
+  }
 }
 
 const LB_POS = new Set(['MLB', 'OLB']);
@@ -167,6 +183,8 @@ function updateEngagement(sim, e, dt) {
   const qb = sim.bySlot(sim.offIdx, 'QB');
   if (carrier) { gx = carrier.x; gz = carrier.z; } else if (qb) { gx = qb.x; gz = qb.z; } else { gx = b.x; gz = b.z; }
   const mx = (b.x + d.x) / 2, mz = (b.z + d.z) / 2;
+  // Pocket shape: still well in front of the passer, a pair is walked back down its own lane, not in toward one spot.
+  if (pass && !carrier && qb && !sim.kick) gz += (mz - gz) * clamp(((mx - gx) * sim.dir - 1) / 3, 0, 1) * LANE;
   let ux = gx - mx, uz = gz - mz;
   const ul = Math.hypot(ux, uz) || 1;
   ux /= ul; uz /= ul;
@@ -180,7 +198,12 @@ function updateEngagement(sim, e, dt) {
     const drive = b.task?.drive || { x: sim.dir, z: 0 };
     const push = Math.max(-1.6, Math.min(1.4, -e.bal * 0.06 - 0.2));
     // push > 0 means blocker winning: move along drive vector instead of toward the goal.
-    if (push > 0) { ux = drive.x; uz = drive.z; speed = push; } else { speed = -push; }
+    if (push > 0) {
+      // Open a lane: a winning blocker turns his man out, away from where the run is meant to hit.
+      const aim = sim.offPlay.run?.aim, hole = aim ? sim.toWorld(0, aim[1]).z : sim.ballZ;
+      ux = drive.x; uz = drive.z + (sim.kick || b.team !== sim.offIdx ? 0 : Math.sign(mz - hole) * SEAL);
+      const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; speed = push;
+    } else { speed = -push; }
   }
   // feet change the pair's speed at a human rate, never at once
   const ex = ux * speed - e.vx, ez = uz * speed - e.vz, el = Math.hypot(ex, ez), acc = el > 1e-6 ? Math.min(1, PAIR_ACC * dt / el) : 0;

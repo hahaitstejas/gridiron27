@@ -1,4 +1,4 @@
-// node tools/shots/live-film.mjs <event> <out.png> [--nth 1] [--seed 3] [--at -30,-18,-8,0,8,20] [--dist 6] [--wide] [--play '^BUBBLE SCREEN$'] (every snap runs one of those plays)
+// node tools/shots/live-film.mjs <event> <out.png> [--nth 1] [--seed 3] [--at -30,-18,-8,0,8,20] [--dist 6] [--wide] [--play '^BUBBLE SCREEN$'] (every snap runs one of those plays; --high = every pass is thrown high)
 // The nth <event> (catch, drop, fingertips, deflection, batted, interception, tackle, sack ...) of a CPU game, filmed live, not from the
 // replay: the game is played once without drawing to find it, then again up to it; `at` = ticks (1/60 s) from the event. --wide = the game's own camera.
 import { createRequire } from 'module';
@@ -14,7 +14,8 @@ const pg = await b.newPage({ viewport: wide ? { width: 640, height: 360 } : { wi
 pg.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await pg.addInitScript(() => localStorage.setItem('g27.settings', JSON.stringify({ controls: 'pad', graphics: 'medium', intro: false, stats: false, autoReplay: false, time: 'day' })));
 const load = async () => { await toLineup(pg, { seed }); await pg.evaluate(() => { const s = __g27.session, r = __g27.renderer; window.__t = s.tick.bind(s); s.tick = () => {}; window.__d = r.draw; r.draw = () => {}; window.__ds = r.drawSim; window.__play = 0; window.__sim = null;
-  window.__step = () => { __t(1 / 60, null); if (s.sim !== __sim) { __sim = s.sim; __play++; if (__calls.length && __sim.state === 'presnap' && !__sim.isKick) { s.choice.off = __calls[__play % __calls.length]; s.rebuildPresnap(); __sim = s.sim; } } return s.sim; }; });
+  window.__step = () => { __t(1 / 60, null); if (s.sim !== __sim) { __sim = s.sim; __play++; if (__calls.length && __sim.state === 'presnap' && !__sim.isKick) { s.choice.off = __calls[__play % __calls.length]; s.rebuildPresnap(); __sim = s.sim; } } if (window.__high && s.sim?.pendingThrow) s.sim.pendingThrow.place = 'high'; return s.sim; }; });
+  await pg.evaluate((h) => { window.__high = h; }, process.argv.includes('--high')); // --high: every pass is thrown high
   await pg.evaluate(async (name) => { window.__calls = name ? (await import('/src/data/playbook.js')).listOffPlays().filter((p) => new RegExp(name).test(p.name)) : []; }, arg('--play', '')); // --play: every snap is one of these
 };
 await load();

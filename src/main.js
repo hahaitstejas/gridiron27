@@ -1414,6 +1414,17 @@ function yourPlay(e) {
   if (did) hud.note(did, me.team, 3);
 }
 
+/** Your runner ran through a man or shook him: a jolt, a buzz (phones that can) and the scorebug says so (it read as nothing from the play camera). */
+function yourBreak(e) {
+  const me = !session.coach && !session.watching && myMan();
+  if (!me || e.player !== me.id || session.fast) return;
+  hud.note('BROKE A TACKLE', me.team, 2);
+  renderer.rig.shake = Math.max(renderer.rig.shake, 0.2);
+  if (session.twoPlayer) return;
+  input.rumble(0.6, 120);
+  navigator.vibrate?.(60);
+}
+
 function passCallout(e) {
   const sim = session?.sim;
   if (!sim || sim.isKick) return;
@@ -1646,7 +1657,7 @@ function onSessionEvent(e) {
   else if (e.type === 'flag' && e.presnap) { hud.flag(e.outcome.text, e.foul?.type, e.outcome.team, session); if (cutsOk() && !session.twoPlayer) renderer.refShot(3.4); if (e.foul?.type === 'delay_of_game') flashBoard('DELAY OF GAME', e.foul.team); }
   else if (e.type === 'handoff') carrierStat(e);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
-  else if (e.type === 'brokenTackle' && !session.sim?.isKick) yourPlay(e);
+  else if (e.type === 'brokenTackle' && !session.sim?.isKick) { yourPlay(e); yourBreak(e); }
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.note('ICING THE KICKER', e.team, 2.4);

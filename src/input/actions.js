@@ -23,7 +23,7 @@ export function emptyFrame() {
 export class ControllerState {
   constructor() {
     this.frame = emptyFrame();
-    this.prevMag = 0; this.gest = null;
+    this.armed = true; this.gest = null;
   }
   update(raw, dt) {
     const f = this.frame;
@@ -47,7 +47,9 @@ export class ControllerState {
     const T = 0.65, R = 0.35;
     const mag = Math.hypot(raw.rx, raw.ry), ang = Math.atan2(raw.rx, -raw.ry); // 0 = up, +pi/2 = right
     let g = this.gest;
-    if (!g && mag > T && this.prevMag <= R) g = this.gest = { t: 0, a0: ang, a: ang, sweep: 0, done: false };
+    // Armed in neutral, not "neutral last frame": a thumb swiping on glass spends a frame or two between R and T.
+    if (mag <= R) this.armed = true;
+    if (!g && this.armed && mag > T) { this.armed = false; g = this.gest = { t: 0, a0: ang, a: ang, sweep: 0, done: false }; }
     if (g) {
       g.t += dt;
       if (mag > R) { let d = ang - g.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.sweep += d; g.a = ang; }
@@ -57,7 +59,6 @@ export class ControllerState {
       else if (!g.done && ((g.t >= 0.09 && Math.abs(g.sweep) < 0.45) || g.t >= 0.35)) { f.flick[sector(g.a)] = true; g.done = true; }
       if (mag <= R) this.gest = null;
     }
-    this.prevMag = mag;
   }
   consumeEdges() {
     const f = this.frame;

@@ -180,3 +180,4 @@ backward, spot kept by forward progress. players.js gives the doll that velocity
 `defTap` (sim/human.js) says when the defender button is worth it: rush just after contact, pick as the ball arrives near him, hit in diving range. It turns the ring gold (all inputs) and lights the phone button. `yourPlay` (main.js) posts your play on the scorebug, good or bad.
 
 One press a throw (X/A swat, Y or PICK intercept, timed). One pass-rush move a block plus one counter; more presses only cost ground. SWITCH/B again within 1.5 s goes to the next man out.
+- Jan 2: pocket and lanes (sim, `blocking.js`): a pass block is walked back down its own lane, a winning run block turns its man away from the hole, and neighbouring blocks ease apart (`spreadPairs`, pass 2.1 yd, run 1.5: wider on runs added half a yard a carry).

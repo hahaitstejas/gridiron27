@@ -653,8 +653,11 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: a CPU team behind or tied no longer kneels before the half from its 20 on (unless only seconds are left).
 - 2027-01-02: Defense: engaged hint (keys, pad) names the one best rush move for this blocker, and the counter after a miss. Phone PICK tap checked with real touch at phone size.
 - Jan 2: engaged blocks posed as one pair (render/linePair.js); old block layers removed. Gates passed.
+- Jan 2: line spacing: pocket shape, run lanes, blocks no longer pile up. 64 games: sacks 7.2%, 4.47 yds a carry, 25.0 pts.
 - 2027-01-02: Catches: ball goes into the crook of the arm by 0.17 s (was held half a yard out in both hands for 0.4 s); receivers turn their shoulders to the ball. Drawing only. Gates passed.
 - 2027-01-02: Diving catches (and diving drops) are drawn as a dive: laid out, slide in, ball pulled under him. Before, he stood with the ball and sat down. Drawing only. Vitest and smoke passed.
 - 2027-01-02: Deep balls: the receiver keeps running downfield as he reaches and catches (was drawn backpedalling, square to the passer). Drawing only. Vitest and smoke passed.
+- 2027-01-02: Balls thrown high are jumped for, hands overhead, and he lands (before: taken on the run, feet down). Drawing only. Vitest and smoke passed.
 - Jan 2: played whole games through every mode (computer and phone size, day, night, rain, snow), offline play and a mid-game update. Fixed: the website's "Saving for offline play: 99%" stayed on screen for good. Vitest, fuzz, bots, smoke, menu walk passed.
 - Jan 1: fumbles: gold ring under the loose ball.
+- 2027-01-02: Carrying the ball on a phone: swipe moves (juke, truck, dead leg) now register; a move tapped during the last one fires instead of being lost; breaking a tackle shakes the camera, buzzes and says so on the scorebug.

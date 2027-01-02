@@ -1122,11 +1122,11 @@ export class PlayerRenderer {
     KICKKIND = sim?.kick?.type || null;
     // Interceptions are high-pointed only when the ball was high: remember the ball's last height in the air.
     if (sim?.ball?.state === 'air') this.airY = sim.ball.y;
-    if (p.anim === 'pick') { const pk = (this.pickH ||= []); if (!pk[i] || p.animT < pk[i].t - 0.02) pk[i] = { h: this.airY ?? 1.5, t: p.animT }; else pk[i].t = p.animT; PICKH = Math.max(0, Math.min(1, (pk[i].h - 1.55) / 0.75)); }
+    if (p.anim === 'pick') { const pk = (this.pickH ||= []); if (!pk[i] || p.animT < pk[i].t - 0.02) pk[i] = { h: this.airY ?? 1.5, t: p.animT }; else pk[i].t = p.animT; PICKH = pickHigh(pk[i].h); }
     ONFIELD = !!sim && i < sim.players.length; // officials, coaches and the bench keep a plain stand
     GAIT_PH = this.gait?.s?.[i]?.w > 0.3 ? this.gait.s[i].ph : -1; // TB10: the stride phase (last frame's) for the ball-arm switch
     const pose = this.blend(i, holdingKick(p, sim) ? 'hold' : p.anim, computePose(p, time, sim), dt);
-    if ((p.anim === 'catch' || p.anim === 'pick' || p.anim === 'drop') && this.fromPose[i]) catchTuck(pose, this.fromPose[i], p.anim === 'pick' ? (p.animT || 0) - 0.14 : p.animT || 0);
+    if ((p.anim === 'catch' || p.anim === 'pick' || p.anim === 'drop') && this.fromPose[i]) catchTuck(pose, this.fromPose[i], p.anim === 'pick' ? (p.animT || 0) - 0.06 : p.animT || 0);
     const gs = !official && this.gestures?.get(p.id);
     if (gs) {
       gs.t += dt;
@@ -2033,8 +2033,8 @@ export class PlayerRenderer {
       if (sp > 0.5) { const hi = hs[0].y >= hs[1].y ? 0 : 1; out.copy(hs[1 - hi]).sub(hs[hi]).multiplyScalar(0.15 / sp).add(hs[hi]); }
       else out.copy(hs[0]).add(hs[1]).multiplyScalar(0.5);
       if (quat) quat.setFromAxisAngle(Y_AXIS, -p.facing);
-      if (p.anim === 'catch' && cr) { // secured: out of the hands into the crook of the ball arm
-        const arm = p.ballArm === -1 ? 0 : 1, e = smooth01(0.04, 0.17, p.animT || 0);
+      if ((p.anim === 'catch' || p.anim === 'pick') && cr) { // secured: out of the hands into the crook of the ball arm
+        const arm = p.ballArm === -1 ? 0 : 1, from = p.anim === 'pick' ? pickPull(pickHigh(this.pickH?.[i]?.h)) + 0.04 : 0.04, e = smooth01(from, from + 0.13, p.animT || 0);
         out.lerp(cr[arm], e); if (quat && e > 0.5) quat.copy(this.foreQ[i][arm]).multiply(Q_ALONG);
       }
       return out;
@@ -2608,6 +2608,7 @@ function liePose(pose, rest, t, ballArm) {
 
 let LIE = null; // true / false: the player being posed really lies on his back / face down (ragPass), null = not known
 let FALL = null; // fall direction of the player being posed (set by drawPlayer)
+const pickHigh = (y = 1.5) => Math.max(0, Math.min(1, (y - 1.55) / 0.75)), pickPull = (hi) => 0.06 + 0.2 * hi; // when the pick comes down into the tuck
 let PICKH = 1; // how high the intercepted ball was (0 = chest height or lower, 1 = well overhead)
 let TSTYLE = null;
 const TSTYLE_RENDER = Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.render]));
@@ -3327,8 +3328,13 @@ function computePose(p, time, sim) {
       if (sp > 1) runLegs(Math.min(0.8, run));
       pose.arms[0].pitch = pose.arms[1].pitch = 2.6; pose.arms[0].elbow = pose.arms[1].elbow = 0.3;
       pose.arms[0].out = pose.arms[1].out = 0.25;
-      if (p.anim === 'swat') { pose.rootY = Math.sin(Math.min(1, t / 0.5) * Math.PI) * 0.35; pose.arms[1].pitch = 3.0; }
       pose.head = -0.3;
+      if (p.anim === 'swat' && sim?.ball?.tipped && !sim.ball.batted) {
+        // Broke it up: the ball is already off his hand, so the arms follow through downward (they went up in a late jump).
+        const e = smooth01(0, 0.24, t);
+        for (const a of pose.arms) { a.pitch = 2.5 - 1.8 * e; a.elbow = 0.15 + 0.5 * e; a.out = 0.25 - 0.15 * e; }
+        pose.lean = 0.1 + 0.3 * e; pose.head = -0.3 + 0.35 * e; pose.crouch = -0.08 * e;
+      } else if (p.anim === 'swat') { pose.rootY = Math.sin(Math.min(1, t / 0.5) * Math.PI) * 0.35; pose.arms[1].pitch = 3.0; }
       break;
     case 'catch': {
       // Hands on the ball (they absorb it: a small give back toward the body), then it comes down and is tucked
@@ -3384,13 +3390,13 @@ function computePose(p, time, sim) {
     case 'pick': {
       // Interception, high-pointed: up off one leg with the other knee driven high, both arms locked straight overhead at
       // the top of the jump, then the ball pulled down into the chest and a bent-knee landing.
-      const air = Math.min(1, t / 0.5), top = Math.min(1, t / 0.22), pull = Math.min(1, Math.max(0, (t - 0.26) / 0.24));
+      const air = Math.min(1, t / 0.5), top = Math.min(1, t / 0.22), pull = Math.min(1, Math.max(0, (t - pickPull(PICKH)) / 0.2));
       const pe = pull * pull * (3 - 2 * pull), land = Math.sin(Math.min(1, Math.max(0, (t - 0.42) / 0.3)) * Math.PI);
       const hi = PICKH; // a low ball is scooped in front, no leap
       pose.rootY = Math.sin(air * Math.PI) * 0.55 * hi;
-      pose.arms[0].pitch = pose.arms[1].pitch = ((1.6 + 1.45 * hi) * top + (1 - top) * 1.2) * (1 - pe) + 0.9 * pe;
-      pose.arms[0].elbow = pose.arms[1].elbow = 0.08 + pe * 1.85;
-      pose.arms[0].out = pose.arms[1].out = 0.12 * (1 - pe) - 0.1 * pe;
+      pose.arms[0].pitch = pose.arms[1].pitch = (1.6 + 1.45 * hi) * top + (1 - top) * 1.2;
+      pose.arms[0].elbow = pose.arms[1].elbow = 0.08;
+      pose.arms[0].out = pose.arms[1].out = 0.12;
       const up = Math.sin(air * Math.PI);
       pose.legs[0].hip = 1.15 * up * hi; pose.legs[0].knee = 1.5 * up * hi + land * 0.5;
       pose.legs[1].hip = -0.15 * up * hi + land * 0.45; pose.legs[1].knee = 0.5 * up * hi + land * 0.7;
@@ -3402,8 +3408,12 @@ function computePose(p, time, sim) {
       if (lo > 0.01) {
         pose.legs[0].hip += 0.8 * stride; pose.legs[0].knee += 0.4 * stride; pose.legs[1].hip -= 0.55 * stride;
         pose.lean += 0.25 * stride; pose.crouch -= 0.1 * stride;
-        pose.arms[0].pitch -= 0.5 * stride * (1 - pe); pose.arms[1].out += 0.18 * stride * (1 - pe);
+        pose.arms[0].pitch -= 0.5 * stride; pose.arms[1].out += 0.18 * stride;
       }
+      // Then away: into the crook of the ball arm, the other forearm over it (held out in both hands it floated at his face).
+      const ba = p.ballArm === -1 ? 0 : 1;
+      for (const [n, a] of pose.arms.entries()) { const to = n === ba ? CRADLE : COVER; for (const k of ARM_KEYS) a[k] = (a[k] || 0) + ((to[k] || 0) - (a[k] || 0)) * pe; }
+      if (pe > 0.5) pose.carryArm = 2;
       break;
     }
     case 'falling': {

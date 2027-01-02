@@ -692,3 +692,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Running feel: your runner plants and turns on a cut (square cut 0.4 s, was 0.6). Scripted dodging runner 4.8 to 5.05 yards a carry; CPU games unchanged. Throw filmed standing and on the run: left as it is.
 - Jan 2, looks round 4: filmed sacks, picks, fumbles and fair catches. The returner now stands with the ball after a fair catch (he was spun to face it and shoved round in a crouch).
 - 2027-01-02: First visit goes title, then straight to one drive (no lessons first, no penalties that game); the drive says how to run on a phone too.
+- 2027-01-02: Offline failed on a real iPhone. The saved copy now answers every address on the site, checks its files before saying saved, and never saves a web page in place of a missing file. Tested in WebKitGTK and Chromium, not on an iPhone.

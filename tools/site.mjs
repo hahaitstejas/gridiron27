@@ -24,4 +24,5 @@ const saved = ['play/index.html', 'visits.js', 'offline.js', 'manifest.webmanife
 const version = createHash('sha1');
 for (const f of saved) version.update(f).update(readFileSync(`dist-site/${f}`));
 const files = saved.map((f) => (f === 'play/index.html' ? '/play/' : `/${f}`));
-writeFileSync('dist-site/play/sw.js', `const VERSION = '${version.digest('hex').slice(0, 10)}';\nconst FILES = ${JSON.stringify(files)};\n${readFileSync('tools/sw.js', 'utf8')}`);
+const sw = `const VERSION = '${version.digest('hex').slice(0, 10)}';\nconst FILES = ${JSON.stringify(files)};\n${readFileSync('tools/sw.js', 'utf8')}`;
+for (const f of ['sw.js', 'play/sw.js']) writeFileSync(`dist-site/${f}`, sw);

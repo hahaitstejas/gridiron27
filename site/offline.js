@@ -27,7 +27,10 @@
     if (reg.active) return done();
     const sw = reg.installing || reg.waiting;
     sw?.addEventListener('statechange', () => { if (sw.state === 'activated') done(); else if (sw.state === 'redundant') failed(); });
-  }).catch(failed);
+  }).catch(async () => { // offline, an older worker may hold the game already: ask it before saying the save failed
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg?.active) check(reg); else failed();
+  });
   window.g27Offline = { state: () => state, save };
   save();
   navigator.storage?.persist?.().catch(() => { });

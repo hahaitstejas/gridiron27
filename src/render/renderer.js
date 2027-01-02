@@ -13,7 +13,7 @@ import envDuskLite from '../assets/env/stadium_01_512.hdr?url';
 import { buildStadium, GRADE_GLSL } from './stadium.js';
 import { PlayerRenderer, FW_COUNT } from './players.js';
 import { CameraRig } from './camera.js';
-import { FieldLines, AimMark } from './lines.js';
+import { FieldLines, AimMark, lobLift } from './lines.js';
 import { Precipitation } from './weather.js';
 import { Breath } from './breath.js';
 import { Pyro } from './pyro.js';
@@ -787,6 +787,7 @@ export class GameRenderer {
     } else {
       if (this._held) this._held.id = -1;
       bm.position.set(b.px + (b.x - b.px) * alpha, b.py + (b.y - b.py) * alpha, b.pz + (b.z - b.pz) * alpha);
+      if (b.state === 'air' && !b.tipped && b.T) bm.position.y += lobLift(b.kind, Math.hypot(b.vx, b.vz) * b.T, Math.min(1, b.t / b.T));
       // A punt or kickoff far off is a couple of pixels on a phone: draw it bigger the farther it is from the camera (up to 3x).
       if (b.state === 'kick' && sim.kick?.type !== 'fg') bm.scale.setScalar(Math.max(1, Math.min(3, bm.position.distanceTo(this.rig.camera.position) / 14)));
       // A pass is a speck on a phone: a bit bigger far from the camera, true size again by the time it is in the hands.

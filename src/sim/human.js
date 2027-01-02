@@ -10,7 +10,15 @@ const BULLET_HOLD = 0.17; // seconds held before a press becomes a bullet pass
 const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
 const PICK_WINDOW = 0.5; // s before the ball arrives in which the phone's PICK counts
 const THROWN_PAST = 8; // yards from the landing spot past which a steered defender is out of the play
+const PAST_ME = 4; // yd a runner is beyond your blocked man before he is handed off for a free one
+// A held stick was steering the other man: it waits until it is let go or swung. True = drop it for this tick.
+function lockStick(sim, p, x, z, mag) {
+  if (mag <= 0.2) return false;
+  const l = Math.hypot(x, z); sim._stickLock = { id: p.id, on: true, x: x / l, z: z / l };
+  return true;
+}
 const SPEED_COST = 0.05; // going around beats most blockers' hands: it pays a little for that
+const FRESH_LEAD = 0.35; // s: a stick pushed this long before the throw was walking him round the pocket, not aiming
 const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = pump fake
 
 /**
@@ -68,11 +76,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
           const best = byBall(sim, p.team)[0]?.q;
           if (best && best !== p) {
             sim.controlledId = best.id; p = best; sim._auto = p.id; sim.emit('switch', { player: p.id });
-            if (mag > 0.2) { // the held stick was steering the other man: it waits until it is let go or swung
-              const l = Math.hypot(sx, sz); sim._stickLock = { id: p.id, on: true, x: sx / l, z: sz / l }; sx = sz = mag = 0;
-            }
+            if (lockStick(sim, p, sx, sz, mag)) sx = sz = mag = 0;
           }
         }
+      }
+    }
+    // Held in a block while the runner is already past you, there is nothing left to do: you get the free man nearest him.
+    if (inp.down.AUTO && sim.state === 'live' && sim.lockId < 0 && !kickComing && p.engagement?.d === p) {
+      const c = sim.carrier();
+      if (c && c.team !== p.team && c.slot !== 'QB' && (c.x - p.x) * sim.dir > PAST_ME) {
+        const free = byBall(sim, p.team).find(({ q }) => !q.engagement && q.state === 'active')?.q;
+        if (free) { sim.controlledId = free.id; p = free; sim._auto = p.id; sim.emit('switch', { player: p.id }); if (lockStick(sim, p, sx, sz, mag)) sx = sz = mag = 0; }
       }
     }
     if (inp.pressed.B && sim.lockId < 0) {
@@ -260,7 +274,11 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
  * The phone's one RUSH button has two moves, picked by the stick: pushed across the line to the QB he goes around the blocker (speed),
  * otherwise through him (power). `best`: this is the better of the two against this man.
  */
+/** The man with the ball is a runner, not the passer: getting off a block means going at him. */
+export const runnerOut = (sim, p) => { const c = sim.carrier(); return !!c && c.team !== p.team && c.slot !== 'QB'; };
 export function phoneRush(sim, p, inp) {
+  // On a run the pass rush choice is wrong: SPEED goes for the quarterback, away from the ball.
+  if (runnerOut(sim, p)) return { kind: 'disengage', best: false, run: true };
   const qb = sim.bySlot(sim.offIdx, 'QB'), x = -inp.ly * sim.camDir, z = inp.lx * sim.camDir;
   const ux = qb.x - p.x, uz = qb.z - p.z, m = Math.hypot(x, z);
   const kind = m > 0.4 && Math.abs(x * uz - z * ux) > 0.75 * m * Math.hypot(ux, uz) ? 'swim' : 'disengage';
@@ -365,12 +383,16 @@ function handlePassing(sim, qb, inp) {
     if (kind) { st.btn = null; st.aim = null; if (aim) mouseThrow(sim, qb, inp, aim, kind); }
     return;
   }
+  // Since when the stick has pointed this way (45 degrees either side).
+  const m = Math.hypot(inp.lx, inp.ly);
+  if (m <= 0.3) st.dir = null;
+  else if (!st.dir || (inp.lx * st.dir.x + inp.ly * st.dir.y) / m < 0.7) st.dir = { x: inp.lx / m, y: inp.ly / m, t: sim.t };
   // A tap waits a beat: a second tap of the same button is a pump fake, otherwise the lob goes.
   if (st.tap) {
     if (inp.pressed[st.tap]) { st.tap = null; pumpFake(sim, qb); return; }
     if (sim.t - st.tapT < DOUBLE_TAP) return;
     const btn = st.tap; st.tap = null;
-    throwTo(sim, qb, st.aimAt, btn, 'lob');
+    throwTo(sim, qb, st.aimAt, btn, 'lob', st.steering);
     return;
   }
   for (const btn of RECEIVER_BUTTONS) {
@@ -378,27 +400,31 @@ function handlePassing(sim, qb, inp) {
   }
   if (!st.btn) return;
   const held = sim.t - st.t0;
-  if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet'); st.btn = null; }
+  const steering = !!st.dir && st.t0 - st.dir.t > FRESH_LEAD;
+  if (held >= BULLET_HOLD) { throwTo(sim, qb, inp, st.btn, 'bullet', steering); st.btn = null; }
   else if (!inp.down[st.btn]) {
-    if (inp.down.SIMPLE) throwTo(sim, qb, inp, st.btn, 'lob'); // phone and keyboard have no double-tap fake: throw on the lift
+    if (inp.down.SIMPLE) throwTo(sim, qb, inp, st.btn, 'lob', steering); // phone and keyboard have no double-tap fake: throw on the lift
     else { // the stick as it was on release: moving it during the double-tap wait must not change the throw
       st.tap = st.btn; st.tapT = sim.t; st.aimAt = { lx: inp.lx, ly: inp.ly, lt: inp.lt, rt: inp.rt, down: { LB: inp.down.LB } };
+      st.steering = steering;
     }
     st.btn = null;
   }
 }
 
-function throwTo(sim, qb, inp, btn, kind) {
+function throwTo(sim, qb, inp, btn, kind, steering = false) {
   const rec = sim.players[sim.icons[btn]];
   if (!rec) return;
   const cam = sim.camDir, m = Math.hypot(inp.lx, inp.ly);
   // A QB sprinting out (RT) steers himself with the stick, so it only leads the receiver with LT: held through the throw it used to put
   // every ball 3 yds off its man.
-  // The left stick leads him (LT = free form: further, any direction); LB = high, the stick pulled back = low.
+  // The left stick leads him when pushed as you throw (LT = free form: further, any direction, any time); LB = high, the
+  // stick pulled back = low. A stick that was already moving the QB does neither: slides in the pocket used to miss by 3 yds.
   const reach = inp.lt > 0.5 ? 5 : 3;
-  const place = inp.down.LB ? 'high' : inp.ly > 0.6 ? 'low' : null;
+  const aims = !steering || inp.lt > 0.5;
+  const place = inp.down.LB ? 'high' : aims && inp.ly > 0.6 ? 'low' : null;
   // A low ball only leads sideways: pulling the stick back for it used to drop the throw short as well.
-  const lead = m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: place === 'low' ? 0 : -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
+  const lead = aims && m > 0.3 && (inp.rt <= 0.5 || inp.lt > 0.5) ? { x: place === 'low' ? 0 : -inp.ly * cam * reach, z: inp.lx * cam * reach } : null;
   if (startThrow(sim, qb, rec, kind, lead, place)) { sim.pendingThrow.help = !!sim.cfg.throwHelp && !!inp.down.SIMPLE; followPass(sim, rec); sim.emit('userThrow', { kind, btn }); }
 }
 

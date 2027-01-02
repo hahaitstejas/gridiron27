@@ -857,7 +857,7 @@ export class PlayerRenderer {
     if (refs) for (let r = 0; r < refs.length && sim.players.length + r < MAX; r++) {
       const q = refs[r], la = (this._refAt[r] ||= { x: NaN, z: NaN, f: -9 });
       // Frame time: a sideline figure standing still (bench, staff) is re-posed every 3rd frame; its last bones stay in the texture.
-      if (r >= 7 && !q.live && this.frameNo - la.f < 3 && Math.abs(q.x - la.x) + Math.abs(q.z - la.z) < 0.03) continue;
+      if (r >= 7 && !q.live && this.frameNo - la.f < (this.lowPower ? 6 : 3) && Math.abs(q.x - la.x) + Math.abs(q.z - la.z) < 0.03) continue;
       la.x = q.x; la.z = q.z; la.f = this.frameNo;
       this.drawPlayer(sim, q, sim.players.length + r, alpha, time, dt, r < 7 || !!q.coach || !!q.crew || !!q.trainer || !!q.staff || !!q.cap);
     }

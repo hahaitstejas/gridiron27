@@ -135,7 +135,7 @@ export function protectionWall(sim) {
     p.speedCap = wall;
   }
 }
-const LATE_GRACE = 1.0;
+const LATE_GRACE = 1.0, LANE_Z = 9;
 
 /**
  * Field-goal wall (Dec 16, the owner: "so easy for blockers to get in", playing a goal-line defense): before the kick,
@@ -427,6 +427,18 @@ export function launchKick(sim, kicker, params) {
     if (p.team !== sim.offIdx && (p.task?.type === 'st_rush' || p.task?.type === 'st_hold') && type === 'punt') p.task = { type: 'kr_block', drive: { x: -sim.dir, z: 0 } };
     if (p.engagement) sim.breakEngagement(p.engagement);
     if (type === 'punt' && p.team === sim.offIdx && p.slot !== 'GL' && p.slot !== 'GR') p.noEngageT = 1.2 + (p.id % 4) * 0.1; // the shield lets its men go and gets a step before anybody turns to block it
+  }
+  // Kickoff return: every blocker up front takes one man, in order across the field, and turns him away from the lane
+  // (the called side, else the middle), so the returner has a hole to read instead of a crowd.
+  if (dynamicKickoff(sim)) {
+    const across = (team, t) => sim.players.filter((p) => p.team === team && p.task?.type === t).sort((a, b) => a.z - b.z);
+    const men = across(sim.offIdx, 'cover'), lane = (sim.returnSide || 0) * LANE_Z;
+    across(sim.defIdx, 'kr_block').forEach((p, i, all) => {
+      const m = men[Math.round((i * (men.length - 1)) / Math.max(1, all.length - 1))];
+      if (!m) return;
+      p.task.man = m.id;
+      p.task.drive = { x: -sim.dir * 0.5, z: m.z >= lane ? 0.5 : -0.5 };
+    });
   }
   // A human on the kicking team takes over a coverage man in the middle of the field.
   if (sim.humanTeam === sim.offIdx && type !== 'fg') {
@@ -831,7 +843,7 @@ function catchKick(sim, p) {
   // DG3: one already moving upfield at the catch takes it in stride (catch and go in one motion).
   const inStride = -p.vx * sim.dir > 2;
   const crowded = sim.players.some((q) => q.team === sim.offIdx && q.state === 'active' && Math.hypot(q.x - p.x, q.z - p.z) < 3); // NB5: a cover man right there: he gathers himself first
-  p.speedCap = inStride ? 0.6 : 0.55; p.recoverAt = sim.t + (inStride ? 0.4 : 0.45) + (crowded ? 0.2 : 0); const keepV = inStride ? 0.55 : 0.4; p.vx *= keepV; p.vz *= keepV;
+  p.speedCap = inStride ? 0.85 : 0.8; p.recoverAt = sim.t + (inStride ? 0.25 : 0.3) + (crowded ? 0.2 : 0); const keepV = inStride ? 0.55 : 0.4; p.vx *= keepV; p.vz *= keepV;
 }
 
 /** Where a kickoff touchback comes out: the 20 if it landed in the landing zone first, else the 35. */
@@ -948,6 +960,12 @@ function runSpecialAI(sim, dt) {
         const runner = sim.ballLiveRun && sim.ball.state === 'held' ? sim.players[sim.ball.carrier] : null;
         if (!tgt && runner && runner.team === p.team) {
           // The return is on: pick up the most dangerous coverage man near me and get between him and the runner.
+          // His own man first (kickoffs), while that man is still there to be had: get between him and the lane.
+          const own = sim.players[p.task.man];
+          if (own && own.state === 'active' && !own.engagement && (runner.x - own.x) * sim.dir > -2 && Math.hypot(own.x - p.x, own.z - p.z) < 8) {
+            seek(p, own.x + (runner.x - own.x) * 0.1, own.z - p.task.drive.z * 0.7, 1, 0.1);
+            break;
+          }
           let threat = null, ts = 1e9;
           for (const q of sim.players) {
             if (q.team === p.team || q.engagement || q.state !== 'active') continue;

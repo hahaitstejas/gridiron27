@@ -21,6 +21,7 @@ void main() {
   vS = aSeed;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
+  vA *= smoothstep(4.0, 16.0, -mv.z); // a drop at the lens is a long bright scratch across the picture
   gl_PointSize = uSize * 300.0 / -mv.z;
 }`;
 

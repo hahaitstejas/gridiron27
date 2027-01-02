@@ -302,6 +302,8 @@ export class PlayCallScreen {
       if (TOUCH && !s.practice && !s.online) parts.push('<b class="btn RS">RS</b> spike'); // a phone has no B to hit in the second before this screen
     }
     if (m.timeouts[this.team] > 0 && m.phase !== 'kickoff' && !s.practice) parts.push(`<b class="btn view">View</b> timeout (${m.timeouts[this.team]})`);
+    // Easy play calling on a computer shows the one key that matters; the rest still work.
+    if (this.tab.plain && !TOUCH) parts.splice(0, parts.length, `${b(...PICK)} call play`);
     return el('div.pc2-help', { html: parts.map((t) => `<span>${t}</span>`).join('') });
   }
 

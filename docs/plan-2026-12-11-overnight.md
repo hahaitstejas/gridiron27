@@ -695,3 +695,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: First visit goes title, then straight to one drive (no lessons first, no penalties that game); the drive says how to run on a phone too.
 - 2027-01-02: Offline failed on a real iPhone. The saved copy now answers every address on the site, checks its files before saying saved, and never saves a web page in place of a missing file. Tested in WebKitGTK and Chromium, not on an iPhone.
 - Jan 2 (2027): two-deep safeties back up sooner; the CPU plays for a call you keep repeating (not on Rookie).
+- Jan 2, looks round 5: watched at real speed on the Mac. Blockers' legs no longer snap to a squat in one frame; the walk to the huddle and line no longer stutters.

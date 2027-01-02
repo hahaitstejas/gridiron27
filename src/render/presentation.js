@@ -4,6 +4,7 @@
 //    a human can snap),
 //  - a seven-man officiating crew works every play: positions by the ball, signals (touchdown, incomplete,
 //    first down, penalties) and the referee faces the camera to announce fouls.
+import { STEP } from '../core/constants.js';
 import { SCENES } from './sceneLibrary.js';
 import { CLIPS, FIRSTS, PICKS, SACKS, SOLO_CELS, TEAM_CELS } from './celebrations.js';
 import { LINEUP_T, MEASURE_T } from '../game/session.js';
@@ -493,7 +494,7 @@ export class Presentation {
    * Per frame: returns { display, refs } — display[i] overrides sim player i (or null when the sim's own
    * positions should be drawn), refs are the officials.
    */
-  frame(session, sim, dt) {
+  frame(session, sim, dt, alpha = 1) {
     const m = session.match;
     if (sim !== this.lastSim) { this.lastSim = sim; this.mode = null; this.penWalk = null; }
     const scrim = m.phase === 'scrimmage' || m.phase === 'try';
@@ -531,7 +532,7 @@ export class Presentation {
     if (this.tossT !== null && this.tossT !== undefined) display = this.tossScene(sim, this.tossT, dt);
     else if (this.introT !== null && this.introT !== undefined) display = this.runout(sim, this.introT);
     else if (mode === 'huddle') display = this.huddle(sim, m, dir, losX, ballZ, dt);
-    else if (mode === 'lineup') display = this.lineup(sim, session.presnapT, dt, session.lineupT);
+    else if (mode === 'lineup') display = this.lineup(sim, session.presnapT - (1 - alpha) * STEP, dt, session.lineupT); // between ticks too, or he steps, freezes, double steps
     else if (!mode && sim.state === 'presnap') this.spots.clear();
     else if (!mode && this.cel?.style === 'cel_slide' && sim.state === 'dead') { // UA3: the slide starts at the whistle, before the huddle proxies
       const d = (this._slideD ||= {});

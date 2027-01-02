@@ -112,12 +112,13 @@ export class TouchPad {
   }
 
   /** Before the play: `snap` = 'SNAP' | 'KICK' | null (the button that starts it), `aud` = the AUDIBLE button, `hold` = a field tap must not be A. */
-  prePlay(snap, aud, hold) {
-    this.noTap = !!(snap || hold);
+  prePlay(snap, aud, hold, tappable) {
+    this.noTap = !!((snap && !tappable) || hold);
+    this.snapKey = tappable ? 'GO' : 'A'; // (A on defense opens the pre-play menu)
     this.root.classList.toggle('snap', !!snap);
     this.root.classList.toggle('aud', !!aud);
     if (!aud) this.preClose(); // the snap (or a menu it opened) shuts the panel
-    this.root.classList.toggle('pre', this.noTap); // no SPRINT before the play, nor under the audible panel
+    this.root.classList.toggle('pre', !!(snap || hold)); // no SPRINT before the play, nor under the audible panel
     this.root.classList.toggle('kick', snap === 'KICK');
     if (snap) this.root.querySelector('.t-snap').textContent = snap;
   }
@@ -218,7 +219,7 @@ export class TouchPad {
     if (b === 'tackle' || b === 'rush') b = 'GO';
     else if (b === 'sw') b = 'B';
     // SNAP is a tap only: a thumb left on it would be a throw at the man on A.
-    else if (b === 'snap') { this.tapped.add('A'); this.snappedAt = performance.now(); return void e.preventDefault(); }
+    else if (b === 'snap') { this.tapped.add(this.snapKey || 'A'); this.snappedAt = performance.now(); return void e.preventDefault(); }
     else if (b === 'aud') { this.onPrePlay?.(); return void e.preventDefault(); }
     if (b === 'RT' && performance.now() < (this.snappedAt ?? -1e9) + 500) return void e.preventDefault(); // SPRINT comes up under SNAP: a double tap isn't a sprint
     let p = null;

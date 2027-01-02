@@ -1211,6 +1211,8 @@ export class GameSession {
       if (defIn?.pressed.B && !sim.kickLook && this.lock === null && !this.coach) sim.withHuman(def, () => cyclePresnapDefender(sim));
       const tapped = defIn?.pressed.A && defIn.aim && !sim.kickLook && this.lock === null && !this.coach && manAt(sim, sim.defIdx, defIn.aim); // touch
       if (tapped) sim.withHuman(def, () => { sim.controlledId = tapped.id; });
+      // READY (phone defense): don't stand through the CPU's wait. The game clock still runs off the same.
+      if (defIn?.pressed.GO && !this.twoPlayer && !this.on(off) && !sim.kickLook && this.cpuSnapAt) this.cpuSnapAt = Math.min(this.cpuSnapAt, this.presnapT + 0.4);
       const humanOff = this.on(off); // coach / career: a non-QB doesn't snap the ball, the CPU keeps the tempo
       if (this.cpuMotionAt && this.presnapT >= this.cpuMotionAt && !sim.kickLook) {
         this.cpuMotionAt = 0;

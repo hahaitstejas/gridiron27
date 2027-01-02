@@ -181,3 +181,5 @@ backward, spot kept by forward progress. players.js gives the doll that velocity
 
 One press a throw (X/A swat, Y or PICK intercept, timed). One pass-rush move a block plus one counter; more presses only cost ground. SWITCH/B again within 1.5 s goes to the next man out.
 - Jan 2: pocket and lanes (sim, `blocking.js`): a pass block is walked back down its own lane, a winning run block turns its man away from the hole, and neighbouring blocks ease apart (`spreadPairs`, pass 2.1 yd, run 1.5: wider on runs added half a yard a carry).
+
+Phone: HIT sends the best man once per ball situation (1.5 s); a RUSH before 0.2 s of contact does nothing. A held stick keeps its man unless a throw lands more than 8 yds from him; then the stick is ignored until lifted or swung. READY before the snap (GO) ends the CPU wait.

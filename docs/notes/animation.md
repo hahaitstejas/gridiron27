@@ -47,7 +47,9 @@ Still open: a pile of three or more stacks flat. Lab scene `big hit` = a shoulde
 
 ## Catching (Dec 26)
 `reachForBall`: elbows stay soft (reach 72% of the arm) until the ball is within ~1 yd, and the receiver sinks: hips and knees are bent *together* there
-because it runs after the gait's leg IK (changing `crouch` alone after it sinks the feet). `catchTuck` lets go of the meeting pose by 0.2 s.
+because it runs after the gait's leg IK (changing `crouch` alone after it sinks the feet). `catchTuck` lets go of the meeting pose by 0.14 s.
+Jan 2: shoulders turn to the ball (arms aimed from the turned chest), and `anim 'catch'` ends in CRADLE + COVER with the ball moved into the
+crook of the arm by 0.17 s (`carryPoint`). Before, both hands held it half a yard out for the whole 0.4 s.
 Tried the same day: putting the old CMU run cycles back changed nothing visible for a ball carrier (legs are foot-planting IK, one arm holds the ball), so the hand-keyed cycles stay.
 
 Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.

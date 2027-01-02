@@ -1,4 +1,5 @@
 import { scenarioById } from '../game/scenarios.js';
+import { bestRush } from '../sim/blocking.js';
 import { faceImg } from './faces.js';
 import { fgDistance } from '../sim/kicking.js';
 import { drillDef } from '../game/drills.js';
@@ -175,6 +176,14 @@ const FOUL_WHY = {
 // A phone's six routes, each drawn as seen by a man split to the right (up = upfield, left = inside).
 const PHONE_ROUTES = [['go', 'Go', 'M20 36V4M14 11l6-7 6 7'], ['slant', 'Slant', 'M28 36V26L9 11M10 20l-1-9 9 1'], ['quick_out', 'Out', 'M12 36V18H34M27 11l7 7-7 7'],
   ['in', 'In', 'M28 36V14H6M13 7l-7 7 7 7'], ['curl', 'Curl', 'M22 36V8L13 19M13 11v8h8'], ['block', 'Block', 'M20 36V16M9 16h22']];
+
+// Engaged: name the one move that works best on this blocker, not all seven.
+const RUSH_KEYS = { disengage: '<b class="btn A">A</b> Get off the block', bull: 'RS ↑ Bull rush', rip: 'RS ←→ Rip', longarm: 'RS ↓ Long arm', club: 'RS ↗︎ Club', swim: 'RS ↘︎ Swim', spin: 'Rotate RS Spin' };
+function rushHint(sim, d) {
+  const e = d.engagement, miss = d.rushFail;
+  const line = !e.tried ? `Best on this man: &nbsp; ${RUSH_KEYS[bestRush(sim, d)]}` : miss ? `Counter with: &nbsp; ${RUSH_KEYS[bestRush(sim, d, miss.type)]}` : 'Move used. Keep pushing';
+  return `${line} &nbsp; <b class="btn Y">Y</b> Swat`;
+}
 
 export class Hud {
   constructor(root) {
@@ -906,7 +915,7 @@ export class Hud {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring.${TOUCH ? ' Tackle whoever gets the ball.' : ' When the ring turns gold, press: <b class="btn X">X</b> tackle, <b class="btn A">A</b> beat a block, <b class="btn Y">Y</b> intercept.'}`;
     } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}${timeout}`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick' && sim.kick.type !== 'fg') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
-    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : 'One move, then a counter: &nbsp; <b class="btn A">A</b> Disengage &nbsp; <b class="btn Y">Y</b> Swat &nbsp; RS ↑ Bull &nbsp; RS ←→ Rip &nbsp; RS ↓ Long arm &nbsp; RS ↗︎ Club &nbsp; RS ↘︎ Swim &nbsp; Rotate RS Spin';
+    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : rushHint(sim, sim.players[sim.controlledId]);
     else if (!TOUCH && sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
       const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;

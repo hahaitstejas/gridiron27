@@ -346,6 +346,13 @@ export function rushSpend(sim, d) {
 }
 export const rushTired = (d) => Math.max(0, 0.75 - (d.energy ?? 1)) * 0.4;
 
+const DRIVES = { bull: 0.7, longarm: 0.55 }; // these walk him back; they don't always get by
+/** The move most likely to get this rusher past the man on him (`not`: the one just missed, for the counter). */
+export function bestRush(sim, d, not) {
+  const b = d.engagement.b, odds = (k) => (k === not ? -1 : clamp(0.4 + (RUSH_MOVES[k].atk(sim, d) - RUSH_MOVES[k].def(sim, b)) * 0.013, 0.2, 0.9) * (DRIVES[k] ?? 1));
+  return Object.keys(RUSH_MOVES).reduce((a, k) => (odds(k) > odds(a) ? k : a));
+}
+
 export function passRushMove(sim, d, type, bonus = 0) {
   const e = d.engagement;
   // AI4: after a missed move a different one (the counter) comes back sooner than the same move again, and a bit better.

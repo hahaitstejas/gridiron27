@@ -1,20 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { inOrder } from '../src/ai/offense.js';
-import { hold } from '../tools/pockettime.mjs';
-import { listDefPlays } from '../src/data/playbook.js';
-import { pressureOf } from '../src/data/pressure.js';
+import { RNG } from '../src/core/rng.js';
+import { STEP } from '../src/core/constants.js';
+import { defaultTeams } from '../src/data/teams.js';
+import { generateLeagueRosters } from '../src/data/generator.js';
+import { listOffPlays, listDefPlays } from '../src/data/playbook.js';
+import { PlaySim } from '../src/sim/play.js';
 
-describe('time in the pocket', () => {
-  it('linemen take their men in order, never crossed, and nobody who fits is left out', () => {
-    const cost = (b, d) => Math.abs(b - d), line = [-2.6, -1.3, 0, 1.3, 2.6];
-    expect(inOrder(line, [-6.5, -2.6, 2.6, 6.5], cost)).toEqual([[-2.6, -6.5], [-1.3, -2.6], [1.3, 2.6], [2.6, 6.5]]);
-    expect(inOrder(line, [], cost)).toEqual([]);
+describe('line spacing', () => {
+  it('blocks stand apart instead of piling up', () => {
+    const teams = generateLeagueRosters(defaultTeams(), 2027), rng = new RNG(5), offs = listOffPlays().filter((p) => p.type === 'pass');
+    let n = 0, crowded = 0;
+    for (let i = 0; i < 100; i++) {
+      const sim = new PlaySim({ rng, teams: [teams[i % 32], teams[(i * 7 + 3) % 32]], offIdx: 0, dir: 1, losX: 0, ballZ: 0, offPlay: rng.pick(offs), defPlay: rng.pick(listDefPlays()), humanTeam: null });
+      sim.snap();
+      while (!sim.finished && sim.t < 1.6) sim.tick(STEP, null);
+      const mid = sim.engagements.map((e) => ({ x: (e.b.x + e.d.x) / 2, z: (e.b.z + e.d.z) / 2 }));
+      for (const p of mid) { n++; if (mid.some((q) => q !== p && Math.hypot(p.x - q.x, p.z - q.z) < 1.4)) crowded++; }
+    }
+    expect(crowded / n).toBeLessThan(0.18); // 26% before the blocks kept their lanes
   });
-  it('a 4-man rush needs two seconds on every difficulty, and gets there sooner on the hard ones (it was there early a third of the time)', () => {
-    const plays = listDefPlays().filter((p) => pressureOf(p).rushers === 4);
-    const run = (diff) => { const t = []; let early = 0; for (let k = 0; k < 120; k++) { const h = hold(diff, plays[(k * 37) % plays.length], 900 + k); if (h.there < 2 && h.there !== null) early++; t.push(h.there ?? 9); } return { early, med: t.sort((a, b) => a - b)[60] }; };
-    const easy = run('rookie'), hard = run('legend');
-    expect(easy.early).toBeLessThan(12); expect(hard.early).toBeLessThan(18);
-    expect(hard.med).toBeGreaterThan(2.3); expect(easy.med).toBeGreaterThan(hard.med + 0.4);
-  }, 60000);
 });

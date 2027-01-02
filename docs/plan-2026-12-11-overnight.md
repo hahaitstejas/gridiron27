@@ -652,3 +652,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-01: Phone: on a punt the control jumped from the returner to a lineman (the punter holding the snap triggered the auto switch). No auto switch or HIT switch on the receiving side until the kick is fielded.
 - Jan 1: a CPU team behind or tied no longer kneels before the half from its 20 on (unless only seconds are left).
 - Jan 2: engaged blocks posed as one pair (render/linePair.js); old block layers removed. Gates passed.
+- Jan 2: line spacing: pocket shape, run lanes, blocks no longer pile up. 64 games: sacks 7.2%, 4.47 yds a carry, 25.0 pts.

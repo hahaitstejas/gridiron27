@@ -1586,9 +1586,9 @@ export function buildStadium(renderer, home, away) {
     /** Rally towels out (1) or away (0): eased, fans join in one by one. */
     setTowels(k) { towelWant = k; },
     setCards(on) { cardsWant = on ? 1 : 0; },
-    /** See the field through the goalpost and net of an end the camera is behind. */
+    /** The goalpost and net of an end the camera is behind are hidden. */
     fadePosts(camX) {
-      [-1, 1].forEach((s, i) => { const see = camX * s > 58; posts[i].material.opacity = see ? 0.25 : 1; nets[i].material.opacity = see ? 0.12 : NET_A; });
+      [-1, 1].forEach((s, i) => { const see = camX * s > 56; posts[i].visible = !see; nets[i].visible = !see; }); // a yard from the lens even a faded upright is a fat yellow bar down the play
     },
     /** The kicked ball hit the net at that end (sg = sign of x) at height y / across z (world yards). */
     netHit(sg, y, z) { const m = nets[sg > 0 ? 1 : 0]; m.userData.hit = { y: y - 3.3, z, t: 0 }; },

@@ -6,7 +6,7 @@ import { makeSimPlayer } from './entities.js';
 import { integrate, resolveCollisions, keepOffBodies, overLegs, steerRound, faceToward } from './movement.js';
 import { updateBlocking } from './blocking.js';
 import { updateBallFlight, updatePendingThrow } from './passing.js';
-import { updateTackles, updateMoves, startMove, pileOnBall } from './tackling.js';
+import { updateTackles, updateMoves, updateWrap, startMove, pileOnBall } from './tackling.js';
 import { closeTackleLog } from './tackleStyle.js';
 import { updateAnimations } from './anim.js';
 import { getDefFormation, motionVia, playFormation } from '../data/playbook.js';
@@ -785,6 +785,7 @@ export class PlaySim {
       if (this.t > MAX_PLAY_TIME && this.state === 'live') this.whistle('timeout');
     } else if (this.state === 'dead') {
       this.deadT += dt;
+      updateWrap(this, dt); // a hold still on at the whistle is let go
       for (const p of this.players) {
         if (p.engagement) { p.engagement = null; }
         if (p.state === 'tackled' || p.state === 'down') { p.vx *= 0.8; p.vz *= 0.8; p.x += p.vx * dt; p.z += p.vz * dt; continue; }

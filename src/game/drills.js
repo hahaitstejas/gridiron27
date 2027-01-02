@@ -151,7 +151,7 @@ export function drillScore(drill, r, sim) {
     drill.log.push({ rep: drill.rep + 1, pts, text });
     drill.rep++;
     drill.passed = ok;
-    drill.done = ok || drill.rep >= (drill.reps || L.reps);
+    drill.done = ok || drill.rep >= L.reps;
     return { pts, text };
   }
   switch (drill.id) {

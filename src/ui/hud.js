@@ -472,7 +472,7 @@ export class Hud {
         if (session.humanTeam === null) this.halfCard(session); // (the END OF / HALFTIME score banner is gone: the owner's call)
         return;
       }
-      this.banner(k === 'half' ? msg.text.split('!')[0].toUpperCase() : 'TWO-MINUTE WARNING', k === 'half' ? msg.text : '', 2.4, 'info');
+      if (k === 'half') this.banner(msg.text.split('!')[0].toUpperCase(), msg.text, 2.4, 'info'); // the two-minute warning sits by the score bar (main.js stripNote)
     } else if (k === 'quarter') {
       // End of a quarter: nothing on screen (the END OF score banner was removed, the owner's call).
     } else if (k !== 'drive') this.ticker(msg.text); // drive summaries live in Pause → Play History
@@ -1088,9 +1088,9 @@ export class Hud {
           db.classList.add('lesson');
           // A phone gets the same short tips: the thumb hint alone never said tap SNAP or use the stick.
           const tips = (TOUCH ? D.touchTips : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
-          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, dr.reps || D.reps)}/${dr.reps || D.reps}</small>` +
+          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
-            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">' + 'Skip' + '</button></div>' : '');
+            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
           db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');

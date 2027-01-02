@@ -48,6 +48,15 @@ describe('offline saved check', () => {
 });
 
 describe('offline notice', () => {
+  it('with no network, a copy saved by an older worker is not called a failure', async () => {
+    let note, onMessage;
+    const old = { active: { postMessage: () => onMessage({ data: { saved: true } }) } };
+    const navigator = { serviceWorker: { addEventListener: (_, f) => { onMessage = f; }, startMessages() {}, getRegistration: async () => old, register: () => Promise.reject(new TypeError('offline')) } };
+    const document = { createElement: () => (note = { style: {}, remove() {} }), body: { append() {} } };
+    new Function('navigator', 'document', 'window', 'setTimeout', readFileSync('site/offline.js', 'utf8'))(navigator, document, {}, () => 0);
+    await new Promise((r) => setTimeout(r));
+    expect(note.textContent).toBe('Ready to play offline');
+  });
   it('a progress message that arrives late does not cover "Ready"', async () => {
     let note, onMessage;
     const navigator = { serviceWorker: { addEventListener: (_, f) => { onMessage = f; }, startMessages() {}, getRegistrations: async () => [], register: async () => ({ active: { postMessage: () => onMessage({ data: { saved: true } }) } }) } };

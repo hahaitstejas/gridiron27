@@ -417,6 +417,7 @@ function resolveCatch(sim, reach, late = false) {
     const lock = has(d, 'lockdown') ? 0.07 : 0, tech = has(intendedR, 'routeTech') ? 0.06 : 0;
     pPlay = clamp(pPlay + lock - tech, 0.03, 0.95);
     if (b.help && o && Math.hypot(d.x - o.x, d.z - o.z) > HELP.gap) pPlay *= HELP.play;
+    if (sim.possTeam === sim.humanTeam) pPlay *= sim.difficulty?.humanTraffic ?? 1; // Rookie: they get to fewer of your balls
     const playRoll = rng.next();
     if (tech && playRoll >= pPlay && playRoll < pPlay + tech) sim.emit('trait', { player: intendedR.id, trait: 'routeTech' });
     if (playRoll < pPlay) {
@@ -526,6 +527,8 @@ function resolveCatch(sim, reach, late = false) {
     if (j > 0) { jar += j; hitter ||= sim.players[id]; }
   }
   pCatch = clamp(pCatch - jar, 0.04, 0.97);
+  const raw = pCatch; // Rookie: fewer of every kind of miss on your own passes (humanMiss < 1)
+  if (r.team === sim.humanTeam) pCatch = 1 - (1 - pCatch) * (sim.difficulty?.humanMiss ?? 1);
   // KC4: a catch past the end line is out of bounds (it used to count as a catch in the end zone)
   if (Math.abs(r.x) > END_X - 0.1) { sim.emit('oobCatch', { player: r.id }); incomplete(sim, 'oob'); return; }
   // A possession catch gets the feet down along the sideline.
@@ -545,14 +548,16 @@ function resolveCatch(sim, reach, late = false) {
       return;
     }
   } else if (edge > -0.35) { r.toeTap = true; sim.emit('toeTap', { player: r.id }); } // both feet down just inside the line
-  const catchRoll = rng.next();
-  if (catchRoll < pCatch) {
+  let catchRoll = rng.next();
+  // An eased miss keeps its mix of reasons (hit, breakup, fingertips, drop): the same roll, stretched back over the uneased range.
+  if (pCatch !== raw) catchRoll = catchRoll < pCatch ? Math.min(catchRoll, raw - 1e-6) : raw + (catchRoll - pCatch) / (1 - pCatch) * (1 - raw);
+  if (catchRoll < raw) {
     // CD4 / CD5 (render flags): an off-target ball for a CTH 85+ receiver is rarely taken one-handed; a low-CTH receiver
     // without a defender on him traps it against the chest.
     const oneH = rc.d > 0.9 && sim.R(r, 'catching') >= 85 && rng.next() < 0.2;
     r.oneHandArm = oneH ? (((b.x - r.x) * Math.sin(r.facing) - (b.z - r.z) * Math.cos(r.facing)) >= 0 ? 1 : 0) : -1; // the arm on the ball's side
     r.bodyCatch = sim.R(r, 'catching') < 65 && contest < 0.1 && !oneH;
-    if (sure > 0.05 && catchRoll >= pCatch - sure) sim.emit('trait', { player: r.id, trait: 'sureHands' });
+    if (sure > 0.05 && catchRoll >= raw - sure) sim.emit('trait', { player: r.id, trait: 'sureHands' });
     sim.stats.receiver = r.id;
     sim.stats.catchX = r.x; sim.stats.catchZ = r.z;
     r.anim = r.toeTap ? 'toetap' : 'catch'; r.animT = 0;
@@ -574,10 +579,10 @@ function resolveCatch(sim, reach, late = false) {
     if (rc.dive) { sim.emit('divingCatch', { player: r.id }); sim.tackleCarrier(r, null, 0.2); return; }
   } else {
     // What beat him, in order: the hit, the hands in there (a breakup), the throw (off his fingertips), else his own hands (a drop).
-    const jarred = hitter && catchRoll < pCatch + jar;
+    const jarred = hitter && catchRoll < raw + jar;
     let breaker = jarred ? hitter : null, bd = 2;
     if (jarred) sim.emit('jarred', { player: r.id, by: hitter.id });
-    else if (catchRoll < pCatch + jar + contest) for (const d of sim.players) {
+    else if (catchRoll < raw + jar + contest) for (const d of sim.players) {
       if (d.team === sim.possTeam || d.state !== 'active' || d.engagement) continue;
       const dd = Math.hypot(d.x - r.x, d.z - r.z);
       if (dd < bd) { bd = dd; breaker = d; }
@@ -586,6 +591,7 @@ function resolveCatch(sim, reach, late = false) {
       breaker.anim = 'swat'; breaker.animT = 0;
       r.anim = 'drop'; r.animT = 0;
       deflect(sim, breaker);
+      if (jarred) sim.stats.missWhy = 'hit';
     } else if (catchRoll < clean) {
       sim.emit('fingertips', { player: r.id });
       r.anim = 'drop'; r.animT = 0;
@@ -647,12 +653,14 @@ function deflect(sim, p, how = 'knock') {
   b.vx = Math.cos(dir) * sp; b.vz = Math.sin(dir) * sp; b.vy = vy;
   b.tipped = true; b.offHands = p.team === sim.possTeam;
   b.wobble = -1; // render only: a tipped / dropped ball tumbles end over end (the replay keeps wobble)
+  sim.stats.missWhy = p.team !== sim.possTeam ? 'knocked' : how === 'drop' ? 'drop' : 'fingers'; // said after the play
   b.resolved = true;
   if (p.team !== sim.possTeam) sim.stats.pdBy = p.id; // a pass defended (stats, ability goals)
   sim.emit('deflection', { player: p.id });
 }
 
 export function incomplete(sim, why) {
+  if (why === 'oob') sim.stats.missWhy = 'oob';
   const b = sim.ball;
   b.state = 'loose';
   // B1: a pass that hits the turf skips on and kicks up (the loose-ball bounces in play.js take it from there), so you

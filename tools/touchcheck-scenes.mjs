@@ -164,7 +164,8 @@ const runner = (T, gap) => g(T, (gap) => {
   d.x = hb.x + sim.dir * gap; d.z = 0; d.vx = d.vz = 0; d.engagement = null; d.move = null; d.moveCd = 0; d.facing = sim.dir > 0 ? Math.PI : 0;
   return true;
 }, gap);
-const defend = async (T, gap) => { await liveD(T); await T.sleep(400); await runner(T, gap); await T.sleep(150); };
+// With the runner on top of him the game runs slow: at full speed he could be tackling before a swipe was finished.
+const defend = async (T, gap) => { await liveD(T); await T.sleep(400); await g(T, (v) => { window.__g27.speed = v; }, gap < 3 ? 0.25 : 1); await runner(T, gap); await T.sleep(150); };
 const liveD = async (T) => { await T.start({ side: 'defense', play: 'run' }); await T.until(() => window.__g27.session.sim.state === 'live', null, 20000); };
 const who = () => window.__g27.session.sim.controlledId;
 const screenOf = (T, fn) => g(T, fn);
@@ -284,7 +285,10 @@ scene('quick calls', async (T) => {
     if (!mine) throw new Error('never got the ball');
     await T.sleep(2500); await T.tap('.t-snap');
     const up = await T.until(() => window.__g27.session.state === 'post', null, 30000);
-    await T.sleep(700); await T.shot(`quick-${name}`);
+    await T.sleep(700);
+    // A close-up of the tackle hides the buttons until it ends, and its clock only runs while the field is drawn: end it.
+    await g(T, () => { const sp = window.__g27.renderer.presentation.spot; if (sp) sp.t = sp.dur; });
+    await T.sleep(200); await T.shot(`quick-${name}`);
     const why = await T.tap(`.t-quick [data-b="${b}"]`);
     T.check(name, up && !why && await T.until((k) => { const q = window.__g27.session.quick; const s = window.__g27.session; return k === 'timeout' ? q?.timeout != null || s.match.timeouts[0] < 3 : k === 'nohuddle' ? q?.kind === k || (s.state === 'presnap' && !s.needsHumanCall) : q?.kind === k || s.hurry === k; }, kind), why || '');
   }
@@ -392,4 +396,9 @@ scene('career receiver', async (T) => {
   const asked = await T.until(() => document.querySelector('.t-ctx.on-now')?.dataset.b === 'Y', null, 8000);
   await T.clear(); let why = await T.tap('.t-ctx');
   T.check('CALL FOR BALL', asked && !why && await T.until(() => window.__ev.some((e) => e.type === 'ballCall')), why || (asked ? '' : 'never offered'));
+  // CATCH takes SNAP's place while the ball is coming to him.
+  const coming = await T.until(() => { const s = window.__g27.session.sim; return document.querySelector('#touch.snap .t-snap')?.textContent === 'CATCH' || s.state === 'dead'; }, null, 12000);
+  const shown = coming && await g(T, () => window.__g27.session.sim.state === 'live');
+  if (shown) { await T.clear(); why = await T.tap('.t-snap'); }
+  T.check('CATCH', shown && !why, why || (shown ? '' : 'the ball never came to him'));
 });

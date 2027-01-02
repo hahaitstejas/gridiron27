@@ -168,7 +168,7 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null, help = fals
   b.eyes = new Map(); // defenders with their eyes on the ball -> since when (`sees`)
   b.hits = new Map(); // defenders who ran into the receiver before it got there (`bodyOnReceiver`)
   b.off = off; // yards the throw missed its spot by: he has to adjust to it
-  b.catchType = null; b.ctAt = null; // user receiver's catch type: 'aggressive' | 'rac' | 'possession'
+  b.catchType = null; b.ctAt = null; b.tap = null; // user receiver's catch type: 'aggressive' | 'rac' | 'possession'
   b.tipped = false;
   // DF4: an out route thrown late (he's 3+ yds past his break, the corner has driven on it) is a ball the defense can undercut.
   // Same over the middle (5+ yds past the break, between the numbers): the safeties have had time to close on it.

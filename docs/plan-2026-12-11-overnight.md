@@ -676,6 +676,8 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Touch check was red on main: a tackle close-up hid the dead-ball buttons and the check never ended it; one swipe could miss on a busy machine (a failed scene now runs twice). Real bug found on the way: NO HUDDLE / SPIKE / TIMEOUT pressed during the huddle did nothing; fixed.
 - Jan 1: play counts now record which bio link (ig, tt, yt) brought a visit (play_visits.source).
 - 2027-01-02: Win by two touchdowns and the final screen offers the next difficulty with one tap.
+
+- Jan 2, looks round 2: phone career CATCH tap now gives the small timed-catch boost with GOOD TIMING / TOO EARLY (coordinator's pick); photographers in vests instead of near-black. All gates passed.
 - 2027-01-02: Kick camera keeps the ball on screen, during the swing to the returner and while you wait under a punt.
 - 2027-01-02: Rookie catches about 77 of 100 open throws, and the scorebug says why a pass failed.
 - 2027-01-02: Phone defense round three: one HIT send per ball situation and no rush try before contact (mashing paid 25% sacks, timing 14%); a throw far from the man you are steering hands you the best one; READY on defense snaps at once. CPU code untouched.

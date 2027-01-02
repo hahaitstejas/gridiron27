@@ -706,5 +706,7 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2 2027: hands and piles tried on a branch, not clearly better, not merged (docs/notes/tackling.md).
 - Jan 2, defense round five: small arrow over your head that shows through a pile; on runs the block button is SHED toward the ball; phone hands you a free man when the run is past your blocked one (blocked at the tackle 51% to 39%, same yards); BEST under the rush word.
 - 2027-01-02: Passing feel: a held stick no longer pushes the throw off its man while you slide; lobs drawn with a real arc; red ring when the pocket is closing. Pro standing completions and CPU games unchanged.
+- 2027-01-02: Receivers: throws on a scramble now come down where the man can get to (your throws only; CPU games unchanged). Run-back heave picks 5% to 10%, a fair price; ordinary rollouts not hurt.
+- Jan 2: motion: engaged hips can't drop in one frame (players.js); between-plays push is eased in and break paths set their own velocity (less side-to-side shake); no frozen mid-run pose at or after the whistle (anim.js, play.js).
 
 - Jan 2 2027: tackler hands and pile overlap tried on a branch; not clearly better on the Mac, so only the note went to main.

@@ -808,6 +808,8 @@ export class PlaySim {
     }
     this.syncBall();
     updateAnimations(this, dt);
+    // The last tick: nobody steps this sim again, so a man still running would be drawn frozen mid-stride.
+    if (this.finished) for (const p of this.players) if (p.state === 'active' && ['run', 'backpedal', 'shuffle'].includes(p.anim)) { p.anim = 'idle'; p.animT = 0; }
   }
 
   updateBall(dt) {

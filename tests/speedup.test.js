@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { integrate } from '../src/sim/movement.js';
+import { predictPos, TURN } from '../src/sim/passing.js';
 import { PlaySim } from '../src/sim/play.js';
 import { RNG } from '../src/core/rng.js';
 import { defaultTeams } from '../src/data/teams.js';
@@ -26,5 +27,12 @@ describe('punt gunners', () => {
     for (let i = 0; i < 300 && !sim.kick.launched; i++) sim.tick(1 / 60, null);
     expect(sim.kick.launched).toBe(true);
     expect(Math.max(...sim.players.filter((p) => p.slot === 'GL' || p.slot === 'GR').map((p) => p.x + 20))).toBeGreaterThan(2);
+  });
+});
+
+describe('a throw to a man working back across', () => {
+  it('allows for the way his legs are still taking him', () => {
+    const r = { x: 0, z: 0, vx: 0, vz: -7, maxSpeed: 9, task: { type: 'route', drill: true, spot: { x: 0, z: 10 } } };
+    expect(predictPos({}, r, 1, TURN).z).toBeLessThan(predictPos({}, r, 1).z - 5); // 7 yd/s the wrong way: he can't be where an instant turn would put him
   });
 });

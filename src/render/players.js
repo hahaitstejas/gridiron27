@@ -1225,9 +1225,9 @@ export class PlayerRenderer {
       const o = eg.b === p || helper ? eg.d : eg.b;
       const ox = o.px + (o.x - o.px) * alpha, oz = o.pz + (o.z - o.pz) * alpha;
       const d = Math.hypot(ox - x, oz - z);
-      const legs = pose.legs.map((l) => ({ ...l })); // the feet are already planted (the call before gait.apply): arms and trunk only
+      const legs = pose.legs.map((l) => ({ ...l })), hips = pose.crouch; // the feet are already planted (the call before gait.apply): arms and trunk only
       linePair(pose, p, eg, sim, time, this._pw?.[i] ?? 0);
-      pose.legs = legs;
+      pose.legs = legs; pose.crouch = hips;
       // The sim keeps them 0.85 yd apart, which draws as one lump: stand them off to the length of their arms.
       if (!helper && d > 0.01) { const back = Math.max(0, Math.min(0.12, (1.08 - d) / 2)) * Math.min(1, eg.t * 5) / d; x -= (ox - x) * back; z -= (oz - z) * back; }
       // Hand-fight beats (render only): the defender throws a chop, a two-hand swipe or a long arm every ~1.2-1.7 s; the
@@ -1282,6 +1282,12 @@ export class PlayerRenderer {
     if (!official) defenseOverlays(pose, p, sim, x, z, f, sc, alpha, time);
     const snapping = !official && centerSnap(p, sim, pose); // after the block hands, which would swallow the snap
     if (!official) groundFeet(pose, p, this.sole); // cleats on the turf, not in it (the user, Dec 3)
+    if (!official) { // hips never drop in one frame: going in or out of a block (a dipping rush move, its lift off the turf) let go at once
+      const h = (this._hips ||= [])[i] ||= { y: null, blk: 0, sim: null, fr: -9 };
+      h.blk = p.anim === 'block' ? 0.3 : h.blk - dt;
+      if (h.blk > 0 && h.sim === sim && h.fr === this.frameNo - 1 && !LIMP_ANIMS.has(p.anim)) pose.rootY += Math.max(0, h.y - 1.8 * dt - pose.crouch - pose.rootY);
+      h.y = pose.crouch + pose.rootY; h.sim = sim; h.fr = this.frameNo;
+    }
     if (this.onPose) this.onPose(i, p, pose); // dev / measurement hook (tools/shots/arm-motion.mjs)
     { // FG6: the trunk can't snap either (run -> block flipped lean / twist and the hands rode along: the worst pops left)
       const tp = (this._trunkPrev ||= [])[i], ap = this._armPrev?.[i];

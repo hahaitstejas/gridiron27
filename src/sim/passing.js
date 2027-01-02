@@ -10,6 +10,8 @@ const RELEASE_HEIGHT = 2.0;
 const CATCH_HEIGHT = 1.35;
 export const WINDUP = 0.2;
 
+export const TURN = 0.45; // s a scrambling receiver needs to come round onto a new line
+
 export function flightTime(dist, kind, thp) {
   if (kind === 'bullet') return dist / (15 + thp * 0.12) + 0.05;
   if (kind === 'throwaway') return dist / 26 + 0.1;
@@ -19,13 +21,16 @@ export function flightTime(dist, kind, thp) {
 export function maxThrowDist(thp) { return 38 + thp * 0.33; }
 
 /** Predict where a receiver will be in T seconds by walking his remaining route. */
-export function predictPos(sim, r, T) {
+export function predictPos(sim, r, T, carry = 0) {
   const t = r.task;
   const sp = Math.max(Math.hypot(r.vx, r.vz), r.maxSpeed * 0.85);
   // Scramble drill (offense.js): he has left his drawn route for `t.spot`. Aiming along the old route threw it 10+ yds from him (the owner, Dec 24).
   if (t && t.type === 'route' && t.drill && t.spot) {
-    const dx = t.spot.x - r.x, dz = t.spot.z - r.z, d = Math.hypot(dx, dz) || 1, go = Math.min(d, sp * T);
-    return { x: r.x + (dx / d) * go, z: r.z + (dz / d) * go };
+    // A person's throw (`carry`) allows for his legs taking him the old way for a moment: it landed up to 5 yds past reach.
+    // The CPU passer's read is left as it was (it held the ball and took more sacks with this).
+    const k = Math.min(T, carry), x = r.x + r.vx * k, z = r.z + r.vz * k;
+    const dx = t.spot.x - x, dz = t.spot.z - z, d = Math.hypot(dx, dz) || 1, go = Math.min(d, sp * (T - k));
+    return { x: x + (dx / d) * go, z: z + (dz / d) * go };
   }
   if (t && t.type === 'route' && !t.settled) {
     let x = r.x, z = r.z, remain = sp * T;
@@ -89,7 +94,7 @@ function release(sim, qb, rec, kind, lead, place = null, aim = null, help = fals
     T = 0.5;
     for (let i = 0; i < 4; i++) {
       T = flightTime(Math.hypot(p.x - qb.x, p.z - qb.z), kind, thp);
-      p = predictPos(sim, rec, T);
+      p = predictPos(sim, rec, T, qb.team === sim.humanTeam ? TURN : 0);
     }
     // His route can carry him over the line; the ball is thrown to where he can still catch it in bounds.
     tx = clamp(p.x, 1 - END_X, END_X - 1); tz = clamp(p.z, 1 - HALF_WIDTH, HALF_WIDTH - 1);

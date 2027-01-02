@@ -665,3 +665,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: phone camera 10% closer before the throw, men were specks. Rushers and QB stay in view. Drawing only.
 - Jan 1: men round the pile no longer all stand alike after the whistle. Drawing only.
 - Jan 1: rain no longer draws fat white beams near the camera. Drawing only. Smoke passed.
+- 2027-01-02: 'Laggy, too many keys' (new player, computer): the quality ladder could never act on a slow machine, fixed and faster; first game shows 4 keys.

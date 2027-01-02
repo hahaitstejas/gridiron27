@@ -360,11 +360,10 @@ export class Hud {
     const el = this.$('quickstart');
     const k = (b) => keysFor(b)[0] || '—';
     if (TOUCH) on = false; // unreadably small over the field on a phone; How to Play teaches instead
-    if (on && mouseMode()) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Show routes', `Hold ${k('RT')} at the line`], ['Pick play / snap', k('A')], ['Throw', "His number (1-5), or click it"], ['Hard throw', 'Hold it'], ['Catch', 'Automatic'],
-      ['Juke', 'Q / E'], ['Truck', 'R'], ['Dive', `Hold ${k('X')}`], ['Switch defender', k('B')], ['Pause', k('Menu')]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
-      <small>All controls: H · this card hides after a few plays</small>`;
-    else if (on) el.innerHTML = `<b>QUICK START</b><table>${[['Move', 'Left stick'], ['Sprint', padText('press RT')], ['Pick play / snap', padText('press A')], ['Throw', "Receiver's button"], ['Catch', 'Automatic'], ['Pause', padText('press Menu')]]
-      .map(([a, b]) => `<tr><td>${a}</td><td>${b.replace('press ', '')}</td></tr>`).join('')}</table>
+    // Only what a first game needs (a new player said "to many keys"): every other move is on the controls screen.
+    const rows = mouseMode() ? [['Move', 'WASD / arrows'], ['Sprint', k('RT')], ['Snap', k('A')], ['Throw', "Receiver's number"]]
+      : [['Move', 'Left stick'], ['Sprint', padText('press RT')], ['Snap', padText('press A')], ['Throw', "Receiver's button"]].map(([a, b]) => [a, b.replace('press ', '')]);
+    if (on) el.innerHTML = `<b>QUICK START</b><table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       <small>All controls: H · this card hides after a few plays</small>`;
     el.classList.toggle('hidden', !on);
   }
@@ -376,7 +375,8 @@ export class Hud {
    */
   movePrompt(sim, renderer) {
     const el = this.$('moveprompt'), c = sim?.players[sim.controlledId], b = sim?.ball;
-    const on = !TOUCH && this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
+    // Not in a first game (the lessons, then while the quick-start card is up): more keys is what lost him.
+    const on = !TOUCH && !this.firstRun && this.$('quickstart').classList.contains('hidden') && this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
     if (!on) { el.classList.add('hidden'); this._mp = null; return; }
     const now = performance.now();
     if (!this._mp || now > this._mp.until) {

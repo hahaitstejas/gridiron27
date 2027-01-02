@@ -2625,6 +2625,7 @@ body.touch #audible:has(.su-row) { display: grid; grid-template-columns: repeat(
 body.touch #audible:has(.su-row) > :not(.su-row) { grid-column: 1 / -1; }
 /* Defense: one big button above SPRINT. */
 .t-tackle, .t-rush { right: 60px; bottom: 266px; width: 150px; height: 150px; border-color: var(--gold) !important; }
+.t-rush small { display: block; font-size: 15px; letter-spacing: 1px; }
 #touch:not(.def) > .t-tackle, #touch:not(.rush) > .t-rush, #touch:not(.def):not(.rush) > .t-sw { display: none; }
 .t-sw { right: 232px; bottom: 80px; width: 140px; height: 90px; border-radius: 48px; font-size: 22px !important; }
 body.lefty .t-sw { right: auto; left: 232px; }

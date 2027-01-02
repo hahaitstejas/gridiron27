@@ -1,5 +1,5 @@
 import { dynamicKickoff } from './sim/kicking.js';
-import { defTap } from './sim/human.js';
+import { defTap, phoneRush } from './sim/human.js';
 import { tradeScreen } from './ui/franchiseMoney.js';
 import { releasedPlayer, userGame } from './franchise/franchise.js';
 import { lastSnapper } from './data/rosterOps.js';
@@ -1411,6 +1411,7 @@ function carrierStat(e) {
 function yourPlay(e) {
   const sim = session.sim, me = !session.twoPlayer && !session.coach && !session.watching && myMan();
   if (!me || me.team === sim.offIdx) return;
+  if (sim._auto === me.id) return; // the CPU is running him (a switch you haven't taken up): neither your tackle nor your miss
   const p = sim.players[e.player];
   const did = e.type === 'interception' && e.player === me.id ? 'YOUR INTERCEPTION' : e.type === 'deflection' && e.player === me.id ? 'YOU BROKE IT UP'
     : e.type === 'tackle' && e.tackler === me.id ? (p?.slot === 'QB' && (p.x - sim.losX) * sim.dir < 0 ? 'YOUR SACK' : 'YOUR TACKLE')
@@ -2173,7 +2174,7 @@ function frameBody(now) {
     input.touch.receivers(thrower ? n : null);
     const ts = session?.sim;
     input.touch.tapNow = app !== 'game' || ts?.state !== 'live' || !!(ts.meter && !ts.kick?.launched);
-    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending()); // a box to answer: the thumbs' controls get out of its way
+    input.touch.set(!input.connected && ['game', 'intro', 'toss', 'replay'].includes(app) && !modalOpen(), app === 'game' && (pcOpenNow() || !!document.querySelector('#penaltybox:not(.hidden), #injurybox:not(.hidden), #reviewbox:not(.hidden)')), carrying(), defending(), defending() === 'rush' ? phoneRush(session.sim, myMan(), input.frame) : null); // a box to answer: the thumbs' controls get out of its way
     const def = defending();
     input.touch.root.classList.toggle('lit', !!def && !!defTap(session.sim, myMan()));
     document.body.classList.toggle('coach', app === 'game' && !!session?.coach); // coach mode: nothing to steer

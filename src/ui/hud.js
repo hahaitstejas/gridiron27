@@ -917,7 +917,7 @@ export class Hud {
       h = `You're <b>#${sim.players[sim.controlledId].number}</b>, the man with the ring.${TOUCH ? ' Tackle whoever gets the ball.' : ' When the ring turns gold, press: <b class="btn X">X</b> tackle, <b class="btn A">A</b> beat a block, <b class="btn Y">Y</b> intercept.'}`;
     } else if (pre && session.humanSide === 'defense' && sim.kickLook) h = `${fgTag(session, sim)}${TOUCH ? '' : retTag(sim)}${sim.kickLook && !TOUCH && sim.offPlay.type !== 'kickoff' ? (sim.offPlay.type === 'fg' || sim.offPlay.fake === 'fg' ? 'Edge rush: come off the end, <b class="btn X">X</b> dive across the kick as it\'s struck (<b class="btn A">A</b> jump) &nbsp; ' : 'Block: beat the wall, <b class="btn A">A</b> jump / <b class="btn X">X</b> lay out at the kick &nbsp; ') : ''}${timeout}`;
     else if (sim && sim.state === 'live' && sim.kick && session.humanSide === 'defense' && sim.ball.state === 'kick' && sim.kick.type !== 'fg') h = sim.kick.type === 'punt' ? `<b class="btn Y">Y</b> Fair catch &nbsp; <b class="btn X">X</b> Kneel in end zone` : `<b class="btn X">X</b> Kneel in end zone (touchback)`;
-    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = TOUCH ? '' : rushHint(sim, sim.players[sim.controlledId]);
+    else if (sim && sim.state === 'live' && session.humanSide === 'defense' && sim.players[sim.controlledId]?.engagement?.d === sim.players[sim.controlledId]) h = !TOUCH ? rushHint(sim, sim.players[sim.controlledId]) : session.plays < 20 ? 'Blocked: tap for power, or push the stick sideways first for speed' : '';
     else if (!TOUCH && sim && sim.state === 'live' && sim.ball.state === 'air' && !sim.kick && session.humanSide === 'offense' && sim.ball.intended === sim.controlledId) {
       const ct = sim.ball.catchType;
       const o = (btn, k, label) => `<b class="btn ${btn}">${btn}</b> ${ct === k ? `<u>${label}</u>` : label}`;
@@ -1085,9 +1085,9 @@ export class Hud {
           db.classList.add('lesson');
           // A phone gets the same short tips: the thumb hint alone never said tap SNAP or use the stick.
           const tips = (TOUCH ? D.touchTips : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
-          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, dr.reps || D.reps)}/${dr.reps || D.reps}</small>` +
+          db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, D.reps)}/${D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
-            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">' + 'Skip' + '</button></div>' : '');
+            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">Skip</button></div>' : '');
           db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');

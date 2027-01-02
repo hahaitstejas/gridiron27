@@ -124,10 +124,12 @@ export class TouchPad {
   }
 
   /** `show`: a game is on screen. `calls`: the play-call panel is up (only pause stays). */
-  set(show, calls, carry = null, defend = null) {
+  set(show, calls, carry = null, defend = null, rush = null) {
     this.root.classList.toggle('def', defend === 'hit' || defend === 'pick');
     if (defend === 'hit' || defend === 'pick') this.root.querySelector('.t-tackle').textContent = defend.toUpperCase();
     this.root.classList.toggle('rush', defend === 'rush');
+    const label = rush ? `${rush.kind === 'swim' ? 'SPEED' : 'POWER'}${rush.best ? '<small>BEST</small>' : ''}` : 'RUSH';
+    if (label !== this.rushLabel) this.root.querySelector('.t-rush').innerHTML = this.rushLabel = label;
     if (!show && !this.root.classList.contains('hidden')) this.clear();
     this.root.classList.toggle('hidden', !show);
     this.root.classList.toggle('calls', !!calls);

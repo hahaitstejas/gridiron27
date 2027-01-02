@@ -184,3 +184,7 @@ One press a throw (X/A swat, Y or PICK intercept, timed). One pass-rush move a b
 
 Phone: HIT sends the best man once per ball situation (1.5 s); a RUSH before 0.2 s of contact does nothing. A held stick keeps its man unless a throw lands more than 8 yds from him; then the stick is ignored until lifted or swung. READY before the snap (GO) ends the CPU wait.
 - Jan 2: a wrap going nowhere (held over 0.7 s, under 1.7 yd/s) drains the runner's balance faster (tackling.js updateHold): two men stood locked upright looked frozen.
+
+## Jan 2: runner's free arm in a hold
+`case 'drive'` (players.js): the free arm flies out at the hit (`jolt`) and stays out as he sags; the ball arm is the carry block. Render only.
+Filming trap: a film that steps the sim by hand lets pose and ragdoll time run on the real clock, so falls look instant. Use `page.clock` (install, pauseAt, runFor) so both move together.

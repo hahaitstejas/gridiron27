@@ -3687,6 +3687,8 @@ function computePose(p, time, sim) {
       // Then the weight tells: he sags toward the man on him, and is held back by one hanging on from behind.
       const u = Math.min(1, (p.wrap?.t || 0) / 1.1), sag = u * u * (3 - 2 * u), behind = (p.wrap?.off?.f || 0) < -0.2;
       pose.crouch -= 0.13 * sag; pose.rootRoll -= 0.16 * sag * from; pose.twist -= 0.25 * sag * from; pose.lean += (behind ? -0.35 : 0.2) * sag;
+      // The free arm flies out at the hit and reaches for the turf as he sags; pinned to his chest he looked untroubled.
+      a.out += 1.2 * jolt + 0.55 * sag; a.elbow -= 1.4 * Math.max(jolt, sag); a.pitch += 0.3 * sag;
       break;
     }
     case 'wrap': {

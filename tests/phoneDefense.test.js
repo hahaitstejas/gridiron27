@@ -109,3 +109,16 @@ describe('defense presses', () => {
     throw new Error('no long enough throw found');
   });
 });
+
+describe('best rush move', () => {
+  it('names the move with the best odds, and a different one for the counter', async () => {
+    const { bestRush, RUSH_MOVES } = await import('../src/sim/blocking.js');
+    const sim = make(1), d = { id: 99, ratings: {}, engagement: { b: {} } };
+    sim.R = (p, k) => (p === d && k === 'blockShed' ? 99 : 70);
+    expect(bestRush(sim, d)).toBe('disengage');
+    sim.R = (p, k) => (p === d && k === 'agility' ? 99 : 70);
+    const first = bestRush(sim, d);
+    expect(Object.keys(RUSH_MOVES)).toContain(first);
+    expect(bestRush(sim, d, first)).not.toBe(first);
+  });
+});

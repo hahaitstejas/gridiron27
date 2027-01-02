@@ -66,7 +66,7 @@ import { momentScene } from './render/presentation.js';
 import { sceneLedger, byMood } from './render/sceneLibrary.js';
 import { CLIPS } from './render/celebrations.js';
 import { GameSession } from './game/session.js';
-import { DIFFICULTY, suggestedDifficulty } from './ai/difficulty.js';
+import { DIFFICULTY, DIFFICULTY_KEYS, suggestedDifficulty } from './ai/difficulty.js';
 import { Hud } from './ui/hud.js';
 import { Nav, el } from './ui/nav.js';
 import { logoCanvas } from './render/logo.js';
@@ -1057,14 +1057,20 @@ function showFinal() {
   const note = g && session.lock !== null ? 'Spend your skill points under My Team, then My Player.'
     : !quick ? null : prefs.streak ? `Win streak: ${prefs.streak} (best ${prefs.bestStreak}). Next goal: ${prefs.streak + 1} in a row.`
     : `Win the next one to start a streak${prefs.bestStreak ? ` (your best is ${prefs.bestStreak})` : ''}.`;
+  // A win by two touchdowns was too easy: the next level up is one tap away.
+  const lv = session.settings.difficulty === 'dynamic' ? Math.round(session.level) : DIFFICULTY_KEYS.indexOf(session.settings.difficulty);
+  const won = quick && session.match.score[session.humanTeam] - session.match.score[1 - session.humanTeam] >= 14;
+  const harder = won && lv < 3 ? DIFFICULTY_KEYS[lv + 1] : null;
+  const nextGame = (extra) => { // same team, a new opponent
+    const [p, o] = lastStart, mine = session.teams[session.humanTeam], i = teams.indexOf(mine.mirrorOf || mine);
+    const away = (i + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
+    leaveGame(); startGame({ ...p, home: i, away, side: 'home', uniforms: null, ...extra }, { ...o, seed: undefined }); // a new opponent: pick kits again
+  };
   screens.gameOver(session, {
     note,
     onDaily: quick && !session.online && !phoneClosed() ? () => { leaveGame(); startDaily(); } : null,
-    onNext: quick ? () => { // same team, a new opponent
-      const [p, o] = lastStart, mine = session.teams[session.humanTeam], i = teams.indexOf(mine.mirrorOf || mine);
-      const away = (i + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
-      leaveGame(); startGame({ ...p, home: i, away, side: 'home', uniforms: null }, { ...o, seed: undefined }); // a new opponent: pick kits again
-    } : null,
+    onNext: quick ? () => nextGame() : null,
+    onHarder: harder ? { label: `Next Game on ${DIFFICULTY[harder].label}`, short: `Try ${DIFFICULTY[harder].label}`, go: () => { prefs.difficulty = harder; savePrefs(prefs); nextGame({ difficulty: harder }); } } : null,
     onDone: done, doneLabel: 'Finish Game', restartLabel: session.online && !session.online.watch ? 'Rematch' : 'Restart',
     onStats: () => statsScreen(screens, session.match, { onBack: showFinal }),
     onHighlights: hl.length ? () => { app = 'replay'; startReplay(true, { items: hl, i: 0, onEnd: () => { app = 'over'; showFinal(); } }); } : null,
@@ -1077,7 +1083,7 @@ function showFinal() {
       screens.nav.set([], { onBack: showFinal });
     } : !g && !tg && lastStart && !session.drill ? () => { const [p, o] = lastStart; leaveGame(); startGame(p, o); } : null,
   });
-  suggestDifficulty();
+  if (!harder) suggestDifficulty(); // not both: it could offer to stay down after a blowout
 }
 
 /** Once, after the first finished Dynamic game: offer the fixed level it settled near. */

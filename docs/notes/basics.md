@@ -223,7 +223,7 @@ Play button, small text in Zilla Slab, white and black only, no feature list, no
 screens, `site/hero-phone.webp` for tall ones. Everything is placed in `--u` (1% of the picture's shown width), so the name stays clear of
 the floodlights on any screen: a new picture needs the same light positions or new numbers.
 Settings has a "Count my visits" switch (website build; same flag as `?me=1`, needed in the home screen app, which has its own storage).
-Play counts (website build only): `online/playStats.js` sends one row per page load (step 0-4, seconds, mode (first visits screen by screen, docs/notes/first-visit-numbers.md), phone or computer) to `play_ping`; the owner reads the `play_days` view (supabase/playstats.sql, run once in the SQL editor).
+Play counts (website build only): `online/playStats.js` sends one row per page load (step 0-4, seconds, mode (first visits screen by screen, docs/notes/first-visit-numbers.md), phone or computer, and `source` = ig/tt/yt if a bio link brought them) to `play_ping`; the owner reads the `play_days` view (supabase/playstats.sql, run once in the SQL editor).
 Visits are counted by Cloudflare Web Analytics (no cookies; site/visits.js, added by tools/site.mjs; `?me=1` once stops a browser counting, `?me=0` undoes it, automated browsers never count): `/tt`, `/ig`, `/yt` are the bio
 links, `/play/` views are plays. Hosted builds carry a Content-Security-Policy (vite.config.js `csp`), so a new outside
 script or server must be listed there. Text from other players goes through `online/clean.js`.

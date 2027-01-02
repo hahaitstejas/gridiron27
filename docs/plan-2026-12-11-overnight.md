@@ -698,3 +698,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Interceptions come down into a tuck (ball was held out at face height). A broken-up pass: the defender now gets a swat, follows through, and the ball leaves from the hand that hit it. Sim numbers identical. Tests and smoke passed.
 - Jan 2, looks round 5: watched at real speed on the Mac. Blockers' legs no longer snap to a squat in one frame; the walk to the huddle and line no longer stutters.
 - 2027-01-02: First game: 2-minute quarters, CPU snaps sooner, one halftime screen, and the after-drive question says what happened.
+- Jan 2, looks round 6: no freeze on a first visit (title 3.7 s to 0.6 s on the Mac), no huddle leg flick or stance pop, drill pile gets up before walking back.

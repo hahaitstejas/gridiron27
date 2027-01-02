@@ -2892,6 +2892,7 @@ const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeo
   renderer = r; // only whole: applyCamera and the menus leave a missing one alone
   await renderer.players.loadHuman(); // the player body (src/assets/human_b.json, from the CC0 MakeHuman mesh)
   applyCamera();
+  renderer.warmUp();
   await painted();
   built = true;
   window.__g27 = Object.assign(hooks, { renderer }); // test tools wait for this

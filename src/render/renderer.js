@@ -73,6 +73,7 @@ export class GameRenderer {
     r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap; // (PCFSoft was removed from three; PCF + the 2048 map is soft enough)
+    r.debug.checkShaderErrors = import.meta.env.DEV; // the check waits for each shader in turn: seconds of freeze on a first visit
     container.appendChild(r.domElement);
     this.renderer = r;
 
@@ -120,7 +121,7 @@ export class GameRenderer {
     this.envKey = null;
     this.lite = lite;
     await pause();
-    this.loadEnv('day', lite ? envDayLite : envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
+    this.envReady = this.loadEnv('day', lite ? envDayLite : envDayUrl); // Z3: the menus use the day stadium too (one HDRI fewer to download)
     this.presentation = new Presentation(); // only the players use it (scene.environment would light the whole stadium)
     this.lines = new FieldLines(scene);
     this.calm = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -206,13 +207,14 @@ export class GameRenderer {
   loadEnv(key, url) {
     if (this.envs[key]) return;
     this.envs[key] = 'loading';
-    new HDRLoader().load(url, (tex) => {
+    return new Promise((done) => new HDRLoader().load(url, (tex) => {
       tex.mapping = THREE.EquirectangularReflectionMapping;
       const pm = new THREE.PMREMGenerator(this.renderer);
       this.envs[key] = pm.fromEquirectangular(tex).texture;
       pm.dispose(); tex.dispose();
       if (this.envKey === key || (key === 'day' && !this.envKey)) this.players.setEnvMap(this.envs[key]);
-    }, undefined, () => { this.envs[key] = null; /* keep what we have */ });
+      done();
+    }, undefined, () => { this.envs[key] = null; /* keep what we have */ done(); }));
   }
 
   /** Night: render the stadium as it is (lights on, crowd, video boards) from midfield, chest high, into the environment. */
@@ -237,7 +239,7 @@ export class GameRenderer {
   useEnvFor(time) {
     const key = time === 'day' ? 'day' : time === 'dusk' ? 'dusk' : 'night';
     this.envKey = key;
-    if (key === 'night') { requestAnimationFrame(() => requestAnimationFrame(() => { if (this.envKey === 'night') this.captureNightEnv(); })); return; }
+    if (key === 'night') { requestAnimationFrame(() => requestAnimationFrame(async () => { await this.warming; if (this.envKey === 'night') this.captureNightEnv(); })); return; }
     const env = this.envs[key];
     if (env && env !== 'loading') this.players.setEnvMap(env);
     else this.loadEnv(key, key === 'day' ? (this.lite ? envDayLite : envDayUrl) : (this.lite ? envDuskLite : envDuskUrl));
@@ -345,17 +347,33 @@ export class GameRenderer {
     this.stadium.setWind?.(c.wind?.x || 0, c.wind?.z || 0);
     this.cond = c; this.spray.set(c, this._surface);
     this.baseExposure = look.exposure * EXPOSURE_K;
-    // Build the shaders now, on the way into the game, not mid-intro or mid-cutscene (3 frames: the night environment is captured after 2).
+    // Build the shaders now, on the way into the game, not mid-intro or mid-cutscene (again 3 frames on, for what those frames add).
+    this.warmUp();
     const warm = (n) => requestAnimationFrame(() => (n ? warm(n - 1) : this.warmShaders()));
     warm(3);
+  }
+
+  /** Build every shader side by side before drawing with them; draw() holds the last picture meanwhile, menus stay live. */
+  warmUp() {
+    if (window.g27Phone) return;
+    const posed = new Promise((done) => (this.posed = done)); // after a first drawSim: team colours change the players' shaders
+    const built = Promise.all([this.envReady, posed]).then(() => this.warmShaders()); // and the sky: arriving late it changes them too
+    const job = this.warming = Promise.race([built, new Promise((done) => setTimeout(done, 15000))]) // never a black screen for good
+      .catch((e) => console.warn('shaders:', e?.message || e)).then(() => { if (this.warming === job) this.warming = null; });
   }
 
   warmShaders() {
     if (window.g27Phone) return; // 24 programs nothing was using yet (43 -> 67): an iPhone needs the graphics memory more than a smooth first cut scene
     const direct = this.quality === 'low' || this.noPost || !this.composer;
     this.renderer.setRenderTarget(direct ? null : this.msaa); // the programs differ by target, so build for the one draw() uses
-    this.renderer.compile(this.scene, this.rig.camera);
+    this.renderer.compile(this.scene, this.rig.camera); // starts them all; compileAsync would only wait for the last one of each material, so wait on every program below
+    if (!direct) { // the picture passes (bloom, grade) too
+      const quad = new THREE.PlaneGeometry(2, 2).deleteAttribute('normal'), passes = new THREE.Group(); // as the passes' own quad, or they are built twice
+      for (const m of this.composer.passes.flatMap((p) => Object.values(p).flat())) if (m?.isMaterial) passes.add(new THREE.Mesh(quad, m));
+      this.renderer.compile(passes, this.rig.camera);
+    }
     this.renderer.setRenderTarget(null);
+    return new Promise((done) => { const wait = () => (this.renderer.info.programs.every((p) => p.isReady()) ? done() : setTimeout(wait, 30)); wait(); });
   }
 
   /** A cut-out head shot of player i as drawn right now (PNG data URL), for the scoring graphic. */
@@ -606,6 +624,7 @@ export class GameRenderer {
   /** Draw the scene through the post chain (or straight to the screen on low). */
   draw(cam, dt = 0) {
     this.rig.glide(dt); // the camera travels to a new view, it never jumps (first: packed() drops what it can't see)
+    if (this.warming) return this.posed(); // shaders still building: drawing now would freeze the page until they are done
     this.players.packed(() => this.drawPacked(cam, dt), cam);
   }
 

@@ -123,7 +123,7 @@ export class Gait {
     }
     const want = !pose.noGait && GAIT_ANIMS.has(p.anim) && Math.abs(pose.rootPitch) < 0.3 && (p.anim === 'wrap' || p.state !== 'down' && p.state !== 'tackled') ? 1 : 0;
     g.w += (want - g.w) * Math.min(1, dt * (pose.noGait ? 25 : 8)); // a kick / hold cuts the running legs off at once
-    if (want) { pose.lean += g.lean; pose.rootRoll += g.roll * Math.min(1, sp / 4); pose.crouch -= Math.min(0.14, Math.abs(g.roll) * 0.45 + (g.brake || 0) * 0.14); }
+    pose.lean += g.lean * g.w; pose.rootRoll += g.roll * Math.min(1, sp / 4) * g.w; pose.crouch -= Math.min(0.14, Math.abs(g.roll) * 0.45 + (g.brake || 0) * 0.14) * g.w; // faded with the gait: dropped at once, a braking man popped upright
     this.head(g, pose, x, z, f, look, dt);
     if (g.w < 0.02) { g.plant = null; if (pose.noGait) g.init = false; return; } // back from a spin or a dive, the feet start under him, not where he left them
 

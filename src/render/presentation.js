@@ -1461,6 +1461,10 @@ export class Presentation {
       const sp = this.spots.get(`${p.team}:${k}`);
       const CLAP = this.noHuddle || sp?.hx == null ? 0 : clapAt[p.team] + 0.28;
       const arr = Math.min(late(sp), clapAt[p.team]);
+      // A drill walks back before the pile has got up: a man on the ground gets up first (he used to be standing in one frame).
+      const g = this.disp[i];
+      if (g && sp && g.anim === 'down') { g.anim = 'getup'; g.animT = 0; g.upT = 0.8; g.down = false; Object.assign(sp, { x: g.x, z: g.z, f: g.facing, hx: null, t1: t + g.upT }); }
+      if (g && g.anim === 'getup' && g.animT < g.upT) { g.px = g.x; g.pz = g.z; g.vx = g.vz = 0; g.animT += dt; return; }
       const from = sp && sp.hx != null && !this.noHuddle ? { x: sp.hx, z: sp.hz, f: sp.hf } : sp;
       if (sp && arr > 0 && t < arr) { // still coming in to the huddle
         const d = (this.disp[i] ||= proxyOf(p));
@@ -1469,8 +1473,9 @@ export class Presentation {
         const u = t / arr, nx = sp.x + (sp.hx - sp.x) * u, nz = sp.z + (sp.hz - sp.z) * u;
         d.vx = (nx - d.x) / Math.max(dt, 1e-3); d.vz = (nz - d.z) / Math.max(dt, 1e-3); d.x = nx; d.z = nz;
         d.facing = turn(d.facing, Math.atan2(sp.hz - sp.z, sp.hx - sp.x), dt * 10);
-        if (d.anim !== 'run') { d.anim = 'run'; d.animT = 0; }
-        d.cycle += dt * (2.2 + HV * 1.05); d.animT += dt;
+        if (Math.hypot(sp.hx - sp.x, sp.hz - sp.z) < 0.6) d.vx = d.vz = 0; // a few inches: no one-frame running step (the leg kicked back)
+        else { if (d.anim !== 'run') { d.anim = 'run'; d.animT = 0; } d.cycle += dt * (2.2 + HV * 1.05); }
+        d.animT += dt;
         return;
       }
       const d = (this.disp[i] ||= proxyOf(p));

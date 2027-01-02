@@ -396,4 +396,9 @@ scene('career receiver', async (T) => {
   const asked = await T.until(() => document.querySelector('.t-ctx.on-now')?.dataset.b === 'Y', null, 8000);
   await T.clear(); let why = await T.tap('.t-ctx');
   T.check('CALL FOR BALL', asked && !why && await T.until(() => window.__ev.some((e) => e.type === 'ballCall')), why || (asked ? '' : 'never offered'));
+  // CATCH takes SNAP's place while the ball is coming to him.
+  const coming = await T.until(() => { const s = window.__g27.session.sim; return document.querySelector('#touch.snap .t-snap')?.textContent === 'CATCH' || s.state === 'dead'; }, null, 12000);
+  const shown = coming && await g(T, () => window.__g27.session.sim.state === 'live');
+  if (shown) { await T.clear(); why = await T.tap('.t-snap'); }
+  T.check('CATCH', shown && !why, why || (shown ? '' : 'the ball never came to him'));
 });

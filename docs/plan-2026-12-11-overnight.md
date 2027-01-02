@@ -680,3 +680,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2, looks round 2: phone career CATCH tap now gives the small timed-catch boost with GOOD TIMING / TOO EARLY (coordinator's pick); photographers in vests instead of near-black. All gates passed.
 - 2027-01-02: Kick camera keeps the ball on screen, during the swing to the returner and while you wait under a punt.
 - 2027-01-02: Rookie catches about 77 of 100 open throws, and the scorebug says why a pass failed.
+- Jan 2, looks round 2: a pass in the air is easy to see (bigger ball far off; on phone the dots are small and only ahead of it).

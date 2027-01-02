@@ -1490,7 +1490,7 @@ export class PlayerRenderer {
     const id = p.anim === 'wrap' && p.wrapOn != null ? p.wrapOn
       : (p.anim === 'tackle' || p.anim === 'tackle_dive' || p.anim === 'down') && wr?.id >= 0 && TAKEN.has(sim?.players?.[wr.id]?.anim) ? wr.id : -1;
     let g = (this._grab ||= [])[i];
-    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, seg: [], off: [new THREE.Vector3(), new THREE.Vector3()] };
+    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, seg: [], off: [new THREE.Vector3(), new THREE.Vector3()], pole: [new THREE.Vector3(), new THREE.Vector3()] };
     if (id >= 0) g.id = id;
     if (!this._bw?.[g.id] || (id < 0 && g.off[0].lengthSq() + g.off[1].lengthSq() < 1e-4)) return;
     const A = this.boneFrames(i, undefined, (this._holdA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
@@ -1522,23 +1522,27 @@ export class PlayerRenderer {
           if (d < min && d > 1e-3) goal.addScaledVector(out, (min - d) / d);
         }
       };
-      const want = id >= 0 ? Math.max(0, Math.min(1, (U + F + 0.4 - goal.distanceTo(S)) / 0.25)) : 0;
+      const want = id >= 0 ? Math.max(0, Math.min(1, (U + F + 0.4 - goal.distanceTo(S)) / 0.25, (goal.distanceTo(S) - 0.25) / 0.15)) : 0;
       // The hand is moved off its pose at a limited speed, so a change of part, side or reach can't make it jump.
       clear(goal);
       goal.sub(H).multiplyScalar(want); goal.y = Math.max(goal.y, 0.09 - H.y); // never into the turf: floorLift would pick the whole man up
       const off = g.off[s], step = goal.sub(off), far = step.length();
       off.addScaledVector(step, Math.min(1, (id >= 0 ? 4 : 2) * dt / (far || 1)));
-      if (off.lengthSq() < 1e-4) continue;
+      if (off.lengthSq() < 1e-4) { g.pole[s].set(0, 0, 0); continue; }
       const was = _hWas.copy(off);
       clear(goal.copy(H).add(off)); // the moving hand goes round him too, still no faster than a hand moves
       goal.sub(H).sub(was); const moved = goal.length(); off.copy(was).addScaledVector(goal, Math.min(1, 5 * dt / (moved || 1)));
       goal.copy(H).add(off);
       const len = Math.max(0.22, Math.min(U + F - 0.01, goal.distanceTo(S))), n = goal.sub(S).normalize();
       const cosA = Math.max(-1, Math.min(1, (U * U + len * len - F * F) / (2 * U * len)));
-      const lean = Math.min(1, off.length() / 0.3);
-      const pole = _hP.subVectors(E, S).addScaledVector(across, (0.02 + 0.1 * lean) * own); pole.y -= 0.08 * lean; // the elbow stays where the pose has it, leaning out and down (as far as the hand has moved) so it never flips
-      pole.addScaledVector(n, -pole.dot(n));
-      const E2 = _hE2.copy(S).addScaledVector(n, U * cosA).addScaledVector(pole.normalize(), U * Math.sqrt(1 - cosA * cosA));
+      // The elbow keeps its side of the arm and turns only so fast: taken fresh from the pose it flipped when the arm pointed along the reach.
+      const keep = g.pole[s];
+      if (!keep.lengthSq()) { const h0 = _hTip.subVectors(H, S).normalize(); keep.subVectors(E, S).addScaledVector(h0, -_hT.subVectors(E, S).dot(h0)).normalize(); }
+      const pole = _hP.subVectors(E, S).addScaledVector(across, 0.02 * own);
+      pole.addScaledVector(n, -pole.dot(n)).normalize().sub(keep);
+      pole.multiplyScalar(Math.min(1, 6 * dt / (pole.length() || 1))).add(keep);
+      pole.addScaledVector(n, -pole.dot(n)); keep.copy(pole.normalize());
+      const E2 = _hE2.copy(S).addScaledVector(n, U * cosA).addScaledVector(pole, U * Math.sqrt(1 - cosA * cosA));
       const H2 = _hH2.copy(S).addScaledVector(n, len);
       const q1 = _hQ1.setFromUnitVectors(_hT.subVectors(E, S).normalize(), _hD.subVectors(E2, S).normalize());
       const D1 = turnAbout(_hM1, S, q1);
@@ -1548,7 +1552,7 @@ export class PlayerRenderer {
       const low = this._low; // an arm reaching down must not have floorLift pick the whole man up
       this.bone(i, sh, A[sh].premultiply(D1), this._bw[i]);
       for (const b of [el, s ? BONE.handR : BONE.handL]) this.bone(i, b, A[b].premultiply(D2), this._bw[i]);
-      for (const k of ['upper', 'cap']) { const part = this.parts[k]; if (part) { part.getMatrixAt(i * 2 + s, _hM1); part.setMatrixAt(i * 2 + s, _hM1.premultiply(D1)); } }
+      for (const k of ['upper', 'cap']) { const part = this.parts[k]; if (part) { part.getMatrixAt(i * 2 + s, _hM3); part.setMatrixAt(i * 2 + s, _hM3.premultiply(D1)); } }
       this._low = low;
       this.hands[i]?.[s]?.applyMatrix4(D2); this.cradle[i]?.[s]?.applyMatrix4(D2);
       this.foreQ[i]?.[s]?.premultiply(_hQ2.setFromRotationMatrix(D2));
@@ -2666,7 +2670,7 @@ function levelTrunk(q, a, b, k) {
 const TAKEN = new Set(['falling', 'down', 'wrap', 'trip', 'drive']); // a man who is being brought down (or is down): hands may be on him
 const [_hS, _hE, _hH, _hE2, _hH2, _hC, _hD, _hT, _hP, _hAx, _hMid, _hTip, _hWas] = Array.from({ length: 13 }, () => new THREE.Vector3());
 const [_hQ, _hQ1, _hQ2] = Array.from({ length: 3 }, () => new THREE.Quaternion());
-const _hM1 = new THREE.Matrix4(), _hM2 = new THREE.Matrix4();
+const _hM1 = new THREE.Matrix4(), _hM2 = new THREE.Matrix4(), _hM3 = new THREE.Matrix4();
 /** The matrix that turns things by q about the point p. */
 const turnAbout = (m, p, q) => { m.makeRotationFromQuaternion(q); const e = m.elements; e[12] = p.x - (e[0] * p.x + e[4] * p.y + e[8] * p.z); e[13] = p.y - (e[1] * p.x + e[5] * p.y + e[9] * p.z); e[14] = p.z - (e[2] * p.x + e[6] * p.y + e[10] * p.z); return m; };
 const REST_AT = 0.9; // s after he goes physical

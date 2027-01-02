@@ -192,7 +192,8 @@ Filming trap: a film that steps the sim by hand lets pose and ragdoll time run o
 
 Phone RUSH: stick across the line to the QB = swim (speed, -0.05), otherwise disengage (power); `phoneRush` also says which is better here. `yourPlay` says nothing while `sim._auto` runs your man.
 
-## Hands (Jan 2 2027, render only, players.js `holdHands`)
-- After every pose and the physics, a tackler's arms are bent (two bones) so the hands go to his man's trunk or leg as drawn, outside him (wrist and fingertips). The hand is moved off its pose at a limited speed, and he keeps hold of the same part unless another is clearly nearer. CPU game: both hands on him about 11-24% of wrap frames before, about 37% after; fingers inside him almost none.
-- The arm must not feed `_low` (floorLift): an elbow near the turf picked the whole man up and he floated.
-- Tried and dropped: fast hands with no speed limit (more hits, but arms snapped in one tick, seen on the Mac); raising men at rest off each other and sliding them apart (piles floated up to 0.9 yd). Bodies sinking in piles is still open.
+## Hands (Jan 2 2027, branch claude/project-thread-lrnm34, NOT on main)
+- `holdHands` in players.js bends a tackler's arms (two bones) so the hands go to his man's trunk or leg as drawn. Judged on the Mac: hands on him 5-7% of wrap frames on main, 7-16% on the branch; elbows pop a little more. Not clearly better, so not merged.
+- What limits it: the tackler is usually drawn too far from his man to reach. The next try should move the drawn body closer, not only the arms.
+- Bugs met on the way: reaching arms fed `_low` (floorLift) and floated the man; a scratch matrix shared with the parts loop threw sleeves yards away; the elbow swivel flipped when the arm lay along the reach (keep it and turn it slowly).
+- Piles: raising men at rest off each other floated them up to 0.9 yd, and sliding them apart made 4-5 times more slide. Dropped. Bodies sinking in piles is open.

@@ -484,6 +484,16 @@ export function pitchPhase(p, sim) {
   if (!to || to.team !== p.team) return null;
   return to;
 }
+/** A back with a pitch in the air to him: eyes and shoulders to the ball, both hands out for it (it used to arrive at his hip unlooked at). */
+export function pitchCatchPose(pose, p, b) {
+  const s = sideOf(p, b.from.x, b.from.z), fs = s ? -1 : 1, e = smooth01(0, 0.12, b.t);
+  for (const [i, a] of pose.arms.entries()) {
+    const near = i === s;
+    lerpTo(a, 'pitch', near ? 0.9 : 1.4, e); lerpTo(a, 'elbow', near ? 0.45 : 0.7, e); lerpTo(a, 'out', near ? 1.15 : -0.6, e); a.twist = 0;
+  }
+  pose.twist += -fs * 0.7 * e; pose.headYaw = (pose.headYaw || 0) + fs * 0.9 * e;
+  pose.carryArm = 2; // the mocap run arms stay off
+}
 /** A QB scrambling with the ball before he throws it (CPU phase 'scramble', or he took off past the pocket). */
 export function isScrambling(p, sim) {
   if (!sim || sim.state !== 'live' || p.slot !== 'QB' || p.team !== sim.offIdx || sim.passThrown) return false;

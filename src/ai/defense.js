@@ -677,7 +677,11 @@ function zone(sim, p) {
   }
   let tDown = home.down, tLat = home.lat;
   if (z.deep && wSum > 0) {
-    tDown = Math.max(home.down * 0.7, deepest + (dep === 'over' ? 4.5 : dep === 'under' ? 3 : 3.5) + (sim.defAdj?.aggr === 'conservative' ? 1 : 0));
+    const tight = dep === 'over' ? 4.5 : dep === 'under' ? 3 : 3.5;
+    // He backpedals as soon as a man threatens deep, with extra cushion early: waiting until the man was on him left two-deep
+    // safeties standing at 14 yds and beaten over the top more than a single one. Not on Rookie, which stays as it was.
+    const cushion = (sim.difficulty?.smart ?? 1) > 0.7 ? clamp(home.down + 7 - deepest, tight, 12) : tight;
+    tDown = Math.max(home.down * 0.7, deepest + cushion + (sim.defAdj?.aggr === 'conservative' ? 1 : 0));
     tLat = clamp(latSum / wSum, home.lat - z.r * 0.6, home.lat + z.r * 0.6);
   } else if (threat) {
     const { l, r } = threat;

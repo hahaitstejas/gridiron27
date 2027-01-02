@@ -24,7 +24,7 @@ import { newEnergy, applyPlayFatigue, restAll, energyOf } from './fatigue.js';
 import { applyScenario, scenarioById, scenarioCheck } from './scenarios.js';
 import { newDrill, drillSpot, drillPlays, drillControl, drillWatch, drillScore, drillDef } from './drills.js';
 import { closeCall, boothReviews, canChallenge, cpuChallenges, settleReview, CHALLENGE_T, REVIEW_T } from './review.js';
-import { offenseAudibles, defenseAudibles, defenseBets, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
+import { offenseAudibles, defenseAudibles, defenseBets, hotRoute, HOT_ROUTES, COVERAGE_CALLS, cpuCoverageCall, keyOn, DEF_HOT, defHotRoute, PROTECTION_CALLS, protectCall, FRONT_CALLS, GLOBAL_CALLS, KEY_CALLS, CUSTOM_CALLS, DEF_PREPLAY, defenseFormationAudibles } from './audibles.js';
 import { ReplayRecorder } from '../replay/replay.js';
 import { reinjuryRisk, RISK_CHANCE } from '../franchise/health.js';
 import { enforce, rollPresnapFoul, describeChoice, KICK_FOULS, crowdNoise, LOUD } from './penalties.js';
@@ -350,6 +350,9 @@ export class GameSession {
       if ((this.pressBeat?.[def] || 0) >= 2 && this.defAdj?.cover === 'press') this.defAdj = { ...this.defAdj, cover: 'off' };
       // Vs a human offense the CPU now and then walks everyone up and bails at the snap (a bluffed sim look, defense.js).
       if (this.calls(off) && m.phase === 'scrimmage' && !this.defAdj?.show && this.rng.next() < 0.07) this.defAdj = { ...(this.defAdj || {}), show: 'sim', bluff: true };
+      // A person who keeps calling the same play (3 of his last 8): the CPU plays for it. Only past calls, never this one. Not on Rookie.
+      const past = this.called?.[off] || [], habit = past.find((p) => past.filter((q) => q.name === p.name).length >= 3);
+      if (habit && this.calls(off) && m.phase === 'scrimmage' && this.tier.smart > 0.7) this.defAdj = { ...this.defAdj, ...keyOn(habit), keyed: habit.name };
     }
     // CPU offense: sometimes motion a receiver before the snap (only when someone's watching).
     if (!this.isHuman(off) && this.humanTeam !== null && !this.fast && m.phase === 'scrimmage' && this.rng.next() < 0.3) this.cpuMotionAt = 0.35;
@@ -676,6 +679,7 @@ export class GameSession {
     if (foul) { this.jumpEarly(foul, foul.type === 'offsides'); return; }
     this.audible = null;
     const motion = !!sim.motion;
+    if (this.calls(sim.offIdx) && m.phase === 'scrimmage' && !sim.isKick) { const r = (this.called ||= {})[sim.offIdx] ||= []; r.push(sim.offPlay); if (r.length > 8) r.shift(); }
     sim.snap();
     this.emit('snap'); // the sim's own 'snap' event is cleared by its next tick before 'live' copies events
     // Illegal formation / illegal motion: flagged at the snap, the play goes on (a live-ball foul).

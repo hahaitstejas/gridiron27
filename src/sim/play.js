@@ -1477,6 +1477,7 @@ export function reactionDelay(sim, p) {
   let d = 0.6 - awr * 0.0045;
   if (sim.difficulty && p.team !== sim.humanTeam) d *= sim.difficulty.cpuReact ?? 1;
   d *= 1 - 0.3 * sim.sl(p.team, 'passCoverage');
+  if (sim.defAdj?.keyed === sim.offPlay?.name && p.team === sim.defIdx) d *= 0.65; // he has seen this one: on it sooner
   // Coverage attitude (defAdj.aggr): aggressive defenders break on the throw sooner, conservative ones later.
   const ag = p.team === sim.defIdx ? sim.defAdj?.aggr : null;
   if (ag) d *= ag === 'aggressive' ? 0.78 : 1.15;

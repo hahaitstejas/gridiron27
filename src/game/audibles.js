@@ -166,6 +166,12 @@ export const FRONT_CALLS = [
 ];
 
 /** The CPU defense's coverage call for a play: man coverage presses more often than zone. */
+/** The CPU has seen this play too often: line up for its kind (a run in the box, a deep pass over the top, anything else squatting underneath). */
+export function keyOn(play) {
+  if (play.type === 'run') return { show: 'crowd', front: 'pinch' };
+  return playTags(play).deep ? { depth: 'over', cover: 'off' } : { depth: 'under', aggr: 'aggressive' };
+}
+
 export function cpuCoverageCall(defPlay, rng, m = null) {
   if (!defPlay || /^st_/.test(defPlay.id)) return null;
   const r = rng.next();

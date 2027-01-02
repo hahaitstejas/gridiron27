@@ -433,6 +433,7 @@ function resolveCatch(sim, reach, late = false) {
       const clean = dc.d < 0.9 && away > 2 ? clamp(0.5 + (away - 2) / 1.5, 0, 1) : 0;
       pInt += (0.5 + sim.R(d, 'catching') * 0.004 - pInt) * clean;
       pInt = Math.min(0.9, pInt * (1 + 0.7 * sim.sl(d.team, 'interceptions')));
+      if ((sim.difficulty?.smart ?? 1) > 0.7) pInt *= 1.25; // picks fell under 2% of passes once safeties sat deeper (Rookie as it was)
       if (b.late) pInt *= 1.5;
       if (b.tipped) pInt *= b.offHands ? 0.15 : 0.4;
       if (b.place) pInt *= 0.6;

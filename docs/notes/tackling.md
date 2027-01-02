@@ -192,7 +192,7 @@ Filming trap: a film that steps the sim by hand lets pose and ragdoll time run o
 
 Phone RUSH: stick across the line to the QB = swim (speed, -0.05), otherwise disengage (power); `phoneRush` also says which is better here. `yourPlay` says nothing while `sim._auto` runs your man.
 
-## Hands and piles (Jan 2 2027, render only, players.js)
-- `holdHands`: after every pose and the physics, a tackler's two arms are bent (two bones) so each hand lands on his side of the runner's trunk or leg as drawn. Weight eases in and out; a hand more than about 0.45 yd out of reach is left alone. Measured in a CPU game (hands within 0.12 yd of him while wrapping): both hands 24% before, about 60% after.
-- `riseClear`: men lying in a rest pose used to ignore each other (most of the sunk pairs). Each is now raised off those that came to rest before him (ball carrier first) and slides up to 0.35 yd off while settling. Downed pairs more than 0.12 yd deep: about 29% before, 19% after.
-- Tried: a hand goal on the very surface put wrists inside him (needs 0.05 out); the contact lab's overlap medians go up a little in some scenes because arms now touch.
+## Hands (Jan 2 2027, render only, players.js `holdHands`)
+- After every pose and the physics, a tackler's arms are bent (two bones) so the hands go to his man's trunk or leg as drawn, outside him (wrist and fingertips). The hand is moved off its pose at a limited speed, and he keeps hold of the same part unless another is clearly nearer. CPU game: both hands on him about 11-24% of wrap frames before, about 37% after; fingers inside him almost none.
+- The arm must not feed `_low` (floorLift): an elbow near the turf picked the whole man up and he floated.
+- Tried and dropped: fast hands with no speed limit (more hits, but arms snapped in one tick, seen on the Mac); raising men at rest off each other and sliding them apart (piles floated up to 0.9 yd). Bodies sinking in piles is still open.

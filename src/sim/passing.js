@@ -484,6 +484,8 @@ function resolveCatch(sim, reach, late = false) {
   const long = clamp(((b.flew || 0) - 12) / 22, 0, 1), on = sim.players.filter((d) => d.team !== sim.possTeam && d.state !== 'down' && Math.hypot(d.x - r.x, d.z - r.z) < 2).length;
   contest *= 1 + 0.6 * long + 0.45 * Math.max(0, on - 1);
   if (b.help && contest < HELP.clear) contest *= HELP.contest;
+  // Rookie: a defender closing on your man knocks less away (a new player saw open throws "keep getting dropped").
+  if (r.team === sim.humanTeam) contest *= sim.difficulty?.humanTraffic ?? 1;
   // Catch types: aggressive halves the effect of traffic, run-after-catch makes it worse, possession is surer when clean.
   const ct = b.catchType && r.id === b.intended ? b.catchType : null;
   if (sim.backShoulder === r.id) contest *= 0.4 * clamp(1 - ((r.height || 2.06) - 2.06) * 4, 0.75, 1.2); // NC5: a tall receiver shields it better (height in yd; 2.06 = 6'2")

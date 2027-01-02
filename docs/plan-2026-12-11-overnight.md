@@ -715,3 +715,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2: huddle jitter gone (pushed men stay put); passer and back no longer clash heads at the handoff (drawn only).
 - Jan 2 2027: front and side wraps: the tackler is drawn against the runner and his hands hold him (docs/notes/tackling.md).
 - 2027-01-02: First game shows fewer football words: no PRE-PLAY, NO HUDDLE, SPIKE or zone names; shorter defense line; no offense key card on defense; SHED is now BREAK FREE.
+- Jan 2: lineman stances differ by man and position; a beaten pass blocker grabs after the rusher (drawn only).

@@ -274,3 +274,10 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - Jan 2: once his pass is in the air the QB turns after it with his hands at his waist (offensePost). A ball still bouncing when the sim stops ticking (1.6 s after the whistle) drops to the grass in the renderer instead of hanging. Tried and dropped: foot chops in pass pro and a pocket bounce in the lower-body cue stage (planted-feet IK hides small leg changes, so they showed nothing).
 - Jan 2, snaps at 60 steps/s: a foot that touches down far from where it is (slowing cut the swing short) eases there; chop starting or stopping eases too; the pair pose lets go over 0.15 s when a block re-engages (`pairEase`). Huddle and line walkers are drawn at alpha 1 and `lineup` reads time between ticks, else they freeze and double step on fast screens. Measure foot jumps with the `PlayerRenderer.onFoot` hook.
 - Jan 2: shaders are built side by side (`GameRenderer.warmUp`), `draw` holds the last picture until they are ready, `checkShaderErrors` is dev only. Gait lean / brake crouch fade with `g.w` (dropped at once, men popped upright on leaving a run). `lineup` gets a downed man up before he walks.
+
+## Lineman stances and the beaten blocker (Jan 2)
+`stance3` (players.js) varies by position and by man (`p.id`, number; never the play): most tackles stay up with forearms on thighs, some
+guards and down linemen load right up, stagger / lean / head differ. The center is untouched (his hand is on the ball).
+`beaten` (linePair.js): after a shed the sim has the blocker `stumble` but his anim went back to a set pose, so he stood there; he now
+turns and grabs after the rusher for those 0.45 s. From the play camera the rip / swim shapes are too small to tell apart (a lineman is
+~35 px on a computer, less on a phone); body position is what reads. Replays don't record `moveVis`, so they show no rush moves.

@@ -2871,7 +2871,11 @@ function frame(now) {
 const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
 (async function buildStadium3d() {
   await painted();
+  // The screen's own frame time, read while nothing draws: measured later, a machine stuck at 30 looks like a 30 Hz screen.
+  const gaps = [], raf = () => new Promise((done) => requestAnimationFrame(done));
+  for (let t = await raf(), i = 0; i < 10; i++) { const n = await raf(); gaps.push(n - t); t = n; }
   const r = new GameRenderer();
+  r.refresh = gaps.sort((a, b) => a - b)[2];
   await r.build(document.getElementById('game'), teams[prefs.home], teams[prefs.away], prefs.graphics === 'low', painted);
   await painted();
   renderer = r; // only whole: applyCamera and the menus leave a missing one alone

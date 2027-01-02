@@ -34,6 +34,12 @@ describe('when it steps down', () => {
   it('takes several steps at once on a very slow machine', () => {
     expect(run(slow)).toBe(3);
   });
+  it('does not wait long on a machine that crawls, or take its own slowness for the screen', () => {
+    let shed = 0;
+    const f = { frameTimes: [], shedStep: () => ++shed > 0, refresh: 50 };
+    for (let i = 0; i < 61; i++) proto.adapt.call(f, 50);
+    expect(shed).toBe(5); // 3 seconds, not 9
+  });
   it('waits for the whistle, can be switched off, and leaves a 30 Hz screen alone', () => {
     expect([run(slow, {}, true), run(slow, { autoSpeed: false }), run(slow, { refresh: 33.3 })]).toEqual([0, 0, 0]);
   });

@@ -162,9 +162,10 @@ open by 3 yd run after catch, else possession), catch timing, the over-the-runne
 Phone play call: no Flip / Pressure buttons; the Easy cards have big words. Phone pause: only the rows that work now, two columns.
 
 ## First visit (Dec 27, 2026)
-No save and no tour seen: `startFirst` (main.js) goes from the title straight into the running then passing lesson (Exit / Skip on the card, computer too),
-then a 3-minute-quarter game. After your first possession it asks once whether to play on; then "Was that fun? why" (to the `feedback` table) and one tap
-into a franchise with that team (`franchiseUI.quickFranchise`). Leaving a lesson goes to the menu. The old two-card first screen is gone.
+No save and no tour seen: `startFirst` (main.js) goes from the title straight into one drive of a 3-minute-quarter game (Rookie, `prefs.simplePlays`).
+No lessons first since Jan 2 (half of new players left inside lesson 1); they stay in How to Play. The drive says how to snap, throw and run, and that first game has no penalties (no flag, no accept / decline) and no automatic replay in the first drive.
+After your first possession it asks once whether to play on; then "Was that fun? why" (to the `feedback` table) and one tap
+into a franchise with that team (`franchiseUI.quickFranchise`).  The old two-card first screen is gone.
 
 Phone defense audible (Dec 27): settings.bets (phones, not online) makes AUDIBLE on defense offer three bets, Blitz / Tight / Deep (audibles.js `defenseBets`).
 

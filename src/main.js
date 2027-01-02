@@ -258,7 +258,7 @@ installPlayStats(() => {
   // A first visit is recorded screen by screen (play_visits.mode, 20 letters at most), so we see where new players leave.
   const upright = window.g27Phone && matchMedia('(orientation: portrait)').matches;
   const mode = !session ? (upright ? (IN_APP ? 'turn in-app' : 'turn') : app === 'title' ? 'title' : 'menu')
-    : first === 'lesson' ? `first:lesson${LESSON_IDS.indexOf(session.drill?.id) + 1}` : first ? (first === 'drive' ? 'first:drive' : 'first:more')
+    : first ? (first === 'drive' ? 'first:drive' : 'first:more')
     : !session.humanTeams.length ? 'watch' : ['franchise', 'online', 'drill', 'practice', 'scenario', 'daily', 'tournament'].find((k) => o[k]) || 'quick';
   return { playing: ['intro', 'game', 'replay'].includes(app), session, mode };
 });
@@ -425,8 +425,8 @@ function toMenu() {
   hud.hideAll();
   hideCalls();
   const askMusic = () => window.g27Phone ? toMenu() : screens.musicChoice({ onPick: (mute) => { screens.extraButtons = null; delete prefs.askMusic; if (mute) prefs.menuMusic = 0; savePrefs(prefs); toMenu(); } });
-  const stage = first; first = null; hud.firstRun = false;
-  // A first visit (no save): straight into the running and passing lessons, both skippable, then one drive.
+  const stage = first; first = null;
+  // A first visit (no save): straight into one drive.
   if (!prefs.controls && !prefs.toured) { startFirst(); return; }
   // A reload forgot `first`: the saved choice of team asks the question after that game ends.
   if ((stage === 'full' || (!stage && prefs.askFun != null)) && firstOver) { firstTeam = prefs.askFun ?? firstTeam; firstOver = false; setTimeout(afterFirst, 0); }
@@ -484,21 +484,18 @@ function toMenu() {
   if (!prefs.toured && !(TOUCH && keptGame())) tour(); // a phone coming back mid-game wants RESUME, not a tour
 }
 
-let first = null; // the first visit: 'lesson' → 'drive' (one possession) → 'full' (he chose to play on)
+let first = null; // the first visit: 'drive' (one possession) → 'full' (he chose to play on)
 let firstTeam = 0, firstHad = false, firstOver = false;
 function startFirst() {
   screens.extraButtons = null;
   prefs.controls = TOUCH || input.padA ? 'pad' : 'mouse';
   Object.assign(prefs, { askMusic: !window.g27Phone, simplePlays: true, toured: true, dynLevel: 0 }); // a first visit starts at Rookie; Dynamic climbs from there
   savePrefs(prefs); useControls();
-  first = 'lesson'; hud.firstRun = true; startLesson(LESSON_IDS[0]);
-}
-function nextFirst(id) {
-  if (id === LESSON_IDS[0]) { startLesson(LESSON_IDS[1]); return; } // run, then pass
+  // Straight into a real drive (Jan 2): the two lessons came first, and new players left inside them. They are in How to Play.
   const home = firstTeam = Math.floor(Math.random() * teams.length);
   const away = (home + 1 + Math.floor(Math.random() * (teams.length - 1))) % teams.length;
-  first = 'drive'; firstHad = firstOver = false; hud.firstRun = false;
-  startGame({ home, away, side: 'home', quarterMinutes: 3, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true });
+  first = 'drive'; firstHad = firstOver = false;
+  whenBuilt(() => startGame({ home, away, side: 'home', quarterMinutes: 3, weather: 'clear', time: 'day', gameDay: 'auto', stadium: 'home', styles: null, coin: null, uniforms: null }, { quick: true, noIntro: true }));
   Object.assign(prefs, { askFun: home }); savePrefs(prefs); // still asked if the page reloads before the game ends
 }
 /** The first game is one drive: then ask, once, whether to play it out. */
@@ -582,7 +579,7 @@ function buildGame(p, opts) {
     teams: [home, away],
     settings: { quarterMinutes: cfg.quarterMinutes, accelClock: cfg.accelClock,
       // Online games and leaderboard modes stay fixed, so they're the same for everyone.
-      difficulty: first === 'lesson' ? 'rookie' : cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : opts.daily || opts.scenario || opts.drill ? p.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, careerGrade: opts.careerGrade, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && (TOUCH || !!first) /* a new player presses Space before the men are set */, noDelay: first === 'drive', readyUp: TOUCH && !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
+      difficulty: cfg.difficulty === 'dynamic' && (opts.online || opts.drill || opts.scenario) ? 'pro' : cfg.difficulty, dynLevel: prefs.dynLevel, penalties: opts.practice || first === 'drive' /* no flags to learn about yet */ ? false : cfg.penalties, style: opts.online || opts.daily ? 'arcade' : opts.franchise ? prefs.franchiseStyle : prefs.gameStyle, practice: opts.practice || null, drill: opts.drill || null, scenario: opts.scenario || null, noTies: !!opts.noTies, neutral: !!opts.neutral || (cfg.stadium === 'neutral' && !opts.franchise && !opts.tournament && !opts.practice && !opts.scenario), sliders: opts.online ? cfg.sliders || null : opts.daily || opts.scenario || opts.drill ? p.sliders || null : prefs.sliders, unavailable: opts.unavailable || null, weather: conditions, lockPlayer: opts.lockPlayer ?? null, careerGrade: opts.careerGrade, abilityGoals: opts.online || opts.daily ? true : prefs.abilityGoals !== false, catchTiming: !opts.online && !opts.daily && !TOUCH && !!prefs.catchTiming, pressure: !!opts.online || !!opts.daily || prefs.pressure !== false, coach: !opts.online && !coop && !opts.drill && !opts.practice && !opts.scenario && !opts.tournament && !opts.quick && !!(opts.franchise ? league.franchise?.settings.coach : cfg.coach), throwHelp: !opts.online && !opts.daily && !(TOUCH && prefs.dragThrow), queueSnap: !opts.online && (TOUCH || !!first) /* a new player presses Space before the men are set */, noDelay: first === 'drive', readyUp: TOUCH && !opts.online, bets: !opts.online && TOUCH, coop, gameDay: opts.gameDay || null, playerCam: !opts.online && prefs.careerCam !== 'broadcast',
       styles: !opts.franchise && cfg.styles ? [...cfg.styles] : null, coin: !opts.franchise ? cfg.coin || null : null, openAt: opts.quick ? 25 : 0, coinTeam: cfg.side === '2p' ? 'any' : coop ? humanTeam : cfg.side === 'home' ? 0 : cfg.side === 'away' ? 1 : null },
     humanTeam,
     humanTeams: cfg.side === '2p' ? [0, 1] : null,
@@ -947,7 +944,6 @@ const lessonsDone = () => { try { return JSON.parse(localStorage.getItem('g27.tu
 function startLesson(id, p = practicePrefs()) {
   whenBuilt(() => {
     startGame({ ...p, side: 'home', weather: 'clear', time: 'day' }, { practice: { drill: true }, drill: { id }, drillPrefs: p, noIntro: true });
-    if (first === 'lesson' && session?.drill) session.drill.reps = 2; // a first visit moves on after two tries, passed or not
   });
 }
 const showRules = (next) => { app = 'menu'; screens.rules({ onDone: next, onBack: () => showLessons() }); };
@@ -962,14 +958,12 @@ hud.onLesson = (go) => {
   lessonTap = performance.now();
   const id = session?.drill?.id, p = session?.drillPrefs || practicePrefs(), next = go === 'skip' && LESSON_IDS[LESSON_IDS.indexOf(id) + 1];
   leaveGame();
-  if (first === 'lesson') { if (go === 'skip') nextFirst(LESSON_IDS[1]); else toMenu(); } // Skip goes to the game, past both lessons
-  else if (next) startLesson(next, p); else showLessons(id);
+  if (next) startLesson(next, p); else showLessons(id);
 };
 function showLessonResult() {
   const drill = session.drill, p = session.drillPrefs;
   if (drill.passed) { const d = lessonsDone(); d[drill.id] = true; try { localStorage.setItem('g27.tutorial', JSON.stringify(d)); } catch { /* no storage */ } }
   leaveGame();
-  if (first === 'lesson') { nextFirst(drill.id); return; }
   const next = LESSON_IDS[LESSON_IDS.indexOf(drill.id) + 1] || null;
   screens.lessonResult(drill, { next, onNext: next ? () => startLesson(next, p) : null, onRetry: () => startLesson(drill.id, p), onDone: () => showLessons(drill.id) });
 }
@@ -2056,7 +2050,8 @@ function lessonHint() {
   const sim = session?.sim, m = myMan(), lesson = !!LESSONS[session?.drill?.id];
   if (app !== 'game' || !sim || !m || session.audible) return [null];
   if (snapHinted && sim.state === 'live') { snapHinted = false; prefs.snapHints = (prefs.snapHints || 0) + 1; savePrefs(prefs); }
-  if (!lesson && (session.state !== 'presnap' || session.coach || session.queued || session.humanSide !== 'offense' || (prefs.snapHints || 0) >= 4)) return [null];
+  const firstCarry = first === 'drive' && sim.state === 'live' && carrying(); // the first drive also says how to run
+  if (!lesson && !firstCarry && (session.state !== 'presnap' || session.coach || session.queued || session.humanSide !== 'offense' || (prefs.snapHints || 0) >= 4)) return [null];
   if (session.state === 'presnap') {
     snapHinted = !lesson && !sim.kickLook;
     if (sim.kickLook) return ['snap', sim.meter?.phase && sim.meter.phase !== 'idle' ? 'Tap KICK again to stop the needle' : TOUCH ? '' : 'Stick aims. Tap KICK']; // (on a phone the bar above already says the stick aims, and the words sat on the kicker)
@@ -2259,6 +2254,7 @@ function frameBody(now) {
     }
     if (session.skip) { runSkip(); acc = 0; input.consume(); input2.consume(); requestAnimationFrame(frame); return; }
     // Automatic replay of a big play once the play-call screen is up.
+    if (first === 'drive') autoReplayPending = false; // a first-time player is waiting to play, not to watch it again
     if (autoReplayPending && session.state === 'playcall' && session.lastReplay) {
       const kind = autoReplayPending;
       autoReplayPending = false;

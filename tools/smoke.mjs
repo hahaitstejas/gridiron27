@@ -32,13 +32,14 @@ const state = (page) => page.evaluate(() => {
 
 // 1) Menus -> Play Now -> a stretch of a human game.
 let page = await open('');
-// A first visit goes straight from the title into the running lesson. Then go the long way round, as somebody who has been here.
+// A first visit goes straight from the title into a real drive. Then go the long way round, as somebody who has been here.
 await page.keyboard.press('Enter'); await page.waitForTimeout(4000); // title
+const first = await page.evaluate(() => { const x = window.__g27.session; return x && !x.drill ? x.state : x?.drill?.id ?? null; });
+console.log('first visit:', first);
+if (!['playcall', 'presnap'].includes(first)) errors.push('a first visit did not start the first drive');
+if (first === 'playcall') { await page.keyboard.press('Space'); await page.waitForTimeout(2500); }
 await page.screenshot({ path: `${out}/first-visit.png` });
-const lesson = await page.evaluate(() => window.__g27.session?.drill?.id);
-console.log('first visit:', lesson);
-if (lesson !== 't_run') errors.push('a first visit did not start the running lesson');
-if (!(await page.locator('#hint .snapbtn').count())) errors.push('the first lesson does not say how to snap');
+if (!(await page.locator('#hint .snapbtn').count())) errors.push('the first drive does not say how to snap');
 await page.evaluate(() => localStorage.setItem(Object.keys(localStorage).find((k) => /settings|prefs/i.test(k)), JSON.stringify({ toured: true })));
 await page.close();
 page = await open('');

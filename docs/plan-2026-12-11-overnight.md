@@ -688,3 +688,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2: stalled wraps finish quickly.
 - Jan 2: blockers, waiting pass protectors and the pocket passer keep their feet moving (render only); the block pose now reaches the planted feet.
 - Jan 2, looks round 3: QB watches his pass; a ball no longer hangs in mid-air after the whistle.
+- Jan 2: first second of a tackle filmed in CPU games from the play camera. The held runner's free arm now flies out for balance and reaches as he sags (render only). Deeper knees tried and dropped: not clearly better on film.

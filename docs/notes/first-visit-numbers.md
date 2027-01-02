@@ -13,6 +13,8 @@ From Supabase `play_visits`, first visits Dec 27 to Jan 1 (about 13:00 Chicago).
 
 Changed Jan 1: press-this hints, early snap kept, Rookie, two tries a lesson, Skip goes to the game, a way out for in-app browsers.
 
+Jan 2: the lessons are out of the first visit (it goes title, then the drive), so `first:lesson1` / `first:lesson2` stop appearing.
+
 ## Compare (Jan 5)
 New rows have `mode` = `turn`, `turn in-app`, `title`, `menu`, `first:lesson1`, `first:lesson2`, `first:drive`, `first:more`, with ` slow` on
 the end under about 24 frames a second. Old rows say `first visit`. Run in the SQL editor:

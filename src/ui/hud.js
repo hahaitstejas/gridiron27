@@ -376,7 +376,7 @@ export class Hud {
   movePrompt(sim, renderer) {
     const el = this.$('moveprompt'), c = sim?.players[sim.controlledId], b = sim?.ball;
     // Not in a first game (the lessons, then while the quick-start card is up): more keys is what lost him.
-    const on = !TOUCH && !this.firstRun && this.$('quickstart').classList.contains('hidden') && this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
+    const on = !TOUCH && this.$('quickstart').classList.contains('hidden') && this.prefs?.movePrompts !== false && c && sim.state === 'live' && !sim.kick && b.state === 'held' && b.carrier === c.id && !(c.slot === 'QB' && !sim.qbCrossed) && c.state === 'active' && !c.wrap && !['falling', 'drive', 'down', 'tackled'].includes(c.anim);
     if (!on) { el.classList.add('hidden'); this._mp = null; return; }
     const now = performance.now();
     if (!this._mp || now > this._mp.until) {
@@ -1087,7 +1087,7 @@ export class Hud {
           const tips = (TOUCH ? D.touchTips : mouseMode() && D.mouseTips || D.tips).map((t) => `<li>${padText(t)}</li>`).join('');
           db.innerHTML = `<span>Lesson ${D.lesson}: ${D.name}</span><small>Try ${Math.min(dr.rep + 1, dr.reps || D.reps)}/${dr.reps || D.reps}</small>` +
             `<ol>${tips}</ol>${last && !last.pts ? `<em>${last.text}</em>` : ''}` +
-            (TOUCH || this.firstRun ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">' + (this.firstRun ? 'Skip to the game' : 'Skip') + '</button></div>' : '');
+            (TOUCH ? '<div class="lesson-btns"><button data-go="exit">Exit</button><button data-go="skip">' + 'Skip' + '</button></div>' : '');
           db.onclick = (e) => { if (e.target.dataset.go) this.onLesson?.(e.target.dataset.go); };
         } else {
           db.classList.remove('lesson');

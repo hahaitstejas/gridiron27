@@ -655,3 +655,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2: engaged blocks posed as one pair (render/linePair.js); old block layers removed. Gates passed.
 - 2027-01-02: Catches: ball goes into the crook of the arm by 0.17 s (was held half a yard out in both hands for 0.4 s); receivers turn their shoulders to the ball. Drawing only. Gates passed.
 - 2027-01-02: Diving catches (and diving drops) are drawn as a dive: laid out, slide in, ball pulled under him. Before, he stood with the ball and sat down. Drawing only. Vitest and smoke passed.
+- 2027-01-02: Deep balls: the receiver keeps running downfield as he reaches and catches (was drawn backpedalling, square to the passer). Drawing only. Vitest and smoke passed.

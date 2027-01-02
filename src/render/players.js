@@ -988,9 +988,9 @@ export class PlayerRenderer {
     { // TG1: a blocker squaring up to his man turns at most 9 rad/s on screen (the sim turns him at once; at speed the hands popped)
       const fp = (this._fPrev ||= [])[i] ||= { sim: null, f: 0, fr: -9 };
       // TC7: running fast the other way from his facing (a deep zone bail, a receiver under a deep ball): the body turns to the run
-      // (anim.js only says 'run' then); turns ease at 11 rad/s for 0.35 s after, so the flip back isn't a pop either.
+      // (anim.js only says 'run' then; Jan 2: also as he reaches and catches, or he finished the deep ball running backwards); turns ease at 11 rad/s for 0.35 s after, so the flip back isn't a pop either.
       const sp = Math.hypot(p.vx || 0, p.vz || 0), vh = Math.atan2(p.vz || 0, p.vx || 0);
-      if (!official && p.anim === 'run' && sp > 5.5 && Math.abs(angDiff(vh, f)) > 1.2) { f = vh; fp.ovT = 0.35; } // the gait already turns the head toward the ball
+      if (!official && (p.anim === 'run' ? sp > 5.5 : (p.anim === 'reach' || p.anim === 'catch') && sp > 4.5) && Math.abs(angDiff(vh, f)) > 1.2) { f = vh; fp.ovT = 0.35; } // the gait already turns the head toward the ball
       else { fp.ovT = Math.max(0, (fp.ovT || 0) - dt); }
       const lim = p.anim === 'block' ? 9 : fp.ovT > 0 ? 11 : 0;
       if (!official && lim && fp.sim === sim && fp.fr === (this.frameNo || 0) - 1) { const d = angDiff(f, fp.f), m = lim * Math.max(dt, 1 / 120); if (Math.abs(d) > m) f = fp.f + Math.sign(d) * m; }

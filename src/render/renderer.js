@@ -663,7 +663,8 @@ export class GameRenderer {
     // One step a time, and never back up: going to and fro is worse than either picture. So it takes two slow checks in a
     // row: one rough patch (another app, a hiccup) mustn't cost a look for the rest of the game.
     // (No screen is slower than 30 Hz: a "refresh" past that is the machine itself, and would excuse it for good.)
-    if (!(avg > Math.max(1000 / 55, Math.min(this.refresh ?? 0, 1000 / 30) * 1.1))) this.slowChecks = 0;
+    const screen = this.saver ? 1000 / 30 : Math.min(this.refresh ?? 0, 1000 / 30); // battery saver draws at 30 on purpose
+    if (!(avg > Math.max(1000 / 55, screen * 1.1))) this.slowChecks = 0;
     else if ((this.slowChecks = (this.slowChecks || 0) + 1) >= (crawling ? 1 : 2)) {
       this.slowChecks = 0; // a weak machine takes several steps at once, or it is still slow plays later
       for (let n = crawling ? 5 : avg > 32 ? 3 : avg > 25 ? 2 : 1; n > 0; n--) this.shedStep(performance.now());

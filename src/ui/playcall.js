@@ -6,7 +6,7 @@ import { bookTabs, byKind, playerRows, keyPlayers, lineup, useOf, baseId, shortR
 import { listOffPlays, listDefPlays, getOffFormation, getDefFormation, getOffPlay, mirrorOffPlay, playFormation } from '../data/playbook.js';
 import { suggestPlays, easyPlays, fgZone, fourthDecision } from '../ai/playcaller.js';
 import { fgMake, convRate, puntResult } from '../game/winprob.js';
-import { downText, yardLineText } from '../game/match.js';
+import { downText, yardLineText, MISS_WHY } from '../game/match.js';
 import { fgDistance } from '../sim/kicking.js';
 import { bothTriggers, personnelOf, DEF_CALL_T } from '../game/session.js';
 import { pressureOf } from '../data/pressure.js';
@@ -28,7 +28,7 @@ export function coachLine(m, last, team, offense) {
   else if (last?.interception) was = offense ? 'You caught their pass! ' : 'They caught your pass. ';
   else if (last?.turnover) was = offense ? 'You took the ball away! ' : 'They got the ball from you. ';
   else if (offense && last?.offTeam === team && !last.kickType) {
-    was = last.sack ? 'Your QB was tackled with the ball. Throw sooner. ' : last.incomplete ? 'Nobody caught it, so no yards. '
+    was = last.sack ? 'Your QB was tackled with the ball. Throw sooner. ' : last.incomplete ? (last.stats?.missWhy ? `Incomplete, ${MISS_WHY[last.stats.missWhy]}. ` : 'Nobody caught it, so no yards. ')
       : last.yards < 0.5 ? 'Stopped for no gain. ' : `You gained ${Math.round(last.yards)}. `;
   }
   if (!offense) return `${was}Stop them before ${goal}: try ${m.down} of 4, ${yds} to go. Your man has the ring.`;

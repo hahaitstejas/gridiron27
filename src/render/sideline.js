@@ -276,7 +276,7 @@ export function buildSideline(group) {
         const t0 = teams[p.team]; // (dancers use it)
         const r = (p.k * 7919 + i * 31) % 100 / 100;
         if (p.dn) { shirts.setColorAt(i, col.set(t0.colors.primary)); pants.setColorAt(i, col.set(0xf2f2f2)); heads.setColorAt(i, col.set(SKIN[(p.k * 2 + p.team) % SKIN.length])); hairs.setColorAt(i, col.set(HAIR[(p.k + p.team * 3) % HAIR.length])); return; }
-        if (p.team < 0) col.set(r < 0.5 ? 0x1c1d21 : r < 0.8 ? 0x4a4d55 : 0xd8d8d0); // photographers: dark gear, a few in white vests
+        if (p.team < 0) col.set(r < 0.4 ? 0xd8d8d0 : r < 0.7 ? 0xc9a227 : 0x5c6b86); // photographers wear vests: near-black ones read as flat black cut-outs on snow
         else { const t = teams[p.team]; col.set(r < 0.45 ? t.colors.primary : r < 0.7 ? t.colors.secondary : r < 0.85 ? 0xeeeeee : 0x8a8d94); }
         shirts.setColorAt(i, col);
         pants.setColorAt(i, col.set(p.team < 0 || r > 0.2 ? (r > 0.6 ? 0x1e1f24 : 0x3a3c42) : 0x9c8c6c)); // dark, a few in khakis

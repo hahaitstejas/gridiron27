@@ -683,6 +683,11 @@ function recordStats(m, r, sim) {
  * Season-to-date (this game) stat lines for the players who made the play, for the post-play card.
  * Call after applyResult so the play is included. Returns [{ team, name, number, pos, line }].
  */
+/** Why a pass that fell fell, in the words a player reads. */
+export const MISS_WHY = { knocked: 'knocked away by the defense', hit: 'hit as it got there', drop: 'dropped', fingers: 'off his fingertips', missed: 'the throw missed him', oob: 'caught out of bounds' };
+export const MISS_TAG = { knocked: 'KNOCKED AWAY', hit: 'HIT', drop: 'DROPPED', fingers: 'FINGERTIPS', missed: 'MISSED HIM', oob: 'OUT' }; // the scorebug's down box is small
+const why = (r) => `: ${MISS_WHY[r.stats?.missWhy || 'missed']}`;
+
 export function playStatLines(m, r, sim) {
   if (!sim || !r || r.kickType) return [];
   const out = [];
@@ -760,7 +765,7 @@ function describePlay(m, r, sim, rich = false) {
     if (r.stats?.spike || (r.reason === 'incomplete' && r.passer === null)) return 'Spiked to stop the clock';
     if (r.sack) return `${n(r.carrierId)} sacked by ${n(r.tackler) || 'the defense'} for ${yds}`;
     if (r.interception) return `${n(r.passer)} pass INTERCEPTED by ${n(r.intBy)}${td}`;
-    if (r.incomplete) return `${n(r.passer)} pass incomplete${r.target !== null && r.target !== undefined ? `, intended for ${n(r.target)}` : ''}`;
+    if (r.incomplete) return `${n(r.passer)} pass incomplete${r.target !== null && r.target !== undefined ? `, intended for ${n(r.target)}${why(r)}` : ''}`;
     if (r.fumbleLost) return `${n(r.carrierId) || n(r.fumbleBy)} FUMBLES, recovered by ${n(r.recoveredBy) || 'the defense'}${td}`;
     if (r.complete) return `${n(r.passer)} pass complete to ${n(r.receiver)} for ${yds}${tk}${td}`;
     if (r.outOfBounds) return `${n(r.carrierId)} runs for ${yds}, out of bounds${td}`;
@@ -773,7 +778,7 @@ function describePlay(m, r, sim, rich = false) {
   if (r.stats?.spike || r.reason === 'incomplete' && r.passer === null) return 'Spike';
   if (r.sack) return `${n(r.carrierId)} sacked for ${y}`;
   if (r.interception) return `Pass intercepted by ${n(r.intBy)}`;
-  if (r.incomplete) return r.target !== null ? `Pass incomplete to ${n(r.target)}` : 'Pass incomplete';
+  if (r.incomplete) return r.target !== null && r.target !== undefined ? `Pass incomplete to ${n(r.target)}${why(r)}` : 'Pass incomplete';
   if (r.complete) return `${n(r.passer)} pass to ${n(r.receiver)} for ${y}`;
   return `${n(r.carrierId)} run for ${y}`;
 }

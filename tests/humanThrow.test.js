@@ -46,3 +46,16 @@ describe('where a button throw goes', () => {
     expect(Math.abs(sim.ball.target.z)).toBeCloseTo(HALF_WIDTH - 1, 1);
   });
 });
+
+describe('career CATCH (phone)', () => {
+  it('a tap counts as the catch button and says if it was early', () => {
+    const sim = pocket(5), btn = Object.keys(sim.icons)[0], id = sim.icons[btn], f = emptyFrame();
+    startThrow(sim, sim.bySlot(0, 'QB'), sim.players[id], 'lob');
+    for (let i = 0; i < 60 && sim.ball.state !== 'air'; i++) sim.tick(STEP, f);
+    sim.lockId = sim.controlledId = id;
+    const tap = () => { const g = emptyFrame(); g.down.SIMPLE = true; g.pressed.A = true; sim.tick(STEP, g); return sim.ball.tap?.good; };
+    sim.ball.t = sim.ball.T - 1; expect(tap()).toBe(false);
+    sim.ball.t = sim.ball.T - 0.3; expect(tap()).toBe(true);
+    expect(sim.ball.T - sim.ball.ctAt).toBeLessThan(0.5);
+  });
+});

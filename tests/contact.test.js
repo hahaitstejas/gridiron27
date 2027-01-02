@@ -1,4 +1,5 @@
 // The contact rules (sim/contact.js): the bodies decide the hit. Fixed two / three man scenes, no game around them.
+import { rep } from '../tools/openfield.mjs';
 import { describe, it, expect } from 'vitest';
 import { readHit, feetAt } from '../src/sim/contact.js';
 import { GOAL_X, HALF_WIDTH } from '../src/core/constants.js';
@@ -133,4 +134,11 @@ describe('the sideline', () => {
     const at = (z) => play1({ x: GOAL_X + 0.2, z, move: { type: 'dive', t: 0.1 } }).sim.result?.reason;
     expect(at(HALF_WIDTH - 0.5)).toBe('td'); expect(at(HALF_WIDTH + 0.6)).toBeUndefined();
   });
+});
+
+it('a person has to time the stiff arm and the hurdle', () => {
+  const wins = (plan) => Array.from({ length: 60 }, (_, k) => rep(plan, 100 + k)).filter(Boolean).length;
+  expect(wins({ move: 'stiff', at: 2 })).toBeGreaterThan(wins({ move: 'stiff', at: 6 }) + 12);
+  expect(wins({ move: 'hurdle', at: 3.5, dive: true })).toBeGreaterThan(50);
+  expect(wins({ move: 'hurdle', at: 1.5, dive: true })).toBeLessThan(10);
 });

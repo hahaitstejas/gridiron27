@@ -26,7 +26,7 @@ export const MOVES = {
 export function startMove(sim, p, type, dir = 0) {
   const m = MOVES[type];
   if (!m || p.move || (p.wrap && type !== 'spin' && type !== 'juke') || (p.moveCd || 0) > sim.t || p.state !== 'active' || p.engagement) return false;
-  p.move = { type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing, n: type === 'juke' ? (p.jukes = (p.jukes || 0) + 1) : 1 };
+  p.move = p.lastMove = { at: sim.t, type, t: 0, dur: m.dur, window: m.window, dir, startFacing: p.facing, n: type === 'juke' ? (p.jukes = (p.jukes || 0) + 1) : 1 };
   // A sliding runner gives himself up: the ball is spotted where the slide begins.
   if (type === 'slide' && sim.ball.state === 'held' && sim.ball.carrier === p.id) p.slideSpot = sim.carrierBallPos(p);
   p.anim = type;
@@ -204,6 +204,12 @@ export function updateTackles(sim, dt) {
     if (d.state === 'stumble') reach = 0.6;
     if (dist > reach) continue;
     if (d.move) d.move.hit = true;
+    // Feet up at the right moment, he clears a man who has left his: the diver goes under him.
+    if (air && moveActive(d, 'tackle_dive') && Math.cos(c.facing) * (d.x - c.x) + Math.sin(c.facing) * (d.z - c.z) > -0.3 * dist) {
+      d.tackleCd = 1; c.brokeN = (c.brokeN || 0) + 1;
+      sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: 'hurdle' });
+      continue; // his dive plays out underneath
+    }
     contactTackle(sim, d, c, air);
     if (c.state === 'tackled' || sim.state !== 'live' || sim.carrier() !== c) return;
   }
@@ -247,6 +253,17 @@ function missTackle(sim, d, c, { stiff, knockDown, brokenBy, front, rx, rz }) {
   sim.emit('brokenTackle', { player: c.id, tackler: d.id, move: brokenBy || null });
 }
 
+export const STIFF_ON_TIME = 0.3;
+/** His move didn't save him: 'early' or 'late' if that is why, else null (on time, beaten anyway). */
+export function moveMiss(m, now) {
+  if (!m || now - m.at > 1.2) return null;
+  const t = now - m.at;
+  if (m.type === 'juke') return m.late ? 'late' : m.early ? 'early' : null;
+  if (m.type === 'hurdle') return t < 0.1 ? 'late' : t > 0.45 ? 'early' : null;
+  if (m.type === 'stiffarm') return t > STIFF_ON_TIME ? 'early' : null;
+  return (m.type === 'spin' || m.type === 'truck') && t > m.dur ? 'early' : null;
+}
+
 /** How hard the pads met: sound, buzz and camera follow it. */
 export function emitContact(sim, c, d, h) {
   if (h.arms > 0.3) sim.emit('contact', { player: c.id, tackler: d.id, force: clamp(Math.max(h.dv, h.dvT) / 8, 0, 1.2) });
@@ -269,13 +286,15 @@ function contactTackle(sim, d, c, air) {
   if (moveActive(c, 'juke') && front > -0.1) m.juke = (d.bitT > sim.t ? 0.48 + agi * 0.007 - sim.R(d, 'agility') * 0.004 : 0.02 + agi * 0.001) * (mv.timed ? 1.1 : mv.late ? 0.7 : 1) * Math.max(0.4, 1 - 0.2 * (mv.n - 1)) * (m.brk ? 0.6 : 1);
   if (moveActive(c, 'spin') && front > -0.4) m.spin = clamp((d.commitT > sim.t ? 0.12 : -0.08) + agi * 0.0045, 0, 0.6) * (crowd ? 0.4 : 1);
   const stiff = moveActive(c, 'stiffarm') && front > -0.3;
-  if (stiff) m.stiff = clamp(0.36 + (sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 - sim.R(d, 'tackling') * 0.7 - 20) * 0.008 + (lbs(c) - lbs(d)) * 0.0015, 0.08, 0.7);
+  // A person's arm shot into him as he arrives does the work; one left hanging out there is seen and knocked down.
+  if (stiff) m.stiff = clamp(0.36 + (sim.R(c, 'strength') * 0.5 + sim.R(c, 'breakTackle') * 0.5 - sim.R(d, 'tackling') * 0.7 - 20) * 0.008 + (lbs(c) - lbs(d)) * 0.0015, 0.08, 0.7) * (mv.t > STIFF_ON_TIME && sim.isHumanControlled(c) ? 0.5 : 1);
   const truck = moveActive(c, 'truck') && front > 0.2;
   if (truck) m.truck = clamp(0.75 - (sim.R(c, 'strength') - 75) * 0.006, 0.45, 0.95);
   // The pile behind a sneak holds him up: the push's timing decides how much.
   const sneak = c.task?.sneak && Math.abs(sim.toLocal(c.x, c.z).down) < 1.8;
   const h = readHit(sim, d, c, m);
   emitContact(sim, c, d, h);
+  const told = () => { const why = sim.isHumanControlled(c) && moveMiss(c.lastMove, sim.t); if (why) sim.emit('moveFail', { player: c.id, kind: c.lastMove.type, why }); c.lastMove = null; };
   if (c.secure && knockLoose(sim, d, c, h)) return;
   if (sneak) h.cost *= sim.offPlay.push ? 0.25 + 0.6 * (1 - (sim.push?.quality ?? 0.5)) : 0.5;
   if (dive && front > 0.5 && !mv && agi >= 80 && sim.rng.next() < 0.25) { h.cost = 0.02; h.grip = 0; c.hurdleT = sim.t; sim.emit('hurdle', { player: c.id, tackler: d.id }); }
@@ -291,6 +310,7 @@ function contactTackle(sim, d, c, air) {
   const sacked = c.task?.type === 'qb_pass' && !mv && !air && h.arms > 0.5;
   const down = sacked || c.bal <= 0 || (!okHold && !sneak && c.bal - h.grip * (c.task?.type === 'qb_pass' ? 2 : 1.15) <= 0) /* a passer with his eyes downfield isn't braced */;
   if (down && (sacked || !(over && c.bal > -0.25))) {
+    told();
     if (has(d, 'enforcer') && (o.bigHit || (c.bal <= 0 && c.bal > -0.1 * h.cost))) sim.emit('trait', { player: d.id, trait: 'enforcer' }); // his extra power put him down
     if (m.timed) sim.emit('timedTackle', { player: d.id, carrier: c.id });
     if (stiff) { sim.emit('stiffLose', { player: c.id, tackler: d.id }); c.stiffLost = sim.t; }
@@ -302,6 +322,7 @@ function contactTackle(sim, d, c, air) {
   if (!over && okHold && h.grip > 0.2) {
     c.bal = Math.max(c.bal, 0.05);
     if (has(d, 'enforcer') && h.grip <= 0.3) sim.emit('trait', { player: d.id, trait: 'enforcer' }); // his hands made the difference
+    told();
     startHold(sim, d, c, h, o); return;
   }
   if (has(c, 'bruiser') && !over && h.grip > 0.1) sim.emit('trait', { player: c.id, trait: 'bruiser' });

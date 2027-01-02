@@ -84,3 +84,9 @@ Who recovers stays about half and half. Render: `looseChase` stoops any standing
 ### Run blocking and interception returns (Jan 1 2027; tests/runpick.test.js)
 offense.js `runBlock`: a free defender within 2.5 yd comes before a target farther than that (or none). CPU run blocks shed at 2.1x (a person's stays 1.5): about 4.4 a carry in 128 games.
 Return blocks (escort after a takeaway) shed at 8x, not 3x: pick-sixes about 1 in 5 interceptions -> 1 in 6. Slowing the interceptor to gather the ball was tried and made more of them.
+
+### Kickoff return lanes (Jan 2, 2027; kicking.js, tests/returnLanes.test.js)
+At launch each `kr_block` takes one coverage man in order across the field (`task.man`) and drives him away from the lane (`returnSide * 9`, else the middle), so the
+blockers no longer all converge on the runner. He keeps his man while within 8 yds, else the old most-dangerous pick. Returner starts faster (speedCap 0.8). 4000 kickoffs: men within 7 yds of the
+runner 2.2 s after the catch 6.4 -> 3.6, return 24.4 -> 23 yds, TD per return 1.9% -> 0.8%. A kicked punt / kickoff ball is drawn bigger with distance (up to 3x, renderer.js) so it shows on a phone.
+

@@ -141,7 +141,7 @@ yards, 52 to 72% caught, 7 to 4% sacks (all passes: about 5.8, 57-62%). Smash (7
 - Goal-line dive (Dec 15, UB14, the owner: "X to dive"): inside 4 yds of the goal line any X (tap or hold) dives (human.js; a QB behind the
   line still slides) with `reachT` set, so the ball leads and stays stretched out as he lands (play.js reach + the plane check while
   falling); players.js shows the ball in his hand during it; the move prompt reads X DIVE there. tests/goalDive.test.js.
-- Pocket feel (Y8, main.js `pocketRumble`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
+- Pocket feel (Y8, main.js `pocketWarn`): a human QB holding the ball behind the line gets a light pad pulse that grows as the nearest
   free rusher closes inside 2.5 yd.
 - Passing: hold LB (high) / LT (low) while throwing (`b.place`: harder for defenders to play, -5% catch, no YAC);
   LS click = pump fake (coverage defenders may freeze ~0.4 s, less with awareness).
@@ -191,3 +191,4 @@ A man 12+ SPD slower running down a carrier from behind is ~0.3 a game and alway
   A repeated run: 5.1 -> ~2-4 a carry.
 - None of this on Rookie (`difficulty.smart <= 0.7`), where go balls are still very easy (81% caught), as it was.
 - Swept 100 common pass / run calls on Pro and All-Pro: nothing far above the rest once re-run with more snaps; crossers are not a problem against man.
+- 2027-01-02, passing feel: (1) a stick already walking the QB no longer leads or lowers the ball (human.js `FRESH_LEAD` 0.35 s; LT still leads any time): sliding while throwing on keys / pad was 45% (Pro, keys) against 58% standing, now 57%. (2) A lob is drawn up to 2.5 yd higher (render/lines.js `lobLift`, render only): it looked like a bullet. (3) The ring under your passer turns red with a free rusher within 3 yd; phones also buzz inside 2.5.

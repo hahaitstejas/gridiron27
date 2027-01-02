@@ -94,6 +94,9 @@ export class FieldLines {
 }
 
 /** Keyboard + mouse: a ring on the turf where the ball will go and a thin one under the receiver who'd get it. */
+/** Drawn height only: a lob really climbed about a yard more than its start and looked like a bullet. `s` 0..1 of the flight. */
+export const lobLift = (kind, flew, s) => (kind === 'lob' ? Math.min(2.5, 0.09 * flew) * 4 * s * (1 - s) : 0);
+
 export class AimMark {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -130,7 +133,7 @@ export class AimMark {
       const s = (i + 1) / (this.dots.length + 1);
       m.visible = !!t.from && s > (t.flown ?? -1) + 0.04; // in the air: only the way still to go, or the string hides the ball
       if (!m.visible) return;
-      m.position.set(t.from.x + (t.x - t.from.x) * s, 2 * (1 - s) + 0.3 * s + 4 * apex * s * (1 - s), t.from.z + (t.z - t.from.z) * s);
+      m.position.set(t.from.x + (t.x - t.from.x) * s, 2 * (1 - s) + 0.3 * s + 4 * apex * s * (1 - s) + lobLift(t.kind, t.far, s), t.from.z + (t.z - t.from.z) * s);
       m.scale.setScalar(t.flown === undefined ? 1 + s * Math.min(1, t.far / 40) : 0.45); // in flight: smaller than the ball
     });
   }

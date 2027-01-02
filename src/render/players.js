@@ -253,6 +253,7 @@ export class PlayerRenderer {
     scene.add(this.ring);
     this.cueMat = hexMat(hexTex('#ffd21f', ['#ffe76a', '#fff6c0'])); // the ring turns gold when a defender's button is worth pressing
     this.ringMat = this.ring.material;
+    this.hotMat = hexMat(hexTex('#ff3b30', ['#ff6a5e', '#ffb3ad'])); // red: a free rusher is closing on your passer
     // Second marker for player 2 in local 2-player games (orange).
     this.ring2 = this.ring.clone();
     this.ring2.material = hexMat(hexTex('#ff9a2f', ['#ffcf5a', '#ffe7a8']));
@@ -910,8 +911,9 @@ export class PlayerRenderer {
       else if (at && at.frame === this.frameNo) { ring.position.x = at.x; ring.position.z = at.z; }
       else { ring.position.x = cp.px + (cp.x - cp.px) * alpha; ring.position.z = cp.pz + (cp.z - cp.pz) * alpha; }
       const cue = i === 0 && this.cue;
-      if (i === 0) ring.material = cue ? this.cueMat : this.ringMat;
-      ring.scale.setScalar(cue ? 1.35 + 0.15 * Math.sin(time * 14) : 1);
+      const hot = i === 0 && this.hot;
+      if (i === 0) ring.material = cue ? this.cueMat : hot ? this.hotMat : this.ringMat;
+      ring.scale.setScalar(cue || hot ? 1.35 + 0.15 * Math.sin(time * 14) : 1);
       ring.material.opacity = sim.players[ids[i]]?.engagement && !cue ? 0.65 : 1; // II5: dimmer while he's tied up in a block
       const mark = ring.children[0]; // over his helmet, or just over him when he's down (the ring's local z is up)
       mark.position.z = (c ? 1.2 : 2.6) / ring.scale.x;

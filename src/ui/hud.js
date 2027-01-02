@@ -181,7 +181,8 @@ const PHONE_ROUTES = [['go', 'Go', 'M20 36V4M14 11l6-7 6 7'], ['slant', 'Slant',
 // Engaged: name the one move that works best on this blocker, not all seven.
 const RUSH_KEYS = { disengage: '<b class="btn A">A</b> Get off the block', bull: 'RS ↑ Bull rush', rip: 'RS ←→ Rip', longarm: 'RS ↓ Long arm', club: 'RS ↗︎ Club', swim: 'RS ↘︎ Swim', spin: 'Rotate RS Spin' };
 function rushHint(sim, d) {
-  if (runnerOut(sim, d)) return '<b class="btn A">A</b> Shed him and go to the ball';
+  // The runner long gone past a blocked man: shedding is no use, another man is.
+  if (runnerOut(sim, d)) return (sim.carrier().x - d.x) * sim.dir > 4 ? '<b class="btn B">B</b> Switch to a man who can still get there' : '<b class="btn A">A</b> Shed him and go to the ball';
   const e = d.engagement, miss = d.rushFail;
   const line = !e.tried ? `Best on this man: &nbsp; ${RUSH_KEYS[bestRush(sim, d)]}` : miss ? `Counter with: &nbsp; ${RUSH_KEYS[bestRush(sim, d, miss.type)]}` : 'Move used. Keep pushing';
   return `${line} &nbsp; <b class="btn Y">Y</b> Swat`;

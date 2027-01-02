@@ -290,3 +290,4 @@ second big play (X4), timeouts left at the two-minute warning (X10). Halftime in
 `hud.replayView` draws one bar, label over button; `updateReplay` (main.js): LT / RT rewind / forward, A play, left stick pans, right stick rotates, X / Y zoom,
 d-pad camera presets, LB / RB depth of field (a blur in renderer.js's first pass, off on Low, so those two leave the bar there), RS click hides, B exits.
 Slow-mo and restart are gone. Phone: rewind, play, forward, camera, exit.
+- Jan 1: a loose ball in a live play gets a gold ring on the turf, drawn over the bodies (renderer.js `looseRing`), and is drawn 1.7x: from the play camera on a phone it vanished in the crowd.

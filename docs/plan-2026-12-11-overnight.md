@@ -657,3 +657,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Diving catches (and diving drops) are drawn as a dive: laid out, slide in, ball pulled under him. Before, he stood with the ball and sat down. Drawing only. Vitest and smoke passed.
 - 2027-01-02: Deep balls: the receiver keeps running downfield as he reaches and catches (was drawn backpedalling, square to the passer). Drawing only. Vitest and smoke passed.
 - Jan 2: played whole games through every mode (computer and phone size, day, night, rain, snow), offline play and a mid-game update. Fixed: the website's "Saving for offline play: 99%" stayed on screen for good. Vitest, fuzz, bots, smoke, menu walk passed.
+- Jan 1: fumbles: gold ring under the loose ball.

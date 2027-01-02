@@ -143,6 +143,9 @@ export class GameRenderer {
     this.ballShadow.rotation.x = -Math.PI / 2;
     this.ballShadow.position.y = 0.02;
     scene.add(this.ballShadow);
+    // A loose ball gets a gold ring on the turf, drawn over the bodies: from the play camera on a phone it vanished in the crowd.
+    this.looseRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+    this.looseRing.renderOrder = 4; this.looseRing.position.y = 0.05; this.scene.add(this.looseRing); // always in the scene, shown by opacity (shader built up front)
     // S1 contact shadows: one soft dark blob under every drawn body (a single instanced draw; ambient occlusion where the cleats meet the turf).
     const bc = document.createElement('canvas'); bc.width = bc.height = 64;
     const bx = bc.getContext('2d'), bg = bx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -790,7 +793,7 @@ export class GameRenderer {
       // AB4: at foot contact the ball squashes along its long axis for two frames.
       if (b.state === 'kick' && b.t < 0.035) bm.scale.set(0.84, 1.1, 1.1);
       // A fumble is drawn a bit big while it's loose: at true size it vanished among the legs.
-      else if (b.state === 'loose' && !sim.kick) bm.scale.setScalar(1.4);
+      else if (b.state === 'loose' && !sim.kick) bm.scale.setScalar(1.7);
       if (b.state === 'air' && b.wobble < 0) bm.rotation.set(0, Math.atan2(-b.vz, b.vx), (b.spin || 0) * 0.45, 'YZX'); // B7: tipped / dropped: end over end
       else if (b.state === 'kick') {
         // CK5 / CK6: kickoffs and field goals turn end over end, punts spiral nose along the flight; on the turf it tumbles with
@@ -851,6 +854,7 @@ export class GameRenderer {
     this.ballShadow.position.x = bm.position.x;
     this.ballShadow.position.z = bm.position.z;
     this.ballShadow.visible = bm.position.y > 0.3 || sim?.ball?.state === 'kick' || sim?.ball?.state === 'loose'; // DC8: rolling on the turf too
+    { const loose = sim?.state === 'live' && sim.ball.state === 'loose'; this.looseRing.position.x = bm.position.x; this.looseRing.position.z = bm.position.z; this.looseRing.material.opacity = loose ? 0.75 + 0.25 * Math.sin(time * 14) : 0; }
     // S11: the ball's shadow grows small, dark and sharp as it comes down (a catch cue); high up it is a big faint smudge.
     { const k = Math.min(1, bm.position.y / 7); this.ballShadow.scale.setScalar(0.7 + 1.5 * k); this.ballShadow.material.opacity = 0.62 - 0.4 * k; }
     { // S1 blobs under drawn bodies (this frame's only: between plays the array holds stale rows)

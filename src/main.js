@@ -6,7 +6,7 @@ import { lastSnapper } from './data/rosterOps.js';
 import { deadMoney } from './franchise/contracts.js';
 import { passerRating } from './game/boxscore.js';
 // Bundled font (offline): Saira Condensed for every menu, HUD and canvas text.
-import { downText, yardLineText, clockText } from './game/match.js';
+import { downText, yardLineText, clockText, MISS_TAG } from './game/match.js';
 import '@fontsource/saira-condensed/400.css';
 import '@fontsource/saira-condensed/500.css';
 import '@fontsource/saira-condensed/600.css';
@@ -1438,6 +1438,8 @@ function passCallout(e) {
   const p = sim.players[e.player];
   yourPlay(e);
   if (e.type === 'catch') carrierStat(e);
+  // Your pass fell: the scorebug says why, so a knockdown doesn't read as a drop.
+  if (e.type === 'incomplete' && sim.isHuman(sim.offIdx) && sim.ball.intended != null && (e.why === 'ground' || e.why === 'oob')) hud.note(MISS_TAG[sim.stats.missWhy || 'missed'], sim.offIdx, 3.5);
   // Body language so the result reads without text: the defender who broke it up waves it off, a receiver who dropped it
   // puts his hands to his helmet (render only).
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);

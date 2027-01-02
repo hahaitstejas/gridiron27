@@ -25,3 +25,15 @@ describe('offline copy', () => {
     expect(await (await load(saved, async () => new Response('new'))('/play/', { mode: 'navigate' })).text()).toBe('new');
   });
 });
+
+describe('offline notice', () => {
+  it('a progress message that arrives late does not cover "Ready"', async () => {
+    let note, onMessage;
+    const navigator = { serviceWorker: { addEventListener: (_, f) => { onMessage = f; }, startMessages() {}, register: async () => ({ active: {} }) } };
+    const document = { createElement: () => (note = { style: {}, remove() {} }), body: { append() {} } };
+    new Function('navigator', 'document', 'window', 'setTimeout', readFileSync('site/offline.js', 'utf8'))(navigator, document, {}, () => 0);
+    await new Promise((r) => setTimeout(r));
+    onMessage({ data: { offline: 99 } });
+    expect(note.textContent).toBe('Ready to play offline');
+  });
+});

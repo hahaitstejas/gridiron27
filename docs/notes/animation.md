@@ -254,3 +254,5 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - Jan 2: engaged blocks are posed as one pair (`render/linePair.js`, render only): both men read the same engagement clock and balance (pass anchor vs bull lean, drive block vs stacking defender), the blocker answers rush moves, and they are drawn an arm's length apart. It replaced the stacked block layers in players.js / poseCues.js; change it there, don't add a new layer on top.
 - Jan 1: a pass on the turf gets a reaction (main.js passCallout): the target's hands go to his helmet unless he already claps for a drop; on a clean miss the nearest defender waves it off.
 - Jan 1: after the whistle standing men vary by id (poseCues deadCues): hands on hips, head down, one hand on a hip, hands on the helmet. mixArm is (arm, pitch, elbow, out, k).
+
+- Jan 2: a receiver sat down in his route shows the QB his hands and dips his hips (`ready` in backCues); arms hanging, he looked switched off.

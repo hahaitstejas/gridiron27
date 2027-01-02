@@ -544,7 +544,18 @@ export class Presentation {
     // Kicks have no huddle walk: the men were left where the whistle found them, several inside one another.
     if (!display && sim.state !== 'presnap' && sim.state !== 'live' && sim.isKick) display = this.unstack(sim);
     else this.off = null;
-    if (display) separate(display, this.helpers, this.drawn);
+    if (display) {
+      // The push is eased in: taken whole it swung a man side to side frame by frame when he walked through a crowd.
+      const pre = display.map((d) => d && [d.x, d.z]), k = 1 - Math.exp(-dt * 6);
+      separate(display, this.helpers, this.drawn);
+      display.forEach((d, i) => {
+        if (!d) return;
+        const o = (this.push ||= [])[i] ||= { x: 0, z: 0, mode };
+        if (o.mode !== mode) { o.x = o.z = 0; o.mode = mode; }
+        o.x += (d.x - pre[i][0] - o.x) * k; o.z += (d.z - pre[i][1] - o.z) * k;
+        d.x = pre[i][0] + o.x; d.z = pre[i][1] + o.z;
+      });
+    }
     if (this.off) display.forEach((d, i) => { const p = sim.players[i]; this.off[i] = { x: d.x - p.x, z: d.z - p.z }; });
     { // TE7: officials step round players (they never move a player: the official gives way)
       const ps = display || sim.players;
@@ -1438,6 +1449,7 @@ export class Presentation {
     // for that as well (a new series: other men from another place) he starts a jog away from it, and if that's most of them the camera cuts.
     if (this.lineSim !== sim) {
       this.lineSim = sim; this.ownSpots(sim); const seen = [0, 0], cap = END - 1.6; let far = 0;
+      for (const d of this.disp) if (d) d.ix = d.iz = null; // a new break: the paths start from where the men are
       for (const p of sim.players) {
         const sp = this.spots.get(`${p.team}:${seen[p.team]++}`); if (!sp) continue;
         const on = t > 0.1 && this.disp.find((d) => d?.rid === p.rid); // the call changed while they walked: everybody goes on from where he is now
@@ -1471,7 +1483,7 @@ export class Presentation {
         Object.assign(d, { id: p.id, team: p.team, number: p.number, skin: p.skin, height: p.height, bulk: p.bulk, slot: p.slot, pos: p.pos });
         d.px = d.x; d.pz = d.z; d.pfacing = d.facing;
         const u = t / arr, nx = sp.x + (sp.hx - sp.x) * u, nz = sp.z + (sp.hz - sp.z) * u;
-        d.vx = (nx - d.x) / Math.max(dt, 1e-3); d.vz = (nz - d.z) / Math.max(dt, 1e-3); d.x = nx; d.z = nz;
+        d.vx = (nx - (d.ix ?? d.x)) / Math.max(dt, 1e-3); d.vz = (nz - (d.iz ?? d.z)) / Math.max(dt, 1e-3); d.x = d.ix = nx; d.z = d.iz = nz;
         d.facing = turn(d.facing, Math.atan2(sp.hz - sp.z, sp.hx - sp.x), dt * 10);
         if (Math.hypot(sp.hx - sp.x, sp.hz - sp.z) < 0.6) d.vx = d.vz = 0; // a few inches: no one-frame running step (the leg kicked back)
         else { if (d.anim !== 'run') { d.anim = 'run'; d.animT = 0; } d.cycle += dt * (2.2 + HV * 1.05); }
@@ -1505,8 +1517,8 @@ export class Presentation {
       // sine ease peaked at 1.6x and the wide men flew out of the huddle)
       const ease = u < 0.25 ? u * u * 8 / 3 : u > 0.75 ? 1 - (1 - u) * (1 - u) * 8 / 3 : (u - 0.125) * 4 / 3;
       const nx = from.x + (p.x - from.x) * ease, nz = from.z + (p.z - from.z) * ease;
-      d.vx = (nx - d.x) / Math.max(dt, 1e-3); d.vz = (nz - d.z) / Math.max(dt, 1e-3);
-      d.x = nx; d.z = nz;
+      d.vx = (nx - (d.ix ?? d.x)) / Math.max(dt, 1e-3); d.vz = (nz - (d.iz ?? d.z)) / Math.max(dt, 1e-3);
+      d.x = d.ix = nx; d.z = d.iz = nz;
       if (u < 1) {
         const sp = Math.hypot(d.vx, d.vz);
         // face the way he runs, and over the last stretch turn toward the formation's facing

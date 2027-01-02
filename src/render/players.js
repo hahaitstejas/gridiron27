@@ -258,6 +258,19 @@ export class PlayerRenderer {
     this.ring2 = this.ring.clone();
     this.ring2.material = hexMat(hexTex('#ff9a2f', ['#ffcf5a', '#ffe7a8']));
     scene.add(this.ring2);
+    // The ring is lost under a pile, so a small arrow over his head draws through bodies. Same size on screen at any distance;
+    // a child of the ring, so whatever hides the ring hides it.
+    const ac = document.createElement('canvas'); ac.width = ac.height = 64;
+    const ag = ac.getContext('2d');
+    ag.beginPath(); ag.moveTo(8, 16); ag.lineTo(56, 16); ag.lineTo(32, 52); ag.closePath();
+    ag.lineJoin = 'round'; ag.lineWidth = 9; ag.strokeStyle = '#000'; ag.stroke(); ag.fillStyle = '#fff'; ag.fill();
+    const tex = new THREE.CanvasTexture(ac); tex.colorSpace = THREE.SRGBColorSpace;
+    for (const ring of [this.ring, this.ring2]) {
+      const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, toneMapped: false, fog: false, sizeAttenuation: false }));
+      mark.scale.setScalar(0.045);
+      mark.renderOrder = 10;
+      ring.add(mark);
+    }
     // CH8: a tiny energy bar beside the controlled player's ring (one draw), only once he's below 85%, green to red.
     const eg = new THREE.PlaneGeometry(0.12, 1.2); eg.translate(0, 0.6, 0);
     this.energyBar = new THREE.Mesh(eg, new THREE.MeshBasicMaterial({ color: 0x3dff6e, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
@@ -902,6 +915,10 @@ export class PlayerRenderer {
       if (i === 0) ring.material = cue ? this.cueMat : hot ? this.hotMat : this.ringMat;
       ring.scale.setScalar(cue || hot ? 1.35 + 0.15 * Math.sin(time * 14) : 1);
       ring.material.opacity = sim.players[ids[i]]?.engagement && !cue ? 0.65 : 1; // II5: dimmer while he's tied up in a block
+      const mark = ring.children[0]; // over his helmet, or just over him when he's down (the ring's local z is up)
+      mark.position.z = (c ? 1.2 : 2.6) / ring.scale.x;
+      mark.visible = !this.display || sim.state === 'presnap'; // no arrow in huddles and celebrations
+      mark.material.color.set(cue ? '#ffd21f' : i ? '#ff9a2f' : '#3dff6e');
       if (i === 0) {
         const spr = sim._spr?.id === ids[0] ? sim._spr : null; // DH7: a long sprint drains the bar (CH9 sprint stamina)
         const wind = spr ? (spr.tired ? 0.15 : 1 - Math.min(1, spr.run / 4) * 0.85) : 1;

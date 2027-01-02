@@ -191,3 +191,5 @@ Filming trap: a film that steps the sim by hand lets pose and ragdoll time run o
 - Jan 2: the fall-to-rest blend keeps the trunk flat (`levelTrunk`: a plain slerp went through upright, a headstand). `updateWrap` also runs while dead, so a hold on at the whistle is let go.
 
 Phone RUSH: stick across the line to the QB = swim (speed, -0.05), otherwise disengage (power); `phoneRush` also says which is better here. `yourPlay` says nothing while `sim._auto` runs your man.
+On a run (the ball carrier is not the QB) there is no choice: the button says SHED and goes at the ball. Run measure (Jan 2): handoff to tackle about 1.5 s; the man you start as is blocked at the tackle about half the time, teammates beat a steering player only about 9%.
+Phone: blocked (not yet shed) with the runner 4 yd past you hands you the free man nearest him (PAST_ME in human.js). Run measure: blocked at the tackle 51% to 39%, your tackles 29% to 35%, yards per carry the same.

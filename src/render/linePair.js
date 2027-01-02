@@ -46,3 +46,21 @@ export function linePair(pose, p, eg, sim, time, w) {
   }
   for (const l of pose.legs) l.out = (l.out || 0) * (1 - w) + wide * w;
 }
+
+// The blocker just beaten (sim: shed → `stumble`, but his anim goes straight back to a set pose, so he stood there while the
+// rusher ran by): he whiffs, turns and grabs after him for the 0.45 s the sim has him off balance. Render only.
+export function beaten(pose, p, sim) {
+  if (!sim?.players || p.state !== 'stumble' || p.anim === 'stumble' || p.anim === 'drop' || p.anim === 'down') return;
+  let r = null, near = 2.5;
+  for (const q of sim.players) {
+    const dt = q.moveVis ? sim.t - q.moveVis.t : -1, d = Math.hypot(q.x - p.x, q.z - p.z);
+    if (q.team !== p.team && dt >= 0 && dt < 0.9 && d < near) { r = q; near = d; }
+  }
+  if (!r) return;
+  const u = clamp01(1 - (p.stumbleT || 0) / 0.45), w = Math.min(1, u / 0.25) * Math.min(1, (1 - u) / 0.35);
+  let a = Math.atan2(r.z - p.z, r.x - p.x) - p.facing; a = Math.atan2(Math.sin(a), Math.cos(a));
+  const turn = Math.max(-1.3, Math.min(1.3, a)) * w;
+  pose.rootYaw -= turn * 0.8; pose.twist -= turn * 0.3; // render yaw runs opposite to sim angles
+  pose.lean += 0.55 * w; pose.rootPitch += 0.14 * w; pose.crouch -= 0.06 * w; pose.head -= 0.25 * w;
+  for (const [k, arm] of pose.arms.entries()) { arm.pitch += (1.75 - k * 0.35 - arm.pitch) * w; arm.elbow += (0.15 + k * 0.4 - arm.elbow) * w; arm.out += (0.2 - arm.out) * w; }
+}

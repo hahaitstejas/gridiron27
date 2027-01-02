@@ -15,7 +15,7 @@ import { Ragdolls, loadRagdolls, OUT_T, RAG_BONES, PARENT } from './ragdoll.js';
 import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_UNIFORMS, BONE, BONES, bindOrigin, TEX_W, COL_PARAMS, COL_COLORS, COL_NUMBER, COL_NUMCOL, COL_FLAGS, COL_GEAR, COL_OCC, COL_LOOK, COL_STYLE, COL_STYLE2, COL_STYLE3, COL_STYLE4, COL_STYLE5, COL_STYLE6, COL_GLOVE, COL_FLEX, COL_OUTLINE, REGION, BIND, applySkeleton, buildHumanGeometry, buildDecalGeometry, decalMaterial, buildHumanLodGeometry, buildHumanShellGeometry } from './body.js';
 import { STYLES } from '../sim/tackleStyle.js';
 import { CLIPS, poseClip } from './celebrations.js';
-import { linePair } from './linePair.js';
+import { linePair, beaten } from './linePair.js';
 import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, deadCues, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchCatchPose, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
@@ -4442,6 +4442,7 @@ function computePose(p, time, sim) {
   if (!p.coach) offenseCues(pose, p, sim, time, true); // K9 / K10 / K16 / K17: lower body (before the planted-feet IK)
   if (!p.coach) backCues(pose, p, sim, time, true); // AK / AL: backs and receivers, lower body
   rushMoveOverlay(pose, p, sim);
+  beaten(pose, p, sim);
   accents(pose, p, sim, time);
   lineCues(pose, p, sim, time);
   lineCues2(pose, p, sim, time); // AO1-AO10

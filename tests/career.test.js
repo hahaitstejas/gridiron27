@@ -160,7 +160,7 @@ describe('traits', () => {
       for (let k = 0; k < 2e6 && s.state !== 'over'; k++) { s.tick(STEP, null); for (const e of s.events) if (e.type === 'trait') seen.add(e.trait); }
     }
     expect(seen.size).toBeGreaterThanOrEqual(3); // several different traits decide plays
-  }, 180000);
+  }, 360000); // about 100 s alone, over 180 s when the gates run four things at once
 });
 
 describe('defensive hot routes', () => {

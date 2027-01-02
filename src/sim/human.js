@@ -195,6 +195,9 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     const max = p.maxSpeed * p.speedCap * (sprint ? (sp.tired ? 0.94 : 1) : 0.86) * Math.max(0.35, mag);
     p.desired.x = (sx / (mag || 1)) * max * (mag > 0 ? 1 : 0);
     p.desired.z = (sz / (mag || 1)) * max * (mag > 0 ? 1 : 0);
+    // A runner plants for a hard cut (30 degrees or more at a run): he used to bank round it like a car, 0.6 s for a square cut.
+    const v = Math.hypot(p.vx, p.vz);
+    if (sim.ball.carrier === p.id && v > 3 && p.desired.x * p.vx + p.desired.z * p.vz < 0.87 * v * Math.hypot(p.desired.x, p.desired.z)) p.cut = CUT_BITE;
     if (p.task?.type === 'qb_pass') p.task.phase = 'user';
   } else if (!p.userActive && sim.ball.carrier === p.id && sim.ball.state === 'held' && p.task?.type === 'carrier') {
     // Neutral stick on a ball carrier: AI keeps running (assisted).
@@ -456,6 +459,7 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
   else stickMove(sim, p, inp, cam);
 }
 
+const CUT_BITE = 1.6; // how much harder that foot pushes than a running step (sim/movement.js)
 /** A move asked for while the last one is still finishing is held for a moment and fires when he can: taps used to be lost. */
 const MOVE_QUEUE_T = 0.3;
 function queueMove(sim, p, inp) {

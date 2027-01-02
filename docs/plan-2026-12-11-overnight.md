@@ -670,3 +670,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: snow keeps the yard lines readable; no huge flakes at the lens. Drawing only. Smoke passed.
 - 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
 - Jan 1: backed up near your own goal, the goalpost no longer draws a yellow bar across the play. Drawing only. Smoke passed.
+- 2027-01-02: Touch check was red on main: a tackle close-up hid the dead-ball buttons and the check never ended it; one swipe could miss on a busy machine (a failed scene now runs twice). Real bug found on the way: NO HUDDLE / SPIKE / TIMEOUT pressed during the huddle did nothing; fixed.

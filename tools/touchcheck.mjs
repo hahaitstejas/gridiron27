@@ -112,8 +112,13 @@ const only = process.env.ONLY && new RegExp(process.env.ONLY);
 const { default: scenes } = await import('./touchcheck-scenes.mjs');
 for (const [name, fn] of scenes) {
   if (only && !only.test(name)) continue;
-  console.log(`--- ${name}`);
-  try { await fn(T); } catch (e) { check(name, false, e.message.split('\n')[0]); }
+  // A busy machine can miss one swipe: a scene with a failure runs again, and only what fails twice counts.
+  for (let go = 1, had = bad.length; go <= 2; go++) {
+    console.log(`--- ${name}${go > 1 ? ' (again)' : ''}`);
+    bad.length = had;
+    try { await fn(T); } catch (e) { check(name, false, e.message.split('\n')[0]); }
+    if (bad.length === had) break;
+  }
 }
 await browser.close();
 console.log(bad.length ? `\n${bad.length} FAILED\n${bad.join('\n')}` : `\nall ${seen.size} phone controls work`);

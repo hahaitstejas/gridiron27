@@ -1086,6 +1086,9 @@ export class GameSession {
     const humanInvolved = this.humanTeam !== null;
 
     if (this.state === 'playcall') {
+      // The dead-ball buttons stay up while the teams huddle, before the play screen opens: a press then counts too.
+      // Not once the call is made: the press that picked a card on the screen is still in this frame's input.
+      if (input && this.needsHumanCall && !this.twoPlayer) { this.postQuick(input); if (this.quick?.kind || this.quick?.timeout != null) this.applyQuick(); else this.quick = null; if (this.state !== 'playcall') return; }
       // The play clock (and a running game clock) tick while the human picks a play.
       if (humanInvolved && !this.fast) this.realtimePresnap(dt);
       // 2 players: out of time to call the defense = the staff's suggestion (so a slow pick can't burn the offense's clock).

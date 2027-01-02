@@ -43,6 +43,19 @@ describe('calls while the play is dead (Y no-huddle, B spike, View timeout)', ()
     expect(s.match.clockRunning).toBe(false);
     expect(s.needsHumanCall).toBe(true);
   });
+  it('a press in the huddle, before the play screen opens, counts', () => {
+    for (const [key, done] of [['View', (s) => s.match.timeouts[0] === 2], ['Y', (s) => s.choice.off === s.lastOffPlay && s.hurry === true], ['B', (s) => s.choice.off?.id === 'st_spike']]) {
+      const s = deadBall();
+      toPlaycall(s);
+      s.tick(STEP, press(key));
+      expect(done(s), key).toBe(true);
+    }
+    const s = deadBall();
+    toPlaycall(s);
+    s.humanChoose(getOffPlay('gun-doubles-back-right-te-right__mesh-z-out'));
+    s.tick(STEP, press('B')); // the button that picked the card
+    expect(s.choice.off?.id ?? s.sim.offPlay.id).toBe('gun-doubles-back-right-te-right__mesh-z-out');
+  });
   it('accelerated clock: the play clock reads the setting as soon as the offense is at the line', () => {
     const s = deadBall(20);
     toPlaycall(s);

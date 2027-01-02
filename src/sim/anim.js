@@ -5,7 +5,9 @@ const HOLD_TIME = { throw: 0.45, catch: 0.35, pick: 0.5, getup: 0.6, stumble: 0.
 
 export function updateAnimations(sim, dt) {
   for (const p of sim.players) {
-    const speed = Math.hypot(p.vx, p.vz);
+    let speed = Math.hypot(p.vx, p.vz);
+    // After the whistle a man leaning on a pile keeps some speed and goes nowhere: by the ground he covers, he's standing.
+    if (sim.state === 'dead' && p.px !== undefined) speed = Math.min(speed, Math.hypot(p.x - p.px, p.z - p.pz) / dt);
     p.cycle += dt * (2.2 + speed * 1.05);
     // Face movement direction unless a task set an explicit facing target.
     if (p.state === 'active' && !p.engagement && sim.state !== 'presnap') {

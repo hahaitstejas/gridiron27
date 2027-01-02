@@ -689,3 +689,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2: blockers, waiting pass protectors and the pocket passer keep their feet moving (render only); the block pose now reaches the planted feet.
 - Jan 2, looks round 3: QB watches his pass; a ball no longer hangs in mid-air after the whistle.
 - Jan 2, looks round 4: filmed sacks, picks, fumbles and fair catches. The returner now stands with the ball after a fair catch (he was spun to face it and shoved round in a crouch).
+- 2027-01-02: First visit goes title, then straight to one drive (no lessons first, no penalties that game); the drive says how to run on a phone too.

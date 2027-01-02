@@ -188,3 +188,6 @@ Phone: HIT sends the best man once per ball situation (1.5 s); a RUSH before 0.2
 ## Jan 2: runner's free arm in a hold
 `case 'drive'` (players.js): the free arm flies out at the hit (`jolt`) and stays out as he sags; the ball arm is the carry block. Render only.
 Filming trap: a film that steps the sim by hand lets pose and ragdoll time run on the real clock, so falls look instant. Use `page.clock` (install, pauseAt, runFor) so both move together.
+
+## Jan 2: fumble scramble (parked, not in the game)
+Measured over 500 forced fumbles: loose 0.65 s median (p25 0.40), lost 37%. A no-gather window `b.freeAt` in `fumble()` / `updateLooseBall` changed who recovers: 0.45 s gave lost 41% (p25 0.53), 0.6 s gave 43%.

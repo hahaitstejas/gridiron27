@@ -27,7 +27,9 @@ export function installPlayStats(look) {
   requestAnimationFrame(frame);
   const send = () => {
     if (!counted()) return;
-    const body = JSON.stringify({ p_id: id, p_device: window.g27Phone ? 'phone' : 'computer', p_mode: mode, p_step: step, p_seconds: seconds });
+    let from = null; // the bio link that brought them (site/visits.js)
+    try { from = localStorage.getItem('g27.from'); } catch { /* no storage */ }
+    const body = JSON.stringify({ p_id: id, p_device: window.g27Phone ? 'phone' : 'computer', p_mode: mode, p_step: step, p_seconds: seconds, p_from: from });
     const key = `${mode} ${step} ${Math.floor(seconds / 60)}`; // a new step, mode or full minute
     if (key === sent) return;
     sent = key;

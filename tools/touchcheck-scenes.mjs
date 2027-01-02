@@ -284,7 +284,10 @@ scene('quick calls', async (T) => {
     if (!mine) throw new Error('never got the ball');
     await T.sleep(2500); await T.tap('.t-snap');
     const up = await T.until(() => window.__g27.session.state === 'post', null, 30000);
-    await T.sleep(700); await T.shot(`quick-${name}`);
+    await T.sleep(700);
+    // A close-up of the tackle hides the buttons until it ends, and its clock only runs while the field is drawn: end it.
+    await g(T, () => { const sp = window.__g27.renderer.presentation.spot; if (sp) sp.t = sp.dur; });
+    await T.sleep(200); await T.shot(`quick-${name}`);
     const why = await T.tap(`.t-quick [data-b="${b}"]`);
     T.check(name, up && !why && await T.until((k) => { const q = window.__g27.session.quick; const s = window.__g27.session; return k === 'timeout' ? q?.timeout != null || s.match.timeouts[0] < 3 : k === 'nohuddle' ? q?.kind === k || (s.state === 'presnap' && !s.needsHumanCall) : q?.kind === k || s.hurry === k; }, kind), why || '');
   }

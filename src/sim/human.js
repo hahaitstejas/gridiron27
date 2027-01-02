@@ -1,6 +1,6 @@
 import { GOAL_X, HALF_WIDTH, END_X } from '../core/constants.js';
 import { lateral, lateralTarget } from './tricks.js';
-import { startThrow, flightTime, maxThrowDist, predictPos, WINDUP } from './passing.js';
+import { startThrow, flightTime, maxThrowDist, predictPos, TURN, WINDUP } from './passing.js';
 import { startMove } from './tackling.js';
 import { seek } from './movement.js';
 import { passRushMove, RUSH_MOVES, userBlockMove, blowUpBlocker } from './blocking.js';
@@ -335,7 +335,7 @@ export function mouseTarget(sim, qb, aim, kind = 'lob') {
   for (const id of new Set(Object.values(sim.icons))) {
     const r = sim.players[id];
     if (r.state !== 'active' || r === qb) continue;
-    const c = predictPos(sim, r, WINDUP + flightTime(d * k, kind, thp));
+    const c = predictPos(sim, r, WINDUP + flightTime(d * k, kind, thp), TURN);
     const gap = Math.hypot(c.x - x, c.z - z);
     if (gap < best) { best = gap; rec = r; at = c; }
   }

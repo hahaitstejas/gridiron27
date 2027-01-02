@@ -175,3 +175,4 @@ Phone defense audible (Dec 27): settings.bets (phones, not online) makes AUDIBLE
 
 First game keys (Jan 1, "to many keys"): the quick-start card is Move, Sprint, Snap, Throw; no move prompts over the ball carrier in the
 first-visit lessons or while that card is up; Easy play calling on a computer shows only "call play". Everything still works and is on H.
+- 2027-01-02: Turn-your-phone cover has a 'Turn it for me' button where the browser can do it (Android: full screen, then orientation lock). Checked in phone emulation, not on a real phone. play_visits can not yet say menu vs turn screen (one row since the tags).

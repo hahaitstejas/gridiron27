@@ -2,6 +2,7 @@
 // Every phone control, pressed with real touches in a live play: fails when one does nothing, is covered by something
 // else, or lands on the wrong thing. Chromium phone emulation, not a real iPhone.
 //   node tools/touchcheck.mjs [baseUrl] [folder for screenshots]     (dev server running)
+// HOMESCREEN=1: the size of the Home Screen icon (no browser bars, notch and home bar kept clear). ONLY=<regex> for some scenes.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -10,7 +11,8 @@ const shots = process.argv[3];
 const bad = [], seen = new Set();
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'], deviceScaleFactor: 1 });
+const full = !!process.env.HOMESCREEN;
+const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'], deviceScaleFactor: 1, ...(full && { viewport: { width: 844, height: 390 } }) });
 const page = await ctx.newPage();
 page.setDefaultTimeout(60000);
 page.on('pageerror', (e) => bad.push(`page error: ${e.message}`));
@@ -23,6 +25,7 @@ await page.evaluate(async () => {
   window.__pb = await import('/src/data/playbook.js');
 });
 const cdp = await ctx.newCDPSession(page);
+if (full) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 47, right: 47, bottom: 21 } }).catch((e) => console.log(`no safe-area emulation: ${e.message}`));
 
 // ---- fingers ----
 const fingers = new Map();
@@ -97,6 +100,8 @@ const overlaps = () => ev(() => {
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
     const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    const round = (e) => parseFloat(getComputedStyle(e).borderRadius) >= 50, c = (r) => [r.x + r.width / 2, r.y + r.height / 2];
+    if (round(els[i]) && round(els[j]) && Math.hypot(c(a)[0] - c(b)[0], c(a)[1] - c(b)[1]) > (a.width + b.width) / 2) continue; // boxes touch, circles don't
     if (w > 6 && h > 6 && !els[i].contains(els[j])) out.push(`${els[i].className || els[i].id} + ${els[j].className || els[j].id} (${Math.round(w)}x${Math.round(h)})`);
   }
   return out;

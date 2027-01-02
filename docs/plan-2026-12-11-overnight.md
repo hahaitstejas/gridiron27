@@ -661,9 +661,13 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 2: played whole games through every mode (computer and phone size, day, night, rain, snow), offline play and a mid-game update. Fixed: the website's "Saving for offline play: 99%" stayed on screen for good. Vitest, fuzz, bots, smoke, menu walk passed.
 - Jan 1: looks list re-filmed from the play camera (project notes). Fix 1: an incompletion no longer leaves receiver and defender standing like statues. Drawing only. Vitest and smoke.
 - 2027-01-02: Carrying the ball on a phone: swipe moves (juke, truck, dead leg) now register; a move tapped during the last one fires instead of being lost; breaking a tackle shakes the camera, buzzes and says so on the scorebug.
-- 2027-01-02: Every phone control checked with real touch (tools/touchcheck.mjs, now in the gates). Fixed: a thumb just off the stick no longer jukes, a thumb resting before the snap steers after it and no longer picks a receiver, a DIVE pressed as a move ends is not lost.
+- 2027-01-02: Every phone control checked with real touch (tools/touchcheck.mjs, now in the gates). Fixed: a thumb just off the stick no longer jukes, a thumb resting before the snap steers after it and no longer picks a receiver, a DIVE pressed as a move ends is not lost. Also: the replay rewind and fast forward now run while held (a tap moved 0.05 s and holding did nothing). Checked at Home Screen size too.
 - Jan 1: phone camera 10% closer before the throw, men were specks. Rushers and QB stay in view. Drawing only.
 - Jan 1: men round the pile no longer all stand alike after the whistle. Drawing only.
 - Jan 1: rain no longer draws fat white beams near the camera. Drawing only. Smoke passed.
+- 2027-01-02: 'Laggy, too many keys' (new player, computer): the quality ladder could never act on a slow machine, fixed and faster; first game shows 4 keys.
 - 2027-01-02: Kicks: kickoff blockers take a man each and open a lane, returner starts quicker (fewer return TDs), kicked ball drawn bigger so it shows on a phone.
 - 2027-01-02: Kickoff returns average about 26 yards again, with more 30 to 45 yard ones; return touchdowns stay rare.
+- Jan 1: snow keeps the yard lines readable; no huge flakes at the lens. Drawing only. Smoke passed.
+- 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
+- Jan 1: backed up near your own goal, the goalpost no longer draws a yellow bar across the play. Drawing only. Smoke passed.

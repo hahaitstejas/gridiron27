@@ -103,6 +103,8 @@ const me = () => { const sim = window.__g27.session.sim; return sim.players[sim.
 const sawMove = (t) => window.__ev.some((e) => e.type === 'move' && e.kind === t);
 const rest = (T) => g(T, () => { const sim = window.__g27.session.sim, p = sim.players[sim.controlledId]; p.move = null; p.moveCd = 0; p.queued = null; });
 scene('ball carrier buttons', async (T) => {
+  await carry(T);
+  T.check('no overlaps running', !(await T.overlaps()).length, (await T.overlaps()).join('; '));
   for (const [sel, name, type, ms] of [['.t-A', 'STIFF ARM', 'stiffarm'], ['.t-B', 'SPIN', 'spin'], ['.t-Y', 'HURDLE', 'hurdle'], ['.t-X', 'DIVE tap', 'dive'], ['.t-X', 'DIVE held', 'dive', 600]]) {
     await carry(T);
     await press(T, name, sel, sawMove, { arg: type, ms });
@@ -317,4 +319,77 @@ scene('stick thumbs', async (T) => {
   T.check('a thumb down before the snap steers once it is live', await g(T, () => window.__g27.input.frame.lx > 0.5));
   await T.up(1); await T.sleep(100);
   T.check('and lets go', await g(T, () => window.__g27.input.frame.lx === 0));
+});
+
+// ---- the screens round a play ----
+scene('option pitch', async (T) => {
+  await T.start({ play: 'run' });
+  const id = await g(T, () => window.__pb.listOffPlays().find((p) => p.run?.style === 'speed_option')?.id);
+  await T.start({ special: id }); await T.tap('.t-snap');
+  const up = await T.until(() => document.querySelector('.t-ctx.on-now')?.dataset.b === 'LB', null, 8000);
+  await T.clear(); const why = await T.tap('.t-ctx');
+  T.check('PITCH on the option', up && !why && await T.until(() => window.__ev.some((e) => e.type === 'pitch' || e.type === 'lateral')), why || (up ? '' : 'never offered'));
+});
+scene('touchdown celebration list', async (T) => {
+  await carry(T, { yardLine: 95 });
+  await g(T, () => { const s = window.__g27.session.sim, p = s.players[s.controlledId]; p.x = s.dir * 48; });
+  await stickAt(T, 0, -70);
+  const up = await T.until(() => !!document.querySelector('#celwheel:not(.hidden) .cl-row'), null, 15000);
+  await T.up(1);
+  const why = await T.tap('#celwheel .cl-row[data-pick="spike"]');
+  T.check('pick a celebration', up && !why && await T.until(() => !!document.querySelector('#celwheel .cl-row.on[data-pick="spike"]')), why || (up ? '' : 'no list'));
+});
+const clockAt = () => window.__g27.replay.player.t;
+scene('replay bar', async (T) => {
+  await live(T);
+  await T.sleep(5000); // a play to look at
+  await g(T, () => window.__g27.startReplay());
+  if (!await T.until(() => window.__g27.app === 'replay')) throw new Error('no replay');
+  await T.sleep(600); await T.shot('replay');
+  const cell = (b) => `#replay .rp-cell:has(b[data-b="${b}"])`;
+  const playing = () => window.__g27.replay.playing;
+  let was = await g(T, playing); let why = await T.tap(cell('A')); await T.sleep(300);
+  T.check('replay play / pause', !why && was !== await g(T, playing), why || '');
+  await g(T, () => { const r = window.__g27.replay; r.playing = false; r.t = r.duration / 2; });
+  for (const [b, name, dir] of [['LT', 'rewind', -1], ['RT', 'fast forward', 1]]) {
+    const a = await g(T, clockAt); const p = await T.spot(cell(b));
+    if (!p.why) { await T.down(1, p.x, p.y); await T.sleep(1200); await T.up(1); }
+    const moved1 = (await g(T, clockAt) - a) * dir;
+    T.check(`replay ${name}, held`, !p.why && moved1 > 0.4, p.why || `moved ${moved1.toFixed(2)}s in 1.2s`);
+  }
+  why = await T.tap(cell('B'));
+  T.check('replay Exit', !why && await T.until(() => window.__g27.app !== 'replay'), why || '');
+});
+scene('left handed', async (T) => {
+  await g(T, () => document.body.classList.add('lefty'));
+  try {
+    await T.start();
+    T.check('left handed: no overlaps before the snap', !(await T.overlaps()).length, (await T.overlaps()).join('; '));
+    await T.tap('.t-snap'); await T.until(() => window.__g27.session.sim.state === 'live'); await noRush(T); await T.sleep(500);
+    T.check('left handed: no overlaps with the QB', !(await T.overlaps()).length, (await T.overlaps()).join('; '));
+    await press(T, 'left handed: throw', '.t-rec', threw, { arg: 'lob' });
+    await carry(T);
+    T.check('left handed: no overlaps running', !(await T.overlaps()).length, (await T.overlaps()).join('; '));
+    await stickAt(T, 0, -70);
+    await press(T, 'left handed: move with the stick held', '.t-B', sawMove, { arg: 'spin' });
+    await T.up(1);
+    await defend(T, 6);
+    T.check('left handed: no overlaps on defense', !(await T.overlaps()).length, (await T.overlaps()).join('; '));
+  } finally { await g(T, () => document.body.classList.remove('lefty')); }
+});
+
+// ---- career: one man, not the quarterback ----
+scene('career receiver', async (T) => {
+  await g(T, () => {
+    const a = window.__g27, team = a.teams[a.prefs.home], wr = team.roster.filter((p) => p.pos === 'WR').sort((x, y) => y.ovr - x.ovr)[0];
+    a.speed = 1; a.startGame({ ...a.prefs, side: 'home' }, { practice: { side: 'offense', yardLine: 30, down: 1, toGo: 10, after: 'reset' }, lockPlayer: wr.id, seed: 5, noIntro: true }); window.__ev = [];
+    const s = a.session, t = s.tick.bind(s);
+    s.tick = (dt, inp) => { t(dt, inp); window.__ev.push(...(s.sim?.events || []).map((e) => ({ ...e }))); };
+  });
+  const ready = await T.until(() => { const s = window.__g27.session; if (s.needsHumanCall) s.humanChoose(window.__pb.listOffPlays().find((p) => p.type === 'pass')); return s.state === 'presnap' && s.presnapT > 2.5; });
+  if (await g(T, () => !!document.querySelector('#touch.snap'))) await T.tap('.t-snap'); // READY
+  if (!ready || !await T.until(() => window.__g27.session.sim.state === 'live')) throw new Error('no career snap');
+  const asked = await T.until(() => document.querySelector('.t-ctx.on-now')?.dataset.b === 'Y', null, 8000);
+  await T.clear(); let why = await T.tap('.t-ctx');
+  T.check('CALL FOR BALL', asked && !why && await T.until(() => window.__ev.some((e) => e.type === 'ballCall')), why || (asked ? '' : 'never offered'));
 });

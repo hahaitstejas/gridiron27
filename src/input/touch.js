@@ -41,11 +41,14 @@ export class TouchPad {
     root.innerHTML = `<div class="t-stick"><i></i></div>${Object.entries(NAMES).map(([b, t]) => `<div class="t-btn t-${b}" data-b="${b}">${t}</div>`).join('')}${REC_COLORS.map((c, i) => `<div class="t-btn t-rec" style="--i:${i};--c:${c}">${i + 1}</div>`).join('')}<div class="t-kind">LOB</div><div class="t-quick">${Object.entries(QUICK).map(([b, t]) => `<div class="t-btn" data-b="${b}">${t}</div>`).join('')}</div><div class="t-hint hidden"><i></i><b></b></div><div class="t-pre hidden"></div>`;
     // Upright shows too little field (the owner, Dec 26): a cover over everything, menus too, and a game in play pauses.
     const turn = document.createElement('div');
+    const canTurn = !!(document.documentElement.requestFullscreen && screen.orientation?.lock);
     turn.id = 'turn';
     turn.innerHTML = `<div>↻<br>Turn your phone sideways<br><small>${IN_APP
       ? 'Will not turn? This app can keep its browser upright.<br>Open the menu here and choose Open in browser.<br><button>Copy link</button>'
-      : 'Nothing happens? Turn off rotation lock.'}</small></div>`;
-    turn.querySelector('button')?.addEventListener('click', (e) => navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Copied. Paste it in your browser'; }, () => { e.target.textContent = location.host; })); // no clipboard: show the address to type
+      : `Nothing happens? Turn off rotation lock.${canTurn ? '<br><button>Turn it for me</button>' : ''}`}</small></div>`;
+    // Android can turn the screen for a player whose rotation is locked, from full screen only. iPhones have no such call.
+    if (!IN_APP) turn.querySelector('button')?.addEventListener('click', () => document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {}));
+    else turn.querySelector('button').addEventListener('click', (e) => navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Copied. Paste it in your browser'; }, () => { e.target.textContent = location.host; })); // no clipboard: show the address to type
     document.body.append(root, turn);
     matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && !root.classList.contains('hidden')) this.tapped.add('Menu'); });
     this.stick = root.querySelector('.t-stick');
@@ -195,7 +198,11 @@ export class TouchPad {
       const el = all.length === 1 ? all[0] : null;
       const b = el && (el.dataset.b || (BUTTONS.includes(el.textContent) ? el.textContent : BUTTONS.find((n) => el.classList.contains(n))));
       if (el?.dataset.b) this.stillUntil = performance.now() + 400;
-      if (b) { this.tapped.add(b); e.preventDefault(); } // and no mouse click after it (that is a throw)
+      if (b) {
+        this.tapped.add(b); e.preventDefault(); // and no mouse click after it (that is a throw)
+        // The replay bar's buttons stay down while the finger does: rewind and fast forward run for as long as you hold them.
+        if (hint.matches('.rp-cell')) { this.held.set(e.pointerId, { kind: 'btn', b, el: hint, x: e.clientX, y: e.clientY }); hint.classList.add('on'); }
+      }
       return;
     }
     if (t.closest?.('#touch .t-kind')) { this.kind(!this.bullet); e.preventDefault(); return; }

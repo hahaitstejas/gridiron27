@@ -1057,11 +1057,11 @@ export class PlayerRenderer {
         const dx = x - (c.px + (c.x - c.px) * alpha), dz = z - (c.pz + (c.z - c.pz) * alpha), d = Math.hypot(dx, dz) || 1;
         const sd = (c.wrap?.grips?.find((g) => g.id === p.id)?.off ?? c.wrap?.off)?.s < 0 ? -1 : 1;
         const behind = (dx * Math.cos(c.facing) + dz * Math.sin(c.facing)) / d < -0.5;
-        const back = behind ? Math.min(WRAP_BACK, 0.8 - d) : (globalThis.__wr ?? HOLD_AT) - d, side = (behind ? WRAP_SIDE : globalThis.__ws ?? HOLD_SIDE) * sd;
+        const back = behind ? Math.min(WRAP_BACK, 0.8 - d) : HOLD_AT - d, side = (behind ? WRAP_SIDE : HOLD_SIDE) * sd;
         tx = (dx / d) * back - (dz / d) * side; tz = (dz / d) * back + (dx / d) * side;
       }
       if (h.sim !== sim) { h.sim = sim; h.x = h.z = 0; }
-      const far = Math.hypot(tx - h.x, tz - h.z), k = Math.min(1, ((globalThis.__wv ?? 3.5) * dt) / (far || 1));
+      const far = Math.hypot(tx - h.x, tz - h.z), k = Math.min(1, (3.5 * dt) / (far || 1));
       h.x += (tx - h.x) * k; h.z += (tz - h.z) * k;
       x += h.x; z += h.z;
     }
@@ -1527,7 +1527,7 @@ export class PlayerRenderer {
     const id = p.anim === 'wrap' && p.wrapOn != null ? p.wrapOn
       : (p.anim === 'tackle' || p.anim === 'tackle_dive' || p.anim === 'down') && wr?.id >= 0 && TAKEN.has(sim?.players?.[wr.id]?.anim) ? wr.id : -1;
     let g = (this._grab ||= [])[i];
-    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, seg: [], off: [new THREE.Vector3(), new THREE.Vector3()], pole: [new THREE.Vector3(), new THREE.Vector3()] };
+    if (!g || g.sim !== sim) g = this._grab[i] = { sim, id: -1, seg: [], bend: [0, 0], off: [new THREE.Vector3(), new THREE.Vector3()], pole: [new THREE.Vector3(), new THREE.Vector3()] };
     if (id >= 0) g.id = id;
     if (!this._bw?.[g.id] || (id < 0 && g.off[0].lengthSq() + g.off[1].lengthSq() < 1e-4)) return;
     const A = this.boneFrames(i, undefined, (this._holdA ||= Array.from({ length: BONES }, () => new THREE.Matrix4())));
@@ -1565,12 +1565,16 @@ export class PlayerRenderer {
       goal.sub(H).multiplyScalar(want); goal.y = Math.max(goal.y, 0.09 - H.y); // never into the turf: floorLift would pick the whole man up
       const off = g.off[s], step = goal.sub(off), far = step.length();
       off.addScaledVector(step, Math.min(1, (id >= 0 ? 4 : 2) * dt / (far || 1)));
-      if (off.lengthSq() < 1e-4) { g.pole[s].set(0, 0, 0); continue; }
+      if (off.lengthSq() < 1e-4) { g.pole[s].set(0, 0, 0); g.bend[s] = 0; continue; }
       const was = _hWas.copy(off);
       clear(goal.copy(H).add(off)); // the moving hand goes round him too, still no faster than a hand moves
       goal.sub(H).sub(was); const moved = goal.length(); off.copy(was).addScaledVector(goal, Math.min(1, 5 * dt / (moved || 1)));
       goal.copy(H).add(off);
-      const len = Math.max(0.22, Math.min(U + F - 0.01, goal.distanceTo(S))), n = goal.sub(S).normalize();
+      // The elbow opens and closes only so fast (rad per tick on top of the pose): near straight, a small move of the hand is a big swing of the elbow.
+      const angle = (d) => Math.acos(Math.max(-1, Math.min(1, (U * U + F * F - d * d) / (2 * U * F))));
+      const posed = angle(H.distanceTo(S));
+      g.bend[s] += Math.max(-9 * dt, Math.min(9 * dt, angle(Math.max(0.22, Math.min(U + F - 0.01, goal.distanceTo(S)))) - posed - g.bend[s]));
+      const len = Math.sqrt(U * U + F * F - 2 * U * F * Math.cos(Math.max(0.6, Math.min(3, posed + g.bend[s])))), n = goal.sub(S).normalize();
       const cosA = Math.max(-1, Math.min(1, (U * U + len * len - F * F) / (2 * U * len)));
       // The elbow keeps its side of the arm and turns only so fast: taken fresh from the pose it flipped when the arm pointed along the reach.
       const keep = g.pole[s];
@@ -3097,7 +3101,7 @@ function trapsGeometry() {
 }
 const NECK_UP = 0.06, NECK_BACK = 0.035;
 const WRAP_BACK = 0.24, WRAP_SIDE = 0.4; // yd a tackler hanging on from behind is drawn back from / to the side of the runner
-const HOLD_AT = 0.5, HOLD_SIDE = 0.2; // from in front or beside: yd from the runner's spot, and to the side of it
+const HOLD_AT = 0.55, HOLD_SIDE = 0.2; // from in front or beside: yd from the runner's spot, and to the side of it
 export let ONFIELD = true; // drawPlayer: this instance is one of the 22 (not an official / coach / bench player)
 export let GAIT_PH = -1; // drawPlayer: this instance's stride phase (0 / 0.5 = a foot coming down), -1 when not striding
 function presnapHands(pose, p, sim, time) {

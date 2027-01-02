@@ -653,3 +653,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: a CPU team behind or tied no longer kneels before the half from its 20 on (unless only seconds are left).
 - 2027-01-02: Defense: engaged hint (keys, pad) names the one best rush move for this blocker, and the counter after a miss. Phone PICK tap checked with real touch at phone size.
 - Jan 2: engaged blocks posed as one pair (render/linePair.js); old block layers removed. Gates passed.
+- 2027-01-02: Catches: ball goes into the crook of the arm by 0.17 s (was held half a yard out in both hands for 0.4 s); receivers turn their shoulders to the ball. Drawing only. Gates passed.

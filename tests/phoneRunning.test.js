@@ -39,4 +39,18 @@ describe('running with the ball on a phone', () => {
     applyHuman(sim, emptyFrame());
     expect(back.move?.type).toBe('spin');
   });
+
+  it('plants and turns on a square cut instead of banking round it', () => {
+    const op = listOffPlays().find((p) => p.type === 'run');
+    const sim = new PlaySim({ rng: new RNG(1), teams: [teams[0], teams[1]], offIdx: 0, dir: 1, losX: -20, ballZ: 0, offPlay: op, defPlay: listDefPlays()[2], humanTeam: 0 });
+    sim.snap();
+    const back = sim.bySlot(0, 'RB');
+    Object.assign(back, { x: -30, z: 0, vx: 9, vz: 0, facing: 0 });
+    for (const d of sim.defense()) d.x = 40;
+    sim.setRunner(back, 'scramble');
+    sim.controlledId = back.id;
+    const right = emptyFrame(); right.lx = sim.camDir; right.rt = 1;
+    for (let i = 0; i < 15; i++) sim.tick(STEP, right); // a quarter of a second
+    expect(Math.abs(Math.atan2(back.vz, back.vx))).toBeGreaterThan(Math.PI / 3); // past 60 degrees (30 without the plant)
+  });
 });

@@ -166,3 +166,15 @@ describe('phone rush: one button, two moves', () => {
     expect(phoneRush(sim, d, across)).toEqual({ kind: 'disengage', best: false, run: true });
   });
 });
+
+describe('phone: blocked while the runner is gone', () => {
+  it('hands you a free man', async () => {
+    const sim = make(1), d = sim.defense().find((p) => p.pos === 'DE'), r = sim.offense().find((p) => p.slot !== 'QB' && ['HB', 'RB', 'WR'].includes(p.pos));
+    for (let i = 0; i < 200 && d.engagement?.d !== d; i++) sim.tick(STEP, emptyFrame());
+    const f = emptyFrame(); f.down.AUTO = true;
+    sim.controlledId = d.id; sim.ball.carrier = r.id; sim.ball.state = 'held'; r.x = d.x + 8 * sim.dir; r.z = d.z; sim._ballKey = r.id; sim._had = true;
+    sim.tick(STEP, f);
+    expect(sim.controlledId).not.toBe(d.id);
+    expect(sim.players[sim.controlledId].engagement).toBeFalsy();
+  });
+});

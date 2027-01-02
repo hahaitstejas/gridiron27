@@ -10,6 +10,13 @@ const BULLET_HOLD = 0.17; // seconds held before a press becomes a bullet pass
 const RECEIVER_BUTTONS = ['A', 'B', 'X', 'Y', 'RB'];
 const PICK_WINDOW = 0.5; // s before the ball arrives in which the phone's PICK counts
 const THROWN_PAST = 8; // yards from the landing spot past which a steered defender is out of the play
+const PAST_ME = 4; // yd a runner is beyond your blocked man before he is handed off for a free one
+// A held stick was steering the other man: it waits until it is let go or swung. True = drop it for this tick.
+function lockStick(sim, p, x, z, mag) {
+  if (mag <= 0.2) return false;
+  const l = Math.hypot(x, z); sim._stickLock = { id: p.id, on: true, x: x / l, z: z / l };
+  return true;
+}
 const SPEED_COST = 0.05; // going around beats most blockers' hands: it pays a little for that
 const DOUBLE_TAP = 0.2; // a second tap of the same receiver button this soon = pump fake
 
@@ -68,11 +75,17 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
           const best = byBall(sim, p.team)[0]?.q;
           if (best && best !== p) {
             sim.controlledId = best.id; p = best; sim._auto = p.id; sim.emit('switch', { player: p.id });
-            if (mag > 0.2) { // the held stick was steering the other man: it waits until it is let go or swung
-              const l = Math.hypot(sx, sz); sim._stickLock = { id: p.id, on: true, x: sx / l, z: sz / l }; sx = sz = mag = 0;
-            }
+            if (lockStick(sim, p, sx, sz, mag)) sx = sz = mag = 0;
           }
         }
+      }
+    }
+    // Held in a block while the runner is already past you, there is nothing left to do: you get the free man nearest him.
+    if (inp.down.AUTO && sim.state === 'live' && sim.lockId < 0 && !kickComing && p.engagement?.d === p) {
+      const c = sim.carrier();
+      if (c && c.team !== p.team && c.slot !== 'QB' && (c.x - p.x) * sim.dir > PAST_ME) {
+        const free = byBall(sim, p.team).find(({ q }) => !q.engagement && q.state === 'active')?.q;
+        if (free) { sim.controlledId = free.id; p = free; sim._auto = p.id; sim.emit('switch', { player: p.id }); if (lockStick(sim, p, sx, sz, mag)) sx = sz = mag = 0; }
       }
     }
     if (inp.pressed.B && sim.lockId < 0) {

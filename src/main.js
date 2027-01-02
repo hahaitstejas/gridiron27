@@ -2549,7 +2549,7 @@ function frameBody(now) {
     let camPhase = phase;
     if (humanReturn && phase === 'kick' && sim.ball.bounces === 0) {
       const r = sim.players[session.twoPlayer ? sim.controlled[sim.defIdx] ?? -1 : sim.controlledId];
-      if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8, fast: true }; camPhase = 'return'; }
+      if (r) { focus = { x: r.x - sim.dir * 5, z: r.z * 0.8, fast: true, ball: sim.ball.state === 'kick' ? sim.ball : null }; camPhase = 'return'; }
     }
     // JG9: a human's return run: the shot leads him by his speed upfield (up to 4 yds), so he sees the lanes coming
     if (humanReturn && phase === 'return' && sim.ball.state === 'held') { const c = sim.players[sim.ball.carrier]; if (c) focus = { ...focus, lead: Math.max(0, Math.min(4, -c.vx * sim.dir * 0.4)) }; }
@@ -2568,7 +2568,7 @@ function frameBody(now) {
           for (const q of sim.players) if (q.team === sim.defIdx && q.task?.type === 'returner') { const d = Math.hypot(q.x - b.x, q.z - b.z); if (d < bd) { bd = d; rr = q; } }
         }
         if (covering && !stayBack && rr && sim.kick?.launched) camDir = sim.camDir = -sim.dir;
-        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !stayBack,
+        focus = { x: b.x, z: b.z, y: b.y, kc: { kd: sim.dir, punt: sim.offPlay.type === 'punt', launched: !!sim.kick?.launched, run: !!rr && !stayBack, flying: !!sim.kick?.launched && sim.ball.state === 'kick' && !sim.ball.bounces,
           me: stayBack && rc ? sim.players[sim.controlledId]?.x : undefined,
           rx: rr ? rr.x : undefined, rz: rr ? rr.z : undefined, vx: rc && !settle ? rc.vx : 0, vz: rc && !settle ? rc.vz : 0, settle } };
       }

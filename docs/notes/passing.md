@@ -51,6 +51,8 @@ Kicks (Dec 26, the owner: "it always has to go so the returner can see the field
 return is filmed from behind the returner, CPU returner too, and the stick turns with it (main.js sets `sim.camDir` once the kick is away, so forward on screen
 stays forward). Online and coach mode still stay behind your coverage (`stayBack`, `kc.me`). An onside kick has its own shot, `onside` in camera.js: snap to whistle, one side, no turn.
 A blocked field goal run back turns the camera and stick like an interception. Screen-up must always be the stick's up.
+Ball in view (Jan 2, 2027): under a kick the shot tilts up to the ball (`keepUp` in camera.js, the human returner too: a punt was off his screen 71% of the time), and during the
+swing to the returner the eyes stay on the ball (`rig.eyeOn`, 2 s).
 Film tools: `rig.shown = null` starts the next frame right there. `node tools/shots/camera-cuts.mjs 95 --seed 5 -v` plays a human game, lists the flights and fails on any jump.
 The official waits beside the scorer during his close-up. Coordinator shots only in games with a human.
 

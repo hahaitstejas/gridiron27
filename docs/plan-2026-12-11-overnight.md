@@ -674,3 +674,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - Jan 1: backed up near your own goal, the goalpost no longer draws a yellow bar across the play. Drawing only. Smoke passed.
 - Jan 1: play counts now record which bio link (ig, tt, yt) brought a visit (play_visits.source).
 - 2027-01-02: Win by two touchdowns and the final screen offers the next difficulty with one tap.
+- 2027-01-02: Kick camera keeps the ball on screen, during the swing to the returner and while you wait under a punt.

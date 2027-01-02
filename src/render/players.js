@@ -1274,7 +1274,7 @@ export class PlayerRenderer {
     // they stay taller and pass up to 1.1 yd apart (both ease with distance, so no jump); timing and the exchange are the sim's.
     const run = !official && sim?.state === 'live' && sim.offPlay?.run;
     if (run && p.team === sim.offIdx && (p.slot === 'QB' || p.slot === run.carrier)) {
-      const q = sim.bySlot(p.team, p.slot === 'QB' ? run.carrier : 'QB');
+      const other = p.slot === 'QB' ? run.carrier : 'QB', q = sim.players.find((o) => o.team === p.team && o.slot === other); // no bySlot: a replay's sim has none
       if (q && q !== p) {
         const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
         pose.lean -= Math.max(0, pose.lean - (p.slot === 'QB' ? 0.3 : 0.6)) * Math.max(0, Math.min(1, (2 - d) / 0.7));

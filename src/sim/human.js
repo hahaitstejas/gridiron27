@@ -68,8 +68,13 @@ export function applyHuman(sim, inp, dt = 1 / 60) {
     }
     if (inp.pressed.B && sim.lockId < 0) {
       // Switch to the defender nearest the ball (or the next nearest if that's me).
-      const cands = byBall(sim, p.team);
-      const next = cands[0]?.q === p ? cands[1]?.q : cands[0]?.q;
+      // Pressed again within 1.5 s it goes on to the next man out, not back to the one just left.
+      const old = sim._cyc, seen = old && old.state === sim.state && sim.t - old.t < 1.5 ? old.seen : new Set();
+      seen.add(p.id);
+      const cands = byBall(sim, p.team).map((c) => c.q);
+      let next = cands.find((q) => !seen.has(q.id));
+      if (!next) { seen.clear(); next = cands.find((q) => q !== p); }
+      sim._cyc = { t: sim.t, state: sim.state, seen };
       if (next) { sim.controlledId = next.id; p = next; sim.emit('switch', { player: p.id }); if (inp.down.AUTO) sim._auto = p.id; }
     }
     // Switch stick: before the throw a man in coverage flicks the right stick at a teammate in coverage and becomes him. (With the ball out, or
@@ -491,17 +496,16 @@ function handleDefense(sim, p, inp) {
     // to 4 yd away. Stick at rest he stays put (the owner's rule: your defender never moves by himself).
     const pick = b.pickT?.get(p.id) !== undefined, rec = sim.players[b.intended], at = pick ? b.target : rec;
     if (at && p.userActive && !p.move && (pick || b.swatT?.get(p.id) !== undefined) && Math.hypot(at.x - p.x, at.z - p.z) < 4) seek(p, at.x, at.z, 1, 0.05);
-    // PICK: one try a throw. Tapped as the ball arrives it goes for the interception; tapped early he knocks it down when it gets there.
-    if (inp.pressed.GO) {
-      if (b.pickT && !b.pickT.has(p.id)) {
-        const good = b.T - b.t <= PICK_WINDOW;
-        b.pickT.set(p.id, good ? sim.t : -9);
-        if (good) { p.anim = 'swat'; p.animT = 0; }
-        else b.swatT?.set(p.id, sim.t + Math.max(0, b.T - b.t - 0.25)); // timed for him
-      }
+    // One press a throw, whichever button (mashing used to be as good as timing it). X / A swat; Y or the phone's PICK goes for
+    // the interception as the ball arrives, and pressed early he only knocks it down when it gets there.
+    if (b.pickT?.has(p.id) || b.swatT?.has(p.id)) return;
+    if (inp.pressed.GO || inp.pressed.Y) {
+      const good = b.T - b.t <= PICK_WINDOW;
+      b.pickT?.set(p.id, good ? sim.t : -9);
+      if (good) { p.anim = 'swat'; p.animT = 0; }
+      else b.swatT?.set(p.id, sim.t + Math.max(0, b.T - b.t - 0.25)); // timed for him
     }
     else if (inp.pressed.X || inp.pressed.A) { b.swatT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
-    else if (inp.pressed.Y) { b.pickT?.set(p.id, sim.t); p.anim = 'swat'; p.animT = 0; }
     return;
   }
   const c = sim.carrier();

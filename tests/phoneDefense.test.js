@@ -88,3 +88,24 @@ describe('phone defense bets', () => {
     }
   });
 });
+
+describe('defense presses', () => {
+  it('SWITCH pressed again goes on to a third man, not back', () => {
+    const sim = make(1), f = () => { const x = emptyFrame(); x.pressed.B = true; return x; };
+    const ids = [sim.controlledId];
+    for (let i = 0; i < 3; i++) { sim.tick(STEP, f()); ids.push(sim.controlledId); }
+    expect(new Set(ids).size).toBe(4);
+  });
+  it('one press a throw: hammering Y cannot turn an early try into a pick try', () => {
+    for (let s = 1; s <= 40; s++) {
+      const sim = make(s), y = () => { const x = emptyFrame(); x.pressed.Y = true; return x; };
+      for (let i = 0; i < 600 && sim.state === 'live' && sim.ball.state !== 'air'; i++) sim.tick(STEP, emptyFrame());
+      if (sim.ball.state !== 'air' || sim.ball.T - sim.ball.t < 0.7) continue;
+      const me = sim.controlledId;
+      while (sim.state === 'live' && sim.ball.state === 'air') sim.tick(STEP, y());
+      expect(sim.ball.pickT.get(me)).toBe(-9);
+      return;
+    }
+    throw new Error('no long enough throw found');
+  });
+});

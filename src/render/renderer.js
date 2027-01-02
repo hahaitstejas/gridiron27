@@ -760,6 +760,8 @@ export class GameRenderer {
     } else {
       if (this._held) this._held.id = -1;
       bm.position.set(b.px + (b.x - b.px) * alpha, b.py + (b.y - b.py) * alpha, b.pz + (b.z - b.pz) * alpha);
+      // A punt or kickoff far off is a couple of pixels on a phone: draw it bigger the farther it is from the camera (up to 3x).
+      if (b.state === 'kick' && sim.kick?.type !== 'fg') bm.scale.setScalar(Math.max(1, Math.min(3, bm.position.distanceTo(this.rig.camera.position) / 14)));
       // A pass on its way in: over the last 0.3 s it eases into the hands of whoever is reaching for it nearest its target
       // (the sim resolves the catch at the target spot, up to ~1.25 yd from the catcher, which made the ball jump to him).
       // After the resolution (a drop or a tip) the offset fades out instead of snapping back.

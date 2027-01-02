@@ -1425,6 +1425,16 @@ function passCallout(e) {
   if (e.type === 'deflection' && p && p.team !== sim.possTeam && sim.ball.kind !== 'throwaway') renderer.players.gesture(e.player, 'nope', sim, 0.35, 1.3);
   else if (e.type === 'drop' && p) renderer.players.gesture(e.player, 'clap', sim, 0.75, 1.1); // AB8
   else if ((e.type === 'fingertips' || e.type === 'oobCatch') && p) renderer.players.gesture(e.player, 'hands', sim, 0.75, 1.1);
+  // A pass on the turf: without this the receiver (and on a clean miss his man) stood like statues while the camera held on them.
+  else if (e.type === 'incomplete' && e.why === 'ground') {
+    const r = sim.players[sim.ball.intended];
+    if (r && !renderer.players.gestures?.has(r.id)) renderer.players.gesture(r.id, 'hands', sim, 0.4, 1.4); // a drop already claps
+    if (r && !sim.ball.tipped) { // a broken-up pass is waved off by the man who broke it up
+      let d = null, dd = 6;
+      for (const q of sim.players) { const m = q.team !== r.team && q.state === 'active' ? Math.hypot(q.x - r.x, q.z - r.z) : 9; if (m < dd) { dd = m; d = q; } }
+      if (d) renderer.players.gesture(d.id, 'nope', sim, 0.6, 1.3);
+    }
+  }
   // B9: a contested catch: the nearest defender's hand hooks the receiver's arm, the receiver is jostled (render only).
   if (e.type === 'catch' && e.contested && p) {
     let d = null, dd = 2.2;

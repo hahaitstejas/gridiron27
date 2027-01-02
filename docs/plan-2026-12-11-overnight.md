@@ -659,3 +659,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Deep balls: the receiver keeps running downfield as he reaches and catches (was drawn backpedalling, square to the passer). Drawing only. Vitest and smoke passed.
 - 2027-01-02: Balls thrown high are jumped for, hands overhead, and he lands (before: taken on the run, feet down). Drawing only. Vitest and smoke passed.
 - Jan 2: played whole games through every mode (computer and phone size, day, night, rain, snow), offline play and a mid-game update. Fixed: the website's "Saving for offline play: 99%" stayed on screen for good. Vitest, fuzz, bots, smoke, menu walk passed.
+- Jan 1: looks list re-filmed from the play camera (project notes). Fix 1: an incompletion no longer leaves receiver and defender standing like statues. Drawing only. Vitest and smoke.

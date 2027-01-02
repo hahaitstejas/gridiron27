@@ -557,6 +557,7 @@ export class GameRenderer {
   /** Weak graphics (Chromebooks): no shadow pass (the contact blobs stay), lighter bodies, half the crowd. */
   setLite(on) {
     this.lite = on;
+    this.players.lowPower = on;
     this.key.castShadow = !on;
     this.players.setLite(on);
     this.presentation.lite = on; // fewer reserves, from the next game
@@ -648,18 +649,21 @@ export class GameRenderer {
     if (this.autoSpeed === false) return;
     const ft = this.frameTimes;
     ft.push(frameMs);
-    if (ft.length < 90 || live) return; // never change the picture in the middle of a play
+    // 90 frames, or 3 seconds of them: at 20 fps, waiting for 90 twice left the whole first play slow.
+    if ((ft.length < 90 && !(ft.length >= 20 && ft.reduce((a, b) => a + b, 0) > 3000)) || live) return; // never change the picture in the middle of a play
     // The mean without the longest tenth: one long frame between plays (the play-call screen being built, a texture upload)
     // mustn't cost a step, and a median hid a game stuck at 40 fps (most of its frames still take one refresh, 16.7 ms).
     const most = [...ft].sort((a, b) => a - b).slice(0, Math.ceil(ft.length * 0.9));
     const avg = most.reduce((a, b) => a + b, 0) / most.length;
     ft.length = 0;
+    const crawling = most[most.length >> 1] > 40; // under 25 fps most of the time: no hiccup, don't check twice
     // One step a time, and never back up: going to and fro is worse than either picture. So it takes two slow checks in a
     // row: one rough patch (another app, a hiccup) mustn't cost a look for the rest of the game.
-    if (!(avg > Math.max(1000 / 55, (this.refresh ?? 0) * 1.1))) this.slowChecks = 0;
-    else if ((this.slowChecks = (this.slowChecks || 0) + 1) >= 2) {
+    // (No screen is slower than 30 Hz: a "refresh" past that is the machine itself, and would excuse it for good.)
+    if (!(avg > Math.max(1000 / 55, Math.min(this.refresh ?? 0, 1000 / 30) * 1.1))) this.slowChecks = 0;
+    else if ((this.slowChecks = (this.slowChecks || 0) + 1) >= (crawling ? 1 : 2)) {
       this.slowChecks = 0; // a weak machine takes several steps at once, or it is still slow plays later
-      for (let n = avg > 32 ? 3 : avg > 25 ? 2 : 1; n > 0; n--) this.shedStep(performance.now());
+      for (let n = crawling ? 5 : avg > 32 ? 3 : avg > 25 ? 2 : 1; n > 0; n--) this.shedStep(performance.now());
     }
   }
 

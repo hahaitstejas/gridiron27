@@ -66,6 +66,11 @@ answered 9.4 s -> 5.7 s (the build still holds the page, so a tap waits for it).
 The build is in slices (`GameRenderer.build` takes a `pause`): same profile, a click 0.2 s after the title is answered in about 0.3 s, it was
 about 1.8 s. The biggest slices are still ~1 s (stadium, player body) and the first frame ~3 s.
 
+Jan 1 night (a new player on a computer, " slow" in play_visits: "it's to laggy"): `tick()` had learned a slow machine's own frame time as
+the screen's, so the ladder could never act. The refresh is now read at boot while nothing draws (main.js `buildStadium3d`) and never
+counted as slower than 30 Hz. The check is 90 frames or 3 s, and a machine under 25 fps sheds 5 steps on the first check. Lite also
+re-poses still sideline men every 6th frame. Not tried on a real weak laptop.
+
 ### Weather and time of day (`game/weather.js`, `render/weather.js`)
 Conditions `{ type: 'clear'|'rain'|'snow', wind: {x, z} yd/s (world frame), time: 'day'|'dusk'|'night' }` from
 `makeConditions(rng, weather, time, late)` (Play Now: Weather / Time of day / Game day options; Game day (UPDATE 5.3, `GAME_DAYS` in

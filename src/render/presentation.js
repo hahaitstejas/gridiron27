@@ -1392,7 +1392,9 @@ export class Presentation {
       else if (d.anim === 'getup' && d.animT < (d.upT || 0.6)) { /* getting up */ }
       else {
         const dx = s.x - d.x, dz = s.z - d.z, dist = Math.hypot(dx, dz);
-        if (dist > 0.25) {
+        // Once in place he stays unless shoved well off it: walking back against the keep-apart push every frame shook him.
+        const there = d.anim === 'huddle' || d.anim === 'huddle_stand' || d.anim === 'callplay' || d.anim === 'callsignal';
+        if (dist > (there ? 0.6 : 0.25)) {
           // About a third walk back with their hands on their hips when the huddle is close and there's time (not hurrying).
           // (walkers only from close by and a brisker walk: the huddle used to take ~7 s to form, longer than a real one)
           // AE8: linemen walk back more often (two in three) and slower.

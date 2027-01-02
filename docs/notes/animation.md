@@ -60,7 +60,11 @@ Tried the same day: putting the old CMU run cycles back changed nothing visible 
 ## Throwing and handing off (Jan 2)
 A lob has its own motion (`throwVariety`, render only, same 0.2 s release): he sits back, lets go high, the arm finishes up toward the target.
 Filmed the same day and left alone: bullet, throw on the run, pitch and pitch catch, ball in the carrier's arm. At the handoff the two
-bodies overlap for a few frames; pushing them apart would move planted feet and the exchange, so it was not tried.
+bodies overlapped for a few frames (heads met: both leaned in, 0.76 and 1.1 rad, 0.84 yd apart). Fixed the same day, drawn
+only (`players.js`): lean capped as they close and the two eased out to 1.1 yd. Sim and timing untouched.
+
+Between plays a man shoved off his huddle spot by `separate` stays put unless more than 0.6 yd out (`presentation.js`);
+walking back every frame against the push was the huddle jitter.
 
 Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
 

@@ -799,6 +799,8 @@ export class GameRenderer {
       else fo.multiplyScalar(Math.exp(-dt * 12));
       if (free) bm.position.add(fo); else fo.set(0, 0, 0);
       this._heldAt = null;
+      // The sim stops ticking a moment after the whistle: a ball still bouncing then must not hang in mid-air, so it drops here.
+      if (sim.finished && (b.state === 'air' || b.state === 'loose')) { this._dropT = (this._dropT || 0) + dt; bm.position.set(b.x, Math.max(0.12, b.y - 5.4 * this._dropT ** 2), b.z); } else this._dropT = 0;
       // AB4: at foot contact the ball squashes along its long axis for two frames.
       if (b.state === 'kick' && b.t < 0.035) bm.scale.set(0.84, 1.1, 1.1);
       // A fumble is drawn a bit big while it's loose: at true size it vanished among the legs.

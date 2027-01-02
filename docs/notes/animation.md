@@ -257,3 +257,5 @@ slide off, and he pitches onto a knee and hands for 0.75 s. `stumble` stays for 
 - Jan 2: a man at rest lies on a side with a knee drawn up in two of the three face-down poses (LIE_POSES `spin` = roll about his spine), and settles into it after 0.9 s (REST_AT), not 1.4.
 
 - Jan 2: a receiver sat down in his route shows the QB his hands and dips his hips (`ready` in backCues); arms hanging, he looked switched off.
+
+- Jan 2: once his pass is in the air the QB turns after it with his hands at his waist (offensePost). A ball still bouncing when the sim stops ticking (1.6 s after the whistle) drops to the grass in the renderer instead of hanging. Tried and dropped: foot chops in pass pro and a pocket bounce in the lower-body cue stage (planted-feet IK hides small leg changes, so they showed nothing).

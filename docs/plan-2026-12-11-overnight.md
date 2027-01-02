@@ -671,3 +671,4 @@ Wrap-up (A1) gets moved onto it. A2-A14 are then variations, each with the share
 - 2027-01-02: Phones held upright get a 'Turn it for me' button (Android only).
 - 2027-01-02: Rookie: defenders knock away fewer of your passes (open throws caught 49% to 59% in the sim).
 - Jan 1: backed up near your own goal, the goalpost no longer draws a yellow bar across the play. Drawing only. Smoke passed.
+- Jan 1: play counts now record which bio link (ig, tt, yt) brought a visit (play_visits.source; supabase/playstats.sql must be run before the website change goes live).

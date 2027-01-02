@@ -8,6 +8,13 @@ import { BUTTONS } from './actions.js';
 
 export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // TikTok, Instagram and the like open links in their own browser, which can stay upright however the phone is held.
+const linkOut = () => {
+  const url = new URL(location.href);
+  let from = null;
+  try { from = localStorage.getItem('g27.from'); } catch { /* no storage */ }
+  if (from) url.searchParams.set('from', from);
+  return url.href;
+};
 export const IN_APP = typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|musical_ly|BytedanceWebview|TikTok|Snapchat/i.test(navigator.userAgent);
 const R = 90; // px the stick / a swipe travels to full (layout px: a phone lays out 1400 wide)
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
@@ -48,7 +55,7 @@ export class TouchPad {
       : `Nothing happens? Turn off rotation lock.${canTurn ? '<br><button>Turn it for me</button>' : ''}`}</small></div>`;
     // Android can turn the screen for a player whose rotation is locked, from full screen only. iPhones have no such call.
     if (!IN_APP) turn.querySelector('button')?.addEventListener('click', () => document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {}));
-    else turn.querySelector('button').addEventListener('click', (e) => navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Copied. Paste it in your browser'; }, () => { e.target.textContent = location.host; })); // no clipboard: show the address to type
+    else turn.querySelector('button').addEventListener('click', (e) => navigator.clipboard?.writeText(linkOut()).then(() => { e.target.textContent = 'Copied. Paste it in your browser'; }, () => { e.target.textContent = location.host; })); // no clipboard: show the address to type
     document.body.append(root, turn);
     matchMedia('(orientation: portrait)').addEventListener('change', (e) => { if (e.matches && !root.classList.contains('hidden')) this.tapped.add('Menu'); });
     this.stick = root.querySelector('.t-stick');

@@ -179,3 +179,4 @@ offense.js `passBlock` aims at the spot on the rusher's path to the QB nearest t
 reached a man-controlled passer before 2 s, now 5%). The CPU QB's starting `threshold` is 4.2 (was 2.6: ball gone in 2.1 s, sacks 4%). CPU blockers shed at 5 (a person's line
 keeps 2.7). 128 games: sacks 4 -> 7.7%, cmp 63%, points 27 -> 26, yards 363 -> 349. Deep balls (20+) are ~34% caught with a man behind every defender 2% of the time: left alone.
 A man 12+ SPD slower running down a carrier from behind is ~0.3 a game and always after the carrier was slowed (hit, cut, held up): left alone.
+- 2027-01-02: Rookie `humanTraffic: 0.3` cuts how much a defender near YOUR receiver lowers the catch. Measured (6,000 plays, tap throw to a man 3+ yd open): caught 49% -> 59%, Pro unchanged at 37%. The cause was breakups, not drops (drops 3%): a lob hangs long enough for the defender to arrive (median 0.8 yd at the catch).

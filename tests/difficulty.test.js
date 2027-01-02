@@ -10,6 +10,7 @@ describe('Dynamic difficulty', () => {
     expect(tierFor('dynamic', 1)).toMatchObject({ cpuBoost: DIFFICULTY.pro.cpuBoost, blitz: DIFFICULTY.pro.blitz });
     expect(tierFor('dynamic', 3).cpuReact).toBeCloseTo(DIFFICULTY.legend.cpuReact);
     expect(tierFor('dynamic', 0.5).cpuBoost).toBe(-2.5);
+    expect(tierFor('dynamic', 0).humanTraffic).toBe(0.3); // a new player starts here: defenders knock less of his passes away
     expect(dynamicLevel(1, 14, 7)).toBe(1.25);
     expect(dynamicLevel(1, -14, -7)).toBe(0.75);
     expect(dynamicLevel(1, 0, 0)).toBe(1);

@@ -355,7 +355,7 @@ export class Screens {
     this.frame('t31-screen',
       brandMark(leagueLogo, 'big'),
       el('div.t31-press', { text: TOUCH ? 'TAP TO PLAY' : 'PRESS ANY BUTTON' }),
-      TOUCH && el('div.t31-early', { html: '<b>The phone version is in very early testing.</b><br>Things will break, and only Quick Play, Practice and Career are open. For the real game, play on a computer.<br>Found a problem? Settings, then Send Feedback.' }),
+      TOUCH && el('div.t31-early', { html: '<b>The phone version is in very early testing.</b><br>Found a problem? Settings, then Send Feedback.' }),
       el('div.t31-pad#padname', { text: padName ? `Connected: ${padName}` : '' }));
     this.nav.clear();
   }

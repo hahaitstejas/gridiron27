@@ -16,7 +16,7 @@ import { buildBodyGeometry, bodyMaterial, bodyDepthMaterial, fabricNormal, BODY_
 import { STYLES } from '../sim/tackleStyle.js';
 import { CLIPS, poseClip } from './celebrations.js';
 import { linePair } from './linePair.js';
-import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
+import { COVER, CRADLE, CST, LB_SLOTS, SAFE_SLOTS, accents, armShut, backCues, ballArmState, cueState, cuesD2, deadCues, defCues3, eventCues, isScrambling, lerpTo, lineCues, lineCues2, offenseCues, offensePost, passCues, pitchPhase, pitchPose, polishCues, pumpPhase, pumpPose, qbCues2, smooth01 } from './poseCues.js';
 
 // Low-poly players drawn with one InstancedMesh per body part (about 15 draw calls for all 22
 // players). Poses are computed procedurally from the sim's animation state every frame.
@@ -4253,6 +4253,7 @@ function computePose(p, time, sim) {
   defCues3(pose, p, sim, time); // BC1 / BC3 / BC4 / BC7 / BC8 / BC10
   polishCues(pose, p, sim, time); // BH6-BH10, CI1, CI8
   qbCues2(pose, p, sim, time); // CF4 / CF6 / CF7 / CF8, CI9
+  deadCues(pose, p, sim);
   eventCues(pose, p, sim, time); // DA1-DA10, DI6-DI8
   cuesD2(pose, p, sim, time); // DF6 / DF8 / DG4 / DG8 / DG9
   releaseMove(pose, p, sim);

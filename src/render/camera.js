@@ -27,6 +27,7 @@ export class CameraRig {
     this.shown = this.wanted = this.flight = null; // see glide(); shown = null: the next frame is simply there (film tools)
     this.hurry = 1; // sped-up games: flights go this much faster
     this.zoom = 1; // broadcast distance/height scale (settings: wide / tight)
+    this.near = 1; // under 1 on phones: before the throw only, so the men aren't specks on a small screen
   }
 
   /**
@@ -232,7 +233,8 @@ export class CameraRig {
         if (phase === 'presnap' || snap) this.yaw = 0;
         else this.yaw += (want - this.yaw) * (1 - Math.exp(-dt * (phase === 'air' ? 1.4 : 0.8)));
         const fx = dir * Math.cos(this.yaw), fzz = Math.sin(this.yaw);
-        p.set(focus.x - fx * back * this.zoom, height * this.zoom, fz * zk - fzz * back * this.zoom);
+        const z = this.zoom * (phase === 'presnap' || phase === 'live' ? this.near : 1); // a ball in the air keeps the wide shot: seeing the open man beats size
+        p.set(focus.x - fx * back * z, height * z, fz * zk - fzz * back * z);
         l.set(focus.x + fx * ahead, phase === 'presnap' ? 1.1 : 0.8, fz * 0.95 + fzz * ahead);
       }
     }

@@ -18,7 +18,9 @@ const QUICK = { Y: 'NO HUDDLE', B: 'SPIKE', View: 'TIMEOUT' };
 // Over a receiver's head and on his button: the number's color (ui/hud.js uses it too).
 export const REC_COLORS = ['#e0403a', '#3a7be0', '#2f9e44', '#d9a400', '#9b59d0'];
 const SLOP = 30; // px a finger may wander and still be a tap
+const NEAR = 90; // px round the stick that are still the stick: a thumb that just missed it used to swipe (a juke nobody asked for)
 const LIFT = 90; // px the aimed spot sits above the finger, so the thumb doesn't hide it
+const TAP_MS = 500; // a finger down longer than this before the snap was resting, not choosing a man
 const AIM_MS = 200; // a touch shorter than this that didn't move throws nothing (a stray tap)
 
 export class TouchPad {
@@ -214,11 +216,13 @@ export class TouchPad {
       if (b === 'X' && this.carry === 'run') this.diveUntil = performance.now() + 450;
       if (p.el.classList.contains('t-rec')) { p.rec = true; this.lastRec = b; this.stillUntil = performance.now() + 400; }
     }
-    else if (t.closest?.('#touch .t-stick')) {
-      const r = this.stick.getBoundingClientRect();
-      p = { kind: 'stick', x0: r.x + r.width / 2, y0: r.y + r.height / 2 };
-    } else if (t.closest?.('#game') && !this.root.classList.contains('hidden') && !this.root.classList.contains('calls')) {
-      if (this.noTap) { this.tapAt = { x: e.clientX, y: e.clientY }; return void e.preventDefault(); }
+    else if (t.closest?.('#touch .t-stick')) p = this.onStick(e);
+    else if (t.closest?.('#game') && !this.root.classList.contains('calls') && (p = this.onStick(e, NEAR))) p.tapIfStill = !this.noTap && !this.passing;
+    else if (t.closest?.('#game') && !this.root.classList.contains('hidden') && !this.root.classList.contains('calls')) {
+      if (this.noTap) { // a quick tap picks a receiver (on the lift); a thumb left down is waiting for the stick
+        this.held.set(e.pointerId, { kind: 'rest', x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now() });
+        return void e.preventDefault();
+      }
       if (this.passing && !this.drag) return void e.preventDefault(); // the numbers throw: a stray tap on the field does nothing
       if (this.passing) { p = { kind: 'aim', x0: e.clientX, y0: e.clientY, t0: performance.now(), far: false }; this.onAim?.(e.clientX, e.clientY - LIFT); }
       else if (this.tapNow) { p = { kind: 'hold' }; this.tap(e.clientX, e.clientY); }
@@ -226,15 +230,22 @@ export class TouchPad {
     }
     if (!p) return;
     e.preventDefault();
-    p.x = e.clientX; p.y = e.clientY;
+    p.x = p.sx = e.clientX; p.y = p.sy = e.clientY;
     this.held.set(e.pointerId, p);
     this.knob(p);
+  }
+
+  /** The stick, if this finger is on it (or within `slack` of it) while it shows. */
+  onStick(at, slack = 0) {
+    const r = this.stick.getBoundingClientRect(), x0 = r.x + r.width / 2, y0 = r.y + r.height / 2;
+    return r.width && (!slack || Math.hypot(at.clientX - x0, at.clientY - y0) < r.width / 2 + slack) ? { kind: 'stick', x0, y0 } : null;
   }
 
   move(e) {
     const p = this.held.get(e.pointerId);
     if (!p) return;
     p.x = e.clientX; p.y = e.clientY;
+    if (p.tapIfStill && Math.hypot(p.x - p.sx, p.y - p.sy) > SLOP) p.moved = true;
     if ((p.kind === 'swipe' || p.kind === 'aim') && Math.hypot(p.x - p.x0, p.y - p.y0) > SLOP) p.far = true;
     if (p.kind === 'aim') this.onAim?.(p.x, p.y - LIFT);
     this.knob(p);
@@ -245,6 +256,7 @@ export class TouchPad {
     if (!p) return;
     this.held.delete(e.pointerId);
     p.el?.classList.remove('on');
+    if (p.kind === 'rest' && e.type === 'pointerup' && performance.now() - p.t0 < TAP_MS && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) <= SLOP) this.tapAt = { x: e.clientX, y: e.clientY };
     if (p.rec) this.stillUntil = performance.now() + 400;
     // Let go to throw: one frame of the mouse button is a lob, held past sim/human.js BULLET_HOLD a bullet.
     if (p.kind === 'aim' && this.passing && e.type === 'pointerup' && (p.far || performance.now() - p.t0 >= AIM_MS)) {
@@ -253,7 +265,10 @@ export class TouchPad {
       if (this.bullet) this.mlUntil = performance.now() + 450;
     }
     if (p.kind === 'swipe' && !p.far && e.type === 'pointerup') this.tap(p.x0, p.y0);
-    if (p.kind === 'stick') this.stick.firstChild.style.transform = '';
+    if (p.kind === 'stick') {
+      this.stick.firstChild.style.transform = '';
+      if (p.tapIfStill && e.type === 'pointerup' && !p.moved) this.tap(e.clientX, e.clientY); // a tap on a man down in that corner
+    }
   }
 
   kind(bullet) {
@@ -302,7 +317,14 @@ export class TouchPad {
     if (performance.now() < this.mlUntil) buttons.ML = true;
     if (performance.now() < this.tauntUntil) { buttons.LT = true; if (buttons.A) buttons.RT = true; }
     let far = false;
-    for (const p of this.held.values()) {
+    for (const [id, q] of this.held) {
+      let p = q;
+      if (p.kind === 'rest') {
+        const on = this.onStick({ clientX: p.x, clientY: p.y }, NEAR);
+        if (!on) continue;
+        this.held.set(id, p = Object.assign(p, on));
+        this.knob(p);
+      }
       if (p.kind === 'btn') { if (!(p.b === 'X' && this.carry === 'run')) buttons[p.b] = true; }
       else if (p.kind === 'aim') continue;
       else if (p.kind === 'hold') buttons.A = true; // held: a rush move's disengage times the hold

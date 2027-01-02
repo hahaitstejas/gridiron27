@@ -436,7 +436,7 @@ function handleCarrier(sim, p, inp, cam, dt = 1 / 60) {
     else {
       p.slidePend = true;
       if (!inp.down.X) { p.slidePend = false; startMove(sim, p, 'slide'); }
-      else if (inp.held.X >= 0.22) { p.slidePend = false; startMove(sim, p, 'dive'); }
+      else if (inp.held.X >= 0.22 && startMove(sim, p, 'dive')) p.slidePend = false; // (kept while the last move finishes)
     }
   }
   else if (inp.pressed.Y) startMove(sim, p, 'hurdle');

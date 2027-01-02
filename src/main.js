@@ -1420,6 +1420,8 @@ function yourPlay(e) {
   if (did) hud.note(did, me.team, 3);
 }
 
+const MOVE_NAME = { juke: 'JUKE', spin: 'SPIN', stiffarm: 'STIFF ARM', truck: 'TRUCK', hurdle: 'HURDLE' };
+
 /** Your runner ran through a man or shook him: a jolt, a buzz (phones that can) and the scorebug says so (it read as nothing from the play camera). */
 function yourBreak(e) {
   const me = !session.coach && !session.watching && myMan();
@@ -1677,6 +1679,7 @@ function onSessionEvent(e) {
   else if (e.type === 'handoff') carrierStat(e);
   else if (e.type === 'catch' || e.type === 'interception' || e.type === 'drop' || e.type === 'fingertips' || e.type === 'oobCatch' || e.type === 'incomplete' || e.type === 'deflection' || e.type === 'tackle' || e.type === 'gangPush' || e.type === 'safety' || e.type === 'dropInt') passCallout(e);
   else if (e.type === 'brokenTackle' && !session.sim?.isKick) { yourPlay(e); yourBreak(e); }
+  else if (e.type === 'moveFail' && !session.coach && !session.watching && !session.fast && myMan()?.id === e.player) hud.note(`${MOVE_NAME[e.kind]} TOO ${e.why.toUpperCase()}`, myMan().team, 2); // why it didn't work
   else if (e.type === 'scenarioDone') hud.banner(e.success ? 'CHALLENGE COMPLETE' : 'CHALLENGE FAILED', e.text, 2.4, e.success ? 'score' : 'miss');
   else if (e.type === 'push') hud.ticker(e.quality >= 1 ? 'Perfect push!' : e.quality >= 0.6 ? 'Good push' : e.quality > 0 ? 'Late push' : 'Missed the push');
   else if (e.type === 'iced') hud.note('ICING THE KICKER', e.team, 2.4);

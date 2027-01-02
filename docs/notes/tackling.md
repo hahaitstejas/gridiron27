@@ -22,6 +22,13 @@ take it back; a juke only beats a committed man (`biteOn`). `node tools/openfiel
 spin 46, truck 49, stiff arm 53, no move 0. Measured (16 games / 4,000 plays; old rules in brackets): 4.4 yds a carry (4.5), YAC 1.39 (1.13),
 31 broken tackles a game (33), sacks 7.1% (7.9), cmp 61% (60), points on the same 12 games 28.5 (27.6). tests/contact.test.js.
 
+### A person's timing on the ball-carrier moves (Jan 2 2027)
+Hurdle: feet up (move.t 0.1-0.45) when a diving tackler reaches him from in front = he clears it and the dive plays out underneath
+(before, being in the air only made the hit count for more, so the HUD's "HURDLE Y over a diver" was never true). Against a man on
+his feet it still doesn't help. Stiff arm: full strength only if pressed within `STIFF_ON_TIME` (0.3 s) of contact, half after
+(before, any press from 1.5 to 6 yd won the same 44%, mashing too). CPU carriers are unchanged. When a person's move fails for
+timing the scorebug says so (`moveMiss` -> `moveFail` -> "HURDLE TOO LATE", "STIFF ARM TOO EARLY"). openfield.mjs has the cases.
+
 ### Hit feel and the whistle (Dec 22)
 `contactTackle` emits `contact { player, tackler, force }` for every hit that lands (force = the bigger speed change of the two men / 8, 0..1.2): main.js
 scales the pad sound, controller buzz and camera shake with it. `tackle` is only the soft thump of the body landing. `fallT` (play.js

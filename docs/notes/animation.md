@@ -57,6 +57,11 @@ A laid-out receiver (`laidOut`: `p.diving`) is drawn with anim `dive` through ca
 tick, so the dive never showed. Film: `live-film.mjs divingCatch`.
 Tried the same day: putting the old CMU run cycles back changed nothing visible for a ball carrier (legs are foot-planting IK, one arm holds the ball), so the hand-keyed cycles stay.
 
+## Throwing and handing off (Jan 2)
+A lob has its own motion (`throwVariety`, render only, same 0.2 s release): he sits back, lets go high, the arm finishes up toward the target.
+Filmed the same day and left alone: bullet, throw on the run, pitch and pitch catch, ball in the carrier's arm. At the handoff the two
+bodies overlap for a few frames; pushing them apart would move planted feet and the exchange, so it was not tried.
+
 Moved from CLAUDE.md on Dec 24 2026, word for word. Where notes disagree, the newest date wins, and the rules in CLAUDE.md win over all of them.
 
 ### Tackles touch, hands reach (Dec 24; `node tools/shots/tackle-gap.mjs [plays] --seed n`, `catch-reach.mjs`, `live-film.mjs <event> <out.png>`)

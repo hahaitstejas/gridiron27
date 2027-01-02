@@ -20,7 +20,7 @@ const load = async () => { await toLineup(pg, { seed }); await pg.evaluate(() =>
 };
 await load();
 const hit = await pg.evaluate(async ([type, nth]) => { let k = 0, t0 = performance.now(); for (let i = 0; i < 400000; i++) { const sim = __step(); const e = sim?.events.find((e) => e.type === type);
-  if (e && sim.state !== 'presnap' && ++k >= nth) return { play: __play, t: sim.t, who: e.player ?? e.to ?? e.tackler ?? sim.ball.intended }; if (performance.now() - t0 > 1500) { await new Promise((f) => setTimeout(f)); t0 = performance.now(); } if (__g27.session.state === 'over') return null; } }, [type, +arg('--nth', 1)]);
+  if (e && sim.state !== 'presnap' && ++k >= nth) return { play: __play, t: sim.t, who: e.player ?? e.qb ?? e.to ?? e.tackler ?? sim.ball.intended }; if (performance.now() - t0 > 1500) { await new Promise((f) => setTimeout(f)); t0 = performance.now(); } if (__g27.session.state === 'over') return null; } }, [type, +arg('--nth', 1)]);
 if (!hit) { console.log('no', type); process.exit(1); }
 await load();
 const dir = mkdtempSync(tmpdir() + '/live-');

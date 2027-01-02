@@ -543,6 +543,15 @@ export function offensePost(pose, p, sim, time) {
     } }
   const st = cueState(p, time), b = sim.ball, dt = st.dt || 0;
   const holder = b && b.state === 'held' && b.carrier === p.id;
+  // Once the ball is gone the passer turns after it with his hands up at his waist (arms hanging, he looked switched off).
+  if (p.slot === 'QB' && p.team === sim.offIdx) {
+    st.after = (st.after || 0) + ((sim.passThrown && b?.state === 'air' && p.anim !== 'throw' && Math.hypot(p.vx || 0, p.vz || 0) < 0.8 ? 1 : 0) - (st.after || 0)) * Math.min(1, dt * 6);
+    if (st.after > 0.02) {
+      const r = Math.max(-1, Math.min(1, relTo(p, b.x, b.z)));
+      pose.headYaw = (pose.headYaw || 0) + r * 0.7 * st.after; pose.twist += -r * 0.35 * st.after;
+      for (const arm of pose.arms) mixArm(arm, 0.6, 1.3, 0.3, st.after * 0.8);
+    }
+  }
   // --- K3 scramble
   // The free arm points in short bursts (~1 s in 3), not held out the whole scramble.
   // Only while he can still throw (behind the line; past it he just runs, ball tucked).

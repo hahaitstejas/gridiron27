@@ -469,7 +469,7 @@ export class Hud {
         if (session.humanTeam === null) this.halfCard(session); // (the END OF / HALFTIME score banner is gone: the owner's call)
         return;
       }
-      this.banner(k === 'half' ? msg.text.split('!')[0].toUpperCase() : 'TWO-MINUTE WARNING', k === 'half' ? msg.text : '', 2.4, 'info');
+      if (k === 'half') this.banner(msg.text.split('!')[0].toUpperCase(), msg.text, 2.4, 'info'); // the two-minute warning sits by the score bar (main.js stripNote)
     } else if (k === 'quarter') {
       // End of a quarter: nothing on screen (the END OF score banner was removed, the owner's call).
     } else if (k !== 'drive') this.ticker(msg.text); // drive summaries live in Pause → Play History

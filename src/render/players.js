@@ -1535,7 +1535,8 @@ export class PlayerRenderer {
       goal.copy(H).add(off);
       const len = Math.max(0.22, Math.min(U + F - 0.01, goal.distanceTo(S))), n = goal.sub(S).normalize();
       const cosA = Math.max(-1, Math.min(1, (U * U + len * len - F * F) / (2 * U * len)));
-      const pole = _hP.subVectors(E, S).addScaledVector(across, 0.12 * own); pole.y -= 0.08; // the elbow stays where the pose has it, leaning out and down so it never flips
+      const lean = Math.min(1, off.length() / 0.3);
+      const pole = _hP.subVectors(E, S).addScaledVector(across, (0.02 + 0.1 * lean) * own); pole.y -= 0.08 * lean; // the elbow stays where the pose has it, leaning out and down (as far as the hand has moved) so it never flips
       pole.addScaledVector(n, -pole.dot(n));
       const E2 = _hE2.copy(S).addScaledVector(n, U * cosA).addScaledVector(pole.normalize(), U * Math.sqrt(1 - cosA * cosA));
       const H2 = _hH2.copy(S).addScaledVector(n, len);
@@ -1545,7 +1546,6 @@ export class PlayerRenderer {
       const q2 = _hQ1.setFromUnitVectors(_hT.subVectors(H, E).normalize(), _hD.subVectors(H2, E).normalize());
       const D2 = turnAbout(_hM2, E, q2).multiply(D1);
       const low = this._low; // an arm reaching down must not have floorLift pick the whole man up
-      E2.y = Math.max(E2.y, 0.08);
       this.bone(i, sh, A[sh].premultiply(D1), this._bw[i]);
       for (const b of [el, s ? BONE.handR : BONE.handL]) this.bone(i, b, A[b].premultiply(D2), this._bw[i]);
       for (const k of ['upper', 'cap']) { const part = this.parts[k]; if (part) { part.getMatrixAt(i * 2 + s, _hM1); part.setMatrixAt(i * 2 + s, _hM1.premultiply(D1)); } }
